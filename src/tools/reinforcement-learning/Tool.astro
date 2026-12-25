@@ -1,0 +1,355 @@
+---
+// #T1952 Reinforcement learning: gridworld value iteration, policy iteration, Q-learning, SARSA and multi-armed bandits.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rl">
+  <div class="ax-card">
+    <div class="ax-seg rl-mode" role="group" aria-label="Method">
+      <button type="button" data-m="vi" aria-pressed="true">Value iteration</button>
+      <button type="button" data-m="pi" aria-pressed="false">Policy iteration</button>
+      <button type="button" data-m="q" aria-pressed="false">Q-learning</button>
+      <button type="button" data-m="sarsa" aria-pressed="false">SARSA</button>
+      <button type="button" data-m="bandit" aria-pressed="false">Bandits</button>
+    </div>
+    <label class="rl-ex">Example
+      <select class="rl-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help rl-exn"></p>
+  </div>
+
+  <div class="ax-card rl-gridcard">
+    <div class="ax-row"><span class="rl-lab">Tap a cell to</span>
+      <div class="ax-seg rl-brush" role="group" aria-label="Tap action">
+        <button type="button" data-b="inspect" aria-pressed="true">Inspect</button>
+        <button type="button" data-b="#" aria-pressed="false">Wall</button>
+        <button type="button" data-b="G" aria-pressed="false">Goal</button>
+        <button type="button" data-b="X" aria-pressed="false">Pit</button>
+        <button type="button" data-b="C" aria-pressed="false">Cliff</button>
+        <button type="button" data-b="S" aria-pressed="false">Start</button>
+        <button type="button" data-b="." aria-pressed="false">Erase</button>
+      </div>
+    </div>
+    <canvas class="rl-cv" role="img" aria-label="Gridworld"></canvas>
+    <p class="rl-status" aria-live="polite"></p>
+    <p class="rl-read" aria-live="polite"></p>
+    <div class="ax-row rl-btns">
+      <span class="rl-b rl-b-vi"><button type="button" class="btn small rl-sweep">One sweep</button> <button type="button" class="btn secondary small rl-conv">Run to convergence</button></span>
+      <span class="rl-b rl-b-pi" hidden><button type="button" class="btn small rl-eval">Evaluate one sweep</button> <button type="button" class="btn secondary small rl-impr">Improve policy</button> <button type="button" class="btn secondary small rl-pistab">Run until stable</button></span>
+      <span class="rl-b rl-b-lr" hidden><button type="button" class="btn small rl-run">Run</button> <button type="button" class="btn secondary small rl-100">+100 episodes</button>
+        <label class="rl-inl">Speed <select class="rl-speed"><option value="1">Watch one agent</option><option value="40" selected>Fast</option><option value="2000">Very fast</option></select></label></span>
+      <button type="button" class="btn secondary small rl-reset">Reset</button>
+    </div>
+    <details class="rl-det"><summary>Grid text, size and numbers</summary>
+      <label>Grid, one row per line: . free, # wall, G goal, X pit, C cliff, S start
+        <textarea class="rl-txt" rows="5" spellcheck="false" aria-label="Grid text"></textarea></label>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Width <input class="rl-w" type="number" min="3" max="14" step="1" inputmode="numeric" /></label>
+        <label>Height <input class="rl-h" type="number" min="1" max="9" step="1" inputmode="numeric" /></label>
+      </div>
+      <p class="ax-err rl-err" hidden></p>
+    </details>
+    <div class="rl-sl">
+      <label>Reward for each step <output class="rl-o-stepR"></output><input class="rl-stepR" type="range" min="-2" max="2" step="0.01" /></label>
+      <label>Goal reward <output class="rl-o-goalR"></output><input class="rl-goalR" type="range" min="-5" max="5" step="0.1" /></label>
+      <label>Pit reward <output class="rl-o-pitR"></output><input class="rl-pitR" type="range" min="-5" max="5" step="0.1" /></label>
+      <label>Slip chance <output class="rl-o-slip"></output><input class="rl-slip" type="range" min="0" max="0.9" step="0.05" /></label>
+      <label>Discount γ <output class="rl-o-gamma"></output><input class="rl-gamma" type="range" min="0" max="1" step="0.01" /></label>
+      <label class="rl-lr" hidden>Exploration ε <output class="rl-o-eps"></output><input class="rl-eps" type="range" min="0" max="1" step="0.01" /></label>
+      <label class="rl-lr" hidden>Learning rate α <output class="rl-o-alpha"></output><input class="rl-alpha" type="range" min="0.01" max="1" step="0.01" /></label>
+    </div>
+  </div>
+
+  <div class="ax-card rl-curvecard" hidden>
+    <h2>Return per episode</h2>
+    <canvas class="rl-cv2" role="img" aria-label="Learning curves"></canvas>
+    <p class="rl-leg"><span><i style="background:var(--rl-c0)"></i>Q-learning</span> <span><i style="background:var(--rl-c1)"></i>SARSA</span></p>
+    <p class="ax-help">Average of the last 20 episodes, undiscounted. The cliff-edge path earns more when everything is greedy, but while ε keeps some random moves in play it falls off the cliff more often.</p>
+  </div>
+
+  <div class="ax-card rl-bandcard" hidden>
+    <h2>Multi-armed bandit</h2>
+    <div class="ax-grid">
+      <label>Arm win chances (0 to 1, separated by commas) <input class="rl-means" inputmode="decimal" spellcheck="false" value="0.3, 0.5, 0.7" /></label>
+      <label>Pulls per run <select class="rl-T"><option>500</option><option>2000</option><option selected>5000</option><option>10000</option></select></label>
+      <label>Runs averaged <select class="rl-runs"><option>10</option><option selected>30</option><option>100</option></select></label>
+      <label>ε for ε-greedy <input class="rl-beps" inputmode="decimal" value="0.1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small rl-brun">Run the four strategies</button><button type="button" class="btn secondary small rl-bagain">Another random run</button></div>
+    <p class="ax-err rl-berr" hidden></p>
+    <canvas class="rl-cv3" role="img" aria-label="Regret curves"></canvas>
+    <p class="rl-bleg"></p>
+    <div class="ax-scroll"><table class="rl-btab"></table></div>
+    <p class="ax-help">Regret is what you lose by not always pulling the best arm. A strategy that keeps learning has regret growing like ln t, which is a straight line on this log axis. Dashed grey: the Lai–Robbins floor C ln t that no strategy can beat for long.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary rl-png">PNG</button> <button type="button" class="btn secondary rl-copy">Copy values</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .rl { --rl-c0: #0072B2; --rl-c1: #D55E00; --rl-c2: #009E73; --rl-c3: #CC79A7; }
+  html[data-theme=dark] .rl { --rl-c0: #56B4E9; --rl-c1: #E69F00; --rl-c2: #4fd1a0; --rl-c3: #e8a0c8; }
+  .rl-mode { margin-bottom: 10px; }
+  .rl-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .rl-lab { font-size: 14px; color: var(--muted); }
+  .rl-cv, .rl-cv2, .rl-cv3 { display: block; max-width: 100%; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .rl-cv2, .rl-cv3 { width: 100%; }
+  .rl-status { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .rl-status.warn { color: var(--warn); font-weight: 600; }
+  .rl-read { margin: 4px 0 0; font-size: 14px; color: var(--muted); min-height: 1.3em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .rl-btns { margin-top: 10px; }
+  .rl-b { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .rl-b[hidden], .rl-lr[hidden] { display: none; }
+  .rl-inl { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+  .rl-det { margin-top: 12px; } .rl-det summary { cursor: pointer; font-size: 15px; padding: 6px 0; }
+  .rl-sl { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-top: 12px; }
+  .rl-sl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .rl-sl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .rl-sl output { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .rl-leg, .rl-bleg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 14px; }
+  .rl i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .rl-btab td, .rl-btab th { white-space: nowrap; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/reinforcement-learning';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.rl') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = (s: string) => Array.from(root.querySelectorAll(s)) as HTMLElement[];
+  type Mode = 'vi' | 'pi' | 'q' | 'sarsa' | 'bandit';
+  type Ex = { id: string; name: string; note: string; mode: Mode; rows: string[]; stepR: number; goalR: number; pitR: number; slip: number; gamma: number; eps?: number; alpha?: number; means?: string; broken?: boolean; speed?: string };
+  const CLIFF = ['............', '............', '............', 'SCCCCCCCCCCG'];
+  const EX: Ex[] = [
+    { id: 'aima', name: 'Slippery 4×3 world (the textbook one)', note: 'The classic from Russell and Norvig: each move slips sideways 20% of the time, every step costs 0.04, and the pit is next to the goal. Watch the policy keep away from the pit.', mode: 'vi', rows: ['...G', '.#.X', 'S...'], stepR: -0.04, goalR: 1, pitR: -1, slip: 0.2, gamma: 1 },
+    { id: 'cliff', name: 'Cliff walking: Q-learning against SARSA', note: 'Falling off the cliff costs 100 and sends you back to the start. Q-learning learns the shortest path along the edge; SARSA, which counts its own random slips, learns the longer safe path. Press Run, then swap between the two buttons above.', mode: 'q', rows: CLIFF, stepR: -1, goalR: -1, pitR: -100, slip: 0, gamma: 1, eps: 0.1, alpha: 0.1, speed: '2000' },
+    { id: 'room', name: 'Open room with a pit (policy iteration)', note: 'Policy iteration alternates two steps: score the current policy, then switch each cell to the best move. It usually settles in a handful of rounds.', mode: 'pi', rows: ['.....G', '.##...', '...X..', '.#.##.', 'S.....'], stepR: -0.05, goalR: 1, pitR: -1, slip: 0.1, gamma: 0.95 },
+    { id: 'maze', name: 'Maze with walls', note: 'Values fall off with the number of steps to the goal. The discount γ makes near rewards worth more than far ones.', mode: 'vi', rows: ['S.#.....', '.##.###.', '....#...', '.####.#.', '......#G'], stepR: -0.02, goalR: 1, pitR: -1, slip: 0, gamma: 0.97 },
+    { id: 'bridge', name: 'Narrow bridge over pits', note: 'With a 40% slip chance, walking the bridge is risky: values near the start are low, and the arrows show where the agent heads anyway.', mode: 'vi', rows: ['XXXXXXXXX', 'S.......G', 'XXXXXXXXX'], stepR: -0.02, goalR: 1, pitR: -1, slip: 0.4, gamma: 0.98 },
+    { id: 'band', name: 'Bandits: three arms, four strategies', note: 'Each arm pays 1 with its own hidden chance. UCB1 and Thompson sampling learn which arm is best, so their regret bends over and grows only like ln t. ε-greedy never stops exploring, so its regret keeps climbing in a straight line; UCB1 explores a lot early on and overtakes it only after a few thousand pulls.', mode: 'bandit', rows: ['S'], stepR: 0, goalR: 0, pitR: 0, slip: 0, gamma: 0.9, means: '0.3, 0.5, 0.7' },
+    { id: 'bad1', name: 'Broken: γ = 1 and no end state', note: 'Every step pays +1 and nothing ends the game, so the value of a cell is a sum that never stops growing. Each sweep adds about 1 to every value; the method has no answer. Any γ below 1 makes the sum finite (try 0.9: every value settles at 10).', mode: 'vi', rows: ['....', '.S..', '....'], stepR: 1, goalR: 0, pitR: 0, slip: 0, gamma: 1, broken: true },
+    { id: 'bad2', name: 'Broken: ε = 0 locks onto the near prize', note: 'The pit on the left is secretly a small prize (+0.3); the goal on the right pays +1 but is far away. With no exploration the agent reaches the near prize first, its value turns positive, and from then on it never tries anything else. Raise ε to about 0.2 and run again.', mode: 'q', rows: ['..........', 'X.S......G', '..........'], stepR: 0, goalR: 1, pitR: 0.3, slip: 0, gamma: 0.95, eps: 0, alpha: 0.3, broken: true, speed: '2000' },
+    { id: 'bad3', name: 'Broken: bandit that never explores', note: 'Pure greedy (ε = 0) pulls whichever arm looked best after one lucky try. If that arm is not the best one it stays stuck there: regret climbs in a straight line, far above UCB1 and Thompson sampling.', mode: 'bandit', rows: ['S'], stepR: 0, goalR: 0, pitR: 0, slip: 0, gamma: 0.9, means: '0.3, 0.7', broken: true },
+  ];
+  q('.rl-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let mode: Mode = 'vi', brush = 'inspect', rows: string[] = [], spec: R.Spec, g: R.Grid;
+  let V = new Float64Array(0), iter = 0, delta = Infinity, pol = new Int8Array(0), rounds = 0, stable = false, divergeMsg = '';
+  let agents: Record<'q' | 'sarsa', R.Agent>, running = false, sel: number | null = null, seed = 1, bseed = 11;
+  const NAMES = ['↑', '→', '↓', '←'];
+
+  function readSpec(): R.Spec {
+    const f = (c: string) => Number((q<HTMLInputElement>('.rl-' + c)).value);
+    return { rows, stepR: f('stepR'), goalR: f('goalR'), pitR: f('pitR'), cliffR: -100, slip: f('slip'), gamma: f('gamma') };
+  }
+  function syncOutputs() { for (const k of ['stepR', 'goalR', 'pitR', 'slip', 'gamma', 'eps', 'alpha']) { const v = Number(q<HTMLInputElement>('.rl-' + k).value); q('.rl-o-' + k).textContent = k === 'slip' ? Math.round(v * 100) + '%' : String(Math.round(v * 100) / 100); } }
+  function setRows(r: string[]) {
+    rows = r; const w = Math.max(...r.map((x) => x.length));
+    q<HTMLTextAreaElement>('.rl-txt').value = r.join('\n'); q<HTMLInputElement>('.rl-w').value = String(w); q<HTMLInputElement>('.rl-h').value = String(r.length);
+  }
+  function rebuild() {
+    syncOutputs(); spec = readSpec(); g = R.build(spec); running = false; (q('.rl-run')).textContent = 'Run';
+    V = new Float64Array(g.S); iter = 0; delta = Infinity; divergeMsg = '';
+    pol = new Int8Array(g.S); rounds = 0; stable = false; sel = null; q('.rl-read').textContent = '';
+    const eps = Number(q<HTMLInputElement>('.rl-eps').value), al = Number(q<HTMLInputElement>('.rl-alpha').value);
+    agents = { q: new R.Agent(g, 'q', eps, al, R.rng(seed)), sarsa: new R.Agent(g, 'sarsa', eps, al, R.rng(seed + 1000)) };
+    draw();
+  }
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!;
+    const set = (k: string, v: number) => (q<HTMLInputElement>('.rl-' + k).value = String(v));
+    if (e.mode !== 'bandit') { setRows(e.rows); set('stepR', e.stepR); set('goalR', e.goalR); set('pitR', e.pitR); set('slip', e.slip); set('gamma', e.gamma); }
+    set('eps', e.eps ?? 0.1); set('alpha', e.alpha ?? 0.1);
+    if (e.means) q<HTMLInputElement>('.rl-means').value = e.means;
+    q('.rl-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note;
+    q<HTMLSelectElement>('.rl-speed').value = e.speed ?? '40';
+    setMode(e.mode, true);
+  }
+  function setMode(m: Mode, fromExample = false) {
+    mode = m; running = false; q('.rl-run').textContent = 'Run';
+    qa('.rl-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    const bandit = m === 'bandit', lr = m === 'q' || m === 'sarsa';
+    q('.rl-gridcard').hidden = bandit; q('.rl-bandcard').hidden = !bandit; q('.rl-curvecard').hidden = !lr;
+    q('.rl-b-vi').hidden = m !== 'vi'; q('.rl-b-pi').hidden = m !== 'pi'; q('.rl-b-lr').hidden = !lr; qa('.rl-lr').forEach((e) => (e.hidden = !lr));
+    q('.rl-reset').hidden = bandit;
+    if (!fromExample) { const cur = (q<HTMLSelectElement>('.rl-exs')); void cur; }
+    if (bandit) { runBandits(); } else rebuild();
+  }
+
+  // ---------- drawing ----------
+  const CM = ['#00204d', '#31446b', '#666970', '#958f78', '#cbba69', '#ffea46'];
+  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  function cmap(t: number): [number, number, number] { t = Math.min(1, Math.max(0, t)) * (CM.length - 1); const i = Math.min(CM.length - 2, Math.floor(t)), f = t - i, a = hex(CM[i]), b = hex(CM[i + 1]); return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * f)) as [number, number, number]; }
+  const lum = (c: number[]) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  const cv = q<HTMLCanvasElement>('.rl-cv');
+  function current(): { V: Float64Array; pol: ArrayLike<number> } {
+    if (mode === 'pi') return { V, pol };
+    if (mode === 'vi') { const p = new Int8Array(g.S); for (let s = 0; s < g.S; s++) p[s] = R.bestAction(g, V, s); return { V, pol: p }; }
+    const a = agents[mode === 'sarsa' ? 'sarsa' : 'q']; return { V: a.V(), pol: a.policy() };
+  }
+  function drawGrid(ctx: CanvasRenderingContext2D, cell: number, pal: Palette, numbers: boolean, overlay: boolean) {
+    const { V: val, pol: p } = current(); const lr = mode === 'q' || mode === 'sarsa';
+    let lo = Infinity, hi = -Infinity; for (let s = 0; s < g.S; s++) if (!g.wall[s] && !g.terminal[s]) { lo = Math.min(lo, val[s]); hi = Math.max(hi, val[s]); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; }
+    const touched = (s: number) => !lr || agents[mode === 'sarsa' ? 'sarsa' : 'q'].Q.slice(s * 4, s * 4 + 4).some((v) => v !== 0);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let s = 0; s < g.S; s++) {
+      const x = (s % g.w) * cell, y = ((s / g.w) | 0) * cell, c = g.cell[s];
+      if (c === '#') { ctx.fillStyle = pal.muted; ctx.fillRect(x, y, cell, cell); continue; }
+      if (c === 'G' || c === 'X') { ctx.fillStyle = c === 'G' ? pal.good : pal.bad; ctx.globalAlpha = 0.9; ctx.fillRect(x, y, cell, cell); ctx.globalAlpha = 1; ctx.fillStyle = pal.bg; ctx.font = `700 ${Math.max(9, cell * 0.3)}px system-ui, sans-serif`; ctx.fillText((c === 'G' ? spec.goalR : spec.pitR) >= 0 ? '+' + sig(c === 'G' ? spec.goalR : spec.pitR, 2) : sig(c === 'G' ? spec.goalR : spec.pitR, 2), x + cell / 2, y + cell / 2); continue; }
+      let col: [number, number, number];
+      if (c === 'C') col = [120, 30, 30]; else if (!touched(s)) col = [90, 90, 90]; else col = cmap((val[s] - lo) / (hi - lo));
+      ctx.fillStyle = `rgb(${col})`; ctx.fillRect(x, y, cell, cell);
+      if (c === 'C') { ctx.fillStyle = '#fff'; ctx.font = `700 ${Math.max(8, cell * 0.28)}px system-ui, sans-serif`; ctx.fillText('cliff', x + cell / 2, y + cell / 2); continue; }
+      const ink = lum(col) > 0.55 ? '#111' : '#fff'; ctx.fillStyle = ink; ctx.strokeStyle = ink;
+      if (numbers) { ctx.font = `${Math.max(9, cell * 0.2)}px system-ui, sans-serif`; ctx.fillText(sig(val[s], 3), x + cell / 2, y + cell * 0.82); }
+      if (touched(s)) {
+        const cx = x + cell / 2, cy = y + cell * (numbers ? 0.4 : 0.5), L = cell * 0.26, d = p[s], dx = [0, 1, 0, -1][d], dy = [-1, 0, 1, 0][d];
+        ctx.lineWidth = Math.max(1.5, cell * 0.06); ctx.beginPath(); ctx.moveTo(cx - dx * L, cy - dy * L); ctx.lineTo(cx + dx * L, cy + dy * L); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + dx * L, cy + dy * L); ctx.lineTo(cx + dx * L * 0.35 - dy * L * 0.55, cy + dy * L * 0.35 + dx * L * 0.55); ctx.lineTo(cx + dx * L * 0.35 + dy * L * 0.55, cy + dy * L * 0.35 - dx * L * 0.55); ctx.closePath(); ctx.fillStyle = ink; ctx.fill();
+      }
+    }
+    ctx.strokeStyle = pal.bg; ctx.lineWidth = 1; for (let i = 0; i <= g.w; i++) { ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, g.h * cell); ctx.stroke(); } for (let j = 0; j <= g.h; j++) { ctx.beginPath(); ctx.moveTo(0, j * cell); ctx.lineTo(g.w * cell, j * cell); ctx.stroke(); }
+    const sx = (g.start % g.w) * cell, sy = ((g.start / g.w) | 0) * cell; ctx.strokeStyle = pal.accent2; ctx.lineWidth = 3; ctx.strokeRect(sx + 2, sy + 2, cell - 4, cell - 4);
+    if (sel != null) { ctx.strokeStyle = pal.accent; ctx.lineWidth = 3; ctx.strokeRect((sel % g.w) * cell + 1.5, ((sel / g.w) | 0) * cell + 1.5, cell - 3, cell - 3); }
+    if (overlay && lr) { const gp = R.greedyPath(g, p).path; ctx.strokeStyle = pal.accent2; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.beginPath(); gp.forEach((s, i) => { const px = (s % g.w) * cell + cell / 2, py = ((s / g.w) | 0) * cell + cell / 2; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); ctx.setLineDash([]);
+      const a = agents[mode === 'sarsa' ? 'sarsa' : 'q']; ctx.fillStyle = pal.bg; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc((a.s % g.w) * cell + cell / 2, ((a.s / g.w) | 0) * cell + cell / 2, cell * 0.17, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  function size(c: HTMLCanvasElement, w: number, h: number) { const dpr = Math.min(3, window.devicePixelRatio || 1); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; const x = c.getContext('2d')!; x.setTransform(dpr, 0, 0, dpr, 0, 0); return x; }
+  function cellSize() { const avail = Math.max(120, (q('.rl-gridcard').clientWidth || 340) - 34); return Math.max(14, Math.min(64, Math.floor(avail / g.w))); }
+  function status() {
+    const el = q('.rl-status'); el.classList.remove('warn'); let t = '';
+    if (mode === 'vi') {
+      if (divergeMsg) { t = divergeMsg; el.classList.add('warn'); }
+      else if (iter === 0) t = 'Values start at 0. Press One sweep to apply the Bellman update once.';
+      else if (delta < 1e-9) t = `Settled after ${iter} sweeps: another sweep changes nothing. The arrows are the best policy.`;
+      else t = `Sweep ${iter}, biggest change ${sig(delta, 3)}. Max value ${sig(Math.max(...V), 4)}.`;
+    } else if (mode === 'pi') t = rounds === 0 && iter === 0 ? 'The policy starts as "always go up". Evaluate it, then improve it.' : stable ? `Stable after ${rounds} improvement${rounds === 1 ? '' : 's'}: no cell wants to change its move. This policy is optimal.` : `${iter} evaluation sweeps, ${rounds} improvements so far.${divergeMsg ? ' ' + divergeMsg : ''}`;
+    else { const a = agents.q, b = agents.sarsa, avg = (x: R.Agent) => (x.returns.length ? sig(x.returns.slice(-20).reduce((u, v) => u + v, 0) / Math.min(20, x.returns.length), 3) : 'none yet');
+      t = `Episodes ${a.episodes}. Recent return: Q-learning ${avg(a)}, SARSA ${avg(b)}. The dashed line is the path the ${mode === 'sarsa' ? 'SARSA' : 'Q-learning'} agent would take if it stopped exploring${R.greedyPath(g, current().pol).ended ? '' : ' (it does not reach the goal yet)'}.`; }
+    el.textContent = t;
+  }
+  function draw() {
+    if (mode === 'bandit') return;
+    const cell = cellSize(), ctx = size(cv, cell * g.w, cell * g.h), pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+    drawGrid(ctx, cell, pal, cell >= 36, true); status();
+    cv.setAttribute('aria-label', `Gridworld ${g.w} by ${g.h}, ${mode === 'vi' ? 'value iteration' : mode === 'pi' ? 'policy iteration' : mode === 'q' ? 'Q-learning' : 'SARSA'}`);
+    if (mode === 'q' || mode === 'sarsa') drawCurves();
+    if (sel != null) readout(sel);
+  }
+  function drawCurves() {
+    const c = q<HTMLCanvasElement>('.rl-cv2'), W = Math.max(240, c.parentElement!.clientWidth - 34), H = Math.round(Math.min(240, W * 0.62)), ctx = size(c, W, H), pal = pagePalette();
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const cols = [pal.accent, pal.accent2], ser = [agents.q, agents.sarsa].map((a) => { const r = a.returns, o: number[] = []; let s = 0; for (let i = 0; i < r.length; i++) { s += r[i]; if (i >= 20) s -= r[i - 20]; o.push(s / Math.min(i + 1, 20)); } return o; });
+    const n = Math.max(1, ser[0].length), all = ser.flat().slice(Math.min(5, ser[0].length)).sort((a, b) => a - b);
+    let lo = all.length ? all[Math.floor(all.length * 0.03)] : -1, hi = all.length ? all[all.length - 1] : 1; if (!(hi > lo)) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    const L = 46, Rr = 8, T = 8, B = 26, px = (i: number) => L + (i / Math.max(1, n - 1)) * (W - L - Rr), py = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(lo, hi, 5); for (const v of ts) { if (v < lo || v > hi) continue; ctx.beginPath(); ctx.moveTo(L, py(v)); ctx.lineTo(W - Rr, py(v)); ctx.stroke(); ctx.fillText(tickLabel(v, ts[1] - ts[0]), L - 5, py(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xt = niceTicks(0, n, 4); for (const v of xt) if (v >= 0 && v <= n) ctx.fillText(String(v), px(v), H - B + 6); ctx.fillText('episode', (L + W) / 2, H - 13);
+    ser.forEach((s, k) => { ctx.strokeStyle = cols[k]; ctx.lineWidth = 2; ctx.beginPath(); s.forEach((v, i) => { const y = Math.min(H - B, Math.max(T, py(v))); i ? ctx.lineTo(px(i), y) : ctx.moveTo(px(i), y); }); ctx.stroke(); });
+  }
+  function readout(s: number) {
+    if (g.wall[s]) { q('.rl-read').textContent = `Cell (${s % g.w}, ${(s / g.w) | 0}) is a wall.`; return; }
+    if (g.terminal[s]) { q('.rl-read').textContent = `Cell (${s % g.w}, ${(s / g.w) | 0}) ends the episode with reward ${g.cell[s] === 'G' ? spec.goalR : spec.pitR}.`; return; }
+    const lr = mode === 'q' || mode === 'sarsa', Qs = [0, 1, 2, 3].map((a) => (lr ? agents[mode === 'sarsa' ? 'sarsa' : 'q'].Q[s * 4 + a] : R.qFromV(g, V, s, a)));
+    q('.rl-read').textContent = `Cell (${s % g.w}, ${(s / g.w) | 0}): value ${sig(Math.max(...Qs), 4)}. Action values  ${Qs.map((v, a) => NAMES[a] + ' ' + sig(v, 3)).join('   ')}`;
+  }
+
+  // ---------- running ----------
+  function checkDiverge() {
+    const mx = Math.max(...Array.from(V).map(Math.abs));
+    if ((iter >= 300 && delta > 1e-3) || mx > 1e9) divergeMsg = `The values never settle: after ${iter} sweeps each sweep still changes them by ${sig(delta, 3)}, and the biggest is ${sig(mx, 4)}. With γ = 1 and no way for the episode to end, the sum of rewards has no limit. Lower γ or add a goal.`; else divergeMsg = '';
+  }
+  q('.rl-sweep').addEventListener('click', () => { delta = R.sweep(g, V); iter++; checkDiverge(); draw(); });
+  q('.rl-conv').addEventListener('click', () => { let k = 0; while (k < 3000 && !(iter > 0 && delta < 1e-9)) { delta = R.sweep(g, V); iter++; k++; if (iter >= 300 && delta > 1e-3) break; } checkDiverge(); draw(); });
+  q('.rl-eval').addEventListener('click', () => { delta = 0; const N = new Float64Array(g.S); for (let s = 0; s < g.S; s++) if (!g.wall[s] && !g.terminal[s]) { N[s] = R.qFromV(g, V, s, pol[s]); delta = Math.max(delta, Math.abs(N[s] - V[s])); } V.set(N); iter++; stable = false; draw(); });
+  const improve = () => { stable = R.improvePolicy(g, pol, V); if (!stable) rounds++; };
+  q('.rl-impr').addEventListener('click', () => { improve(); draw(); });
+  q('.rl-pistab').addEventListener('click', () => { let k = 0; do { const e = R.evaluatePolicy(g, pol, V); iter += e.iterations; if (!e.converged) { divergeMsg = 'This policy never reaches an end state, so its values do not settle. Press Reset or change the grid.'; break; } improve(); k++; } while (!stable && k < 60); draw(); });
+  q('.rl-reset').addEventListener('click', () => { seed++; rebuild(); });
+  let raf = 0;
+  function loop() {
+    if (!running) return;
+    const n = Number(q<HTMLSelectElement>('.rl-speed').value);
+    agents.q.eps = agents.sarsa.eps = Number(q<HTMLInputElement>('.rl-eps').value); agents.q.alpha = agents.sarsa.alpha = Number(q<HTMLInputElement>('.rl-alpha').value);
+    for (let i = 0; i < n; i++) { agents.q.step(); agents.sarsa.step(); }
+    draw(); raf = requestAnimationFrame(loop);
+  }
+  q('.rl-run').addEventListener('click', () => { running = !running; q('.rl-run').textContent = running ? 'Pause' : 'Run'; cancelAnimationFrame(raf); if (running) loop(); });
+  q('.rl-100').addEventListener('click', () => { agents.q.runEpisodes(100); agents.sarsa.runEpisodes(100); draw(); });
+
+  // ---------- editing ----------
+  function reparse() {
+    const t = q<HTMLTextAreaElement>('.rl-txt').value, r = R.parseRows(t), err = q('.rl-err');
+    if (!r.length) { err.textContent = 'Type at least one row using . # G X C S'; err.hidden = false; return; }
+    if (r.length > 9 || Math.max(...r.map((x) => x.length)) > 14) { err.textContent = 'The grid can be at most 14 wide and 9 high.'; err.hidden = false; return; }
+    err.hidden = true; rows = r; q<HTMLInputElement>('.rl-w').value = String(Math.max(...r.map((x) => x.length))); q<HTMLInputElement>('.rl-h').value = String(r.length); rebuild();
+  }
+  q('.rl-txt').addEventListener('input', reparse);
+  const resize = () => { const w = Math.min(14, Math.max(3, Math.round(Number(q<HTMLInputElement>('.rl-w').value) || 3))), h = Math.min(9, Math.max(1, Math.round(Number(q<HTMLInputElement>('.rl-h').value) || 1))); const r: string[] = []; for (let y = 0; y < h; y++) r.push((rows[y] ?? '').padEnd(w, '.').slice(0, w)); setRows(r); rebuild(); };
+  q('.rl-w').addEventListener('change', resize); q('.rl-h').addEventListener('change', resize);
+  qa('.rl-brush button').forEach((b) => b.addEventListener('click', () => { brush = b.dataset.b!; qa('.rl-brush button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  cv.addEventListener('click', (ev) => {
+    const r = cv.getBoundingClientRect(), cell = r.width / g.w, x = Math.floor((ev.clientX - r.left) / cell), y = Math.floor((ev.clientY - r.top) / cell);
+    if (x < 0 || y < 0 || x >= g.w || y >= g.h) return; const s = y * g.w + x;
+    if (brush === 'inspect') { sel = s; draw(); return; }
+    const rr = rows.map((l) => l.padEnd(g.w, '.').split(''));
+    if (brush === 'S') { for (const l of rr) l.forEach((c, i) => { if (c === 'S') l[i] = '.'; }); }
+    rr[y][x] = brush; setRows(rr.map((l) => l.join(''))); rebuild();
+  });
+  for (const k of ['stepR', 'goalR', 'pitR', 'slip', 'gamma']) q('.rl-' + k).addEventListener('input', () => { rows = rows; rebuild(); });
+  for (const k of ['eps', 'alpha']) q('.rl-' + k).addEventListener('input', () => { syncOutputs(); });
+  qa('.rl-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  q('.rl-exs').addEventListener('change', (e) => applyExample((e.target as HTMLSelectElement).value));
+
+  // ---------- bandits ----------
+  const BA: { alg: R.BanditAlg; name: string }[] = [{ alg: 'egreedy', name: 'ε-greedy' }, { alg: 'greedy', name: 'greedy (ε = 0)' }, { alg: 'ucb1', name: 'UCB1' }, { alg: 'thompson', name: 'Thompson sampling' }];
+  let bres: { name: string; regret: Float64Array; pulls: Float64Array }[] = [], bmeans: number[] = [], bT = 0, bbusy = false;
+  async function runBandits() {
+    if (bbusy) return; const err = q('.rl-berr'); err.hidden = true;
+    const means = q<HTMLInputElement>('.rl-means').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+    if (means.length < 2 || means.length > 8 || means.some((v) => !Number.isFinite(v) || v <= 0 || v >= 1)) { err.textContent = 'Type 2 to 8 win chances strictly between 0 and 1, like 0.3, 0.5, 0.7.'; err.hidden = false; return; }
+    const eps = Number(q<HTMLInputElement>('.rl-beps').value); if (!(eps >= 0 && eps <= 1)) { err.textContent = 'ε must be between 0 and 1.'; err.hidden = false; return; }
+    const T = Number(q<HTMLSelectElement>('.rl-T').value), runs = Number(q<HTMLSelectElement>('.rl-runs').value); bbusy = true; q('.rl-brun').textContent = 'Running…';
+    bres = []; bmeans = means; bT = T;
+    for (const b of BA) { await new Promise((r) => setTimeout(r, 0)); const o = R.avgRegret(b.alg, means, T, runs, bseed, eps); bres.push({ name: b.name + (b.alg === 'egreedy' ? ` (ε = ${eps})` : ''), regret: o.regret, pulls: o.pulls }); }
+    bbusy = false; q('.rl-brun').textContent = 'Run the four strategies'; drawBandits();
+  }
+  function drawBandits() {
+    if (!bres.length) return; const c = q<HTMLCanvasElement>('.rl-cv3'), W = Math.max(240, c.parentElement!.clientWidth - 34), H = Math.round(Math.min(300, W * 0.75)), ctx = size(c, W, H), pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const cols = [pal.accent2, pal.bad, pal.accent, pal.good], LR = R.laiRobbins(bmeans);
+    let hi = 0; for (const r of bres) hi = Math.max(hi, r.regret[bT - 1]); hi *= 1.08; if (!(hi > 0)) hi = 1;
+    const L = 46, Rr = 8, T = 8, B = 28, lx = Math.log(bT), px = (t: number) => L + (Math.log(t) / lx) * (W - L - Rr), py = (v: number) => T + (1 - v / hi) * (H - T - B);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(0, hi, 5); for (const v of ts) { if (v > hi) continue; ctx.beginPath(); ctx.moveTo(L, py(v)); ctx.lineTo(W - Rr, py(v)); ctx.stroke(); ctx.fillText(tickLabel(v, ts[1] - ts[0]), L - 5, py(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let t = 1; t <= bT; t *= 10) { ctx.beginPath(); ctx.moveTo(px(t), T); ctx.lineTo(px(t), H - B); ctx.stroke(); ctx.fillText(String(t), px(t), H - B + 5); } ctx.fillText('pulls t (log scale)', (L + W) / 2, H - 13);
+    ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.beginPath(); for (let i = 0; i <= 60; i++) { const t = Math.exp((i / 60) * lx), v = Math.min(hi, LR * Math.log(t)); i ? ctx.lineTo(px(t), py(v)) : ctx.moveTo(px(t), py(v)); } ctx.stroke(); ctx.setLineDash([]);
+    bres.forEach((r, k) => { ctx.strokeStyle = cols[k]; ctx.lineWidth = 2.2; ctx.beginPath(); const N = Math.min(bT, 240); for (let i = 0; i < N; i++) { const t = Math.max(1, Math.round(Math.exp((i / (N - 1)) * lx))); const x = px(t), y = py(r.regret[t - 1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); });
+    q('.rl-bleg').replaceChildren(...bres.map((r, k) => { const s = document.createElement('span'); s.innerHTML = '<i></i>'; (s.firstChild as HTMLElement).style.background = cols[k]; s.append(r.name); return s; }));
+    const best = bmeans.indexOf(Math.max(...bmeans));
+    q('.rl-btab').innerHTML = '<tr><th>Strategy</th><th class="r">Regret at t = ' + bT + '</th><th class="r">Pulls of best arm</th></tr>' + bres.map((r) => `<tr><td>${r.name}</td><td class="r">${sig(r.regret[bT - 1], 4)}</td><td class="r">${Math.round((100 * r.pulls[best]) / bT)}%</td></tr>`).join('') + `<tr class="dim"><td>Lai–Robbins floor C ln t</td><td class="r">${sig(LR * Math.log(bT), 4)}</td><td class="r">C = ${sig(LR, 4)}</td></tr>`;
+  }
+  q('.rl-brun').addEventListener('click', () => runBandits());
+  q('.rl-bagain').addEventListener('click', () => { bseed += 7; runBandits(); });
+
+  // ---------- downloads ----------
+  q('.rl-png').addEventListener('click', () => {
+    const c = mode === 'bandit' ? q<HTMLCanvasElement>('.rl-cv3') : cv; c.toBlob((b) => { if (b) save(b, mode === 'bandit' ? 'bandit-regret.png' : 'gridworld.png', 'image/png'); });
+  });
+  q('.rl-copy').addEventListener('click', () => {
+    let t = '';
+    if (mode === 'bandit') t = bres.map((r) => `${r.name}: regret ${sig(r.regret[bT - 1], 4)} at t=${bT}`).join('\n');
+    else { const cur = current(); const lines: string[] = []; for (let y = 0; y < g.h; y++) { const row: string[] = []; for (let x = 0; x < g.w; x++) { const s = y * g.w + x; row.push(g.wall[s] ? '#' : g.terminal[s] ? g.cell[s] : sig(cur.V[s], 4)); } lines.push(row.join('\t')); } t = lines.join('\n'); }
+    navigator.clipboard?.writeText(t); q('.rl-copy').textContent = 'Copied';
+    setTimeout(() => (q('.rl-copy').textContent = 'Copy values'), 1200);
+  });
+  new MutationObserver(() => { draw(); drawBandits(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { draw(); drawBandits(); });
+  applyExample('aima');
+  void LIGHT;
+</script>

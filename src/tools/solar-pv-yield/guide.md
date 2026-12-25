@@ -12,7 +12,7 @@ order: 672
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [sun-position-calculator, standard-atmosphere, uncertainty-calculator, wind-energy-yield, home-battery-sizing, lcoe-calculator, battery-solar-sizing, solar-cell-iv, insolation-calculator, carbon-footprint]
+related: [sun-position-calculator, standard-atmosphere, uncertainty-calculator, wind-energy-yield, home-battery-sizing, lcoe-calculator, battery-solar-sizing, solar-cell-iv, insolation-calculator, carbon-footprint, solar-panel-calculator]
 sources:
   - "Sun position: the NOAA solar calculator equations, after Meeus, J., Astronomical Algorithms (equations only)."
   - "Clear-sky global irradiance: Haurwitz, B. (1945), 'Insolation in relation to cloudiness and cloud density', Journal of Meteorology 2 (formula only)."

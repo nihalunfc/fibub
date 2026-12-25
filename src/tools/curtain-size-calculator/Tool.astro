@@ -1,0 +1,150 @@
+---
+// #T1791 Curtain size calculator
+import { STYLES, LENGTHS } from '../../lib/everyday/curtain-size-calculator';
+---
+<div class="tool-ui ct">
+  <section class="panel">
+    <h3>Your window</h3>
+    <div class="ct-row">
+      <label>Units
+        <select data-k="units"><option value="in">Inches</option><option value="cm">Centimetres</option></select>
+      </label>
+      <label><span class="ct-u">Window width, trim to trim (in)</span> <input data-k="ww" inputmode="decimal" value="48" /></label>
+      <label><span class="ct-u">Window height (in)</span> <input data-k="wh" inputmode="decimal" value="54" /></label>
+      <label><span class="ct-u">Rod sticks out past each side (in)</span> <input data-k="ext" inputmode="decimal" value="6" /></label>
+      <label><span class="ct-u">Rod height above the window (in)</span> <input data-k="rod" inputmode="decimal" value="6" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Curtains</h3>
+    <div class="ct-row">
+      <label>Heading style
+        <select data-k="style">
+          {STYLES.map((s) => <option value={s.id} selected={s.id === 'pocket'}>{s.name} ({s.fullness}×)</option>)}
+          <option value="custom">My own fullness</option>
+        </select>
+      </label>
+      <label class="ct-fc" hidden>Fullness (1.5 to 3) <input data-k="full" inputmode="decimal" value="2" /></label>
+      <label>How long?
+        <select data-k="len">
+          {LENGTHS.map((l) => <option value={l.id} selected={l.id === 'floor'}>{l.name} ({l.note})</option>)}
+        </select>
+      </label>
+      <label class="ct-sf"><span class="ct-u">Window sill to floor (in)</span> <input data-k="s2f" inputmode="decimal" value="30" /></label>
+      <label class="ct-pd" hidden><span class="ct-u">Puddle extra on the floor (in)</span> <input data-k="pud" inputmode="decimal" value="4" /></label>
+      <label><span class="ct-u">Width of one ready-made panel (in)</span> <input data-k="pw" inputmode="decimal" value="50" /></label>
+      <label class="ct-ck"><input type="checkbox" data-k="pair" checked /> Hang in pairs (an even number of panels)</label>
+    </div>
+    <details class="ct-more">
+      <summary>Sewing your own: fabric width, hems, heading</summary>
+      <div class="ct-row">
+        <label><span class="ct-u">Fabric width on the roll (in)</span> <input data-k="fw" inputmode="decimal" value="54" /></label>
+        <label><span class="ct-u">Heading allowance at the top (in)</span> <input data-k="hd" inputmode="decimal" value="6" /></label>
+        <label><span class="ct-u">Bottom hem allowance (in)</span> <input data-k="hem" inputmode="decimal" value="8" /></label>
+        <label><span class="ct-u">Side hem each edge (in)</span> <input data-k="sh" inputmode="decimal" value="2" /></label>
+      </div>
+      <p class="ct-small">Heading depends on the style: a rod pocket needs about the pocket depth plus a header above it; pleat tape needs about 1 in. Plain fabric only: add one pattern repeat per width for patterned fabric.</p>
+    </details>
+  </section>
+  <section class="panel ct-res" aria-live="polite">
+    <p class="ct-big ct-rodw"></p>
+    <p class="ct-big ct-panels"></p>
+    <p class="ct-big ct-drop"></p>
+    <p class="ct-sew"></p>
+    <p class="ct-say"></p>
+  </section>
+  <div class="ct-btns"><button type="button" class="ct-copy">Copy result</button> <button type="button" class="ct-reset">Reset</button></div>
+  <p class="ct-fine">Fullness (1.5× to 3×), rod and hem rules are common sewing and window-dressing guidance, not re-opened on 2026-12-08: check the official source or the maker's label for ready-made panels. Measure your own window and test with the actual rod. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ct { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ct .panel { padding: 16px; }
+  .ct h3 { font-size: 16px; margin: 0 0 10px; }
+  .ct-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ct label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ct label[hidden] { display: none; }
+  .ct .ct-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ct input, .ct select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ct input[type="checkbox"] { width: auto; }
+  .ct input:focus, .ct select:focus { border-color: var(--accent); outline: none; }
+  .ct-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ct-big { font-size: 20px; font-weight: 700; }
+  .ct-say, .ct-small, .ct-fine { color: var(--muted); font-size: 13px; }
+  .ct-fine { margin: 0; }
+  .ct-small { margin: 10px 0 0; }
+  .ct-more { margin-top: 12px; }
+  .ct-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .ct button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { IN_CM, STYLES, rodWidth, flatWidth, panels, drop, sewing } from '../../lib/everyday/curtain-size-calculator';
+  import type { Len } from '../../lib/everyday/curtain-size-calculator';
+  const root = document.querySelector('.ct') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const NUMS = ['ww', 'wh', 'ext', 'rod', 's2f', 'pud', 'pw', 'fw', 'hd', 'hem', 'sh'];
+  let last = '';
+
+  const calc = () => {
+    const cm = el('units').value === 'cm', k = cm ? 1 / IN_CM : 1;
+    const u = (inches: number) => (cm ? `${n(inches * IN_CM, 0)} cm` : `${n(inches, 1)} in`);
+    const v = Object.fromEntries(NUMS.map((x) => [x, num(el(x).value) * k])) as Record<string, number>;
+    const style = el('style').value, len = el('len').value as Len;
+    (root.querySelector('.ct-fc') as HTMLElement).hidden = style !== 'custom';
+    (root.querySelector('.ct-pd') as HTMLElement).hidden = len !== 'puddle';
+    (root.querySelector('.ct-sf') as HTMLElement).hidden = len === 'sill' || len === 'apron';
+    const clear = (m: string) => { for (const c of ['ct-rodw', 'ct-panels', 'ct-drop', 'ct-sew']) out(c).textContent = ''; out('ct-say').textContent = m; last = ''; };
+    const full = style === 'custom' ? num(el('full').value) : STYLES.find((s) => s.id === style)!.fullness;
+    if (!(v.ww > 0) || !(v.wh > 0)) return clear('Type the window width and height (numbers more than 0).');
+    if (!(v.ext >= 0) || !(v.rod >= 0)) return clear('Type how far the rod sticks out and how high it sits (0 or more).');
+    if (!(full >= 1 && full <= 4)) return clear('Fullness is how many times wider the fabric is than the rod: type a number from 1 to 4.');
+    if (!(v.pw > 0)) return clear('Type the width of one ready-made panel (more than 0).');
+    if (len !== 'sill' && len !== 'apron' && !(v.s2f >= 0)) return clear('Type the sill-to-floor distance (0 or more).');
+    const pud = len === 'puddle' ? v.pud : 0;
+    if (len === 'puddle' && !(pud >= 0)) return clear('Type the puddle extra (0 or more).');
+    const rw = rodWidth(v.ww, v.ext), flat = flatWidth(rw, full);
+    const np = panels(flat, v.pw, el('pair').checked);
+    const d = drop(len, v.rod, v.wh, v.s2f || 0, pud);
+    out('ct-rodw').textContent = `Rod width ${u(rw)}`;
+    out('ct-panels').textContent = `${n(np, 0)} panels of ${u(v.pw)} (${u(flat)} of fabric across)`;
+    out('ct-drop').textContent = `Drop ${u(d)} from the rod`;
+    let sew = '';
+    const fw = v.fw, hd = v.hd, hem = v.hem, sh = v.sh;
+    if (fw > 0 && hd >= 0 && hem >= 0 && sh >= 0) {
+      const pairs = np % 2 === 0 ? np : 2;
+      const s = sewing(flat, fw, d, hd, hem, sh, pairs);
+      const buy = cm ? `${n((s.total * IN_CM) / 100, 2)} m` : `${n(s.total / 36, 2)} yd`;
+      sew = `To sew them in ${pairs} panels: ${s.widths} widths of ${u(fw)} fabric (${s.perPanel} per panel), each cut ${u(s.cut)} long (drop ${u(d)} + heading ${u(hd)} + hem ${u(hem)}). Buy about ${buy}.`;
+    } else sew = 'Open "Sewing your own" and check the fabric width and allowances (fabric width more than 0, the rest 0 or more).';
+    out('ct-sew').textContent = sew;
+    out('ct-say').textContent = `${u(v.ww)} window + ${u(v.ext)} each side = ${u(rw)} rod; × ${n(full, 2)} fullness = ${u(flat)} of fabric across, ÷ ${u(v.pw)} per panel = ${n(flat / v.pw, 2)}, rounded up. Measure from the rod if the curtain hangs on rings; measure from the bottom of the rod to the hook for pleat tape.`;
+    last = `Curtains: rod ${u(rw)}, ${n(np, 0)} panels of ${u(v.pw)} at ${n(full, 2)}x fullness, drop ${u(d)}. ${sew}`;
+  };
+
+  el('units').addEventListener('change', () => {
+    const cm = el('units').value === 'cm';
+    for (const x of NUMS) { const val = num(el(x).value); if (Number.isFinite(val)) el(x).value = String(+(cm ? val * IN_CM : val / IN_CM).toFixed(cm ? 0 : 1)); }
+    root.querySelectorAll('.ct-u').forEach((e) => { e.textContent = (e.textContent || '').replace(/\((in|cm)\)/, cm ? '(cm)' : '(in)'); });
+    calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  const DEF: Record<string, string> = { ww: '48', wh: '54', ext: '6', rod: '6', s2f: '30', pud: '4', pw: '50', fw: '54', hd: '6', hem: '8', sh: '2' };
+  (root.querySelector('.ct-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'in'; root.querySelectorAll('.ct-u').forEach((e) => { e.textContent = (e.textContent || '').replace(/\((in|cm)\)/, '(in)'); });
+    for (const x in DEF) el(x).value = DEF[x];
+    el('style').value = 'pocket'; el('full').value = '2'; el('len').value = 'floor'; el('pair').checked = true;
+    calc();
+  });
+  const copyBtn = root.querySelector('.ct-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>

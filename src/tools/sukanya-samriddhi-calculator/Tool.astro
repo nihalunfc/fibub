@@ -1,0 +1,107 @@
+---
+// #T1176 Sukanya Samriddhi calculator: 15 years of deposits, maturity at 21 years, year-by-year table.
+---
+<div class="tool-ui sy">
+  <section class="panel">
+    <h2>Your Sukanya account</h2>
+    <div class="sy-grid">
+      <label>Deposit each year (₹) <input data-k="dep" inputmode="decimal" value="1,50,000" /></label>
+      <label>Interest rate <span class="sy-suf"><input data-k="rate" inputmode="decimal" value="8.2" /><i>% a year</i></span></label>
+      <label>When you pay in
+        <select data-k="when"><option value="start" selected>Once, by 5 April</option><option value="monthly">Monthly, by the 5th</option><option value="end">Once, at the year end (March)</option></select>
+      </label>
+      <label>Girl's age when opened (optional) <input data-k="age" inputmode="numeric" placeholder="0 to 10" /></label>
+      <label>Opened in the year starting April (optional) <input data-k="fy" inputmode="numeric" placeholder="for example 2026" /></label>
+    </div>
+    <div class="sy-chips">Quick amounts: <button type="button" class="btn secondary" data-dep="150000">Maximum 1,50,000</button><button type="button" class="btn secondary" data-dep="120000">10,000 a month (1,20,000)</button><button type="button" class="btn secondary" data-dep="60000">5,000 a month (60,000)</button><button type="button" class="btn secondary" data-dep="12000">1,000 a month (12,000)</button><button type="button" class="btn secondary" data-dep="250">Minimum 250</button></div>
+    <p class="sy-hint">Limits: Rs 250 to Rs 1,50,000 in a financial year. You pay in for 15 years; the account matures 21 years after it was opened, and keeps earning interest in years 16 to 21. The rate is 8.2% for October to December 2026 (Department of Economic Affairs, Ministry of Finance, quarterly notification; the latest notification we could open on dea.gov.in is for January to March 2026 and press reports say the rate is unchanged for October to December 2026). It is reset every quarter, so check the official source and change it if needed.</p>
+    <p class="note bad sy-err" role="alert" hidden></p>
+  </section>
+  <section class="sy-res" aria-live="polite">
+    <div class="sy-stats">
+      <div><span>Maturity value</span><b class="sy-fv"></b></div>
+      <div><span>You paid in</span><b class="sy-put"></b></div>
+      <div class="good"><span>Interest earned</span><b class="sy-int"></b></div>
+      <div><span>At year 15</span><b class="sy-15"></b></div>
+    </div>
+    <p class="sy-line sy-words"></p>
+    <p class="sy-line sy-mat"></p>
+    <div class="sy-actions"><button type="button" class="btn sy-copy">Copy result</button><button type="button" class="btn secondary sy-csv">Download the table (CSV)</button></div>
+    <p class="sy-msg" role="status"></p>
+    <details class="panel sy-sc"><summary>If the rate changes</summary>
+      <div class="sy-wrap"><table><thead><tr><th>Rate</th><th>Maturity value</th><th>Interest</th></tr></thead><tbody class="sy-sc-body"></tbody></table></div>
+    </details>
+    <details class="panel" open><summary>Year by year</summary>
+      <div class="sy-wrap"><table><thead><tr><th>Year</th><th>Deposit</th><th>Interest</th><th>Balance</th></tr></thead><tbody class="sy-body"></tbody></table></div>
+    </details>
+  </section>
+  <p class="sy-fine">How it is worked out: each month earns the yearly rate / 12 on the lowest balance between the 5th and the month end, and the interest is added at the end of March. One rate is used for all years; the real rate can change every quarter. The interest and the maturity amount are tax-free, and deposits count under section 80C in the old tax regime only; check the official source. Not financial or tax advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .sy > *, .sy-res > * { min-width: 0; }
+  .sy h2 { margin: 0 0 12px; font-size: 18px; }
+  .sy .panel { padding: 16px; }
+  .sy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .sy label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sy input, .sy select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .sy input:focus, .sy select:focus { border-color: var(--accent); outline: none; }
+  .sy-suf { position: relative; display: block; }
+  .sy-suf i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .sy-suf input { padding-right: 84px; }
+  .sy-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .sy-chips .btn { padding: 6px 12px; min-height: 44px; }
+  .sy-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .sy-res { display: grid; gap: 12px; }
+  .sy-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .sy-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .sy-stats span { font-size: 13px; color: var(--muted); }
+  .sy-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .sy-stats .good b { color: var(--good); }
+  .sy-line { margin: 0; font-size: 15px; } .sy-line:empty { display: none; }
+  .sy-actions { display: flex; flex-wrap: wrap; gap: 8px; } .sy-actions .btn { min-height: 44px; }
+  .sy-msg { margin: 0; font-size: 13px; color: var(--muted); } .sy-msg:empty { display: none; }
+  .sy-wrap { overflow-x: auto; }
+  .sy table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .sy th, .sy td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sy th:first-child, .sy td:first-child { text-align: left; }
+  .sy th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sy tr.sy-nopay td:first-child::after { content: ' no deposit'; font-size: 11px; color: var(--muted); }
+  .sy details summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .sy-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .sy-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { ssy, fyLabel, SSY_MIN, SSY_MAX, SSY_PAY_YEARS, SSY_YEARS, type Row, type Timing } from '../../lib/money/sukanya';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.sy')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'INR', 0);
+  let rows: Row[] = [], text = '';
+  function run() {
+    const dep = num(f('dep').value), rate = num(f('rate').value), fy = Math.round(num(f('fy').value)), age = num(f('age').value);
+    const bad = !(dep >= SSY_MIN && dep <= SSY_MAX) ? 'Enter a yearly deposit from Rs 250 to Rs 1,50,000 (the scheme limits).' : !(rate > 0 && rate <= 20) ? 'Enter the interest rate, for example 8.2.' : f('age').value.trim() && !(age >= 0 && age <= 10) ? 'The account can be opened for a girl up to 10 years old. Enter 0 to 10 or leave it blank.' : f('fy').value.trim() && !(fy >= 2015 && fy <= 2100) ? 'Enter the opening year as four digits, for example 2026.' : '';
+    q('.sy-err').hidden = !bad; q('.sy-err').textContent = bad; q('.sy-res').hidden = !!bad;
+    if (bad) return;
+    const inp = { deposit: dep, rate, timing: f('when').value as Timing };
+    rows = ssy(inp);
+    const last = rows[rows.length - 1], at15 = rows[SSY_PAY_YEARS - 1];
+    q('.sy-fv').textContent = $(last.balance); q('.sy-put').textContent = $(last.deposits);
+    q('.sy-int').textContent = $(last.balance - last.deposits); q('.sy-15').textContent = $(at15.balance);
+    q('.sy-words').innerHTML = `Paying <b>${$(dep)}</b> a year for 15 years at ${rate}% grows to <b>${$(at15.balance)}</b> after year 15, and to <b>${$(last.balance)}</b> when the account matures after ${SSY_YEARS} years.`;
+    q('.sy-mat').textContent = [f('fy').value.trim() ? `Opened in FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')}, it matures on 31 March ${fy + SSY_YEARS} or 21 years after the opening date.` : '', f('age').value.trim() ? `The girl is ${age + SSY_YEARS} when it matures.` : ''].filter(Boolean).join(' ');
+    q('.sy-sc-body').innerHTML = [...new Set([7, 7.5, 8, 8.2, 8.5, 9, rate])].sort((x, y) => x - y).map((r) => { const l = ssy({ ...inp, rate: r }).at(-1)!; return `<tr><td>${r}%${r === rate ? ' (yours)' : ''}</td><td>${$(l.balance)}</td><td>${$(l.balance - l.deposits)}</td></tr>`; }).join('');
+    q('.sy-body').innerHTML = rows.map((r) => `<tr${r.paid ? '' : ' class="sy-nopay"'}><td>${f('fy').value.trim() && !bad ? fyLabel(fy, r.year) : r.year}</td><td>${$(r.paid)}</td><td>${$(r.interest)}</td><td>${$(r.balance)}</td></tr>`).join('');
+    text = `Sukanya Samriddhi: ${$(dep)} a year for 15 years at ${rate}% = ${$(last.balance)} at maturity (21 years); paid in ${$(last.deposits)}, interest ${$(last.balance - last.deposits)}. Estimate.`;
+  }
+  const say = (m: string) => { q('.sy-msg').textContent = m; };
+  root.querySelectorAll<HTMLElement>('[data-dep]').forEach((b) => b.addEventListener('click', () => { f('dep').value = b.dataset.dep!; run(); }));
+  q('.sy-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.sy-csv').addEventListener('click', () => csv('sukanya-samriddhi.csv', ['Year', 'Deposit', 'Interest', 'Balance'], rows.map((r) => [r.year, Math.round(r.paid), Math.round(r.interest), Math.round(r.balance)])));
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

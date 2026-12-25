@@ -1,0 +1,111 @@
+---
+// #T1198 Breathing exercise
+---
+<div class="tool-ui br">
+  <section class="panel br-face">
+    <div class="br-pacer" aria-hidden="true"><div class="br-circle"></div></div>
+    <div class="br-bar" aria-hidden="true"><div class="br-fill"></div></div>
+    <p class="br-phase" aria-live="off">Ready</p>
+    <p class="br-count" role="timer" aria-live="off"></p>
+    <p class="br-sr" aria-live="polite"></p>
+    <p class="br-btns"><button type="button" class="br-go">Start</button></p>
+    <p class="br-sess"></p>
+  </section>
+  <section class="panel">
+    <div class="br-row">
+      <label>Pattern
+        <select data-k="p"><option value="box">Box breathing (4-4-4-4)</option><option value="478">4-7-8 breathing</option><option value="coherent">Coherent breathing (5.5 breaths a minute)</option><option value="custom">My own pattern</option></select>
+      </label>
+      <label>Session length (minutes) <input data-k="mins" inputmode="decimal" value="3" /></label>
+    </div>
+    <div class="br-row br-custom" hidden>
+      <label>Breathe in (s) <input data-k="in" inputmode="decimal" value="4" /></label>
+      <label>Hold (s) <input data-k="h1" inputmode="decimal" value="2" /></label>
+      <label>Breathe out (s) <input data-k="out" inputmode="decimal" value="6" /></label>
+      <label>Rest (s) <input data-k="h2" inputmode="decimal" value="0" /></label>
+    </div>
+    <label class="br-ck"><input type="checkbox" data-k="tone" /> Soft tone (rises as you breathe in, falls as you breathe out)</label>
+    <p class="br-say" aria-live="polite"></p>
+  </section>
+  <p class="br-small">Slow breathing can feel calming. These patterns are relaxation exercises, not medical treatment. If you feel dizzy, stop and breathe normally; talk to a doctor before using breath-holds if you have a heart or lung condition or are pregnant. Sources: box breathing and 4-7-8 are popular techniques, 4-7-8 popularised by Dr Andrew Weil; resonance or coherent breathing at about 5.5 breaths a minute is studied in Lehrer PM, Gevirtz R (2014), Frontiers in Psychology 5:756. Checked 2026-12-05. Nothing you do here leaves this page.</p>
+</div>
+
+<style is:inline>
+  .br { display: grid; gap: 14px; margin-bottom: 32px; }
+  .br .panel { padding: 16px; }
+  .br-face { text-align: center; }
+  .br-pacer { height: 240px; display: flex; align-items: center; justify-content: center; }
+  .br-circle { width: 220px; height: 220px; border-radius: 50%; border: 3px solid var(--accent); background: var(--accent-soft); transform: scale(0.35); }
+  .br-bar { display: none; height: 18px; background: var(--line); border-radius: 9px; overflow: hidden; max-width: 380px; margin: 14px auto; }
+  .br-fill { height: 100%; width: 0; background: var(--accent); }
+  .br.reduced .br-pacer { display: none; }
+  .br.reduced .br-bar { display: block; }
+  .br-phase { font-size: 24px; font-weight: 700; margin: 4px 0; }
+  .br-count { font-size: 44px; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+  .br-sr { position: absolute; left: -9999px; }
+  .br-sess { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .br-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .br label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .br-ck { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+  .br input, .br select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .br input[type="checkbox"] { width: auto; }
+  .br button { font: inherit; font-size: 16px; min-height: 48px; padding: 8px 28px; border-radius: 10px; background: var(--accent); color: #fff; border: 1px solid var(--accent); font-weight: 700; cursor: pointer; }
+  .br-btns { margin: 8px 0 0; }
+  .br-say { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .br-small { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { PATTERNS, cycleLen, breathsPerMin, phaseAt, valid, type Pattern } from '../../lib/everyday/breathing';
+  const root = document.querySelector('.br') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const setReduced = () => root.classList.toggle('reduced', mq.matches);
+  setReduced(); mq.addEventListener?.('change', setReduced);
+  let raf = 0, t0 = 0, last = '', ac: AudioContext | null = null, osc: OscillatorNode | null = null, gain: GainNode | null = null, lastCycle = -1;
+  const pattern = (): Pattern => {
+    const k = el('p').value;
+    return k === 'custom' ? { name: 'My own pattern', in: Number(el('in').value), hold1: Number(el('h1').value), out: Number(el('out').value), hold2: Number(el('h2').value) } : PATTERNS[k];
+  };
+  const describe = () => {
+    const p = pattern(), e = valid(p);
+    (root.querySelector('.br-custom') as HTMLElement).hidden = el('p').value !== 'custom';
+    q('br-say').textContent = e || `${p.name}: in ${p.in}, ${p.hold1 ? 'hold ' + p.hold1 + ', ' : ''}out ${p.out}${p.hold2 ? ', rest ' + p.hold2 : ''} seconds. ${breathsPerMin(p).toFixed(1)} breaths a minute.`;
+  };
+  const tone = (on: boolean, size = 0) => {
+    if (!el('tone').checked) { try { gain?.gain.setTargetAtTime(0, ac!.currentTime, 0.05); } catch {} return; }
+    try {
+      ac = ac || new AudioContext();
+      if (!osc) { osc = ac.createOscillator(); gain = ac.createGain(); gain.gain.value = 0; osc.connect(gain); gain.connect(ac.destination); osc.start(); }
+      osc.frequency.setTargetAtTime(220 + size * 110, ac.currentTime, 0.1);
+      gain!.gain.setTargetAtTime(on ? 0.04 : 0, ac.currentTime, 0.1);
+    } catch {}
+  };
+  const stop = (msg = 'Ready') => {
+    cancelAnimationFrame(raf); raf = 0; tone(false);
+    q('br-phase').textContent = msg; q('br-count').textContent = ''; q('br-go').textContent = 'Start';
+    (q('br-circle') as HTMLElement).style.transform = 'scale(0.35)'; (q('br-fill') as HTMLElement).style.width = '0';
+  };
+  const frame = () => {
+    const p = pattern(), mins = Number(el('mins').value), el_ = (Date.now() - t0) / 1000;
+    if (el_ >= mins * 60) { const n = Math.floor(el_ / cycleLen(p)); stop('Well done'); q('br-sess').textContent = `Session finished: ${mins} min, about ${n} breaths.`; return; }
+    const s = phaseAt(el_, p);
+    q('br-phase').textContent = s.phase;
+    q('br-count').textContent = String(Math.ceil(s.left));
+    (q('br-circle') as HTMLElement).style.transform = `scale(${0.35 + 0.65 * s.size})`;
+    (q('br-fill') as HTMLElement).style.width = `${s.size * 100}%`;
+    if (s.phase !== last) { last = s.phase; q('br-sr').textContent = s.phase; tone(s.phase === 'Breathe in' || s.phase === 'Breathe out', s.phase === 'Breathe in' ? 1 : 0); }
+    if (s.cycle !== lastCycle) { lastCycle = s.cycle; q('br-sess').textContent = `Breath ${s.cycle + 1} · ${Math.max(0, Math.ceil(mins * 60 - el_))} s left in the session`; }
+    raf = requestAnimationFrame(frame);
+  };
+  q('br-go').addEventListener('click', () => {
+    if (raf) return stop();
+    const p = pattern(), e = valid(p), mins = Number(el('mins').value);
+    if (e) { q('br-say').textContent = e; return; }
+    if (!(mins > 0 && mins <= 120)) { q('br-say').textContent = 'Type a session length from 0.1 to 120 minutes.'; return; }
+    q('br-sess').textContent = ''; q('br-go').textContent = 'Stop'; last = ''; lastCycle = -1; t0 = Date.now(); raf = requestAnimationFrame(frame);
+  });
+  root.addEventListener('input', describe); root.addEventListener('change', describe);
+  describe();
+</script>

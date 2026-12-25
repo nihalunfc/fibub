@@ -1,0 +1,15 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/coin-flip.ts';
+const seq = (vals) => { let i = 0; return () => vals[i++ % vals.length]; };
+eq(L.flip(() => 0.49), 'H', 'below 0.5 is heads');
+eq(L.flip(() => 0.5), 'T', '0.5 is tails');
+const f = L.flipMany(6, seq([0.1, 0.2, 0.3, 0.9, 0.8, 0.1]));
+eq(f.join(''), 'HHHTTH', 'six flips from a fixed rng');
+eq(L.tally(f), { heads: 4, tails: 2, total: 6 }, 'tally');
+eq(L.longestStreak(f), { length: 3, side: 'H' }, 'longest streak HHH');
+eq(L.longestStreak(['T', 'T', 'H', 'H', 'H', 'H']).side, 'H', 'streak side');
+eq(L.longestStreak([]).length, 0, 'empty streak');
+eq(L.currentStreak(f), { length: 1, side: 'H' }, 'current streak');
+eq(L.currentStreak(['T', 'H', 'H']).length, 2, 'current streak 2');
+eq(L.flipMany(5000, () => 0.1).length, 1000, 'capped at 1000');
+eq(L.lastN([1, 2, 3, 4], 2), [3, 4], 'lastN');

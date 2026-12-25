@@ -1,0 +1,139 @@
+---
+// #T1845 Bill of sale maker. Text and checks in src/lib/everyday/bill-of-sale-maker.ts; downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+import { CURRENCIES, PAY_BY } from '../../lib/everyday/bill-of-sale-maker';
+---
+<div class="tool-ui bos">
+  <form class="bos-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="bos-card"><legend>What is being sold</legend>
+      <label>Type of sale
+        <select data-k="kind"><option value="vehicle">A vehicle (car, bike, truck, boat trailer)</option><option value="item">Another item (equipment, furniture, electronics)</option></select>
+      </label>
+      <div class="bos-veh">
+        <div class="bos-grid">
+          <label>Year <input type="text" inputmode="numeric" data-k="year" /></label>
+          <label>Make <input type="text" data-k="make" /></label>
+          <label>Model <input type="text" data-k="model" /></label>
+          <label>Colour <input type="text" data-k="colour" /></label>
+          <label>VIN (17 characters) <input type="text" data-k="vin" autocapitalize="characters" /></label>
+          <label>Plate number <input type="text" data-k="plate" /></label>
+          <label>Odometer reading <input type="text" inputmode="numeric" data-k="odo" /></label>
+          <label>Odometer unit <select data-k="odoUnit"><option value="miles">miles</option><option value="km">km</option></select></label>
+        </div>
+        <p class="bos-vin" aria-live="polite"></p>
+      </div>
+      <div class="bos-itm">
+        <label>Describe the item <textarea rows="2" data-k="desc"></textarea></label>
+        <div class="bos-grid">
+          <label>Make <input type="text" data-k="make2" /></label>
+          <label>Model <input type="text" data-k="model2" /></label>
+          <label>Serial number <input type="text" data-k="serial" /></label>
+        </div>
+      </div>
+      <label>Condition and known faults <textarea rows="2" data-k="condition" placeholder="e.g. Runs well; small dent on the left door"></textarea></label>
+    </fieldset>
+    <fieldset class="bos-card"><legend>Seller</legend>
+      <label>Full name <input type="text" data-k="seller.name" /></label>
+      <label>Address <textarea rows="2" data-k="seller.addr"></textarea></label>
+      <label>Phone or email (optional) <input type="text" data-k="seller.contact" /></label>
+    </fieldset>
+    <fieldset class="bos-card"><legend>Buyer</legend>
+      <label>Full name <input type="text" data-k="buyer.name" /></label>
+      <label>Address <textarea rows="2" data-k="buyer.addr"></textarea></label>
+      <label>Phone or email (optional) <input type="text" data-k="buyer.contact" /></label>
+    </fieldset>
+    <fieldset class="bos-card"><legend>Price and date</legend>
+      <div class="bos-grid">
+        <label>Sale price <input type="text" inputmode="decimal" data-k="price" /></label>
+        <label>Currency <select data-k="cur">{CURRENCIES.map((c) => <option value={c.code}>{c.name}</option>)}</select></label>
+        <label>Deposit already paid (optional) <input type="text" inputmode="decimal" data-k="deposit" /></label>
+        <label>Paid by <select data-k="payBy">{PAY_BY.map((m) => <option value={m}>{m}</option>)}</select></label>
+        <label>Date of sale <input type="date" data-k="date" /></label>
+        <label>City, state or province <input type="text" data-k="place" /></label>
+      </div>
+    </fieldset>
+    <fieldset class="bos-card"><legend>Terms</legend>
+      <label class="bos-ck"><input type="checkbox" data-k="asIs" /> Sold "as is" (no warranty)</label>
+      <label class="bos-ck"><input type="checkbox" data-k="clear" /> Seller states they own it and it has no liens</label>
+      <label class="bos-ck"><input type="checkbox" data-k="witness" /> Add a witness line</label>
+      <label>Extra terms (optional) <textarea rows="2" data-k="extra" placeholder="e.g. Buyer collects the vehicle by 1 February. Spare key included."></textarea></label>
+    </fieldset>
+  </form>
+  <section class="bos-res" aria-live="polite">
+    <ul class="bos-say"></ul>
+    <div class="bos-paper"><div class="bos-doc"></div></div>
+    <div class="bos-actions"><button type="button" class="bos-copy">Copy text</button><button type="button" class="bos-print">Print</button></div>
+    <Downloads label="Download" class="bos-dl" />
+    <p class="bos-hint">This is a general form, not legal advice. Some states, provinces and countries need their own form, a notary or a witness (a vehicle sale often needs the title signed over too): check your motor vehicle office or ask a lawyer. Made in your browser; nothing is uploaded or kept.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .bos { display: grid; gap: 16px; margin-bottom: 32px; }
+  .bos-form { display: grid; gap: 10px; min-width: 0; }
+  .bos-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .bos-card legend { font-weight: 700; padding: 0 6px; }
+  .bos label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .bos .bos-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 40px; }
+  .bos input[type=text], .bos input[type=date], .bos textarea, .bos select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bos input:focus, .bos textarea:focus, .bos select:focus { border-color: var(--accent); outline: none; }
+  .bos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bos-veh, .bos-itm { display: grid; gap: 10px; }
+  .bos[data-kind="vehicle"] .bos-itm, .bos[data-kind="item"] .bos-veh { display: none; }
+  .bos-vin { margin: 0; font-size: 13px; color: var(--muted); }
+  .bos-res { display: grid; gap: 10px; min-width: 0; }
+  .bos-say { margin: 0; padding-left: 18px; color: var(--warn); font-size: 14px; }
+  .bos-say:empty { display: none; }
+  .bos-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .bos-doc { padding: 5cqw; font: 2.7cqw/1.45 Helvetica, Arial, sans-serif; }
+  .bos-doc h3 { margin: 0 0 2cqw; font-size: 5.5cqw; text-align: center; }
+  .bos-doc h4 { margin: 3cqw 0 1cqw; font-size: 3cqw; letter-spacing: .04em; color: #4d5466; }
+  .bos-doc p { margin: 0 0 1.2cqw; white-space: pre-line; overflow-wrap: anywhere; }
+  .bos-doc .sig { margin-top: 4cqw; }
+  .bos-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bos button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bos-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 900px) { .bos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .bos-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .bos-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .bos-paper, .bos-paper * { visibility: visible !important; } .bos-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { emptyBill, billSections, problems, vinCheck, type Bill } from '../../lib/everyday/bill-of-sale-maker';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.bos') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V = emptyBill() as any;
+  V.make2 = ''; V.model2 = '';
+  const get = (p: string): any => p.split('.').reduce((o: any, k) => o[k], V);
+  const set = (p: string, v: any) => { const a = p.split('.'); const l = a.pop()!; a.reduce((o: any, k) => o[k], V)[l] = v; };
+  const els = () => root.querySelectorAll<HTMLInputElement>('[data-k]');
+  els().forEach((el) => { const v = get(el.dataset.k!); if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? ''; });
+  // The item form has its own make and model boxes; they feed the same two fields.
+  const bill = (): Bill => ({ ...V, make: V.kind === 'item' ? V.make2 : V.make, model: V.kind === 'item' ? V.model2 : V.model });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const text = () => billSections(bill()).sections.map((s) => [s.title.toUpperCase(), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.text ?? [])].join('\n')).join('\n\n');
+  const render = () => {
+    const b = bill(); root.dataset.kind = b.kind;
+    const r = billSections(b);
+    const v = vinCheck(b.kind === 'vehicle' ? b.vin : '');
+    q('.bos-vin').textContent = v.message;
+    q('.bos-say').innerHTML = problems(b).map((p) => `<li>${esc(p)}</li>`).join('');
+    q('.bos-doc').innerHTML = `<h3>BILL OF SALE</h3>` + r.sections.map((s) => `<h4>${esc(s.title.toUpperCase())}</h4>` +
+      (s.facts ?? []).map(([a, c]) => `<p><b>${esc(a)}:</b> ${esc(c)}</p>`).join('') +
+      (s.text ?? []).map((t) => `<p${s.title === 'Signatures' ? ' class="sig"' : ''}>${esc(t)}</p>`).join('') + (s.note ? `<p><i>${esc(s.note)}</i></p>` : '')).join('');
+  };
+  root.addEventListener('input', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.k) { set(el.dataset.k, el.type === 'checkbox' ? el.checked : el.value); render(); } });
+  root.addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.k) { set(el.dataset.k, el.type === 'checkbox' ? el.checked : el.value); render(); } });
+  q('.bos-print').addEventListener('click', () => window.print());
+  q('.bos-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text()); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy text'), 1500);
+  });
+  wireDownloads(q('.bos-dl'), () => {
+    const b = bill(), r = billSections(b);
+    return { title: 'Bill of sale', subtitle: r.subtitle, sections: r.sections, file: fileSafe(`bill-of-sale-${b.seller.name || 'draft'}-${b.date}`) };
+  });
+  render();
+</script>

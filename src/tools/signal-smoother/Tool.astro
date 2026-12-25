@@ -1,0 +1,218 @@
+---
+// #T1297 Signal smoother: baseline, smoothing, derivative, normalisation and area under the curve for x,y data.
+import '../../styles/astro.css';
+const example = "Wavelength (nm)\tSignal\n400\t0.5101\n401.5\t0.4229\n403\t0.5058\n404.5\t0.5549\n406\t0.5279\n407.5\t0.5074\n409\t0.5436\n410.5\t0.4132\n412\t0.4632\n413.5\t0.4918\n415\t0.4647\n416.5\t0.5366\n418\t0.5429\n419.5\t0.5519\n421\t0.5959\n422.5\t0.5477\n424\t0.4912\n425.5\t0.5072\n427\t0.5063\n428.5\t0.5156\n430\t0.5247\n431.5\t0.5092\n433\t0.5734\n434.5\t0.5523\n436\t0.5893\n437.5\t0.4651\n439\t0.5865\n440.5\t0.5589\n442\t0.5948\n443.5\t0.6027\n445\t0.5531\n446.5\t0.6190\n448\t0.5893\n449.5\t0.5603\n451\t0.5961\n452.5\t0.5555\n454\t0.6665\n455.5\t0.6871\n457\t0.6614\n458.5\t0.7141\n460\t0.6854\n461.5\t0.7522\n463\t0.6693\n464.5\t0.8487\n466\t0.9062\n467.5\t1.0309\n469\t1.1061\n470.5\t1.1820\n472\t1.3757\n473.5\t1.4135\n475\t1.4945\n476.5\t1.5823\n478\t1.6800\n479.5\t1.6788\n481\t1.7698\n482.5\t1.6486\n484\t1.5726\n485.5\t1.5821\n487\t1.3586\n488.5\t1.3315\n490\t1.2215\n491.5\t1.1415\n493\t1.0592\n494.5\t0.8889\n496\t0.9107\n497.5\t0.7943\n499\t0.7772\n500.5\t0.8402\n502\t0.7821\n503.5\t0.7530\n505\t0.7133\n506.5\t0.6716\n508\t0.7189\n509.5\t0.6860\n511\t0.7202\n512.5\t0.7191\n514\t0.7422\n515.5\t0.7780\n517\t0.7919\n518.5\t0.7878\n520\t0.8566\n521.5\t0.8096\n523\t0.7119\n524.5\t0.7141\n526\t0.8186\n527.5\t0.7474\n529\t0.7439\n530.5\t0.7879\n532\t0.7701\n533.5\t0.7917\n535\t0.8648\n536.5\t0.7892\n538\t0.6944\n539.5\t0.8826\n541\t0.7244\n542.5\t0.8074\n544\t0.7351\n545.5\t0.8514\n547\t0.9569\n548.5\t0.9361\n550\t0.9519\n551.5\t1.0684\n553\t0.9522\n554.5\t1.0296\n556\t1.1349\n557.5\t1.1658\n559\t1.2107\n560.5\t1.2276\n562\t1.2527\n563.5\t1.3855\n565\t1.3316\n566.5\t1.3801\n568\t1.4502\n569.5\t1.3655\n571\t1.3923\n572.5\t1.4642\n574\t1.4124\n575.5\t1.3999\n577\t1.3310\n578.5\t1.2585\n580\t1.2957\n581.5\t1.2080\n583\t1.2097\n584.5\t1.1587\n586\t1.0980\n587.5\t1.0250\n589\t1.0411\n590.5\t1.0123\n592\t0.9646\n593.5\t1.0353\n595\t0.9641\n596.5\t0.9526\n598\t0.8994\n599.5\t0.9349\n601\t0.9231\n602.5\t0.9640\n604\t0.9732\n605.5\t0.9027\n607\t1.0371\n608.5\t0.9814\n610\t0.9210\n611.5\t0.8878\n613\t0.9823\n614.5\t0.9851\n616\t1.0017\n617.5\t0.9443\n619\t0.9161\n620.5\t0.9427\n622\t1.0120\n623.5\t0.9264\n625\t0.9174\n626.5\t0.9667\n628\t1.0026\n629.5\t0.9682\n631\t1.0008\n632.5\t0.9870\n634\t0.8744\n635.5\t0.9858\n637\t0.9301\n638.5\t1.0003\n640\t0.9750\n641.5\t1.0375\n643\t1.0325\n644.5\t0.9756\n646\t1.0077\n647.5\t1.0569\n649\t0.9701\n650.5\t0.9105\n652\t1.0711\n653.5\t0.9493\n655\t1.0669\n656.5\t0.9665\n658\t1.0806\n659.5\t1.0492\n661\t0.9572\n662.5\t1.0479\n664\t0.9773\n665.5\t1.0325\n667\t1.0006\n668.5\t1.0257\n670\t1.0159\n671.5\t1.0281\n673\t0.9483\n674.5\t1.0414\n676\t1.1426\n677.5\t1.1134\n679\t1.0221\n680.5\t1.1120\n682\t1.0175\n683.5\t1.1001\n685\t1.0933\n686.5\t1.0981\n688\t1.0371\n689.5\t1.1079\n691\t1.1432\n692.5\t1.0333\n694\t1.0307\n695.5\t1.1563\n697\t1.0252\n698.5\t1.0395\n700\t1.1587";
+---
+<div class="tool-ui ax ss">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <label>Two columns: x, then y (a header row is fine). Paste or type them here.
+      <textarea class="ss-data" rows="7" spellcheck="false" wrap="off">{example}</textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ss-open">Open a file</button>
+      <input type="file" class="ss-in" hidden />
+      <span class="ax-help ss-limit" style="margin:0"></span>
+    </div>
+    <p class="ax-help ss-file-note" hidden></p>
+    <p class="ax-err ss-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>1. Remove a baseline</h2>
+    <div class="ax-grid">
+      <label>Method <select class="ss-bm"><option value="none">None</option><option value="poly">Polynomial through regions you choose</option><option value="als" selected>Asymmetric least squares (Eilers)</option></select></label>
+      <label class="ss-poly">Regions of baseline only (x ranges) <input class="ss-reg" value="400-440, 620-700" /></label>
+      <label class="ss-poly">Polynomial degree <input class="ss-deg" type="number" min="0" max="6" value="1" /></label>
+      <label class="ss-als">Smoothness lambda <input class="ss-lam" inputmode="decimal" value="100000" /></label>
+      <label class="ss-als">Asymmetry p (0 to 1) <input class="ss-p" inputmode="decimal" value="0.01" /></label>
+    </div>
+    <p class="ax-help ss-bhelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Smooth or differentiate</h2>
+    <div class="ax-grid">
+      <label>Method <select class="ss-sm"><option value="none">None</option><option value="sg" selected>Savitzky-Golay</option><option value="ma">Moving average</option><option value="med">Median filter</option></select></label>
+      <label>Window (odd, points) <input class="ss-win" type="number" min="3" step="2" value="11" /></label>
+      <label class="ss-sgo">Polynomial order <input class="ss-ord" type="number" min="1" max="8" value="3" /></label>
+      <label class="ss-sgo">Derivative <select class="ss-der"><option value="0">None (smoothed signal)</option><option value="1">1st derivative</option><option value="2">2nd derivative</option></select></label>
+    </div>
+    <p class="ax-help ss-shelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Scale and measure the area</h2>
+    <div class="ax-grid">
+      <label>Normalise <select class="ss-nm"><option value="none">None</option><option value="max">Highest peak = 1</option><option value="area">Total area = 1</option><option value="minmax">Lowest = 0, highest = 1</option></select></label>
+      <label>Area from x <input class="ss-a0" inputmode="decimal" placeholder="start" value="440" /></label>
+      <label>Area to x <input class="ss-a1" inputmode="decimal" placeholder="end" value="520" /></label>
+      <label>Baseline y for the area <input class="ss-ab" inputmode="decimal" value="0" /></label>
+    </div>
+  </div>
+
+  <div class="ax-card ss-out">
+    <h2>Before and after</h2>
+    <p class="ax-big ss-big" aria-live="polite"></p>
+    <p class="ax-help ss-sub"></p>
+    <div class="ss-paper"><canvas class="ss-fig" role="img" aria-label="Original and processed signal"></canvas></div>
+    <dl class="ax-facts ss-facts"></dl>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="csv">CSV</button>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="png">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ss .ss-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 100%; overflow: hidden; margin-bottom: 12px; }
+  .ss .ss-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .ss .ss-paper { background: #000; }
+  .ss .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .ss .dl-l { font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { numericColumns, csv, sig } from '../../lib/sci/num';
+  import * as S from '../../lib/sci/signal-smoother';
+  import { drawChart, canvasPainter, svgPainter, pngWithDpi, type Chart } from '../../lib/sci/plot';
+  import { save } from '../../lib/report';
+  import { readDataFile, limitText, ACCEPT } from '../../lib/datafile';
+
+  const root = document.querySelector<HTMLElement>('.ss')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.ss-err'), fig = q<HTMLCanvasElement>('.ss-fig');
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const redOn = () => document.documentElement.classList.contains('red-mode');
+  let chart: Chart | null = null, out: { x: number[]; y0: number[]; base: number[] | null; y: number[] } | null = null;
+  const g4 = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : 'n/a');
+
+  function showFields() {
+    root.querySelectorAll<HTMLElement>('.ss-poly').forEach((e) => (e.hidden = val('.ss-bm') !== 'poly'));
+    root.querySelectorAll<HTMLElement>('.ss-als').forEach((e) => (e.hidden = val('.ss-bm') !== 'als'));
+    const sg = val('.ss-sm') === 'sg';
+    root.querySelectorAll<HTMLElement>('.ss-sgo').forEach((e) => (e.hidden = !sg));
+    q('.ss-bhelp').textContent = { none: 'No baseline is removed.', poly: 'Fits a polynomial only to the x ranges you list (where there is no peak) and subtracts it everywhere. Write ranges like 400-440, 620-700.', als: 'Fits a smooth curve that hugs the bottom of the data. A bigger lambda makes it stiffer (try 1e4 to 1e7); a smaller p keeps it under the peaks (try 0.001 to 0.05).' }[val('.ss-bm')] ?? '';
+    q('.ss-shelp').textContent = { none: 'No smoothing.', sg: 'Savitzky-Golay fits a small polynomial in each window, so it smooths noise but keeps peak height and width better than a plain average. The window must be odd and longer than the order. Derivatives use the same window.', ma: 'Each point becomes the average of the points around it. Simple, but it flattens narrow peaks.', med: 'Each point becomes the median of the window. It removes single-point spikes and keeps sharp edges.' }[val('.ss-sm')] ?? '';
+  }
+
+  function run() {
+    err.hidden = true; showFields();
+    try {
+      const t = numericColumns(q<HTMLTextAreaElement>('.ss-data').value);
+      if (t.cols.length < 2) throw new Error('Paste two columns: x, then y.');
+      let pts = t.cols[0].map((x, i) => [x, t.cols[1][i]] as [number, number]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+      if (pts.length < 5) throw new Error('Need at least 5 rows with numbers in both columns.');
+      if (pts.length > 200000) throw new Error('That is more than 200,000 points; use fewer.');
+      pts.sort((a, b) => a[0] - b[0]);
+      const notes: string[] = [];
+      for (let i = 1; i < pts.length; i++) if (pts[i][0] === pts[i - 1][0]) throw new Error('Two rows have the same x value. Remove or average the repeated x values.');
+      let x = pts.map((p) => p[0]), y0 = pts.map((p) => p[1]);
+      const sm = val('.ss-sm'), der = sm === 'sg' ? Number(val('.ss-der')) : 0, bm = val('.ss-bm');
+      const sp = S.spacing(x);
+      if (!sp.even && (sm === 'sg' || bm === 'als')) { const r = S.resample(x, y0); x = r.x; y0 = r.y; notes.push('The x values are not evenly spaced, so the data was first interpolated onto an even grid with the same number of points.'); }
+      const step = (x[x.length - 1] - x[0]) / (x.length - 1);
+      let base: number[] | null = null, y = y0.slice();
+      if (bm === 'poly') {
+        const regs = S.parseRegions(val('.ss-reg')); if (!regs.length) throw new Error('Type at least one x range for the baseline, like 400-440.');
+        const deg = Math.round(Number(val('.ss-deg'))); if (!(deg >= 0 && deg <= 6)) throw new Error('Choose a polynomial degree from 0 to 6.');
+        base = S.polyBaseline(x, y0, regs, deg);
+      } else if (bm === 'als') {
+        const lam = Number(val('.ss-lam')), p = Number(val('.ss-p'));
+        if (!(lam > 0)) throw new Error('Lambda must be more than 0 (for example 100000).');
+        if (!(p > 0 && p < 1)) throw new Error('p must be between 0 and 1 (for example 0.01).');
+        base = S.alsBaseline(y0, lam, p);
+      }
+      if (base) y = y0.map((v, i) => v - base![i]);
+      const win = Math.round(Number(val('.ss-win')));
+      if (sm !== 'none') {
+        if (!(win >= 3)) throw new Error('The window must be 3 or more.');
+        if (win > x.length) throw new Error(`The window (${win}) is longer than the data (${x.length} points).`);
+        if (sm === 'sg') {
+          if (win % 2 === 0) throw new Error(`The window must be odd. Try ${win + 1}.`);
+          const ord = Math.round(Number(val('.ss-ord')));
+          if (!(ord >= 1 && ord < win)) throw new Error('The polynomial order must be at least 1 and smaller than the window.');
+          y = S.savgol(y, win, ord, der, step);
+        } else if (sm === 'ma') y = S.movingAverage(y, win);
+        else y = S.medianFilter(y, win);
+      }
+      const nm = val('.ss-nm') as S.Norm;
+      y = S.normalise(x, y, nm);
+      const changedUnits = der > 0 || nm !== 'none';
+      // area
+      const a0 = val('.ss-a0').trim() === '' ? x[0] : Number(val('.ss-a0')), a1 = val('.ss-a1').trim() === '' ? x[x.length - 1] : Number(val('.ss-a1'));
+      const ab = val('.ss-ab').trim() === '' ? 0 : Number(val('.ss-ab'));
+      if (![a0, a1, ab].every(Number.isFinite)) throw new Error('The area limits and baseline must be numbers (or blank).');
+      const area = S.auc(x, y, a0, a1, ab);
+      out = { x, y0, base, y };
+      // noise estimate: sd of differences / sqrt2 before and after
+      const rough = (v: number[]) => { const d = v.slice(1).map((a, i) => a - v[i]); const m = d.reduce((a, b) => a + b, 0) / d.length; return Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, d.length - 1)) / Math.SQRT2; };
+      const facts: [string, string, string][] = [
+        ['Area from ' + g4(area.from) + ' to ' + g4(area.to), g4(area.total), `trapezoid rule, against y = ${g4(ab)}`],
+        ['Area of peaks above the baseline', g4(area.above), 'parts of the curve below it do not count'],
+        ['Area below the baseline', g4(area.below), 'negative'],
+        ['Highest point in the range', g4(area.peakY), `at x = ${g4(area.peakX)}`],
+        ['Point-to-point noise', g4(rough(y)), changedUnits ? 'of the result' : `was ${g4(rough(y0))} before`],
+      ];
+      q('.ss-facts').replaceChildren(...facts.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.prepend(document.createTextNode(v)); dd.querySelector('small')!.textContent = s; return d; }));
+      q('.ss-big').textContent = `Area ${g4(area.total)}, peaks above baseline ${g4(area.above)}`;
+      q('.ss-sub').textContent = [`${x.length} points, step ${g4(step)}.`, changedUnits ? 'The original is hidden because the result is in different units (derivative or normalised).' : '', ...notes].filter(Boolean).join(' ');
+      const series: Chart['series'] = [];
+      if (!changedUnits) series.push({ name: 'original', x, y: y0, mode: 'line', color: '#999999', width: 1 });
+      if (base && !changedUnits) series.push({ name: 'baseline', x, y: base, mode: 'line', color: '#D55E00', dash: [5, 4], width: 1.4 });
+      series.push({ name: sm === 'none' && !base && nm === 'none' ? 'same as original' : 'result', x, y, mode: 'line', color: '#0072B2', width: 1.8 });
+      chart = { w: 720, h: 400, xLabel: t.headers[0], yLabel: t.headers[1] + (der ? ` (derivative ${der})` : ''), series, legend: 'inside', grid: true, font: 13, ink: '#000000', muted: '#555555', gridColor: '#dddddd', bg: '#ffffff', marks: [{ kind: 'vline', at: area.from, color: '#009E73', dash: [3, 3] }, { kind: 'vline', at: area.to, color: '#009E73', dash: [3, 3] }] };
+      q('.ss-out').hidden = false; draw();
+    } catch (e) {
+      chart = null; out = null; err.textContent = (e as Error).message; err.hidden = false; q('.ss-out').hidden = true;
+    }
+  }
+
+  function draw() {
+    if (!chart) return;
+    const red = redOn(), cssW = fig.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / chart.w;
+    fig.width = Math.round(cssW * dpr); fig.height = Math.round(chart.h * s * dpr);
+    const ctx = fig.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    const c = red ? { ...chart, ink: '#a30000', muted: '#6e0000', gridColor: '#2a0000', bg: '#000000', series: chart.series.map((x, i) => ({ ...x, color: i === chart!.series.length - 1 ? '#d00000' : '#6e0000' })), marks: chart.marks?.map((m) => ({ ...m, color: '#a30000' })) } : chart;
+    drawChart(canvasPainter(ctx, FAMILY), c);
+  }
+
+  const csvText = () => csv([['x', 'original', ...(out!.base ? ['baseline'] : []), 'result'], ...out!.x.map((x, i) => [x, out!.y0[i], ...(out!.base ? [out!.base[i]] : []), out!.y[i]])]);
+  async function download(f: string) {
+    if (!out || !chart) return;
+    if (f === 'csv') save(new Blob([csvText()], { type: 'text/csv' }), 'smoothed-signal.csv', 'text/csv');
+    else if (f === 'svg') { const P = svgPainter(chart.w, chart.h, FAMILY); drawChart(P, chart); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'signal-smoother.svg', 'image/svg+xml'); }
+    else if (f === 'png') {
+      const k = 300 / 96, cv = document.createElement('canvas'); cv.width = Math.round(chart.w * k); cv.height = Math.round(chart.h * k);
+      const ctx = cv.getContext('2d')!; ctx.setTransform(k, 0, 0, k, 0, 0); drawChart(canvasPainter(ctx, FAMILY), chart);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (blob) save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), 300), 'signal-smoother-300dpi.png', 'image/png');
+    } else { try { await navigator.clipboard.writeText(csvText().replace(/,/g, '\t')); q('.ss-sub').textContent = 'Copied. Paste it into a spreadsheet.'; } catch { q('.ss-sub').textContent = 'Your browser blocked copying. Use the CSV.'; } }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  root.querySelectorAll('textarea, input:not([type=file])').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('select').forEach((el) => el.addEventListener('change', run));
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  const LIMITS = { maxBytes: 10e6, maxCols: 5, maxRows: 100000 };
+  q('.ss-limit').textContent = limitText(LIMITS);
+  const fileIn = q<HTMLInputElement>('.ss-in'); fileIn.accept = ACCEPT;
+  async function openFile(f: File) {
+    const note = q('.ss-file-note');
+    try { const r = await readDataFile(f, LIMITS); q<HTMLTextAreaElement>('.ss-data').value = r.text; note.textContent = `Opened ${f.name}: ${r.rows.toLocaleString('en')} rows and ${r.cols} columns. ${r.notes.join(' ')}`.trim(); note.hidden = false; run(); }
+    catch (e) { err.textContent = (e as Error).message; err.hidden = false; note.hidden = true; }
+  }
+  q('.ss-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; fileIn.value = ''; if (f) openFile(f); });
+  const box = q('.ss-data');
+  box.addEventListener('dragover', (e) => { if ((e as DragEvent).dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  box.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) { e.preventDefault(); openFile(f); } });
+  let rw = 0;
+  new ResizeObserver(() => { const w = fig.parentElement!.clientWidth; if (w !== rw) { rw = w; draw(); } }).observe(fig.parentElement!);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  void sig;
+  run();
+</script>

@@ -30,6 +30,18 @@ export default async (check) => {
   check('note: 450 Hz is A4 +38.9 cents', noteOf(450).name === 'A4' && Math.abs(noteOf(450).cents - 38.906) < 0.01);
   check('note: A4 = 432 Hz tuning', noteOf(432, 432).name === 'A4' && noteOf(27.5).name === 'A0');
   { const sg = spectrogram(x, makeWindow('hann', 1024), 20); check('spectrogram: 20 columns of 513 bins', sg.length === 20 && sg[0].length === 513); }
+  // New with the blog article "Singing bowl partials 1.7 Hz apart need a three-second FFT window to separate"
+  // (src/blog/discoveries/singing-bowl-mode-doublets-need-three-second-fft-window.md): the two radiated-sound
+  // partials Wang, Tsai and Wu (2018) report for bowl A, doi:10.1051/matecconf/201818500017.
+  { const twoTones = (n) => { const y = new Float64Array(n); for (let i = 0; i < n; i++) { const t = i / 44100; y[i] = Math.sin(2 * Math.PI * 361.7 * t) + Math.sin(2 * Math.PI * 363.4 * t + 0.7); } return y; };
+    const look = (n) => peaks(powerSpectrum(twoTones(n), makeWindow('hann', n)), 44100, { count: 6, fMin: 300, fMax: 430, sepBins: 3, minDb: -140 });
+    const merged = look(16384), split = look(131072);
+    check(`bowl doublet: 361.7 and 363.4 Hz merge into one peak at 44.1 kHz with a 16384-point Hann window (${merged.length} peak at ${merged[0].f.toFixed(2)} Hz)`, merged.length === 1 && Math.abs(merged[0].f - 361.66) < 0.05);
+    check(`bowl doublet: 131072 points separate them (${split.map((p) => p.f.toFixed(2)).join(' / ')})`, split.length === 2 && Math.abs(Math.max(split[0].f, split[1].f) - 363.40) < 0.05 && Math.abs(Math.min(split[0].f, split[1].f) - 361.70) < 0.05); }
+  check('bowl 2 at 75.76 Hz: D sharp 2 at A4 = 440, D2 at A4 = 441.13 (the half-semitone boundary)',
+    noteOf(75.76).name === 'D\u266F2' && Math.abs(noteOf(75.76).cents + 45.6) < 0.05 && noteOf(75.76, 441.13).name === 'D2' && Math.abs(noteOf(75.76, 441.13).cents - 50.0) < 0.05);
+  check('bowl A (1,2) mode by three routes: 130.1, 121.1 and 118.4 Hz are C3, B2 and A sharp 2',
+    noteOf(130.1).name === 'C3' && noteOf(121.1).name === 'B2' && noteOf(118.4).name === 'A\u266F2' && Math.abs(noteOf(118.4).cents - 27.4) < 0.05);
   { const f = Array.from({ length: 2049 }, (_, k) => k * 11.71875), v = f.map((_, k) => (k === 105 ? 0 : -80)), t = thin(f, v, 300, true);
     check('thinning keeps the peak and at most 300 points', t.f.length <= 300 && t.v.includes(0) && t.f[t.v.indexOf(0)] === f[105]); }
 };

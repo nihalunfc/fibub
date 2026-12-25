@@ -12,7 +12,7 @@ order: 24
 icon: resume
 works: offline
 updated: 2026-11-16
-related: [ats-resume-checker, linkedin-post-formatter, file-converter, readability-checker]
+related: [ats-resume-checker, linkedin-post-formatter, file-converter, readability-checker, interview-practice, org-chart-maker]
 flow:
   - { icon: pencil, label: "Fill it in" }
   - { icon: eye, label: "Preview" }

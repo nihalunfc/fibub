@@ -1,0 +1,207 @@
+---
+// #T1476 Scoreboard
+---
+<div class="tool-ui sb" tabindex="-1">
+  <section class="panel sb-setup">
+    <div class="sb-row">
+      <label>Teams or players <select class="sb-n">{[2, 3, 4, 5, 6, 7, 8].map((n) => <option value={n}>{n}</option>)}</select></label>
+      <label>Custom step <input class="sb-step" type="number" value="5" step="any" inputmode="decimal" /></label>
+      <label>Clock counts <select class="sb-dir"><option value="up">Up from 0:00</option><option value="down">Down from a time</option></select></label>
+      <label class="sb-limit-l">Start time (min or m:ss) <input class="sb-limit" value="10:00" inputmode="numeric" /></label>
+    </div>
+    <p class="sb-help">The step is used by the "+ step" and "- step" buttons. A down clock stops at 0:00 and shows a red time.</p>
+  </section>
+
+  <section class="sb-stage" aria-label="Scoreboard">
+    <div class="sb-top">
+      <div class="sb-clockbox">
+        <div class="sb-clock" aria-live="off">0:00</div>
+        <div class="sb-clockbtns">
+          <button type="button" class="sb-go">Start</button>
+          <button type="button" class="sb-clr">Reset clock</button>
+        </div>
+      </div>
+      <div class="sb-per">
+        <button type="button" class="sb-pm" aria-label="Previous period">-</button>
+        <span>Period <b class="sb-pn">1</b></span>
+        <button type="button" class="sb-pp" aria-label="Next period">+</button>
+      </div>
+    </div>
+    <div class="sb-teams"></div>
+    <div class="sb-bar">
+      <button type="button" class="sb-undo">Undo</button>
+      <button type="button" class="sb-reset">Reset scores</button>
+      <button type="button" class="sb-full">Full screen</button>
+      <button type="button" class="sb-exit">Exit full screen</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <label class="sb-ck"><input type="checkbox" class="sb-keep" /> Keep this scoreboard on this device</label>
+    <p class="sb-help">Off by default. When ticked, names, colours and scores are saved in this browser only and never sent anywhere. <button type="button" class="sb-clear">Clear saved board</button></p>
+    <p class="sb-help"><b>Keys:</b> 1 to 8 add 1 to that team, Shift + 1 to 8 take 1 away, U undo, Space start or stop the clock, P next period, F full screen.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .sb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sb .panel { padding: 16px; }
+  .sb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .sb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sb .sb-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; color: var(--ink); }
+  .sb input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .sb input:not([type="checkbox"]):not([type="color"]), .sb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sb button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .sb-help { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .sb-stage { display: grid; gap: 12px; background: var(--bg); }
+  .sb-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .sb-clockbox { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sb-clock { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .sb-clock.sb-end { color: #b00020; }
+  .sb-clockbtns, .sb-bar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sb-per { display: flex; gap: 8px; align-items: center; font-size: 18px; }
+  .sb-per button { min-width: 44px; }
+  .sb-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .sb-team { border: 1px solid var(--line); border-top: 10px solid var(--c); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--surface); }
+  .sb-team.sb-lead { outline: 2px solid var(--ink); }
+  .sb-id { display: flex; gap: 8px; align-items: center; }
+  .sb-id input[type="color"] { width: 44px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); flex: none; }
+  .sb-name { font-weight: 600; }
+  .sb-score { font-size: 64px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+  .sb-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .sb-btns button { padding: 8px 2px; }
+  .sb-btns .sb-wide { grid-column: span 2; }
+  .sb-exit { display: none; }
+  .sb:fullscreen { background: var(--bg); padding: 16px; overflow: auto; align-content: start; }
+  .sb:fullscreen .sb-setup, .sb:fullscreen > .panel, .sb:fullscreen .sb-id, .sb:fullscreen .sb-btns, .sb:fullscreen .sb-full, .sb:fullscreen .sb-reset, .sb:fullscreen .sb-clockbtns { display: none; }
+  .sb:fullscreen .sb-exit { display: inline-block; }
+  .sb:fullscreen .sb-clock { font-size: 12vw; }
+  .sb:fullscreen .sb-per { font-size: 5vw; }
+  .sb:fullscreen .sb-teams { grid-template-columns: repeat(auto-fit, minmax(30%, 1fr)); }
+  .sb:fullscreen .sb-score { font-size: 24vw; }
+  .sb:fullscreen .sb-bigname { display: block; }
+  .sb-bigname { display: none; text-align: center; font-size: 4vw; font-weight: 700; overflow-wrap: anywhere; }
+  .sb-limit-l[hidden] { display: none; }
+</style>
+
+<script>
+  import { newBoard, resize, change, setPeriod, undo, reset, leaders, newClock, shown, isDone, toggle, resetClock, fmt, parseTime } from '../../lib/gaps/scoreboard';
+  import type { Board, Clock } from '../../lib/gaps/scoreboard';
+  const KEY = 'fibub-scoreboard-v1';
+  const root = document.querySelector('.sb') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const teamsBox = q('.sb-teams');
+  const nSel = q<HTMLSelectElement>('.sb-n'), stepIn = q<HTMLInputElement>('.sb-step');
+  const dirSel = q<HTMLSelectElement>('.sb-dir'), limIn = q<HTMLInputElement>('.sb-limit'), limL = q('.sb-limit-l');
+  const clockEl = q('.sb-clock'), goBtn = q('.sb-go'), pn = q('.sb-pn');
+  const keep = q<HTMLInputElement>('.sb-keep');
+  let board: Board = newBoard(2);
+  let clock: Clock = newClock(false, 600000);
+
+  const step = () => { const v = Number(stepIn.value); return Number.isFinite(v) && v !== 0 ? Math.abs(v) : 1; };
+  const save = () => {
+    if (!keep.checked) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ teams: board.teams, period: board.period })); } catch {}
+  };
+
+  function build() {
+    teamsBox.innerHTML = '';
+    board.teams.forEach((t, i) => {
+      const d = document.createElement('div');
+      d.className = 'sb-team'; d.dataset.i = String(i);
+      d.innerHTML = '<div class="sb-id"><input type="color" class="sb-col" aria-label="Colour"><input class="sb-name" aria-label="Name" maxlength="30"></div>' +
+        '<div class="sb-bigname"></div><div class="sb-score" aria-live="polite"></div>' +
+        '<div class="sb-btns"><button type="button" data-d="1">+1</button><button type="button" data-d="2">+2</button><button type="button" data-d="3">+3</button><button type="button" data-d="-1">-1</button>' +
+        '<button type="button" class="sb-wide" data-s="1">+ step</button><button type="button" class="sb-wide" data-s="-1">- step</button></div>';
+      teamsBox.appendChild(d);
+      (d.querySelector('.sb-col') as HTMLInputElement).value = t.color;
+      (d.querySelector('.sb-name') as HTMLInputElement).value = t.name;
+    });
+    paint();
+  }
+  function paint() {
+    const lead = leaders(board);
+    const any = board.teams.some((t) => t.score !== 0);
+    teamsBox.querySelectorAll<HTMLElement>('.sb-team').forEach((d) => {
+      const i = Number(d.dataset.i), t = board.teams[i];
+      d.style.setProperty('--c', t.color);
+      (d.querySelector('.sb-score') as HTMLElement).textContent = String(t.score);
+      (d.querySelector('.sb-bigname') as HTMLElement).textContent = t.name;
+      d.classList.toggle('sb-lead', any && lead.length === 1 && lead[0] === i);
+    });
+    pn.textContent = String(board.period);
+    (q('.sb-undo') as HTMLButtonElement).disabled = board.log.length === 0;
+  }
+  function tick() {
+    const now = Date.now();
+    clockEl.textContent = fmt(clock.down ? Math.ceil(shown(clock, now) / 1000) * 1000 : shown(clock, now));
+    const done = isDone(clock, now);
+    clockEl.classList.toggle('sb-end', done);
+    if (done && clock.running) clock = toggle(clock, now);
+    goBtn.textContent = clock.running ? 'Stop' : 'Start';
+  }
+  function setClockMode() {
+    const down = dirSel.value === 'down';
+    const ms = parseTime(limIn.value);
+    limL.hidden = !down;
+    clock = newClock(down, Number.isFinite(ms) && ms > 0 ? ms : 600000);
+    tick();
+  }
+  const apply = (b: Board) => { board = b; paint(); save(); };
+
+  teamsBox.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+    const card = (e.target as HTMLElement).closest('.sb-team') as HTMLElement | null;
+    if (!btn || !card) return;
+    const i = Number(card.dataset.i);
+    const d = btn.dataset.s ? Number(btn.dataset.s) * step() : Number(btn.dataset.d);
+    apply(change(board, i, d));
+  });
+  teamsBox.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement, card = el.closest('.sb-team') as HTMLElement | null;
+    if (!card) return;
+    const t = board.teams[Number(card.dataset.i)];
+    if (el.classList.contains('sb-name')) t.name = el.value;
+    if (el.classList.contains('sb-col')) t.color = el.value;
+    paint(); save();
+  });
+  nSel.addEventListener('change', () => { board = resize(board, Number(nSel.value)); build(); save(); });
+  dirSel.addEventListener('change', setClockMode);
+  limIn.addEventListener('input', setClockMode);
+  goBtn.addEventListener('click', () => { clock = toggle(clock, Date.now()); tick(); });
+  q('.sb-clr').addEventListener('click', () => { clock = resetClock(clock); tick(); });
+  q('.sb-pp').addEventListener('click', () => apply(setPeriod(board, 1)));
+  q('.sb-pm').addEventListener('click', () => apply(setPeriod(board, -1)));
+  q('.sb-undo').addEventListener('click', () => apply(undo(board)));
+  q('.sb-reset').addEventListener('click', () => apply(reset(board)));
+  q('.sb-full').addEventListener('click', () => { root.requestFullscreen?.().catch(() => {}); });
+  q('.sb-exit').addEventListener('click', () => { document.exitFullscreen?.(); });
+  keep.addEventListener('change', () => { if (keep.checked) save(); else { try { localStorage.removeItem(KEY); } catch {} } });
+  q('.sb-clear').addEventListener('click', () => { keep.checked = false; try { localStorage.removeItem(KEY); } catch {} });
+
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('input, select, textarea, button') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^Digit[1-8]$/.test(e.code)) {
+      const i = Number(e.code.slice(5)) - 1;
+      if (i < board.teams.length) { apply(change(board, i, e.shiftKey ? -1 : 1)); e.preventDefault(); }
+    } else if (e.code === 'KeyU') apply(undo(board));
+    else if (e.code === 'KeyP') apply(setPeriod(board, 1));
+    else if (e.code === 'KeyF') { if (document.fullscreenElement) document.exitFullscreen(); else root.requestFullscreen?.().catch(() => {}); }
+    else if (e.code === 'Space') { clock = toggle(clock, Date.now()); tick(); e.preventDefault(); }
+  });
+
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (Array.isArray(s.teams) && s.teams.length >= 2 && s.teams.length <= 8) {
+        board = { teams: s.teams.map((t: any) => ({ name: String(t.name).slice(0, 30), color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : '#1565c0', score: Number(t.score) || 0 })), period: Math.max(1, Number(s.period) || 1), log: [] };
+        nSel.value = String(board.teams.length); keep.checked = true;
+      }
+    }
+  } catch {}
+  setClockMode();
+  build();
+  setInterval(tick, 200);
+</script>

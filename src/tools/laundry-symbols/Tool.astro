@@ -1,0 +1,81 @@
+---
+// #T1985 Laundry symbols
+---
+<div class="tool-ui ls">
+  <section class="panel">
+    <p class="ls-small">Tap the symbols on your label, one from each row you can see. Each tap adds it to "Your label" below; tap again to remove it.</p>
+    <div class="ls-groups"></div>
+  </section>
+  <section class="panel ls-out" aria-live="polite">
+    <h3>Your label reads</h3>
+    <p class="ls-say"></p>
+    <ul class="ls-list"></ul>
+    <div class="ls-btns"><button type="button" class="ls-copy">Copy result</button> <button type="button" class="ls-clear">Clear</button></div>
+  </section>
+  <section class="panel ls-last" aria-live="polite">
+    <h3>Last symbol tapped</h3>
+    <div class="ls-big"></div>
+  </section>
+  <details class="panel">
+    <summary>How the system works</summary>
+    <p>Care labels follow the international standard ISO 3758. It uses five basic shapes in a fixed order: a wash tub for washing, a triangle for bleaching, a square for drying, an iron for ironing and a circle for professional cleaning. A cross over a shape always means "do not". Dots or numbers inside a shape give the heat level or temperature, and bars underneath ask for a gentler treatment.</p>
+    <p>The system was set up by GINETEX, the European textile-care labelling association, and its symbols are registered marks, so the drawings here are fibub's own simple versions that follow the same ideas. Labels in North America use a very similar set, and the exact details differ by country and by edition of the standard, so for anything valuable follow the real label on your garment and check the official source.</p>
+  </details>
+  <p class="ls-small">If a label shows several symbols, the order is always washing, bleaching, drying, ironing, professional care. When the label and this page disagree, trust the label. Nothing you tap leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ls { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ls .panel { padding: 16px; }
+  .ls h3 { font-size: 16px; margin: 0 0 8px; }
+  .ls h4 { font-size: 14px; margin: 14px 0 6px; }
+  .ls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
+  .ls-sym { display: grid; justify-items: center; gap: 4px; padding: 8px 4px; min-height: 44px; font: inherit; font-size: 12px; line-height: 1.2; text-align: center; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .ls-sym svg { width: 44px; height: 44px; }
+  .ls-sym[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .ls-say { font-size: 17px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .ls-list { margin: 8px 0; padding-left: 20px; font-size: 14px; }
+  .ls-list li { margin: 4px 0; overflow-wrap: anywhere; }
+  .ls-big { display: flex; align-items: center; gap: 14px; }
+  .ls-big svg { width: 84px; height: 84px; flex: none; }
+  .ls-big p { margin: 2px 0; overflow-wrap: anywhere; }
+  .ls-small { color: var(--muted); font-size: 13px; margin: 0; }
+  .ls-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ls-btns button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ls summary { cursor: pointer; font-size: 14px; }
+</style>
+
+<script>
+  import { GROUPS, SYMBOLS, labelSentence, choose } from '../../lib/everyday/laundry-symbols';
+  const root = document.querySelector('.ls') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let picked: string[] = [], lastId = '';
+  const host = q('ls-groups');
+  for (const g of GROUPS) {
+    const h = document.createElement('h4'); h.textContent = g.name; host.append(h);
+    const grid = document.createElement('div'); grid.className = 'ls-grid';
+    for (const s of SYMBOLS.filter((x) => x.group === g.id)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ls-sym'; b.dataset.id = s.id; b.setAttribute('aria-pressed', 'false'); b.title = s.name;
+      b.innerHTML = s.art; const t = document.createElement('span'); t.textContent = s.name; b.append(t);
+      b.addEventListener('click', () => { picked = choose(picked, s.id); lastId = s.id; render(); });
+      grid.append(b);
+    }
+    host.append(grid);
+  }
+  const render = () => {
+    root.querySelectorAll<HTMLElement>('.ls-sym').forEach((b) => b.setAttribute('aria-pressed', String(picked.includes(b.dataset.id!))));
+    q('ls-say').textContent = picked.length ? labelSentence(picked) : 'Tap a symbol to read what it means.';
+    const ul = q('ls-list'); ul.innerHTML = '';
+    for (const g of GROUPS) for (const id of picked) {
+      const s = SYMBOLS.find((x) => x.id === id)!; if (s.group !== g.id) continue;
+      const li = document.createElement('li'); const b = document.createElement('strong'); b.textContent = s.name + ': '; li.append(b, s.meaning); ul.append(li);
+    }
+    const big = q('ls-big'); big.innerHTML = '';
+    const s = SYMBOLS.find((x) => x.id === lastId);
+    if (s) { const d = document.createElement('div'); d.innerHTML = s.art; const p = document.createElement('div'); const n = document.createElement('p'); n.innerHTML = ''; const st = document.createElement('strong'); st.textContent = s.name; n.append(st); const m = document.createElement('p'); m.textContent = s.meaning; p.append(n, m); big.append(d.firstChild!, p); }
+    else big.textContent = 'Nothing tapped yet.';
+  };
+  q('ls-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(labelSentence(picked)); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('ls-clear').addEventListener('click', () => { picked = []; lastId = ''; render(); });
+  render();
+</script>

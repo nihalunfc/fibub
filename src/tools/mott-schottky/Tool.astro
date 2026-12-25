@@ -1,0 +1,147 @@
+---
+// #T1888 Mott-Schottky: flat-band potential and doping density from capacitance or impedance against potential. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui ms">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-seg ms-mode" role="group" aria-label="Kind of data"><button type="button" data-m="C" aria-pressed="true">Capacitance</button><button type="button" data-m="Z" aria-pressed="false">Impedance (EIS)</button></div>
+    <label style="margin-top:8px"><span class="ms-hint"></span>
+      <textarea class="ms-in" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ms-in" maxMB={20} maxCols={8} maxRows={200000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label class="ms-cm">Capacitance unit <select class="ms-cu"><option value="1">F</option><option value="1e-3">mF</option><option value="1e-6" selected>µF</option><option value="1e-9">nF</option><option value="1e-12">pF</option><option value="pa:1">F/cm² (already per area)</option><option value="pa:1e-6">µF/cm² (already per area)</option><option value="pa:1e-9">nF/cm² (already per area)</option></select></label>
+      <label class="ms-zm" hidden>Equivalent circuit <select class="ms-zmod"><option value="series">Series R-C: C = −1/(ωZ″)</option><option value="parallel">Rs + (R ∥ C): C = −Z″/(ω|Z|²)</option></select></label>
+      <label class="ms-zm" hidden>Series resistance Rs (Ω) <input class="ms-rs" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label>Frequency if not in the data (Hz) <input class="ms-ff" type="number" step="any" value="1000" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ms-exn">Example: n-type oxide, 3 frequencies</button><button type="button" class="btn secondary small ms-exp">Example: p-type film</button><span class="ax-help ms-parse" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err ms-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Sample and linear region</h2>
+    <div class="ax-grid">
+      <label>Electrode area (cm²) <input class="ms-area" type="number" step="any" min="0" value="0.25" inputmode="decimal" /></label>
+      <label>Relative permittivity ε <input class="ms-eps" type="number" step="any" min="0" value="80" inputmode="decimal" /></label>
+      <label>Temperature (K) <input class="ms-T" type="number" step="any" min="1" value="298.15" inputmode="decimal" /></label>
+      <label class="ax-check"><input type="checkbox" class="ms-auto" checked /> Find the linear region automatically</label>
+      <label>Auto: smallest R² accepted <input class="ms-r2" type="number" step="any" value="0.995" inputmode="decimal" /></label>
+      <label class="ms-man" hidden>Region from (V) <input class="ms-lo" type="number" step="any" inputmode="decimal" /></label>
+      <label class="ms-man" hidden>to (V) <input class="ms-hi" type="number" step="any" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">The area turns a capacitance in farad into farad per cm². ε is the dielectric constant of the semiconductor (TiO₂ about 30 to 100, ZnO 8.5, Fe₂O₃ 25, Si 11.7). Automatic: the longest stretch of points that a straight line fits with R² above the limit; untick it to type the potential window yourself.</p>
+  </div>
+
+  <div class="ax-card ms-res" hidden>
+    <h2>3. Results</h2>
+    <p class="ms-verdict" style="font-weight:700;margin:0 0 6px"></p>
+    <div class="ax-scroll"><table class="ms-tab"></table></div>
+    <p class="ax-help ms-disp"></p>
+    <label style="display:block;margin-top:6px">Frequency shown in the fit <select class="ms-fsel"></select></label>
+    <canvas class="ms-cv ax-fig" aria-label="Mott-Schottky plot: one over C squared against potential"></canvas>
+    <canvas class="ms-cv2 ax-fig" aria-label="Depletion width against potential"></canvas>
+    <p class="ax-help ms-eq"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ms-copy">Copy results</button><button type="button" class="btn secondary small ms-csv">Results CSV</button><button type="button" class="btn secondary small ms-dcsv">Plot data CSV</button><button type="button" class="btn secondary small ms-png">Plot PNG</button><button type="button" class="btn secondary small ms-svg">Plot SVG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ms textarea { min-height: 5em; }
+  .ms canvas.ax-fig { display: block; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+  .ms table td, .ms table th { text-align: right; white-space: nowrap; }
+  .ms table td:first-child, .ms table th:first-child { text-align: left; }
+  .ms .ms-hint { display: block; }
+</style>
+
+<script>
+  import { parseRows, toPoints, byFrequency, analyse, depletionWidth, widthModel, dispersion, exampleN, exampleP, type MS, type Mode, type Opts } from '../../lib/sci/mott-schottky';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, LIGHT } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ms')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const err = (m: string) => { const e = q('.ms-err'); e.textContent = m; e.hidden = !m; };
+  const later = (() => { let t = 0; return (f: () => void, ms = 250) => { clearTimeout(t); t = window.setTimeout(f, ms); }; })();
+  const store = new Map<string, { c: Parameters<typeof chartFigure>[0]; alt: string }>();
+  function plot(sc: string, c: Parameters<typeof chartFigure>[0], alt: string) {
+    store.set(sc, { c, alt }); const cv = q<HTMLCanvasElement>(sc); const w = Math.max(280, Math.round(cv.parentElement!.clientWidth - 34));
+    paint(cv, chartFigure({ ...c, w, h: Math.round(Math.max(260, Math.min(420, w * 0.6))) }, alt));
+  }
+  window.addEventListener('resize', () => { for (const [sc, v] of store) if (q(sc).offsetParent) plot(sc, v.c, v.alt); });
+  const png = (sc: string, name: string) => { const v = store.get(sc); if (!v) return; const c = document.createElement('canvas'); paint(c, chartFigure({ ...v.c, w: 900, h: 540 }, v.alt), LIGHT); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  const svg = (sc: string, name: string) => { const v = store.get(sc); if (!v) return; const P = svgPainter(900, 540); drawChart(P, { ...(v.c as any), w: 900, h: 540, bg: '#ffffff' }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), name, 'image/svg+xml'); };
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+
+  let mode: Mode = 'C', fits: MS[] = [], shown = 0, note = '', lastEps = 80;
+  const HINT: Record<Mode, string> = { C: 'Paste potential (V vs your reference), capacitance and, if you have several frequencies, the frequency (Hz): one row per point.', Z: 'Paste potential (V), frequency (Hz), Z′ (Ω) and Z″ (Ω): one row per point. With only three columns (V, Z′, Z″) the frequency below is used.' };
+  const setMode = (m: Mode) => { mode = m; root.querySelectorAll('.ms-mode button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m))); q('.ms-hint').textContent = HINT[m]; root.querySelectorAll<HTMLElement>('.ms-cm').forEach((e) => (e.hidden = m !== 'C')); root.querySelectorAll<HTMLElement>('.ms-zm').forEach((e) => (e.hidden = m !== 'Z')); };
+
+  function opts(perArea: boolean): Opts {
+    const o: Opts = { area: val('.ms-area'), perArea, eps: val('.ms-eps'), T: val('.ms-T'), auto: inp('.ms-auto').checked, lo: val('.ms-lo'), hi: val('.ms-hi'), minR2: val('.ms-r2') || 0.995, minPts: 5 };
+    if (!(o.T > 0)) throw new Error('The temperature must be above 0 K.');
+    if (!o.auto && (!Number.isFinite(o.lo) || !Number.isFinite(o.hi) || inp('.ms-lo').value === '' || inp('.ms-hi').value === '')) throw new Error('Type the start and end of the potential window, or tick the automatic option.');
+    return o;
+  }
+  function run() {
+    err(''); fits = [];
+    const txt = inp('.ms-in').value; q('.ms-parse').textContent = '';
+    if (!txt.trim()) { q('.ms-res').hidden = true; return; }
+    try {
+      const { rows, skipped } = parseRows(txt);
+      const cu = sel('.ms-cu').value, pa = cu.startsWith('pa:'), unit = Number(cu.replace('pa:', ''));
+      const { pts, note: n2 } = toPoints(rows, mode, { unitToF: mode === 'C' ? unit : 1, zModel: sel('.ms-zmod').value as any, rs: val('.ms-rs') || 0, fixedF: val('.ms-ff') || 1000 });
+      if (pts.length < 5) { q('.ms-res').hidden = true; throw new Error(rows.length ? `Only ${pts.length} usable points. ${n2 || 'Check the column order and the kind of data selected above.'}` : 'I could not find rows of numbers. Use one point per line with the columns named above.'); }
+      const o = opts(mode === 'C' && pa), groups = byFrequency(pts);
+      const failed: string[] = []; fits = [];
+      for (const g of groups) { try { fits.push(analyse(g, o)); } catch (e) { failed.push(`${fx(g.f, 5)} Hz: ${(e as Error).message}`); } }
+      if (!fits.length) throw new Error(failed[0] ?? 'The analysis failed.');
+      note = [n2, failed.length ? `Left out: ${failed.join('; ')}` : '', skipped ? `${skipped} lines skipped.` : ''].filter(Boolean).join(' ');
+      q('.ms-parse').textContent = `${pts.length} points at ${groups.length} frequenc${groups.length > 1 ? 'ies' : 'y'}. ${note}`;
+      lastEps = o.eps; shown = Math.min(shown, fits.length - 1);
+      q('.ms-fsel').innerHTML = fits.map((m, i) => `<option value="${i}"${i === shown ? ' selected' : ''}>${fx(m.f, 5)} Hz</option>`).join('');
+      q('.ms-res').hidden = false; show();
+    } catch (e) { q('.ms-res').hidden = true; err(e instanceof Error ? e.message : 'The analysis failed.'); }
+  }
+  const unitN = (m: MS) => `${fx(m.N, 4)} cm⁻³`;
+  function show() {
+    const m = fits[shown];
+    q('.ms-verdict').textContent = `${m.type}-type: flat-band potential ${fx(m.Efb, 4)} V, doping density ${unitN(m)} (at ${fx(m.f, 5)} Hz).`;
+    q('.ms-tab').innerHTML = '<thead><tr><th>Frequency (Hz)</th><th>Type</th><th>Efb (V)</th><th>N (cm⁻³)</th><th>Slope (cm⁴ F⁻² V⁻¹)</th><th>R²</th><th>Region (V)</th><th>Points</th></tr></thead><tbody>' + fits.map((f, i) => `<tr${i === shown ? ' style="font-weight:700"' : ''}><td>${fx(f.f, 5)}</td><td>${f.type}</td><td>${fx(f.Efb, 4)} ± ${fx(f.E0se, 2)}</td><td>${fx(Math.abs(f.N), 4)} ± ${fx(f.Nse, 2)}</td><td>${fx(f.slope, 4)}</td><td>${fx(f.r2, 5)}</td><td>${fx(f.E[f.i0], 3)} to ${fx(f.E[f.i1], 3)}</td><td>${f.n}</td></tr>`).join('') + '</tbody>';
+    if (fits.length > 1) { const d = dispersion(fits); q('.ms-disp').textContent = `Frequency dispersion: the flat-band potential spans ${fx(d.dEfb * 1000, 3)} mV and N changes by a factor of ${fx(d.ratioN, 3)} across ${fits.length} frequencies. ${d.dEfb > 0.05 || d.ratioN > 1.5 ? 'That is a large spread: surface states, roughness or a series resistance may be affecting the capacitance, so quote the frequency and treat N as approximate.' : 'A small spread suggests the capacitance is dominated by the space-charge layer.'}`; } else q('.ms-disp').textContent = 'Only one frequency: measure at two or three frequencies (for example 1, 10 and 100 kHz) to check the result does not depend on it.';
+    q('.ms-eq').textContent = `1/C² = ±2/(e ε ε0 N) (E − Efb ∓ kT/e), so Efb = E0 ∓ kT/e with E0 the potential where the line meets zero (E0 = ${fx(m.E0, 4)} V, kT/e = ${fx(m.kTe * 1000, 4)} mV), and N = ±2/(e ε ε0 × slope) with ε = ${lastEps}. The sign is plus for n-type (positive slope) and minus for p-type. Errors are one standard error of the straight-line fit.`;
+    draw();
+  }
+  function draw() {
+    const m = fits[shown]; const mx = Math.max(...fits.flatMap((f) => f.y)), ex = Math.floor(Math.log10(mx)), sc = Math.pow(10, ex);
+    const series: Series[] = fits.map((f, i) => ({ name: `${fx(f.f, 5)} Hz`, x: f.E, y: f.y.map((v) => v / sc), mode: 'points' as const, marker: (['circle', 'square', 'triangle', 'diamond'] as const)[i % 4], color: OKABE_ITO[i % 8], size: i === shown ? 4 : 3 }));
+    const xa = m.E[m.i0], xb = m.E[m.i1], ext = (xb - xa) * 0.25, xs = [Math.min(xa - ext, m.E0), xb + ext];
+    series.push({ name: `fit (${fx(m.f, 5)} Hz)`, x: xs, y: xs.map((v) => (m.intercept + m.slope * v) / sc), mode: 'line', marker: 'none', color: '#000000', width: 2, dash: [6, 4] });
+    const ymin = Math.min(...fits.flatMap((f) => f.y)) / sc;
+    plot('.ms-cv', { xLabel: 'Potential E (V)', yLabel: `1/C² (10${ex < 0 ? '⁻' : ''}${String(Math.abs(ex)).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d])} cm⁴ F⁻²)`, legend: 'below', series, yMin: Math.min(0, ymin * 0.9), marks: [{ kind: 'vline', at: m.Efb, color: '#009E73', dash: [3, 3], label: 'Efb' } as any] }, 'Mott-Schottky plot with the fitted line');
+    const Wd = depletionWidth(m.C, lastEps).map((v) => v * 1e7), model = m.E.map((v) => widthModel(m, lastEps, v) * 1e7);
+    plot('.ms-cv2', { xLabel: 'Potential E (V)', yLabel: 'Depletion width W (nm)', legend: 'below', series: [{ name: 'ε ε0 / C (data)', x: m.E, y: Wd, mode: 'points', marker: 'circle', color: OKABE_ITO[0], size: 3.5 }, { name: 'from the fitted line', x: m.E.filter((_, i) => Number.isFinite(model[i])), y: model.filter(Number.isFinite), mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 2 }] }, 'Depletion width against potential');
+  }
+  const rowsOut = () => fits.map((f) => [f.f, f.type, f.Efb, f.E0se, Math.abs(f.N), f.Nse, f.slope, f.intercept, f.r2, f.E[f.i0], f.E[f.i1], f.n]);
+  q('.ms-mode').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; setMode(b.dataset.m as Mode); inp('.ms-in').value = ''; run(); });
+  const preset = (m: Mode, text: string, o: { cu: string; area: number; eps: number }) => { setMode(m); inp('.ms-in').value = text; sel('.ms-cu').value = o.cu; inp('.ms-area').value = String(o.area); inp('.ms-eps').value = String(o.eps); shown = 0; run(); };
+  q('.ms-exn').addEventListener('click', () => preset('C', exampleN(), { cu: '1e-6', area: 0.25, eps: 80 }));
+  q('.ms-exp').addEventListener('click', () => preset('C', exampleP(), { cu: 'pa:1e-6', area: 1, eps: 7.6 }));
+  q('.ms-fsel').addEventListener('change', () => { shown = Number(sel('.ms-fsel').value); show(); });
+  inp('.ms-auto').addEventListener('change', () => { const a = inp('.ms-auto').checked; root.querySelectorAll<HTMLElement>('.ms-man').forEach((e) => (e.hidden = a)); if (!a && fits[shown] && !inp('.ms-lo').value) { inp('.ms-lo').value = String(fits[shown].E[fits[shown].i0]); inp('.ms-hi').value = String(fits[shown].E[fits[shown].i1]); } run(); });
+  inp('.ms-in').addEventListener('input', () => later(run, 400));
+  for (const c of ['.ms-cu', '.ms-zmod']) q(c).addEventListener('change', run);
+  for (const c of ['.ms-area', '.ms-eps', '.ms-T', '.ms-r2', '.ms-lo', '.ms-hi', '.ms-rs', '.ms-ff']) q(c).addEventListener('input', () => later(run));
+  q('.ms-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; const t = fits.map((f) => `${fx(f.f, 5)} Hz\t${f.type}-type\tEfb ${fx(f.Efb, 4)} V\tN ${fx(Math.abs(f.N), 4)} cm-3\tR2 ${fx(f.r2, 5)}`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { /* no clipboard */ } });
+  q('.ms-csv').addEventListener('click', () => save(bom(csv([['frequency_Hz', 'type', 'Efb_V', 'Efb_se_V', 'N_cm-3', 'N_se_cm-3', 'slope_cm4_F-2_V-1', 'intercept_cm4_F-2', 'R2', 'region_from_V', 'region_to_V', 'points'], ...rowsOut()])), 'mott-schottky-results.csv', 'text/csv'));
+  q('.ms-dcsv').addEventListener('click', () => save(bom(csv([['frequency_Hz', 'E_V', 'C_F_per_cm2', 'one_over_C2', 'in_fit_region'], ...fits.flatMap((f) => f.E.map((v, i) => [f.f, v, f.C[i], f.y[i], i >= f.i0 && i <= f.i1 ? 1 : 0]))])), 'mott-schottky-plot-data.csv', 'text/csv'));
+  q('.ms-png').addEventListener('click', () => png('.ms-cv', 'mott-schottky.png'));
+  q('.ms-svg').addEventListener('click', () => svg('.ms-cv', 'mott-schottky.svg'));
+  setMode('C'); q('.ms-exn').click();
+</script>

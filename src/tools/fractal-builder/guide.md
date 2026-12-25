@@ -12,7 +12,7 @@ order: 1248
 icon: star
 works: offline
 updated: 2026-11-09
-related: [tessellation-studio, fractal-explorer, percentage-bar]
+related: [tessellation-studio, fractal-explorer, percentage-bar, l-systems]
 sources:
   - "The Koch snowflake (Helge von Koch, 1904) and the Sierpinski triangle (Wacław Sierpiński, 1915), with their perimeter and area formulas, are standard mathematics. Wording, pictures and examples are fibub's own."
   - "Checked by measuring the drawn shapes directly (shoelace area and summed side lengths, steps 0 to 6) against the formulas, and against the limit of 8/5 for the snowflake's area."

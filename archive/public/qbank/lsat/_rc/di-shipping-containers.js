@@ -1,0 +1,33 @@
+// LSAT RC passage (social science, detail and inference): the standard shipping container and the cost of moving goods. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p1709');
+export default {
+  group: 'p1709',
+  passage: { title: 'Passage: the box that changed what things cost', passage: `<p>Until the middle of the twentieth century, goods crossed the sea in a way that had changed little in centuries. A ship arrived at the dock, and gangs of dockworkers carried sacks, crates, barrels and bales down the gangway, stacked them in a warehouse, and later carried them to a train or a lorry. A ship might spend a week in port, and the cost of loading and unloading could amount to a large share of the cost of the voyage. Theft and breakage were common, since every item was handled many times. The expense of moving a good was so high that many goods, especially bulky or cheap ones, were not worth sending far.</p>
+<p>The idea that altered this was a plain one: put the cargo in a large box of standard size that could be lifted whole from a lorry to a ship and from the ship to a train, without anyone touching the contents between the factory door and the shop. A trucking businessman in the United States is usually credited with proving it, in the 1950s. The first voyages carried only a few dozen boxes, and the idea might have remained a small one but for the effect of standardisation. Once ports, ships, cranes, trains and lorries were built to handle boxes of one size, the same box could travel on any of them, and a company that bought one could use it anywhere.</p>
+<p>The change did not come easily. Dock workers saw that fewer of them were needed, since a crane could do in hours what a gang had done in days, and strikes followed in several ports. Ports that could not afford cranes and deep berths lost trade to those that could. The shift was also slow at first, because shippers needed to be sure that the boxes would be accepted in the ports at the other end. Only in the late 1960s, when a large country needed to move great quantities of supplies across the Pacific, did the volume grow rapidly.</p>
+<p>The result was a fall in the cost of moving goods, and a rise in how far they travelled. Economists disagree on how much of the growth of world trade in the following decades the box should receive credit for, since tariffs fell and other changes took place at the same time. One careful study found that the effect of the container on trade was larger than that of cutting tariffs, but others have found a smaller effect. What is not in dispute is that a factory can now make a part in one country and ship it to be assembled in another at a cost that its owners barely notice, a thing that would have been unthinkable for the sacks and barrels of the old dock.</p>` },
+  items: [
+    it('lsat-rcd-15057', 2, 'detail', 'According to the passage, under the old way of handling cargo, a ship might spend about',
+      ['a week in port', 'an hour in port', 'a year in port', 'a day in port, loaded entirely by crane', 'no time in port'],
+      '<p>The first paragraph says "A ship might spend a week in port". {A}. {B}, {C}, {D} and {E} are not stated.</p>'),
+    it('lsat-rcd-15058', 2, 'detail', 'According to the passage, the first voyages with standard boxes',
+      ['carried only a few dozen boxes', 'carried thousands of boxes', 'were made by dock workers alone', 'crossed the Pacific', 'were made without a crane'],
+      '<p>The second paragraph says the first voyages "carried only a few dozen boxes". {A}. {B}, {C}, {D} and {E} are not stated.</p>'),
+    it('lsat-rcd-15059', 3, 'inference', 'The passage most strongly suggests that a port that could not afford cranes and deep berths would, as a result of the change,',
+      ['lose trade to ports that could afford them', 'gain trade from larger ports', 'be unaffected', 'need more dock workers than before', 'become a centre for making boxes'],
+      '<p>The third paragraph says such ports "lost trade to those that could". {A}. {B} reverses this, and {C}, {D} and {E} are not suggested.</p>'),
+    it('lsat-rcd-15060', 3, 'function', 'The author mentions the standardisation of ports, ships, cranes, trains and lorries primarily in order to',
+      ['explain why the box became useful on a large scale and not only as a small idea', 'argue that standards are always unpopular', 'show that trains are faster than ships', 'suggest that ports no longer need workers', 'describe the strikes in several ports'],
+      '<p>The second paragraph says the idea "might have remained a small one but for the effect of standardisation". {A}. {B}, {C}, {D} and {E} are not what the sentence does.</p>'),
+    it('lsat-rcd-15061', 4, 'inference', 'The passage suggests that the cost of moving a good fell with the container partly because',
+      ['the goods were handled far less between the factory and the shop, which cut losses and the time spent in port', 'dock workers were paid more', 'tariffs on boxes were removed', 'ships became slower', 'more goods were stolen'],
+      '<p>The first paragraph ties high cost to loading time and to theft and breakage from repeated handling; the box avoids handling between the factory door and the shop. {A}. {B}, {C}, {D} and {E} are not suggested or reverse the facts.</p>'),
+    it('lsat-rcd-15062', 4, 'inference', 'The author’s final paragraph most strongly suggests that economists disagree about',
+      ['how much of the growth of world trade should be credited to the container, as against other changes such as lower tariffs', 'whether the container exists', 'whether dock workers carried sacks', 'whether factories can make parts in one country', 'whether ships cross the Pacific'],
+      '<p>The author says economists disagree on how much credit the box deserves, since tariffs fell too. {A}. {B}, {C}, {D} and {E} are not in dispute.</p>'),
+    it('lsat-rcd-15063', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s suggestion that the late-1960s need to move supplies across the Pacific was what produced the rapid growth in the use of containers?',
+      ['Records show that the rapid growth in container volume began several years before the need to move those supplies arose and was strongest on routes that did not cross the Pacific.', 'Some strikes took place in the 1950s.', 'Cranes can lift a box in minutes.', 'A trucking businessman proved the idea.', 'Many goods are cheap and bulky.'],
+      '<p>If rapid growth began earlier and was strongest elsewhere, the Pacific need cannot be what produced it. {A}. {B}, {C}, {D} and {E} do not bear on the cause of the growth.</p>'),
+  ],
+};

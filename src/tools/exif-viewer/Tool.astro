@@ -1,0 +1,77 @@
+---
+// #T1508 EXIF viewer
+---
+<div class="tool-ui ev">
+  <section class="panel">
+    <h3>Pick a photo</h3>
+    <div class="ev-btns"><button type="button" class="ev-pick">Choose a photo</button></div>
+    <input class="ev-file" type="file" accept="image/jpeg,image/tiff,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.tif,.tiff,.png,.webp,.heic,.heif" hidden />
+    <p class="ev-help">JPG, HEIC, TIFF, PNG and WebP. The photo is read in this page and never uploaded.</p>
+    <p class="ev-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel ev-warn" hidden>
+    <strong>This photo has a location in it.</strong>
+    <p>Anyone you send the original file to can see where it was taken. To remove it before sharing, use the <a href="/documents/metadata-cleaner/">metadata cleaner</a>.</p>
+  </section>
+  <section class="panel ev-res" hidden>
+    <img class="ev-img" alt="Preview of your photo" />
+    <div class="ev-tables"></div>
+    <div class="ev-btns"><button type="button" class="ev-copy">Copy all details</button></div>
+  </section>
+  <p class="ev-fine">No map is loaded, so nothing about the place is sent anywhere. Copy the coordinates into a map of your choice if you want to see it.</p>
+</div>
+
+<style is:inline>
+  .ev { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ev .panel { padding: 16px; }
+  .ev h3 { font-size: 16px; margin: 0 0 10px; }
+  .ev-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ev button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ev-warn { border: 2px solid #b26a00; }
+  .ev-warn p { margin: 6px 0 0; font-size: 14px; }
+  .ev-img { max-width: 100%; max-height: 240px; border-radius: 8px; display: block; margin-bottom: 10px; }
+  .ev-sec { margin-top: 12px; }
+  .ev-sec h4 { margin: 0 0 4px; font-size: 14px; }
+  .ev-tab { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ev-tab th, .ev-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
+  .ev-tab th { width: 40%; font-weight: 600; color: var(--muted); }
+  .ev-help, .ev-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ev-msg { font-size: 14px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { readExif, toDms, formatShutter, ORIENT } from '../../lib/gaps/exif-viewer';
+  const root = document.querySelector('.ev') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLInputElement>('.ev-file'); let text = ''; let url = '';
+  $('.ev-pick').addEventListener('click', () => inp.click());
+  const num = (v: unknown) => (typeof v === 'number' ? v : Array.isArray(v) ? v[0] : NaN);
+  const EXPO = ['Not defined', 'Manual', 'Normal program', 'Aperture priority', 'Shutter priority', 'Creative', 'Action', 'Portrait', 'Landscape'];
+  inp.addEventListener('change', async () => {
+    const f = inp.files?.[0]; if (!f) return; inp.value = '';
+    const msg = $('.ev-msg'); msg.textContent = 'Reading...';
+    const b = new Uint8Array(await f.arrayBuffer()); const r = readExif(b);
+    if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); const img = $<HTMLImageElement>('.ev-img'); img.src = url;
+    const t = r.tags;
+    const sections: [string, [string, string][]][] = [];
+    const add = (title: string, rows: [string, string | undefined | false][]) => { const rr = rows.filter((x) => x[1]) as [string, string][]; if (rr.length) sections.push([title, rr]); };
+    const mm = (v: unknown) => (Number.isFinite(num(v)) ? Math.round(num(v) * 10) / 10 + ' mm' : undefined);
+    add('File', [['Name', f.name], ['Size', (f.size / 1024).toFixed(0) + ' KB'], ['Format', r.format], ['Pixels', t.PixelXDimension && t.PixelYDimension ? t.PixelXDimension + ' x ' + t.PixelYDimension : undefined]]);
+    add('Camera', [['Make', t.Make as string], ['Model', t.Model as string], ['Lens', (t.LensModel as string) || undefined], ['Software', t.Software as string], ['Orientation', t.Orientation ? ORIENT[num(t.Orientation)] || String(t.Orientation) : undefined], ['Artist', t.Artist as string], ['Copyright', t.Copyright as string]]);
+    add('Exposure', [['Shutter speed', Number.isFinite(num(t.ExposureTime)) ? formatShutter(num(t.ExposureTime)) : undefined], ['Aperture', Number.isFinite(num(t.FNumber)) ? 'f/' + Math.round(num(t.FNumber) * 10) / 10 : undefined], ['ISO', t.ISO !== undefined ? String(num(t.ISO)) : undefined], ['Focal length', mm(t.FocalLength)], ['Focal length (35 mm equivalent)', mm(t.FocalLengthIn35mm)], ['Exposure bias', Number.isFinite(num(t.ExposureBias)) ? (num(t.ExposureBias) > 0 ? '+' : '') + num(t.ExposureBias).toFixed(1) + ' EV' : undefined], ['Program', t.ExposureProgram !== undefined ? EXPO[num(t.ExposureProgram)] : undefined], ['Flash', t.Flash !== undefined ? ((num(t.Flash) & 1) ? 'Fired' : 'Did not fire') : undefined]]);
+    const fmtD = (s: unknown) => (typeof s === 'string' ? s.replace(/^(\d{4}):(\d\d):(\d\d)/, '$1-$2-$3') : undefined);
+    add('Date and time', [['Taken', fmtD(t.DateTimeOriginal)], ['Digitised', fmtD(t.DateTimeDigitized)], ['Modified', fmtD(t.DateTime)], ['File last modified', new Date(f.lastModified).toLocaleString()]]);
+    if (r.gps) add('Location', [['Decimal', r.gps.lat.toFixed(6) + ', ' + r.gps.lon.toFixed(6)], ['Degrees', toDms(r.gps.lat, 'lat') + ', ' + toDms(r.gps.lon, 'lon')], ['Altitude', r.gps.alt !== undefined ? Math.round(r.gps.alt) + ' m' : undefined]]);
+    const xk = Object.entries(r.xmp); if (xk.length) add('XMP', xk.map(([k, v]) => [k, v] as [string, string]));
+    const box = $('.ev-tables'); box.textContent = ''; text = '';
+    sections.forEach(([title, rows]) => {
+      const d = document.createElement('div'); d.className = 'ev-sec'; const h = document.createElement('h4'); h.textContent = title;
+      const tb = document.createElement('table'); tb.className = 'ev-tab'; text += title + '\n';
+      rows.forEach(([k, v]) => { const tr = document.createElement('tr'); const th = document.createElement('th'); th.scope = 'row'; th.textContent = k; const td = document.createElement('td'); td.textContent = v; tr.append(th, td); tb.append(tr); text += '  ' + k + ': ' + v + '\n'; });
+      d.append(h, tb); box.append(d);
+    });
+    $('.ev-res').removeAttribute('hidden'); $('.ev-warn').toggleAttribute('hidden', !r.gps);
+    msg.textContent = r.found || xk.length ? '' : 'No camera details were found in this file. Many apps remove them when a picture is shared or saved.';
+  });
+  $('.ev-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); $('.ev-msg').textContent = 'Copied.'; } catch { $('.ev-msg').textContent = 'Could not copy.'; } });
+</script>

@@ -1,0 +1,342 @@
+---
+// #T1320 Invariant mass: events to mass histogram to peak fit (binned Poisson likelihood), all in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="tool-ui ax imc">
+  <div class="ax-card">
+    <h2>Events</h2>
+    <div class="ax-grid">
+      <label>Example setup <select class="im-pre"></select></label>
+      <label>Unit label <input class="im-unit" value="GeV" maxlength="6" /></label>
+    </div>
+    <p class="ax-help im-src">Making the example events (a seeded set of dimuon collisions)…</p>
+    <textarea class="im-in" rows="3" spellcheck="false" placeholder="Or paste a CSV of events here: a header row, then one row per event. Columns like E1, px1, py1, pz1, E2, ... or pt1, eta1, phi1, ... or just M."></textarea>
+    <DataFile target=".im-in" maxMB={40} maxCols={40} maxRows={400000} label="Open an events file" />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small im-ex">Download the example as CSV</button><button type="button" class="btn secondary small im-back" hidden>Back to the example events</button></div>
+    <details class="im-map" style="margin-top:10px"><summary>Which column is which (set automatically from the headers)</summary>
+      <div class="ax-scroll"><table class="im-maptab"><thead><tr><th>Column</th><th>Role</th><th>Particle</th></tr></thead><tbody></tbody></table></div>
+      <div class="ax-grid" style="margin-top:8px"><label>Mass for particles that give only pt, eta, phi <input class="im-am" inputmode="decimal" value="0.10566" /></label></div>
+      <p class="ax-help">Roles: E, px, py, pz (four-momentum), or pt, eta, phi and optionally m; Q is the charge, iso an isolation value, M a mass already worked out. Particle numbers go 1 to 4.</p>
+    </details>
+    <div class="ax-row im-parts" style="margin-top:8px"></div>
+    <p class="ax-help im-partshelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Cuts</h2>
+    <div class="ax-grid">
+      <label>Every particle: pt above <input class="im-pt" inputmode="decimal" value="0" /></label>
+      <label>Every particle: |eta| below <input class="im-eta" inputmode="decimal" value="0" /></label>
+      <label>Charges <select class="im-q"><option value="any">Any</option><option value="os">Opposite sign (total 0)</option><option value="ss">Same sign</option></select></label>
+      <label>Isolation below (0 = off) <input class="im-iso" inputmode="decimal" value="0" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Extra cut on column <select class="im-xc"></select></label>
+      <label>from <input class="im-xlo" inputmode="decimal" value="" placeholder="no limit" /></label>
+      <label>to <input class="im-xhi" inputmode="decimal" value="" placeholder="no limit" /></label>
+    </div>
+    <p class="ax-help">A cut of 0 is off. The table shows how many events are left after each cut, so you can see what each one costs.</p>
+    <div class="ax-scroll"><table class="im-flow"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Histogram and fit</h2>
+    <div class="ax-grid">
+      <label>Mass from <input class="im-lo" inputmode="decimal" value="2.6" /></label>
+      <label>to <input class="im-hi" inputmode="decimal" value="3.6" /></label>
+      <label>Bins <input class="im-nb" inputmode="numeric" value="100" /></label>
+      <label class="ax-check"><input type="checkbox" class="im-logy" /> Log scale (y)</label>
+      <label class="ax-check"><input type="checkbox" class="im-logx" /> Log scale (x)</label>
+      <label class="ax-check"><input type="checkbox" class="im-logb" /> Log-spaced bins (no fit)</label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="im-dofit" checked /> Fit a peak</label>
+      <label>Signal shape <select class="im-kind"></select></label>
+      <label>Peaks <select class="im-np"><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Background <select class="im-bg"><option value="exp">Exponential</option><option value="p1">Straight line</option><option value="p2">Polynomial, order 2</option><option value="p3">Polynomial, order 3</option><option value="p4">Polynomial, order 4</option></select></label>
+      <label>Fit from <input class="im-flo" inputmode="decimal" value="2.8" /></label>
+      <label>to <input class="im-fhi" inputmode="decimal" value="3.4" /></label>
+      <label class="ax-check im-tiew"><input type="checkbox" class="im-tie" /> Widths grow with mass</label>
+    </div>
+    <p class="ax-err im-err" hidden></p>
+    <p class="ax-help im-method"></p>
+  </div>
+
+  <div class="ax-card im-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big im-big"></p>
+    <p class="ax-help im-warn" style="color:var(--warn)"></p>
+    <dl class="ax-facts im-facts"></dl>
+    <canvas class="ax-fig im-f1"></canvas>
+    <canvas class="ax-fig im-f2" style="margin-top:6px"></canvas>
+    <p class="ax-help im-pullhelp">Lower plot: pulls, (data - fit) / sqrt(fit), one per bin. Most should lie between -2 and 2 with no long runs on one side.</p>
+    <h3>Parameters</h3>
+    <p class="ax-help" style="margin-top:0">Start is where the fit begins (change it if a fit goes wrong). Tick Fix to hold a value constant.</p>
+    <div class="ax-scroll"><table class="im-ptab"><thead><tr><th>Parameter</th><th>Start</th><th>Fix</th><th>Fitted</th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small im-refit">Fit again</button><button type="button" class="btn secondary small im-copy">Copy result</button><button type="button" class="btn secondary small im-csv">Histogram and fit (CSV)</button><button type="button" class="btn secondary small im-svg">Plot (SVG)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .imc textarea { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace; }
+  .imc table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .imc th, .imc td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .imc td input[type=text], .imc td input:not([type]) { width: 100%; min-width: 80px; }
+  .imc .im-flow td:last-child, .imc .im-flow th:last-child { text-align: right; }
+  .imc h3 { margin: 18px 0 6px; font-size: 15px; }
+  .imc .im-parts label { display: inline-flex; gap: 6px; align-items: center; }
+  .imc .im-out canvas { max-width: 100%; }
+</style>
+
+<script>
+  import * as I from '../../lib/sci/invariant-mass';
+  import { sig, pm, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.imc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+
+  type Pre = { name: string; lo: number; hi: number; nb: number; flo: number; fhi: number; kind: I.SigKind; np: number; bg: string; tie: boolean; means: number[]; sigma: number; gamma?: number; fixGamma?: boolean; logy: boolean; logx?: boolean; logb?: boolean; fit: boolean };
+  const PRES: Pre[] = [
+    { name: 'J/psi peak (Crystal Ball)', lo: 2.6, hi: 3.6, nb: 100, flo: 2.8, fhi: 3.4, kind: 'cb', np: 1, bg: 'exp', tie: false, means: [3.097], sigma: 0.04, logy: false, fit: true },
+    { name: 'J/psi and psi(2S), two peaks', lo: 2.6, hi: 4.2, nb: 160, flo: 2.8, fhi: 4.0, kind: 'cb', np: 2, bg: 'exp', tie: true, means: [3.097, 3.686], sigma: 0.04, logy: false, fit: true },
+    { name: 'Upsilon family, three peaks', lo: 8.4, hi: 11.6, nb: 160, flo: 8.6, fhi: 11.2, kind: 'cb', np: 3, bg: 'p2', tie: true, means: [9.46, 10.023, 10.355], sigma: 0.1, logy: false, fit: true },
+    { name: 'Z boson (Breit-Wigner x Gaussian)', lo: 60, hi: 120, nb: 60, flo: 70, fhi: 110, kind: 'voigt', np: 1, bg: 'exp', tie: false, means: [91.2], sigma: 1.5, gamma: 2.4952, fixGamma: true, logy: false, fit: true },
+    { name: 'Whole spectrum on a log scale (no fit)', lo: 2, hi: 150, nb: 120, flo: 2.8, fhi: 3.4, kind: 'gauss', np: 1, bg: 'exp', tie: false, means: [3.097], sigma: 0.04, logy: true, logx: true, logb: true, fit: false },
+  ];
+  sel('.im-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own settings', 'own'));
+  sel('.im-kind').replaceChildren(...(Object.keys(I.SIG_NAMES) as I.SigKind[]).map((k) => new Option(I.SIG_NAMES[k], k)));
+
+  let tbl: I.Table = { headers: [], cols: [], n: 0 }, map: I.ColMap = [], isExample = true, exampleTbl: I.Table | null = null;
+  let overrides: Record<string, number> = {}, fixedOv: Record<string, boolean> = {}, meanGuess: number[] = [3.097], sigmaGuess = 0.04, gammaGuess: number | undefined;
+  let timer = 0, figs: { f1?: Figure & { svg: () => string }; f2?: Figure } = {}, report: Section[] = [], copyText = '', csvRows: (string | number)[][] = [], busy = false;
+  const parts = new Set<number>([1, 2]);
+  const fmt = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n) : '-');
+  const unit = () => inp('.im-unit').value.trim() || 'GeV';
+
+  // ----- data -----
+  function setTable(t: I.Table, example: boolean) {
+    tbl = t; isExample = example; map = I.autoMap(t.headers);
+    const avail = I.particlesIn(map); parts.clear(); avail.slice(0, 2).forEach((k) => parts.add(k));
+    drawMap(); drawParts();
+    const xc = sel('.im-xc'); xc.replaceChildren(new Option('(none)', '-1'), ...t.headers.map((h, i) => new Option(h, String(i))));
+    q('.im-src').textContent = example ? `Built-in example: ${t.n.toLocaleString('en')} seeded dimuon events with J/psi, psi(2S), Upsilon and Z peaks over a falling continuum (made up, not real data).` : `Your file: ${t.n.toLocaleString('en')} events, ${t.headers.length} columns.`;
+    q('.im-back').hidden = example;
+    schedule(0);
+  }
+  function drawMap() {
+    const tb = q('.im-maptab tbody'); tb.replaceChildren();
+    map.forEach((m, i) => {
+      const tr = document.createElement('tr'), td = (n: Node) => { const c = document.createElement('td'); c.append(n); tr.append(c); };
+      td(document.createTextNode(tbl.headers[i]));
+      const s = document.createElement('select'); s.append(...I.ROLES.map((r) => new Option(r, r))); s.value = m.role; s.addEventListener('change', () => { map[i].role = s.value as I.Role; refreshParts(); });
+      const p = document.createElement('select'); p.append(...[1, 2, 3, 4].map((k) => new Option(String(k), String(k)))); p.value = String(m.idx || 1); p.addEventListener('change', () => { map[i].idx = Number(p.value); refreshParts(); });
+      td(s); td(p); tb.append(tr);
+    });
+  }
+  function refreshParts() { const avail = I.particlesIn(map); for (const k of [...parts]) if (!avail.includes(k)) parts.delete(k); if (!parts.size) avail.slice(0, 2).forEach((k) => parts.add(k)); drawParts(); schedule(); }
+  function drawParts() {
+    const box = q('.im-parts'); box.replaceChildren();
+    const avail = I.particlesIn(map), hasM = map.some((m) => m.role === 'M');
+    if (avail.length) box.append(document.createTextNode('Add up particles: '));
+    for (const k of avail) { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = parts.has(k); c.addEventListener('change', () => { c.checked ? parts.add(k) : parts.delete(k); schedule(); }); l.append(c, ` ${k}`); box.append(l); }
+    q('.im-partshelp').textContent = avail.length ? (hasM ? 'A mass column M was found too; it is used only if no particle is ticked.' : 'The mass is that of the sum of the ticked particles (two for a decay into a pair).') : hasM ? 'Using the mass column M as it is.' : 'No four-momentum columns were found. Open the roles list above and tell the tool which columns are E, px, py, pz (or pt, eta, phi).';
+  }
+  const worker = new Worker(new URL('../../lib/sci/invariant-mass.worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (e) => { exampleTbl = { headers: e.data.headers, cols: e.data.cols, n: e.data.n }; if (isExample) { setTable(exampleTbl, true); applyPreset(0); } worker.terminate(); };
+  worker.postMessage({});
+
+  // ----- presets and model -----
+  function applyPreset(i: number) {
+    const p = PRES[i]; if (!p) return;
+    inp('.im-lo').value = String(p.lo); inp('.im-hi').value = String(p.hi); inp('.im-nb').value = String(p.nb); inp('.im-flo').value = String(p.flo); inp('.im-fhi').value = String(p.fhi);
+    sel('.im-kind').value = p.kind; sel('.im-np').value = String(p.np); sel('.im-bg').value = p.bg; inp('.im-tie').checked = p.tie;
+    inp('.im-logy').checked = p.logy; inp('.im-logx').checked = !!p.logx; inp('.im-logb').checked = !!p.logb; inp('.im-dofit').checked = p.fit;
+    meanGuess = p.means.slice(); sigmaGuess = p.sigma; gammaGuess = p.gamma; overrides = {}; fixedOv = p.fixGamma ? { gamma: true } : {};
+    if (p.gamma !== undefined) overrides.gamma = p.gamma;
+    sel('.im-q').value = 'os';
+    schedule(0);
+  }
+  sel('.im-pre').addEventListener('change', () => { const v = sel('.im-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+  const own = () => { sel('.im-pre').value = 'own'; };
+  for (const c of ['.im-lo', '.im-hi', '.im-nb', '.im-logy', '.im-logx', '.im-logb', '.im-dofit', '.im-flo', '.im-fhi', '.im-pt', '.im-eta', '.im-q', '.im-iso', '.im-xc', '.im-xlo', '.im-xhi', '.im-am', '.im-unit', '.im-tie']) q(c).addEventListener('input', () => { if (!/pt|eta|im-q|iso|xc|xlo|xhi|am|unit/.test(c)) own(); schedule(); });
+  for (const c of ['.im-kind', '.im-np', '.im-bg']) q(c).addEventListener('change', () => { own(); overrides = {}; fixedOv = {}; if (sel('.im-kind').value === 'bw' || sel('.im-kind').value === 'voigt') { /* gamma free */ } const k = Number(sel('.im-np').value); while (meanGuess.length < k) meanGuess.push(meanGuess[meanGuess.length - 1] + 0.5 * (meanGuess[meanGuess.length - 1] || 1)); schedule(); });
+  inp('.im-in').addEventListener('input', () => {
+    const text = inp('.im-in').value; if (!text.trim()) return;
+    const t = I.parseEvents(text); if (!t.n || t.headers.length < 1) { showErr('That text has no rows of numbers.'); return; }
+    setTable(t, false); own();
+    const m = map.find((c) => c.role === 'M'); void m;
+  });
+  q('.im-back').addEventListener('click', () => { inp('.im-in').value = ''; if (exampleTbl) { setTable(exampleTbl, true); applyPreset(0); sel('.im-pre').value = '0'; } });
+  q('.im-ex').addEventListener('click', () => { if (exampleTbl) save(new Blob([I.tableToCsv(exampleTbl)], { type: 'text/csv' }), 'invariant-mass-example-events.csv', 'text/csv'); });
+
+  function showErr(m: string) { const e = q('.im-err'); e.textContent = m; e.hidden = !m; }
+  function schedule(ms = 200) { clearTimeout(timer); timer = window.setTimeout(run, ms); }
+
+  // ----- start values -----
+  function startValues(spec: I.Spec): Partial<Record<string, number>> & { fixed?: Record<string, boolean> } {
+    const { edges, counts } = spec, w = edges[1] - edges[0], lo = edges[0], hi = edges[edges.length - 1], total = counts.reduce((a, b) => a + b, 0);
+    const s: Record<string, number> = {}; const sg = sigmaGuess;
+    let sumN = 0;
+    for (let k = 1; k <= spec.nPeaks; k++) {
+      const m = Math.min(hi, Math.max(lo, overrides[`mean${k}`] ?? meanGuess[k - 1] ?? lo + ((hi - lo) * k) / (spec.nPeaks + 1)));
+      s[`mean${k}`] = m;
+      const sgk = spec.tieWidths && k > 1 ? sg * (m / (meanGuess[0] || m)) : sg;
+      if (spec.kind !== 'bw' && (k === 1 || !spec.tieWidths)) s[`sigma${k}`] = sg * (k > 1 ? m / (meanGuess[0] || m) : 1);
+      const win = 2.5 * Math.max(sgk, spec.kind === 'bw' || spec.kind === 'voigt' ? (gammaGuess ?? 0) / 2 : 0, w);
+      let inW = 0, nbW = 0, edgeL = 0, edgeR = 0, ne = 0; for (let i = 0; i < counts.length; i++) { const c = (edges[i] + edges[i + 1]) / 2; if (Math.abs(c - m) <= win) { inW += counts[i]; nbW++; } else if (Math.abs(c - m) <= win + 3 * w) { ne++; if (c < m) edgeL += counts[i]; else edgeR += counts[i]; } }
+      const bgPer = ne ? (edgeL + edgeR) / ne : 0;
+      s[`N${k}`] = Math.max(1, inW - bgPer * nbW); sumN += s[`N${k}`];
+    }
+    s.B = Math.max(1, total - sumN); s.lam = 0; s.gamma = gammaGuess ?? Math.max(sg * 1.2, w);
+    s.alpha = 1.5; s.n = 3; s.alphaL = 1.5; s.nL = 3; s.alphaR = 1.5; s.nR = 3;
+    for (const [k, v] of Object.entries(overrides)) s[k] = v;
+    const fixed: Record<string, boolean> = { n: true, nL: true, nR: true, ...fixedOv };
+    return { ...s, fixed };
+  }
+
+  // ----- main computation -----
+  type State = { spec: I.Spec | null; fit: I.FitResult | null; edges: number[]; counts: number[]; ev: I.Events; w: number; sigs: { z: number; p: number }[]; widths: { fwhm: number; sigmaEff: number }[]; pulls: number[] };
+  let cur: State | null = null;
+  function run() {
+    showErr('');
+    if (!tbl.n) return;
+    const lo = numOf('.im-lo'), hi = numOf('.im-hi'), nb = Math.round(numOf('.im-nb'));
+    if (!(hi > lo) || !(nb >= 2 && nb <= 5000)) { showErr('Set the mass range (from less than to) and between 2 and 5000 bins.'); return; }
+    const logb = inp('.im-logb').checked; if (logb && lo <= 0) { showErr('Log-spaced bins need a mass range above 0.'); return; }
+    const am = numOf('.im-am', 0.10566);
+    const xcol = Number(sel('.im-xc').value), xlo = numOf('.im-xlo', -Infinity), xhi = numOf('.im-xhi', Infinity);
+    const cuts: I.Cuts = { ptMin: numOf('.im-pt', 0), etaMax: numOf('.im-eta', 0), charge: sel('.im-q').value as I.Cuts['charge'], isoMax: numOf('.im-iso', 0), extra: xcol >= 0 ? [{ col: xcol, lo: xlo, hi: xhi }] : [] };
+    const ev = I.selectEvents(tbl, map, { particles: [...parts].sort(), assumedMass: am }, cuts, [lo, hi]);
+    if (ev.flow[1].n === 0) { showErr('No event has a mass that can be worked out with these columns. Check the roles list (E, px, py, pz or pt, eta, phi, or M).'); q('.im-out').hidden = true; return; }
+    const h = I.histogram(ev.mass, ev.pass, lo, hi, nb, logb);
+    const ft = q('.im-flow'); ft.replaceChildren(...ev.flow.map((r, i) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>'; tr.children[0].textContent = r.label; tr.children[1].textContent = r.n.toLocaleString('en') + (i > 0 ? ` (${((100 * r.n) / Math.max(1, ev.flow[0].n)).toFixed(1)} %)` : ''); return tr; }));
+    q('.im-tiew').hidden = Number(sel('.im-np').value) < 2;
+    let spec: I.Spec | null = null, fit: I.FitResult | null = null, sigs: { z: number; p: number }[] = [], widths: { fwhm: number; sigmaEff: number }[] = [], pulls: number[] = [];
+    let edges = h.edges, counts = h.counts;
+    const nPass = h.counts.reduce((a, b) => a + b, 0);
+    if (inp('.im-dofit').checked) {
+      if (logb) showErr('A fit needs equal-width bins: untick "Log-spaced bins".');
+      else {
+        const w = (hi - lo) / nb, flo = numOf('.im-flo', lo), fhi = numOf('.im-fhi', hi);
+        const i0 = Math.max(0, Math.ceil((flo - lo) / w - 1e-9)), i1 = Math.min(nb, Math.floor((fhi - lo) / w + 1e-9));
+        const np = Number(sel('.im-np').value), kind = sel('.im-kind').value as I.SigKind, bgv = sel('.im-bg').value;
+        const nPar = np * (kind === 'bw' ? 2 : 3) + 8;
+        if (i1 - i0 < 6 || i1 - i0 < nPar / 2) showErr('The fit range covers too few bins. Widen the range or use more bins.');
+        else if (counts.slice(i0, i1).reduce((a, b) => a + b, 0) < 20) showErr('Fewer than 20 events fall in the fit range. Loosen the cuts or widen the range.');
+        else {
+          spec = { kind, nPeaks: np, bg: bgv === 'exp' ? 'exp' : 'poly', bgOrder: bgv === 'exp' ? 0 : Number(bgv.slice(1)), tieWidths: inp('.im-tie').checked && np > 1, edges: h.edges.slice(i0, i1 + 1), counts: h.counts.slice(i0, i1) };
+          const sv = startValues(spec); const ps = I.makeParams(spec, sv);
+          for (const p of ps) { if (fixedOv[p.id] !== undefined) p.fixed = fixedOv[p.id]; }
+          const t0 = performance.now();
+          fit = I.fit(spec, ps);
+          if (fit.values.N1 !== undefined) for (let k = 1; k <= np; k++) { sigs.push(I.significance(spec, fit, k)); widths.push(I.peakWidths(spec, fit.values, k)); }
+          pulls = fit.mu.map((m, i) => (m > 0 ? (spec!.counts[i] - m) / Math.sqrt(m) : 0));
+          void t0;
+        }
+      }
+    }
+    cur = { spec, fit, edges, counts, ev, w: (hi - lo) / nb, sigs, widths, pulls };
+    show(cur, logb, nPass);
+  }
+  q('.im-refit').addEventListener('click', () => { readTable(); schedule(0); });
+  function readTable() {
+    q('.im-ptab tbody').querySelectorAll('tr').forEach((tr) => {
+      const id = (tr as HTMLElement).dataset.id!, v = parseFloat((tr.querySelector('input[type=text]') as HTMLInputElement).value), fx = (tr.querySelector('input[type=checkbox]') as HTMLInputElement).checked;
+      if (Number.isFinite(v)) overrides[id] = v; fixedOv[id] = fx;
+    });
+  }
+
+  // ----- showing -----
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  function show(s: State, logb: boolean, nPass: number) {
+    q('.im-out').hidden = false;
+    const lo = s.edges[0], hi = s.edges[s.edges.length - 1], u = unit(), logy = inp('.im-logy').checked, logx = inp('.im-logx').checked;
+    const xs = s.counts.map((_, i) => (s.edges[i] + s.edges[i + 1]) / 2);
+    const keep = logy ? s.counts.map((c, i) => (c > 0 ? i : -1)).filter((i) => i >= 0) : s.counts.map((_, i) => i);
+    const data: Series = { name: 'Events', x: keep.map((i) => xs[i]), y: keep.map((i) => s.counts[i]), yErr: keep.map((i) => (s.counts[i] > 0 ? Math.sqrt(s.counts[i]) : undefined)), mode: 'points', marker: 'circle', color: '#000000', size: 2.6 };
+    const series: Series[] = [data];
+    let fx: number[] = [], total: number[] = [], bgc: number[] = [];
+    csvRows = [['bin_low', 'bin_high', 'events']]; s.counts.forEach((c, i) => csvRows.push([s.edges[i], s.edges[i + 1], c]));
+    const f = s.fit, spec = s.spec;
+    let bigText = `${nPass.toLocaleString('en')} events in the histogram (${s.ev.flow[0].n.toLocaleString('en')} read).`;
+    const facts: [string, string][] = [['Events in histogram', nPass.toLocaleString('en')], ['Bin width', logb ? 'log-spaced' : `${fmt(s.w, 4)} ${u}`]];
+    let warn = '';
+    if (f && spec) {
+      const flo = spec.edges[0], fhi = spec.edges[spec.edges.length - 1], N = 400;
+      const wBin = spec.edges[1] - spec.edges[0], pt: { sig: number[][]; bg: number[] } = { sig: [], bg: [] };
+      // smooth curves: the model density times the bin width, evaluated by the same shape functions
+      const v = f.values; fx = Array.from({ length: N + 1 }, (_, i) => flo + ((fhi - flo) * i) / N);
+      const bgDen = (x: number) => { const uu = (x - flo) / (fhi - flo); if (spec.bg === 'exp') { const norm = Math.abs(v.lam) < 1e-9 ? 1 : (1 - Math.exp(-v.lam)) / v.lam; return (v.B * Math.exp(-v.lam * uu)) / (norm * (fhi - flo)); } let t0 = 1, t1 = 2 * uu - 1, sh = 1; for (let d = 1; d <= spec.bgOrder; d++) { const T = d === 1 ? t1 : 2 * (2 * uu - 1) * t1 - t0; if (d > 1) { t0 = t1; t1 = T; } sh += v['c' + d] * T; } return v.B * sh / (fhi - flo) / bgNorm(spec, v); };
+      const sigDen = (k: number, x: number) => v[`N${k}`] * I.sigPdfAt(spec, v, k, x);
+      bgc = fx.map((x) => bgDen(x) * wBin);
+      const sigc = Array.from({ length: spec.nPeaks }, (_, k) => fx.map((x) => sigDen(k + 1, x) * wBin));
+      total = fx.map((_, i) => bgc[i] + sigc.reduce((a, c) => a + c[i], 0));
+      series.push({ name: 'Fit', x: fx, y: total, mode: 'line', color: OKABE_ITO[1], width: 2 });
+      series.push({ name: 'Background', x: fx, y: bgc, mode: 'line', color: OKABE_ITO[2], dash: [5, 4], width: 1.6 });
+      if (spec.nPeaks > 1) sigc.forEach((c, k) => series.push({ name: `Peak ${k + 1}`, x: fx, y: c, mode: 'line', color: OKABE_ITO[3 + k], width: 1.4 }));
+      void pt;
+      const rows: (string | number)[][] = [['bin_low', 'bin_high', 'events', 'fit', 'pull']]; s.counts.forEach((c, i) => { const j = i - Math.round((spec.edges[0] - s.edges[0]) / s.w); rows.push([s.edges[i], s.edges[i + 1], c, j >= 0 && j < f.mu.length ? f.mu[j] : '', j >= 0 && j < f.mu.length ? s.pulls[j] : '']); }); csvRows = rows;
+      // result text
+      const parts2: string[] = [];
+      for (let k = 1; k <= spec.nPeaks; k++) parts2.push(`${spec.nPeaks > 1 ? `peak ${k}: ` : ''}mass ${pm(v[`mean${k}`], f.errors[`mean${k}`] ?? 0) } ${u}, yield ${pm(v[`N${k}`], f.errors[`N${k}`] ?? 0)}`);
+      bigText = parts2.join('; ');
+      facts.push(['Fit range', `${fmt(flo, 4)} to ${fmt(fhi, 4)} ${u}`], ['Likelihood chi-squared / ndf', `${fmt(f.chi2, 4)} / ${f.ndf}`], ['Pearson chi-squared / ndf', `${fmt(f.pearson, 4)} / ${f.ndf}`]);
+      for (let k = 1; k <= spec.nPeaks; k++) {
+        const tag = spec.nPeaks > 1 ? ` (peak ${k})` : '', wd = s.widths[k - 1], sg = s.sigs[k - 1];
+        facts.push([`Mass${tag}`, `${pm(v[`mean${k}`], f.errors[`mean${k}`] ?? 0)} ${u}`], [`Signal yield${tag}`, pm(v[`N${k}`], f.errors[`N${k}`] ?? 0)]);
+        if (wd) facts.push([`Resolution (effective sigma)${tag}`, `${fmt(wd.sigmaEff, 4)} ${u}`], [`FWHM${tag}`, `${fmt(wd.fwhm, 4)} ${u}`]);
+        if (sg) facts.push([`Local significance${tag}`, `${sg.z >= 10 ? sg.z.toFixed(1) : sg.z.toFixed(2)} sigma`]);
+      }
+      warn = f.warnings.join(' ');
+      if (f.chi2 / Math.max(1, f.ndf) > 2) warn += ' The likelihood chi-squared per degree of freedom is high: the model is missing something (another peak, a different background or a wider tail).';
+    }
+    q('.im-big').textContent = bigText; q('.im-warn').textContent = warn;
+    q('.im-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    const yMax = Math.max(...s.counts, 1);
+    const xlab = `Mass (${u})`, h1 = 360;
+    figs.f1 = mkFig(() => ({ series: series.map((x) => ({ ...x })), xLabel: xlab, yLabel: logb ? 'Events per bin (bins widen to the right)' : `Events per ${fmt(s.w, 3)} ${u}`, yLog: logy, xLog: logx, xMin: lo, xMax: hi, yMin: logy ? 0.5 : 0, yMax: logy ? yMax * 3 : yMax * 1.15, legend: 'inside' }), 720, h1, 'Mass histogram with fit');
+    paint(q<HTMLCanvasElement>('.im-f1'), figs.f1);
+    const f2c = q<HTMLCanvasElement>('.im-f2'), showPull = !!(f && spec);
+    f2c.hidden = !showPull; q('.im-pullhelp').hidden = !showPull;
+    if (showPull && f && spec) {
+      const px = spec.counts.map((_, i) => (spec.edges[i] + spec.edges[i + 1]) / 2);
+      figs.f2 = mkFig(() => ({ series: [{ name: 'Pull', x: px, y: s.pulls.map((p) => Math.max(-5, Math.min(5, p))), mode: 'points', marker: 'square', color: '#000000', size: 2.2 }], xLabel: xlab, yLabel: 'Pull', yMin: -5, yMax: 5, xMin: spec.edges[0], xMax: spec.edges[spec.edges.length - 1], legend: 'none', marks: [{ kind: 'hline', at: 0, color: OKABE_ITO[1], dash: [] }, { kind: 'hline', at: 2, dash: [3, 4] }, { kind: 'hline', at: -2, dash: [3, 4] }] }), 720, 170, 'Pulls of each bin');
+      paint(f2c, figs.f2);
+    } else figs.f2 = undefined;
+    // parameter table
+    const tb = q('.im-ptab tbody'); tb.replaceChildren();
+    if (f) for (const p of f.params) {
+      const tr = document.createElement('tr'); tr.dataset.id = p.id;
+      const start = overrides[p.id];
+      tr.innerHTML = `<td></td><td><input type="text" inputmode="decimal" aria-label="Start value" /></td><td><input type="checkbox" aria-label="Fix" /></td><td></td>`;
+      tr.children[0].textContent = p.label; (tr.querySelector('input[type=text]') as HTMLInputElement).value = fmt(start ?? startValuesCache(p.id, s), 6); (tr.querySelector('input[type=checkbox]') as HTMLInputElement).checked = !!(fixedOv[p.id] ?? p.fixed);
+      tr.children[3].textContent = p.fixed ? `${fmt(f.values[p.id], 6)} (fixed)` : `${pm(f.values[p.id], f.errors[p.id] ?? 0)}`;
+      tb.append(tr);
+    }
+    copyText = [`Invariant mass fit (fibub.com/science/invariant-mass/)`, `Events: ${nPass} in ${fmt(lo)}-${fmt(hi)} ${u}`, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [{ title: 'Result', text: [bigText], facts }, { title: 'Histogram and fit', figure: figs.f1 }, ...(figs.f2 ? [{ title: 'Pulls', figure: figs.f2 }] : []), ...(f ? [{ title: 'Parameters', table: { head: ['Parameter', 'Value', 'Error'], rows: f.params.map((p) => [p.label, fmt(f.values[p.id], 6), p.fixed ? 'fixed' : fmt(f.errors[p.id] ?? NaN, 3)]), align: ['l', 'r', 'r'] as ('l' | 'r')[] } }] : []), { title: 'Cut flow', table: { head: ['Step', 'Events'], rows: s.ev.flow.map((r) => [r.label, String(r.n)]), align: ['l', 'r'] as ('l' | 'r')[] } }];
+    // after the fit finished, the start inputs keep what the fit started from
+  }
+  function bgNorm(spec: I.Spec, v: Record<string, number>): number { const lo = 0, n = 200; let s = 0; for (let i = 0; i < n; i++) { const u = lo + (i + 0.5) / n; const x = 2 * u - 1; let t0 = 1, t1 = x, sh = 1; for (let d = 1; d <= spec.bgOrder; d++) { const T = d === 1 ? t1 : 2 * x * t1 - t0; if (d > 1) { t0 = t1; t1 = T; } sh += v['c' + d] * T; } s += sh / n; } return s; }
+  function startValuesCache(id: string, s: State): number { if (!s.spec) return 0; const sv = startValues(s.spec) as Record<string, number>; return sv[id] ?? 0; }
+
+  q('.im-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.im-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  q('.im-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'invariant-mass-histogram.csv', 'text/csv'));
+  q('.im-svg').addEventListener('click', () => { if (figs.f1) save(new Blob([figs.f1.svg()], { type: 'image/svg+xml' }), 'invariant-mass.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Invariant mass fit', subtitle: q('.im-big').textContent ?? '', file: 'invariant-mass', sections: report }));
+  void busy;
+</script>

@@ -1,0 +1,108 @@
+---
+// #T1160 Grocery list maker: type items, sort them into aisles, tick off, print, copy or share.
+---
+<div class="tool-ui glm">
+  <section class="panel">
+    <label>Add items (one per line or separated by commas)
+      <textarea class="glm-in" rows="4" placeholder="2 milk, bread, tomatoes&#10;1 kg rice&#10;toothpaste"></textarea>
+    </label>
+    <p class="glm-row"><button type="button" class="btn glm-add">Add to list</button> <button type="button" class="btn secondary glm-ex">Try an example</button></p>
+    <p class="glm-help">Start a line with a number for a quantity ("2 milk", "1 kg rice") or end it with "x2". Each item goes to an aisle by its name; change the aisle with the drop-down if it guessed wrong.</p>
+  </section>
+  <section class="glm-res" aria-live="polite">
+    <p class="glm-msg"></p>
+    <div class="glm-list"></div>
+    <div class="glm-actions">
+      <button type="button" class="btn glm-copy">Copy as text</button>
+      <button type="button" class="btn secondary glm-share" hidden>Share</button>
+      <button type="button" class="btn secondary glm-print">Print</button>
+      <button type="button" class="btn secondary glm-rmdone">Remove ticked</button>
+      <button type="button" class="btn secondary glm-all">Clear list</button>
+      <span class="glm-ok" hidden>Copied</span>
+    </div>
+  </section>
+  <section class="panel glm-keep">
+    <label class="glm-chk"><input type="checkbox" class="glm-save" /> Remember this list on this device</label>
+    <p class="glm-help">Off by default. When ticked, the list is kept in this browser only and never sent anywhere. <button type="button" class="btn secondary glm-forget">Clear remembered list</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .glm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .glm > *, .glm-res > * { min-width: 0; }
+  .glm .panel { padding: 16px; }
+  .glm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .glm textarea, .glm select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .glm textarea:focus, .glm select:focus { border-color: var(--accent); outline: none; }
+  .glm-row { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .glm-help { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .glm-msg { margin: 0; font-size: 15px; }
+  .glm-list { display: grid; gap: 12px; margin: 10px 0; }
+  .glm-aisle { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+  .glm-aisle h3 { margin: 0 0 6px; font-size: 15px; }
+  .glm-aisle ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .glm-aisle li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--line); }
+  .glm-aisle li:last-child { border-bottom: none; }
+  .glm-aisle li.done span { text-decoration: line-through; color: var(--muted); }
+  .glm-aisle li input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--accent); }
+  .glm-aisle li span { overflow-wrap: anywhere; }
+  .glm-aisle li select { width: auto; max-width: 130px; padding: 6px; font-size: 13px; }
+  .glm-aisle li button { min-width: 44px; min-height: 44px; border: none; background: none; font-size: 20px; color: var(--muted); cursor: pointer; }
+  .glm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .glm-chk { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 15px !important; }
+  .glm-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  @media print { .glm-actions, .glm-keep, .glm .panel, .glm-aisle select, .glm-aisle li button { display: none !important; } .glm-aisle { border: none; break-inside: avoid; } }
+</style>
+
+<script>
+  import { AISLES, aisleOf, parseItems, toText, type Item, type Aisle } from '../../lib/everyday/grocery';
+  const KEY = 'fibub-grocery-v1';
+  const root = document.querySelector<HTMLElement>('.glm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const input = q<HTMLTextAreaElement>('.glm-in'), save = q<HTMLInputElement>('.glm-save');
+  let items: Item[] = [], nextId = 1;
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); if (Array.isArray(d.items)) { items = d.items.filter((i: any) => i && typeof i.name === 'string' && AISLES.includes(i.aisle)).map((i: any) => ({ id: nextId++, name: String(i.name).slice(0, 200), qty: String(i.qty ?? '').slice(0, 30), aisle: i.aisle, done: !!i.done })); save.checked = items.length > 0; } } } catch { /* ignore */ }
+  const persist = () => { if (save.checked) { try { localStorage.setItem(KEY, JSON.stringify({ items })); } catch { /* full */ } } };
+  function render() {
+    const list = q('.glm-list'); list.replaceChildren();
+    for (const a of AISLES) {
+      const here = items.filter((i) => i.aisle === a); if (!here.length) continue;
+      const sec = document.createElement('div'); sec.className = 'glm-aisle';
+      const h = document.createElement('h3'); h.textContent = `${a} (${here.length})`; sec.append(h);
+      const ul = document.createElement('ul');
+      for (const it of here) {
+        const li = document.createElement('li'); if (it.done) li.className = 'done';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = it.done; cb.setAttribute('aria-label', `Got ${it.name}`);
+        cb.addEventListener('change', () => { it.done = cb.checked; persist(); render(); });
+        const sp = document.createElement('span'); sp.textContent = (it.qty ? it.qty + ' ' : '') + it.name;
+        const sel = document.createElement('select'); sel.setAttribute('aria-label', `Aisle for ${it.name}`);
+        AISLES.forEach((x) => { const o = document.createElement('option'); o.value = o.textContent = x; if (x === it.aisle) o.selected = true; sel.append(o); });
+        sel.addEventListener('change', () => { it.aisle = sel.value as Aisle; persist(); render(); });
+        const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', `Remove ${it.name}`);
+        rm.addEventListener('click', () => { items = items.filter((x) => x !== it); persist(); render(); });
+        li.append(cb, sp, sel, rm); ul.append(li);
+      }
+      sec.append(ul); list.append(sec);
+    }
+    const left = items.filter((i) => !i.done).length;
+    q('.glm-msg').textContent = items.length ? `${items.length} item${items.length === 1 ? '' : 's'}, ${left} still to get.` : 'Your list is empty. Type items above and press Add to list.';
+  }
+  function add() {
+    const found = parseItems(input.value);
+    if (!found.length) { q('.glm-msg').textContent = 'Type at least one item first (one per line or separated by commas).'; return; }
+    found.slice(0, 500).forEach((p) => items.push({ id: nextId++, name: p.name.slice(0, 200), qty: p.qty, aisle: aisleOf(p.name), done: false }));
+    input.value = ''; persist(); render();
+  }
+  q('.glm-add').addEventListener('click', add);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(); });
+  q('.glm-ex').addEventListener('click', () => { input.value = '2 milk, bread, tomatoes, 1 kg rice\nchicken x2\nbananas\ntoothpaste, dish soap\nfrozen peas\ncoffee'; add(); });
+  q('.glm-rmdone').addEventListener('click', () => { items = items.filter((i) => !i.done); persist(); render(); });
+  q('.glm-all').addEventListener('click', () => { items = []; persist(); render(); });
+  const getText = () => toText(items) + (items.length ? '\n\nfibub.com' : '');
+  q('.glm-copy').addEventListener('click', async () => { if (!items.length) return; try { await navigator.clipboard.writeText(getText()); } catch { /* ignore */ } const ok = q('.glm-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  if (navigator.share) { const sh = q('.glm-share'); sh.hidden = false; sh.addEventListener('click', () => { if (items.length) navigator.share({ title: 'Grocery list', text: getText() }).catch(() => {}); }); }
+  q('.glm-print').addEventListener('click', () => window.print());
+  save.addEventListener('change', () => { if (save.checked) persist(); else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } } });
+  q('.glm-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } save.checked = false; });
+  render();
+</script>

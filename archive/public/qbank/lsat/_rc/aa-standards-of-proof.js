@@ -1,0 +1,34 @@
+// LSAT RC passage (law): standards of proof. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p302');
+export default {
+  group: 'p302',
+  passage: { title: 'Passage: how sure must a court be?', passage: `<p>Courts do not demand certainty. They demand proof to a stated standard, and the standard differs with the kind of case. In a criminal trial in the common-law world, the prosecution must prove guilt beyond reasonable doubt. In a civil dispute over a broken contract or a car accident, the claimant need only show that its account is more likely true than not, a standard called the balance of probabilities. Between the two lie intermediate standards, such as "clear and convincing evidence", which some jurisdictions use for grave civil matters such as removing a child from a parent.</p>
+<p>The usual justification is that the standards express how serious each kind of mistake is. Convicting an innocent person is judged far worse than acquitting a guilty one, so the law loads nearly all of the risk of error onto the prosecution. In a money dispute, a wrong judgment against the defendant is no worse than a wrong judgment against the claimant, so the law is even-handed and asks only which side has the stronger case. This explanation is neat and largely persuasive, and it has the merit of showing why the same court may apply different standards in a single week without any inconsistency.</p>
+<p>It is tempting to go a step further and turn each standard into a number. Here caution is needed. When judges and jurors have been asked what probability of guilt "beyond reasonable doubt" represents, their answers have ranged from about seventy-five per cent to nearly one hundred. That spread is not an embarrassment so much as a clue. A fact-finder does not carry a probability dial in her head; she weighs a story against the evidence and asks whether any alternative story remains plausible. Courts that have considered instructing juries in percentages have mostly declined, and rightly. A figure suggests a precision the process cannot supply, and it invites mechanical reasoning in which several weak clues are added together as though their sum were strong.</p>
+<p>The vagueness nonetheless has costs. Jurors given the phrase with no explanation often fall back on an inner feeling of certainty, and experiments suggest that different juries may apply it quite differently to identical evidence. The remedy is not a number but a better explanation. A direction that tells jurors that a reasonable doubt is one based on reason and the evidence, not on mere speculation, and that they need not remove every conceivable doubt, gives them something firm to hold without pretending to arithmetic.</p>
+<p>The standards of proof are better understood as a way of allocating the risk of error than as thresholds on a scale of probability, and courts would do well to explain them in those terms.</p>` },
+  items: [
+    it('lsat-rca-2008', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain the standards of proof used in courts and argue that they are better understood as allocations of risk than as numbers', 'argue that criminal trials should use the balance of probabilities', 'compare the American and British legal systems', 'report a survey of jurors’ opinions', 'recommend that juries be abolished'],
+      '<p>The last sentence states the thesis, and the paragraphs describe the standards, justify them, resist numbers and propose a remedy. {A}.</p>'),
+    it('lsat-rca-2009', 2, 'detail', 'According to the passage, the "clear and convincing evidence" standard is used in some jurisdictions for',
+      ['grave civil matters such as removing a child from a parent', 'all criminal trials', 'ordinary contract disputes', 'car accidents', 'appeals only'],
+      '<p>Paragraph 1 gives exactly this use. {A}.</p>'),
+    it('lsat-rca-2010', 3, 'attitude', 'The author’s attitude toward the explanation that the standards express how serious each kind of mistake is can best be described as',
+      ['largely favourable, since it accounts for why standards differ without inconsistency', 'hostile, since it ignores the evidence', 'wholly neutral', 'uncertain whether it explains anything', 'scornful of its simplicity'],
+      '<p>Paragraph 2 calls it "neat and largely persuasive" and notes its merit. {A}.</p>'),
+    it('lsat-rca-2011', 3, 'attitude', 'The author’s attitude toward instructing juries in percentages is best described as',
+      ['approving of courts’ reluctance to do so, because a figure would imply false precision', 'strongly in favour, as it removes vagueness', 'unaware of the question', 'angry that courts decline', 'neutral, with no reason given'],
+      '<p>Paragraph 3: courts "have mostly declined, and rightly." {A}.</p>'),
+    it('lsat-rca-2012', 4, 'function', 'The author mentions the range of probabilities that judges and jurors attach to "beyond reasonable doubt" primarily to',
+      ['suggest that the standard is not experienced as a fixed numerical threshold', 'prove that jurors are careless', 'show that judges and jurors disagree on every verdict', 'argue that the standard should be lowered', 'illustrate the balance of probabilities'],
+      '<p>The author calls the spread "a clue" and goes on to say that fact-finders weigh stories, not dials. {A}.</p>', 'Reading the spread as an attack on jurors rather than evidence about how the standard works.'),
+    it('lsat-rca-2013', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A jury that is given no explanation of "reasonable doubt" may reach different verdicts from another jury on the same evidence.', 'Every jury applies the standard in the same way.', 'The balance of probabilities requires proof beyond doubt.', 'Courts never use more than two standards.', 'A figure of ninety per cent is the legal definition of reasonable doubt.'],
+      '<p>Paragraph 4: experiments suggest different juries "may apply it quite differently to identical evidence." {A}. The rest contradict the text.</p>'),
+    it('lsat-rca-2014', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s view that a plain explanation is a better remedy than a number?',
+      ['Jurors given the plain explanation applied the standard just as inconsistently as jurors given no explanation at all.', 'Jurors given the plain explanation said that they found it helpful.', 'Judges prefer to give explanations in their own words.', 'Some courts already give both a number and an explanation.', 'Plain explanations are shorter than numerical ones.'],
+      '<p>The author’s remedy is justified by the claim that an explanation gives jurors "something firm to hold." If it leaves inconsistency unchanged, it fails at its job. {A}. Reported helpfulness ({B}) would, if anything, support the author.</p>'),
+  ],
+};

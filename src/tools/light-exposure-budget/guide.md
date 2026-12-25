@@ -53,6 +53,7 @@ The example plan covers two years (a 200,000 lux-hour budget): an opening displa
 - Measure the lux at the object's surface, at its brightest point, with the display lights as they will be. Daylight changes through the day and the year, so a light logger gives a better total than one reading.
 - Short bright events add up: photography, filming and conservation work under strong light all count.
 - Lower UV with filters on windows and lamps; visible light cannot be filtered away without dimming the object.
+- **A light level is not a light budget.** A limit in lux says nothing about the dose until the hours are fixed with it: an object sitting at exactly 150 lux for a six-hour day, every day of the year, takes 328,500 lux-hours. The same yearly dose can be delivered at 300 lux if the lighting runs 3 hours a day, which is often the way out of a comfort-versus-conservation argument.
 
 ## FAQ
 

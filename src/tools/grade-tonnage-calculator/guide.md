@@ -54,6 +54,7 @@ All numbers are made up. Forty copper blocks of about 25,000 t each hold 1.00 Mt
 - This is a screening tool. It looks at each block on its own. Real pit or stope designs add dilution and ore loss, stripping of waste, timing, discounting and capital costs.
 - Publicly reported resources and reserves must follow a code such as NI 43-101, JORC or S-K 1300, and be signed by a qualified person.
 - Prices, costs and recoveries change. Run several cases to see how sensitive the result is.
+- **Checking a published grade-tonnage table.** A cumulative average grade must be tonnage-weighted, so it always lies between the lowest and the highest grade in the table and ends at the grade of the whole deposit. A cumulative grade column that climbs past the top bin, or past 100 %, is a running sum of the grade column. Two other free checks: a bin's grade is its own contained metal divided by its own tonnes, and separation efficiency is simply the recovery of metal minus the recovery of mass.
 
 ## FAQ
 

@@ -1,0 +1,15 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/fancy-text.ts';
+const get = (id) => L.STYLES.find((s) => s.id === id).map;
+eq(get('bold')('Hello 123'), '𝐇𝐞𝐥𝐥𝐨 𝟏𝟐𝟑', 'bold');
+eq(get('italic')('hi'), 'ℎ𝑖', 'italic h hole is U+210E');
+eq(get('script')('Beg'), '\u212c\u212f\u210a', 'script B, e, g holes');
+eq(get('fraktur')('CHRZ'), 'ℭℌℜℨ', 'fraktur holes');
+eq(get('double')('NPQR 9'), 'ℕℙℚℝ 𝟡', 'double-struck holes and digit');
+eq(get('mono')('az'), '𝚊𝚣', 'mono');
+eq(get('circled')('Ab1'), 'Ⓐⓑ①', 'circled');
+eq(get('fullwidth')('A b!'), 'Ａ　ｂ！', 'full-width');
+eq(L.upsideDown('hello'), 'ollǝɥ', 'upside down reverses');
+eq(get('strike')('ab c'), 'a̶b̶ c̶', 'strike');
+eq(get('smallcaps')('Hi'), 'ʜɪ', 'small caps');
+ok(L.convertAll('x').length === L.STYLES.length, 'convertAll size');

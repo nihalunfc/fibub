@@ -1,0 +1,91 @@
+---
+// #T2159 UK inheritance tax: estimate for a death estate (nil-rate band, residence band, taper, spouse transfer, charity rate).
+---
+<div class="tool-ui iht">
+  <div class="iht-grid">
+    <label>Estate value, after debts (£) <input data-k="estate" inputmode="decimal" /></label>
+    <label>Home left to children or grandchildren (£) <input data-k="home" inputmode="decimal" /></label>
+    <label>Left to a spouse or civil partner (£) <input data-k="spouse" inputmode="decimal" /></label>
+    <label>Left to charity (£) <input data-k="charity" inputmode="decimal" /></label>
+    <label>Late partner's unused nil-rate band (%) <input data-k="unb" inputmode="decimal" /></label>
+    <label>Late partner's unused residence band (%) <input data-k="urb" inputmode="decimal" /></label>
+  </div>
+  <details><summary>Change the rates and bands (2026-27 values)</summary>
+    <div class="iht-grid">
+      <label>Nil-rate band (£) <input data-k="nrb" inputmode="decimal" /></label>
+      <label>Residence nil-rate band (£) <input data-k="rnrb" inputmode="decimal" /></label>
+      <label>Residence band starts to shrink above (£) <input data-k="taper" inputmode="decimal" /></label>
+      <label>Standard rate (%) <input data-k="rate" inputmode="decimal" /></label>
+      <label>Charity rate (%) <input data-k="crate" inputmode="decimal" /></label>
+    </div>
+    <p class="iht-fine">The residence band shrinks by 1 for every 2 the whole estate is over the start value. The charity rate applies when the gift to charity is at least 10% of the baseline amount. Check the official source (GOV.UK) before relying on any number.</p>
+  </details>
+  <p class="note bad iht-err" role="alert" hidden></p>
+  <section class="iht-res">
+    <p class="iht-say" aria-live="polite"></p>
+    <div class="iht-cards">
+      <div><span>Inheritance tax</span><b class="iht-tax"></b></div>
+      <div><span>Taxable amount</span><b class="iht-taxable"></b></div>
+      <div><span>Tax as share of estate</span><b class="iht-eff"></b></div>
+      <div><span>Left for the heirs</span><b class="iht-kept"></b></div>
+    </div>
+    <details open><summary>Show the working</summary><ol class="iht-steps"></ol></details>
+    <button type="button" class="btn secondary iht-copy">Copy result</button>
+  </section>
+  <p class="iht-fine">An estimate for one death. It ignores gifts made in the last 7 years, trusts, business and farm relief, foreign assets and the downsizing allowance. The government has announced that unused pensions will count in the estate from April 2027 and that the bands stay frozen for some years; this page does not add pensions for you, so include them in the estate value if the death is after that date. Not legal or tax advice; check the official source.</p>
+</div>
+
+<style is:inline>
+  .iht { display: grid; gap: 14px; margin-bottom: 32px; }
+  .iht > *, .iht-res > * { min-width: 0; }
+  .iht-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .iht label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .iht input, .iht select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .iht input:focus, .iht select:focus { border-color: var(--accent); outline: none; }
+  .iht summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .iht details .iht-grid { margin-top: 10px; }
+  .iht-res { display: grid; gap: 12px; }
+  .iht-say { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .iht-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .iht-cards div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .iht-cards span { font-size: 13px; color: var(--muted); }
+  .iht-cards b { font-size: clamp(18px, 3.6vw, 26px); overflow-wrap: anywhere; }
+  .iht-steps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  .iht-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  .iht .btn { justify-self: start; }
+</style>
+
+<script>
+  import { iht, IHT_RATES } from '../../lib/money/uk-inheritance-tax';
+  import { num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.iht')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const def: Record<string, string> = { estate: '800,000', home: '500,000', spouse: '0', charity: '0', unb: '0', urb: '0', nrb: String(IHT_RATES.nrb), rnrb: String(IHT_RATES.rnrb), taper: String(IHT_RATES.taperAt), rate: '40', crate: '36' };
+  Object.keys(def).forEach((k) => (f(k).value = def[k]));
+  const val = (k: string) => (f(k).value.trim() === '' ? 0 : num(f(k).value));
+  const $ = (v: number) => '£' + Math.round(v).toLocaleString('en-GB');
+  let text = '';
+  function run() {
+    const r = iht({ estate: val('estate'), homeToKids: val('home'), spouse: val('spouse'), charity: val('charity'), unusedNrbPct: val('unb'), unusedRnrbPct: val('urb') },
+      { nrb: val('nrb'), rnrb: val('rnrb'), taperAt: val('taper'), rate: val('rate') / 100, charityRate: val('crate') / 100, charityShare: 0.10 });
+    q('.iht-err').textContent = r.error; q('.iht-err').hidden = !r.error; q('.iht-res').hidden = !!r.error;
+    if (r.error) return;
+    q('.iht-tax').textContent = $(r.tax); q('.iht-taxable').textContent = $(r.taxable);
+    q('.iht-eff').textContent = (r.effective * 100).toFixed(1) + '%'; q('.iht-kept').textContent = $(r.kept);
+    q('.iht-say').textContent = r.taxable === 0 ? 'No inheritance tax on these figures: the estate is within the bands or passes to exempt gifts.' : `About ${$(r.tax)} of inheritance tax: ${$(r.taxable)} is over the bands, taxed at ${Math.round(r.rate * 1000) / 10}%${r.reduced ? ' because the charity gift is large enough for the lower rate' : ''}.`;
+    const steps = [
+      `Chargeable estate = estate ${$(val('estate'))} - spouse ${$(val('spouse'))} - charity ${$(val('charity'))} = ${$(r.chargeable)}.`,
+      `Nil-rate band with any transfer: ${$(r.nrb)}.`,
+      `Residence band: maximum ${$(r.rnrbMax)}, minus the taper ${$(r.taperCut)} = ${$(r.rnrbAvail)}; used on the home passing to children: ${$(r.rnrbUsed)}.`,
+      `Taxable = ${$(r.chargeable)} - ${$(r.nrb)} - ${$(r.rnrbUsed)} = ${$(r.taxable)} (never below 0).`,
+      `Charity test: baseline amount ${$(r.baseline)}; 10% is ${$(r.charityNeeded)}; you give ${$(val('charity'))}, so the rate is ${Math.round(r.rate * 1000) / 10}%.`,
+      `Tax = ${$(r.taxable)} x ${Math.round(r.rate * 1000) / 10}% = ${$(r.tax)}.`,
+    ];
+    q('.iht-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    text = q('.iht-say').textContent + '\n' + steps.join('\n');
+  }
+  q('.iht-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.iht-copy').textContent = 'Copied'; setTimeout(() => (q('.iht-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', run);
+  run();
+</script>

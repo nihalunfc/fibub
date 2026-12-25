@@ -1,0 +1,266 @@
+---
+// #T2030 Rydberg atoms: energies, wavefunctions, dipole matrix elements, lifetimes, polarisability, C6 and blockade radius for alkali atoms, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const ATOMS = [['Li7', 'Lithium-7'], ['Na23', 'Sodium-23'], ['K39', 'Potassium-39'], ['Rb85', 'Rubidium-85'], ['Rb87', 'Rubidium-87'], ['Cs133', 'Caesium-133']];
+const PRESETS = [
+  ['rb50s', 'Rb 50S to 50P: microwave transition and lifetime'], ['rb70s', 'Rb 70S pair: van der Waals blockade'], ['cs60d', 'Cs 60D5/2: anisotropic C6'],
+  ['rbd', 'Rb 5S to 5P3/2: the D2 line (low n)'], ['na', 'Na 3S to 3P3/2: the sodium D line'], ['k', 'K 40P3/2 to 40D5/2'],
+];
+---
+<div class="ax rya">
+  <div class="ax-card">
+    <h2>Atom and state</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ry-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
+      <label>Atom <select class="ry-atom">{ATOMS.map(([v, l]) => <option value={v} selected={v === 'Rb87'}>{l}</option>)}</select></label>
+      <label>n <input class="ry-n" type="number" min="1" max="200" step="1" value="50" /></label>
+      <label>l <select class="ry-l"><option value="0">S (0)</option><option value="1">P (1)</option><option value="2">D (2)</option><option value="3">F (3)</option><option value="4">G (4)</option><option value="5">H (5)</option></select></label>
+      <label>j <select class="ry-j"></select></label>
+      <label>Temperature (K) <input class="ry-T" type="number" min="0" max="2000" step="any" value="300" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="ry-has2" checked /> Add a second state for a transition</label>
+    <div class="ax-grid ry-s2" style="margin-top:8px">
+      <label>n′ <input class="ry-n2" type="number" min="1" max="200" step="1" value="50" /></label>
+      <label>l′ <select class="ry-l2"><option value="0">S (0)</option><option value="1" selected>P (1)</option><option value="2">D (2)</option><option value="3">F (3)</option><option value="4">G (4)</option><option value="5">H (5)</option></select></label>
+      <label>j′ <select class="ry-j2"></select></label>
+      <label>Field power (mW) <input class="ry-pw" type="number" min="0" step="any" value="100" /></label>
+      <label>Beam waist (µm) <input class="ry-wa" type="number" min="0.1" step="any" value="30" /></label>
+    </div>
+    <h3>Pair interaction and polarisability</h3>
+    <div class="ax-grid">
+      <label>m_j of both atoms <select class="ry-m"></select></label>
+      <label>Pair states within n ± <input class="ry-nr" type="number" min="1" max="12" step="1" value="5" /></label>
+      <label>Largest energy gap (GHz) <input class="ry-gap" type="number" min="1" max="2000" step="any" value="25" /></label>
+      <label>Rabi frequency Ω/2π (MHz) <input class="ry-om" type="number" min="0.001" step="any" value="1" /></label>
+      <label>Blackbody up to n + <input class="ry-up" type="number" min="1" max="60" step="1" value="20" /></label>
+    </div>
+    <p class="ax-help">Energies come from the Rydberg-Ritz formula with published quantum defects (measured levels below the formula's range). Radial wavefunctions are found with the Numerov method in a model potential for the ion core. Pair states are used within n ± the range and the energy gap you set; the internuclear axis lies along the quantisation axis. Nothing leaves your device.</p>
+    <p class="ax-err ry-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><span class="ax-pill ry-stat">Ready</span><button type="button" class="btn secondary small ry-stop" hidden>Stop</button></div>
+  </div>
+
+  <div class="ax-card ry-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big ry-big"></p>
+    <dl class="ax-facts ry-facts"></dl>
+    <p class="ax-help ry-note"></p>
+    <canvas class="ax-fig ry-f1"></canvas>
+    <h3>Transition</h3>
+    <p class="ax-help ry-tnote"></p>
+    <dl class="ax-facts ry-tfacts"></dl>
+    <div class="ax-scroll"><table class="ry-dip"></table></div>
+    <h3>Lifetime</h3>
+    <dl class="ax-facts ry-lfacts"></dl>
+    <div class="ax-scroll"><table class="ry-lt"></table></div>
+    <h3>Polarisability</h3>
+    <p class="ax-help ry-anote"></p>
+    <div class="ax-scroll"><table class="ry-al"></table></div>
+    <h3>Van der Waals interaction and blockade</h3>
+    <dl class="ax-facts ry-cfacts"></dl>
+    <p class="ax-help ry-cnote"></p>
+    <canvas class="ax-fig ry-f2"></canvas>
+    <div class="ax-scroll"><table class="ry-ch"></table></div>
+    <h3>Scaling with n</h3>
+    <div class="ax-row"><label>n from <input class="ry-s0" type="number" min="5" max="200" value="20" style="width:90px" /></label><label>to <input class="ry-s1" type="number" min="6" max="200" value="80" style="width:90px" /></label><button type="button" class="btn secondary small ry-scale">Compute scaling table</button></div>
+    <p class="ax-help ry-snote">Computes n*, the orbit radius and the lifetime at 0 K and at the temperature above for up to 8 values of n, for the l and j chosen above.</p>
+    <canvas class="ax-fig ry-f3" hidden></canvas>
+    <div class="ax-scroll"><table class="ry-st"></table></div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small ry-copy">Copy result</button><button type="button" class="btn secondary small ry-csv1">Wavefunction (CSV)</button><button type="button" class="btn secondary small ry-csv2">Pair channels (CSV)</button><button type="button" class="btn secondary small ry-csv3">Scaling (CSV)</button></div>
+    <p class="ax-help">Next steps: put the fields on a low-n level in <a href="/science/zeeman-stark/">Zeeman and Stark effects</a>, compare with the hydrogen model in <a href="/science/hydrogen-spectrum/">Hydrogen spectrum</a>, or solve a radial equation of your own in the <a href="/science/schrodinger-solver/">Schrödinger solver</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { ATOM_DATA, L_LETTERS, stateLabel, blockadeC6, rabiMHz, evToTHz, evToCm, alphaToMHz, K, type State } from '../../lib/sci/rydberg-atoms';
+
+  const root = document.querySelector<HTMLElement>('.rya')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string) => parseFloat(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.appendChild(e); } return d; };
+  const setRows = (t: HTMLTableElement, head: string[], rows: string[][], right = 1) => { t.innerHTML = `<thead><tr>${head.map((h, i) => `<th${i >= right ? ' class="r"' : ''}>${h}</th>`).join('')}</tr></thead><tbody></tbody>`; rows.forEach((r) => { const tr = t.tBodies[0].insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i >= right) td.className = 'r'; }); }); };
+  const lab = (s: State) => `${s.n}${L_LETTERS[s.l].toUpperCase()}${s.j2}/2`;
+  const jOpts = (l: number) => (l === 0 ? [1] : [2 * l - 1, 2 * l + 1]);
+  const fillJ = (c: string, l: number, keep?: number) => { const s = sel(c); const old = keep ?? parseInt(s.value); s.innerHTML = ''; jOpts(l).forEach((j2) => { const o = document.createElement('option'); o.value = String(j2); o.textContent = `${j2}/2`; s.appendChild(o); }); if (jOpts(l).includes(old)) s.value = String(old); else s.value = String(jOpts(l)[jOpts(l).length - 1]); };
+  const fillM = () => { const s = sel('.ry-m'), j2 = parseInt(sel('.ry-j').value), old = s.value; s.innerHTML = ''; for (let m = j2; m >= 1 - (j2 % 2 ? 0 : 1) * 0 && m >= -j2; m -= 2) { if (m < 0) break; const o = document.createElement('option'); o.value = String(m); o.textContent = m % 2 ? `${m}/2` : String(m / 2); s.appendChild(o); } if ([...s.options].some((o) => o.value === old)) s.value = old; };
+  type P = { atom: string; n: string; l: string; j: string; T: string; has2: boolean; n2: string; l2: string; j2: string; m: string; om?: string };
+  const PRE: Record<string, P> = {
+    rb50s: { atom: 'Rb87', n: '50', l: '0', j: '1', T: '300', has2: true, n2: '50', l2: '1', j2: '3', m: '1' },
+    rb70s: { atom: 'Rb87', n: '70', l: '0', j: '1', T: '300', has2: false, n2: '70', l2: '1', j2: '3', m: '1', om: '1' },
+    cs60d: { atom: 'Cs133', n: '60', l: '2', j: '5', T: '300', has2: false, n2: '61', l2: '1', j2: '3', m: '5', om: '1' },
+    rbd: { atom: 'Rb87', n: '5', l: '0', j: '1', T: '0', has2: true, n2: '5', l2: '1', j2: '3', m: '1' },
+    na: { atom: 'Na23', n: '3', l: '0', j: '1', T: '0', has2: true, n2: '3', l2: '1', j2: '3', m: '1' },
+    k: { atom: 'K39', n: '40', l: '1', j: '3', T: '300', has2: true, n2: '40', l2: '2', j2: '5', m: '3' },
+  };
+  const setP = (p: P) => { sel('.ry-atom').value = p.atom; inp('.ry-n').value = p.n; sel('.ry-l').value = p.l; fillJ('.ry-j', +p.l, +p.j); inp('.ry-T').value = p.T; inp('.ry-has2').checked = p.has2; inp('.ry-n2').value = p.n2; sel('.ry-l2').value = p.l2; fillJ('.ry-j2', +p.l2, +p.j2); fillM(); sel('.ry-m').value = p.m; if (p.om) inp('.ry-om').value = p.om; q('.ry-s2').hidden = !p.has2; };
+
+  let worker: Worker | null = null, stamp = 0, timer = 0, figs: Figure[] = [], report: Section[] = [], summary = '';
+  let waveCsv: (string | number)[][] = [], chCsv: (string | number)[][] = [], scCsv: (string | number)[][] = [];
+  let cur: { s: State; s2: State | null; T: number } | null = null;
+  const state: any = {};
+  const err = (m: string) => { q('.ry-err').textContent = m; q('.ry-err').hidden = !m; };
+  const stat = (m: string) => { q('.ry-stat').textContent = m; q('.ry-stop').hidden = !/Working/.test(m); };
+  const us = (t: number) => (t >= 1 ? `${sig(t, 4)} s` : t >= 1e-3 ? `${sig(t * 1e3, 4)} ms` : t >= 1e-6 ? `${sig(t * 1e6, 4)} µs` : `${sig(t * 1e9, 4)} ns`);
+
+  function draw() {
+    if (!cur || !state.prof) return;
+    const { s, s2 } = cur, p = state.prof, series: any[] = [{ name: lab(s), x: p.r, y: p.u, mode: 'line', width: 1.6 }];
+    if (state.trans && s2) series.push({ name: lab(s2), x: state.trans.prof2.r, y: state.trans.prof2.u, mode: 'line', width: 1.6 });
+    const f1 = chartFigure({ w: 760, h: 340, title: 'Radial wavefunction u(r) = r R(r)', xLabel: 'r (Bohr radii)', yLabel: 'u (a0^-1/2)', legend: 'below', series }, 'Radial wavefunctions against distance from the nucleus');
+    paint(q<HTMLCanvasElement>('.ry-f1'), f1); figs = [f1];
+    waveCsv = [['r_a0', `u_${lab(s)}`, ...(state.trans && s2 ? [`u_${lab(s2)}`] : [])], ...p.r.map((r: number, i: number) => [+r.toFixed(3), +p.u[i].toPrecision(6), ...(state.trans && s2 ? [+(state.trans.prof2.u[i] ?? 0).toPrecision(6)] : [])])];
+    const fc = state.c6;
+    if (fc && Number.isFinite(fc.c6) && fc.c6 !== 0) {
+      const om = Array.from({ length: 60 }, (_, i) => 0.01 * Math.pow(10000, i / 59));
+      const f2 = chartFigure({ w: 760, h: 300, title: 'Blockade radius against Rabi frequency', xLabel: 'Ω/2π (MHz)', yLabel: 'R_b (µm)', xLog: true, legend: 'none', series: [{ name: 'R_b = (|C6| / ħΩ)^(1/6)', x: om, y: om.map((o) => blockadeC6(fc.c6, o)), mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: num('.ry-om'), dash: [4, 3], label: 'your Ω' }] }, 'Blockade radius against Rabi frequency');
+      paint(q<HTMLCanvasElement>('.ry-f2'), f2); q('.ry-f2').hidden = false; figs.push(f2);
+    } else q('.ry-f2').hidden = true;
+  }
+  function renderAll() {
+    if (!cur) return;
+    const { s, s2, T } = cur, d = ATOM_DATA.find((a) => a.id === sel('.ry-atom').value)!;
+    const E = state.E as number, delta = state.delta as number, ex = state.ex;
+    q('.ry-big').textContent = `${d.name} ${lab(s)}: E = ${sig(E, 7)} eV (n* = ${sig(s.n - delta, 5)})`;
+    const facts = [
+      fact('Binding energy', `${sig(-E, 6)} eV`, `${sig(-evToCm(E), 6)} cm⁻¹ below the ionisation limit`),
+      fact('Quantum defect δ', sig(delta, 6), `effective n* = n − δ = ${sig(s.n - delta, 6)}`),
+      fact('Mean radius ⟨r⟩', `${sig(ex.r, 5)} a₀`, `${sig(ex.r * K.a0 * 1e9, 4)} nm; √⟨r²⟩ = ${sig(Math.sqrt(ex.r2), 5)} a₀`),
+      fact('Frequency of the limit', `${sig(-evToTHz(E), 7)} THz`, 'photon frequency from this level to the ionisation limit'),
+    ];
+    q('.ry-facts').replaceChildren(...facts);
+    q('.ry-note').textContent = state.measured ? 'This level is below the range of the Rydberg-Ritz formula; its energy is the measured one (NIST) and the wavefunction numbers are less certain.' : (s.n < d.lowN + 2 ? 'Close to the low end of the Rydberg-Ritz range: treat the numbers as estimates.' : '');
+    // transition
+    const tr = state.trans;
+    q('.ry-tnote').textContent = !inp('.ry-has2').checked ? 'Tick "Add a second state" to see the transition frequency, matrix elements and Rabi frequency.' : state.terror ?? (tr ? '' : 'Working…');
+    if (tr && s2) {
+      const f = tr.freq, lam = K.c / Math.abs(f), rab = rabiMHz(Math.max(0, ...tr.dips.map((x: any) => Math.abs(x.d))), num('.ry-pw') * 1e-3, num('.ry-wa') * 1e-6);
+      q('.ry-tfacts').replaceChildren(
+        fact(`${lab(s)} → ${lab(s2)}`, `${sig(Math.abs(f) / 1e9, 7)} GHz`, `${f >= 0 ? 'absorption' : 'emission'}; ${lam < 1 ? `wavelength ${sig(lam * 1e9 < 1e5 ? lam * 1e9 : lam * 1e3, 6)} ${lam * 1e9 < 1e5 ? 'nm' : 'mm'}` : ''}`),
+        fact('Radial integral ⟨r⟩', `${sig(tr.rad, 6)} a₀`, `${sig(tr.rad * K.e * K.a0 / 3.33564e-30, 5)} debye`),
+        fact('Reduced element ⟨j‖er‖j′⟩', `${sig(Math.abs(tr.red), 6)} ea₀`, 'symmetric notation, all m_j summed'),
+        fact('Einstein A (0 K)', `${sig(tr.rate, 4)} s⁻¹`, `${f < 0 ? 'spontaneous decay rate to this state' : 'zero: this state lies above the first, so there is no spontaneous decay'}`),
+        fact(`Rate at ${sig(T, 3)} K`, `${sig(tr.rateT, 4)} s⁻¹`, 'with blackbody photons'),
+        fact('Rabi frequency Ω/2π', `${sig(rab, 4)} MHz`, 'for the strongest m_j line with the power and waist above (peak intensity 2P/πw²)'),
+      );
+      const rows = tr.dips.map((x: any) => [`${x.m1 % 2 ? x.m1 + '/2' : x.m1 / 2}`, x.q === 0 ? 'π' : x.q > 0 ? 'σ⁺' : 'σ⁻', `${x.m2 % 2 ? x.m2 + '/2' : x.m2 / 2}`, sig(x.d, 5)]);
+      setRows(q<HTMLTableElement>('.ry-dip'), ['m_j (first)', 'light', 'm_j′ (second)', '⟨second|er_q|first⟩ (ea₀)'], rows, 1);
+    } else { q('.ry-tfacts').replaceChildren(); q('.ry-dip').innerHTML = ''; }
+    // lifetime
+    if (state.life) {
+      const { L0, LT } = state.life;
+      q('.ry-lfacts').replaceChildren(fact('Lifetime at 0 K', us(L0.tau), 'spontaneous decay only'), fact(`Lifetime at ${sig(T, 3)} K`, us(LT.tau), `blackbody-induced decay and excitation up to n = ${inp('.ry-up').value ? s.n + parseInt(inp('.ry-up').value) : s.n}; photoionisation is not included`));
+      const tot = LT.rate || 1;
+      setRows(q<HTMLTableElement>('.ry-lt'), ['Final l, j', 'Rate at 0 K (s⁻¹)', `Rate at ${sig(T, 3)} K (s⁻¹)`], (() => { const m0 = new Map<string, number>(L0.parts.map((p: any) => [p.label, p.rate])); return LT.parts.slice(0, 8).map((p: any) => [p.label, sig(m0.get(p.label) ?? 0, 4), sig(p.rate, 4)]); })(), 1);
+      void tot;
+    }
+    if (state.alpha) {
+      const rows = state.alpha.rows.map((r: any) => [r.m2 % 2 ? `${r.m2}/2` : String(r.m2 / 2), sig(r.a, 5), sig(alphaToMHz(r.a), 5)]);
+      setRows(q<HTMLTableElement>('.ry-al'), ['|m_j|', 'α (atomic units)', 'α (MHz / (V/cm)²)'], rows, 1);
+      q('.ry-anote').textContent = `Static polarisability by the sum over states (the level shifts by −½αF²). A negative value means the level moves up in a field. Scales roughly as n*⁷ = ${sig((s.n - delta) ** 7, 3)}.`;
+    }
+    if (state.c6) {
+      const c = state.c6, om = num('.ry-om');
+      if (c.resonant) { q('.ry-cfacts').replaceChildren(fact('C6', 'not defined here', 'a pair channel is exactly resonant; use degenerate perturbation theory')); q('.ry-cnote').textContent = 'Another pair state lies at the same energy as the one you chose, so the second-order sum diverges. Try another m_j or a neighbouring n.'; }
+      else {
+        const rb = blockadeC6(c.c6, om);
+        q('.ry-cfacts').replaceChildren(
+          fact('C6', `${sig(c.c6, 5)} GHz µm⁶`, c.c6 > 0 ? 'positive: the pair is pulled together (V = −C6/R⁶)' : 'negative: the pair is pushed apart (V = −C6/R⁶)'),
+          fact('Blockade radius', `${sig(rb, 4)} µm`, `R_b = (|C6| / ħΩ)^(1/6) at Ω/2π = ${sig(om, 3)} MHz`),
+          fact('Pair channels used', String(c.used), `${c.skipped} more were beyond the ${inp('.ry-gap').value} GHz limit; nearest gap ${sig(c.nearest, 3)} GHz`),
+        );
+        q('.ry-cnote').textContent = 'Both atoms are in the same state and magnetic sublevel, with the axis joining them along the quantisation axis (θ = 0). Other angles need degenerate perturbation theory and are not done here; s states are isotropic. Channels with a small gap dominate: if the nearest gap is under about 1 GHz, check the result against a full pair-state diagonalisation.';
+      }
+      const rows = c.channels.slice(0, 12).map((x: any) => [`${lab(x.a)} + ${lab(x.b)}`, sig(x.defectGHz, 4), sig(x.coupling, 4), sig(x.contribution, 4)]);
+      setRows(q<HTMLTableElement>('.ry-ch'), ['Pair channel', 'Gap (GHz)', '|V|R³ (GHz µm³)', 'C6 part (GHz µm⁶)'], rows, 1);
+      chCsv = [['channel_a', 'channel_b', 'gap_GHz', 'coupling_GHz_um3', 'C6_part_GHz_um6'], ...c.channels.map((x: any) => [lab(x.a), lab(x.b), +x.defectGHz.toPrecision(8), +x.coupling.toPrecision(8), +x.contribution.toPrecision(8)])];
+    }
+    draw();
+    // report
+    const fr = (dl: Element) => [...dl.children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    const all = [...fr(q('.ry-facts')), ...fr(q('.ry-tfacts')), ...fr(q('.ry-lfacts')), ...fr(q('.ry-cfacts'))];
+    summary = `${d.name} ${lab(s)}: ` + all.map(([a, b]) => `${a} = ${b}`).join('; ') + '.';
+    report = [{ title: q('.ry-big').textContent!, facts: all, figure: figs[0] }, ...(figs[1] ? [{ title: 'Blockade radius', figure: figs[1] }] : [])];
+  }
+  function run() {
+    err(''); worker?.terminate(); worker = null; const my = ++stamp;
+    const atom = sel('.ry-atom').value, n = num('.ry-n'), l = parseInt(sel('.ry-l').value), j2 = parseInt(sel('.ry-j').value), T = num('.ry-T');
+    if (!Number.isInteger(n) || n < 1 || n > 200) return err('n must be a whole number from 1 to 200.');
+    if (l >= n) return err(`l must be below n: there is no ${n}${L_LETTERS[l].toUpperCase()} state.`);
+    if (!(T >= 0)) return err('The temperature must be 0 or more.');
+    const s: State = { n, l, j2 }; let s2: State | null = null;
+    if (inp('.ry-has2').checked) { const n2 = num('.ry-n2'), l2 = parseInt(sel('.ry-l2').value), jj = parseInt(sel('.ry-j2').value); if (!Number.isInteger(n2) || n2 < 1 || n2 > 200 || l2 >= n2) return err('The second state needs a whole n′ above l′.'); s2 = { n: n2, l: l2, j2: jj }; }
+    const nr = Math.round(num('.ry-nr')), gap = num('.ry-gap'), m2 = parseInt(sel('.ry-m').value), up = Math.round(num('.ry-up'));
+    if (!(nr >= 1 && gap > 0 && up >= 1)) return err('The n range, the energy gap and the blackbody range must be positive.');
+    cur = { s, s2, T }; for (const k of Object.keys(state)) delete state[k];
+    const d = ATOM_DATA.find((a) => a.id === atom)!; state.measured = n < d.lowN && d.lv.some((x) => x[0] === n && x[1] === l && x[2] === j2);
+    q('.ry-out').hidden = false; stat('Working…');
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<any>) => {
+      if (my !== stamp) return; const m = ev.data;
+      if (m.kind === 'error') { err(m.message); stat('Ready'); q('.ry-out').hidden = true; return; }
+      if (m.kind === 'terror') { state.terror = m.message; return; }
+      if (m.kind === 'state') { state.ex = m.ex; state.prof = m.prof; import('../../lib/sci/rydberg-atoms').then((R) => { const at = new R.Atom(atom); state.E = at.energyOf(s); state.delta = at.defect(n, l, j2); renderAll(); }); return; }
+      if (m.kind === 'progress') { stat(`Working: ${m.what ?? 'calculating'}…`); return; }
+      if (m.kind === 'done') { stat('Ready'); worker = null; renderAll(); return; }
+      Object.assign(state, m); if (m.kind === 'trans') state.trans = m; if (m.kind === 'life') state.life = m; if (m.kind === 'alpha') state.alpha = m; if (m.kind === 'c6') state.c6 = m;
+      if (state.E !== undefined) renderAll();
+    };
+    worker.onerror = () => { err('The calculation stopped unexpectedly. Try a smaller n.'); stat('Ready'); };
+    worker.postMessage({ kind: 'run', atom, s, s2, T, upTo: n + up, m2, nRange: nr, gap, step: n > 120 ? 0.002 : 0.001, wantC6: true, wantAlpha: true });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 400); };
+  const own = () => { sel('.ry-pre').value = 'own'; later(); };
+  q('.ry-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (PRE[v]) { setP(PRE[v]); later(); } });
+  sel('.ry-l').addEventListener('change', () => { fillJ('.ry-j', parseInt(sel('.ry-l').value)); fillM(); own(); });
+  sel('.ry-l2').addEventListener('change', () => { fillJ('.ry-j2', parseInt(sel('.ry-l2').value)); own(); });
+  sel('.ry-j').addEventListener('change', () => { fillM(); own(); });
+  inp('.ry-has2').addEventListener('change', () => { q('.ry-s2').hidden = !inp('.ry-has2').checked; own(); });
+  ['.ry-atom', '.ry-n', '.ry-T', '.ry-n2', '.ry-j2', '.ry-m', '.ry-nr', '.ry-gap', '.ry-up'].forEach((c) => q(c).addEventListener('input', own));
+  ['.ry-pw', '.ry-wa', '.ry-om'].forEach((c) => q(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(renderAll, 150); }));
+  q('.ry-stop').addEventListener('click', () => { worker?.terminate(); worker = null; stat('Stopped: the numbers above are what was finished.'); });
+  q('.ry-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.ry-copy').textContent = 'Copied'; setTimeout(() => (q('.ry-copy').textContent = 'Copy result'), 1500); } catch { q('.ry-snote').textContent = 'Copy did not work here; select the numbers by hand.'; } });
+  q('.ry-csv1').addEventListener('click', () => { if (waveCsv.length) save(new Blob([csv(waveCsv)], { type: 'text/csv' }), 'rydberg-wavefunction.csv', 'text/csv'); });
+  q('.ry-csv2').addEventListener('click', () => { if (chCsv.length) save(new Blob([csv(chCsv)], { type: 'text/csv' }), 'rydberg-pair-channels.csv', 'text/csv'); });
+  q('.ry-csv3').addEventListener('click', () => { if (scCsv.length) save(new Blob([csv(scCsv)], { type: 'text/csv' }), 'rydberg-scaling.csv', 'text/csv'); });
+  let sw: Worker | null = null;
+  q('.ry-scale').addEventListener('click', () => {
+    const n0 = Math.round(num('.ry-s0')), n1 = Math.round(num('.ry-s1')), l = parseInt(sel('.ry-l').value), j2 = parseInt(sel('.ry-j').value), T = num('.ry-T');
+    if (!(n0 >= 4 && n1 > n0 && n1 <= 200 && n0 > l)) { q('.ry-snote').textContent = 'Choose n from above l up to 200, with the second number larger.'; return; }
+    const ns = Array.from({ length: 8 }, (_, i) => Math.round(n0 + ((n1 - n0) * i) / 7)).filter((v, i, a) => a.indexOf(v) === i);
+    sw?.terminate(); sw = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); q('.ry-snote').textContent = 'Working…';
+    sw.onmessage = (ev: MessageEvent<any>) => {
+      const m = ev.data;
+      if (m.kind === 'progress') { q('.ry-snote').textContent = `Working: ${m.done} of ${m.total}…`; return; }
+      if (m.kind === 'error') { q('.ry-snote').textContent = m.message; return; }
+      if (m.kind === 'scale') {
+        const rows = m.rows as { n: number; nstar: number; r: number; tau0: number; tauT: number; e: number }[];
+        setRows(q<HTMLTableElement>('.ry-st'), ['n', 'n*', '⟨r⟩ (a₀)', 'Energy (eV)', 'τ at 0 K', `τ at ${sig(T, 3)} K`], rows.map((r) => [String(r.n), sig(r.nstar, 5), sig(r.r, 5), sig(r.e, 5), us(r.tau0), us(r.tauT)]), 1);
+        const f3 = chartFigure({ w: 760, h: 320, title: 'Lifetime and size against n*', xLabel: 'n*', yLabel: 'lifetime (s) and ⟨r⟩/10⁸ a₀', xLog: true, yLog: true, legend: 'below', series: [
+          { name: 'τ, 0 K', x: rows.map((r) => r.nstar), y: rows.map((r) => r.tau0), mode: 'both', width: 2 }, { name: `τ, ${sig(T, 3)} K`, x: rows.map((r) => r.nstar), y: rows.map((r) => r.tauT), mode: 'both', width: 2 },
+          { name: '⟨r⟩ / 10⁸ (grows as n*²)', x: rows.map((r) => r.nstar), y: rows.map((r) => r.r / 1e8), mode: 'both', width: 2 }] }, 'Lifetime and radius against effective principal quantum number');
+        paint(q<HTMLCanvasElement>('.ry-f3'), f3); q('.ry-f3').hidden = false; figs[2] = f3;
+        const lo = rows[0], hi = rows[rows.length - 1], pw = (a: number, b: number) => Math.log(a / b) / Math.log(hi.nstar / lo.nstar);
+        q('.ry-snote').textContent = `Fitted power laws between n = ${lo.n} and ${hi.n}: ⟨r⟩ ∝ n*^${sig(pw(hi.r, lo.r), 3)} (theory 2), lifetime at 0 K ∝ n*^${sig(pw(hi.tau0, lo.tau0), 3)}, at ${sig(T, 3)} K ∝ n*^${sig(pw(hi.tauT, lo.tauT), 3)} (theory 3 at 0 K, 2 when blackbody dominates).`;
+        scCsv = [['n', 'n_star', 'r_a0', 'energy_eV', 'tau_0K_s', `tau_${T}K_s`], ...rows.map((r) => [r.n, +r.nstar.toPrecision(7), +r.r.toPrecision(7), +r.e.toPrecision(9), +r.tau0.toPrecision(7), +r.tauT.toPrecision(7)])];
+        report = report.filter((x) => x.title !== 'Scaling with n'); report.push({ title: 'Scaling with n', text: [q('.ry-snote').textContent!], figure: f3 }); sw?.terminate(); sw = null;
+      }
+    };
+    sw.postMessage({ kind: 'scale', atom: sel('.ry-atom').value, l, j2, ns, T, step: 0.001 });
+  });
+  document.addEventListener('fibub:theme', () => { if (!q('.ry-out').hidden) { draw(); } });
+  setP(PRE.rb50s); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Rydberg atoms', subtitle: q('.ry-big').textContent ?? '', file: 'rydberg-atoms', sections: report }));
+</script>
+
+<style is:inline>
+  .rya h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rya .ry-out a { color: var(--accent); }
+  .rya [hidden] { display: none !important; }
+  .rya td { white-space: nowrap; }
+  .rya .ry-f1, .rya .ry-f2, .rya .ry-f3 { margin-top: 12px; }
+</style>

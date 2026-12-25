@@ -1,0 +1,180 @@
+---
+// #T1908 Egyptian fractions: sums of distinct unit fractions.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ef">
+  <div class="ax-card">
+    <label>Example <select class="ef-ex" aria-label="Example"></select></label>
+    <p class="ax-help ef-exnote"></p>
+    <div class="ax-seg" style="margin-top:12px" role="tablist">
+      <button type="button" data-tab="expand" aria-pressed="true">Expand</button>
+      <button type="button" data-tab="splits" aria-pressed="false">Splits</button>
+      <button type="button" data-tab="es" aria-pressed="false">4/n</button>
+      <button type="button" data-tab="rhind" aria-pressed="false">2/n table</button>
+      <button type="button" data-tab="harm" aria-pressed="false">Harmonic</button>
+      <button type="button" data-tab="sb" aria-pressed="false">Stern-Brocot</button>
+    </div>
+  </div>
+
+  <section class="ax-card ef-p" data-p="expand">
+    <div class="ax-grid">
+      <label>Top a <input class="ef-a" inputmode="numeric" value="4" /></label>
+      <label>Bottom b <input class="ef-b" inputmode="numeric" value="13" /></label>
+      <label>Method <select class="ef-m" aria-label="Method"><option value="greedy">Greedy (Fibonacci-Sylvester)</option><option value="odd">Odd greedy</option><option value="short">Fewest terms, then smallest largest</option><option value="all">All ways with k terms</option></select></label>
+      <label class="ef-kl">Terms k <input class="ef-k" inputmode="numeric" value="3" /></label>
+    </div>
+    <p class="ax-err ef-err" hidden></p>
+    <div class="ef-out" aria-live="polite"></div>
+    <canvas class="ef-cv" role="img" aria-label="The unit fractions drawn as bars"></canvas>
+    <p class="ax-help">Top: each unit fraction as a piece of one bar, largest first, so you see the target a/b being filled. Bottom: how many digits each denominator has (a log picture; greedy denominators roughly square at each step).</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ef-png">PNG</button><button type="button" class="btn secondary ef-copy">Copy result</button></div>
+  </section>
+
+  <section class="ax-card ef-p" data-p="splits" hidden>
+    <div class="ax-grid"><label>Unit fraction 1/n, n = <input class="ef-sn" inputmode="numeric" value="6" /></label></div>
+    <p class="ax-help">Every way to write 1/n as a sum of two different unit fractions 1/x + 1/y. They come from the divisors d of n²: x = n + d, y = n + n²/d. The count is (number of divisors of n² − 1) / 2, so a prime n has exactly one split: 1/n = 1/(n+1) + 1/(n(n+1)).</p>
+    <div class="ef-sout" aria-live="polite"></div>
+  </section>
+
+  <section class="ax-card ef-p" data-p="es" hidden>
+    <div class="ax-grid"><label>n (2 to 5000) <input class="ef-en" inputmode="numeric" value="5" /></label></div>
+    <p class="ax-help">The Erdős–Straus conjecture says 4/n = 1/x + 1/y + 1/z has a solution in whole numbers for every n ≥ 2. It has been checked by computer for n up to 10^17 but nobody has proved it. The tool finds every solution with x ≤ y ≤ z.</p>
+    <div class="ef-eout" aria-live="polite"></div>
+    <canvas class="ef-ecv" role="img" aria-label="Number of solutions of 4/n for n up to 300"></canvas>
+    <p class="ax-help">Bars: number of solutions for each n from 2 to 300 (primes in the classes 1, 121, 169, 289, 361 and 529 mod 840 are the hard ones, because no simple identity covers them; Mordell, 1969).</p>
+  </section>
+
+  <section class="ax-card ef-p" data-p="rhind" hidden>
+    <div class="ax-grid"><label>Odd n (3 to 999) <input class="ef-rn" inputmode="numeric" value="13" /></label></div>
+    <p class="ax-help">The Rhind papyrus (about 1550 BCE) opens with a table that writes 2/n as unit fractions for odd n from 5 to 101. Pattern only, in our words: for many n the scribe used the two-term rule 2/n = 1/((n+1)/2) + 1/(n(n+1)/2), but not always; he preferred small denominators and a few terms, and for 2/13 he chose three terms. The tool re-adds every line exactly.</p>
+    <div class="ef-rout" aria-live="polite"></div>
+    <div class="ax-scroll"><table class="ef-rtab"></table></div>
+  </section>
+
+  <section class="ax-card ef-p" data-p="harm" hidden>
+    <div class="ax-grid"><label>Harmonic terms N (1 to 60) <input class="ef-hn" inputmode="numeric" value="10" /></label></div>
+    <div class="ef-hout" aria-live="polite"></div>
+    <canvas class="ef-hcv" role="img" aria-label="Harmonic series bars"></canvas>
+    <p class="ax-help">Bars: the pieces 1/1, 1/2, 1/3, … laid end to end. They never stop growing, only slowly: it takes 4 terms to pass 2, 11 to pass 3, 31 to pass 4, 83 to pass 5, and 12367 to pass 10.</p>
+  </section>
+
+  <section class="ax-card ef-p" data-p="sb" hidden>
+    <div class="ax-grid"><label>Top a <input class="ef-sa" inputmode="numeric" value="3" /></label><label>Bottom b <input class="ef-sb" inputmode="numeric" value="5" /></label></div>
+    <p class="ax-help">The Stern-Brocot tree contains every positive fraction exactly once. Start at 1/1; go L (to a smaller fraction) or R (larger) until you land on a/b. The lengths of the runs of equal letters are the continued fraction of a/b.</p>
+    <div class="ef-bout" aria-live="polite"></div>
+    <canvas class="ef-bcv" role="img" aria-label="Path in the Stern-Brocot tree"></canvas>
+  </section>
+</div>
+
+<style is:inline>
+  .ef-p[hidden] { display: none; }
+  .ef-cv, .ef-ecv, .ef-hcv, .ef-bcv { display: block; width: 100%; max-width: 720px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ef-out, .ef-sout, .ef-eout, .ef-rout, .ef-hout, .ef-bout { margin-top: 10px; font-size: 15px; overflow-wrap: anywhere; }
+  .ef-out p, .ef-sout p, .ef-eout p, .ef-rout p, .ef-hout p, .ef-bout p { margin: 4px 0; }
+  .ef-big { font-size: 20px; font-weight: 750; }
+  .ef-terms { font-family: ui-serif, Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.7; }
+  .ef-terms .ef-long { font-size: 13px; color: var(--muted); }
+  .ef-rtab td, .ef-rtab th { white-space: normal; }
+  .ef-list { margin: 6px 0 0; padding-left: 20px; max-height: 260px; overflow: auto; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/egyptian-fractions';
+  import { OKABE_ITO, niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.ef') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const A = q<HTMLInputElement>('.ef-a'), B = q<HTMLInputElement>('.ef-b'), M = q<HTMLSelectElement>('.ef-m'), K = q<HTMLInputElement>('.ef-k'), ERR = q('.ef-err');
+  type Ex = { name: string; a: string; b: string; m: string; k?: string; note: string };
+  const EX: Ex[] = [
+    { name: '4/13 by the greedy rule (Fibonacci, 1202)', a: '4', b: '13', m: 'greedy', note: '4/13 = 1/4 + 1/18 + 1/468: take the biggest unit fraction that fits, repeat on what is left.' },
+    { name: '5/6 = 1/2 + 1/3', a: '5', b: '6', m: 'greedy', note: 'Often the greedy answer is already short.' },
+    { name: '2/7 = 1/4 + 1/28', a: '2', b: '7', m: 'short', note: 'Two terms is the fewest possible, since 2/7 is not itself a unit fraction.' },
+    { name: '3/7: fewest terms', a: '3', b: '7', m: 'short', note: 'Three terms are needed: 1/4 + 1/6 + 1/84 has the smallest largest denominator.' },
+    { name: '4/17: greedy needs 4 terms, 3 are enough', a: '4', b: '17', m: 'short', note: 'Greedy gives 1/5 + 1/29 + 1/1233 + 1/3039345; the search finds 1/6 + 1/17 + 1/102.' },
+    { name: '7/15 with small denominators', a: '7', b: '15', m: 'short', note: '7/15 = 1/5 + 1/6 + 1/10, where greedy would give 1/3 + 1/8 + 1/120.' },
+    { name: '1 as 4 different unit fractions (6 ways)', a: '1', b: '1', m: 'all', k: '4', note: 'There are exactly 6, starting with 1/2 + 1/3 + 1/7 + 1/42. With 5 terms there are 72.' },
+    { name: 'Broken: 5/121, greedy denominators blow up', a: '5', b: '121', m: 'greedy', note: 'Greedy takes 5 terms and the last denominator has 25 digits, though 5/121 = 1/33 + 1/121 + 1/363 in only 3 small terms.' },
+    { name: 'Broken: 31/311, a 537-digit denominator', a: '31', b: '311', m: 'greedy', note: 'Ten greedy terms, the last with 537 digits. Each denominator is about the square of the one before.' },
+    { name: 'Broken: odd greedy on 3/179 never seems to end', a: '3', b: '179', m: 'odd', note: 'Odd greedy uses only odd denominators. For 3/179 the numbers pass thousands of digits and nobody knows whether it ever finishes; whether it always does for odd b is an open problem.' },
+  ];
+  q<HTMLSelectElement>('.ef-ex').append(...EX.map((e, i) => new Option(e.name, String(i))));
+  let tab = 'expand';
+  const fit = (cv: HTMLCanvasElement, h: number) => { const w = Math.max(240, Math.floor(cv.clientWidth || 320)); const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  const dshow = (d: bigint) => { const s = d.toString(); return s.length > 18 ? `${s.slice(0, 6)}…${s.slice(-3)}` : s; };
+  const unit = (d: bigint) => { const s = d.toString(); return s.length > 18 ? `<span>1/<span class="ef-long">${dshow(d)} (${s.length} digits)</span></span>` : `1/${s}`; };
+  let last: { dens: bigint[]; text: string } = { dens: [], text: '' };
+  const intIn = (el: HTMLInputElement, lo: number, hi: number, name: string, out: HTMLElement): number | null => { const t = el.value.trim(); if (!/^\d+$/.test(t) || +t < lo || +t > hi) { out.hidden = false; out.textContent = `${name} must be a whole number from ${lo} to ${hi}.`; return null; } return +t; };
+
+  function expand() {
+    ERR.hidden = true; ERR.textContent = ''; const out = q('.ef-out'); const a = E.parseBig(A.value), b = E.parseBig(B.value); q('.ef-kl').hidden = M.value !== 'all';
+    const bad = (m: string) => { ERR.hidden = false; ERR.textContent = m; out.innerHTML = ''; last = { dens: [], text: '' }; drawBars([]); };
+    if (a === null || b === null) return bad('Top and bottom must be whole numbers (up to 60 digits).'); if (a === 0n) return bad('The top number must be at least 1.'); if (b === 0n) return bad('The bottom number cannot be zero.');
+    const r0 = E.reduce(a, b); let html = `<p class="ef-big">${a}/${b}${r0.q !== b ? ` = ${E.showFrac(r0)}` : ''}</p>`;
+    if (r0.p > r0.q) { // improper: peel off the whole part
+      const whole = r0.p / r0.q; const rest = r0.p % r0.q; html += `<p>This is ${rest === 0n ? 'a whole number above 1' : 'more than 1'}: Egyptian fractions of numbers over 1 need more care. ${rest === 0n ? `${whole} = 1/1 + … needs ${whole} separate copies of 1, which are not different.` : `Write it as ${whole} + ${rest}/${r0.q} and expand the part below 1.`}</p>`; out.innerHTML = html; last = { dens: [], text: '' }; drawBars([]); return; }
+    let dens: bigint[] = []; let note = '';
+    if (M.value === 'greedy') { const g = E.greedy(r0.p, r0.q); dens = g.dens; if (!g.done) note = 'Stopped early: a denominator passed 3000 digits.'; }
+    else if (M.value === 'odd') { const g = E.oddGreedy(r0.p, r0.q); dens = g.dens; if (!g.done) note = g.reason + ' Nobody knows whether odd greedy always finishes.'; }
+    else if (M.value === 'short') { const s = E.shortest(r0.p, r0.q); if (!s) note = 'No answer with up to 6 terms was found within the search budget.'; else { dens = s.dens; note = `${s.k} term${s.k > 1 ? 's' : ''} is the fewest possible${s.exact ? '' : ' (search budget reached, so this is the best found)'}; of the ${s.k}-term answers this one has the smallest largest denominator.`; } }
+    else { const k = intIn(K, 1, 6, 'Terms k', ERR); if (k === null) { out.innerHTML = ''; return; } const r = E.expansions(r0.p, r0.q, k, { maxSolutions: 400 }); if (!r.list.length) { note = `${r0.p}/${r0.q} cannot be written with exactly ${k} different unit fractions${r.exhausted ? '' : ' (within the search budget)'}.`; } else { dens = r.list[0]; html += `<p><b>${r.list.length}${r.exhausted ? '' : '+'}</b> way${r.list.length === 1 ? '' : 's'} with ${k} terms. The first few:</p><ul class="ef-list">${r.list.slice(0, 40).map((l) => `<li>${l.map((d) => '1/' + d).join(' + ')}</li>`).join('')}</ul>`; } }
+    if (dens.length && M.value !== 'all') { const bd = Math.max(...dens.map(E.digits)); html += `<p class="ef-terms">${dens.map(unit).join(' + ')}</p><p>${dens.length} term${dens.length > 1 ? 's' : ''}; largest denominator has <b>${bd}</b> digit${bd > 1 ? 's' : ''}.</p>`; }
+    if (dens.length) { const s = E.sumUnits(dens); const okSum = s.p === r0.p && s.q === r0.q; html += `<p>${okSum ? 'Checked: the terms add up to exactly ' + E.showFrac(s) + '.' : `The terms add up to ${E.showFrac(s)}, still short of ${E.showFrac(r0)} by ${E.showFrac(E.reduce(r0.p * s.q - s.p * r0.q, r0.q * s.q))}.`}</p>`; }
+    if (note) html += `<p class="ax-help">${note}</p>`; out.innerHTML = html;
+    last = { dens, text: dens.length ? `${a}/${b} = ${dens.map((d) => '1/' + d).join(' + ')}` : '' }; drawBars(dens, r0);
+  }
+  function drawBars(dens: bigint[], target?: E.Frac) {
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.ef-cv'); const { ctx, w, h } = fit(cv, 170); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); if (!dens.length || !target) return;
+    const L = 8, W = w - 16; const tv = Number(target.p * 1000000n / target.q) / 1e6; const scale = W / Math.max(tv, 1e-9); let x = L; ctx.font = '11px system-ui, sans-serif';
+    dens.forEach((d, i) => { const v = d.toString().length > 300 ? 0 : 1 / Number(d); const wv = Math.max(v * scale, 0); const ww = Math.max(wv, 0); ctx.fillStyle = OKABE_ITO[i % 6]; ctx.fillRect(x, 14, Math.max(ww, 0.6), 44); if (ww > 24) { ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('1/' + (d.toString().length > 6 ? '…' : d), x + ww / 2, 40); } x += ww; });
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(L, 14, W, 44); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(`bar = ${E.showFrac(target)}`, L, 10);
+    const mx = Math.max(...dens.map(E.digits), 1); const bw = Math.min(40, (W - 4) / dens.length); const y0 = 78, hh = 62; ctx.textAlign = 'center';
+    dens.forEach((d, i) => { const dg = E.digits(d); const bh = (Math.log10(dg + 1) / Math.log10(mx + 1 + 1e-9)) * hh * 0.95; ctx.fillStyle = OKABE_ITO[i % 6]; ctx.fillRect(L + i * (bw + 2), y0 + hh - bh, bw, bh); if (dens.length <= 14) { ctx.fillStyle = pal.muted; ctx.fillText(String(dg), L + i * (bw + 2) + bw / 2, y0 + hh + 14); } });
+    ctx.textAlign = 'left'; ctx.fillStyle = pal.muted; ctx.fillText('digits in each denominator (log scale)', L, 76);
+  }
+  function splits() { const out = q('.ef-sout'); const n = intIn(q<HTMLInputElement>('.ef-sn'), 2, 100000, 'n', out); if (n === null) return; const s = E.splits(n); out.innerHTML = `<p class="ef-big">${s.length} way${s.length === 1 ? '' : 's'} to split 1/${n}</p><ul class="ef-list">${s.map((p) => `<li>1/${n} = 1/${p.x} + 1/${p.y}</li>`).join('')}</ul>`; }
+  function es() {
+    const out = q('.ef-eout'); const n = intIn(q<HTMLInputElement>('.ef-en'), 2, 5000, 'n', out); if (n === null) return; const t0 = performance.now(); const r = E.erdosStraus(n, 100000, 4e7);
+    const first = r.list[0]; const hard = [1, 121, 169, 289, 361, 529].includes(n % 840);
+    out.innerHTML = `<p class="ef-big">${r.list.length}${r.exhausted ? '' : '+'} solution${r.list.length === 1 ? '' : 's'} for 4/${n}</p>` + (first ? `<p>Smallest first term: 4/${n} = 1/${first[0]} + 1/${first[1]} + 1/${first[2]}</p>` : '<p>No solution found.</p>') + (hard ? `<p class="ax-help">n mod 840 = ${n % 840} is one of the six classes that no simple identity covers.</p>` : '') +
+      `<ul class="ef-list">${r.list.slice(0, 60).map(([x, y, z]) => `<li>1/${x} + 1/${y} + 1/${z}</li>`).join('')}</ul><p class="ax-help">${Math.round(performance.now() - t0)} ms</p>`; esChart(n);
+  }
+  let escache: number[] | null = null;
+  function esChart(sel: number) {
+    if (!escache) { escache = []; for (let m = 2; m <= 300; m++) escache.push(E.erdosStraus(m, 1e6, 4e6).list.length); }
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.ef-ecv'); const { ctx, w, h } = fit(cv, 170); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const L = 30, T = 8, B = 22, pw = w - L - 6, ph = h - T - B; const mx = Math.max(...escache) * 1.05; const bw = pw / escache.length;
+    ctx.fillStyle = OKABE_ITO[0]; escache.forEach((c, i) => { const bh = (c / mx) * ph; ctx.fillStyle = i + 2 === sel ? OKABE_ITO[1] : OKABE_ITO[0]; ctx.fillRect(L + i * bw, T + ph - bh, Math.max(bw - 0.3, 0.6), bh); });
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; for (const t of niceTicks(0, mx, 4)) { if (t > mx) continue; ctx.fillText(String(t), L - 3, T + ph - (t / mx) * ph + 4); } ctx.textAlign = 'center'; for (const t of [2, 100, 200, 300]) ctx.fillText(String(t), L + (t - 2) * bw, h - 7);
+  }
+  function rhind() {
+    const out = q('.ef-rout'); const n = intIn(q<HTMLInputElement>('.ef-rn'), 3, 999, 'n', out); if (n === null) return; if (n % 2 === 0) { out.textContent = 'n must be odd.'; return; }
+    const two = E.twoTermRule(n).map(BigInt); const s = E.sumUnits(two); const pap = E.RHIND[n];
+    out.innerHTML = `<p class="ef-big">2/${n}</p><p>Two-term rule: 2/${n} = 1/${two[0]} + 1/${two[1]} (adds to ${E.showFrac(s)} × ${n}/2 = 1: ${s.p * BigInt(n) === 2n * s.q ? 'checked' : 'wrong'}).</p>` + (pap ? `<p>In the papyrus table: 2/${n} = ${pap.map((d) => '1/' + d).join(' + ')}${JSON.stringify(pap) === JSON.stringify(E.twoTermRule(n)) ? ' (the same as the rule)' : ' (differs from the rule)'}.</p>` : `<p class="ax-help">n = ${n} is not one of the table lines this tool lists.</p>`);
+    q('.ef-rtab').innerHTML = '<tr><th>n</th><th>2/n written as unit fractions (papyrus line)</th><th>Check</th></tr>' + Object.entries(E.RHIND).map(([k, ds]) => { const sm = E.sumUnits(ds.map(BigInt)); return `<tr><td>${k}</td><td>${ds.map((d) => '1/' + d).join(' + ')}</td><td>${sm.p * BigInt(k) === 2n * sm.q ? '✓ exact' : '✗'}</td></tr>`; }).join('');
+  }
+  function harm() {
+    const out = q('.ef-hout'); const N = intIn(q<HTMLInputElement>('.ef-hn'), 1, 60, 'N', out); if (N === null) return; const h = E.harmonicFrac(N); const dec = Number(h.p * 1000000000n / h.q) / 1e9; const syl = E.sylvester(7); const sm = E.sumUnits(syl.slice(0, 6));
+    out.innerHTML = `<p class="ef-big">H(${N}) = ${E.showFrac(h).length > 40 ? E.showFrac(h).slice(0, 18) + '…' : E.showFrac(h)} ≈ ${dec.toFixed(6)}</p><p>Harmonic numbers are never whole except H(1): the 2-adic size of the denominators sees to that.</p>` +
+      `<p><b>Sylvester's sequence</b> 2, 3, 7, 43, 1807, 3263443, … each term is the product of all before plus 1. Its unit fractions add up to 1 minus a tiny gap: 1/2 + 1/3 + 1/7 + 1/43 + 1/1807 + 1/3263443 = ${E.showFrac(sm)}, which is 1 − 1/${syl[6] - 1n}. No six different unit fractions can add to something closer to 1 without reaching it (Curtiss, 1922).</p>`;
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.ef-hcv'); const { ctx, w, h2 } = (() => { const r = fit(cv, 150); return { ctx: r.ctx, w: r.w, h2: r.h }; })(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h2); const L = 6, W = w - 12; let tot = 0; const hv = Math.min(N, 60); for (let i = 1; i <= hv; i++) tot += 1 / i; let x = L; const sc = W / tot; for (let i = 1; i <= hv; i++) { const ww = (1 / i) * sc; ctx.fillStyle = OKABE_ITO[(i - 1) % 6]; ctx.fillRect(x, 20, Math.max(ww - 0.5, 0.5), 100); x += ww; }
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`1/1 … 1/${hv} laid end to end = ${tot.toFixed(4)}`, L, 14);
+  }
+  function sb() {
+    const out = q('.ef-bout'); const a = intIn(q<HTMLInputElement>('.ef-sa'), 1, 1000000, 'Top', out), b = a === null ? null : intIn(q<HTMLInputElement>('.ef-sb'), 1, 1000000, 'Bottom', out); if (a === null || b === null) return;
+    const r = E.sternBrocot(a, b); const g = (function gg(x: number, y: number): number { return y ? gg(y, x % y) : x; })(a, b);
+    const cf = r.runs.slice(); if (cf.length) cf[cf.length - 1] -= 0; out.innerHTML = `<p class="ef-big">${a / g}/${b / g}: ${r.path || '(the root)'}</p><p>${r.path.length} step${r.path.length === 1 ? '' : 's'}. Runs of equal letters: ${r.runs.join(', ') || '–'} (so the continued fraction of a/b is [${r.runs.length ? r.runs.map((x, i) => (i === r.runs.length - 1 ? x + 1 : x)).join('; ') : '1'}], up to the usual ±1 at the end). Mediants visited: ${r.nodes.slice(0, 12).map(([n, d]) => n + '/' + d).join(', ')}${r.nodes.length > 12 ? ', …' : ''}.</p>`;
+    const pal = pagePalette(); const cv = q<HTMLCanvasElement>('.ef-bcv'); const { ctx, w, h } = fit(cv, 200); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const steps = Math.min(r.path.length, 30); let x = w / 2, y = 14; const dy = (h - 30) / Math.max(steps, 1); let span = w / 4; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i < steps; i++) { const ch = r.path[i]; const nx = x + (ch === 'L' ? -span : span); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, y + dy); ctx.stroke(); ctx.fillStyle = OKABE_ITO[ch === 'L' ? 0 : 1]; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); x = nx; y += dy; span = Math.max(span * 0.8, 6); }
+    ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(steps < r.path.length ? `first ${steps} of ${r.path.length} steps (blue L, orange R)` : 'blue = L, orange = R', 6, h - 4);
+  }
+  function show() { if (tab === 'expand') expand(); else if (tab === 'splits') splits(); else if (tab === 'es') es(); else if (tab === 'rhind') rhind(); else if (tab === 'harm') harm(); else sb(); }
+  q<HTMLSelectElement>('.ef-ex').addEventListener('change', (e) => { const x = EX[+(e.target as HTMLSelectElement).value]; A.value = x.a; B.value = x.b; M.value = x.m; if (x.k) K.value = x.k; q('.ef-exnote').textContent = x.note; setTab('expand'); });
+  function setTab(t: string) { tab = t; root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tab === t))); root.querySelectorAll<HTMLElement>('.ef-p').forEach((p) => (p.hidden = p.dataset.p !== t)); show(); }
+  root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab!)));
+  [A, B, M, K].forEach((el) => el.addEventListener('input', expand)); ['.ef-sn', '.ef-en', '.ef-rn', '.ef-hn', '.ef-sa', '.ef-sb'].forEach((s) => q(s).addEventListener('input', show));
+  q('.ef-png').addEventListener('click', () => { q<HTMLCanvasElement>('.ef-cv').toBlob((b) => b && save(b, `egyptian-fraction-${A.value}-${B.value}.png`, 'image/png')); });
+  q('.ef-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(last.text || q('.ef-out').innerText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.ef-exnote').textContent = EX[0].note; window.addEventListener('resize', () => show());
+  expand();
+</script>

@@ -1,0 +1,315 @@
+---
+// #T1960 Bloom filters, counting Bloom filters, count-min sketch and HyperLogLog.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bf">
+  <div class="ax-card">
+    <div class="ax-row bf-top"><label class="bf-w">Start from an example <select class="bf-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help bf-why"></p>
+    <div class="ax-seg bf-tabs" role="group" aria-label="Which structure"><button type="button" data-t="bloom" aria-pressed="true">Bloom filter</button><button type="button" data-t="count" aria-pressed="false">Counting Bloom</button><button type="button" data-t="cms" aria-pressed="false">Count-min</button><button type="button" data-t="hll" aria-pressed="false">HyperLogLog</button></div>
+    <p class="ax-help bf-tabnote"></p>
+    <p class="ax-err bf-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card bf-p" data-p="bloom count">
+    <div class="ax-grid bf-grid">
+      <label>Bits in the array (m) <input class="bf-m" inputmode="numeric" value="64" /></label>
+      <label>Hash functions (k) <input class="bf-k" inputmode="numeric" value="3" /></label>
+    </div>
+    <label class="bf-wl">Words to add (separated by spaces, commas or lines)<textarea class="bf-words" rows="2" spellcheck="false">apple banana cherry</textarea></label>
+    <div class="ax-row bf-btns"><button type="button" class="btn small bf-add">Add words</button><button type="button" class="btn secondary small bf-rnd">Add 100 made-up words</button><button type="button" class="btn secondary small bf-clear">Empty it</button></div>
+    <label class="bf-ql">Look up or remove a word<input class="bf-q" value="grape" autocomplete="off" spellcheck="false" /></label>
+    <div class="ax-row bf-btns"><button type="button" class="btn small bf-look">Is it in?</button><button type="button" class="btn secondary small bf-rem">Remove it</button></div>
+    <p class="bf-res" aria-live="polite"></p>
+    <canvas class="bf-grid-cv" role="img" aria-label="The bit array: filled squares are 1s" width="640" height="200"></canvas>
+    <div class="bf-cgrid" hidden></div>
+    <p class="bf-read ax-help" aria-live="polite">Tap a square to see which added words set it.</p>
+    <dl class="ax-facts bf-facts"></dl>
+  </div>
+
+  <div class="ax-card bf-p" data-p="bloom">
+    <h2>False positive rate: formula against measurement</h2>
+    <p class="ax-help">The formula is (1 − e<sup>−kn/m</sup>)<sup>k</sup>. Dots are measured: made-up words are added to a fresh filter, then 3,000 words that were never added are looked up and the yes answers counted. Heights use a log scale.</p>
+    <canvas class="bf-c1" role="img" aria-label="False positive rate against number of items, formula and measured" width="640" height="320"></canvas>
+    <canvas class="bf-c2" role="img" aria-label="False positive rate against number of hash functions" width="640" height="320"></canvas>
+    <p class="ax-help bf-c2note"></p>
+  </div>
+
+  <div class="ax-card bf-p" data-p="cms" hidden>
+    <div class="ax-grid bf-grid"><label>Rows (d, one hash each) <input class="cm-d" inputmode="numeric" value="4" /></label><label>Columns per row (w) <input class="cm-w" inputmode="numeric" value="16" /></label></div>
+    <label class="bf-wl">Text to count (words are counted)<textarea class="cm-text" rows="3" spellcheck="false">the cat sat on the mat the dog sat on the log the end</textarea></label>
+    <div class="ax-row bf-btns"><button type="button" class="btn small cm-add">Count these words</button><button type="button" class="btn secondary small cm-zipf">Add 2,000 words with a few very common</button><button type="button" class="btn secondary small cm-clear">Empty it</button></div>
+    <p class="cm-res" aria-live="polite"></p>
+    <dl class="ax-facts cm-facts"></dl>
+    <div class="ax-scroll"><table class="cm-tab"><thead><tr><th>Word</th><th class="r">True</th><th class="r">Estimate</th><th class="r">Too high by</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">The estimate is the smallest of the d counters the word lands on. Other words can only add to a counter, never take away, so the estimate is never below the truth.</p>
+    <div class="cm-cgrid"></div>
+  </div>
+
+  <div class="ax-card bf-p" data-p="hll" hidden>
+    <div class="ax-grid bf-grid"><label>Registers: 2<sup>p</sup>, p = <b class="hl-pv">10</b><input type="range" class="hl-p" min="4" max="14" step="1" value="10" aria-label="p" /></label><label>Distinct items to add <input class="hl-n" inputmode="numeric" value="10000" /></label><label>Each one repeated <input class="hl-rep" inputmode="numeric" value="1" /></label></div>
+    <div class="ax-row bf-btns"><button type="button" class="btn small hl-go">Count them</button><button type="button" class="btn secondary small hl-trials">Run 100 trials</button></div>
+    <p class="hl-res" aria-live="polite"></p>
+    <dl class="ax-facts hl-facts"></dl>
+    <canvas class="hl-c1" role="img" aria-label="Register values" width="640" height="260"></canvas>
+    <p class="ax-help">Each register keeps the longest run of leading zeros seen in the hashes sent to it. A run of r zeros turns up about once in 2<sup>r</sup> items, so the biggest runs say how many different items there were. Repeats hash the same, so they change nothing.</p>
+    <canvas class="hl-c2" role="img" aria-label="Spread of the relative error over trials" width="640" height="260" hidden></canvas>
+    <p class="ax-help hl-tnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>How big must it be?</h2>
+    <div class="ax-grid bf-grid"><label>Items to store (n) <input class="pl-n" inputmode="numeric" value="1000000" /></label><label>Wrong "yes" rate you accept (%) <input class="pl-p" inputmode="decimal" value="1" /></label><label>Size of one stored item (bytes) <input class="pl-b" inputmode="numeric" value="12" /></label></div>
+    <dl class="ax-facts pl-facts"></dl>
+    <p class="ax-err pl-err" role="alert" hidden></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bf-png">PNG of the picture</button><button type="button" class="btn secondary bf-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .bf-top { align-items: end; margin-top: 4px; }
+  .bf-w { flex: 1 1 260px; max-width: 520px; }
+  .bf-tabs { margin-top: 10px; }
+  .bf-grid { align-items: end; margin-bottom: 8px; }
+  .bf-wl, .bf-ql { display: block; max-width: 520px; margin-top: 8px; }
+  .bf-btns { margin: 8px 0; }
+  .bf-res { margin: 8px 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .bf-grid-cv, .bf-c1, .bf-c2, .hl-c1, .hl-c2 { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .bf-grid-cv { cursor: pointer; }
+  .bf-cgrid, .cm-cgrid { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0; }
+  .bf-cgrid span, .cm-cgrid span { min-width: 26px; padding: 3px 4px; text-align: center; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; font-variant-numeric: tabular-nums; background: var(--bg); }
+  .bf-cgrid span.on, .cm-cgrid span.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .cm-cgrid .row { display: flex; flex-wrap: wrap; gap: 3px; width: 100%; }
+  .bf-p[hidden], .bf-cgrid[hidden] { display: none; }
+  .ax .bf-p[data-p="hll"] label input[type=range] { width: 100%; accent-color: var(--accent); }
+  .cm-tab td, .cm-tab th { padding: 6px 6px; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/bloom-filters';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.bf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s), ta = (s: string) => $<HTMLTextAreaElement>(s);
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const pc = (v: number, n = 3) => `${f(v * 100, n)}%`;
+  const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const err = (s: string) => { const e = $('.bf-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+  type Tab = 'bloom' | 'count' | 'cms' | 'hll';
+  let tab: Tab = 'bloom', bf = new B.Bloom(64, 3), cb = new B.CountingBloom(64, 3), cm = new B.CountMin(4, 16), hl = new B.HyperLogLog(10), hlTrue = 0, hits: { pos: number[]; ok: boolean } | null = null, lastN = 0, trials: number[] = [];
+  let rndCount = 0;
+
+  const NOTE: Record<Tab, string> = {
+    bloom: 'Answers "is this word in the set?" with "definitely not" or "probably yes" using a short array of bits. It never forgets a word it was given, but it sometimes says yes to a word it never saw.',
+    count: 'Replaces each bit with a small counter (up to 15), so words can be taken out again. Costs about 4 times the space of the plain filter.',
+    cms: 'Counts how often each word was seen in a small table. It can overcount, never undercount.',
+    hll: 'Estimates how many DIFFERENT items went past, using a few hundred bytes however many there are. About 1.04 divided by the square root of the number of registers is its typical error.',
+  };
+  type Ex = { id: string; name: string; tab: Tab; m?: number; k?: number; words?: string; fill?: number; q?: string; d?: number; w?: number; text?: string; zipf?: boolean; p?: number; n?: number; rep?: number; act?: 'remove' | 'trials'; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'small', name: 'Small demo: 3 words in 64 bits', tab: 'bloom', m: 64, k: 3, words: 'apple banana cherry', q: 'grape', why: 'Each word lights k bits. A query is "probably in" only if all its k bits are lit.' },
+    { id: 'tuned', name: 'Tuned for 1%: 1,000 items in 9,586 bits', tab: 'bloom', m: 9586, k: 7, words: '', fill: 1000, q: 'zebra', why: 'About 9.6 bits per item and 7 hashes give a 1% false positive rate. Check the measured dots against the formula.' },
+    { id: 'k1', name: 'Too few hashes: k = 1', tab: 'bloom', m: 1000, k: 1, words: '', fill: 100, q: 'zebra', why: 'With one hash the array is mostly empty but each query has only one chance to be wrong: 9.5% against about 1% at the best k.' },
+    { id: 'kmany', name: 'Too many hashes: k = 12', tab: 'bloom', m: 400, k: 12, words: '', fill: 40, q: 'zebra', why: 'Every word sets 12 bits, so the array fills up quickly and the false positive rate climbs again. There is a best k.' },
+    { id: 'over', name: 'Broken: overfilled, 100 words in 64 bits', tab: 'bloom', m: 64, k: 3, words: '', fill: 100, q: 'anything', broken: true, why: 'Broken: once nearly every bit is 1, every query says "probably yes". The false positive rate goes to 100% and the filter says nothing.' },
+    { id: 'delete', name: 'Broken: a plain filter cannot delete', tab: 'bloom', m: 128, k: 3, words: 'ant bee cat dog eel fox gnu hen ibis jay kiwi lark mole newt owl', q: 'cat', act: 'remove', broken: true, why: 'Broken: clearing the bits of "cat" also clears bits other words share, so some words now get "definitely not in" although they were added. A filter must never give that answer.' },
+    { id: 'counting', name: 'Counting filter: delete works', tab: 'count', m: 64, k: 3, words: 'ant bee cat dog eel fox', q: 'cat', act: 'remove', why: 'Counters go up on add and down on remove, so shared bits stay lit for the other words. Only remove words that really were added.' },
+    { id: 'cm', name: 'Count-min: words in a sentence', tab: 'cms', d: 4, w: 16, text: 'the cat sat on the mat the dog sat on the log the end', why: 'Estimates are never below the true counts. Most are exact; collisions push a few up.' },
+    { id: 'cmnarrow', name: 'Broken: count-min that is too narrow', tab: 'cms', d: 2, w: 4, text: 'the cat sat on the mat the dog sat on the log the end', broken: true, why: 'Broken: with only 4 columns every counter is shared by several words, so estimates are far too high. The error bound is e/w times the total count.' },
+    { id: 'hll', name: 'HyperLogLog: 10,000 items, 1,024 registers', tab: 'hll', p: 10, n: 10000, rep: 1, why: 'Standard error 1.04/√1024 = 3.25%. Run the trials to see the spread.', act: 'trials' },
+    { id: 'hll4', name: 'HyperLogLog with only 16 registers', tab: 'hll', p: 4, n: 1000, rep: 3, why: 'Every item is added 3 times (repeats change nothing). With 16 registers the typical error is 26%: cheap but rough.' },
+    { id: 'hllsmall', name: 'Edge: few items, many registers', tab: 'hll', p: 12, n: 50, rep: 1, why: 'With only 50 items most registers stay empty; the raw formula would say about 5,000, so the small-range fix counts empty registers instead.' },
+  ];
+  $<HTMLSelectElement>('.bf-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  // ---------- plain / counting ----------
+  function readMK(): { m: number; k: number } | null {
+    const m = Number(inp('.bf-m').value), k = Number(inp('.bf-k').value);
+    const cap = tab === 'count' ? 256 : 20000;
+    if (!Number.isInteger(m) || m < 8 || m > cap) { err(`Bits in the array: a whole number from 8 to ${cap.toLocaleString()}${tab === 'count' ? ' (counters are drawn one by one)' : ''}.`); return null; }
+    if (!Number.isInteger(k) || k < 1 || k > 16) { err('Hash functions: a whole number from 1 to 16.'); return null; }
+    err(''); return { m, k };
+  }
+  function rebuild() { const mk = readMK(); if (!mk) return false; if (tab === 'bloom' && (bf.m !== mk.m || bf.k !== mk.k)) { bf = new B.Bloom(mk.m, mk.k); hits = null; } if (tab === 'count' && (cb.m !== mk.m || cb.k !== mk.k)) { cb = new B.CountingBloom(mk.m, mk.k); hits = null; } return true; }
+  const items = () => (tab === 'bloom' ? [...bf.added] : [...cb.items.keys()]);
+  const curN = () => (tab === 'bloom' ? bf.n : cb.n);
+  const curM = () => (tab === 'bloom' ? bf.m : cb.m), curK = () => (tab === 'bloom' ? bf.k : cb.k);
+  const has = (w: string) => (tab === 'bloom' ? bf.has(w) : cb.has(w));
+  const posOf = (w: string) => (tab === 'bloom' ? bf.positions(w) : cb.positions(w));
+  const isSet = (i: number) => (tab === 'bloom' ? bf.bits[i] === 1 : cb.c[i] > 0);
+
+  function addWords(ws: string[]) { for (const w of ws) { if (tab === 'bloom') bf.add(w); else cb.add(w); } }
+  function lookup() {
+    const w = inp('.bf-q').value.trim(); if (!w) { $('.bf-res').textContent = 'Type a word to look up.'; return; }
+    const pos = posOf(w), set = pos.map(isSet), ok = set.every(Boolean), was = items().includes(w);
+    hits = { pos, ok };
+    const unset = pos.filter((_, i) => !set[i]);
+    $('.bf-res').textContent = ok ? (was ? `"${w}": probably in (all ${pos.length} bits are set), and yes it was added.` : `"${w}": probably in, but it was NEVER added. That is a false positive: all ${pos.length} of its bits were lit by other words.`) : `"${w}": definitely not in. Bit${unset.length > 1 ? 's' : ''} ${[...new Set(unset)].join(', ')} ${unset.length > 1 ? 'are' : 'is'} 0.${was ? ' (But it was added: this is a false negative, which a correct filter must never give.)' : ''}`;
+    paint();
+  }
+  function remove() {
+    const w = inp('.bf-q').value.trim(); if (!w) { $('.bf-res').textContent = 'Type a word to remove.'; return; }
+    if (tab === 'bloom') {
+      if (!bf.added.has(w)) { $('.bf-res').textContent = `"${w}" was never added, so there is nothing to remove. (A plain filter cannot remove anything anyway.)`; return; }
+      bf.clearBits(w); bf.added.delete(w); const lost = [...bf.added].filter((x) => !bf.has(x));
+      $('.bf-res').textContent = `Cleared the ${new Set(posOf(w)).size} bit(s) of "${w}". ${lost.length ? `Now ${lost.length} other word${lost.length > 1 ? 's report' : ' reports'} "definitely not in" although added: ${lost.slice(0, 8).join(', ')}${lost.length > 8 ? '…' : ''}. That is the problem: bits are shared, so a plain filter cannot delete.` : 'Lucky: none of its bits were shared. Try another word.'}`;
+    } else {
+      const ok = cb.remove(w); $('.bf-res').textContent = ok ? `Removed one copy of "${w}": its counters went down by 1. ${[...cb.items.keys()].filter((x) => !cb.has(x)).length === 0 ? 'Every other word is still found.' : ''}` : `The filter says "${w}" is not in, so nothing was removed. (Removing a word that was never added would damage other words.)`;
+    }
+    hits = { pos: posOf(w), ok: false }; freshStats(); paint();
+  }
+
+  // ---------- charts ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, w0: number | null, ar: number) { const d = dpr(), w = w0 ?? Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  function drawBits(ctx: CanvasRenderingContext2D, W: number, pal: Palette) {
+    const m = curM(), cell = Math.max(4, Math.min(26, Math.floor(Math.sqrt((W * 200) / m)))), cols = Math.max(1, Math.floor(W / cell)), rows = Math.ceil(m / cols);
+    return { cell, cols, rows, draw: (c: CanvasRenderingContext2D) => {
+      c.fillStyle = pal.bg; c.fillRect(0, 0, W, rows * cell);
+      for (let i = 0; i < m; i++) { const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; if (isSet(i)) { c.fillStyle = pal.accent; c.fillRect(x + 0.5, y + 0.5, cell - 1, cell - 1); } else { c.strokeStyle = pal.line; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1); } }
+      if (hits) for (const p of hits.pos) { const x = (p % cols) * cell, y = Math.floor(p / cols) * cell; c.strokeStyle = isSet(p) ? pal.accent2 : pal.bad; c.lineWidth = 2.5; c.strokeRect(x + 1, y + 1, cell - 2, cell - 2); }
+    } };
+  }
+  let geo = { cell: 8, cols: 10 };
+  function paintGrid() {
+    const pal = pagePalette(), cv = $<HTMLCanvasElement>('.bf-grid-cv'), cg = $('.bf-cgrid') as HTMLElement;
+    if (tab === 'count') { cv.hidden = true; cg.hidden = false; cg.innerHTML = Array.from({ length: cb.m }, (_, i) => `<span class="${cb.c[i] ? 'on' : ''}" title="counter ${i}">${cb.c[i]}</span>`).join(''); if (hits) for (const p of hits.pos) { const s = cg.children[p] as HTMLElement; if (s) s.style.outline = `2px solid ${cb.c[p] ? pal.accent2 : pal.bad}`; } return; }
+    cv.hidden = false; cg.hidden = true; const W = Math.max(240, Math.min(680, cv.parentElement!.clientWidth - 34)); const g = drawBits(cv.getContext('2d')!, W, pal); const s = size(cv, W, 0.1); const g2 = drawBits(s.x, W, pal);
+    const H = g2.rows * g2.cell; cv.width = Math.round(W * dpr()); cv.height = Math.round(H * dpr()); const x = cv.getContext('2d')!; x.setTransform(dpr(), 0, 0, dpr(), 0, 0); g2.draw(x); geo = { cell: g2.cell, cols: g2.cols }; void g;
+  }
+  function logPlot(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, o: { x0: number; x1: number; xt: number[]; curve: [number, number][]; dots: [number, number][]; mark?: number; xl: string; marklab?: string }) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    const L = 48, R = 10, T = 12, Bt = 36, pw = w - L - R, ph = h - T - Bt, lo = -4, hi = 0, X = (x: number) => L + ((x - o.x0) / (o.x1 - o.x0)) * pw, Y = (v: number) => T + (1 - (Math.log10(Math.max(1e-4, Math.min(1, v))) - lo) / (hi - lo)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let e = lo; e <= hi; e++) { ctx.beginPath(); ctx.moveTo(L, Y(10 ** e)); ctx.lineTo(L + pw, Y(10 ** e)); ctx.stroke(); ctx.fillText(e === 0 ? '100%' : `${f(10 ** (e + 2), 3)}%`, L - 5, Y(10 ** e)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of o.xt) { ctx.fillText(String(t), X(t), T + ph + 6); } ctx.fillText(o.xl, L + pw / 2, h - 14);
+    if (o.mark != null) { ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(o.mark), T); ctx.lineTo(X(o.mark), T + ph); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(o.marklab ?? '', X(o.mark) + 4, T + 2); }
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.2; ctx.beginPath(); o.curve.forEach(([a, b], i) => (i ? ctx.lineTo(X(a), Y(b)) : ctx.moveTo(X(a), Y(b)))); ctx.stroke();
+    ctx.fillStyle = pal.accent; for (const [a, b] of o.dots) { ctx.beginPath(); ctx.arc(X(a), Y(b), 4, 0, 7); ctx.fill(); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.accent2; ctx.fillText('formula', L + 6, T + 2 + (o.mark != null ? 14 : 0)); ctx.fillStyle = pal.accent; ctx.fillText('measured', L + 6, T + 16 + (o.mark != null ? 14 : 0));
+  }
+  function sweeps() {
+    const m = bf.m, k = bf.k, n0 = Math.max(bf.n, 1), nmax = Math.max(Math.round(n0 * 2), Math.round(m / 2)), pal = pagePalette();
+    let a = size($<HTMLCanvasElement>('.bf-c1'), null, 0.5); const pts: [number, number][] = [], dots: [number, number][] = [];
+    for (let i = 0; i <= 80; i++) { const n = (nmax * i) / 80; pts.push([n, Math.max(1e-4, B.fprApprox(m, n, k))]); }
+    { const g = new B.Bloom(m, k); let added = 0; for (let i = 1; i <= 8; i++) { const target = Math.round((nmax * i) / 8); while (added < target) g.add(`syn-${added++}`); dots.push([target, Math.max(1e-4, B.measureFpr(g, 3000, 'sw'))]); } }
+    const xt = [0, Math.round(nmax / 2), nmax]; logPlot(a.x, a.w, a.h, pal, { x0: 0, x1: nmax, xt, curve: pts, dots, mark: bf.n > 0 ? bf.n : undefined, xl: `items added (m = ${m}, k = ${k})`, marklab: 'now' });
+    a = size($<HTMLCanvasElement>('.bf-c2'), null, 0.5); const kc: [number, number][] = [], kd: [number, number][] = [];
+    for (let kk = 1; kk <= 16; kk++) { kc.push([kk, Math.max(1e-4, B.fprApprox(m, n0, kk))]); const g = new B.Bloom(m, kk); for (let i = 0; i < n0; i++) g.add(`syn-${i}`); kd.push([kk, Math.max(1e-4, B.measureFpr(g, 3000, 'sk'))]); }
+    logPlot(a.x, a.w, a.h, pal, { x0: 1, x1: 16, xt: [1, 4, 8, 12, 16], curve: kc, dots: kd, mark: k, xl: `hash functions k (n = ${n0} items)`, marklab: 'yours' });
+    $('.bf-c2note').textContent = `With n = ${n0} items in m = ${m} bits the best k is (m/n) ln 2 = ${f(B.optimalK(m, n0), 3)}, so ${B.bestIntK(m, n0, 16)} whole hash functions. Too few leave each query one chance to be fooled; too many fill the array.`;
+  }
+  function freshStats() {
+    const n = curN(), m = curM(), k = curK();
+    if (tab === 'bloom') {
+      const fp = n > 0 ? B.measureFpr(bf, 20000) : 0, th = B.fprApprox(m, n, k), ones = bf.ones;
+      $('.bf-facts').innerHTML = row('Words added', String(n), `${bf.inserts} adds`) + row('Bits set', `${ones} of ${m}`, `${pc(ones / m, 3)} full`) + row('False positive rate, formula', pc(th, 3), '(1 − e^(−kn/m))^k') + row('Measured', n > 0 ? pc(fp, 3) : 'n/a', '20,000 words never added') + row('Best k', f(B.optimalK(m, Math.max(n, 1)), 3), `whole number: ${B.bestIntK(m, Math.max(n, 1), 16)}`) + row('Bits per word', n > 0 ? f(m / n, 4) : 'n/a', `1% needs ${f(B.bitsPerItem(0.01), 4)}`);
+      lastN = n;
+    } else {
+      const sum = cb.c.reduce((a, b) => a + b, 0), mx = Math.max(...cb.c);
+      $('.bf-facts').innerHTML = row('Distinct words', String(n)) + row('Counters above 0', `${cb.c.filter((x) => x > 0).length} of ${m}`) + row('Largest counter', String(mx), `stuck at ${cb.cap} if it gets there`) + row('Counter total', String(sum), `= k × adds − k × removes`) + row('Counter overflows', String(cb.overflow), cb.overflow ? 'counts lost: removal may now be wrong' : 'none') + row('False positive rate, formula', pc(B.fprApprox(m, n, k), 3));
+    }
+  }
+  function paint() { paintGrid(); }
+  function updateBloom(sweep = true) { freshStats(); paint(); if (sweep && tab === 'bloom') sweeps(); }
+
+  // ---------- count-min ----------
+  const cmWords = (t: string) => t.toLowerCase().replace(/[^a-z0-9'\s]+/g, ' ').split(/\s+/).filter(Boolean);
+  function cmShow() {
+    const total = cm.total, top = [...cm.truth.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12); let under = 0, over = 0, worst = 0, within = 0;
+    for (const [w, c] of cm.truth) { const e = cm.estimate(w); if (e < c) under++; if (e > c) over++; worst = Math.max(worst, e - c); if (e - c <= cm.eps * total) within++; }
+    $('.cm-facts').innerHTML = row('Words counted', String(total), `${cm.truth.size} different`) + row('Table size', `${cm.d} × ${cm.w}`, `${cm.d * cm.w} counters`) + row('Bound: error at most', f(cm.eps * total, 4), `e/w × total = ${f(cm.eps, 3)} × ${total}`) + row('Chance the bound fails', pc(cm.delta, 3), 'e^−d for any one word') + row('Too low', String(under), 'always 0') + row('Too high', `${over} of ${cm.truth.size}`, `worst +${worst}`);
+    $('.cm-tab tbody').innerHTML = top.map(([w, c]) => { const e = cm.estimate(w); return `<tr><td>${w}</td><td class="r">${c}</td><td class="r">${e}</td><td class="r">${e - c === 0 ? 'exact' : '+' + (e - c)}</td></tr>`; }).join('') || '<tr><td colspan="4">Nothing counted yet.</td></tr>';
+    const g = $('.cm-cgrid'); g.innerHTML = Array.from({ length: cm.d }, (_, r) => `<div class="row">${Array.from({ length: cm.w }, (_, c) => { const v = cm.t[r * cm.w + c]; return `<span class="${v ? 'on' : ''}">${v}</span>`; }).join('')}</div>`).join('');
+    $('.cm-res').textContent = total ? `${within} of ${cm.truth.size} words are within the bound. Never below the truth (${under} too low).` : 'Add some text to count.';
+  }
+  function cmBuild() { const d = Number(inp('.cm-d').value), w = Number(inp('.cm-w').value); if (!Number.isInteger(d) || d < 1 || d > 8) { err('Rows: a whole number from 1 to 8.'); return false; } if (!Number.isInteger(w) || w < 2 || w > 64) { err('Columns: a whole number from 2 to 64 (they are drawn on the page).'); return false; } err(''); if (cm.d !== d || cm.w !== w) cm = new B.CountMin(d, w); return true; }
+
+  // ---------- HyperLogLog ----------
+  function hlRun() {
+    const n = Number(inp('.hl-n').value.replace(/,/g, '')), rep = Number(inp('.hl-rep').value), p = Number(inp('.hl-p').value); $('.hl-pv').textContent = String(p);
+    if (!Number.isInteger(n) || n < 0 || n > 2000000) { err('Items to add: a whole number from 0 to 2,000,000.'); return; } if (!Number.isInteger(rep) || rep < 1 || rep > 20) { err('Repeats: a whole number from 1 to 20.'); return; } err('');
+    hl = new B.HyperLogLog(p); hlTrue = n; for (let r = 0; r < rep; r++) for (let i = 0; i < n; i++) hl.add(B.syn('hl', i)); hlShow();
+  }
+  function hlShow() {
+    const e = hl.estimate(), tr = hlTrue, rel = tr ? (e.value - tr) / tr : 0, z = hl.reg.filter((x) => x === 0).length;
+    $('.hl-res').textContent = tr ? `${tr.toLocaleString()} different items went in; the estimate is ${Math.round(e.value).toLocaleString()} (${rel >= 0 ? '+' : '−'}${pc(Math.abs(rel), 3)}).${e.corrected ? ' Few items, so empty registers were counted instead of the raw formula.' : ''}` : 'Add some items to estimate.';
+    $('.hl-facts').innerHTML = row('Registers', hl.m.toLocaleString(), `${hl.m} bytes at most`) + row('Typical error', pc(hl.stdError, 3), '1.04 / √m') + row('Estimate', tr ? Math.round(e.value).toLocaleString() : 'n/a', tr ? `raw formula ${Math.round(e.raw).toLocaleString()}` : '') + row('True distinct', tr.toLocaleString()) + row('Empty registers', String(z), `of ${hl.m}`) + row('Largest register', String(Math.max(...hl.reg)), 'longest run of leading zeros + 1');
+    const pal = pagePalette(), a = size($<HTMLCanvasElement>('.hl-c1'), null, 0.4), c = a.x, W = a.w, H = a.h, L = 36, T = 10, Bt = 28, pw = W - L - 8, ph = H - T - Bt, mx = Math.max(6, ...hl.reg);
+    c.fillStyle = pal.bg; c.fillRect(0, 0, W, H); c.font = '11.5px system-ui, sans-serif'; c.strokeStyle = pal.grid; c.fillStyle = pal.muted; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let t = 0; t <= mx; t += mx > 12 ? 4 : 2) { const y = T + (1 - t / mx) * ph; c.beginPath(); c.moveTo(L, y); c.lineTo(L + pw, y); c.stroke(); c.fillText(String(t), L - 5, y); }
+    const bw = pw / hl.m; c.fillStyle = pal.accent; for (let j = 0; j < hl.m; j++) { const hh = (hl.reg[j] / mx) * ph; c.fillRect(L + j * bw, T + ph - hh, Math.max(0.6, bw - (bw > 3 ? 1 : 0)), hh); } c.fillStyle = pal.muted; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText('register number', L + pw / 2, H - 16);
+  }
+  function hlTrials() {
+    const n = Math.min(20000, Math.max(1, Number(inp('.hl-n').value.replace(/,/g, '')) || 1000)), p = Number(inp('.hl-p').value), m = 2 ** p; trials = [];
+    const T = n * 100 > 1.2e6 ? Math.max(20, Math.floor(1.2e6 / n)) : 100;
+    for (let t = 0; t < T; t++) { const h = new B.HyperLogLog(p); for (let i = 0; i < n; i++) h.add(`t${t}-${i}`); trials.push(h.estimate().value / n - 1); }
+    const se = 1.04 / Math.sqrt(m), mu = trials.reduce((a, b) => a + b, 0) / T, sd = Math.sqrt(trials.reduce((a, b) => a + (b - mu) ** 2, 0) / T);
+    const cv = $<HTMLCanvasElement>('.hl-c2'); cv.hidden = false; const a = size(cv, null, 0.4), c = a.x, W = a.w, H = a.h, pal = pagePalette(), L = 30, Bt = 30, Tp = 10, pw = W - L - 10, ph = H - Tp - Bt, span = Math.max(4 * se, 0.01), nb = 21, h = new Array(nb).fill(0);
+    for (const v of trials) { const b = Math.floor(((v + span) / (2 * span)) * nb); if (b >= 0 && b < nb) h[b]++; } const top = Math.max(...h, 1) * 1.15;
+    c.fillStyle = pal.bg; c.fillRect(0, 0, W, H); c.font = '11.5px system-ui, sans-serif'; c.fillStyle = pal.accent; h.forEach((v: number, i: number) => { const x = L + (i / nb) * pw, hh = (v / top) * ph; c.fillRect(x + 1, Tp + ph - hh, pw / nb - 2, hh); });
+    c.strokeStyle = pal.accent2; c.lineWidth = 2.2; c.beginPath(); for (let i = 0; i <= 100; i++) { const x = -span + (2 * span * i) / 100, dens = (Math.exp(-0.5 * (x / se) ** 2) * (T * (2 * span / nb))) / (se * Math.sqrt(2 * Math.PI)), px = L + ((x + span) / (2 * span)) * pw, py = Tp + ph - (dens / top) * ph; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+    c.fillStyle = pal.muted; c.textAlign = 'center'; c.textBaseline = 'top'; for (const t of [-2 * se, 0, 2 * se]) c.fillText(`${t >= 0 ? '+' : '−'}${f(Math.abs(t) * 100, 3)}%`, L + ((t + span) / (2 * span)) * pw, Tp + ph + 6); c.fillText('relative error of the estimate', L + pw / 2, H - 14);
+    $('.hl-tnote').textContent = `${T} runs of ${n.toLocaleString()} different items: the errors have sd ${pc(sd, 3)} (theory ${pc(se, 3)}, the curve) and mean ${mu >= 0 ? '+' : '−'}${pc(Math.abs(mu), 2)}. About 95% land within ±${pc(2 * se, 3)}.`;
+  }
+
+  // ---------- planner ----------
+  function planner() {
+    const n = Number(inp('.pl-n').value.replace(/,/g, '')), p = Number(inp('.pl-p').value.replace(',', '.')) / 100, by = Number(inp('.pl-b').value), e = $('.pl-err') as HTMLElement;
+    if (!(n >= 1) || !(p > 0 && p < 1) || !(by >= 1)) { e.hidden = false; e.textContent = 'Type a count of 1 or more, a rate between 0 and 100 (not including either), and an item size of at least 1 byte.'; $('.pl-facts').innerHTML = ''; return; } e.hidden = true;
+    const bpi = B.bitsPerItem(p), m = Math.ceil(bpi * n), k = Math.max(1, Math.round(B.optimalK(m, n))), bytes = m / 8, kb = (v: number) => (v >= 1e9 ? f(v / 1e9, 4) + ' GB' : v >= 1e6 ? f(v / 1e6, 4) + ' MB' : v >= 1e3 ? f(v / 1e3, 4) + ' KB' : f(v, 4) + ' bytes');
+    $('.pl-facts').innerHTML = row('Bits per item', f(bpi, 4), '−ln p / (ln 2)²') + row('Array size', `${Math.round(m).toLocaleString()} bits`, kb(bytes)) + row('Hash functions', String(k), `(m/n) ln 2 = ${f(B.optimalK(m, n), 4)}`) + row('Storing the items', kb(n * by), `${f((bytes / (n * by)) * 100, 3)}% as big as the filter`) + row('Real rate at this k', pc(B.fprExact(m, n, k), 3), 'whole-number k') + row('Counting version', kb(bytes * 4), '4-bit counters');
+  }
+
+  // ---------- tabs and examples ----------
+  function setTab(t: Tab) {
+    tab = t; for (const b of root.querySelectorAll('.bf-tabs button')) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.t === t));
+    for (const p of root.querySelectorAll('.bf-p')) (p as HTMLElement).hidden = !((p as HTMLElement).dataset.p || '').split(' ').includes(t);
+    $('.bf-tabnote').textContent = NOTE[t]; err(''); hits = null;
+    const lab = $('.bf-rem') as HTMLElement; lab.textContent = t === 'count' ? 'Remove it' : 'Try to remove it';
+    ($('.bf-rem') as HTMLElement).hidden = false;
+  }
+  function refresh(sweep = true) {
+    if (tab === 'bloom' || tab === 'count') { if (!rebuild()) return; updateBloom(sweep); } else if (tab === 'cms') { if (cmBuild()) cmShow(); } else hlShow();
+  }
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; setTab(e.tab); const w = $('.bf-why'); w.textContent = e.why; w.style.color = e.broken ? 'var(--bad)' : ''; $('.bf-res').textContent = ''; rndCount = 0;
+    if (e.tab === 'bloom' || e.tab === 'count') {
+      inp('.bf-m').value = String(e.m); inp('.bf-k').value = String(e.k); ta('.bf-words').value = e.words ?? ''; inp('.bf-q').value = e.q ?? '';
+      if (e.tab === 'bloom') bf = new B.Bloom(e.m!, e.k!); else cb = new B.CountingBloom(e.m!, e.k!);
+      addWords(B.words(e.words ?? '')); for (let i = 0; i < (e.fill ?? 0); i++) addWords([`item-${rndCount++}`]);
+      if (e.act === 'remove') remove(); else { refresh(); if (e.q) lookup(); }
+      if (e.act === 'remove') refresh(e.tab === 'bloom');
+    } else if (e.tab === 'cms') { inp('.cm-d').value = String(e.d); inp('.cm-w').value = String(e.w); ta('.cm-text').value = e.text ?? ''; cm = new B.CountMin(e.d!, e.w!); for (const x of cmWords(e.text ?? '')) cm.add(x); cmShow(); }
+    else { inp('.hl-p').value = String(e.p); inp('.hl-n').value = String(e.n); inp('.hl-rep').value = String(e.rep ?? 1); hlRun(); if (e.act === 'trials') hlTrials(); else $<HTMLCanvasElement>('.hl-c2').hidden = true; $('.hl-tnote').textContent = e.act === 'trials' ? $('.hl-tnote').textContent : ''; }
+  }
+  $<HTMLSelectElement>('.bf-ex').addEventListener('change', (ev) => loadEx((ev.target as HTMLSelectElement).value));
+  for (const b of root.querySelectorAll('.bf-tabs button')) b.addEventListener('click', () => { $<HTMLSelectElement>('.bf-ex').selectedIndex = -1; $('.bf-why').textContent = ''; setTab((b as HTMLElement).dataset.t as Tab); if (tab === 'hll') hlRun(); refresh(); });
+  $('.bf-add').addEventListener('click', () => { if (!rebuild()) return; const ws = B.words(ta('.bf-words').value); if (!ws.length) { err('Type at least one word to add.'); return; } err(''); addWords(ws); hits = null; $('.bf-res').textContent = `Added ${ws.length} word${ws.length > 1 ? 's' : ''}.`; refresh(); });
+  $('.bf-rnd').addEventListener('click', () => { if (!rebuild()) return; for (let i = 0; i < 100; i++) addWords([`item-${rndCount++}`]); hits = null; $('.bf-res').textContent = 'Added item-' + (rndCount - 100) + ' to item-' + (rndCount - 1) + '.'; refresh(); });
+  $('.bf-clear').addEventListener('click', () => { if (tab === 'bloom') bf = new B.Bloom(bf.m, bf.k); else cb = new B.CountingBloom(cb.m, cb.k); hits = null; rndCount = 0; $('.bf-res').textContent = 'Emptied.'; refresh(); });
+  $('.bf-look').addEventListener('click', () => { if (!rebuild()) return; lookup(); });
+  $('.bf-rem').addEventListener('click', () => { if (!rebuild()) return; remove(); if (tab === 'bloom') sweeps(); });
+  inp('.bf-q').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') lookup(); });
+  let tm = 0; const later = (fn: () => void) => { clearTimeout(tm); tm = window.setTimeout(fn, 300); };
+  for (const s of ['.bf-m', '.bf-k']) inp(s).addEventListener('input', () => later(() => { $<HTMLSelectElement>('.bf-ex').selectedIndex = -1; const mk = readMK(); if (!mk) return; if (tab === 'bloom') { const old = [...bf.added]; bf = new B.Bloom(mk.m, mk.k); old.forEach((w) => bf.add(w)); } else { const old = [...cb.items.keys()]; cb = new B.CountingBloom(mk.m, mk.k); old.forEach((w) => cb.add(w)); } hits = null; refresh(); }));
+  $('.cm-add').addEventListener('click', () => { if (!cmBuild()) return; for (const w of cmWords(ta('.cm-text').value)) cm.add(w); cmShow(); });
+  $('.cm-zipf').addEventListener('click', () => { if (!cmBuild()) return; const R = (() => { let a = 7; return () => ((a = (a * 1664525 + 1013904223) >>> 0) / 4294967296); })(); for (let i = 0; i < 2000; i++) cm.add(`w${Math.floor(1 / (R() * 0.97 + 0.0105)) - 1}`); cmShow(); });
+  $('.cm-clear').addEventListener('click', () => { if (cmBuild()) { cm = new B.CountMin(cm.d, cm.w); cmShow(); } });
+  for (const s of ['.cm-d', '.cm-w']) inp(s).addEventListener('input', () => later(() => { if (cmBuild()) { const old = [...cm.truth]; cm = new B.CountMin(Number(inp('.cm-d').value), Number(inp('.cm-w').value)); for (const [w, c] of old) cm.add(w, c); cmShow(); } }));
+  $('.hl-go').addEventListener('click', () => { hlRun(); });
+  inp('.hl-p').addEventListener('input', () => { $('.hl-pv').textContent = inp('.hl-p').value; later(hlRun); });
+  $('.hl-trials').addEventListener('click', () => { hlRun(); hlTrials(); });
+  for (const s of ['.pl-n', '.pl-p', '.pl-b']) inp(s).addEventListener('input', () => later(planner));
+  const cv = $<HTMLCanvasElement>('.bf-grid-cv');
+  cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, i = Math.floor(y / geo.cell) * geo.cols + Math.floor(x / geo.cell); if (i < 0 || i >= curM()) return; const ws = items().filter((w) => posOf(w).includes(i)); $('.bf-read').textContent = `Bit ${i} is ${isSet(i) ? '1' : '0'}${ws.length ? `, set by ${ws.slice(0, 6).join(', ')}${ws.length > 6 ? ` and ${ws.length - 6} more` : ''}` : isSet(i) ? '' : ': no added word uses it'}.`; });
+  window.addEventListener('resize', () => { if (tab === 'bloom' || tab === 'count') paint(); });
+  new MutationObserver(() => { if (tab === 'bloom') { paint(); sweeps(); } else if (tab === 'count') paint(); else if (tab === 'hll') hlShow(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => (tab === 'bloom' ? `Bloom filter: m = ${bf.m} bits, k = ${bf.k}, n = ${bf.n} words; false positive rate ${pc(B.fprApprox(bf.m, bf.n, bf.k), 3)} by formula. fibub.com` : tab === 'count' ? `Counting Bloom filter: m = ${cb.m}, k = ${cb.k}, ${cb.n} words. fibub.com` : tab === 'cms' ? `Count-min sketch ${cm.d} x ${cm.w}: ${cm.total} words counted, error bound ${f(cm.eps * cm.total, 4)}. fibub.com` : `HyperLogLog 2^${hl.p} registers: ${hlTrue} true, estimate ${Math.round(hl.estimate().value)}. fibub.com`);
+  $('.bf-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.bf-png').addEventListener('click', () => { const src = tab === 'hll' ? $<HTMLCanvasElement>('.hl-c1') : tab === 'bloom' ? $<HTMLCanvasElement>('.bf-c1') : null; if (!src) { err('The PNG is available for the Bloom filter and HyperLogLog pictures.'); return; } err(''); src.toBlob((b) => b && save(b, tab === 'hll' ? 'hyperloglog.png' : 'bloom-filter.png', 'image/png')); });
+  void B.words;
+  planner(); loadEx('small');
+</script>

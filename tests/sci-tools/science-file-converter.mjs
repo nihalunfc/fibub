@@ -17,7 +17,7 @@ const same = (a, b, f = false) => (a === null || b === null ? a === b : f ? Math
 const all = (a, b, f) => Array.isArray(a) && a.length === b.length && a.every((x, i) => (Array.isArray(x) ? all(x, b[i], f) : same(x, b[i], f)));
 const item = (r, n) => r.ds.items.findIndex((x) => x.name === n || x.name.includes(n));
 
-export default async (check) => {
+export default async (check, h) => {
   // NetCDF classic (CDF-1) from scipy: one record variable of shorts (records not padded), text, attributes.
   { const r = openBinary(bytes('nc1')), E = EXP.nc1, j = (n, o = {}) => r.json(item(r, n), o);
     check('sciformat: CDF-1 format and dims', r.ds.format === 'NetCDF classic (CDF-1)' && r.ds.dims.map((d) => `${d.name}=${d.size}${d.unlimited ? '*' : ''}`).join(' ') === 'rec=5* x=3 slen=5');
@@ -77,4 +77,40 @@ export default async (check) => {
   { const r = openTables([{ name: 'data', table: [['site', 'n', 'x', 'when'], ['A', '1', '2.5', '2026-01-02'], ['B', '2', '', '2026-01-03'], ['', '', '', '']] }], 'CSV');
     check('sciformat: CSV table types and JSON', r.ds.items[0].columns.map((c) => c.type).join() === 'text,integer,number,date' && JSON.stringify(r.json(0, {})) === '[{"site":"A","n":1,"x":2.5,"when":"2026-01-02"},{"site":"B","n":2,"x":null,"when":"2026-01-03"}]' && r.ds.items[0].shape[0] === 2); }
   check('sciformat: shortest float32 text', f32(Math.fround(0.1)) === '0.1' && f32(Math.fround(1 / 3)) === '0.33333334' && f32(Math.fround(16777217)) === '16777216');
+
+  // --- New with the article /blog/discoveries/spectral-uv-dataset-netcdf-grid-closes-and-file-sizes/
+  // (Qi et al. 2025, Earth System Science Data 17: 7271-7292). The grid closures are the paper's own stated
+  // bounds and steps; the byte count is the tool's own writer at the paper's published hourly array shape.
+  h.near('sciformat: 616 longitudes from 73.5-135 degrees at 0.1', (135 - 73.5) / 0.1 + 1, 616, 1e-9);
+  h.near('sciformat: 356 latitudes from 18-53.5 degrees at 0.1', (53.5 - 18) / 0.1 + 1, 356, 1e-9);
+  h.near('sciformat: 241 bands from 280-400 nm at 0.5 nm', (400 - 280) / 0.5 + 1, 241, 1e-12);
+  {
+    const NLON = 616, NLAT = 356, NT = 24, NWL = 241;
+    check('sciformat: the published array shapes follow from the grid', NLON * NLAT * NT === 5263104 && NLON * NLAT * NWL === 52850336);
+    const lon = Array.from({ length: NLON }, (_, i) => +(73.5 + i * 0.1).toFixed(1));
+    const lat = Array.from({ length: NLAT }, (_, i) => +(18 + i * 0.1).toFixed(1));
+    const uv = new Array(NT * NLAT * NLON); for (let i = 0; i < uv.length; i++) uv[i] = (i % 97) * 0.0213;
+    const nc = writeNetcdf({ version: 2,
+      dims: [{ name: 'time', size: NT }, { name: 'lat', size: NLAT }, { name: 'lon', size: NLON }],
+      attrs: [{ name: 'title', type: 'char', value: 'fibub scaffold with the published grid, not the published data' }, { name: 'Conventions', type: 'char', value: 'CF-1.8' }],
+      vars: [
+        { name: 'time', dims: ['time'], type: 'int', attrs: [{ name: 'units', type: 'char', value: 'hours since 2000-01-01 00:00:00 +08:00' }], data: Array.from({ length: NT }, (_, i) => i) },
+        { name: 'lat', dims: ['lat'], type: 'float', attrs: [{ name: 'units', type: 'char', value: 'degrees_north' }], data: lat },
+        { name: 'lon', dims: ['lon'], type: 'float', attrs: [{ name: 'units', type: 'char', value: 'degrees_east' }], data: lon },
+        { name: 'uv', dims: ['time', 'lat', 'lon'], type: 'float', attrs: [{ name: 'units', type: 'char', value: 'W m-2' }], data: uv },
+      ] });
+    const dataBytes = (NT * NLAT * NLON + NLAT + NLON + NT) * 4;
+    check('sciformat: the hourly file is 21,056,908 bytes with a 508-byte header',
+      nc.length === 21056908 && nc.length - dataBytes === 508 && sniff(nc) === 'netcdf');
+    const f = readNetcdf(nc);
+    check('sciformat: it reads back as CDF-2 with the published dimensions',
+      f.version === 2 && f.dims.map((d) => `${d.name}=${d.size}`).join() === 'time=24,lat=356,lon=616');
+    const r = openBinary(nc);
+    const back = r.json(item(r, 'lon'), {}).data;
+    check('sciformat: the longitude axis reads back 73.5 to 135 over 616 values',
+      back.length === 616 && back[0] === 73.5 && back[615] === 135);
+    let msg = ''; try { r.table(item(r, 'uv'), {}); } catch (e) { msg = e.message; }
+    check('sciformat: a full hourly variable is over the export cap, and the message says so',
+      /5,263,104 values/.test(msg) && msg.includes(MAX_VALUES.toLocaleString('en')) && NT * NLAT * NLON > MAX_VALUES);
+  }
 };

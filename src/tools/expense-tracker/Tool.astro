@@ -1,0 +1,228 @@
+---
+// #T1497 Expense tracker. Logic: src/lib/gaps/expense-tracker.ts. Stored only if the visitor ticks "Keep on this device".
+import { DEFAULT_CATEGORIES, METHODS } from '../../lib/gaps/expense-tracker';
+---
+<div class="tool-ui et">
+  <section class="panel">
+    <h3>Add an expense</h3>
+    <div class="et-grid">
+      <label>Date <input type="date" data-k="date" /></label>
+      <label>Amount <input data-k="amount" inputmode="decimal" placeholder="12.50" /></label>
+      <label>Category <select data-k="cat">{DEFAULT_CATEGORIES.map((c) => <option>{c}</option>)}</select></label>
+      <label>Paid by <select data-k="method">{METHODS.map((c) => <option>{c}</option>)}</select></label>
+      <label class="et-wide">Note (optional) <input data-k="note" maxlength="120" placeholder="Lunch with Sam" /></label>
+    </div>
+    <div class="et-actions"><button type="button" class="btn et-add">Add expense</button></div>
+    <p class="et-err" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <div class="et-head">
+      <h3>Month view</h3>
+      <label class="et-mon">Month <input type="month" data-k="month" /></label>
+    </div>
+    <p class="et-total" aria-live="polite"></p>
+    <canvas class="et-cv" height="240" role="img" aria-label="Bar chart of spending per category this month"></canvas>
+    <ul class="et-cats"></ul>
+    <ul class="et-warn" aria-live="polite"></ul>
+  </section>
+
+  <section class="panel">
+    <h3>Categories and monthly budgets</h3>
+    <p class="et-small">Change the category names (separated by commas), then set an optional monthly budget for each. You get a warning when a category goes over.</p>
+    <label>Categories <input data-k="cats" value="" spellcheck="false" /></label>
+    <div class="et-bud"></div>
+  </section>
+
+  <section class="panel">
+    <h3>Your expenses</h3>
+    <div class="et-grid">
+      <label>Search <input data-k="q" placeholder="note, category or amount" /></label>
+      <label>Category <select data-k="fcat"><option value="">All</option></select></label>
+      <label>Paid by <select data-k="fmethod"><option value="">All</option>{METHODS.map((c) => <option>{c}</option>)}</select></label>
+      <label class="et-ck"><input type="checkbox" data-k="allm" /> Show all months (not just the month above)</label>
+    </div>
+    <div class="et-wrap"><table class="et-tbl"><thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Paid by</th><th class="r">Amount</th><th><span class="sr">Delete</span></th></tr></thead><tbody></tbody></table></div>
+    <p class="et-count"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Save, load and keep</h3>
+    <div class="et-actions">
+      <button type="button" class="btn secondary et-exp">Download CSV</button>
+      <label class="btn secondary et-imp">Import CSV<input type="file" accept=".csv,text/csv" class="sr" data-k="file" /></label>
+      <button type="button" class="btn secondary et-clear">Clear all</button>
+    </div>
+    <p class="et-small">The CSV has the columns Date, Amount, Category, Note, Payment method, so it opens in any spreadsheet.</p>
+    <label class="et-ck"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="et-small">Off by default. When ticked, your expenses, categories and budgets are saved in this browser only (never sent anywhere) so they are here next visit. Untick it, or press Clear all, to delete the saved copy. While it is off, closing the tab loses everything, so download a CSV first.</p>
+    <p class="et-msg" aria-live="polite"></p>
+  </section>
+  <p class="et-fine">Nothing you type leaves this page. Amounts are in whatever currency you use; the tool does not convert.</p>
+</div>
+
+<style is:inline>
+  .et { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .et > * { min-width: 0; }
+  .et .panel { padding: 16px; }
+  .et h3 { font-size: 16px; margin: 0 0 10px; }
+  .et-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .et-wide { grid-column: 1 / -1; }
+  .et label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .et input:not([type="checkbox"]):not([type="file"]), .et select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .et input:focus, .et select:focus { border-color: var(--accent); outline: none; }
+  .et .et-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 36px; }
+  .et input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .et-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .et-imp { display: inline-flex !important; align-items: center; cursor: pointer; color: inherit; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .et-err { color: #b00020; font-size: 14px; min-height: 1em; margin: 6px 0 0; }
+  .et-msg { font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+  .et-small, .et-fine, .et-count { color: var(--muted); font-size: 13px; margin: 6px 0; }
+  .et-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px; }
+  .et-head h3 { margin: 0; }
+  .et-mon { max-width: 200px; }
+  .et-total { font-size: 22px; font-weight: 700; margin: 10px 0; }
+  .et-cv { width: 100%; max-width: 100%; display: block; }
+  .et-cats, .et-warn { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
+  .et-cats li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+  .et-warn li { color: #b00020; padding: 3px 0; font-weight: 600; }
+  .et-warn li.near { color: #8a5a00; }
+  .et-bud { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; margin-top: 10px; }
+  .et-wrap { overflow-x: auto; margin-top: 10px; }
+  .et-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .et-tbl th, .et-tbl td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .et-tbl .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .et-tbl button { font: inherit; font-size: 13px; padding: 6px 10px; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { DEFAULT_CATEGORIES, parseAmount, validDate, monthOf, filterExpenses, totalCents, byCategory, budgetStatus, toCsv, parseCsv, money, monthsIn, type Expense, type Budgets } from '../../lib/gaps/expense-tracker';
+  const KEY = 'fibub-expenses-v1';
+  const root = document.querySelector('.et') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  let list: Expense[] = [], cats = [...DEFAULT_CATEGORIES], budgets: Budgets = {}, nextId = 1, dirty = false;
+
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const msg = (t: string) => { $('.et-msg').textContent = t; };
+  const save = () => {
+    if (el('keep').checked) { try { localStorage.setItem(KEY, JSON.stringify({ list, cats, budgets, nextId })); dirty = false; } catch { msg('This browser would not let the page save. Download a CSV instead.'); } }
+    else dirty = list.length > 0 || Object.keys(budgets).length > 0;
+  };
+  const allCats = () => { const s = [...cats]; for (const e of list) if (!s.includes(e.category)) s.push(e.category); return s; };
+
+  const drawSelects = () => {
+    const fill = (sel: HTMLSelectElement, first: string[], keep: boolean) => { const v = sel.value; sel.innerHTML = ''; first.forEach((t, i) => { const o = document.createElement('option'); o.textContent = t === '' ? 'All' : t; o.value = t; sel.append(o); }); if (keep && first.includes(v)) sel.value = v; };
+    fill(el('cat') as unknown as HTMLSelectElement, cats, true);
+    fill(el('fcat') as unknown as HTMLSelectElement, ['', ...allCats()], true);
+  };
+  const drawBudgets = () => {
+    const box = $('.et-bud'); box.innerHTML = '';
+    for (const c of cats) {
+      const l = document.createElement('label'), i = document.createElement('input');
+      l.append(`${c} budget per month `); i.inputMode = 'decimal'; i.placeholder = 'none'; i.value = budgets[c] ? String(budgets[c]) : '';
+      i.addEventListener('input', () => { const v = parseAmount(i.value); if (v) budgets[c] = v; else delete budgets[c]; save(); drawMonth(); });
+      l.append(i); box.append(l);
+    }
+  };
+  const month = () => el('month').value || today().slice(0, 7);
+  const drawTable = () => {
+    const rows = filterExpenses(list, { month: el('allm').checked ? undefined : month(), q: el('q').value, category: el('fcat').value, method: el('fmethod').value });
+    const tb = root.querySelector('.et-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    for (const e of rows) {
+      const tr = document.createElement('tr');
+      for (const t of [e.date, e.category, e.note, e.method]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      const a = document.createElement('td'); a.className = 'r'; a.textContent = e.amount.toFixed(2); tr.append(a);
+      const d = document.createElement('td'), b = document.createElement('button'); b.type = 'button'; b.textContent = 'Delete'; b.setAttribute('aria-label', `Delete ${e.category} ${e.amount.toFixed(2)} on ${e.date}`);
+      b.addEventListener('click', () => { list = list.filter((x) => x.id !== e.id); save(); draw(); }); d.append(b); tr.append(d); tb.append(tr);
+    }
+    $('.et-count').textContent = rows.length ? `${rows.length} expense${rows.length === 1 ? '' : 's'}, total ${money(totalCents(rows))}.` : 'No expenses to show yet.';
+  };
+  const chart = (tot: ReturnType<typeof byCategory>, buds: ReturnType<typeof budgetStatus>) => {
+    const cv = $('.et-cv') as unknown as HTMLCanvasElement, dpr = window.devicePixelRatio || 1, w = Math.max(240, cv.clientWidth || 300);
+    const rowH = 30, h = Math.max(60, tot.length * rowH + 16);
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+    const g = cv.getContext('2d')!; g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+    const cs = getComputedStyle(root), ink = cs.getPropertyValue('--ink').trim() || '#000', accent = cs.getPropertyValue('--accent').trim() || '#1a56db', line = cs.getPropertyValue('--line').trim() || '#ccc';
+    const mx = Math.max(1, ...tot.map((t) => t.cents), ...buds.map((b) => b.budget));
+    const lw = Math.min(110, w * 0.32), bw = w - lw - 70;
+    g.font = '13px system-ui, sans-serif'; g.textBaseline = 'middle';
+    tot.forEach((t, i) => {
+      const y = 8 + i * rowH, bd = buds.find((b) => b.category === t.category), len = Math.max(2, (t.cents / mx) * bw);
+      g.fillStyle = ink; g.textAlign = 'left'; g.fillText(t.category.length > 14 ? t.category.slice(0, 13) + '…' : t.category, 0, y + 11);
+      g.fillStyle = bd?.over ? '#c62828' : accent; g.fillRect(lw, y, len, 22);
+      g.fillStyle = ink; g.fillText(money(t.cents), lw + len + 6, y + 11);
+      if (bd) { const x = lw + (bd.budget / mx) * bw; g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x, y + 25); g.stroke(); }
+    });
+    g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(lw, 4); g.lineTo(lw, h - 4); g.stroke();
+  };
+  const drawMonth = () => {
+    const m = list.filter((e) => monthOf(e.date) === month()), tot = byCategory(m), buds = budgetStatus(tot, budgets);
+    $('.et-total').textContent = m.length ? `${month()} total: ${money(totalCents(m))}` : `${month()}: nothing added yet`;
+    const ul = $('.et-cats'); ul.innerHTML = '';
+    for (const t of tot) { const li = document.createElement('li'); const a = document.createElement('span'), b = document.createElement('span'); a.textContent = `${t.category} (${t.count})`; b.textContent = money(t.cents); li.append(a, b); ul.append(li); }
+    const wn = $('.et-warn'); wn.innerHTML = '';
+    for (const b of buds) {
+      if (!b.over && !b.near) continue;
+      const li = document.createElement('li'); li.className = b.over ? '' : 'near';
+      li.textContent = b.over ? `${b.category} is over budget by ${money(-b.left)} (${money(b.spent)} of ${money(b.budget)}).` : `${b.category} is at ${b.pct}% of its budget (${money(b.left)} left).`;
+      wn.append(li);
+    }
+    chart(tot, buds);
+  };
+  const draw = () => { drawSelects(); drawMonth(); drawTable(); };
+
+  $('.et-add').addEventListener('click', () => {
+    const err = $('.et-err'), amt = parseAmount(el('amount').value), date = el('date').value;
+    if (!validDate(date)) { err.textContent = 'Pick a date.'; return; }
+    if (amt === null) { err.textContent = 'Type an amount above 0, like 12.50.'; return; }
+    err.textContent = '';
+    list.push({ id: nextId++, date, amount: amt, category: el('cat').value || 'Other', note: el('note').value.trim(), method: el('method').value });
+    el('amount').value = ''; el('note').value = ''; el('month').value = monthOf(date); save(); draw(); el('amount').focus();
+  });
+  el('amount').addEventListener('keydown', (ev) => { if ((ev as KeyboardEvent).key === 'Enter') ($('.et-add') as HTMLButtonElement).click(); });
+  el('month').addEventListener('input', () => { drawMonth(); drawTable(); });
+  for (const k of ['q', 'fcat', 'fmethod', 'allm']) el(k).addEventListener('input', drawTable);
+  el('cats').addEventListener('change', () => {
+    const next = [...new Set(el('cats').value.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 30);
+    if (!next.length) { el('cats').value = cats.join(', '); return; }
+    cats = next; save(); drawBudgets(); draw();
+  });
+  el('keep').addEventListener('change', () => {
+    if (el('keep').checked) { save(); msg('Saved in this browser only. Untick to delete the saved copy.'); }
+    else { try { localStorage.removeItem(KEY); } catch {} msg('The saved copy was deleted. What you see now stays until you close the tab.'); dirty = list.length > 0; }
+  });
+  $('.et-clear').addEventListener('click', () => {
+    if (list.length && !confirm('Delete every expense, category change and budget here, and the saved copy?')) return;
+    list = []; budgets = {}; cats = [...DEFAULT_CATEGORIES]; nextId = 1; dirty = false; el('cats').value = cats.join(', ');
+    try { localStorage.removeItem(KEY); } catch {} el('keep').checked = false;
+    msg('Everything was cleared.'); drawBudgets(); draw();
+  });
+  $('.et-exp').addEventListener('click', () => {
+    if (!list.length) { msg('Add an expense first.'); return; }
+    const a = document.createElement('a'), u = URL.createObjectURL(new Blob([toCsv(list)], { type: 'text/csv' }));
+    a.href = u; a.download = `expenses-${today()}.csv`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+    dirty = false; msg('CSV downloaded.');
+  });
+  el('file').addEventListener('change', async () => {
+    const f = el('file').files?.[0]; if (!f) return;
+    const r = parseCsv(await f.text(), nextId); el('file').value = '';
+    list.push(...r.rows); nextId += r.rows.length;
+    for (const e of r.rows) if (!cats.includes(e.category)) cats.push(e.category);
+    el('cats').value = cats.join(', ');
+    if (r.rows.length) el('month').value = monthsIn(r.rows)[0];
+    msg(`Imported ${r.rows.length} expense${r.rows.length === 1 ? '' : 's'}.${r.errors.length ? ' Skipped: ' + r.errors.slice(0, 3).join(' ') + (r.errors.length > 3 ? ` (and ${r.errors.length - 3} more)` : '') : ''}`);
+    save(); drawBudgets(); draw();
+  });
+  window.addEventListener('beforeunload', (ev) => { if (dirty && !el('keep').checked && list.length) { ev.preventDefault(); ev.returnValue = ''; } });
+  window.addEventListener('resize', drawMonth);
+
+  el('date').value = today(); el('month').value = today().slice(0, 7);
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.list)) { list = s.list; cats = Array.isArray(s.cats) && s.cats.length ? s.cats : cats; budgets = s.budgets || {}; nextId = s.nextId || list.length + 1; el('keep').checked = true; msg('Loaded the copy kept on this device.'); }
+  } catch {}
+  el('cats').value = cats.join(', ');
+  drawBudgets(); draw();
+</script>

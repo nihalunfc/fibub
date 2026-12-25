@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, detail and inference): how fresco painting works. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2610');
+export default {
+  group: 'p2610',
+  passage: { title: 'Passage: painting on wet plaster', passage: `<p>Fresco, from the Italian word for "fresh", is a method of wall painting in which pigments are applied to plaster while it is still wet. Unlike paint on a dry wall, which sits on the surface and can flake away, the colours of a true fresco become part of the wall itself. The method was used around the Mediterranean for thousands of years and by many later schools of painters, and well-preserved examples have been found in the ruins of Bronze Age palaces on Crete.</p>
+<p>The chemistry that makes it durable is simple. Plaster made from lime hardens as it takes in carbon dioxide from the air, turning slowly back into the stone from which the lime was originally burned. Pigments mixed only with water sink into the wet surface, and as the plaster hardens a thin, transparent crust of calcium carbonate forms over them and locks them in place. Only pigments that resist lime, such as earth colours and some minerals, can be used in this way; others, including certain blues, are destroyed by the alkaline plaster and must be added later on the dry surface, where they are far more likely to fade or flake.</p>
+<p>Because the plaster dries within hours, the painter cannot apply it over a whole wall at once. Instead a plasterer spreads only as much as can be painted in a day, called a giornata, and the artist works from a drawing transferred to the damp surface by pricking the outline and dusting charcoal through the holes. Mistakes cannot be painted out: a flawed section must be chipped away and re-plastered, which costs a day’s work and puts a premium on a steady hand. Conservators can read the history of a mural by looking for the faint seams between the day-sections, which usually follow the edges of figures or architectural features so that the joins are hidden. The seams also show the order in which the painter worked, from the top downward, so that drips of water and plaster would not spoil finished work below.</p>
+<p>Fresco’s strength is also its limit. The painter must decide quickly and commit to the plan, and the range of colours is constrained. Painters who wanted richer effects often finished the work "a secco", painting over the dry plaster with pigments bound by egg or glue. These additions can be brilliant, but they are weakly attached; on many famous walls it is the secco layers that have been lost, which is why some old murals look paler and flatter today than when they were made.</p>` },
+  items: [
+    it('lsat-rcd-24015', 2, 'detail', 'According to the passage, the colours of a true fresco are durable because',
+      ['a thin crust of calcium carbonate forms over the pigments as the plaster hardens', 'the pigments are bound with egg or glue', 'the painter works on a dry wall', 'the plaster is made from clay', 'the paint is applied in a single coat over the whole wall'],
+      '<p>Paragraph 2 describes the transparent crust that forms "over them and locks them in place". {A}. Egg or glue is used for secco work, which is weakly attached ({B}).</p>'),
+    it('lsat-rcd-24016', 2, 'detail', 'According to the passage, a painter works on a wall in sections because',
+      ['the plaster dries within hours', 'the pigments are expensive', 'the wall is too large to see', 'conservators require it', 'the plasterer works slowly'],
+      '<p>Paragraph 3 begins: "Because the plaster dries within hours, the painter cannot apply it over a whole wall at once." {A}.</p>'),
+    it('lsat-rcd-24017', 3, 'inference', 'The passage suggests that a painter who wished to use a pigment that is destroyed by lime would',
+      ['add it later to the dry plaster', 'mix it into the wet plaster', 'avoid painting the wall altogether', 'bake it into the lime', 'use it only in the Bronze Age'],
+      '<p>Paragraph 2 says such pigments "must be added later on the dry surface". {A}.</p>'),
+    it('lsat-rcd-24018', 3, 'function', 'The author mentions that the seams usually follow the edges of figures or architectural features primarily to',
+      ['explain how painters hid the joins between day-sections', 'argue that figures are more important than buildings', 'show that plaster cracks along drawn lines', 'describe how mistakes are chipped away', 'explain why blues fade'],
+      '<p>The passage says the seams follow such edges "so that the joins are hidden". {A}.</p>'),
+    it('lsat-rcd-24019', 4, 'inference', 'A conservator finds that the sky in an old mural is much paler than the rest of its colours, though the sky was probably painted in a bright blue. Which one of the following explanations is best supported by the passage?',
+      ['The blue was probably added a secco on the dry surface and has partly flaked away.', 'The blue pigment hardened into calcium carbonate and became transparent.', 'The painter used too much wet plaster for the sky.', 'The sky was painted last, from the bottom upward.', 'The wall was never plastered.'],
+      '<p>The passage says some blues are destroyed by lime and must be added on the dry surface, where they are likely to fade or flake, and that lost secco layers explain why some murals look paler. {A}. The calcium carbonate crust is transparent but does not change the colour of the pigment under it ({B}).</p>'),
+    it('lsat-rcd-24020', 4, 'inference', 'The passage suggests that painters who finished work a secco were most likely seeking',
+      ['colours and effects richer than fresco alone allowed', 'a way to save time on the plaster', 'greater durability for their paintings', 'to avoid drawings on the wall', 'a method used only on Crete'],
+      '<p>The passage says painters who "wanted richer effects" painted over the dry plaster, and that those additions are weakly attached, so durability was not the aim ({C}). {A}.</p>'),
+    it('lsat-rcd-24021', 5, 'weaken', 'Which one of the following, if discovered, would most undermine the author’s explanation of why true fresco is durable?',
+      ['Analysis of well-preserved frescoes shows that the pigments lie on top of fully hardened plaster, with no crust over them.', 'Some frescoes have been found in Crete.', 'Painters sometimes made mistakes.', 'Lime is burned from limestone.', 'Giornate are of different sizes.'],
+      '<p>The explanation is that pigments sink into wet plaster and a crust forms over them as it hardens. If durable frescoes show neither, that account would fail. {A}. {B}, {C}, {D} and {E} do not bear on how the pigments are held.</p>'),
+  ],
+};

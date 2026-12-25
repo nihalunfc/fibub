@@ -1,0 +1,176 @@
+---
+// #T1885 NMR shift predictor: rule-based 1H and 13C estimates, multiplets, a simulated spectrum and a comparison with measured shifts. Nothing leaves the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax tool-ui nmrp">
+  <div class="ax-card">
+    <h2>1. Your structure</h2>
+    <div class="ax-grid">
+      <label>SMILES (or paste a MOL file)
+        <textarea class="np-in" rows="2" spellcheck="false" wrap="off">CCOC(C)=O</textarea></label>
+      <label>Examples <select class="np-ex"></select></label>
+    </div>
+    <p class="ax-err np-err" hidden></p>
+    <p class="ax-help np-formula"></p>
+    <canvas class="np-struct" aria-label="Drawn structure with numbered atoms"></canvas>
+    <p class="ax-help">Numbers follow the order of the atoms in your SMILES (counting from 1). Need to draw it? Use the <a href="/science/molecule-sketcher/">Molecule sketcher</a>, then copy its SMILES here.</p>
+  </div>
+
+  <div class="ax-card np-res" hidden>
+    <h2>2. Predicted spectrum</h2>
+    <p class="ax-help"><strong>A rule-based estimate, not a quantum calculation.</strong> Shifts come from additive substituent rules, so expect errors of a few ppm for 13C and a few tenths of a ppm for 1H, and more for crowded, charged or unusual molecules. Use it to plan and to sanity-check, not as proof of a structure.</p>
+    <div class="ax-seg np-nuc" role="group" aria-label="Nucleus"><button type="button" data-n="h" aria-pressed="true">1H</button><button type="button" data-n="c" aria-pressed="false">13C</button></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Spectrometer 1H frequency (MHz) <input class="np-mhz" type="number" min="60" max="1200" step="any" value="400" inputmode="decimal" /></label>
+      <label>Line width (Hz) <input class="np-lw" type="number" min="0.1" max="50" step="any" value="1" inputmode="decimal" /></label>
+      <label>Zoom from (ppm) <input class="np-zlo" type="number" step="any" placeholder="auto" inputmode="decimal" /></label>
+      <label>to (ppm) <input class="np-zhi" type="number" step="any" placeholder="auto" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">Field sets how far apart multiplets look in ppm (a higher field separates them more). Line width is how broad each line is: raise it to see poor shimming, lower it to resolve couplings. Zoom shows one region so you can read the multiplets.</p>
+    <canvas class="np-cv" aria-label="Simulated NMR spectrum"></canvas>
+    <p class="np-sum" style="font-weight:700;margin:8px 0 4px"></p>
+    <div class="ax-scroll"><table class="np-tab"></table></div>
+    <p class="ax-help np-note"></p>
+    <div class="np-si" hidden>
+      <h3 style="font-size:15px;margin:10px 0 4px">29Si (silicon)</h3>
+      <div class="ax-scroll"><table class="np-sitab"></table></div>
+      <p class="ax-help">29Si shifts (ppm from tetramethylsilane) are typical values for the group on the silicon, not an additive rule, and good to about 5 ppm for the listed environments. The 1H and 13C shifts of SiMe3 and tert-butyldimethylsilyl groups are tabulated from published data; carbons near other silicon environments get an alpha and beta increment and are rough.</p>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small np-csv">Peak table CSV</button><button type="button" class="btn secondary small np-copy">Copy table</button><button type="button" class="btn secondary small np-png">Spectrum PNG</button><button type="button" class="btn secondary small np-svg">Spectrum SVG</button></div>
+    <Downloads />
+  </div>
+
+  <details class="ax-card np-known">
+    <summary style="cursor:pointer;font-weight:700">How accurate are the rules? Predicted against measured for 16 known compounds</summary>
+    <p class="ax-help" style="margin-top:8px">Each row predicts a well-known compound and pairs its signals with typical literature shifts (CDCl3), so you can see the typical error before trusting a prediction. <strong>Used to adjust</strong> says whether a rule was tuned with that compound: for those rows the error is a best case, and only the rows marked No are a fair test (an unknown compound will do worse, often by a few ppm). Values are the usual textbook figures and vary in the last digit between papers.</p>
+    <p class="np-ksum" style="font-weight:700;margin:6px 0"></p>
+    <div class="ax-scroll"><table class="np-ktab"></table></div>
+    <p class="ax-help">Mean error is the mean absolute difference over the paired signals (n of them); largest is the worst single signal. The "Load" buttons put that compound in the predictor above.</p>
+  </details>
+
+  <div class="ax-card np-cmp" hidden>
+    <h2>3. Compare with your measured shifts</h2>
+    <label>Measured shifts for the chosen nucleus (ppm, separated by spaces, commas or new lines)
+      <textarea class="np-meas" rows="3" spellcheck="false" placeholder="e.g. 4.12 2.04 1.26"></textarea></label>
+    <p class="ax-err np-err2" hidden></p>
+    <p class="np-cmpsay" style="font-weight:700;margin:8px 0 4px"></p>
+    <div class="ax-scroll"><table class="np-ctab"></table></div>
+    <p class="ax-help">Predicted and measured shifts are paired in order along the ppm axis so that the total difference is smallest; peaks with no partner are listed on their own. Difference = predicted minus measured. Measured peaks are drawn as dashed lines on the spectrum. For 1H, give one shift per multiplet (its centre).</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small np-ccsv">Comparison CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .nmrp textarea { min-height: 3em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .nmrp canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 10px; }
+  .nmrp .np-struct { max-width: 520px; }
+  .nmrp table td, .nmrp table th { text-align: left; white-space: nowrap; }
+  .nmrp .np-ctab td, .nmrp .np-ctab th { text-align: right; }
+  .nmrp .np-tab td:last-child { white-space: normal; min-width: 12em; }
+  .nmrp .rough { color: var(--warn, #8a5300); }
+</style>
+
+<script>
+  import * as N from '../../lib/sci/nmr-shift-predictor';
+  import { fitView, drawMol } from '../../lib/sci/molecule-sketcher-draw';
+  import type { Mol } from '../../lib/sci/molecule-sketcher';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { csv } from '../../lib/sci/num';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nmrp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(c).value;
+  const disp = (el: HTMLElement, f: Figure): Figure => { const w = Math.max(300, Math.min(720, Math.round((el.parentElement?.clientWidth ?? 720) - 34))); return { ...f, w, h: f.h }; };
+  const err = (m: string, c = '.np-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  let mol: Mol | null = null, pred: N.Prediction | null = null, nuc: 'h' | 'c' = 'h', drawFn: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, figs: { spec?: Figure; mol?: Figure } = {}, copyText = '', csvRows: (string | number)[][] = [], cmpRows: (string | number)[][] = [], report: Section[] = [];
+  const sel = q<HTMLSelectElement>('.np-ex'); sel.innerHTML = '<option value="">Pick an example…</option>' + N.EXAMPLES.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  const fx = (v: number, d: number) => v.toFixed(d);
+
+  function structure() {
+    err('');
+    try { mol = N.parseStructure(val('.np-in')); pred = N.predict(mol); } catch (e) { mol = null; pred = null; q('.np-res').hidden = true; q('.np-cmp').hidden = true; q<HTMLCanvasElement>('.np-struct').style.display = 'none'; q('.np-formula').textContent = ''; err(e instanceof Error ? e.message : 'I could not read that structure.'); return; }
+    q<HTMLCanvasElement>('.np-struct').style.display = 'block'; q('.np-res').hidden = false; q('.np-cmp').hidden = false;
+    q('.np-formula').textContent = `Formula ${pred.formula}. ${pred.c.length} different carbon signal${pred.c.length > 1 ? 's' : ''} and ${pred.h.length} different proton signal${pred.h.length > 1 ? 's' : ''}.` + (pred.warnings.length ? ' ' + pred.warnings.join(' ') : '');
+    const m = mol, W = 520, H = 260;
+    figs.mol = { w: W, h: H, alt: 'Structure with numbered atoms', draw: (ctx, w, h, pal) => {
+      const P = canvasPainter(ctx), v = fitView(m, w, h, 34, 48); drawMol(P, m, v, { bg: pal.bg, ink: pal.ink, muted: pal.muted, accent: pal.accent, bad: pal.bad, red: pal.red }, { colour: true });
+      m.atoms.forEach((a, i) => { if (a.el === 'H') return; const x = a.x * v.s + v.ox, y = a.y * v.s + v.oy, cx = m.atoms.reduce((t, b) => t + b.x, 0) / m.atoms.length * v.s + v.ox, cy = m.atoms.reduce((t, b) => t + b.y, 0) / m.atoms.length * v.s + v.oy, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1; P.text(x + (dx / d) * 15, y + (dy / d) * 15 - 1, String(i + 1), 10, pal.accent, 'middle', 'middle', 0, true); });
+    } };
+    paint(q<HTMLCanvasElement>('.np-struct'), figs.mol);
+    const si = pred.si; q('.np-si').hidden = !si.length; q('.np-sitab').innerHTML = si.length ? '<thead><tr><th>Atoms</th><th>29Si (ppm)</th><th>Error</th><th>Environment</th></tr></thead><tbody>' + si.map((x) => `<tr><td>${N.label(x.atoms)}</td><td>${fx(x.delta, 1)}</td><td>±${x.err}</td><td>${x.note}</td></tr>`).join('') + '</tbody>' : '';
+    spectrum();
+  }
+
+  (() => {
+    const k = N.knownCheck(), f = (v: number, d: number) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+    q('.np-ksum').textContent = `All ${k.rows.length}: mean error ${f(k.cMae, 2)} ppm for 13C and ${f(k.hMae, 3)} ppm for 1H. Only the compounds the rules were not tuned with: ${f(k.heldC, 2)} ppm and ${f(k.heldH, 3)} ppm.`;
+    q('.np-ktab').innerHTML = '<thead><tr><th>Compound</th><th>Rule tested</th><th>Used to adjust</th><th>13C mean (n)</th><th>13C largest</th><th>1H mean (n)</th><th>1H largest</th><th></th></tr></thead><tbody>' + k.rows.map((r, i) => `<tr><td>${r.name}</td><td>${r.rules}</td><td>${r.fitted ? 'Yes' : 'No'}</td><td>${f(r.cMae, 2)} (${r.cN})</td><td>${f(r.cMax, 1)}</td><td>${f(r.hMae, 3)} (${r.hN})</td><td>${f(r.hMax, 2)}</td><td><button type="button" class="btn secondary small np-kload" data-i="${i}">Load</button></td></tr>`).join('') + '</tbody>';
+    q('.np-ktab').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.np-kload') as HTMLElement | null; if (!b) return; q<HTMLTextAreaElement>('.np-in').value = N.KNOWN[Number(b.dataset.i)].smiles; structure(); });
+  })();
+
+  function signals() {
+    if (!pred) return [];
+    return nuc === 'h' ? pred.h.map((s) => ({ delta: s.delta, n: s.n, J: s.J })) : pred.c.map((s) => ({ delta: s.delta, n: 1, J: [] as N.JInfo[] }));
+  }
+  function spectrum() {
+    if (!pred || !mol) return;
+    const mhz1 = Math.max(60, Number(val('.np-mhz')) || 400), lw = Math.max(0.1, Number(val('.np-lw')) || 1), mhz = nuc === 'h' ? mhz1 : mhz1 * 0.25145;
+    const sig = signals(), ds = sig.map((s) => s.delta), lo = nuc === 'h' ? Math.min(0, Math.min(...ds) - 1) : Math.min(0, Math.min(...ds) - 15), hi = nuc === 'h' ? Math.max(10, Math.max(...ds) + 1) : Math.max(200, Math.max(...ds) + 15);
+    const zl = val('.np-zlo') === '' ? NaN : Number(val('.np-zlo')), zh = val('.np-zhi') === '' ? NaN : Number(val('.np-zhi')), vlo = Number.isFinite(zl) && Number.isFinite(zh) && zl !== zh ? Math.min(zl, zh) : lo, vhi = Number.isFinite(zl) && Number.isFinite(zh) && zl !== zh ? Math.max(zl, zh) : hi;
+    const sim = N.simulate(sig, { mhz, lw, lo: vlo, hi: vhi, points: 16000, decoupled: nuc === 'c' });
+    const meas = N.parseShifts(val('.np-meas'));
+    const marks = meas.slice(0, 60).map((v) => ({ kind: 'vline' as const, at: v, color: OKABE_ITO[1], dash: [4, 3] }));
+    const ch = { xLabel: `Chemical shift (ppm), ${nuc === 'h' ? '1H' : '13C'} at ${g(mhz, 4)} MHz`, yLabel: 'Relative intensity', h: 300, xReverse: true, xMin: vlo, xMax: vhi, yMin: 0, legend: 'none' as const, series: [{ name: 'simulated', x: sim.x, y: sim.y, mode: 'line' as const, color: OKABE_ITO[0], width: 1.3 }], marks };
+    drawFn = (P, w, h, pal) => { drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }); };
+    const fn = drawFn; figs.spec = { w: 720, h: 300, alt: 'Simulated NMR spectrum', draw: (ctx, w, h, pal) => fn(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.np-cv'), disp(q<HTMLCanvasElement>('.np-cv'), figs.spec));
+    table(); compare();
+  }
+  function table() {
+    if (!pred) return;
+    let head: string[], rows: string[][];
+    if (nuc === 'h') {
+      head = ['Shift (ppm)', 'Atoms', 'H', 'Multiplicity', 'J (Hz, range)', 'Note'];
+      rows = pred.h.map((s) => [`${fx(s.delta, 2)} ± ${fx(s.err, 1)}`, N.label(s.atoms), String(s.n), s.mult, s.J.length ? s.J.map((j) => `${j.n > 1 ? j.n + '× ' : ''}${fx(j.J, 1)} (${j.lo}-${j.hi})`).join('; ') : s.exch ? 'exchanges' : '-', s.note + (s.conf === 'rough' ? ' (rough)' : '')]);
+      q('.np-sum').textContent = `${pred.h.reduce((t, s) => t + s.n, 0)} hydrogens in ${pred.h.length} signals.`;
+    } else {
+      head = ['Shift (ppm)', 'Carbons', 'Count', 'Type', 'Note'];
+      rows = pred.c.map((s) => [`${fx(s.delta, 1)} ± ${fx(s.err, 0)}`, N.label(s.atoms), String(s.atoms.length), s.kind, s.note + (s.conf !== 'good' ? ' (rough)' : '')]);
+      q('.np-sum').textContent = `${pred.nC} carbons in ${pred.c.length} signals (proton-decoupled: one line each).`;
+    }
+    fillTable(q('.np-tab'), head, rows); q('.np-tab').querySelectorAll('.r').forEach((e) => ((e as HTMLElement).style.textAlign = 'left'));
+    q('.np-note').textContent = nuc === 'h' ? 'Multiplicities are first order (n + 1 rule) from neighbouring C-H protons; OH and NH protons are assumed to exchange and do not couple. Real spectra show second-order effects, long-range couplings and non-equivalent protons in CH2 groups that this simple model merges. Acyclic double bonds are assumed E; the two protons of a terminal =CH2 are shown separately.' : 'Each distinct carbon gives one line (proton-decoupled). Intensities here are equal per carbon type; real 13C intensities differ, and carbons without attached H are weaker.';
+    copyText = [head.join('\t'), ...rows.map((r) => r.join('\t'))].join('\n');
+    csvRows = nuc === 'h' ? [['shift_ppm', 'error_estimate_ppm', 'atoms', 'hydrogens', 'multiplicity', 'J_Hz', 'note'], ...pred.h.map((s) => [s.delta, s.err, N.label(s.atoms), s.n, s.mult, s.J.map((j) => `${j.n}x${j.J}`).join(' '), s.note])] : [['shift_ppm', 'error_estimate_ppm', 'atoms', 'count', 'type', 'note'], ...pred.c.map((s) => [s.delta, s.err, N.label(s.atoms), s.atoms.length, s.kind, s.note])];
+    report = [{ title: 'NMR shift prediction', text: [q('.np-formula').textContent!, 'Rule-based estimate (additive substituent increments), not a quantum calculation.'] }, ...(figs.mol ? [{ title: 'Structure', figure: figs.mol }] : []), { title: nuc === 'h' ? '1H signals' : '13C signals', table: { head, rows, align: head.map((_, i) => (i === 1 || i === head.length - 1 ? 'l' : 'r')) as any }, note: q('.np-note').textContent! }, ...(figs.spec ? [{ title: 'Simulated spectrum', figure: figs.spec }] : [])] as Section[];
+  }
+  function compare() {
+    err('', '.np-err2'); const t = q('.np-ctab'); t.innerHTML = ''; q('.np-cmpsay').textContent = ''; cmpRows = [];
+    if (!pred) return; const text = val('.np-meas'); if (!text.trim()) return;
+    const meas = N.parseShifts(text); if (!meas.length) { err('I could not find numbers. Type shifts in ppm, such as 4.12 2.04 1.26.', '.np-err2'); return; }
+    const p = (nuc === 'h' ? pred.h.filter((s) => !s.exch) : pred.c).map((s) => s.delta), r = N.compare(p, meas, nuc === 'h' ? 1.5 : 15), d = nuc === 'h' ? 2 : 1;
+    q('.np-cmpsay').textContent = r.n ? `${r.n} peaks paired: mean absolute difference ${g(r.mae, 3)} ppm, RMS ${g(r.rmsd, 3)}, largest ${g(r.max, 3)}.` + (r.pairs.some((x) => x.pred === null || x.meas === null) ? ' Some peaks have no partner.' : '') : 'No peaks could be paired.';
+    fillTable(t, ['Predicted (ppm)', 'Measured (ppm)', 'Difference'], r.pairs.map((x) => [x.pred === null ? '-' : fx(x.pred, d), x.meas === null ? '-' : fx(x.meas, d), x.diff === null ? 'no partner' : (x.diff >= 0 ? '+' : '') + fx(x.diff, d)]));
+    cmpRows = [['predicted_ppm', 'measured_ppm', 'difference'], ...r.pairs.map((x) => [x.pred ?? '', x.meas ?? '', x.diff ?? ''])];
+  }
+
+  const later = (() => { let id = 0; return (f: () => void) => { clearTimeout(id); id = window.setTimeout(f, 250); }; })();
+  q('.np-in').addEventListener('input', () => later(structure));
+  sel.addEventListener('change', () => { const e = N.EXAMPLES[Number(sel.value)]; if (e) { q<HTMLTextAreaElement>('.np-in').value = e.smiles; structure(); } });
+  q('.np-nuc').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; nuc = b.dataset.n as 'h' | 'c'; q('.np-nuc').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); spectrum(); });
+  for (const c of ['.np-mhz', '.np-lw', '.np-zlo', '.np-zhi']) q(c).addEventListener('input', () => later(spectrum));
+  q('.np-meas').addEventListener('input', () => later(spectrum));
+  const redraw = () => { if (figs.mol && pred) paint(q<HTMLCanvasElement>('.np-struct'), figs.mol); if (figs.spec && pred) paint(q<HTMLCanvasElement>('.np-cv'), disp(q<HTMLCanvasElement>('.np-cv'), figs.spec)); };
+  document.addEventListener('fibub:theme', redraw); window.addEventListener('resize', redraw);
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+  q('.np-csv').addEventListener('click', () => csvRows.length && save(bom(csv(csvRows)), `nmr-${nuc === 'h' ? '1h' : '13c'}-prediction.csv`, 'text/csv'));
+  q('.np-ccsv').addEventListener('click', () => cmpRows.length && save(bom(csv(cmpRows)), 'nmr-comparison.csv', 'text/csv'));
+  q('.np-png').addEventListener('click', () => { if (!drawFn) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 600; const ctx = c.getContext('2d')!; ctx.scale(2, 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 300); drawFn(canvasPainter(ctx), 720, 300, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); c.toBlob((b) => b && save(b, 'nmr-spectrum.png', 'image/png')); });
+  q('.np-svg').addEventListener('click', () => { if (!drawFn) return; const P = svgPainter(720, 300); P.poly([[0, 0], [720, 0], [720, 300], [0, 300]], '#ffffff', null); drawFn(P, 720, 300, { bg: '#ffffff', ink: '#000', muted: '#555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'nmr-spectrum.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.np-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'NMR shift prediction', subtitle: val('.np-in').trim().slice(0, 80), file: 'nmr-prediction', sections: report }));
+  structure();
+</script>

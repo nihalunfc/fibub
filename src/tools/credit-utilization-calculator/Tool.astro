@@ -1,0 +1,105 @@
+---
+// #T2004 Credit utilization calculator. Maths in src/lib/everyday/credit-utilization-calculator.ts.
+---
+<div class="tool-ui cuc">
+  <div class="cuc-grid">
+    <label>First target, %
+      <input type="text" inputmode="decimal" data-k="t1" value="30" />
+    </label>
+    <label>Second target, %
+      <input type="text" inputmode="decimal" data-k="t2" value="10" />
+    </label>
+  </div>
+  <div class="cuc-cards" role="group" aria-label="Your cards"></div>
+  <button type="button" class="btn secondary cuc-add">Add a card</button>
+
+  <div class="cuc-res" aria-live="polite">
+    <p class="cuc-msg" hidden></p>
+    <div class="cuc-ok">
+      <p class="cuc-big"><span class="cuc-overall"></span> <span class="cuc-sub">used overall</span></p>
+      <p class="cuc-line"></p>
+      <div class="cuc-tbl-wrap"><table class="cuc-tbl">
+        <thead><tr><th>Card</th><th>Used</th><th class="cuc-h1"></th><th class="cuc-h2"></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="cuc-pay"></p>
+      <p class="cuc-note">Most scoring models look at the balance your card company reports, usually on your statement closing date, not your due date. Paying down before the statement closes lowers what is reported. Paying on the due date only avoids interest and late fees.</p>
+    </div>
+    <button type="button" class="btn secondary cuc-copy">Copy result</button>
+  </div>
+  <p class="cuc-warn">30% and 10% are common rules of thumb from lenders and credit bureaus, not official cut-offs, and each scoring model differs. Lower is generally better. Not financial advice: check the official source. Nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .cuc { display: grid; gap: 14px; margin-bottom: 28px; }
+  .cuc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cuc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .cuc input { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cuc input:focus { border-color: var(--accent); outline: none; }
+  .cuc-cards { display: grid; gap: 10px; }
+  .cuc-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cuc-c .cuc-name, .cuc-c .cuc-del { grid-column: 1 / -1; }
+  .cuc-del { justify-self: start; min-height: 44px; }
+  .cuc-add, .cuc-copy { justify-self: start; }
+  .cuc-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .cuc-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; }
+  .cuc-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .cuc-line, .cuc-pay { margin: 0; font-size: 15px; }
+  .cuc-tbl-wrap { overflow-x: auto; }
+  .cuc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cuc-tbl th, .cuc-tbl td { text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+  .cuc-tbl th:first-child, .cuc-tbl td:first-child { text-align: left; overflow-wrap: anywhere; }
+  .cuc-tbl td.ok { color: var(--ok, inherit); font-weight: 600; }
+  .cuc-tbl td.high { color: var(--warn); font-weight: 700; }
+  .cuc-note, .cuc-warn { margin: 0; font-size: 13px; color: var(--muted); }
+  .cuc-msg { margin: 0; color: var(--warn); }
+  .cuc [hidden] { display: none !important; }
+  @media (max-width: 480px) { .cuc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<script>
+  import { utilization, fm, type Card } from '../../lib/everyday/credit-utilization-calculator';
+  const root = document.querySelector('.cuc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (v: string) => { const t = v.replace(/,/g, '').trim(); if (t === '') return 0; const x = parseFloat(t); return Number.isFinite(x) ? x : NaN; };
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const box = q('.cuc-cards');
+  const add = (c: Card) => {
+    const d = document.createElement('div'); d.className = 'cuc-c';
+    d.innerHTML = `<label class="cuc-name">Card name<input type="text" data-c="name" value="${esc(c.name)}" /></label>
+      <label>Balance now<input type="text" inputmode="decimal" data-c="balance" value="${c.balance}" /></label>
+      <label>Credit limit<input type="text" inputmode="decimal" data-c="limit" value="${c.limit}" /></label>
+      <button type="button" class="btn secondary cuc-del">Remove</button>`;
+    box.appendChild(d);
+  };
+  [{ name: 'Visa', balance: 2400, limit: 5000 }, { name: 'Store card', balance: 600, limit: 1500 }, { name: 'Mastercard', balance: 300, limit: 8000 }].forEach(add);
+  const cards = (): Card[] => [...box.querySelectorAll<HTMLElement>('.cuc-c')].map((d) => {
+    const g = (k: string) => (d.querySelector(`[data-c="${k}"]`) as HTMLInputElement).value;
+    return { name: g('name').trim(), balance: num(g('balance')), limit: num(g('limit')) };
+  });
+  const pc = (x: number) => (Math.round(x * 10) / 10) + '%';
+  let text = '';
+  const run = () => {
+    const t1 = num(el('t1').value), t2 = num(el('t2').value), cs = cards();
+    const a = utilization(cs, t1), b = utilization(cs, t2);
+    const msg = q('.cuc-msg'), ok = q('.cuc-ok');
+    const bad = !a.ok ? a.msg : !b.ok ? b.msg : '';
+    msg.hidden = !bad; ok.hidden = !!bad; msg.textContent = bad;
+    if (!a.ok || !b.ok) { text = ''; return; }
+    q('.cuc-overall').textContent = pc(a.overall);
+    q('.cuc-line').textContent = `${fm(a.totalBalance)} owed on ${fm(a.totalLimit)} of limits. Highest card: ${a.highest.name} at ${pc(a.highest.pct)}.`;
+    q('.cuc-h1').textContent = `Pay to ${t1}%`; q('.cuc-h2').textContent = `Pay to ${t2}%`;
+    q('.cuc-tbl tbody').innerHTML = a.rows.map((r, i) => `<tr><td>${esc(r.name)}</td><td class="${r.level}">${pc(r.pct)}</td><td>${fm(r.payTo)}</td><td>${fm(b.rows[i].payTo)}</td></tr>`).join('');
+    q('.cuc-pay').textContent = `To bring the overall figure to ${t1}%, pay ${fm(a.payOverall)}; to ${t2}%, pay ${fm(b.payOverall)}. To bring every single card to ${t1}%, pay ${fm(a.payEach)}; to ${t2}%, pay ${fm(b.payEach)}.`;
+    text = `Credit use ${pc(a.overall)} overall. ${q('.cuc-pay').textContent} Rule of thumb only.`;
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.classList.contains('cuc-del') && box.children.length > 1) { t.closest('.cuc-c')!.remove(); run(); }
+  });
+  q('.cuc-add').addEventListener('click', () => { if (box.children.length < 12) { add({ name: `Card ${box.children.length + 1}`, balance: 0, limit: 1000 }); run(); } });
+  q('.cuc-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

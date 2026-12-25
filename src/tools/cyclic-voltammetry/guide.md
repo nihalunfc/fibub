@@ -12,7 +12,7 @@ order: 1
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [titration-curve, equilibrium-solver, calibration-curve, plot-maker]
+related: [titration-curve, equilibrium-solver, calibration-curve, plot-maker, mott-schottky]
 flow:
   - { icon: table, label: "Data" }
   - { icon: curve, label: "Peaks" }

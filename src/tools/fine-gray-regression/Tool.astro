@@ -1,0 +1,241 @@
+---
+// #T1880 Fine-Gray model: subdistribution hazard regression for competing risks.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax fgr">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="fgr-ex"><option value="ex" selected>Relapse or death without relapse, treatment and age</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="fgr-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".fgr-data" maxMB={5} maxCols={40} maxRows={20000} />
+    <p class="ax-help">One row per person: follow-up time, a status (0 = censored, 1, 2, 3 … = type of event that ended follow-up) and the covariates. Text columns (such as sex) become 0/1 columns against their first value. Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Time <select class="fgr-t"></select></label>
+      <label>Status (0 = censored) <select class="fgr-s"></select></label>
+      <label>Cause of interest <select class="fgr-cause"></select></label>
+      <label>Confidence level <select class="fgr-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <fieldset>
+      <legend>Covariates (tick the columns to put in the model)</legend>
+      <div class="fgr-xs"></div>
+    </fieldset>
+    <p class="ax-help">The Fine-Gray model describes how covariates change the cumulative incidence of the cause you chose when other causes compete with it. People who had a competing event stay in the risk set, down-weighted for the chance they would have been censored. A subdistribution hazard ratio above 1 means a higher cumulative incidence of the cause of interest.</p>
+    <p class="ax-err fgr-err" hidden></p>
+  </div>
+
+  <div class="ax-card fgr-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big fgr-big" aria-live="polite"></p>
+    <p class="fgr-say"></p>
+    <p class="ax-err fgr-warn" hidden></p>
+    <h3>Subdistribution hazard ratios</h3>
+    <div class="ax-scroll"><table class="fgr-coef"></table></div>
+    <p class="ax-help">sHR is exp(coefficient). The standard error is the robust (sandwich) one that also allows for estimating the censoring weights, as in R cmprsk.</p>
+    <h3>Does the model as a whole help?</h3>
+    <div class="ax-scroll"><table class="fgr-tests"></table></div>
+    <p class="ax-help">Three tests of &ldquo;all coefficients are zero&rdquo;. The Wald test uses the robust variance. The likelihood ratio and score tests use the pseudo-likelihood and are approximate with censoring.</p>
+    <h3>Predicted cumulative incidence</h3>
+    <p class="ax-help">Choose covariate values for up to three kinds of person. The curve is 1 − exp(−Λ₀(t)·exp(x·β)), the chance of the cause of interest by time t.</p>
+    <div class="ax-scroll"><table class="fgr-sc"></table></div>
+    <label style="margin-top:10px">Report the predicted incidence at these times (same unit as time)
+      <input class="fgr-times" spellcheck="false" style="width:100%;box-sizing:border-box" /></label>
+    <div class="ax-scroll"><table class="fgr-pred"></table></div>
+    <canvas class="ax-fig fgr-fig" role="img" aria-label="Predicted cumulative incidence curves"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fgr-svg">Plot as SVG</button></div>
+    <h3>Baseline cumulative subdistribution hazard</h3>
+    <div class="ax-scroll"><table class="fgr-base"></table></div>
+    <h3>Is the proportional-subdistribution-hazards assumption reasonable?</h3>
+    <p class="ax-help">Schoenfeld-type residuals are the covariate of the person who had the event minus the weighted average in the risk set. If an effect changes over time, the residuals drift with time. The table tests that drift (correlation with the rank of the event time); it is a quick look, not a formal time-varying fit.</p>
+    <div class="ax-scroll"><table class="fgr-ph"></table></div>
+    <label style="max-width:320px">Residual plot for <select class="fgr-rv"></select></label>
+    <canvas class="ax-fig fgr-fig2" role="img" aria-label="Residuals against time"></canvas>
+    <details class="fgr-work"><summary>Show the method</summary><div class="fgr-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small fgr-copy">Copy result</button>
+      <button type="button" class="btn secondary small fgr-csv">Tables CSV</button>
+      <button type="button" class="btn secondary small fgr-csvc">Curves CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .fgr h3 { margin: 16px 0 6px; font-size: 15px; }
+  .fgr fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .fgr legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .fgr .fgr-xs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .fgr .fgr-xs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .fgr td, .fgr th { white-space: nowrap; }
+  .fgr .fgr-sc input { width: 6.5em; }
+  .fgr .fgr-work summary { cursor: pointer; padding: 4px 0; }
+  .fgr .fgr-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .fgr canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .fgr canvas.ax-fig, html.red-mode .fgr canvas.ax-fig { background: transparent; }
+</style>
+
+<script>
+  import { csv, num } from '../../lib/sci/num';
+  import * as F from '../../lib/sci/fine-gray-regression';
+  import { g, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fgr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.fgr-data');
+  box.value = F.EXAMPLE;
+  let table: { head: string[]; rows: string[][] } | null = null, fit: F.Fit | null = null, data: F.Data | null = null;
+  let fig: Figure | null = null, fig2: Figure | null = null, svgChart: any = null, report: Section[] = [], csvRows: (string | number)[][] = [], curveRows: (string | number)[][] = [], copyText = '', scen: string[][] = [];
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 3) : '–');
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+  const pct = (v: number) => `${(100 * v).toFixed(1)} %`;
+  const COLS = ['#000000'];
+  void COLS;
+
+  const numericCol = (j: number) => F.isNumericCol(table!.rows, j);
+  function readTable(pre?: boolean) {
+    try { table = F.tableFrom(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.head, find = (re: RegExp, d: number) => { const i = h.findIndex((x) => re.test(x)); return i >= 0 ? i : Math.min(d, h.length - 1); };
+    const keep = (c: string, d: string) => (h.includes(sel(c).value) ? sel(c).value : d);
+    const tcol = pre ? 'time' : keep('.fgr-t', h[find(/time|day|month|year|follow|surv/i, 0)]), scol = pre ? 'status' : keep('.fgr-s', h[find(/status|event|cause|type/i, 1)]);
+    sel('.fgr-t').replaceChildren(...h.map((c) => new Option(c, c, false, c === tcol)));
+    sel('.fgr-s').replaceChildren(...h.map((c) => new Option(c, c, false, c === scol)));
+    refreshXs(pre ? ['treatment', 'age'] : undefined);
+    scen = [];
+    calc();
+  }
+  function refreshXs(keep?: string[]) {
+    const h = table!.head, bad = [sel('.fgr-t').value, sel('.fgr-s').value], prev = keep ?? checked(q('.fgr-xs'));
+    const cand = h.filter((c) => !bad.includes(c));
+    const def = keep ? prev : prev.filter((c) => cand.includes(c));
+    checkList(q('.fgr-xs'), cand, def.length || keep ? def : cand.slice(0, 1));
+  }
+  function showError(m: string) { const e = q('.fgr-err'); e.textContent = m; e.hidden = false; q('.fgr-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    try {
+      const h = table.head, ti = h.indexOf(sel('.fgr-t').value), si = h.indexOf(sel('.fgr-s').value), xs = checked(q('.fgr-xs'));
+      if (ti === si) throw new Error('Time and status must be two different columns.');
+      if (!xs.length) throw new Error('Tick at least one covariate.');
+      const d = F.readData(table.rows, { time: ti, status: si, covs: xs.map((c) => h.indexOf(c)), heads: xs });
+      const cur = sel('.fgr-cause').value;
+      sel('.fgr-cause').replaceChildren(...d.causes.map((c) => new Option(`Status ${c}`, String(c), false, String(c) === (cur || '1'))));
+      if (!d.causes.map(String).includes(sel('.fgr-cause').value)) sel('.fgr-cause').value = String(d.causes[0]);
+      data = d;
+      fit = F.fineGray(d.time, d.status, d.x, d.names, Number(sel('.fgr-cause').value), Number(sel('.fgr-conf').value));
+      q('.fgr-err').hidden = true; q('.fgr-out').hidden = false;
+      scen = [];
+      render();
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function defaultScenarios(d: F.Data) {
+    const p = d.names.length, mean = d.x[0].map((_, k) => d.x.reduce((s, r) => s + r[k], 0) / d.x.length);
+    const sd = mean.map((m, k) => Math.sqrt(d.x.reduce((s, r) => s + (r[k] - m) ** 2, 0) / Math.max(1, d.x.length - 1)));
+    const bin = (k: number) => d.x.every((r) => r[k] === 0 || r[k] === 1);
+    const r = (v: number) => String(Number(v.toPrecision(4)));
+    const a = mean.map((m, k) => r(k === 0 ? (bin(0) ? 0 : m - sd[0]) : m)), b = mean.map((m, k) => r(k === 0 ? (bin(0) ? 1 : m + sd[0]) : m)), c = mean.map(r);
+    void p;
+    return [a, b, c];
+  }
+  const stepPts = (t: number[], v: number[], x1: number): [number, number][] => { const pts: [number, number][] = [[0, 0]]; let last = 0; t.forEach((x, i) => { pts.push([x, last]); pts.push([x, v[i]]); last = v[i]; }); pts.push([x1, last]); return pts; };
+
+  function render() {
+    const f = fit!, d = data!, lvl = `${Math.round(f.conf * 100)} %`, tmax = Math.max(...d.time), cause = Number(sel('.fgr-cause').value);
+    const wr = q('.fgr-warn'); const warns = [...f.warnings, ...(d.dropped ? [`${d.dropped} row${d.dropped === 1 ? '' : 's'} with a missing value left out.`] : [])]; wr.textContent = warns.join(' '); wr.hidden = !warns.length;
+    const ch = ['Covariate', 'sHR', `${lvl} CI`, 'Coefficient', 'Robust SE', 'z', 'p'], cr = f.coefs.map((c) => [c.name, f3(c.hr), `${f3(c.lo)} to ${f3(c.hi)}`, f3(c.est), f3(c.se), f3(c.z), pv(c.p)]);
+    fillTable(q('.fgr-coef'), ch, cr); q('.fgr-coef').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const th = ['Test', 'Statistic', 'df', 'p'], tr = [['Wald (robust)', f3(f.wald), String(f.df), pv(f.waldP)], ['Pseudo likelihood ratio', f3(f.lr), String(f.df), pv(f.lrP)], ['Score', f3(f.score), String(f.df), pv(f.scoreP)]];
+    fillTable(q('.fgr-tests'), th, tr); q('.fgr-tests').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const sig = f.coefs.filter((c) => c.p < 0.05);
+    q('.fgr-big').textContent = f.coefs.length === 1 ? `${f.coefs[0].name}: sHR ${f3(f.coefs[0].hr)} (${lvl} CI ${f3(f.coefs[0].lo)} to ${f3(f.coefs[0].hi)}), p ${pv(f.coefs[0].p).startsWith('<') ? pv(f.coefs[0].p) : '= ' + pv(f.coefs[0].p)}` : `${sig.length ? sig.map((c) => `${c.name} sHR ${f3(c.hr)}`).join('; ') : 'No covariate is clearly related to the incidence'} (Wald p ${pv(f.waldP).startsWith('<') ? pv(f.waldP) : '= ' + pv(f.waldP)})`;
+    q('.fgr-say').textContent = `${f.n} people: ${f.nEvents} with the cause of interest (status ${cause}), ${f.nCompeting} with a competing event, ${f.nCensored} censored. ${f.converged ? `Converged in ${f.iterations} Newton steps.` : 'Did not converge.'}${d.notes.length ? ' ' + d.notes.join(' ') : ''}`;
+    // scenarios
+    if (!scen.length) scen = defaultScenarios(d);
+    const tab = q<HTMLTableElement>('.fgr-sc');
+    tab.innerHTML = '<thead><tr><th>Curve</th></tr></thead><tbody></tbody>';
+    tab.querySelector('thead tr')!.append(...d.names.map((n) => { const th = document.createElement('th'); th.textContent = n; return th; }));
+    scen.forEach((row, si) => { const tr2 = document.createElement('tr'), c0 = document.createElement('td'); c0.textContent = String.fromCharCode(65 + si); tr2.append(c0); row.forEach((v, k) => { const td = document.createElement('td'), inp = document.createElement('input'); inp.value = v; inp.inputMode = 'decimal'; inp.setAttribute('aria-label', `Curve ${String.fromCharCode(65 + si)}, ${d.names[k]}`); inp.addEventListener('input', () => { scen[si][k] = inp.value; clearTimeout(tm2); tm2 = window.setTimeout(drawPred, 250); }); td.append(inp); tr2.append(td); }); tab.querySelector('tbody')!.append(tr2); });
+    const ti = q<HTMLInputElement>('.fgr-times'); if (!ti.dataset.set || ti.dataset.for !== String(tmax)) { const pick = [0.25, 0.5, 0.75].map((k) => Number((tmax * k).toPrecision(2))); ti.value = pick.join(', '); ti.dataset.set = '1'; ti.dataset.for = String(tmax); }
+    // baseline
+    const bh = ['Time', 'Baseline cumulative hazard', 'Baseline cumulative incidence'], step = Math.max(1, Math.ceil(f.uft.length / 12)), idx = f.uft.map((_, i) => i).filter((i) => i % step === 0 || i === f.uft.length - 1);
+    const br = idx.map((i) => [String(f.uft[i]), g(f.Lam[i], 4), pct(1 - Math.exp(-f.Lam[i]))]);
+    fillTable(q('.fgr-base'), bh, br);
+    // PH
+    const phh = ['Covariate', 'Correlation with time rank', 'χ² (1 df)', 'p'], phr = f.ph.map((x) => [x.name, f3(x.r), f3(x.stat), pv(x.p)]);
+    fillTable(q('.fgr-ph'), phh, phr); q('.fgr-ph').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const rv = sel('.fgr-rv'), cur = rv.value; rv.replaceChildren(...d.names.map((n) => new Option(n, n, false, n === cur)));
+    q('.fgr-workbody').replaceChildren(...[
+      'Subdistribution hazard: λ(t | x) = λ₀(t) exp(x·β), the rate of the cause of interest among people who have not yet had it, including those who had a competing event (Fine and Gray 1999). In the observed data a person with a competing event at time Tᵢ is kept in the risk set at later times t with weight w(t) = G(t)/G(Tᵢ), where G is the Kaplan-Meier curve of the censoring times; everyone else in the risk set has weight 1.',
+      'The coefficients maximise the weighted partial likelihood Σ [xᵢβ − log Σⱼ wⱼ(tᵢ) exp(xⱼβ)] over the events of the cause of interest. This tool uses Newton-Raphson with step halving. The baseline hazard is the Breslow-type estimate dΛ₀(t) = d(t) / Σ wⱼ(t) exp(xⱼβ).',
+      'The standard errors are the robust sandwich A⁻¹ B A⁻¹ of Fine and Gray: A is the information matrix and B the sum of squared per-person score contributions, including the extra term that allows for estimating G. Wald tests use that variance; the likelihood ratio and score tests treat the weighted likelihood as a real one, so they are approximate.',
+      'Checked against R cmprsk::crr: coefficients, robust variances, pseudo log-likelihoods, baseline hazard jumps, predicted curves and residuals agree (coefficients to about 1e-5, which is the stopping tolerance of crr itself).',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    csvRows = [ch, ...cr, [], th, ...tr, [], phh, ...phr];
+    curveRows = [['time', 'baseline cumulative hazard', 'baseline cumulative incidence', ...d.names.map((n) => `residual ${n}`)], ...f.uft.map((t, i) => [t, f.Lam[i], 1 - Math.exp(-f.Lam[i]), ...f.res[i]])];
+    copyText = [q('.fgr-big').textContent, q('.fgr-say').textContent, '', ch.join('\t'), ...cr.map((r) => r.join('\t')), '', th.join('\t'), ...tr.map((r) => r.join('\t'))].join('\n');
+    drawPred(); drawRes();
+  }
+  let tm2 = 0;
+  function drawPred() {
+    if (!fit || !data) return;
+    const f = fit, d = data, tmax = Math.max(...d.time), curves = scen.map((row) => { const x = row.map((v) => num(v)); return x.every((v) => Number.isFinite(v)) ? F.predictCif(f, x) : null; });
+    const times = q<HTMLInputElement>('.fgr-times').value.split(/[,;\s]+/).map(Number).filter((v) => Number.isFinite(v) && v >= 0);
+    const ph = ['Curve', ...times.map((t) => `By ${t}`)], pr = curves.map((c, si) => [String.fromCharCode(65 + si), ...times.map((t) => (!c ? 'check the values' : t > tmax ? 'beyond follow-up' : pct(F.cifAt(c, t))))]);
+    fillTable(q('.fgr-pred'), ph, pr); q('.fgr-pred').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const series: any[] = []; curves.forEach((c, si) => { if (!c) return; const p = stepPts(c.t, c.F, tmax); series.push({ name: `${String.fromCharCode(65 + si)}: ${d.names.map((n, k) => `${n} ${scen[si][k]}`).join(', ')}`, x: p.map((a) => a[0]), y: p.map((a) => a[1]), mode: 'line', color: OKABE_ITO[si % 8], width: 2.2 }); });
+    const chart = { xLabel: 'Time', yLabel: `Cumulative incidence (status ${sel('.fgr-cause').value})`, yMin: 0, xMin: 0, xMax: tmax, legend: 'below' as const, series };
+    svgChart = chart;
+    if (series.length) { fig = { w: 720, h: 380, alt: 'Predicted cumulative incidence curves', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }) }; paint(q<HTMLCanvasElement>('.fgr-fig'), fig); } else fig = null;
+    rebuildReport(ph, pr);
+  }
+  function drawRes() {
+    if (!fit || !data) return;
+    const f = fit, k = Math.max(0, data.names.indexOf(sel('.fgr-rv').value)), y = f.res.map((r) => r[k]), x = f.uft;
+    const n = x.length, mx = x.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n; let sxx = 0, sxy = 0; x.forEach((v, i) => { sxx += (v - mx) ** 2; sxy += (v - mx) * (y[i] - my); });
+    const sl = sxx > 0 ? sxy / sxx : 0, x0 = Math.min(...x), x1 = Math.max(...x);
+    const chart = { xLabel: 'Event time', yLabel: `Residual for ${data.names[k]}`, legend: 'none' as const, series: [{ name: 'residual', x, y, mode: 'points' as const, color: OKABE_ITO[0], size: 3.2 }, { name: 'trend', x: [x0, x1], y: [my + sl * (x0 - mx), my + sl * (x1 - mx)], mode: 'line' as const, color: OKABE_ITO[1], width: 2 }], marks: [{ kind: 'hline' as const, at: 0, color: '#888888', dash: [4, 3] }] };
+    fig2 = { w: 720, h: 320, alt: 'Residuals against event time', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }) };
+    paint(q<HTMLCanvasElement>('.fgr-fig2'), fig2);
+    rebuildReport();
+  }
+  let lastPred: [string[], string[][]] | null = null;
+  function rebuildReport(ph?: string[], pr?: string[][]) {
+    if (ph && pr) lastPred = [ph, pr];
+    if (!fit) return;
+    const f = fit, lvl = `${Math.round(f.conf * 100)} %`;
+    report = [
+      { title: 'Fine-Gray model', text: [q('.fgr-big').textContent!, q('.fgr-say').textContent!] },
+      { title: 'Subdistribution hazard ratios', table: { head: ['Covariate', 'sHR', `${lvl} CI`, 'Coefficient', 'Robust SE', 'z', 'p'], rows: f.coefs.map((c) => [c.name, f3(c.hr), `${f3(c.lo)} to ${f3(c.hi)}`, f3(c.est), f3(c.se), f3(c.z), pv(c.p)]), align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] as any } },
+      { title: 'Tests of the whole model', table: { head: ['Test', 'Statistic', 'df', 'p'], rows: [['Wald (robust)', f3(f.wald), String(f.df), pv(f.waldP)], ['Pseudo likelihood ratio', f3(f.lr), String(f.df), pv(f.lrP)], ['Score', f3(f.score), String(f.df), pv(f.scoreP)]], align: ['l', 'r', 'r', 'r'] as any } },
+      ...(lastPred ? [{ title: 'Predicted cumulative incidence', table: { head: lastPred[0], rows: lastPred[1], align: lastPred[0].map((_, i) => (i ? 'r' : 'l')) as any } }] : []),
+      ...(fig ? [{ title: 'Predicted curves', figure: fig }] : []),
+      ...(fig2 ? [{ title: 'Residuals', figure: fig2, text: ['Schoenfeld-type residuals against event time, with a straight trend line.'] }] : []),
+    ] as Section[];
+  }
+
+  sel('.fgr-ex').addEventListener('change', () => { if (sel('.fgr-ex').value === 'ex') { box.value = F.EXAMPLE; readTable(true); } });
+  let tmr = 0;
+  box.addEventListener('input', () => { sel('.fgr-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readTable(), 400); });
+  for (const c of ['.fgr-t', '.fgr-s']) sel(c).addEventListener('change', () => { refreshXs(); calc(); });
+  for (const c of ['.fgr-conf', '.fgr-cause']) sel(c).addEventListener('change', calc);
+  q('.fgr-xs').addEventListener('change', calc);
+  sel('.fgr-rv').addEventListener('change', drawRes);
+  q('.fgr-times').addEventListener('input', () => { clearTimeout(tm2); tm2 = window.setTimeout(drawPred, 250); });
+  document.addEventListener('fibub:theme', () => { fig && paint(q<HTMLCanvasElement>('.fgr-fig'), fig); fig2 && paint(q<HTMLCanvasElement>('.fgr-fig2'), fig2); });
+  q('.fgr-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'fine-gray-model.csv', 'text/csv'));
+  q('.fgr-csvc').addEventListener('click', () => curveRows.length > 1 && save(new TextEncoder().encode(csv(curveRows)), 'fine-gray-baseline-and-residuals.csv', 'text/csv'));
+  q('.fgr-svg').addEventListener('click', () => { if (!svgChart) return; const P = svgPainter(720, 380); P.poly([[0, 0], [720, 0], [720, 380], [0, 380]], '#ffffff', null); drawChart(P, { ...svgChart, w: 720, h: 380, ink: '#000000', muted: '#555555', gridColor: '#e6e6e6', bg: null, colors: OKABE_ITO }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'predicted-cumulative-incidence.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.fgr-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Fine-Gray model', subtitle: q('.fgr-big').textContent ?? '', file: 'fine-gray-model', sections: report }));
+  readTable(true);
+</script>

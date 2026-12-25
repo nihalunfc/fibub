@@ -25,4 +25,7 @@ export default async (check) => {
     check('collision: a 50 cm drop and an 18 cm rebound give e = 0.6', near(fromMeasured(38e-6, Math.sqrt(2 * 9.80665 * 0.5), 1000, 0, -Math.sqrt(2 * 9.80665 * 0.18), 0).e, 0.6, 1e-9)); }
   const m = fromMeasured(0.5, 0.8, 0.5, 0, 0.1, 0.62);
   check('collision: e from measured speeds (0.62 − 0.1)/0.8 = 0.65, momentum change −10 %', near(m.e, 0.65) && near(m.dPrel, -0.1));
+  // Pinned by the article on composite metal foam crash rails (Kaushik and Rabiei 2026, doi:10.3390/jcs10090474).
+  { const c = collide1D(1500, 15.56, 1e12, 0, 0);
+    check('collision: a 1500 kg car at 15.56 m/s sticking to a wall loses 181.6 kJ', near(c.lost / 1000, 181.5852, 1e-6) && Math.abs(c.v1) < 1e-6); }
 };

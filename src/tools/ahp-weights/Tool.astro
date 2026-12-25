@@ -1,0 +1,436 @@
+---
+// #T2040 AHP weights: priority weights, consistency ratio and sensitivity from a pairwise comparison matrix.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax aw">
+  <div class="ax-card">
+    <label>Ready-made example
+      <select class="aw-ex" aria-label="Ready-made example"></select>
+    </label>
+    <p class="ax-help aw-exnote"></p>
+    <div class="ax-seg aw-modes" role="group" aria-label="How to enter the judgements">
+      <button type="button" data-m="grid" aria-pressed="true">Grid</button>
+      <button type="button" data-m="paste" aria-pressed="false">Paste a matrix</button>
+      <button type="button" data-m="tree" aria-pressed="false">Criteria and options</button>
+    </div>
+  </div>
+
+  <div class="ax-card aw-set" data-for="grid">
+    <div class="ax-grid">
+      <label>How many items (2 to 15)
+        <select class="aw-n" aria-label="Number of items"></select>
+      </label>
+      <label>Names, separated by commas (optional)
+        <input class="aw-names" spellcheck="false" placeholder="Price, Quality, Delivery" />
+      </label>
+    </div>
+    <p class="ax-help">Each box answers: how much more important is the <b>row</b> item than the <b>column</b> item? 1 = equally, 3 = moderately, 5 = strongly, 7 = very strongly, 9 = extremely. 1/3, 1/5 and so on mean the column item wins. Only the boxes above the diagonal are asked; the rest are filled in as reciprocals.</p>
+    <div class="ax-scroll aw-gridwrap"><table class="aw-grid"></table></div>
+  </div>
+
+  <div class="ax-card aw-set" data-for="paste" hidden>
+    <label>Pairwise comparison matrix, one row per line
+      <textarea class="aw-ta" rows="7" wrap="off" spellcheck="false" aria-label="Pairwise comparison matrix"></textarea>
+    </label>
+    <p class="ax-help">Separate entries with commas, tabs or spaces. Fractions such as 1/3 are fine. A first line of names and a first column of names are optional (use commas or tabs if a name has a space in it).</p>
+  </div>
+
+  <div class="ax-card aw-set" data-for="tree" hidden>
+    <label>The criteria matrix first, then one matrix per criterion, each separated by a blank line
+      <textarea class="aw-tt" rows="12" wrap="off" spellcheck="false" aria-label="Criteria matrix followed by one alternatives matrix per criterion"></textarea>
+    </label>
+    <p class="ax-help">The first matrix compares the criteria. Then comes one matrix for each criterion, in the same order, comparing the options on that criterion. Names in the first row or column are used as labels.</p>
+  </div>
+
+  <div class="aw-msg" aria-live="polite"></div>
+
+  <div class="aw-results" hidden>
+    <div class="ax-card aw-one">
+      <h2>Consistency</h2>
+      <dl class="ax-facts aw-facts"></dl>
+      <p class="aw-verdict"></p>
+      <p class="ax-help aw-riline"></p>
+    </div>
+
+    <div class="ax-card aw-one">
+      <h2>Weights: three recipes side by side</h2>
+      <div class="ax-scroll"><table class="aw-wt"></table></div>
+      <p class="aw-diff"></p>
+      <canvas class="ax-fig aw-bars" role="img" aria-label="Bar chart of the weights"></canvas>
+    </div>
+
+    <div class="ax-card aw-one">
+      <h2>What if one judgement changed?</h2>
+      <div class="ax-grid">
+        <label>Row item <select class="aw-si" aria-label="Row item of the judgement"></select></label>
+        <label>Column item <select class="aw-sj" aria-label="Column item of the judgement"></select></label>
+      </div>
+      <p class="ax-help">The judgement is swept from 1/9 to 9 with its reciprocal cell kept consistent; everything else stays as typed. Weights use the principal eigenvector.</p>
+      <p class="aw-sens" aria-live="polite"></p>
+      <canvas class="ax-fig aw-swp" role="img" aria-label="Weights against the judgement"></canvas>
+      <canvas class="ax-fig aw-swc" role="img" aria-label="Consistency ratio against the judgement"></canvas>
+    </div>
+
+    <div class="aw-tree" hidden>
+      <div class="ax-card">
+        <h2>Criteria and options</h2>
+        <div class="ax-scroll"><table class="aw-tt-t"></table></div>
+        <p class="aw-tree-note"></p>
+        <canvas class="ax-fig aw-tbars" role="img" aria-label="Bar chart of the overall weights"></canvas>
+      </div>
+    </div>
+    <Downloads />
+    <div class="ax-row"><button type="button" class="btn secondary aw-csv">CSV of the weights</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .aw { display: grid; gap: 12px; }
+  .aw [hidden] { display: none !important; }
+  .aw-modes { margin-top: 10px; }
+  .aw-grid { width: auto !important; border-collapse: separate; border-spacing: 3px; font-size: 13px; }
+  .aw-grid th, .aw-grid td { padding: 2px; border: 0; text-align: center; vertical-align: middle; }
+  .aw-grid th { max-width: 90px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--ink); }
+  .aw-grid th.row { text-align: right; padding-right: 6px; }
+  .aw-grid select { font-size: 13px !important; padding: 5px 2px !important; min-width: 56px; }
+  .aw-grid .low { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .aw-grid .dia { color: var(--muted); }
+  .aw-wt td.r, .aw-wt th.r { text-align: right; }
+  .aw-wt td b { font-weight: 700; }
+  .aw-msg p { margin: 6px 0 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; }
+  .aw-msg p.err { border-color: var(--bad); color: var(--bad); }
+  .aw-msg p.warn { border-color: var(--warn); }
+  .aw-msg button { margin-left: 8px; }
+  .aw-verdict { font-weight: 600; margin: 10px 0 0; }
+  .aw-verdict.good { color: var(--good); }
+  .aw-verdict.bad { color: var(--bad); }
+  .aw-diff, .aw-sens, .aw-tree-note { margin: 10px 0; }
+  .aw canvas.ax-fig { margin-top: 10px; border: 1px solid var(--line); }
+  .aw-results { display: grid; gap: 12px; }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/ahp';
+  import { chartFigure, canvasPainter, type Chart } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.aw')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const f4 = (v: number) => (Number.isFinite(v) ? v.toFixed(4) : 'n/a');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const letters = (n: number) => Array.from({ length: n }, (_, i) => String.fromCharCode(65 + i));
+  /** a judgement as text: 3, 1/3, 0.4 */
+  function fmt(v: number): string {
+    if (Number.isInteger(v)) return String(v);
+    const k = 1 / v; if (Math.abs(k - Math.round(k)) < 1e-9 && k <= 20) return '1/' + Math.round(k);
+    return String(+v.toPrecision(6));
+  }
+
+  type Mode = 'grid' | 'paste' | 'tree';
+  let mode: Mode = 'grid';
+  let A: H.Mat = [[1, 3, 5], [1 / 3, 1, 2], [1 / 5, 1 / 2, 1]];
+  let names = ['Price', 'Quality', 'Delivery'];
+  let report: { title: string; subtitle?: string; sections: Section[]; file: string } = { title: '', sections: [], file: 'ahp-weights' };
+  let csv = '';
+  let figs: { bars?: Figure; swp?: Figure; swc?: Figure; tbars?: Figure } = {};
+
+  const MATS = {
+    consistent: { names: ['A', 'B', 'C', 'D'], A: H.consistentMatrix([0.5, 0.3, 0.15, 0.05]) },
+    four: { names: ['Cost', 'Comfort', 'Noise', 'Range'], A: [[1, 2, 4, 3], [1 / 2, 1, 3, 2], [1 / 4, 1 / 3, 1, 1 / 2], [1 / 3, 1 / 2, 2, 1]] },
+    five: { names: ['Price', 'Size', 'Transit', 'Noise', 'Light'], A: [[1, 5, 1 / 3, 7, 2], [1 / 5, 1, 1 / 7, 3, 1 / 3], [3, 7, 1, 9, 4], [1 / 7, 1 / 3, 1 / 9, 1, 1 / 5], [1 / 2, 3, 1 / 4, 5, 1]] },
+    cycle: { names: ['A', 'B', 'C'], A: [[1, 9, 1 / 5], [1 / 9, 1, 7], [5, 1 / 7, 1]] },
+    differ: { names: ['A', 'B', 'C', 'D'], A: [[1, 1 / 5, 2, 3], [5, 1, 8, 5], [1 / 2, 1 / 8, 1, 9], [1 / 3, 1 / 5, 1 / 9, 1]] },
+  };
+  const toText = (M: H.Mat, nm: string[]) => '\t' + nm.join('\t') + '\n' + M.map((r, i) => nm[i] + '\t' + r.map(fmt).join('\t')).join('\n');
+  const TREE = [
+    toText([[1, 3, 5], [1 / 3, 1, 2], [1 / 5, 1 / 2, 1]], ['Price', 'Battery', 'Speed']),
+    toText([[1, 1 / 3, 2], [3, 1, 5], [1 / 2, 1 / 5, 1]], ['Laptop X', 'Laptop Y', 'Laptop Z']),
+    toText([[1, 2, 1 / 4], [1 / 2, 1, 1 / 6], [4, 6, 1]], ['Laptop X', 'Laptop Y', 'Laptop Z']),
+    toText([[1, 1 / 2, 3], [2, 1, 4], [1 / 3, 1 / 4, 1]], ['Laptop X', 'Laptop Y', 'Laptop Z']),
+  ].join('\n\n');
+  const EX = [
+    { name: 'Three things to rank (your own to edit)', note: 'A small grid to play with: price, quality and delivery. Change a box and everything below follows.', mode: 'grid' as Mode, m: { names: ['Price', 'Quality', 'Delivery'], A } },
+    { name: 'Perfectly consistent 4 x 4', note: 'Built as w(i) / w(j) with w = 0.5, 0.3, 0.15, 0.05, so lambda max = 4, CI = 0, CR = 0 and all three recipes give exactly w. The one exact check AHP has.', mode: 'paste' as Mode, m: MATS.consistent },
+    { name: 'Mildly inconsistent 4 x 4 (CR about 0.011)', note: 'Typical careful judgements: lambda max = 4.0310, CR = 0.0115. The three recipes differ in the third decimal and rank alike.', mode: 'paste' as Mode, m: MATS.four },
+    { name: '5 x 5 (CR about 0.038)', note: 'Five items, still under the 0.10 convention. Transit comes out first with weight 0.5043.', mode: 'paste' as Mode, m: MATS.five },
+    { name: 'Recipes disagree on the ranking (CR about 0.30)', note: 'The judgements do not fit together. The eigenvector puts A below C, the geometric mean puts A above C. With CR this high, none of the answers should be trusted.', mode: 'paste' as Mode, m: MATS.differ },
+    { name: 'Broken: A beats B, B beats C, C beats A', note: 'A circular set of judgements. CR is far above 0.10, so the weights mean little: go back and revisit the judgements.', mode: 'paste' as Mode, m: MATS.cycle },
+    { name: 'Criteria and options: choosing a laptop', note: 'A criteria matrix (price, battery, speed) and one matrix per criterion comparing three laptops. The overall weight of each laptop is the sum over criteria of criterion weight times local weight.', mode: 'tree' as Mode, tree: TREE },
+  ];
+  q<HTMLSelectElement>('.aw-ex').innerHTML = EX.map((e, i) => `<option value="${i}">${esc(e.name)}</option>`).join('');
+  const nSel = q<HTMLSelectElement>('.aw-n');
+  nSel.innerHTML = Array.from({ length: H.MAX_N - 1 }, (_, i) => `<option>${i + 2}</option>`).join('');
+
+  // ---------- grid ----------
+  const SCALE_TXT = ['1/9', '1/8', '1/7', '1/6', '1/5', '1/4', '1/3', '1/2', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  function buildGrid() {
+    const n = A.length, t = q<HTMLTableElement>('.aw-grid');
+    let h = '<thead><tr><th></th>' + names.map((s) => `<th scope="col" title="${esc(s)}">${esc(s)}</th>`).join('') + '</tr></thead><tbody>';
+    for (let i = 0; i < n; i++) {
+      h += `<tr><th scope="row" class="row" title="${esc(names[i])}">${esc(names[i])}</th>`;
+      for (let j = 0; j < n; j++) {
+        if (j < i) h += `<td class="low" data-i="${i}" data-j="${j}">${fmt(A[i][j])}</td>`;
+        else if (j === i) h += '<td class="dia">1</td>';
+        else {
+          const v = A[i][j], k = H.SAATY_SCALE.findIndex((s) => Math.abs(s - v) < 1e-9 * Math.max(1, v));
+          const opts = SCALE_TXT.map((s, x) => `<option value="${H.SAATY_SCALE[x]}"${x === k ? ' selected' : ''}>${s}</option>`);
+          if (k < 0) opts.unshift(`<option value="${v}" selected>${fmt(v)}</option>`);
+          h += `<td><select data-i="${i}" data-j="${j}" aria-label="${esc(names[i])} compared with ${esc(names[j])}">${opts.join('')}</select></td>`;
+        }
+      }
+      h += '</tr>';
+    }
+    t.innerHTML = h + '</tbody>';
+  }
+  q('.aw-grid').addEventListener('change', (e) => {
+    const s = e.target as HTMLSelectElement; if (s.tagName !== 'SELECT') return;
+    const i = Number(s.dataset.i), j = Number(s.dataset.j), v = Number(s.value);
+    A[i][j] = v; A[j][i] = 1 / v;
+    const c = q(`.aw-grid td.low[data-i="${j}"][data-j="${i}"]`); if (c) c.textContent = fmt(1 / v);
+    run();
+  });
+  function parseNames(n: number): string[] {
+    const raw = q<HTMLInputElement>('.aw-names').value.split(',').map((s) => s.trim());
+    return Array.from({ length: n }, (_, i) => raw[i] || letters(n)[i]);
+  }
+  nSel.addEventListener('change', () => {
+    const n = Number(nSel.value), old = A;
+    A = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i < old.length && j < old.length ? old[i][j] : 1)));
+    names = parseNames(n); buildGrid(); run();
+  });
+  q('.aw-names').addEventListener('input', () => { names = parseNames(A.length); buildGrid(); run(); });
+
+  // ---------- modes ----------
+  const ta = q<HTMLTextAreaElement>('.aw-ta'), tt = q<HTMLTextAreaElement>('.aw-tt');
+  function setMode(m: Mode) {
+    const prev = mode;
+    if (prev === 'grid' && m === 'paste') ta.value = toText(A, names);
+    if (prev === 'paste' && m === 'grid') {
+      const p = H.parseMatrix(ta.value);
+      if (!p.error && H.inspect(p.A).nonPositive.length === 0) { A = H.fromUpper(H.fixDiagonal(p.A)); names = p.names; syncGridFields(); }
+    }
+    mode = m;
+    qa('.aw-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    qa('.aw-set').forEach((e) => { e.hidden = e.dataset.for !== m; });
+    if (m === 'grid') buildGrid();
+    run();
+  }
+  function syncGridFields() { nSel.value = String(A.length); q<HTMLInputElement>('.aw-names').value = names.join(', '); }
+  qa('.aw-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  ta.addEventListener('input', run); tt.addEventListener('input', run);
+  const exSel = q<HTMLSelectElement>('.aw-ex');
+  exSel.addEventListener('change', () => {
+    const e = EX[Number(exSel.value)]; q('.aw-exnote').textContent = e.note;
+    if (e.mode === 'tree') { tt.value = e.tree!; } else { A = e.m!.A.map((r) => r.slice()); names = e.m!.names.slice(); syncGridFields(); ta.value = toText(A, names); }
+    mode = 'grid'; // the text boxes already hold the example, so switching must not convert anything
+    setMode(e.mode);
+  });
+
+  // ---------- messages ----------
+  const msg = q('.aw-msg');
+  let msgs: { kind: 'err' | 'warn' | 'info'; text: string; fix?: [string, () => void] }[] = [];
+  function drawMsgs() {
+    msg.innerHTML = '';
+    for (const m of msgs) {
+      const p = document.createElement('p'); p.className = m.kind; p.textContent = m.text;
+      if (m.fix) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = m.fix[0]; b.addEventListener('click', m.fix[1]); p.append(b); }
+      msg.append(p);
+    }
+  }
+  const results = q('.aw-results');
+  function stop() { results.hidden = true; report = { title: '', sections: [], file: 'ahp-weights' }; drawMsgs(); }
+
+  // ---------- checking a matrix ----------
+  /** returns the matrix to compute with (as typed) plus warnings; null when it cannot be used. */
+  function vet(M: H.Mat, label: string, onFix: (M2: H.Mat) => void): boolean {
+    const iss = H.inspect(M), pre = label ? label + ': ' : '';
+    if (iss.nonPositive.length) { const [i, j] = iss.nonPositive[0]; msgs.push({ kind: 'err', text: `${pre}every judgement must be a positive number (row ${i + 1}, column ${j + 1} is not).` }); return false; }
+    if (iss.badDiagonal.length) msgs.push({ kind: 'warn', text: `${pre}the diagonal should be all 1s (an item compared with itself), but item ${iss.badDiagonal.map((i) => i + 1).join(', ')} is not. The numbers below use the matrix exactly as typed.`, fix: ['Set the diagonal to 1', () => onFix(H.fixDiagonal(M))] });
+    if (iss.maxReciprocalError > 1e-6) { const [i, j] = iss.worst!; msgs.push({ kind: 'warn', text: `${pre}a reciprocal matrix needs a(j,i) = 1 / a(i,j), but a(${i + 1},${j + 1}) x a(${j + 1},${i + 1}) = ${fmt(+(M[i][j] * M[j][i]).toPrecision(5))}, not 1 (largest gap ${(+iss.maxReciprocalError.toPrecision(3))}). Nothing was changed: the numbers below use the matrix exactly as typed, so CI and CR are only a rough guide.`, fix: ['Rebuild the lower triangle from the upper', () => onFix(H.fromUpper(M))] }); }
+    return true;
+  }
+
+  // ---------- drawing ----------
+  const COLORS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#F0E442'];
+  const width = (el: HTMLElement) => Math.max(280, Math.min(720, (el.parentElement?.clientWidth ?? 640) - 2));
+  function barsFigure(items: string[], w: number[], w0: number, alt: string, title: string): Figure {
+    const rowH = 26, H0 = 14 + rowH * items.length + 6;
+    return {
+      w: w0, h: H0, alt,
+      draw: (ctx, W, Hh, pal) => {
+        const P = canvasPainter(ctx), lab = Math.min(W * 0.34, Math.max(...items.map((s) => P.measure(s.length > 16 ? s.slice(0, 15) + '…' : s, 13))) + 8), maxW = Math.max(...w), plotW = W - lab - 60;
+        P.text(4, 2, title, 12, pal.muted, 'start', 'top');
+        items.forEach((s, i) => {
+          const y = 14 + i * rowH, len = Math.max(1, (w[i] / (maxW || 1)) * plotW);
+          P.text(lab - 6, y + rowH / 2, s.length > 16 ? s.slice(0, 15) + '…' : s, 13, pal.ink, 'end', 'middle');
+          P.poly([[lab, y + 3], [lab + len, y + 3], [lab + len, y + rowH - 3], [lab, y + rowH - 3]], pal.accent, null);
+          P.text(lab + len + 5, y + rowH / 2, f4(w[i]), 12, pal.ink, 'start', 'middle');
+        });
+        void Hh;
+      },
+    };
+  }
+  const redraw = () => {
+    const pairs: [string, Figure | undefined][] = [['.aw-bars', figs.bars], ['.aw-swp', figs.swp], ['.aw-swc', figs.swc], ['.aw-tbars', figs.tbars]];
+    for (const [c, f] of pairs) if (f) paint(q<HTMLCanvasElement>(c), f);
+  };
+  document.addEventListener('fibub:theme', redraw);
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => { if (!results.hidden) run(); }, 200); });
+
+  // ---------- main ----------
+  let sens = { i: 0, j: 1 };
+  const siSel = q<HTMLSelectElement>('.aw-si'), sjSel = q<HTMLSelectElement>('.aw-sj');
+  siSel.addEventListener('change', () => { sens.i = Number(siSel.value); drawSens(curA, curNames); });
+  sjSel.addEventListener('change', () => { sens.j = Number(sjSel.value); drawSens(curA, curNames); });
+  let curA: H.Mat = A, curNames: string[] = names;
+
+  function run() {
+    msgs = []; figs = {};
+    qa('.aw-one').forEach((e) => { e.hidden = mode === 'tree'; });
+    q('.aw-tree').hidden = mode !== 'tree';
+    if (mode === 'tree') return runTree();
+    let M: H.Mat = A, nm = names;
+    if (mode === 'paste') {
+      const p = H.parseMatrix(ta.value);
+      if (p.error) { msgs.push({ kind: 'err', text: p.error }); return stop(); }
+      M = p.A; nm = p.names;
+    }
+    const fix = (M2: H.Mat) => { if (mode === 'paste') { ta.value = toText(M2, nm); } else { A = M2; buildGrid(); } run(); };
+    if (!vet(M, '', fix)) return stop();
+    curA = M; curNames = nm;
+    const a = H.analyse(M), n = a.n;
+    if (!a.eig.converged) msgs.push({ kind: 'warn', text: `The power method did not settle after ${a.eig.iterations} steps (last change ${a.eig.change.toExponential(2)}), so the eigenvector may be slightly off.` });
+    if (n === 2) msgs.push({ kind: 'info', text: 'With 2 items a reciprocal matrix is always perfectly consistent (CR = 0), and the weights are just a(1,2) : 1 shared out.' });
+    drawMsgs();
+    results.hidden = false;
+
+    // consistency
+    const c = a.cons;
+    q('.aw-facts').innerHTML = [['Items n', String(n), ''], ['Largest eigenvalue', f4(c.lambda), 'lambda max, never below n'], ['Consistency index CI', f4(c.ci), '(lambda max - n) / (n - 1)'], ['Random index RI', c.ri ? String(c.ri) : '0', `Saaty's table, n = ${n}`], ['Consistency ratio CR', f4(c.cr), 'CI / RI']].map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    const vd = q('.aw-verdict');
+    vd.className = 'aw-verdict ' + (n < 3 ? '' : c.ok ? 'good' : 'bad');
+    vd.textContent = n < 3 ? 'With fewer than 3 items there is nothing to be inconsistent about.' : c.ok ? `CR = ${f4(c.cr)} is at or under 0.10, the usual rule of thumb for acceptable consistency (a convention, not a theorem; it is often relaxed for large n).` : `CR = ${f4(c.cr)} is over 0.10, the usual rule of thumb: the judgements contradict each other more than chance would, so revisit them before trusting the weights.`;
+    q('.aw-riline').textContent = `Random index from Saaty's table (n = 1 to 15), as reproduced in textbooks; other published tables (Golden-Wang, Alonso-Lamata) differ slightly, so CR can change in the second decimal. Power method: ${a.eig.iterations} steps, last change ${a.eig.change.toExponential(1)}.`;
+
+    // weights table
+    const rk = (r: number[], i: number) => String(r[i]);
+    q('.aw-wt').innerHTML = '<thead><tr><th>Item</th><th class="r">Eigenvector</th><th class="r">Geometric mean</th><th class="r">Column average</th><th class="r">Rank (E, G, C)</th></tr></thead><tbody>' +
+      nm.map((s, i) => `<tr><td>${esc(s)}</td><td class="r">${f4(a.eigenvector[i])}</td><td class="r">${f4(a.geometric[i])}</td><td class="r">${f4(a.columns[i])}</td><td class="r">${rk(a.ranksEig, i)}, ${rk(a.ranksGeo, i)}, ${rk(a.ranksCol, i)}</td></tr>`).join('') +
+      `</tbody><tfoot><tr><td>Sum</td><td class="r">${f4(a.eigenvector.reduce((x, y) => x + y))}</td><td class="r">${f4(a.geometric.reduce((x, y) => x + y))}</td><td class="r">${f4(a.columns.reduce((x, y) => x + y))}</td><td></td></tr></tfoot>`;
+    const d = a.maxDiff, which = d.all === d.eigCol ? 'eigenvector and column average' : d.all === d.eigGeo ? 'eigenvector and geometric mean' : 'geometric mean and column average';
+    let diffTxt = `Largest difference between recipes: ${f4(d.all)} (${which}); eigenvector vs geometric mean ${f4(d.eigGeo)}, eigenvector vs column average ${f4(d.eigCol)}. `;
+    if (a.rankingsDiffer) {
+      const dif = nm.filter((_, i) => !(a.ranksEig[i] === a.ranksGeo[i] && a.ranksEig[i] === a.ranksCol[i]));
+      diffTxt += `The ranking is NOT the same in all three recipes: ${dif.join(', ')} change place. Which recipe you pick decides the order.`;
+    } else diffTxt += 'The ranking is the same in all three recipes.';
+    q('.aw-diff').textContent = diffTxt;
+    const wFig = barsFigure(nm, a.eigenvector, width(q('.aw-bars')), `Bar chart of the eigenvector weights: ${nm.map((s, i) => `${s} ${f4(a.eigenvector[i])}`).join(', ')}`, 'Weights (principal eigenvector)');
+    figs.bars = wFig;
+
+    // sensitivity selects
+    const opts = nm.map((s, i) => `<option value="${i}">${esc(s)}</option>`).join('');
+    siSel.innerHTML = opts; sjSel.innerHTML = opts;
+    if (sens.i >= n || sens.j >= n || sens.i === sens.j) sens = { i: 0, j: 1 };
+    siSel.value = String(sens.i); sjSel.value = String(sens.j);
+    const sw = drawSens(M, nm);
+
+    // report
+    const swSec: Section[] = sw ? [{ title: 'One-judgement sensitivity', text: [sw.text], figure: figs.swp }] : [];
+    report = {
+      title: 'AHP weights', subtitle: `${n} items, CR ${f4(c.cr)}`, file: 'ahp-weights',
+      sections: [
+        { title: 'Consistency', facts: [['n', String(n)], ['lambda max', f4(c.lambda)], ['CI', f4(c.ci)], ['RI (Saaty)', String(c.ri)], ['CR', f4(c.cr)], ['Verdict', n < 3 ? 'nothing to check' : c.ok ? 'CR <= 0.10' : 'CR > 0.10']] },
+        { title: 'Weights', table: { head: ['Item', 'Eigenvector', 'Geometric mean', 'Column average', 'Ranks E,G,C'], rows: nm.map((s, i) => [s, f4(a.eigenvector[i]), f4(a.geometric[i]), f4(a.columns[i]), `${a.ranksEig[i]}, ${a.ranksGeo[i]}, ${a.ranksCol[i]}`]), align: ['l', 'r', 'r', 'r', 'r'] }, text: [diffTxt], figure: wFig },
+        ...swSec,
+        { title: 'Matrix used', table: { head: ['', ...nm], rows: M.map((r, i) => [nm[i], ...r.map(fmt)]) }, note: "Random index: Saaty's table. The 0.10 limit is a convention. Made on fibub.com; nothing left the device." },
+      ],
+    };
+    csv = ['item,eigenvector,geometric_mean,column_average,rank_eigenvector,rank_geometric,rank_column', ...nm.map((s, i) => [JSON.stringify(s), a.eigenvector[i], a.geometric[i], a.columns[i], a.ranksEig[i], a.ranksGeo[i], a.ranksCol[i]].join(',')), '', `n,${n}`, `lambda_max,${c.lambda}`, `CI,${c.ci}`, `RI,${c.ri}`, `CR,${c.cr}`].join('\n') + '\n';
+    redraw();
+  }
+
+  // ---------- sensitivity ----------
+  const stepOf = (v: number) => (v >= 1 ? v - 1 : 1 - 1 / v); // Saaty step: 1 -> 0, 3 -> 2, 1/3 -> -2
+  function drawSens(M: H.Mat, nm: string[]): { text: string } | null {
+    const { i, j } = sens, out = q('.aw-sens');
+    if (i === j) { out.textContent = 'Pick two different items.'; return null; }
+    const s = H.sweep(M, i, j);
+    const tops = new Set<number>([s.topNow, i, j]); s.points.forEach((p) => tops.add(p.top));
+    const hi = [...tops].slice(0, 7), lo = nm.map((_, k) => k).filter((k) => !hi.includes(k));
+    const xs = s.points.map((p) => stepOf(p.v));
+    const marks: NonNullable<Chart['marks']> = s.flips.map((f) => ({ kind: 'vline' as const, at: stepOf(f.v), color: '#b3261e', dash: [4, 3] }));
+    if (s.current >= 1 / 9 - 1e-9 && s.current <= 9 + 1e-9) marks.push({ kind: 'vline', at: stepOf(s.current), color: '#777', dash: [2, 3], label: 'now' });
+    const xl = `judgement of ${nm[i]} over ${nm[j]}: -8 is 1/9, 0 is 1 (equal), 2 is 3, 8 is 9`;
+    const wFig = chartFigure({
+      h: 300, xLabel: xl, yLabel: 'weight', xMin: -8, xMax: 8, yMin: 0, legend: 'below', marks, font: 12,
+      series: [...hi.map((k) => ({ name: nm[k], x: xs, y: s.points.map((p) => p.w[k]), mode: 'line' as const })), ...lo.map((k) => ({ name: '', x: xs, y: s.points.map((p) => p.w[k]), mode: 'line' as const, color: '#9a9a9a', width: 1 }))],
+      w: width(q('.aw-swp')),
+    }, `Weights as the judgement of ${nm[i]} over ${nm[j]} goes from 1/9 to 9. ${s.flips.length ? 'The top item changes at ' + s.flips.map((f) => fmt(+f.v.toPrecision(4))).join(' and ') + '.' : 'The top item never changes.'}`);
+    const cFig = chartFigure({
+      h: 220, xLabel: xl, yLabel: 'consistency ratio CR', xMin: -8, xMax: 8, yMin: 0, legend: 'none', font: 12, w: width(q('.aw-swc')),
+      marks: [{ kind: 'hline', at: 0.1, color: '#777', dash: [5, 4], label: '0.10' }, ...marks.filter((m) => m.kind === 'vline')],
+      series: [{ name: 'CR', x: xs, y: s.points.map((p) => p.cr), mode: 'line', color: COLORS[1] }],
+    }, `Consistency ratio as the judgement of ${nm[i]} over ${nm[j]} goes from 1/9 to 9.`);
+    figs.swp = wFig; figs.swc = cFig;
+    let text: string;
+    if (!s.threshold) text = `${nm[s.topNow]} is top now (weight ${f4(s.points.reduce((b, p) => (Math.abs(p.v - s.current) < Math.abs(b.v - s.current) ? p : b)).w[s.topNow])}). No value from 1/9 to 9 for this one judgement changes the top item, so the first place does not hinge on it.`;
+    else {
+      const t = s.threshold, dir = t.v < s.current ? 'falls below' : 'rises above', from = nm[t.from], to = nm[t.to];
+      text = `Rank-reversal threshold: ${from} stops being top and ${to} takes over when "${nm[i]} over ${nm[j]}" ${dir} ${fmt(+t.v.toPrecision(4))} (now ${fmt(+s.current.toPrecision(4))}, a change by a factor of ${(Math.max(t.v / s.current, s.current / t.v)).toFixed(2)}).`;
+      if (s.flips.length > 1) text += ` The top item changes at ${s.flips.length} values in all: ${s.flips.map((f) => `${fmt(+f.v.toPrecision(4))} (${nm[f.from]} to ${nm[f.to]})`).join(', ')}.`;
+      text += ' Red dashed lines mark them.';
+    }
+    out.textContent = text;
+    if (!results.hidden) { paint(q<HTMLCanvasElement>('.aw-swp'), wFig); paint(q<HTMLCanvasElement>('.aw-swc'), cFig); }
+    // keep the report's sensitivity section current
+    const sec = report.sections.find((x) => x.title === 'One-judgement sensitivity');
+    if (sec) { sec.text = [text]; sec.figure = wFig; }
+    return { text };
+  }
+
+  // ---------- criteria and options ----------
+  function runTree() {
+    const blocks = tt.value.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+    if (blocks.length < 2) { msgs.push({ kind: 'err', text: 'Give the criteria matrix and then at least one matrix for the options, with a blank line between matrices.' }); return stop(); }
+    const ps = blocks.map((b) => H.parseMatrix(b));
+    const bad = ps.findIndex((p) => p.error);
+    if (bad >= 0) { msgs.push({ kind: 'err', text: `Matrix ${bad + 1} (${bad === 0 ? 'criteria' : 'options for criterion ' + bad}): ${ps[bad].error}` }); return stop(); }
+    const labels = ps.map((_, k) => (k === 0 ? 'Criteria matrix' : `Options for "${ps[0].names[k - 1] ?? k}"`));
+    let ok = true;
+    ps.forEach((p, k) => { if (!vet(p.A, labels[k], () => { /* edit the text by hand */ })) ok = false; });
+    if (!ok) return stop();
+    const crit = ps[0], alts = ps.slice(1);
+    if (alts.length !== crit.A.length) { msgs.push({ kind: 'err', text: `There are ${crit.A.length} criteria, so ${crit.A.length} option matrices must follow; found ${alts.length}.` }); return stop(); }
+    if (alts.some((p) => p.A.length !== alts[0].A.length)) { msgs.push({ kind: 'err', text: 'Every options matrix must be the same size.' }); return stop(); }
+    const h = H.aggregate(crit.A, alts.map((p) => p.A));
+    const over = [h.criteria, ...h.local].map((x, k) => [labels[k], x.cons.cr] as [string, number]).filter(([, cr]) => cr > 0.1 + 1e-12);
+    if (over.length) msgs.push({ kind: 'warn', text: `Consistency ratio over 0.10 in: ${over.map(([l, cr]) => `${l} (${f4(cr)})`).join('; ')}. The overall weights inherit that.` });
+    drawMsgs();
+    results.hidden = false;
+    const optNames = alts[0].names, critNames = crit.names, m = optNames.length, k = critNames.length;
+    const cw = h.criteria.eigenvector;
+    q('.aw-tt-t').innerHTML = '<thead><tr><th>Option</th>' + critNames.map((c, x) => `<th class="r">${esc(c)}<br>(criterion weight ${f4(cw[x])})</th>`).join('') + '<th class="r">Overall weight</th><th class="r">Rank</th></tr></thead><tbody>' +
+      optNames.map((o, a) => `<tr><td>${esc(o)}</td>${h.local.map((l) => `<td class="r">${f4(l.eigenvector[a])}</td>`).join('')}<td class="r"><b>${f4(h.global[a])}</b></td><td class="r">${1 + h.global.filter((g) => g > h.global[a] + 1e-9).length}</td></tr>`).join('') +
+      `</tbody><tfoot><tr><td>CR of each matrix</td>${h.local.map((l) => `<td class="r">${f4(l.cons.cr)}</td>`).join('')}<td class="r">criteria: ${f4(h.criteria.cons.cr)}</td><td></td></tr></tfoot>`;
+    q('.aw-tt-t').classList.add('aw-wt');
+    q('.aw-tree-note').textContent = `Overall weight = sum over the ${k} criteria of (criterion weight x the option's local weight under that criterion), using the principal eigenvector in every matrix. Local weights under each criterion sum to 1; so do the overall weights.`;
+    const gFig = barsFigure(optNames, h.global, width(q('.aw-tbars')), `Bar chart of the overall weights: ${optNames.map((s, i) => `${s} ${f4(h.global[i])}`).join(', ')}`, 'Overall weights');
+    figs.tbars = gFig;
+    report = { title: 'AHP weights: criteria and options', subtitle: `${k} criteria, ${m} options`, file: 'ahp-weights-hierarchy', sections: [
+      { title: 'Overall weights', table: { head: ['Option', ...critNames, 'Overall'], rows: optNames.map((o, a) => [o, ...h.local.map((l) => f4(l.eigenvector[a])), f4(h.global[a])]), align: ['l', ...critNames.map(() => 'r' as const), 'r'] }, text: [`Criterion weights: ${critNames.map((c, x) => `${c} ${f4(cw[x])}`).join(', ')}.`], figure: gFig },
+      { title: 'Consistency ratios', table: { head: ['Matrix', 'CR'], rows: [h.criteria, ...h.local].map((x, i) => [labels[i], f4(x.cons.cr)]) }, note: "Random index: Saaty's table. The 0.10 limit is a convention." },
+    ] };
+    csv = ['option,' + critNames.map((c) => JSON.stringify(c)).join(',') + ',overall', ...optNames.map((o, a) => [JSON.stringify(o), ...h.local.map((l) => l.eigenvector[a]), h.global[a]].join(','))].join('\n') + '\n';
+    redraw();
+  }
+
+  wireDownloads(root, () => report);
+  q('.aw-csv').addEventListener('click', () => csv && save(new TextEncoder().encode(csv), `${report.file}.csv`, 'text/csv'));
+
+  // start: the first example, in the grid
+  q('.aw-exnote').textContent = EX[0].note;
+  syncGridFields(); buildGrid(); ta.value = toText(A, names); tt.value = TREE;
+  run();
+</script>

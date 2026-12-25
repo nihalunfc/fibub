@@ -1,0 +1,85 @@
+---
+// #T1855 Sleep debt
+---
+<div class="tool-ui sd">
+  <section class="panel">
+    <div class="sd-row">
+      <label>Who is it for?
+        <select data-k="age">
+          <option value="school">School age (6 to 13): 9 to 11 h</option>
+          <option value="teen">Teen (14 to 17): 8 to 10 h</option>
+          <option value="young">Young adult (18 to 25): 7 to 9 h</option>
+          <option value="adult" selected>Adult (26 to 64): 7 to 9 h</option>
+          <option value="older">Older adult (65+): 7 to 8 h</option>
+        </select>
+      </label>
+      <label>Hours of sleep you need per night <input data-k="need" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="sd-small">The need starts at the middle of the National Sleep Foundation range for the age group. Change it if you know you need more or less.</p>
+    <h3>Hours slept, last 7 nights</h3>
+    <div class="sd-nights"></div>
+    <p class="sd-small">Leave a night blank to skip it. Type 6.5 for 6 hours 30 minutes.</p>
+    <label>Extra sleep per night to catch up (minutes) <input data-k="extra" inputmode="numeric" value="60" /></label>
+  </section>
+  <section class="panel sd-res" aria-live="polite">
+    <p class="sd-big sd-main"></p>
+    <p class="sd-line sd-detail"></p>
+    <p class="sd-line sd-plan"></p>
+    <p class="sd-line sd-say"></p>
+  </section>
+  <div class="sd-btns"><button type="button" class="sd-copy">Copy result</button><button type="button" class="sd-reset">Reset</button></div>
+  <p class="sd-fine">An estimate, not medical advice. Sleep need ranges: National Sleep Foundation (Hirshkowitz et al., Sleep Health 2015; not re-opened on 2026-12-08, check the official source). The American Academy of Sleep Medicine (AASM) advises adults to sleep 7 or more hours; also not re-opened. If you are always tired, talk to a doctor. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sd .panel { padding: 16px; }
+  .sd h3 { font-size: 16px; margin: 14px 0 8px; }
+  .sd-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .sd-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 90px), 1fr)); gap: 10px; }
+  .sd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sd input, .sd select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sd input:focus, .sd select:focus { border-color: var(--accent); outline: none; }
+  .sd-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sd-big { font-size: 24px; font-weight: 700; }
+  .sd-small, .sd-say, .sd-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .sd button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sd-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sd-fine { margin: 0; }
+</style>
+
+<script>
+  import { NEEDS, debt, nightsToRepay, fmtH } from '../../lib/everyday/sleep-debt-calculator';
+  const root = document.querySelector('.sd') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DAYS = ['Night 1', 'Night 2', 'Night 3', 'Night 4', 'Night 5', 'Night 6', 'Night 7'];
+  const DEF = ['6', '6.5', '7', '5.5', '8', '9', '7'];
+  const box = root.querySelector('.sd-nights') as HTMLElement;
+  DAYS.forEach((d, i) => { const l = document.createElement('label'); l.textContent = d; const inp = document.createElement('input'); inp.inputMode = 'decimal'; inp.value = DEF[i]; inp.dataset.n = String(i); inp.addEventListener('input', calc); l.append(inp); box.append(l); });
+  const nights = () => Array.from(box.querySelectorAll('input')).map((i) => num((i as HTMLInputElement).value));
+  let text = '';
+  function calc() {
+    const need = num(el('need').value);
+    const msg = (m: string) => { out('sd-main').textContent = ''; out('sd-detail').textContent = ''; out('sd-plan').textContent = ''; out('sd-say').textContent = m; text = ''; };
+    if (!(need > 0 && need <= 16)) return msg('Type the hours of sleep you need (more than 0, up to 16).');
+    const raw = nights();
+    if (raw.some((v) => Number.isFinite(v) && (v < 0 || v > 24))) return msg('Each night must be between 0 and 24 hours.');
+    const d = debt(need, raw);
+    if (!d) return msg('Type the hours you slept on at least one night.');
+    const lo = NEEDS.find((a) => a.id === el('age').value);
+    const net = d.net;
+    out('sd-main').textContent = net > 0 ? `Sleep debt: about ${fmtH(net)}` : net < 0 ? `You are about ${fmtH(net)} ahead` : 'No sleep debt';
+    out('sd-detail').textContent = `Over ${d.nights} night${d.nights === 1 ? '' : 's'} you slept ${fmtH(d.slept)} (average ${fmtH(d.avg)}) against ${fmtH(need * d.nights)} needed. ${d.nightsShort} night${d.nightsShort === 1 ? '' : 's'} short by ${fmtH(d.shortfall)} in all${d.surplus ? `; longer nights gave back ${fmtH(d.surplus)}` : ''}.`;
+    const ex = num(el('extra').value);
+    out('sd-plan').textContent = net <= 0 ? '' : !(ex > 0) ? 'Type the extra minutes per night to see a catch-up plan.' : `Catch-up plan: ${ex} extra minutes a night repays it in about ${nightsToRepay(net, ex)} nights.`;
+    out('sd-say').textContent = (lo && d.avg < lo.lo ? `Your average is under the ${lo.lo} to ${lo.hi} hour range for this age group. ` : '') + 'Catching up slowly over several nights works better than one very long lie-in. This is an estimate, not medical advice.';
+    text = `${out('sd-main').textContent}. ${out('sd-detail').textContent} ${out('sd-plan').textContent}`;
+  }
+  el('age').addEventListener('change', () => { const a = NEEDS.find((x) => x.id === el('age').value); if (a) el('need').value = String(a.mid); calc(); });
+  for (const k of ['need', 'extra']) el(k).addEventListener('input', calc);
+  out('sd-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  out('sd-reset').addEventListener('click', () => { el('age').value = 'adult'; el('need').value = '8'; el('extra').value = '60'; box.querySelectorAll('input').forEach((i, k) => ((i as HTMLInputElement).value = DEF[k])); calc(); });
+  calc();
+</script>

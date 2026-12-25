@@ -12,7 +12,7 @@ order: 3
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [projectile-drag, orbit-transfer-calculator, rocket-equation, exoplanet-mass-calculator, radial-velocity-fitter, orbit-elements, schwarzschild-orbits, lagrangian-helper]
+related: [projectile-drag, orbit-transfer-calculator, rocket-equation, exoplanet-mass-calculator, radial-velocity-fitter, orbit-elements, schwarzschild-orbits, lagrangian-helper, nbody-simulator]
 sources:
   - "Two-body problem, reduced mass, orbital energy, angular momentum, eccentricity vector and Kepler's third law: standard classical mechanics."
   - "Universal-variable Kepler solution with Stumpff functions: as set out in Curtis, H. D., Orbital Mechanics for Engineering Students, chapter 3 (method only, own code)."

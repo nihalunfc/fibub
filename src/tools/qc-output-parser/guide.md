@@ -12,7 +12,7 @@ order: 839
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [huckel-mo-calculator, ir-band-finder, point-group-finder, thermochemistry-calculator, molecule-viewer, plot-maker]
+related: [huckel-mo-calculator, ir-band-finder, point-group-finder, thermochemistry-calculator, molecule-viewer, plot-maker, hartree-fock]
 sources:
   - "File reading, the summary, the Lorentzian spectrum and the XYZ writer are written by fibub from the published layouts of Gaussian 16 and ORCA 5 output. Not affiliated with Gaussian, Inc. or the ORCA developers."
   - "Unit conversions: CODATA 2018 (1 Eh = 27.211386 eV = 2625.4996 kJ/mol; 1 e·a₀ = 2.541746 D)."
@@ -62,6 +62,8 @@ Each mode i with frequency νᵢ and intensity Iᵢ (km/mol) becomes a Lorentzia
 - ORCA 4 prints T² instead of km/mol for IR; the relative heights are still right, and the page notes it.
 
 ## FAQ
+
+**How do the conceptual-DFT descriptors relate to the gap?** Within Koopmans' approximation the ionisation energy is −E_HOMO and the electron affinity −E_LUMO, so the electronegativity is (I + A)/2 and the chemical hardness is (I − A)/2 — which is **exactly half the HOMO-LUMO gap**. A published table printing the gap, the hardness and the softness is therefore printing one number three ways, and all three check each other. One caution: if the LUMO energy is **positive**, the virtual orbital sits above the vacuum level and is not bound, so a Koopmans electron affinity for it has nothing to refer to and the hardness built on it comes out far too large. Hartree-Fock and MP2 outputs do this routinely where a density-functional calculation of the same molecule does not, so check the sign before comparing two methods' hardness.
 
 **Which versions work?** Files in the layout of Gaussian 09 and 16 and ORCA 4 to 6. Unusual job types (ONIOM, counterpoise, scans) may show only part of the information.
 

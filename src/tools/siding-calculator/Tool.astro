@@ -1,0 +1,122 @@
+---
+// #T2156 Siding calculator
+import { MATERIALS } from '../../lib/everyday/siding-calculator';
+---
+<div class="tool-ui sdc">
+  <section class="panel">
+    <h3>Walls</h3>
+    <div class="sdc-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet</option><option value="m">Metres</option></select>
+      </label>
+      <label>Siding
+        <select data-k="mat">{MATERIALS.map((m) => <option value={m.id}>{m.name} ({m.note})</option>)}</select>
+      </label>
+      <label><span class="u-per">Distance around the house (ft)</span> <input data-k="perimeter" inputmode="decimal" value="120" /></label>
+      <label><span class="u-h">Wall height (ft)</span> <input data-k="height" inputmode="decimal" value="9" /></label>
+      <label>Waste (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Gables, doors and windows</h3>
+    <div class="sdc-row">
+      <label>Gable ends <input data-k="gables" inputmode="numeric" value="2" /></label>
+      <label><span class="u-gw">Gable width (ft)</span> <input data-k="gableW" inputmode="decimal" value="20" /></label>
+      <label><span class="u-gr">Gable rise (ft)</span> <input data-k="gableRise" inputmode="decimal" value="6" /></label>
+      <label>Doors <input data-k="doors" inputmode="numeric" value="2" /></label>
+      <label><span class="u-dw">Door width (ft)</span> <input data-k="doorW" inputmode="decimal" value="3" /></label>
+      <label><span class="u-dh">Door height (ft)</span> <input data-k="doorH" inputmode="decimal" value="6.67" /></label>
+      <label>Windows <input data-k="windows" inputmode="numeric" value="8" /></label>
+      <label><span class="u-ww">Window width (ft)</span> <input data-k="winW" inputmode="decimal" value="3" /></label>
+      <label><span class="u-wh">Window height (ft)</span> <input data-k="winH" inputmode="decimal" value="4" /></label>
+    </div>
+    <details>
+      <summary>Pieces and trim (edit them)</summary>
+      <div class="sdc-row">
+        <label>Covers per piece (sq ft) <input data-k="coverage" inputmode="decimal" value="8" /></label>
+        <label>Outside corners <input data-k="corners" inputmode="numeric" value="4" /></label>
+        <label><span class="u-tl">Trim piece length (ft)</span> <input data-k="trimLen" inputmode="decimal" value="12.5" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel sdc-res" aria-live="polite">
+    <p class="sdc-big"></p>
+    <p class="sdc-conv"></p>
+    <ul class="sdc-list"></ul>
+    <p class="sdc-say"></p>
+  </section>
+  <div class="sdc-btns"><button type="button" class="sdc-copy">Copy result</button> <button type="button" class="sdc-reset">Reset</button></div>
+  <p class="sdc-fine">Wall area = distance around × height, plus gables (half base × rise each), minus doors and windows, plus waste. One square is 100 sq ft. Coverage per piece is length × the part that shows (the exposure) and varies by product: check the pack label and the maker's instructions. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sdc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sdc .panel { padding: 16px; }
+  .sdc h3 { font-size: 16px; margin: 0 0 10px; }
+  .sdc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 8px; }
+  .sdc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sdc input, .sdc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sdc input:focus, .sdc select:focus { border-color: var(--accent); outline: none; }
+  .sdc-res p, .sdc-res ul { margin: 4px 0; overflow-wrap: anywhere; }
+  .sdc-list { padding-left: 18px; }
+  .sdc-big { font-size: 24px; font-weight: 700; }
+  .sdc-say, .sdc-fine { color: var(--muted); font-size: 13px; }
+  .sdc-fine { margin: 0; }
+  .sdc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sdc summary { cursor: pointer; font-size: 14px; min-height: 32px; }
+</style>
+
+<script>
+  import { MATERIALS, siding } from '../../lib/everyday/siding-calculator';
+  const root = document.querySelector('.sdc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const FT = 0.3048, SQFT = 0.09290304;
+  const LEN: Record<string, string> = { perimeter: 'u-per', height: 'u-h', gableW: 'u-gw', gableRise: 'u-gr', doorW: 'u-dw', doorH: 'u-dh', winW: 'u-ww', winH: 'u-wh', trimLen: 'u-tl' };
+  const NAMES: Record<string, string> = { perimeter: 'Distance around the house', height: 'Wall height', gableW: 'Gable width', gableRise: 'Gable rise', doorW: 'Door width', doorH: 'Door height', winW: 'Window width', winH: 'Window height', trimLen: 'Trim piece length' };
+  const DEFAULTS: Record<string, string> = { perimeter: '120', height: '9', waste: '10', gables: '2', gableW: '20', gableRise: '6', doors: '2', doorW: '3', doorH: '6.67', windows: '8', winW: '3', winH: '4', coverage: '8', corners: '4', trimLen: '12.5' };
+  let last = '';
+  const labels = (m: boolean) => Object.keys(LEN).forEach((k) => { out(LEN[k]).textContent = `${NAMES[k]} (${m ? 'm' : 'ft'})`; });
+  const calc = () => {
+    const m = el('units').value === 'm', f = m ? 1 / FT : 1;
+    const clear = (s: string) => { ['sdc-big', 'sdc-conv'].forEach((c) => (out(c).textContent = '')); out('sdc-list').innerHTML = ''; out('sdc-say').textContent = s; last = ''; };
+    const v = (k: string) => num(el(k).value);
+    const L = ['perimeter', 'height', 'gableW', 'gableRise', 'doorW', 'doorH', 'winW', 'winH', 'trimLen'].reduce((o, k) => ({ ...o, [k]: v(k) * f }), {} as Record<string, number>);
+    const cnt = ['gables', 'doors', 'windows', 'corners'].reduce((o, k) => ({ ...o, [k]: v(k) }), {} as Record<string, number>);
+    if (!(L.perimeter > 0) || !(L.height > 0)) return clear('Type the distance around the house and the wall height (numbers more than 0).');
+    for (const k of ['gableW', 'gableRise', 'doorW', 'doorH', 'winW', 'winH']) if (!(L[k] >= 0)) return clear(`Check ${NAMES[k].toLowerCase()}: type 0 or more.`);
+    for (const k of ['gables', 'doors', 'windows', 'corners']) if (!(cnt[k] >= 0) || cnt[k] > 200 || !Number.isInteger(cnt[k])) return clear('Counts (gables, doors, windows, corners) are whole numbers from 0 to 200.');
+    if (!(v('waste') >= 0) || v('waste') > 100) return clear('Waste is a percent from 0 to 100.');
+    if (!(v('coverage') > 0) || !(L.trimLen > 0)) return clear('Type how much one piece covers and the trim piece length (more than 0).');
+    const r = siding({ ...(L as any), ...cnt, waste: v('waste'), coverage: v('coverage') });
+    if (r.net <= 0) return clear('The doors and windows take up the whole wall area. Check the sizes.');
+    const a = (x: number) => (m ? `${n(x * SQFT)} m²` : `${n(x)} sq ft`);
+    out('sdc-big').textContent = `${n(r.squares, 1)} squares, ${r.pieces} pieces`;
+    out('sdc-conv').textContent = `Order area ${a(r.order)} (net ${a(r.net)} plus ${n(v('waste'), 0)}% waste).`;
+    out('sdc-list').innerHTML = `<li>Walls ${a(r.wall)} + gables ${a(r.gable)} − openings ${a(r.openings)} = ${a(r.net)}</li><li>Outside corner posts: ${r.cornerPieces}</li><li>J-channel or trim around doors and windows: ${r.jPieces} (${n(m ? r.openPerim * FT : r.openPerim, 0)} ${m ? 'm' : 'ft'})</li><li>Starter strip along the bottom: ${r.starterPieces}</li>`;
+    out('sdc-say').textContent = `${MATERIALS.find((x) => x.id === el('mat').value)!.name} siding sold in ${n(v('coverage'), 2)} sq ft pieces. Round up to whole boxes or bundles from the pack label.`;
+    last = `Siding: ${n(r.squares, 1)} squares (${a(r.order)} with ${n(v('waste'), 0)}% waste), ${r.pieces} pieces, ${r.cornerPieces} corner posts, ${r.jPieces} J-channel, ${r.starterPieces} starter strip.`;
+  };
+  el('mat').addEventListener('change', () => { const x = MATERIALS.find((y) => y.id === el('mat').value)!; el('coverage').value = String(+((x.pieceLen * x.exposure) / 12).toFixed(2)); });
+  el('units').addEventListener('change', () => {
+    const m = el('units').value === 'm'; labels(m);
+    Object.keys(LEN).forEach((k) => { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(m ? x * FT : x / FT).toFixed(2)); });
+    calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.sdc-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('mat').value = 'vinyl'; labels(false);
+    Object.entries(DEFAULTS).forEach(([k, d]) => { el(k).value = d; });
+    calc();
+  });
+  const copyBtn = root.querySelector('.sdc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>

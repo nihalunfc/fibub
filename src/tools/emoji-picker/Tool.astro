@@ -1,0 +1,79 @@
+---
+// #T1463 Emoji picker
+---
+<div class="tool-ui ep">
+  <div class="ep-bar">
+    <label>Search by name or word <input class="ep-q" type="search" placeholder="e.g. heart, thumbs, party" autocomplete="off" /></label>
+    <label>Skin tone <select class="ep-tone"></select></label>
+    <label>Group <select class="ep-cat"></select></label>
+  </div>
+  <p class="ep-count" aria-live="polite">Loading emojis...</p>
+  <div class="ep-grid" role="list"></div>
+  <section class="panel ep-info" aria-live="polite">
+    <p class="ep-sel">Tap an emoji to copy it and add it to the box below.</p>
+    <p class="ep-code"></p>
+  </section>
+  <section class="panel">
+    <label>Your collection <textarea class="ep-box" rows="2" placeholder="Tapped emojis collect here"></textarea></label>
+    <div class="ep-btns"><button type="button" class="ep-copy">Copy all</button><button type="button" class="ep-clear">Clear box</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .ep { display: grid; gap: .75rem; margin-bottom: 32px; }
+  .ep label { display: grid; gap: .25rem; font-weight: 600; font-size: 14px; }
+  .ep-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; }
+  .ep input, .ep select, .ep textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; max-height: 60vh; overflow-y: auto; }
+  .ep-grid button { font-size: 26px; line-height: 1; min-height: 48px; padding: 4px; border: 1px solid transparent; border-radius: 8px; background: var(--surface); cursor: pointer; }
+  .ep-grid button:hover, .ep-grid button:focus-visible { border-color: var(--accent); outline: none; }
+  .ep-count { margin: 0; font-size: 14px; color: var(--muted); }
+  .ep .panel { padding: 14px; }
+  .ep-sel { margin: 0 0 4px; font-size: 16px; }
+  .ep-code { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; color: var(--muted); }
+  .ep-btns { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 8px; }
+  .ep-btns button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { TONES, withTone, codePoints, htmlEntity, search } from '../../lib/gaps/emoji-picker';
+  const root = document.querySelector('.ep') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const q = $<HTMLInputElement>('.ep-q'), toneSel = $<HTMLSelectElement>('.ep-tone'), catSel = $<HTMLSelectElement>('.ep-cat');
+  const grid = $<HTMLElement>('.ep-grid'), count = $<HTMLElement>('.ep-count'), box = $<HTMLTextAreaElement>('.ep-box');
+  const sel = $<HTMLElement>('.ep-sel'), code = $<HTMLElement>('.ep-code');
+  TONES.forEach((t) => toneSel.add(new Option(t.name, String(t.id))));
+  const copy = async (t: string) => {
+    try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  };
+  let data: Awaited<typeof import('../../lib/gaps/emoji-data')> | null = null;
+  const draw = () => {
+    if (!data) return;
+    const rows = search(data.EMOJI, q.value, parseInt(catSel.value, 10));
+    const tone = parseInt(toneSel.value, 10);
+    grid.textContent = '';
+    const frag = document.createDocumentFragment();
+    for (const r of rows) {
+      const e = r[4] ? withTone(r[0], tone) : r[0];
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = e; b.title = r[1]; b.setAttribute('aria-label', r[1]); b.setAttribute('role', 'listitem');
+      b.addEventListener('click', () => {
+        box.value += e; copy(e);
+        sel.textContent = e + '  ' + r[1] + ' (copied)';
+        code.textContent = codePoints(e) + '   ' + htmlEntity(e);
+      });
+      frag.append(b);
+    }
+    grid.append(frag);
+    count.textContent = rows.length ? rows.length + ' emojis' : 'No emoji matches that. Try another word.';
+  };
+  [q, toneSel, catSel].forEach((el) => el.addEventListener('input', draw));
+  $<HTMLElement>('.ep-copy').addEventListener('click', () => { if (box.value) copy(box.value); });
+  $<HTMLElement>('.ep-clear').addEventListener('click', () => { box.value = ''; });
+  import('../../lib/gaps/emoji-data').then((m) => {
+    data = m;
+    catSel.add(new Option('All groups', '-1'));
+    m.CATEGORIES.forEach((c, i) => catSel.add(new Option(c, String(i))));
+    draw();
+  });
+</script>

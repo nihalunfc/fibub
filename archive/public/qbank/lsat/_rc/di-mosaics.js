@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, detail and inference): how mosaics catch light. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p1610');
+export default {
+  group: 'p1610',
+  passage: { title: 'Passage: pictures made of small stones', passage: `<p>A mosaic is a picture made of small pieces, called tesserae, set into a bed of mortar. To a visitor standing before a floor or wall from late antiquity, the image seems steady and fixed, but the experience of a mosaic changes with the viewer’s position and the light, and it was designed to do so. The craftsmen who laid the pieces were not trying to reproduce a painting in stone. They were using a medium whose surface is made of thousands of tiny facets, each of which reflects light in its own direction, much as the surface of a rippled pond does.</p>
+<p>The earliest mosaics, found in the floors of houses and baths, were made of pebbles or cut stones in a few earth colours, and the design was generally flat, since a floor is walked on and must be level. Later craftsmen began to cut stone and glass into small cubes and to set them in patterns that suggest shading. In the floors of wealthy houses of the Roman world, a skilled workshop could produce a figure of an animal with fur modelled by hundreds of shades of brown, laid in rows so close that the join between neighbouring pieces cannot be seen at the distance of a few steps.</p>
+<p>The most striking change came when mosaics moved from floors to walls and vaults, where they were made of glass. Glass tesserae can be coloured with metal oxides to give deep blues and reds, and some were backed with gold leaf sealed under a thin skin of clear glass. Workers did not set these pieces flat. They tilted them slightly, so that each caught the light that entered through windows and sent it into the room at an angle. A viewer walking beneath a golden vault sees the surface flicker and shift, as individual pieces light up and fade, and the effect is of a glow that seems to come from the wall itself.</p>
+<p>This understanding changes the way mosaics are best photographed and restored. A single photograph taken in even light shows the pattern but conceals the glimmer on which the artists depended, and restorers who replace lost tesserae with pieces set perfectly flat may give the wall a dull, uniform look that the original never had. For this reason some restorers now study the angles of the surviving pieces before they replace any, and visitors are sometimes invited to carry a small lamp, to see for themselves how the surface answers a moving light and why no still image can do it justice.</p>` },
+  items: [
+    it('lsat-rcd-14064', 2, 'detail', 'According to the passage, the earliest mosaics were generally',
+      ['made of pebbles or cut stones in a few earth colours, with a flat design', 'made of glass backed with gold leaf', 'made on high vaults', 'made in many shades of blue and red', 'tilted toward the windows'],
+      '<p>The second paragraph says the earliest were of pebbles or cut stones in a few earth colours, with a generally flat design. {A}. The others describe the later glass wall mosaics.</p>'),
+    it('lsat-rcd-14065', 2, 'detail', 'According to the passage, workers who set glass tesserae in walls and vaults',
+      ['tilted the pieces slightly so that each sent light into the room at an angle', 'set every piece perfectly flat', 'avoided the use of gold', 'worked only on floors', 'used pieces of stone from the sea'],
+      '<p>The third paragraph says they "tilted them slightly". {A}. {B} is the opposite, and {C}, {D} and {E} are contradicted or not stated.</p>'),
+    it('lsat-rcd-14066', 3, 'inference', 'The passage most strongly suggests that a visitor who walks slowly beneath a golden vault would see',
+      ['individual pieces light up and fade as the angle of view changes', 'a perfectly steady surface', 'only the pattern and none of the glimmer', 'a surface that never changes', 'a surface that gives out no light at all'],
+      '<p>The passage says the surface flickers and shifts as one walks. {A}. {B}, {C}, {D} and {E} contradict this.</p>'),
+    it('lsat-rcd-14067', 3, 'function', 'The author mentions an animal figure with fur modelled by hundreds of shades of brown primarily in order to',
+      ['show that skilled workshops could suggest shading with small stones', 'prove that animals were the only subjects of mosaics', 'argue that mosaics are cheaper than paintings', 'suggest that floors were never walked on', 'illustrate the use of glass in vaults'],
+      '<p>The example illustrates skilled shading in stone floors. {A}. {B}, {C} and {D} are not claimed, and {E} concerns walls, not floors.</p>'),
+    it('lsat-rcd-14068', 4, 'inference', 'The passage most strongly suggests that a restorer who replaced lost tesserae in a golden vault with pieces set perfectly flat would most likely',
+      ['give the wall a duller, more uniform look than the original had', 'restore the original glimmer exactly', 'make the wall brighter than the original', 'show the angles of the old pieces', 'make the mosaic stronger'],
+      '<p>The fourth paragraph says flat pieces may give "a dull, uniform look that the original never had". {A}. {B}, {C}, {D} and {E} are contradicted or not claimed.</p>'),
+    it('lsat-rcd-14069', 4, 'inference', 'The author would most likely agree that a single photograph in even light is',
+      ['useful for showing the pattern but poor at showing the effect on which the artists relied', 'the best way to understand a mosaic', 'a complete record of a mosaic', 'harmful to the mosaic itself', 'unable to show any pattern'],
+      '<p>The passage says a photograph "shows the pattern but conceals the glimmer". {A}. {B} and {C} overstate its worth, {D} is not claimed, and {E} contradicts the text.</p>'),
+    it('lsat-rcd-14070', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that tilting the pieces was a deliberate design choice of the craftsmen who made the wall mosaics?',
+      ['Careful measurements show that the angles of the pieces in many vaults vary at random and are no more favourable to window light than the angles that would result from setting flat pieces carelessly in a curved bed of mortar.', 'Some pieces are backed with gold leaf.', 'Glass can be coloured with metal oxides.', 'Mosaics are found in houses and baths.', 'Visitors sometimes carry lamps.'],
+      '<p>If the angles are random and no better than careless setting, there is no evidence that tilting was deliberate. {A}. {B}, {C}, {D} and {E} do not bear on intent.</p>'),
+  ],
+};

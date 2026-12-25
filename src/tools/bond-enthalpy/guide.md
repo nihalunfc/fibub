@@ -13,7 +13,7 @@ order: 1362
 icon: flask
 works: offline
 updated: 2026-11-16
-related: [gibbs-explorer, thermochemistry-calculator, lewis-structures, heating-curve]
+related: [gibbs-explorer, thermochemistry-calculator, lewis-structures, heating-curve, madelung-energy]
 sources:
   - "1 kcal = 4.184 kJ (thermochemical calorie, used for the kcal/mol option). The 'Solve your own numbers' card uses the same rounded average bond enthalpies and the formula ΔH = Σ broken − Σ made as the rest of the page; checked 2026-11-16 against hand-worked examples."
   - "Standard method: ΔH ≈ Σ(bond enthalpies of bonds broken) − Σ(bond enthalpies of bonds made). The bond values are rounded average bond enthalpies (general chemistry facts) and can be edited. Written for fibub; no textbook text, figures or exercises are used."

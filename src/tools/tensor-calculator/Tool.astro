@@ -1,0 +1,159 @@
+---
+// #T1299 Tensor calculator: Christoffel symbols, Riemann, Ricci, Einstein and Kretschmann, exact, for any metric. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { TENSOR_PRESETS } from '../../lib/sci/tensor-calculator';
+const first = TENSOR_PRESETS[0];
+---
+<div class="ax tcc">
+  <div class="ax-card">
+    <h2>Your metric</h2>
+    <label>Example
+      <select class="tc-preset">{TENSOR_PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+    </label>
+    <label style="margin-top:8px">Coordinates (2 to 4, separated by commas) <input class="tc-coords" type="text" value={first.coords} spellcheck="false" autocomplete="off" /></label>
+    <label style="margin-top:8px">How to enter the metric
+      <select class="tc-full"><option value="d">Diagonal: one entry per coordinate</option><option value="f">Full symmetric matrix: one row per line</option></select>
+    </label>
+    <label style="margin-top:8px"><span class="tc-mlabel">Diagonal entries g_tt, g_rr, ..., separated by commas</span> <textarea class="tc-metric" rows="3" spellcheck="false">{first.metric}</textarea></label>
+    <p class="ax-help tc-blurb">{first.blurb}</p>
+    <p class="ax-help">Write formulas in the coordinates and any other letters (they become constants): r^2, sin(θ)^2, 1/(1-2M/r), exp(2*x), sqrt(1+x^2). Use a * between names that touch (M*r). An unknown function of one coordinate is written like a(t). Greek names such as theta and phi are fine.</p>
+    <div class="ax-row"><button type="button" class="btn small tc-go">Work it out</button><button type="button" class="btn secondary small tc-stop" hidden>Stop</button><span class="ax-help tc-status" role="status"></span></div>
+    <p class="ax-err tc-err" hidden></p>
+  </div>
+
+  <div class="tc-out" hidden>
+    <div class="ax-card">
+      <h2>Result</h2>
+      <p class="tc-check"></p>
+      <ul class="tc-notes"></ul>
+      <div class="ax-row"><button type="button" class="btn secondary small tc-copy-latex">Copy all as LaTeX</button><button type="button" class="btn secondary small tc-copy-py">Copy as SymPy script</button><button type="button" class="btn secondary small tc-csv">Download components (CSV)</button></div>
+    </div>
+    <div class="ax-card"><h2>Metric</h2><div class="tc-line"></div><div class="tc-g tc-eqs"></div><details><summary>Inverse metric</summary><div class="tc-ginv tc-eqs"></div></details></div>
+    <div class="ax-card"><h2>Christoffel symbols</h2><p class="ax-help">Γ<sup>a</sup><sub>bc</sub> = ½ g<sup>ad</sup>(∂<sub>b</sub>g<sub>dc</sub> + ∂<sub>c</sub>g<sub>db</sub> − ∂<sub>d</sub>g<sub>bc</sub>). Only the non-zero ones are listed; Γ<sup>a</sup><sub>bc</sub> = Γ<sup>a</sup><sub>cb</sub>.</p><div class="tc-gam tc-eqs"></div></div>
+    <div class="ax-card"><h2>Riemann curvature tensor</h2><p class="ax-help">R<sup>a</sup><sub>bcd</sub> = ∂<sub>c</sub>Γ<sup>a</sup><sub>db</sub> − ∂<sub>d</sub>Γ<sup>a</sup><sub>cb</sub> + Γ<sup>a</sup><sub>ce</sub>Γ<sup>e</sup><sub>db</sub> − Γ<sup>a</sup><sub>de</sub>Γ<sup>e</sup><sub>cb</sub>. Non-zero components with c &lt; d; the rest follow from R<sup>a</sup><sub>bdc</sub> = −R<sup>a</sup><sub>bcd</sub>.</p><div class="tc-riem tc-eqs"></div></div>
+    <div class="ax-card"><h2>Ricci tensor, Ricci scalar and Einstein tensor</h2><p class="ax-help">R<sub>bd</sub> = R<sup>a</sup><sub>bad</sub>, R = g<sup>bd</sup>R<sub>bd</sub>, G<sub>ab</sub> = R<sub>ab</sub> − ½ R g<sub>ab</sub>. Only the non-zero components with a ≤ b.</p><div class="tc-ric tc-eqs"></div><div class="tc-sc tc-eqs"></div><div class="tc-ein tc-eqs"></div></div>
+    <div class="ax-card"><h2>Kretschmann scalar</h2><p class="ax-help">K = R<sub>abcd</sub>R<sup>abcd</sup> measures how curved the space is, in a way no coordinate change can hide (a true singularity has K → ∞).</p><div class="tc-K tc-eqs"></div></div>
+    <div class="ax-card"><h2>Geodesic equations</h2><p class="ax-help">The paths of freely falling particles: ẍ<sup>a</sup> + Γ<sup>a</sup><sub>bc</sub> ẋ<sup>b</sup> ẋ<sup>c</sup> = 0, with dots for d/dλ along the path.</p><div class="tc-geo tc-eqs"></div></div>
+    <p class="ax-help">Next steps: follow orbits in the Schwarzschild metric with <a href="/science/schwarzschild-orbits/">Schwarzschild orbits</a>, draw light cones with the <a href="/science/spacetime-diagram/">spacetime diagram</a>, or simplify an expression with <a href="/science/symbolic-algebra/">symbolic algebra</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { TENSOR_PRESETS, type TensorOutput } from '../../lib/sci/tensor-calculator';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.tcc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let worker: Worker | null = null, reqId = 0, last: TensorOutput | null = null, timer = 0, startedAt = 0, tick = 0;
+  let temml: any = null;
+
+  const startWorker = () => { worker = new Worker(new URL('../../lib/sci/tensor-calculator-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = onMsg; worker.onerror = () => { busy(false); fail('The calculator stopped unexpectedly. Try again, or simplify the metric.'); startWorker(); }; };
+  function busy(on: boolean) { q('.tc-stop').hidden = !on; q('.tc-status').textContent = on ? 'Working…' : ''; clearInterval(tick); if (on) { startedAt = Date.now(); tick = window.setInterval(() => { q('.tc-status').textContent = `Working… ${Math.round((Date.now() - startedAt) / 1000)} s (large metrics can take a while; press Stop to cancel)`; }, 1000); } }
+  function fail(m: string) { const e = q('.tc-err'); e.textContent = m; e.hidden = false; q('.tc-out').hidden = true; last = null; }
+
+  function run() {
+    clearTimeout(timer);
+    const full = inp('.tc-full').value === 'f';
+    q('.tc-mlabel').textContent = full ? 'Full symmetric matrix: one row per line, entries separated by commas' : 'Diagonal entries g_tt, g_rr, ..., separated by commas, in the order of the coordinates';
+    if (!worker) startWorker();
+    busy(true);
+    worker!.postMessage({ id: ++reqId, input: { coords: inp('.tc-coords').value, metric: q<HTMLTextAreaElement>('.tc-metric').value, full } });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 600); q('.tc-status').textContent = 'Typing…'; };
+
+  async function onMsg(e: MessageEvent<any>) {
+    const m = e.data; if (m.id !== reqId) return;
+    busy(false);
+    if (!m.ok) return fail(m.error);
+    q('.tc-err').hidden = true;
+    last = m.out as TensorOutput;
+    await render(last);
+  }
+  async function tex(el: HTMLElement, lines: string[]) {
+    temml ??= (await import('temml')).default;
+    el.replaceChildren();
+    for (const l of lines) { const d = document.createElement('div'); d.className = 'tc-eq'; try { d.innerHTML = temml.renderToString(l, { displayMode: true, annotate: false, throwOnError: false }); } catch { d.textContent = l; } el.append(d); }
+  }
+  const idx = (o: TensorOutput, ...i: number[]) => i.map((x) => o.coordsLatex[x]).join('\\,');
+  function latexLines(o: TensorOutput) {
+    const C = o.coordsLatex, n = C.length;
+    const mat = (M: { latex: string }[][]) => `\\begin{pmatrix} ${M.map((r) => r.map((x) => x.latex).join(' & ')).join(' \\\\ ')} \\end{pmatrix}`;
+    return {
+      g: [`g_{ab} = ${mat(o.metric)}`], ginv: [`g^{ab} = ${mat(o.inverse)}`],
+      gam: o.christoffel.map((c) => `\\Gamma^{${C[c.a]}}{}_{${idx(o, c.b, c.c)}} = ${c.v.latex}`),
+      riem: o.riemann.map((c) => `R^{${C[c.a]}}{}_{${idx(o, c.b, c.c, c.d)}} = ${c.v.latex}`),
+      ric: o.ricci.map((c) => `R_{${idx(o, c.a, c.b)}} = ${c.v.latex}`),
+      sc: [`R = ${o.scalar.latex}`], ein: o.einstein.map((c) => `G_{${idx(o, c.a, c.b)}} = ${c.v.latex}`),
+      K: [`K = R_{abcd}R^{abcd} = ${o.kretschmann.latex}`], geo: o.geodesic.map((c) => c.latex), line: [o.lineElement],
+      _n: n,
+    };
+  }
+  async function render(o: TensorOutput) {
+    q('.tc-out').hidden = false;
+    const L = latexLines(o);
+    const chk = q('.tc-check');
+    if (o.check.ok) { chk.textContent = `Checked numerically: every component agrees with finite differences of the metric at a random point (${o.check.point}); largest relative difference ${o.check.maxError.toExponential(1)}.`; chk.className = 'tc-check tc-good'; }
+    else { chk.textContent = o.check.note ? `Numerical check not done: ${o.check.note}` : `Warning: the numerical check disagrees (largest relative difference ${o.check.maxError.toExponential(1)} at ${o.check.point}). The point may be too close to a singularity, or the metric uses a function the simplifier handles badly; treat the result with care.`; chk.className = 'tc-check tc-warn'; }
+    const notes = q('.tc-notes'); notes.replaceChildren(...[...o.notes, `Worked out in ${o.ms < 1000 ? o.ms + ' ms' : (o.ms / 1000).toFixed(1) + ' s'}.`, ...(o.functions.length ? [`${o.functions.map((f) => `${f}(t)`).join(', ')}: dots mean d/dt (for example ȧ = da/dt); an unknown function of another coordinate shows primes.`] : [])].map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    await Promise.all([
+      tex(q('.tc-line'), L.line), tex(q('.tc-g'), L.g), tex(q('.tc-ginv'), L.ginv), tex(q('.tc-gam'), L.gam.length ? L.gam : ['\\text{all zero}']), tex(q('.tc-riem'), L.riem.length ? L.riem : ['\\text{all zero: the space is flat}']),
+      tex(q('.tc-ric'), L.ric.length ? L.ric : ['R_{ab} = 0']), tex(q('.tc-sc'), L.sc), tex(q('.tc-ein'), L.ein.length ? L.ein : ['G_{ab} = 0']), tex(q('.tc-K'), L.K), tex(q('.tc-geo'), L.geo),
+    ]);
+  }
+
+  const allLatex = () => { if (!last) return ''; const L = latexLines(last); return [...L.line, ...L.g, ...L.ginv, ...L.gam, ...L.riem, ...L.ric, ...L.sc, ...L.ein, ...L.K, ...L.geo].join('\n'); };
+  const comps = () => { if (!last) return [] as string[][]; const o = last, C = o.coords; const rows: string[][] = [['tensor', 'indices', 'expression (SymPy)']];
+    o.metric.forEach((r, i) => r.forEach((x, j) => { if (x.py !== '0') rows.push(['g', `${C[i]} ${C[j]}`, x.py]); }));
+    o.christoffel.forEach((c) => rows.push(['Gamma', `${C[c.a]} ${C[c.b]} ${C[c.c]}`, c.v.py])); o.riemann.forEach((c) => rows.push(['Riemann', `${C[c.a]} ${C[c.b]} ${C[c.c]} ${C[c.d]}`, c.v.py]));
+    o.ricci.forEach((c) => rows.push(['Ricci', `${C[c.a]} ${C[c.b]}`, c.v.py])); rows.push(['Ricci scalar', '', o.scalar.py]); o.einstein.forEach((c) => rows.push(['Einstein', `${C[c.a]} ${C[c.b]}`, c.v.py])); rows.push(['Kretschmann', '', o.kretschmann.py]); return rows; };
+  const copy = async (s: string, b: HTMLElement) => { try { await navigator.clipboard.writeText(s); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+  q('.tc-copy-latex').addEventListener('click', (e) => copy(allLatex(), e.currentTarget as HTMLElement));
+  q('.tc-copy-py').addEventListener('click', (e) => last && copy(last.sympy, e.currentTarget as HTMLElement));
+  q('.tc-csv').addEventListener('click', () => save(new Blob([comps().map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n') + '\n'], { type: 'text/csv' }), 'tensor-components.csv', 'text/csv'));
+
+  function loadPreset(id: string) {
+    const p = TENSOR_PRESETS.find((x) => x.id === id)!;
+    inp('.tc-coords').value = p.coords; q<HTMLTextAreaElement>('.tc-metric').value = p.metric; inp('.tc-full').value = p.full ? 'f' : 'd'; q('.tc-blurb').textContent = p.blurb;
+    run();
+  }
+  q('.tc-preset').addEventListener('change', () => loadPreset(inp('.tc-preset').value));
+  ['.tc-coords', '.tc-metric'].forEach((c) => q(c).addEventListener('input', () => { q('.tc-blurb').textContent = ''; later(); }));
+  q('.tc-full').addEventListener('change', () => { q('.tc-blurb').textContent = ''; run(); });
+  q('.tc-go').addEventListener('click', run);
+  q('.tc-stop').addEventListener('click', () => { worker?.terminate(); worker = null; reqId++; busy(false); fail('Stopped. Try a simpler metric, or fewer functions.'); });
+  document.addEventListener('fibub:theme', () => { /* MathML follows the page colours */ });
+  inp('.tc-full').value = 'd'; run();
+  wireDownloads(q('.dl'), () => {
+    const o = last, sections: Section[] = [];
+    if (o) {
+      const lst = (title: string, rows: string[]) => { if (rows.length) sections.push({ title, text: rows }); };
+      const C = o.coords;
+      lst('Christoffel symbols (SymPy form)', o.christoffel.map((c) => `Γ^${C[c.a]}_${C[c.b]}${C[c.c]} = ${c.v.py}`)); lst('Riemann tensor', o.riemann.map((c) => `R^${C[c.a]}_${C[c.b]}${C[c.c]}${C[c.d]} = ${c.v.py}`));
+      lst('Ricci tensor', o.ricci.map((c) => `R_${C[c.a]}${C[c.b]} = ${c.v.py}`)); lst('Scalars', [`R = ${o.scalar.py}`, `K = ${o.kretschmann.py}`]); lst('Einstein tensor', o.einstein.map((c) => `G_${C[c.a]}${C[c.b]} = ${c.v.py}`));
+      sections.unshift({ title: 'Metric', text: [`Coordinates: ${C.join(', ')}`, ...o.metric.map((r, i) => r.map((x, j) => (x.py === '0' ? '' : `g_${C[i]}${C[j]} = ${x.py}`)).filter(Boolean).join('; ')).filter(Boolean)], note: last?.check.ok ? 'Checked numerically against finite differences.' : undefined });
+    }
+    return { title: 'Tensor calculator', subtitle: o ? `${o.coords.join(', ')}` : '', file: 'tensor-calculator', sections };
+  });
+</script>
+
+<style is:inline>
+  .tcc h3 { margin: 16px 0 8px; font-size: 15px; }
+  .tcc a { color: var(--accent); }
+  .tcc .tc-out { display: grid; gap: 14px; margin-top: 14px; }
+  .tcc textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; width: 100%; }
+  .tcc input[type=text], .tcc select { max-width: 100%; width: 100%; }
+  .tcc .tc-eq { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding: 4px 0; }
+  .tcc .tc-eq math { font-size: 1.12em; }
+  .tcc .tc-eqs { margin-top: 6px; }
+  .tcc .tc-check { margin: 0 0 8px; font-size: 15px; }
+  .tcc .tc-good { color: #146c34; }
+  .tcc .tc-warn { color: #8a5300; font-weight: 600; }
+  html[data-theme=dark] .tcc .tc-good { color: #74d391; }
+  html[data-theme=dark] .tcc .tc-warn { color: #f0b45a; }
+  .tcc .tc-notes { margin: 0 0 10px; padding-left: 20px; font-size: 15px; }
+  .tcc details { margin-top: 10px; }
+  .tcc summary { cursor: pointer; font-weight: 600; }
+</style>

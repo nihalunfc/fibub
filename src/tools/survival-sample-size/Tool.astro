@@ -1,0 +1,204 @@
+---
+// #T1881 Survival sample size: events and patients for log-rank trials, power curves, one-sample log-rank, non-inferiority.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax sss">
+  <div class="ax-card">
+    <h2>1. The study</h2>
+    <div class="ax-grid">
+      <label>Design <select class="sss-design"><option value="two" selected>Two groups (log-rank test)</option><option value="one">One group against a standard population</option></select></label>
+      <label>Find <select class="sss-find"><option value="n" selected>The sample size for a power</option><option value="p">The power for a sample size</option></select></label>
+      <label>Hazard ratio (new ÷ control) <input class="sss-hr" inputmode="decimal" value="0.7" /></label>
+      <label class="sss-twoonly">Allocation (new per control) <input class="sss-k" inputmode="decimal" value="1" /></label>
+      <label>Significance level <select class="sss-alpha"><option>0.05</option><option>0.025</option><option>0.01</option><option>0.1</option></select></label>
+      <label>Test <select class="sss-sides"><option value="2" selected>Two-sided</option><option value="1">One-sided</option></select></label>
+      <label class="sss-pw">Power <select class="sss-power"><option>0.7</option><option selected>0.8</option><option>0.85</option><option>0.9</option><option>0.95</option></select></label>
+      <label class="sss-np" hidden>Patients in total <input class="sss-n" inputmode="numeric" value="300" /></label>
+      <label class="sss-twoonly">Question <select class="sss-hyp"><option value="sup" selected>Is the new treatment different?</option><option value="ni">Is it not worse than control by more than a margin?</option></select></label>
+      <label class="sss-mg" hidden>Margin (hazard ratio) <input class="sss-margin" inputmode="decimal" value="1.3" /></label>
+      <label class="sss-twoonly">Formula <select class="sss-method"><option value="schoenfeld" selected>Schoenfeld</option><option value="freedman">Freedman</option><option value="rubinstein">Rubinstein (exponential, from event chances)</option><option value="lakatos">Lakatos (hazard ratio that changes, uneven accrual)</option></select></label>
+    </div>
+    <div class="sss-lk" hidden>
+      <label>Hazard ratio by time since randomisation: one line per piece, "start time, hazard ratio" (leave empty to use the hazard ratio above all the time)
+        <textarea class="sss-hrp" rows="2" spellcheck="false" placeholder="0, 1&#10;6, 0.6"></textarea></label>
+      <label style="margin-top:10px">Recruitment speed: one line per piece, "start time, relative rate" (empty means even recruitment over the accrual time)
+        <textarea class="sss-accp" rows="2" spellcheck="false" placeholder="0, 1&#10;6, 3"></textarea></label>
+      <p class="ax-help">Lakatos follows both groups through small time steps, so the hazard ratio can change: "0, 1" and "6, 0.6" means no effect for 6 months and a hazard ratio of 0.6 after. Loss to follow-up and recruitment speed are built in. The hazard ratio box above is then only used for the checks; the pieces decide the result.</p>
+    </div>
+    <p class="ax-help">The hazard ratio is the assumed effect: 0.7 means the new treatment lowers the event rate by 30 % at every moment. Below 1 is better when the event is bad (death, relapse). Schoenfeld and Freedman agree closely; Freedman is a little different for large effects. Rubinstein starts from the chance of an event in each group (exponential survival only). Lakatos is the one to use when the effect is delayed or fades, because the others assume the hazard ratio never changes.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Control survival, accrual and follow-up</h2>
+    <div class="ax-grid">
+      <label>Control survival is given as <select class="sss-st"><option value="median" selected>Median survival time</option><option value="rate">Event rate (hazard) per time unit</option><option value="surv">Survival at one time</option><option value="pw">Piecewise rates (table)</option></select></label>
+      <label class="sss-a1">Median <input class="sss-med" inputmode="decimal" value="12" /></label>
+      <label class="sss-a2" hidden>Rate <input class="sss-rate" inputmode="decimal" value="0.0578" /></label>
+      <label class="sss-a3" hidden>Survival (0 to 1) <input class="sss-sv" inputmode="decimal" value="0.5" /></label>
+      <label class="sss-a3" hidden>at time <input class="sss-st0" inputmode="decimal" value="12" /></label>
+      <label>Accrual time (people enter evenly over this) <input class="sss-acc" inputmode="decimal" value="12" /></label>
+      <label>Total study time (accrual + follow-up) <input class="sss-tot" inputmode="decimal" value="30" /></label>
+      <label>Lost to follow-up, % per time unit <input class="sss-drop" inputmode="decimal" value="0" /></label>
+      <label class="sss-twoonly">Competing event, % per time unit <input class="sss-comp" inputmode="decimal" value="0" /></label>
+    </div>
+    <label class="sss-a4" hidden style="margin-top:10px">Piecewise control hazard: one line per piece, "start time, rate"
+      <textarea class="sss-pw-text" rows="3" spellcheck="false">0, 0.08
+12, 0.04</textarea></label>
+    <p class="ax-help">Use any time unit (months, years) but the same one everywhere. The rate is −ln(2) ÷ median, so a median of 12 months is 0.0578 per month. A competing event (for example death from another cause) stops the event you care about; it is treated as an extra constant hazard in both groups, which makes more patients necessary.</p>
+    <p class="ax-err sss-err" hidden></p>
+  </div>
+
+  <div class="ax-card sss-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big sss-big" aria-live="polite"></p>
+    <p class="sss-say"></p>
+    <dl class="ax-facts sss-facts"></dl>
+    <div class="sss-cmpbox" hidden>
+      <h3>The formulas side by side</h3>
+      <div class="ax-scroll"><table class="sss-cmp"></table></div>
+      <p class="ax-help sss-cmphelp"></p>
+    </div>
+    <h3>Sample size for other effects and powers</h3>
+    <div class="ax-scroll"><table class="sss-grid"></table></div>
+    <p class="ax-help">Total patients (events in brackets) for the same study with another hazard ratio, at three powers.</p>
+    <h3>Power by number of patients</h3>
+    <canvas class="ax-fig sss-fig" role="img" aria-label="Power against number of patients"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sss-svg">Plot as SVG</button></div>
+    <h3>Survival in the two groups</h3>
+    <canvas class="ax-fig sss-fig2" role="img" aria-label="Assumed survival curves"></canvas>
+    <details class="sss-work"><summary>Show the method</summary><div class="sss-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small sss-copy">Copy result</button>
+      <button type="button" class="btn secondary small sss-csv">Table CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .sss h3 { margin: 16px 0 6px; font-size: 15px; }
+  .sss td, .sss th { white-space: nowrap; }
+  .sss .sss-work summary { cursor: pointer; padding: 4px 0; }
+  .sss .sss-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .sss textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; }
+  .sss canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .sss canvas.ax-fig, html.red-mode .sss canvas.ax-fig { background: transparent; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as S from '../../lib/sci/survival-sample-size';
+  import { g, fillTable, setFacts, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sss')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const val = (c: string) => Number(inp(c).value.replace(',', '.'));
+  const show = (c: string, on: boolean) => root.querySelectorAll<HTMLElement>(c).forEach((e) => (e.hidden = !on));
+  const lossRate = (pct: number) => { if (!(pct >= 0) || pct >= 100) throw new Error('A percentage lost per time unit must be from 0 up to (not including) 100.'); return -Math.log(1 - pct / 100); };
+  let fig: Figure | null = null, fig2: Figure | null = null, svgChart: any = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '';
+  const nf = (v: number) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en') : '–');
+  const pct1 = (v: number) => `${(100 * v).toFixed(1)} %`;
+
+  function hazard(): S.Hazard {
+    const t = sel('.sss-st').value;
+    if (t === 'median') { const m = val('.sss-med'); if (!(m > 0)) throw new Error('The median survival time must be above 0.'); return S.expHazard(S.rateFromMedian(m)); }
+    if (t === 'rate') { const r = val('.sss-rate'); if (!(r > 0)) throw new Error('The event rate must be above 0.'); return S.expHazard(r); }
+    if (t === 'surv') { const s = val('.sss-sv'), t0 = val('.sss-st0'); if (!(s > 0 && s < 1) || !(t0 > 0)) throw new Error('Survival must be strictly between 0 and 1, at a time above 0.'); return S.expHazard(S.rateFromSurvival(s, t0)); }
+    return S.parseHazard(q<HTMLTextAreaElement>('.sss-pw-text').value);
+  }
+  function layout() {
+    const one = sel('.sss-design').value === 'one', t = sel('.sss-st').value, ni = sel('.sss-hyp').value === 'ni', pw = sel('.sss-find').value === 'p';
+    show('.sss-twoonly', !one); show('.sss-a1', t === 'median'); show('.sss-a2', t === 'rate'); show('.sss-a3', t === 'surv'); show('.sss-a4', t === 'pw');
+    show('.sss-lk', !one && sel('.sss-method').value === 'lakatos'); show('.sss-mg', !one && ni); show('.sss-pw', !pw); show('.sss-np', pw);
+    if (ni && sel('.sss-sides').value === '2') sel('.sss-sides').value = '1';
+  }
+  function showError(m: string) { const e = q('.sss-err'); e.textContent = m; e.hidden = false; q('.sss-out').hidden = true; report = []; }
+
+  function calc() {
+    layout();
+    try {
+      const one = sel('.sss-design').value === 'one', findP = sel('.sss-find').value === 'p', h = hazard(), hr = val('.sss-hr');
+      const alpha = Number(sel('.sss-alpha').value), sides = Number(sel('.sss-sides').value) as 1 | 2, power = Number(sel('.sss-power').value), acc = val('.sss-acc'), tot = val('.sss-tot');
+      if (!Number.isFinite(hr) || !Number.isFinite(acc) || !Number.isFinite(tot)) throw new Error('Fill in the hazard ratio, accrual time and total study time as numbers.');
+      const drop = lossRate(val('.sss-drop') || 0), n = val('.sss-n');
+      if (findP && !(n > 1)) throw new Error('Patients in total must be a number above 1.');
+      q('.sss-err').hidden = true; q('.sss-out').hidden = false;
+      const facts: [string, string][] = [];
+      let big = '', say = '', grid: { head: string[]; rows: string[][] } = { head: [], rows: [] };
+      let powerCurve: { n: number[]; p: number[] } = { n: [], p: [] }, mark: { n: number; p: number } = { n: 0, p: 0 };
+      let hT: S.Hazard;
+      q('.sss-cmpbox').hidden = true;
+      if (one) {
+        const o: S.OneSample = { hazard: h, hr, alpha, sides, power, accrual: acc, total: tot, dropout: drop };
+        const r = S.oneSample(o);
+        hT = S.scaleHazard(h, hr);
+        const nn = findP ? n : r.n, pwr = findP ? S.oneSamplePower(o, n) : power;
+        big = findP ? `Power ${pct1(pwr)} with ${nf(n)} patients` : `${nf(r.nCeil)} patients, about ${nf(r.eventsH1)} events`;
+        say = `One group is compared with a standard population whose survival is the control curve. To detect a hazard ratio of ${g(hr, 3)} with ${Math.round(power * 100)} % power you need about ${g(r.expectedEventsH0, 4)} events expected under the standard hazard (the test counts observed against expected events).`;
+        facts.push(['Patients needed', nf(r.nCeil)], ['Expected events under the standard population', g(r.expectedEventsH0, 4)], ['Events expected if the new hazard ratio is true', g(r.eventsH1, 4)], ['Chance a patient has the event by the end', pct1(r.pEvent)], ['Standard survival at the end', pct1(r.survStd)], ['Survival at the end if the hazard ratio is true', pct1(r.survNew)]);
+        if (findP) facts.unshift(['Power', pct1(pwr)]);
+        const ns = Array.from({ length: 60 }, (_, i) => Math.max(2, Math.round(nn * (0.2 + i * 0.03)))); powerCurve = { n: ns, p: ns.map((x) => S.oneSamplePower(o, x)) }; mark = { n: nn, p: pwr };
+        const hrs = [0.5, 0.6, 0.7, 0.8, 0.9, 1.25, 1.5, 2].filter((x) => x !== 1), pws = [0.8, 0.9, 0.95];
+        grid = { head: ['Hazard ratio', ...pws.map((p) => `${Math.round(p * 100)} % power`)], rows: hrs.map((x) => [String(x), ...pws.map((p) => { try { const rr = S.oneSample({ ...o, hr: x, power: p }); return `${nf(rr.nCeil)} (${nf(rr.eventsH1)})`; } catch { return '–'; } })]) };
+      } else {
+        const k = val('.sss-k'), ni = sel('.sss-hyp').value === 'ni', comp = lossRate(val('.sss-comp') || 0);
+        const hrP = q<HTMLTextAreaElement>('.sss-hrp').value.trim() ? S.parsePieces(q<HTMLTextAreaElement>('.sss-hrp').value, 'hazard ratio') : undefined, accP = q<HTMLTextAreaElement>('.sss-accp').value.trim() ? S.parsePieces(q<HTMLTextAreaElement>('.sss-accp').value, 'recruitment') : undefined, lk = sel('.sss-method').value === 'lakatos';
+        if (lk && hrP && hrP[0].from !== 0) throw new Error('The first hazard ratio piece must start at time 0.');
+        const d: S.Design = { hazard: h, hr: lk && hrP ? hrP[hrP.length - 1].rate : hr, k, alpha, sides, power, method: sel('.sss-method').value as any, accrual: acc, total: tot, dropout: drop, competing: comp, margin: ni ? val('.sss-margin') : 1, ...(lk ? { hrPieces: hrP, accrualPieces: accP } : {}) };
+        if (ni && !(d.margin > 0)) throw new Error('The margin must be a number above 0.');
+        const r = S.design(d); hT = d.method === 'lakatos' && d.hrPieces ? S.mergeHazard(h, d.hrPieces) : S.scaleHazard(h, d.hr);
+        const cmpRows: string[][] = [];
+        for (const [lab, m] of [['Schoenfeld', 'schoenfeld'], ['Freedman', 'freedman'], ['Rubinstein', 'rubinstein'], ['Lakatos', 'lakatos']] as const) {
+          try { const dm = { ...d, method: m, hr: m === 'lakatos' && hrP ? hrP[hrP.length - 1].rate : hr, hrPieces: m === 'lakatos' ? hrP : undefined, accrualPieces: m === 'lakatos' ? accP : undefined } as S.Design, rm = S.design(dm); cmpRows.push([lab + (m === d.method ? ' (used)' : ''), nf(rm.eventsCeil), nf(rm.nTotalCeil)]); } catch { cmpRows.push([lab, '–', '–']); }
+        }
+        fillTable(q('.sss-cmp'), ['Formula', 'Events', 'Patients'], cmpRows); q('.sss-cmp').querySelectorAll('tbody tr').forEach((r2) => ((r2.children[0] as HTMLElement).className = ''));
+        const sp = Math.max(...cmpRows.map((c2) => Number(c2[1].replace(/,/g, ''))).filter(Number.isFinite)) / Math.min(...cmpRows.map((c2) => Number(c2[1].replace(/,/g, ''))).filter(Number.isFinite));
+        q('.sss-cmphelp').textContent = `${hrP || accP ? 'Lakatos uses your pieces; the other three assume the single hazard ratio above and even recruitment. ' : ''}With a constant hazard ratio the four land within a few percent (Freedman is the highest here). They differ when the effect is large (Freedman and Schoenfeld part ways), when survival is not exponential or loss to follow-up is heavy (Rubinstein works from the event chances), and above all when the hazard ratio changes with time or recruitment is uneven: only Lakatos sees that. Events from the largest to the smallest differ by ${g((sp - 1) * 100, 2)} % in this design.`;
+        q('.sss-cmpbox').hidden = false;
+        const pf = findP ? S.powerForN(d, n) : null, nn = findP ? n : r.nTotal, pwr = findP ? pf!.power : power;
+        big = findP ? `Power ${pct1(pwr)} with ${nf(n)} patients (${nf(pf!.events)} events expected)` : `${nf(r.eventsCeil)} events, ${nf(r.nTotalCeil)} patients (${nf(Math.ceil(r.nControl))} control + ${nf(Math.ceil(r.nTreat))} new)`;
+        say = `${ni ? `Non-inferiority: the new treatment is not worse than control by a hazard ratio of ${g(d.margin, 3)} or more, if its true hazard ratio is ${g(hr, 3)}.` : `The log-rank test detects a hazard ratio of ${g(hr, 3)}.`} The events decide the power; patients are the events divided by the chance a patient has one: ${pct1(r.pControl)} in control and ${pct1(r.pTreat)} in the new group by the end of the study.`;
+        facts.push(['Events needed', nf(r.eventsCeil)], ['Patients needed', nf(r.nTotalCeil)], ['Control group', nf(Math.ceil(r.nControl))], ['New treatment group', nf(Math.ceil(r.nTreat))], ['Chance of the event, control / new', `${pct1(r.pControl)} / ${pct1(r.pTreat)}`], ['Median survival, control / new', `${g(r.medianControl, 4)} / ${g(r.medianTreat, 4)}`], ['Survival at the end, control / new', `${pct1(r.survControlEnd)} / ${pct1(r.survTreatEnd)}`], ['(z for the level + z for the power)', g(r.zsum, 4)]);
+        if (d.competing > 0) facts.push(['Patients if there were no competing event', nf(Math.ceil(r.patientsNoCompeting))], ['Extra patients because of the competing event', `×${g(r.inflation, 3)}`]);
+        if (findP) facts.unshift(['Power', pct1(pwr)]);
+        const ns = Array.from({ length: 60 }, (_, i) => Math.max(4, Math.round(nn * (0.2 + i * 0.03)))); powerCurve = { n: ns, p: ns.map((x) => S.powerForN(d, x).power) }; mark = { n: nn, p: pwr };
+        const hrs = (ni ? [0.8, 0.9, 1, 1.1, 1.2].filter((x) => x < d.margin) : [0.5, 0.6, 0.7, 0.8, 0.9]), pws = [0.8, 0.9, 0.95];
+        grid = { head: ['Hazard ratio', ...pws.map((p) => `${Math.round(p * 100)} % power`)], rows: hrs.map((x) => [String(x), ...pws.map((p) => { try { const rr = S.design({ ...d, hr: x, power: p }); return `${nf(rr.nTotalCeil)} (${nf(rr.eventsCeil)})`; } catch { return '–'; } })]) };
+        if (r.nTotal > 1e7) throw new Error('That needs more than ten million patients: check the hazard ratio and the control survival.');
+      }
+      q('.sss-big').textContent = big; q('.sss-say').textContent = say; setFacts(q('.sss-facts'), facts);
+      fillTable(q('.sss-grid'), grid.head, grid.rows); q('.sss-grid').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+      // figures
+      const chart = { xLabel: 'Patients in total', yLabel: 'Power', yMin: 0, yMax: 1, legend: 'none' as const, series: [{ name: 'Power', x: powerCurve.n, y: powerCurve.p, mode: 'line' as const, color: OKABE_ITO[0], width: 2.4 }, { name: 'This design', x: [mark.n], y: [mark.p], mode: 'points' as const, color: OKABE_ITO[1], size: 5.5 }], marks: [{ kind: 'hline' as const, at: 0.8, color: '#888888', dash: [4, 3] }] };
+      svgChart = chart;
+      fig = { w: 720, h: 340, alt: 'Power against number of patients', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }) };
+      const ts = Array.from({ length: 121 }, (_, i) => (tot * i) / 120);
+      const chart2 = { xLabel: 'Time', yLabel: 'Survival', yMin: 0, yMax: 1, xMin: 0, xMax: tot, legend: 'below' as const, series: [{ name: one ? 'Standard population' : 'Control', x: ts, y: ts.map((t) => S.survAt(h, t)), mode: 'line' as const, color: OKABE_ITO[0], width: 2.2 }, { name: one ? 'New (if the hazard ratio is true)' : 'New treatment', x: ts, y: ts.map((t) => S.survAt(hT, t)), mode: 'line' as const, color: OKABE_ITO[1], width: 2.2 }], marks: acc > 0 && acc < tot ? [{ kind: 'vline' as const, at: acc, color: '#888888', dash: [4, 3], label: 'end of accrual' }] : [] };
+      fig2 = { w: 720, h: 320, alt: 'Assumed survival curves', draw: (ctx, W, H, pal) => drawChart(canvasPainter(ctx), { ...chart2, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }) };
+      paint(q<HTMLCanvasElement>('.sss-fig'), fig); paint(q<HTMLCanvasElement>('.sss-fig2'), fig2);
+      q('.sss-workbody').replaceChildren(...[
+        'Events. For the log-rank test under proportional hazards the number of events needed is d = (z₁₋α/s + z_power)² (1 + k)² / (k (ln HR)²) (Schoenfeld 1983), where k is the number of new-treatment patients per control patient and s is 2 or 1 for a two- or one-sided test. Freedman (1982) uses d = (z₁₋α/s + z_power)² (1 + k·HR)² / (k (1 − HR)²). For non-inferiority ln HR is replaced by ln HR − ln(margin) and the test is one-sided.',
+        'Patients. A patient entering at time u (evenly over the accrual period) is followed to the end of the study at T, so has T − u of follow-up. With control hazard h(t) (constant or piecewise), loss to follow-up at rate η and competing event hazard c, the chance of the event is ∫ h(s) exp(−H(s) − (η + c) s) ds over that follow-up, averaged over u. The new group has hazard HR × h(t). Patients = events ÷ the average of the two chances, weighted by the allocation.',
+        'Rubinstein, Gail and Santner (1981): for exponential survival the variance of ln HR is 1/E_control + 1/E_new, E being the expected events in each group (patients × the chance of an event), so patients = (z₁₋α/s + z_power)² (1 + k)(1/(k p_new) + 1/p_control) ÷ (ln HR)². Lakatos (1988): time is cut into small steps; both groups are followed with their own hazards, loss to follow-up and recruitment pattern, and at every step the expected log-rank numerator (events in the new group minus its share of all events) and variance are added up. Patients N = (z₁₋α/s + z_power)² V / U², events = N × events per patient. The log-rank shares are computed from the numbers at risk, so a delayed or fading effect and uneven recruitment are handled exactly as the model describes. Checked against a continuous-time integration and a simulated log-rank trial.',
+        'Power for a given number of patients first turns the patients into expected events the same way, then uses power = Φ(√(d k) / (1 + k) × |ln HR| − z₁₋α/s).',
+        'One-sample log-rank (against a standard population): with E₀ the number of events expected under the standard hazard, O − E has variance about HR × E₀ when the hazard ratio is HR, so E₀ = (z₁₋α/s + z_power √HR)² / (HR − 1)²; patients = E₀ ÷ the expected cumulative standard hazard per patient (Finkelstein, Muzikansky and Schoenfeld 2003; Wu 2015).',
+        'Competing event: treated as an extra constant hazard that removes patients before they can have the event; the hazard ratio is taken as the subdistribution hazard ratio (Latouche, Porcher and Chevret 2004), a rough guide only.',
+      ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      csvRows = [['Hazard ratio', ...grid.head.slice(1).map((x) => `${x}: patients (events)`)], ...grid.rows, [], ['power curve: patients', 'power'], ...powerCurve.n.map((x, i) => [x, powerCurve.p[i]])];
+      copyText = [big, say, '', ...facts.map(([a, b]) => `${a}\t${b}`)].join('\n');
+      report = [{ title: 'Survival sample size', text: [big, say] }, { title: 'Details', table: { head: ['Quantity', 'Value'], rows: facts.map(([a, b]) => [a, b]), align: ['l', 'r'] as any } }, { title: 'Other effects and powers', table: { head: grid.head, rows: grid.rows, align: grid.head.map((_, i) => (i ? 'r' : 'l')) as any } }, { title: 'Power by number of patients', figure: fig }, { title: 'Assumed survival', figure: fig2 }] as Section[];
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  for (const el of root.querySelectorAll('input, select, textarea')) { el.addEventListener('input', calc); el.addEventListener('change', calc); }
+  document.addEventListener('fibub:theme', () => { fig && paint(q<HTMLCanvasElement>('.sss-fig'), fig); fig2 && paint(q<HTMLCanvasElement>('.sss-fig2'), fig2); });
+  q('.sss-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'survival-sample-size.csv', 'text/csv'));
+  q('.sss-svg').addEventListener('click', () => { if (!svgChart) return; const P = svgPainter(720, 340); P.poly([[0, 0], [720, 0], [720, 340], [0, 340]], '#ffffff', null); drawChart(P, { ...svgChart, w: 720, h: 340, ink: '#000000', muted: '#555555', gridColor: '#e6e6e6', bg: null, colors: OKABE_ITO }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'power-curve.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.sss-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Survival sample size', subtitle: q('.sss-big').textContent ?? '', file: 'survival-sample-size', sections: report }));
+  calc();
+</script>

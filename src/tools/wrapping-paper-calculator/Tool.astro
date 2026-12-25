@@ -1,0 +1,116 @@
+---
+// #T2198 Wrapping paper
+---
+<div class="tool-ui wpc">
+  <section class="panel">
+    <h3>The gift</h3>
+    <div class="wpc-row">
+      <label>Shape
+        <select data-k="shape"><option value="box">Box</option><option value="cylinder">Cylinder (tube, tin, bottle)</option></select>
+      </label>
+      <label>Unit
+        <select data-k="unit"><option value="cm">Centimetres</option><option value="in">Inches</option></select>
+      </label>
+      <label><span class="wpc-la">Length</span> <input data-k="a" inputmode="decimal" value="30" /></label>
+      <label><span class="wpc-lb">Width</span> <input data-k="b" inputmode="decimal" value="20" /></label>
+      <label class="wpc-boxonly"><span class="wpc-lc">Height</span> <input data-k="c" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="wpc-small">For a box, length is the longest side. The paper goes round the box once and folds in at each end.</p>
+  </section>
+  <section class="panel wpc-res" aria-live="polite">
+    <p class="wpc-big wpc-size"></p>
+    <p class="wpc-area"></p>
+    <p class="wpc-roll"></p>
+    <p class="wpc-ribbon"></p>
+    <p class="wpc-say"></p>
+    <div class="wpc-draw"><canvas class="wpc-cv" width="320" height="170" role="img" aria-label="The sheet of paper with the box laid on it"></canvas></div>
+    <div class="wpc-btns"><button type="button" class="wpc-copy">Copy result</button><span class="wpc-ok" aria-live="polite"></span></div>
+  </section>
+  <details class="panel">
+    <summary>Roll, overlap and ribbon settings</summary>
+    <div class="wpc-row">
+      <label>Overlap where the paper meets <input data-k="ov" inputmode="decimal" value="3" /></label>
+      <label>Extra for neat tucked ends <input data-k="ex" inputmode="decimal" value="0" /></label>
+      <label>Roll width <input data-k="rw" inputmode="decimal" value="70" /></label>
+      <label>Roll length <input data-k="rl" inputmode="decimal" value="300" /></label>
+      <label>Ribbon kept for the bow <input data-k="bow" inputmode="decimal" value="30" /></label>
+      <label class="wpc-ck"><input type="checkbox" data-k="cross" checked /> Ribbon goes round both ways (a cross)</label>
+    </div>
+    <p class="wpc-small">All of these are in the unit above, and you can change them. A common roll is about 70 cm wide and 3 m long, but check the label on yours.</p>
+  </details>
+  <p class="wpc-fine">Plain geometry, no outside rules. The tucked-end allowance is half the larger end side. Gift wrap sizes vary, so cut a little long. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wpc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wpc .panel { padding: 16px; }
+  .wpc h3 { font-size: 16px; margin: 0 0 10px; }
+  .wpc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .wpc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wpc .wpc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .wpc input, .wpc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wpc input[type="checkbox"] { width: auto; }
+  .wpc input:focus, .wpc select:focus { border-color: var(--accent); outline: none; }
+  .wpc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .wpc-big { font-size: 22px; font-weight: 700; }
+  .wpc-say, .wpc-small, .wpc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .wpc-draw { margin: 10px 0; }
+  .wpc-cv { width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .wpc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .wpc-ok { margin-left: 10px; font-size: 13px; color: var(--muted); }
+  .wpc summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+</style>
+
+<script>
+  import { wrap } from '../../lib/everyday/wrapping-paper-calculator';
+  const root = document.querySelector('.wpc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  let text = '';
+  const labels = () => {
+    const cyl = el('shape').value === 'cylinder';
+    out('wpc-la').textContent = cyl ? 'Height' : 'Length';
+    out('wpc-lb').textContent = cyl ? 'Diameter' : 'Width';
+    (root.querySelector('.wpc-boxonly') as HTMLElement).style.display = cyl ? 'none' : '';
+  };
+  const draw = (w: number, l: number) => {
+    const cv = out('wpc-cv') as unknown as HTMLCanvasElement, g = cv.getContext('2d'); if (!g) return;
+    const css = getComputedStyle(root), ink = css.getPropertyValue('--ink') || '#000', line = css.getPropertyValue('--muted') || '#666';
+    g.clearRect(0, 0, cv.width, cv.height);
+    const s = Math.min(280 / w, 130 / l), W = w * s, H = l * s, x = (cv.width - W) / 2, y = 14;
+    g.strokeStyle = ink; g.lineWidth = 2; g.strokeRect(x, y, W, H);
+    g.fillStyle = line; g.font = '12px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText(`${n(w)} wide`, cv.width / 2, y + H + 18); g.save(); g.translate(x - 8, y + H / 2); g.rotate(-Math.PI / 2); g.fillText(`${n(l)} long`, 0, 0); g.restore();
+  };
+  const calc = () => {
+    const u = el('unit').value;
+    const r = wrap({ shape: el('shape').value as 'box' | 'cylinder', a: num(el('a').value), b: num(el('b').value), c: num(el('c').value), overlap: num(el('ov').value), extra: num(el('ex').value), rollW: num(el('rw').value), rollL: num(el('rl').value), ribbonBow: num(el('bow').value) || 0, ribbonCross: el('cross').checked });
+    for (const c of ['wpc-size', 'wpc-area', 'wpc-roll', 'wpc-ribbon']) out(c).textContent = '';
+    if (!r.ok) { out('wpc-say').textContent = r.msg; text = ''; return; }
+    out('wpc-size').textContent = `Cut a sheet ${n(r.pieceW)} × ${n(r.pieceL)} ${u}`;
+    out('wpc-area').textContent = `That is ${n(r.area)} square ${u === 'cm' ? 'cm' : 'inches'}${u === 'cm' ? ` (${(r.area / 10000).toFixed(2)} m²)` : ''}.`;
+    const rollOk = num(el('rw').value) > 0 && num(el('rl').value) > 0;
+    if (!rollOk) out('wpc-roll').textContent = 'Type the roll width and length (under Roll, overlap and ribbon settings) to see how many gifts one roll wraps.';
+    else if (r.turn === 'none') out('wpc-roll').textContent = `Neither side of the sheet fits across your ${n(num(el('rw').value))} ${u} wide roll. Join two pieces or use a wider roll or a gift bag.`;
+    else if (!r.fits) out('wpc-roll').textContent = `One gift needs ${n(r.rollLenPerGift)} ${u} of roll, more than the ${n(num(el('rl').value))} ${u} on it.`;
+    else out('wpc-roll').textContent = `One roll wraps ${r.giftsPerRoll} of these gifts (each uses ${n(r.rollLenPerGift)} ${u} of the roll, with the ${r.turn === 'across' ? 'long way round the box across the roll' : 'box length across the roll'}).`;
+    out('wpc-ribbon').textContent = `Ribbon: about ${n(r.ribbon)} ${u}, including ${n(num(el('bow').value) || 0)} for the bow.`;
+    out('wpc-say').textContent = 'Paper goes once round the box, with the overlap on the underside, and folds in at both ends.';
+    text = `${out('wpc-size').textContent}. ${out('wpc-roll').textContent} ${out('wpc-ribbon').textContent}`;
+    draw(r.pieceW, r.pieceL);
+  };
+  el('shape').addEventListener('change', () => { if (el('shape').value === 'cylinder') { el('a').value = '25'; el('b').value = '8'; } else { el('a').value = '30'; el('b').value = '20'; el('c').value = '10'; } labels(); calc(); });
+  el('unit').addEventListener('change', () => {
+    const inch = el('unit').value === 'in', f = inch ? 1 / 2.54 : 2.54;
+    for (const k of ['a', 'b', 'c', 'ov', 'ex', 'rw', 'rl', 'bow']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(v * f).toFixed(2)); }
+    calc();
+  });
+  for (const k of ['a', 'b', 'c', 'ov', 'ex', 'rw', 'rl', 'bow']) el(k).addEventListener('input', calc);
+  el('cross').addEventListener('change', calc);
+  (root.querySelector('.wpc-copy') as HTMLElement).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); out('wpc-ok').textContent = 'Copied.'; } catch { out('wpc-ok').textContent = 'Could not copy; select the text instead.'; }
+  });
+  labels(); calc();
+</script>

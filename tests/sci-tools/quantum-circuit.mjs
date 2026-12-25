@@ -22,7 +22,7 @@ rzz(0.7) q[0],r[1]; rxx(0.5) q[1],r[0];
 cy q[0],r[0]; cz r[1],q[1]; swap q[0],r[1]; p(0.25) r[0]; u2(0.1,0.2) q[1]; rx(0.3) q[0]; ry(0.6) r[1]; crx(0.4) r[0],q[0]; cry(0.8) q[1],r[1];
 measure r[1] -> c[3];
 `;
-export default async (check) => {
+export default async (check, h) => {
   const c = Q.parseQasm(PROG), st = Q.run(c);
   const ref = [[-0.012871040528, 0.029942811544], [-0.031729570567, -0.020123459196], [-0.22199220549, 0.025766641112]];
   check('circuit: 29 gates, 4 qubits, amplitudes match the NumPy/SciPy simulator', c.ops.length === 29 && c.n === 4 && ref.every(([a, b], i) => Math.abs(st.re[i] - a) < 1e-11 && Math.abs(st.im[i] - b) < 1e-11));
@@ -43,4 +43,37 @@ export default async (check) => {
   check('circuit: too many qubits refused', err('OPENQASM 2.0;\nqreg q[21];').includes('more than'));
   check('circuit: OpenQASM 3 refused', err('OPENQASM 3.0;\nqubit q;').includes('OpenQASM 2'));
   check('circuit: same qubit twice refused', err('OPENQASM 2.0;\nqreg q[2];\ncx q[0],q[0];').includes('same qubit twice'));
+
+  // New with the article heap-transform-qr-angles-quantum-state-preparation (Grigoryan et al. 2025,
+  // Information 16(6): 466, CC BY 4.0): the paper's path 3 rotations, undone, must prepare the signal
+  // (1, -2, 3, 1)/sqrt(15). The angles are pinned as closed forms, not as the decimals the paper prints:
+  // a ry by phi turns a plane of two basis states by phi/2, so each gate angle is twice the plane angle.
+  { const a1 = 2 * Math.atan(Math.SQRT1_2), a2 = 2 * (Math.PI - Math.atan(0.5)), a3 = 2 * Math.atan(3);
+    const src = `OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncreg c[2];\n`
+      + `x q[1];\ncry(${a1}) q[1],q[0];\nx q[1];\n`                       // plane (|00>, |01>)
+      + `cry(${a2}) q[0],q[1];\n`                                          // plane (|01>, |11>)
+      + `x q[0];\ncry(${a3}) q[0],q[1];\nx q[0];\n`;                       // plane (|00>, |10>)
+    const g = Q.parseQasm(src), st = Q.run(g), want = [1, -2, 3, 1].map((v) => v / Math.sqrt(15));
+    check('circuit: path 3 of a published heap-transform QR prepares (1,-2,3,1)/sqrt(15)',
+      g.ops.filter((o) => o.name === 'cry').length === 3 && g.ops.filter((o) => o.name === 'cx').length === 0
+      && want.every((w, i) => Math.abs(st.re[i] - w) < 1e-12 && Math.abs(st.im[i]) < 1e-15));
+    const p = Q.probabilities(st);
+    h.near('circuit: its outcome probabilities are 1/15, 4/15, 9/15, 1/15', p[0] + p[3], 2 / 15, 1e-12);
+    h.rel('circuit: the |10> amplitude squared is 3/5', p[2], 0.6, 1e-12);
+    const o = Q.outcomes(Q.parseQasm(src + 'measure q -> c;\n'), st, 1000, 7);
+    check('circuit: 1000 shots of that preparation give 56, 247, 623, 74', [['00', 56], ['01', 247], ['10', 623], ['11', 74]].every(([b, n]) => o.counts.get(b) === n)); }
+  // The same rule one level up: seven controlled rotations prepare an eight-point signal on three qubits.
+  { const sig = [1, -2, 3, 1, 2, -1, 4, 2], nrm = Math.hypot(...sig), want = sig.map((v) => v / nrm);
+    const seq = [[0, 4], [1, 5], [2, 6], [3, 7], [0, 2], [1, 3], [0, 1]];
+    let v = want.slice(); const th = [];
+    for (const [i, j] of seq) { const t = -Math.atan2(v[j], v[i]), c = Math.cos(t), s = Math.sin(t), a = v[i], b = v[j]; th.push(t); v = v.slice(); v[i] = c * a - s * b; v[j] = s * a + c * b; }
+    let src = `OPENQASM 2.0;\ninclude "qelib1.inc";\ngate cry2(a) c1,c2,t { cry(a/2) c1,t; cx c1,c2; cry(-a/2) c2,t; cx c1,c2; cry(a/2) c2,t; }\nqreg q[3];\n`;
+    for (let k = seq.length - 1; k >= 0; k--) {
+      const [i, j] = seq[k], t = Math.log2(i ^ j), ctrl = [0, 1, 2].filter((b) => b !== t);
+      const flip = ctrl.filter((b) => !((i >> b) & 1)).map((b) => `x q[${b}];\n`).join('');
+      src += flip + `cry2(${-2 * th[k]}) q[${ctrl[0]}],q[${ctrl[1]}],q[${t}];\n` + flip;
+    }
+    const st = Q.run(Q.parseQasm(src));
+    check('circuit: seven plane rotations prepare an eight-point signal on three qubits', want.every((w, i) => Math.abs(st.re[i] - w) < 1e-12));
+    h.near('circuit: that three-qubit state is normalised', Q.probabilities(st).reduce((a, b) => a + b, 0), 1, 1e-13); }
 };

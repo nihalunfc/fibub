@@ -1,0 +1,291 @@
+---
+// #T1650 Instrument logbook: shared-instrument log with maintenance and calibration schedules, kept in this browser (opt-in).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax il">
+  <div class="ax-card">
+    <h2>Instruments</h2>
+    <dl class="ax-facts il-facts"></dl>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>"Due soon" means within (days) <input class="il-soon" type="number" min="0" max="365" step="1" value="30" inputmode="numeric" /></label>
+    </div>
+    <ul class="il-list"></ul>
+    <p class="ax-help il-empty" hidden>No instruments yet. Add one, open a lab file, or load the made-up example.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small il-add">Add an instrument</button>
+      <button type="button" class="btn secondary small il-ex">Load the example</button>
+    </div>
+  </div>
+
+  <div class="ax-card il-iform" hidden>
+    <h2 class="il-ititle">Add an instrument</h2>
+    <div class="ax-grid">
+      <label>Name <input class="il-i" data-k="name" autocomplete="off" placeholder="Plate reader" /></label>
+      <label>Location <input class="il-i" data-k="location" autocomplete="off" /></label>
+      <label>Model <input class="il-i" data-k="model" autocomplete="off" /></label>
+      <label>Serial number <input class="il-i" data-k="serial" autocomplete="off" /></label>
+      <label>Maintenance every (days) <input class="il-i" data-k="maintDays" inputmode="numeric" placeholder="e.g. 90" /></label>
+      <label>Last maintenance <input class="il-i" data-k="lastMaint" type="date" /></label>
+      <label>Calibration every (days) <input class="il-i" data-k="calDays" inputmode="numeric" placeholder="e.g. 365" /></label>
+      <label>Last calibrated <input class="il-i" data-k="calDate" type="date" /></label>
+      <label>Calibration certificate no. <input class="il-i" data-k="calCert" autocomplete="off" /></label>
+      <label>Certificate valid until (optional) <input class="il-i" data-k="calDue" type="date" /></label>
+    </div>
+    <label style="margin-top:10px">Notes <input class="il-i" data-k="notes" autocomplete="off" placeholder="Booking rules, who to ask" /></label>
+    <p class="ax-help">Next due = last done + the interval. If you type a "valid until" date, that date is used for calibration instead. Leave an interval empty for no schedule.</p>
+    <p class="ax-err il-ierr" hidden></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small il-isave">Save</button>
+      <button type="button" class="btn secondary small il-icancel">Cancel</button>
+      <button type="button" class="btn secondary small il-idel" hidden>Delete instrument and its log</button>
+    </div>
+  </div>
+
+  <div class="ax-card il-eform">
+    <h2>Add a log entry</h2>
+    <div class="ax-grid">
+      <label>Instrument <select class="il-einst"></select></label>
+      <label>What happened <select class="il-ekind"><option value="use">Used</option><option value="maint">Maintenance done</option><option value="cal">Calibrated</option></select></label>
+      <label>Date <input class="il-e" data-k="date" type="date" /></label>
+      <label>Your name <input class="il-e" data-k="user" autocomplete="off" /></label>
+      <label class="il-use">Hours used <input class="il-e" data-k="hours" inputmode="decimal" placeholder="2.5" /></label>
+      <label class="il-use">Samples run <input class="il-e" data-k="samples" inputmode="numeric" /></label>
+      <label class="il-cal" hidden>Certificate no. <input class="il-e" data-k="cert" autocomplete="off" /></label>
+      <label class="il-cal" hidden>Certificate valid until <input class="il-e" data-k="certDue" type="date" /></label>
+    </div>
+    <label style="margin-top:10px">Notes <input class="il-e" data-k="notes" autocomplete="off" /></label>
+    <label style="margin-top:10px">Problems or issues (leave empty if none) <input class="il-e" data-k="issue" autocomplete="off" /></label>
+    <p class="ax-err il-eerr" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small il-esave">Add to the log</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Usage summary</h2>
+    <div class="ax-grid">
+      <label>Instrument <select class="il-sinst"></select></label>
+      <label>From month <input class="il-sfrom" type="month" /></label>
+    </div>
+    <dl class="ax-facts il-sfacts" style="margin-top:10px"></dl>
+    <h3>Hours per month (last 12 months)</h3>
+    <div class="il-chart" role="img" aria-label="Hours used per month"></div>
+    <h3>Per user</h3>
+    <div class="ax-scroll"><table class="il-utab"></table></div>
+    <h3>Recent log</h3>
+    <div class="ax-scroll"><table class="il-ltab"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small il-csv">Download log (CSV)</button>
+    </div>
+    <Downloads label="Download summary as" />
+  </div>
+
+  <div class="ax-card">
+    <h2>Kept in this browser</h2>
+    <label class="ax-check"><input type="checkbox" class="il-keep" /> Keep this logbook in this browser</label>
+    <p class="ax-help">Off by default. When ticked, instruments and log are saved in this browser's storage (IndexedDB), on this device only. They are never sent anywhere. Untick the box or press Clear to remove them.</p>
+    <p class="ax-help"><strong>Sharing in a lab:</strong> this page cannot be shared live. Keep one backup file on your shared drive: press <em>Download backup</em> after your entries, and others press <em>Merge a backup</em> to add your entries (same entries are never doubled).</p>
+    <p class="ax-help il-status" role="status" aria-live="polite"></p>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small il-backup">Download backup (JSON)</button>
+      <button type="button" class="btn secondary small il-merge">Merge a backup</button>
+      <button type="button" class="btn secondary small il-open">Replace with a backup</button>
+      <input type="file" class="il-bfile" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small il-clear">Clear everything</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .il h3 { font-size: 15px; margin: 14px 0 6px; }
+  .il-facts, .il-sfacts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 125px), 1fr)); }
+  .il-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  .il-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .il-card.bad { border-color: var(--bad); }
+  .il-card.warn { border-color: var(--warn); }
+  .il-name { font-weight: 650; overflow-wrap: anywhere; }
+  .il-sub { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .il-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .il-bars { display: block; width: 100%; max-width: 640px; height: auto; }
+  .il-bar { display: inline-block; height: 10px; background: var(--accent); vertical-align: middle; border-radius: 2px; }
+  .il table { width: 100%; }
+  .il td button { min-height: 36px; }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/instrument-logbook';
+  import { dayNum } from '../../lib/sci/reagents';
+  import { kv } from '../../lib/browser/idb-kv-b4';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.il')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const store = kv('fibub-instrument-logbook');
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const today = dayNum(todayIso);
+  let B: L.Book = L.emptyBook();
+  let kept = false, unsaved = false, timer = 0, editing: string | null = null;
+  const soon = () => { const v = Math.round(Number(inp('.il-soon').value)); return Number.isFinite(v) && v >= 0 ? v : 30; };
+  const say = (c: string, t: string) => { const e = q(c); e.textContent = t; if (e.classList.contains('ax-err')) e.hidden = !t; };
+  const fact = (k: string, v: string) => { const d = document.createElement('div'); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; d.append(dt, dd); return d; };
+  const pill = (t: string, cls: string) => { const s = document.createElement('span'); s.className = `ax-pill ${cls}`; s.textContent = t; return s; };
+  const cell = (t: string) => { const c = document.createElement('td'); c.textContent = t; return c; };
+  const hdr = (t: HTMLTableElement, heads: string[]) => { t.replaceChildren(); const r = t.createTHead().insertRow(); for (const h of heads) { const th = document.createElement('th'); th.textContent = h; r.append(th); } return t.createTBody(); };
+  const nameOf = (id: string) => B.instruments.find((i) => i.id === id)?.name ?? '';
+  const cls = (s: L.Due['state']) => (s === 'overdue' ? 'bad' : s === 'soon' ? 'warn' : s === 'ok' ? 'good' : '');
+
+  function persist() {
+    unsaved = !kept && (B.instruments.length > 0);
+    if (!kept) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(async () => { try { await store.set(B); say('.il-status', `Saved in this browser (${B.instruments.length} instruments, ${B.entries.length} entries).`); } catch { say('.il-status', 'This browser would not save the logbook (private window or storage blocked). Download a backup.'); } }, 250);
+  }
+  window.addEventListener('beforeunload', (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ''; } });
+
+  const instOpts = (sel: HTMLSelectElement, all: boolean) => { const v = sel.value; sel.replaceChildren(...(all ? [new Option('All instruments', '')] : []), ...B.instruments.map((i) => new Option(i.name, i.id))); if ([...sel.options].some((o) => o.value === v)) sel.value = v; };
+
+  function render() {
+    // list
+    const ul = q('.il-list'); ul.replaceChildren();
+    let overdue = 0, dueSoon = 0, issues = 0;
+    for (const i of B.instruments) {
+      const m = L.maintDue(i, today, soon()), c = L.calDue(i, today, soon());
+      if (m.state === 'overdue' || c.state === 'overdue') overdue++; else if (m.state === 'soon' || c.state === 'soon') dueSoon++;
+      const li = document.createElement('li'); li.className = 'il-card ' + (m.state === 'overdue' || c.state === 'overdue' ? 'bad' : m.state === 'soon' || c.state === 'soon' ? 'warn' : ''); li.dataset.id = i.id;
+      const nm = document.createElement('div'); nm.className = 'il-name'; nm.textContent = i.name;
+      const sub = document.createElement('div'); sub.className = 'il-sub'; sub.textContent = [i.location, i.model, i.serial && `S/N ${i.serial}`].filter(Boolean).join(' · ');
+      const pills = document.createElement('div'); pills.className = 'il-pills';
+      pills.append(pill(`Maintenance: ${L.dueText(m)}`, cls(m.state)), pill(`Calibration: ${L.dueText(c)}${i.calCert ? ` · cert ${i.calCert}` : ''}`, cls(c.state)));
+      const lastIssue = B.entries.filter((e) => e.inst === i.id && e.issue).sort((a, b) => b.date.localeCompare(a.date))[0];
+      if (lastIssue) { issues++; pills.append(pill(`Last issue ${lastIssue.date}: ${lastIssue.issue.slice(0, 60)}`, 'warn')); }
+      const row = document.createElement('div'); row.className = 'ax-row';
+      for (const [a, t] of [['log', 'Log use'], ['edit', 'Edit']]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.dataset.act = a; b.textContent = t; b.setAttribute('aria-label', `${t}: ${i.name}`); row.append(b); }
+      li.append(nm, sub, pills, row); ul.append(li);
+    }
+    q('.il-facts').replaceChildren(fact('Instruments', String(B.instruments.length)), fact('Overdue', String(overdue)), fact('Due soon', String(dueSoon)), fact('Log entries', String(B.entries.length)));
+    q('.il-empty').hidden = B.instruments.length > 0;
+    q('.il-eform').hidden = B.instruments.length === 0;
+    instOpts(q<HTMLSelectElement>('.il-einst'), false); instOpts(q<HTMLSelectElement>('.il-sinst'), true);
+    summary();
+  }
+
+  const scoped = () => { const id = (q<HTMLSelectElement>('.il-sinst').value); const from = inp('.il-sfrom').value; return B.entries.filter((e) => (!id || e.inst === id) && (!from || e.date.slice(0, 7) >= from)); };
+  function summary() {
+    const es = scoped(), use = es.filter((e) => e.kind === 'use');
+    const hours = L.r2(use.reduce((a, e) => a + e.hours, 0)), samples = use.reduce((a, e) => a + e.samples, 0);
+    q('.il-sfacts').replaceChildren(fact('Uses', String(use.length)), fact('Hours', String(hours)), fact('Samples', String(samples)), fact('Users', String(new Set(use.map((e) => e.user.trim() || '(no name)')).size)));
+    // chart
+    const months = L.lastMonths(es, todayIso, 12), max = Math.max(1, ...months.map((m) => m.hours));
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 480 170'); svg.setAttribute('class', 'il-bars');
+    const el = (n: string, a: Record<string, string>, t = '') => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (t) e.textContent = t; svg.append(e); return e; };
+    el('line', { x1: '30', y1: '130', x2: '476', y2: '130', stroke: 'currentColor', 'stroke-opacity': '.4' });
+    el('text', { x: '28', y: '14', 'text-anchor': 'end', 'font-size': '10', fill: 'currentColor' }, String(L.r2(max)));
+    el('text', { x: '28', y: '130', 'text-anchor': 'end', 'font-size': '10', fill: 'currentColor' }, '0');
+    months.forEach((m, i) => { const h = (m.hours / max) * 112, x = 36 + i * 37; el('rect', { x: String(x), y: String(130 - h), width: '28', height: String(h), fill: 'var(--accent)' }).append(Object.assign(document.createElementNS(NS, 'title'), { textContent: `${m.key}: ${L.r2(m.hours)} hours` })); el('text', { x: String(x + 14), y: '146', 'text-anchor': 'middle', 'font-size': '9', fill: 'currentColor' }, m.key.slice(2)); if (m.hours) el('text', { x: String(x + 14), y: String(126 - h), 'text-anchor': 'middle', 'font-size': '9', fill: 'currentColor' }, String(L.r2(m.hours))); });
+    el('text', { x: '250', y: '164', 'text-anchor': 'middle', 'font-size': '10', fill: 'currentColor' }, 'Month (year-month)');
+    q('.il-chart').replaceChildren(svg);
+    // users
+    const users = L.byUser(es), ut = q<HTMLTableElement>('.il-utab');
+    if (users.length) { const b = hdr(ut, ['User', 'Uses', 'Hours', 'Samples', '']); for (const u of users) { const r = b.insertRow(); r.append(cell(u.key), cell(String(u.n)), cell(String(L.r2(u.hours))), cell(String(u.samples))); const c = r.insertCell(); const bar = document.createElement('span'); bar.className = 'il-bar'; bar.style.width = `${Math.max(2, (u.hours / (users[0].hours || 1)) * 100)}px`; c.append(bar); } } else { ut.replaceChildren(); ut.createTBody().insertRow().insertCell().textContent = 'No usage logged yet.'; }
+    // log
+    const lt = q<HTMLTableElement>('.il-ltab'), rec = [...es].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100);
+    if (rec.length) { const b = hdr(lt, ['Date', 'Instrument', 'What', 'User', 'Hours', 'Notes or issue', '']); for (const e of rec) { const r = b.insertRow(); r.dataset.id = e.id; r.append(cell(e.date), cell(nameOf(e.inst)), cell(e.kind === 'use' ? 'Used' : e.kind === 'maint' ? 'Maintenance' : 'Calibration'), cell(e.user), cell(e.kind === 'use' ? String(e.hours) : ''), cell([e.notes, e.issue && `Issue: ${e.issue}`].filter(Boolean).join(' · '))); const c = r.insertCell(); const d = document.createElement('button'); d.type = 'button'; d.className = 'btn secondary small il-del'; d.textContent = 'Delete'; d.setAttribute('aria-label', `Delete the entry of ${e.date}`); c.append(d); } } else { lt.replaceChildren(); lt.createTBody().insertRow().insertCell().textContent = 'No entries.'; }
+  }
+  for (const c of ['.il-sinst', '.il-sfrom']) q(c).addEventListener('input', summary);
+  inp('.il-soon').addEventListener('input', render);
+  q('.il-ltab').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.il-del'); if (!b) return; const id = b.closest('tr')?.dataset.id; B.entries = B.entries.filter((x) => x.id !== id); persist(); render(); });
+
+  // ---- instrument form ----
+  const fi = (k: string) => root.querySelector<HTMLInputElement>(`.il-i[data-k="${k}"]`)!;
+  function openForm(i: L.Instrument | null) {
+    editing = i?.id ?? null; q('.il-ititle').textContent = i ? `Edit ${i.name}` : 'Add an instrument';
+    for (const el of root.querySelectorAll<HTMLInputElement>('.il-i')) { const v = i ? (i as any)[el.dataset.k!] : ''; el.value = typeof v === 'number' ? (v ? String(v) : '') : String(v ?? ''); }
+    q('.il-idel').hidden = !i; say('.il-ierr', ''); q('.il-iform').hidden = false; q('.il-iform').scrollIntoView({ block: 'start', behavior: 'smooth' }); fi('name').focus({ preventScroll: true });
+  }
+  q('.il-add').addEventListener('click', () => openForm(null));
+  q('.il-icancel').addEventListener('click', () => { q('.il-iform').hidden = true; editing = null; });
+  q('.il-isave').addEventListener('click', () => {
+    const v = (k: string) => fi(k).value.trim(), name = v('name');
+    if (!name) return say('.il-ierr', 'Give the instrument a name.');
+    const num = (k: string, l: string) => { const s = v(k); if (!s) return 0; const x = Number(s); if (!Number.isInteger(x) || x < 0 || x > 36500) throw new Error(`${l} must be a whole number of days, 0 or more.`); return x; };
+    try {
+      for (const k of ['lastMaint', 'calDate', 'calDue']) if (v(k) && Number.isNaN(dayNum(v(k)))) return say('.il-ierr', 'One of the dates is not a date.');
+      const inst: L.Instrument = { id: editing ?? L.newId(), name, location: v('location'), model: v('model'), serial: v('serial'), maintDays: num('maintDays', 'Maintenance interval'), lastMaint: v('lastMaint'), calDays: num('calDays', 'Calibration interval'), calDate: v('calDate'), calCert: v('calCert'), calDue: v('calDue'), notes: v('notes') };
+      const i = B.instruments.findIndex((x) => x.id === inst.id); if (i >= 0) B.instruments[i] = inst; else B.instruments.push(inst);
+      q('.il-iform').hidden = true; editing = null; say('.il-ierr', ''); persist(); render();
+    } catch (e) { say('.il-ierr', (e as Error).message); }
+  });
+  q('.il-idel').addEventListener('click', (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to delete'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete instrument and its log'; }, 3000); return; }
+    b.dataset.sure = ''; b.textContent = 'Delete instrument and its log';
+    B.instruments = B.instruments.filter((i) => i.id !== editing); B.entries = B.entries.filter((x) => x.inst !== editing); q('.il-iform').hidden = true; editing = null; persist(); render();
+  });
+  q('.il-list').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button[data-act]'); if (!b) return;
+    const i = B.instruments.find((x) => x.id === b.closest('li')?.dataset.id); if (!i) return;
+    if (b.dataset.act === 'edit') openForm(i); else { q<HTMLSelectElement>('.il-einst').value = i.id; q('.il-eform').scrollIntoView({ block: 'start', behavior: 'smooth' }); root.querySelector<HTMLInputElement>('.il-e[data-k="user"]')!.focus({ preventScroll: true }); }
+  });
+
+  // ---- entry form ----
+  const fe = (k: string) => root.querySelector<HTMLInputElement>(`.il-e[data-k="${k}"]`)!;
+  fe('date').value = todayIso;
+  q('.il-ekind').addEventListener('input', () => { const k = (q<HTMLSelectElement>('.il-ekind')).value; for (const e of root.querySelectorAll<HTMLElement>('.il-use')) e.hidden = k !== 'use'; for (const e of root.querySelectorAll<HTMLElement>('.il-cal')) e.hidden = k !== 'cal'; });
+  q('.il-esave').addEventListener('click', () => {
+    const v = (k: string) => fe(k).value.trim(), kind = q<HTMLSelectElement>('.il-ekind').value as L.Entry['kind'], iid = q<HTMLSelectElement>('.il-einst').value;
+    const inst = B.instruments.find((i) => i.id === iid); if (!inst) return say('.il-eerr', 'Choose an instrument.');
+    if (Number.isNaN(dayNum(v('date')))) return say('.il-eerr', 'Choose the date.');
+    if (!v('user')) return say('.il-eerr', 'Type your name so the log shows who did it.');
+    const hs = v('hours').replace(',', '.'), hours = hs ? Number(hs) : 0, samples = v('samples') ? Number(v('samples')) : 0;
+    if (kind === 'use') { if (!Number.isFinite(hours) || hours < 0 || hours > 744) return say('.il-eerr', 'Hours must be a number from 0 to 744.'); if (!Number.isInteger(samples) || samples < 0) return say('.il-eerr', 'Samples must be a whole number, 0 or more.'); }
+    if (v('certDue') && Number.isNaN(dayNum(v('certDue')))) return say('.il-eerr', 'The certificate date is not a date.');
+    const e: L.Entry = { id: L.newId(), inst: iid, kind, date: v('date'), user: v('user'), hours: kind === 'use' ? hours : 0, samples: kind === 'use' ? samples : 0, notes: v('notes'), issue: v('issue') };
+    B.entries.push(e); L.applyEntry(inst, e);
+    if (kind === 'cal') { if (v('cert')) inst.calCert = v('cert'); if (v('certDue')) inst.calDue = v('certDue'); }
+    for (const k of ['hours', 'samples', 'notes', 'issue', 'cert', 'certDue']) fe(k).value = '';
+    say('.il-eerr', ''); persist(); render();
+  });
+
+  // ---- exports ----
+  const day = todayIso;
+  q('.il-csv').addEventListener('click', () => save(new Blob([L.logCsv(B, q<HTMLSelectElement>('.il-sinst').value)], { type: 'text/csv' }), `instrument-log-${day}.csv`, 'text/csv'));
+  wireDownloads(q('.dl'), () => {
+    const es = scoped(), use = es.filter((e) => e.kind === 'use'), sel = q<HTMLSelectElement>('.il-sinst'), label = sel.value ? nameOf(sel.value) : 'All instruments';
+    const secs: Section[] = [];
+    if (B.instruments.length) secs.push({ title: 'Instruments', table: { head: ['Instrument', 'Maintenance', 'Calibration', 'Certificate'], rows: B.instruments.filter((i) => !sel.value || i.id === sel.value).map((i) => [i.name, L.dueText(L.maintDue(i, today, soon())), L.dueText(L.calDue(i, today, soon())), i.calCert]) } });
+    if (use.length) secs.push({ title: 'Usage per user', facts: [['Uses', String(use.length)], ['Hours', String(L.r2(use.reduce((a, e) => a + e.hours, 0)))]], table: { head: ['User', 'Uses', 'Hours', 'Samples'], rows: L.byUser(es).map((u) => [u.key, String(u.n), String(L.r2(u.hours)), String(u.samples)]) } }, { title: 'Hours per month', table: { head: ['Month', 'Hours', 'Samples'], rows: L.byMonth(es).map((m) => [m.key, String(L.r2(m.hours)), String(m.samples)]) } });
+    return { title: 'Instrument logbook', subtitle: `${label}. ${day}`, file: `instrument-logbook-${day}`, sections: secs };
+  });
+
+  // ---- storage and backups ----
+  q('.il-keep').addEventListener('change', async () => {
+    if (inp('.il-keep').checked) { kept = true; unsaved = false; persist(); say('.il-status', 'Saving in this browser...'); }
+    else { kept = false; clearTimeout(timer); await store.drop(); unsaved = B.instruments.length > 0; say('.il-status', 'Removed from this browser. The logbook stays here until you close this tab: download a backup to keep it.'); }
+  });
+  q('.il-backup').addEventListener('click', () => { save(new Blob([L.backupJson(B, day)], { type: 'application/json' }), `instrument-logbook-${day}.json`, 'application/json'); unsaved = false; say('.il-status', 'Backup downloaded.'); });
+  let mode: 'merge' | 'replace' = 'merge';
+  q('.il-merge').addEventListener('click', () => { mode = 'merge'; q<HTMLInputElement>('.il-bfile').click(); });
+  q('.il-open').addEventListener('click', () => { mode = 'replace'; q<HTMLInputElement>('.il-bfile').click(); });
+  q('.il-bfile').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; (e.target as HTMLInputElement).value = ''; if (!f) return;
+    const r = L.readBackup(await f.text());
+    if (typeof r === 'string') return say('.il-status', r);
+    B = mode === 'merge' ? L.mergeBooks(B, r) : r; persist(); render();
+    say('.il-status', `${mode === 'merge' ? 'Merged' : 'Opened'} ${f.name}: now ${B.instruments.length} instruments and ${B.entries.length} entries.`);
+  });
+  q('.il-ex').addEventListener('click', () => { B = L.mergeBooks(B, L.exampleBook(todayIso)); persist(); render(); say('.il-status', 'Loaded made-up instruments. Their dates are set around today.'); });
+  q('.il-clear').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Press again to erase everything'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear everything'; }, 3000); return; }
+    b.dataset.sure = ''; b.textContent = 'Clear everything';
+    clearTimeout(timer); B = L.emptyBook(); kept = false; unsaved = false; inp('.il-keep').checked = false; await store.drop(); q('.il-iform').hidden = true; render(); say('.il-status', 'Cleared, in this tab and in this browser.');
+  });
+  async function startup() {
+    if (!store.supported()) { q('.il-keep').closest('label')!.hidden = true; return; }
+    if (!(await store.exists())) return;
+    try { const b = await store.get<L.Book>(); if (b && Array.isArray(b.instruments)) { B = b; kept = true; inp('.il-keep').checked = true; say('.il-status', `Loaded from this browser's storage (${B.instruments.length} instruments).`); render(); } } catch { /* none */ }
+  }
+  q('.il-ekind').dispatchEvent(new Event('input'));
+  render(); startup();
+</script>

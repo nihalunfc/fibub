@@ -1,0 +1,176 @@
+---
+// #T1946 Transmission spectra: parametric exoplanet transmission spectrum, TSM/ESM and a photon-noise estimate.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax ts">
+  <div class="ax-card">
+    <h2>Planet, star and atmosphere</h2>
+    <label>Start from
+      <select class="ts-pre">
+        <option value="hj" selected>Hot Jupiter, clear sky</option>
+        <option value="hjc">Hot Jupiter with a cloud deck</option>
+        <option value="nep">Hazy warm Neptune</option>
+        <option value="se">Small planet, CO₂ atmosphere, M dwarf</option>
+      </select></label>
+    <p class="ax-help ts-note">These are made-up typical cases, not named planets. Replace the numbers with your target's.</p>
+    <h3 style="margin:12px 0 6px;font-size:15px">Planet</h3>
+    <div class="ax-grid">
+      <label>Radius <span class="ax-row"><input class="ts-rp" inputmode="decimal" /><select class="ts-rpu"><option value="j">R♃ (Jupiter)</option><option value="e">R⊕ (Earth)</option></select></span></label>
+      <label>Mass <span class="ax-row"><input class="ts-mp" inputmode="decimal" /><select class="ts-mpu"><option value="j">M♃ (Jupiter)</option><option value="e">M⊕ (Earth)</option></select></span></label>
+      <label>Equilibrium temperature (K)<input class="ts-teq" inputmode="decimal" /></label>
+      <label>Mean molecular weight (H₂/He is about 2.3; CO₂ is 44)<input class="ts-mu" inputmode="decimal" /></label>
+    </div>
+    <h3 style="margin:12px 0 6px;font-size:15px">Star</h3>
+    <div class="ax-grid">
+      <label>Radius (R☉)<input class="ts-rs" inputmode="decimal" /></label>
+      <label>Temperature (K)<input class="ts-teff" inputmode="decimal" /></label>
+      <label>Distance (pc)<input class="ts-d" inputmode="decimal" /></label>
+      <label>J magnitude (for TSM)<input class="ts-mj" inputmode="decimal" /></label>
+      <label>K magnitude (for ESM)<input class="ts-mk" inputmode="decimal" /></label>
+    </div>
+    <h3 style="margin:12px 0 6px;font-size:15px">Atmosphere model (parametric)</h3>
+    <div class="ax-grid">
+      <label>Scattering slope α (−4 is Rayleigh, 0 is none)<input class="ts-al" inputmode="decimal" /></label>
+      <label>Reference wavelength (µm)<input class="ts-lr" inputmode="decimal" /></label>
+      <label>Pressure at the base radius (bar)<input class="ts-p0" inputmode="decimal" /></label>
+      <label>Grey cloud top pressure (bar, empty = none)<input class="ts-pc" inputmode="decimal" placeholder="no clouds" /></label>
+    </div>
+    <p class="ax-help">The radius you give is where the spectrum would sit with no features at the reference wavelength. Each absorber below is a Gaussian band with a centre, a full width at half maximum and a height in scale heights. These are shapes you choose, not computed line lists. Typical band positions are filled in; heights are illustrative.</p>
+    <div class="ax-scroll"><table class="ts-bands"><thead><tr><th>Absorber</th><th>Centre (µm)</th><th>Width (µm)</th><th>Height (H)</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ts-add">Add an absorber</button></div>
+    <h3 style="margin:12px 0 6px;font-size:15px">Observation (photon noise only)</h3>
+    <div class="ax-grid">
+      <label>First wavelength (µm)<input class="ts-lo" inputmode="decimal" /></label>
+      <label>Last wavelength (µm)<input class="ts-hi" inputmode="decimal" /></label>
+      <label>Resolving power per bin<input class="ts-r" inputmode="decimal" /></label>
+      <label>Collecting area (m²)<input class="ts-area" inputmode="decimal" /></label>
+      <label>End-to-end efficiency (0 to 1, your assumption)<input class="ts-eff" inputmode="decimal" /></label>
+      <label>Transit duration (hours)<input class="ts-dur" inputmode="decimal" /></label>
+      <label>Number of transits<input class="ts-nt" inputmode="decimal" /></label>
+      <label>Noise floor per transit (ppm)<input class="ts-fl" inputmode="decimal" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ts-scat" /> Show one random noisy copy of the data</label>
+    <p class="ax-help">The noise is stellar photons only, from a black body, with equal time in and out of transit. It is a planning estimate, not an exposure-time calculator: use your telescope's own for real proposals.</p>
+    <p class="ax-err ts-err" hidden></p>
+  </div>
+
+  <div class="ax-card ts-out">
+    <h2>Result</h2>
+    <p class="ax-big ts-big"></p>
+    <p class="ax-help ts-sub"></p>
+    <canvas class="ax-fig ts-fig" style="margin-top:10px"></canvas>
+    <dl class="ax-facts ts-facts" style="margin-top:14px"></dl>
+    <div class="ax-scroll" style="margin-top:12px"><table class="ts-sn"><thead><tr><th>Absorber</th><th class="r">Detection (σ)</th><th>Meaning</th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ts-copy">Copy result</button>
+      <button type="button" class="btn secondary small ts-csv">Spectrum (CSV)</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+  import * as S from '../../lib/sci/transmission-spectra';
+  import { mulberry } from '../../lib/sci/binary-orbits';
+
+  const root = document.querySelector<HTMLElement>('.ts')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const n = (c: string) => parseFloat(inp(c).value.replace(',', '.'));
+  type P = { rp: number; rpu: 'j' | 'e'; mp: number; mpu: 'j' | 'e'; teq: number; mu: number; rs: number; teff: number; d: number; mj: number; mk: number; al: number; lr: number; p0: number; pc: string; lo: number; hi: number; R: number; area: number; eff: number; dur: number; nt: number; fl: number; bands: S.Band[]; note: string };
+  const H2O = (h: number): S.Band[] => [{ name: 'H₂O', centre: 0.95, fwhm: 0.05, height: h * 0.4 }, { name: 'H₂O', centre: 1.4, fwhm: 0.12, height: h }, { name: 'H₂O', centre: 1.9, fwhm: 0.15, height: h * 0.8 }, { name: 'H₂O', centre: 2.7, fwhm: 0.3, height: h * 1.1 }];
+  const PRE: Record<string, P> = {
+    hj: { rp: 1.3, rpu: 'j', mp: 0.8, mpu: 'j', teq: 1400, mu: 2.3, rs: 1.1, teff: 6000, d: 50, mj: 8.5, mk: 7.8, al: -4, lr: 0.6, p0: 0.01, pc: '', lo: 0.6, hi: 5.2, R: 100, area: 25, eff: 0.3, dur: 3, nt: 1, fl: 20, bands: [{ name: 'Na', centre: 0.589, fwhm: 0.012, height: 3 }, ...H2O(5), { name: 'CO₂', centre: 4.3, fwhm: 0.25, height: 6 }, { name: 'CO', centre: 4.6, fwhm: 0.2, height: 3 }], note: 'A clear hot Jupiter: strong water bands, a slope in the blue, and CO₂ at 4.3 µm.' },
+    hjc: { rp: 1.3, rpu: 'j', mp: 0.8, mpu: 'j', teq: 1400, mu: 2.3, rs: 1.1, teff: 6000, d: 50, mj: 8.5, mk: 7.8, al: 0, lr: 1, p0: 0.01, pc: '0.0003', lo: 0.6, hi: 5.2, R: 100, area: 25, eff: 0.3, dur: 3, nt: 1, fl: 20, bands: [...H2O(5), { name: 'CO₂', centre: 4.3, fwhm: 0.25, height: 6 }], note: 'The same planet with a grey cloud deck at 0.3 mbar: the bands are squashed, which is how clouds hide molecules.' },
+    nep: { rp: 4, rpu: 'e', mp: 20, mpu: 'e', teq: 800, mu: 2.5, rs: 0.6, teff: 4000, d: 30, mj: 10, mk: 9, al: -4, lr: 1, p0: 0.01, pc: '', lo: 0.6, hi: 5.2, R: 50, area: 25, eff: 0.3, dur: 2.5, nt: 2, fl: 20, bands: [{ name: 'H₂O', centre: 1.4, fwhm: 0.12, height: 2 }, { name: 'CH₄', centre: 2.3, fwhm: 0.15, height: 2 }, { name: 'CH₄', centre: 3.3, fwhm: 0.2, height: 3 }], note: 'A warm Neptune with a steep haze slope and weaker bands.' },
+    se: { rp: 1.5, rpu: 'e', mp: 3, mpu: 'e', teq: 400, mu: 44, rs: 0.3, teff: 3200, d: 12, mj: 9.5, mk: 8.6, al: 0, lr: 1, p0: 0.1, pc: '', lo: 2.5, hi: 5.2, R: 30, area: 25, eff: 0.3, dur: 1, nt: 8, fl: 10, bands: [{ name: 'CO₂', centre: 4.3, fwhm: 0.25, height: 6 }], note: 'A heavy atmosphere has a tiny scale height, so features are only a few tens of ppm and need many transits.' },
+  };
+  const RJ = S.R_JUP, RE = S.R_EARTH;
+  let bands: S.Band[] = [], figs: Figure[] = [], report: Section[] = [], copyText = '', rows: (string | number)[][] = [];
+
+  function setBands() {
+    const tb = q('.ts-bands tbody'); tb.innerHTML = '';
+    bands.forEach((b, k) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><input class="b-n" style="width:5em" /></td><td><input class="b-c" inputmode="decimal" style="width:5em" /></td><td><input class="b-w" inputmode="decimal" style="width:5em" /></td><td><input class="b-h" inputmode="decimal" style="width:5em" /></td><td><button type="button" class="btn secondary small b-x" aria-label="Remove this absorber">×</button></td>';
+      (tr.querySelector('.b-n') as HTMLInputElement).value = b.name; (tr.querySelector('.b-c') as HTMLInputElement).value = String(b.centre); (tr.querySelector('.b-w') as HTMLInputElement).value = String(b.fwhm); (tr.querySelector('.b-h') as HTMLInputElement).value = String(b.height);
+      const upd = () => { b.name = (tr.querySelector('.b-n') as HTMLInputElement).value; b.centre = parseFloat((tr.querySelector('.b-c') as HTMLInputElement).value); b.fwhm = parseFloat((tr.querySelector('.b-w') as HTMLInputElement).value); b.height = parseFloat((tr.querySelector('.b-h') as HTMLInputElement).value); run(); };
+      tr.addEventListener('input', upd);
+      (tr.querySelector('.b-x') as HTMLElement).addEventListener('click', () => { bands.splice(k, 1); setBands(); run(); });
+      tb.append(tr);
+    });
+  }
+  function load(k: string) {
+    const p = PRE[k]; const set = (c: string, v: string | number) => (inp(c).value = String(v));
+    set('.ts-rp', p.rp); q<HTMLSelectElement>('.ts-rpu').value = p.rpu; set('.ts-mp', p.mp); q<HTMLSelectElement>('.ts-mpu').value = p.mpu; set('.ts-teq', p.teq); set('.ts-mu', p.mu);
+    set('.ts-rs', p.rs); set('.ts-teff', p.teff); set('.ts-d', p.d); set('.ts-mj', p.mj); set('.ts-mk', p.mk);
+    set('.ts-al', p.al); set('.ts-lr', p.lr); set('.ts-p0', p.p0); set('.ts-pc', p.pc);
+    set('.ts-lo', p.lo); set('.ts-hi', p.hi); set('.ts-r', p.R); set('.ts-area', p.area); set('.ts-eff', p.eff); set('.ts-dur', p.dur); set('.ts-nt', p.nt); set('.ts-fl', p.fl);
+    bands = p.bands.map((b) => ({ ...b })); setBands(); q('.ts-note').textContent = 'Made-up typical case, not a named planet. ' + p.note;
+  }
+
+  function run() {
+    const err = q('.ts-err'); err.hidden = true;
+    try {
+      const need = (v: number, name: string, min = 0) => { if (!Number.isFinite(v) || !(v > min)) throw new Error(`${name} must be a number above ${min}.`); return v; };
+      const rpU = q<HTMLSelectElement>('.ts-rpu').value === 'j' ? RJ : RE, mpU = q<HTMLSelectElement>('.ts-mpu').value === 'j' ? S.M_JUP : S.M_EARTH;
+      const Rp = need(n('.ts-rp'), 'The planet radius') * rpU, Mp = need(n('.ts-mp'), 'The planet mass') * mpU, Teq = need(n('.ts-teq'), 'The temperature'), mu = need(n('.ts-mu'), 'The mean molecular weight');
+      const Rs = need(n('.ts-rs'), 'The star radius') * S.R_SUN, Teff = need(n('.ts-teff'), 'The star temperature'), dist = need(n('.ts-d'), 'The distance') * S.PC;
+      const lo = need(n('.ts-lo'), 'The first wavelength'), hi = need(n('.ts-hi'), 'The last wavelength'); if (hi <= lo * 1.05) throw new Error('The last wavelength must be larger than the first.');
+      const R = need(n('.ts-r'), 'The resolving power', 1); if (R > 5000) throw new Error('Use a resolving power of 5000 or less.');
+      const area = need(n('.ts-area'), 'The collecting area'), eff = need(n('.ts-eff'), 'The efficiency'); if (eff > 1) throw new Error('The efficiency must be between 0 and 1.');
+      const dur = need(n('.ts-dur'), 'The transit duration'), nt = need(n('.ts-nt'), 'The number of transits'), fl = Math.max(0, n('.ts-fl') || 0);
+      const al = Number.isFinite(n('.ts-al')) ? n('.ts-al') : 0, lr = need(n('.ts-lr'), 'The reference wavelength'), p0 = need(n('.ts-p0'), 'The pressure at the base radius');
+      const pcT = inp('.ts-pc').value.trim(), pc = pcT ? parseFloat(pcT) : NaN; if (pcT && !(pc > 0)) throw new Error('The cloud top pressure must be above 0, or empty for no clouds.');
+      const bs = bands.filter((b) => Number.isFinite(b.centre) && Number.isFinite(b.fwhm) && Number.isFinite(b.height) && b.fwhm > 0 && b.centre > 0);
+      const g = S.gravity(Mp, Rp), H = S.scaleHeight(Teq, mu, g);
+      if (H > 0.3 * Rp) throw new Error('The scale height is more than a third of the radius, so the atmosphere is not thin. Check the mass and temperature.');
+      const m: S.Model = { Rp, H, Rs, alpha: al, lamRef: lr, bands: bs, cloudP: pcT ? pc : undefined, refP: p0 };
+      const o: S.Observer = { area, eff, duration: dur, transits: nt, floorPpm: fl, Teff, Rs, dist };
+      const bins = S.binned(m, o, lo, hi, R), sig0 = S.significance(bins);
+      const dense: { lam: number; d: number }[] = []; for (const l of S.grid(lo, hi, Math.max(R * 4, 400))) dense.push({ lam: l, d: S.depthAt(l, m) });
+      const rnd = mulberry(7); const scat = q<HTMLInputElement>('.ts-scat').checked;
+      const yb = bins.map((b) => (scat ? b.depth + b.sigma * rnd.n() : b.depth));
+      const base = (Rp / Rs) ** 2, feat = S.featureSize(H, Rp, Rs);
+      q('.ts-big').textContent = `One scale height is ${sig(H / 1000, 3)} km: it changes the depth by ${sig(feat * 1e6, 3)} ppm`;
+      q('.ts-sub').textContent = `Continuum depth ${sig(base * 100, 4)} % (Rp/R★ = ${sig(Rp / Rs, 4)}). Whole-spectrum detection against a flat line: ${sig(sig0, 3)} σ with ${bins.length} bins${scat ? ' (the plotted points include a random noise draw; the numbers do not)' : ''}.`;
+      const spec = chartFigure({ h: 380, xLabel: 'Wavelength (µm)', yLabel: 'Transit depth (ppm)', legend: 'below', xLog: hi / lo > 4, series: [
+        { name: 'Model', x: dense.map((p) => p.lam), y: dense.map((p) => p.d * 1e6), mode: 'line', width: 2 },
+        { name: scat ? 'Binned, with a noise draw' : 'Binned, with photon noise', x: bins.map((b) => b.lam), y: yb.map((v) => v * 1e6), yErr: bins.map((b) => b.sigma * 1e6), mode: 'points', size: 3.5 },
+      ] }, 'Model transmission spectrum with binned points and photon-noise error bars');
+      figs = [spec]; paint(q<HTMLCanvasElement>('.ts-fig'), spec);
+      const facts: [string, string, string?][] = [];
+      facts.push(['Gravity', `${sig(g, 3)} m/s²`, 'G M / R²']);
+      facts.push(['Scale height H', `${sig(H / 1000, 3)} km`, 'k T / (μ m_u g); about how far the atmosphere thins by a factor e']);
+      facts.push(['Rayleigh slope size', al ? `${sig(Math.abs(al) * H * Math.log(hi / lo) * 2 * Rp / Rs ** 2 * 1e6, 3)} ppm` : 'no slope', 'depth change from the first to the last wavelength']);
+      const rE = Rp / RE, ts = S.tsm(rE, Mp / S.M_EARTH, Teq, Rs / S.R_SUN, Number.isFinite(n('.ts-mj')) ? n('.ts-mj') : NaN), cut = S.tsmCutoff(rE);
+      if (Number.isFinite(n('.ts-mj'))) facts.push(['TSM', sig(ts.value, 3), Number.isNaN(cut) ? 'Kempton et al. (2018) give no cut-off or scale factor above 10 R⊕; treat as rough' : `Kempton et al. (2018) suggest above ${cut} for this size: ${ts.value > cut ? 'above it' : 'below it'}`]);
+      if (Number.isFinite(n('.ts-mk'))) facts.push(['ESM', sig(S.esm(Rp, Rs, Teq, Teff, n('.ts-mk')), 3), 'emission metric at 7.5 µm, dayside 1.10 × Teq; compare 7.5 for GJ 1132 b']);
+      const bandRows: [string, string, string][] = [];
+      bs.forEach((b, k) => { const s = S.bandSignificance(m, o, lo, hi, R, k); bandRows.push([`${b.name} ${sig(b.centre, 3)} µm`, sig(s, 3), s > 5 ? 'clearly detected' : s > 3 ? 'marginal' : 'not detected']); });
+      q('.ts-facts').replaceChildren(...facts.map(([a, b, c]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; if (c) { const sm = document.createElement('small'); sm.textContent = c; d.querySelector('dd')!.append(sm); } return d; }));
+      const tb = q('.ts-sn tbody'); tb.innerHTML = '';
+      bandRows.forEach((r) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td class="r"></td><td></td>'; r.forEach((s, c) => (tr.children[c].textContent = s)); tb.append(tr); });
+      if (!bandRows.length) tb.innerHTML = '<tr><td colspan="3">No absorbers.</td></tr>';
+      copyText = `Transmission spectrum: H = ${sig(H / 1000, 3)} km, one scale height = ${sig(feat * 1e6, 3)} ppm, continuum depth ${sig(base * 1e6, 5)} ppm, whole-spectrum detection ${sig(sig0, 3)} sigma${Number.isFinite(n('.ts-mj')) ? `, TSM ${sig(ts.value, 3)}` : ''}.`;
+      rows = [['wavelength_um', 'binned_model_depth_ppm', 'sigma_ppm'], ...bins.map((b) => [b.lam.toFixed(5), (b.depth * 1e6).toFixed(2), (b.sigma * 1e6).toFixed(2)])];
+      report = [{ title: 'Transmission spectrum', facts: [['Result', q('.ts-big').textContent!], ...facts.map((f) => [f[0], f[1] + (f[2] ? ` (${f[2]})` : '')] as [string, string])], figure: spec, note: 'Parametric model: absorbers are chosen Gaussian bands, not line lists. Photon noise only.' },
+        ...(bandRows.length ? [{ title: 'Detection of each absorber', table: { head: ['Absorber', 'σ', 'Meaning'], rows: bandRows.map((r) => [...r]) } }] : [])];
+    } catch (x) { err.textContent = (x as Error).message; err.hidden = false; }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 300); };
+  root.querySelectorAll<HTMLElement>('.ax-card:first-child > .ax-grid input, .ax-card:first-child > .ax-grid select').forEach((e) => e.addEventListener('input', later));
+  q('.ts-scat').addEventListener('change', run);
+  q('.ts-pre').addEventListener('change', () => { load(q<HTMLSelectElement>('.ts-pre').value); run(); });
+  q('.ts-add').addEventListener('click', () => { bands.push({ name: 'new', centre: 2, fwhm: 0.2, height: 3 }); setBands(); run(); });
+  q('.ts-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ts-copy').textContent = 'Copied'; setTimeout(() => (q('.ts-copy').textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  q('.ts-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'transmission-spectrum.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => figs.forEach((f) => paint(q<HTMLCanvasElement>('.ts-fig'), f)));
+  wireDownloads(q('.dl'), () => ({ title: 'Transmission spectrum', file: 'transmission-spectrum', sections: report }));
+  load('hj'); run();
+</script>

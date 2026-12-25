@@ -13,7 +13,7 @@ order: 3082
 icon: search
 works: offline
 updated: 2026-11-19
-related: [screen-test, speaker-test, battery-test, internet-speed-test]
+related: [screen-test, speaker-test, battery-test, internet-speed-test, user-agent-reader]
 sources:
   - "Every value is read from the browser itself: navigator (hardwareConcurrency, deviceMemory, maxTouchPoints, language, onLine, connection), screen, matchMedia, Intl, and the WebGL debug renderer extension for the graphics name."
   - "deviceMemory is rounded by the browser (to 0.25, 0.5, 1, 2, 4 or 8 GB at most) and exists in Chromium browsers only; connection type likewise. Browsers can hide or round other values."

@@ -1,0 +1,286 @@
+---
+// #T1666 Allan deviation: ADEV, overlapping ADEV, MDEV, TDEV, HDEV, total deviation with noise identification and
+// confidence intervals, from phase or frequency data you paste or open here, or from simulated oscillator noise.
+// Everything runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+const KINDS = [['oadev', 'OADEV overlapping Allan', true], ['adev', 'ADEV Allan', false], ['mdev', 'MDEV modified Allan', false], ['tdev', 'TDEV time deviation', false], ['hdev', 'HDEV Hadamard', false], ['ohdev', 'OHDEV overlapping Hadamard', false], ['totdev', 'TOTDEV total', false]] as const;
+const PRESETS = [['typical', 'Typical oscillator (all five noise types)'], ['wpm', 'White phase noise'], ['fpm', 'Flicker phase noise'], ['wfm', 'White frequency noise'], ['ffm', 'Flicker frequency noise'], ['rwfm', 'Random-walk frequency noise'], ['drift', 'White FM with linear frequency drift'], ['mine', 'My own data (paste or open a file)']] as const;
+---
+<div class="ax adc">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <div class="ax-grid">
+      <label>Data source <select class="ad-src">{PRESETS.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+      <label>Sample interval τ₀ (s) <input class="ad-tau0" type="text" inputmode="decimal" value="1" /></label>
+    </div>
+    <div class="ad-sim">
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Points <select class="ad-n"><option value="4096">4 096</option><option value="16384">16 384</option><option value="65536" selected>65 536</option><option value="262144">262 144</option><option value="1048576">1 048 576</option></select></label>
+        <label>Random seed <input class="ad-seed" type="number" value="1" step="1" /></label>
+        <label>White PM h₂ <input class="ad-h2" type="text" inputmode="decimal" /></label>
+        <label>Flicker PM h₁ <input class="ad-h1" type="text" inputmode="decimal" /></label>
+        <label>White FM h₀ <input class="ad-h0" type="text" inputmode="decimal" /></label>
+        <label>Flicker FM h₋₁ <input class="ad-hm1" type="text" inputmode="decimal" /></label>
+        <label>Random-walk FM h₋₂ <input class="ad-hm2" type="text" inputmode="decimal" /></label>
+        <label>Frequency drift (1/s) <input class="ad-drift" type="text" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">h are the levels of the one-sided frequency noise spectrum S<sub>y</sub>(f) = h<sub>α</sub> f<sup>α</sup> (α = 2, 1, 0, −1, −2). Set one to 0 to switch that noise off. Simulated data are made fresh in your browser from the seed.</p>
+    </div>
+    <div class="ad-mine" hidden>
+      <label style="margin-top:8px">Paste one or more columns, or open a file <textarea class="ad-in" rows="6" spellcheck="false" placeholder="time_s, phase_s&#10;0, 0&#10;1, 2.1e-9&#10;2, 3.8e-9"></textarea></label>
+      <DataFile target=".ad-in" maxMB={60} maxCols={8} maxRows={1000000} />
+      <div class="ax-grid" style="margin-top:8px">
+        <label>The data are <select class="ad-type"><option value="phase">Phase / time error x (seconds)</option><option value="freq">Fractional frequency y (no units)</option></select></label>
+        <label>Data column <select class="ad-col"></select></label>
+        <label>Time column (sets τ₀) <select class="ad-tcol"></select></label>
+      </div>
+      <p class="ax-help ad-parse"></p>
+    </div>
+    <p class="ax-err ad-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What to compute</h2>
+    <div class="ad-kinds">{KINDS.map(([id, n, on]) => <label class="ax-check"><input type="checkbox" class="ad-k" value={id} checked={on} /> {n}</label>)}</div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Averaging times τ <select class="ad-mode"><option value="octave">Octaves (1, 2, 4, 8 …)</option><option value="decade">1, 2, 4 per decade</option><option value="all">Every whole number</option></select></label>
+      <label>Intervals and noise type for <select class="ad-ci"></select></label>
+      <label>Confidence <select class="ad-level"><option value="0.6827">68 % (one sigma)</option><option value="0.95">95 %</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="ad-drift-rm" /> Remove frequency drift first</label>
+      <label class="ax-check"><input type="checkbox" class="ad-guides" checked /> Show noise slope guides</label>
+    </div>
+    <p class="ax-help">Overlapping estimators use every possible difference, so they have the tightest intervals. Modified deviations separate white from flicker phase noise. Total deviation extends the record by reflection for better long-τ estimates. Removing drift fits and subtracts a straight line from frequency (a parabola from phase) before the calculation.</p>
+  </div>
+
+  <div class="ax-card ad-out">
+    <h2>Result</h2>
+    <p class="ax-big ad-big"></p>
+    <p class="ax-help ad-meaning"></p>
+    <canvas class="ax-fig ad-fig1"></canvas>
+    <canvas class="ax-fig ad-fig2" hidden></canvas>
+    <div class="ax-scroll"><table class="ad-tab"></table></div>
+    <p class="ax-help ad-note"></p>
+    <dl class="ax-facts ad-facts" style="margin-top:12px"></dl>
+    <h3>The data</h3>
+    <canvas class="ax-fig ad-fig3"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ad-copy">Copy the table</button>
+      <button type="button" class="btn secondary small ad-csv">Download the table (CSV)</button>
+      <button type="button" class="btn secondary small ad-gen" hidden>Download the simulated data (CSV)</button>
+    </div>
+    <p class="ax-help">Next steps: look at the spectrum of the same record in the <a href="/science/fft-workbench/">FFT workbench</a>, or smooth a noisy trace with the <a href="/science/signal-smoother/">signal smoother</a> before you trust it. Intervals assume the noise type found at each τ is a single power law and Gaussian.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { analyse, generate, readColumns, freqToPhase, intervalFromTimes, slopeFor, noiseLevel, NOISE_NAMES, KINDS, type Kind, type Analysis } from '../../lib/sci/allan-deviation';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.adc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const DARKC = ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00'];
+  const SUB = '₀₁₂₃₄₅₆₇₈₉';
+  const KNAME: Record<string, string> = Object.fromEntries(KINDS.map((k) => [k.id, k.name]));
+
+  const PRE: Record<string, { h: [number, number, number, number, number]; drift?: number; tau0?: number }> = {
+    typical: { h: [1.3e-22, 0, 2e-24, 1e-26, 2e-30] },
+    wpm: { h: [1e-22, 0, 0, 0, 0] }, fpm: { h: [0, 1e-22, 0, 0, 0] }, wfm: { h: [0, 0, 2e-22, 0, 0] },
+    ffm: { h: [0, 0, 0, 1e-26, 0] }, rwfm: { h: [0, 0, 0, 0, 1e-28] }, drift: { h: [0, 0, 2e-22, 0, 0], drift: 3e-15 },
+  };
+  const hIn = ['.ad-h2', '.ad-h1', '.ad-h0', '.ad-hm1', '.ad-hm2'];
+  const fmtH = (v: number) => (v === 0 ? '0' : v.toExponential(2).replace('e-', 'e-').replace('e+', 'e'));
+  function loadPreset() {
+    const p = PRE[sel('.ad-src').value]; if (!p) return;
+    p.h.forEach((v, i) => { inp(hIn[i]).value = fmtH(v); });
+    inp('.ad-drift').value = fmtH(p.drift ?? 0);
+  }
+
+  let cols = readColumns('');
+  function readMine() {
+    cols = readColumns(q<HTMLTextAreaElement>('.ad-in').value);
+    const keepC = sel('.ad-col').value, keepT = sel('.ad-tcol').value;
+    const opts = (extra: boolean) => [...(extra ? [new Option('None: use τ₀ above', '-1')] : []), ...cols.headers.map((h, i) => new Option(h, String(i)))];
+    sel('.ad-col').replaceChildren(...opts(false)); sel('.ad-tcol').replaceChildren(...opts(true));
+    const n = cols.headers.length;
+    sel('.ad-col').value = keepC !== '' && +keepC < n ? keepC : String(n - 1);
+    sel('.ad-tcol').value = keepT !== '' && +keepT < n ? keepT : n > 1 ? '0' : '-1';
+    q('.ad-parse').textContent = cols.rows ? `${cols.rows.toLocaleString('en')} rows, ${n} column${n === 1 ? '' : 's'}${cols.bad ? `; ${cols.bad.toLocaleString('en')} rows have something that is not a number` : ''}.` : '';
+  }
+
+  // Chart building: colours depend on the page theme, so charts are rebuilt when it changes.
+  const figure = (w: number, h: number, alt: string, mk: (cols: string[]) => Omit<Chart, 'w' | 'h'>): Figure => ({
+    w, h, alt, draw: (ctx, W, H, pal) => { const cs = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000', '#6a0000', '#a30000'] : pal.bg === '#ffffff' ? OKABE_ITO : DARKC; drawChart(canvasPainter(ctx), { ...mk(cs), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cs }); },
+  });
+
+  let A: Analysis | null = null, xs: Float64Array | null = null, ys: Float64Array | null = null, tTimes: Float64Array | null = null;
+  let figs: Figure[] = [], report: Section[] = [], tableRows: string[][] = [], tableHead: string[] = [], simCsv: (() => string) | null = null, inputLabel = 'Fractional frequency';
+  let version = 0, timer = 0;
+
+  const fail = (m: string) => { const e = q('.ad-err'); e.textContent = m; e.hidden = false; q('.ad-out').hidden = true; report = []; };
+  const kinds = () => [...root.querySelectorAll<HTMLInputElement>('.ad-k:checked')].map((c) => c.value as Kind);
+  function syncCi() {
+    const ks = kinds(), keep = sel('.ad-ci').value;
+    sel('.ad-ci').replaceChildren(...ks.map((k) => new Option(KNAME[k], k)));
+    sel('.ad-ci').value = ks.includes(keep as Kind) ? keep : ks.includes('oadev') ? 'oadev' : ks[0] ?? '';
+  }
+  const tauText = (t: number) => sig(t, 4);
+
+  function schedule() { clearTimeout(timer); timer = window.setTimeout(run, 120); }
+
+  function run() {
+    const my = ++version, src = sel('.ad-src').value, simulated = src !== 'mine';
+    q('.ad-sim').toggleAttribute('hidden', !simulated); q('.ad-mine').toggleAttribute('hidden', simulated);
+    q('.ad-gen').hidden = !simulated;
+    const err = q('.ad-err'); err.hidden = true;
+    let tau0 = num(inp('.ad-tau0').value);
+    const ks = kinds();
+    if (!ks.length) return fail('Tick at least one deviation to compute.');
+    let dataType: 'phase' | 'freq' = 'phase', series: Float64Array;
+    try {
+      if (simulated) {
+        if (!(tau0 > 0)) return fail('The sample interval τ₀ must be a number greater than 0 (seconds).');
+        const hs = hIn.map((c) => num(inp(c).value)), drift = num(inp('.ad-drift').value);
+        if (hs.some((h) => !(h >= 0)) || !Number.isFinite(drift)) return fail('The noise levels h must be numbers, 0 or larger (for example 2e-22), and the drift a number.');
+        if (hs.every((h) => h === 0) && drift === 0) return fail('Give at least one noise level a value above 0.');
+        const N = +sel('.ad-n').value;
+        q('.ad-big').textContent = 'Simulating…';
+        const spec = { N, tau0, seed: Math.round(num(inp('.ad-seed').value)) || 0, noises: [2, 1, 0, -1, -2].map((a, i) => ({ alpha: a, h: hs[i] })).filter((n) => n.h > 0), drift };
+        const g = generate(spec); xs = g.x; ys = g.y; tTimes = null; dataType = 'phase'; series = g.x; inputLabel = 'Phase x (s)';
+        simCsv = () => csv([['t_s', 'phase_s', 'frequency'], ...Array.from(g.x, (v, i) => [+(i * tau0).toPrecision(10), v, i < g.y.length ? g.y[i] : ''])]);
+      } else {
+        if (!cols.rows) return fail('Paste a column of numbers, or open a file: phase (time error, in seconds) or fractional frequency, one value per sample.');
+        dataType = sel('.ad-type').value as 'phase' | 'freq';
+        const ic = +sel('.ad-col').value, it = +sel('.ad-tcol').value;
+        if (!(ic >= 0) || ic >= cols.cols.length) return fail('Choose the column that holds the data.');
+        series = cols.cols[ic];
+        for (let i = 0; i < series.length; i++) if (!Number.isFinite(series[i])) return fail(`Row ${i + 1} of the data column is not a number. Remove it or fix it, then try again.`);
+        if (it >= 0 && it !== ic) {
+          const iv = intervalFromTimes(cols.cols[it]);
+          if (!iv) return fail('The time column must increase from row to row. Choose "None" and type τ₀ instead.');
+          tau0 = iv.tau0; inp('.ad-tau0').value = String(+tau0.toPrecision(10));
+          if (iv.spread > 0.05) q('.ad-parse').textContent += ` The time steps vary by up to ${(iv.spread * 100).toFixed(0)} %: Allan deviation assumes evenly spaced samples.`;
+        }
+        if (!(tau0 > 0)) return fail('The sample interval τ₀ must be a number greater than 0 (seconds).');
+        tTimes = it >= 0 && it !== ic ? cols.cols[it] : null;
+        if (dataType === 'phase') { xs = series; ys = null; } else { ys = series; xs = null; }
+        inputLabel = dataType === 'phase' ? 'Phase x (s)' : 'Fractional frequency y';
+        simCsv = null;
+      }
+      if (my !== version) return;
+      const ci = (sel('.ad-ci').value || ks[0]) as Kind;
+      const cik = ks.includes(ci) ? ci : ks[0];
+      A = analyse(series, dataType, tau0, ks, { mode: sel('.ad-mode').value as 'octave', removeDrift: inp('.ad-drift-rm').checked, ci: cik, level: +sel('.ad-level').value });
+      if (!A.rows.length) return fail('The record is too short for these deviations. Add more points or tick fewer estimators.');
+    } catch (e) { return fail((e as Error).message); }
+    show(simulated);
+  }
+
+  function show(simulated: boolean) {
+    const a = A!, ks = a.kinds, ci = a.ci, lvl = Math.round(a.level * 100);
+    q('.ad-out').hidden = false;
+    const rows = a.rows, pick = rows.find((r) => r.m === 1 && Number.isFinite(r.dev[ci]!)) ?? rows[0];
+    const best = rows.reduce((b, r) => (r.dev[ci]! < b.dev[ci]! ? r : b), rows[0]);
+    q('.ad-big').textContent = `${KNAME[ci]}(τ = ${tauText(pick.tau)} s) = ${sig(pick.dev[ci]!, 3)}; lowest ${sig(best.dev[ci]!, 3)} at τ = ${tauText(best.tau)} s`;
+    q('.ad-meaning').textContent = `A deviation of ${sig(pick.dev[ci]!, 2)} means that the average fractional frequency over ${tauText(pick.tau)} s changes from one interval to the next by about that much. The lowest point, ${sig(best.dev[ci]!, 2)} at τ = ${tauText(best.tau)} s, is the best stability the source reaches (its flicker floor if the curve is flat there).`;
+    const withCi = ci !== 'tdev' ? '' : '';
+    void withCi;
+    // table
+    tableHead = ['τ (s)', 'Terms', ...ks.map((k) => KNAME[k]), `Low ${lvl} %`, `High ${lvl} %`, 'EDF', 'Noise', ...(ci === 'adev' || ci === 'oadev' ? ['h (level)'] : [])];
+    tableRows = rows.map((r) => {
+      const noise = r.alpha === null ? '–' : `${r.alpha > 0 ? '+' : r.alpha < 0 ? '−' : ''}${Math.abs(r.alpha)}${r.carried ? '*' : ''} ${(NOISE_NAMES[r.alpha] ?? '').replace(' noise', '').replace(' frequency', ' FM').replace(' phase', ' PM')}`;
+      const h = (ci === 'adev' || ci === 'oadev') && r.alpha !== null ? sig(noiseLevel(r.alpha, r.dev[ci]!, r.tau, a.tau0), 3) : '';
+      return [tauText(r.tau), r.n.toLocaleString('en'), ...ks.map((k) => (Number.isFinite(r.dev[k]!) ? sig(r.dev[k]!, 4) : '–')), Number.isFinite(r.lo) ? sig(r.lo, 3) : '–', Number.isFinite(r.hi) ? sig(r.hi, 3) : '–', Number.isFinite(r.edf) ? sig(r.edf, 3) : '–', noise, ...(h || ci === 'adev' || ci === 'oadev' ? [h] : [])];
+    });
+    const tab = q<HTMLTableElement>('.ad-tab');
+    tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    tableHead.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j !== tableHead.indexOf('Noise')) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    tableRows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j !== tableHead.indexOf('Noise')) td.className = 'r'; }); });
+    const carried = rows.some((r) => r.carried);
+    q('.ad-note').textContent = `Interval and noise type are for ${KNAME[ci]}${ci === 'totdev' ? ' (confidence from NIST SP 1065 Table 7, approximate)' : ''}. Noise: the exponent α of S_y(f) ∝ f^α found from the lag-1 autocorrelation (needs at least 30 points after averaging${carried ? '; * marks a τ too long for that, where the last found type is carried over' : ''}). EDF is the equivalent number of degrees of freedom behind the chi-square interval.${ks.includes('tdev') ? ' TDEV is in seconds, the others have no unit.' : ''}`;
+
+    const dark = false; void dark;
+    const f1 = ks.filter((k) => k !== 'tdev'), hasT = ks.includes('tdev');
+    const fig1 = figure(520, 340, 'Deviation against averaging time on log-log axes', (cs) => {
+      const series: Chart['series'] = []; const marks: string[] = [];
+      f1.forEach((k, i) => {
+        const col = cs[i % cs.length], t = rows.filter((r) => Number.isFinite(r.dev[k]!));
+        series.push({ name: KNAME[k], x: t.map((r) => r.tau), y: t.map((r) => r.dev[k]!), mode: 'both', color: col, marker: 'circle', size: 3.4 });
+        if (k === ci) {
+          const c = rows.filter((r) => Number.isFinite(r.lo));
+          series.push({ name: `${lvl} % interval`, x: c.map((r) => r.tau), y: c.map((r) => r.lo), mode: 'line', color: col, dash: [4, 3], width: 1.2 });
+          series.push({ name: '', x: c.map((r) => r.tau), y: c.map((r) => r.hi), mode: 'line', color: col, dash: [4, 3], width: 1.2 });
+        }
+      });
+      if (inp('.ad-guides').checked && f1.includes(ci)) {
+        const kk = ci as Kind; const groups: { alpha: number; r: typeof rows }[] = [];
+        rows.forEach((r) => { if (r.alpha === null || r.carried || !Number.isFinite(r.dev[kk]!)) return; const g = groups[groups.length - 1]; if (g && g.alpha === r.alpha) g.r.push(r); else groups.push({ alpha: r.alpha, r: [r] }); });
+        const seen = new Set<number>();
+        for (const g of groups) {
+          const s = slopeFor(kk, g.alpha); if (s === undefined || Number.isNaN(s)) continue;
+          const t0 = Math.sqrt(g.r[0].tau * g.r[g.r.length - 1].tau), l0 = g.r.reduce((u, r) => u + Math.log(r.dev[kk]! ) - s * Math.log(r.tau / t0), 0) / g.r.length;
+          const ta = g.r[0].tau / 1.4, tb = g.r[g.r.length - 1].tau * 1.4;
+          series.push({ name: seen.has(g.alpha) ? '' : `${NOISE_NAMES[g.alpha].replace(' noise', '')} (slope ${s === 0 ? '0' : s > 0 ? '+' + s : '−' + Math.abs(s)})`, x: [ta, tb], y: [Math.exp(l0) * (ta / t0) ** s, Math.exp(l0) * (tb / t0) ** s], mode: 'line', color: pal(cs), dash: [2, 3], width: 1.6 });
+          seen.add(g.alpha);
+        }
+      }
+      void marks;
+      return { xLabel: 'Averaging time τ (s)', yLabel: 'Deviation', xLog: true, yLog: true, legend: 'below', series, font: 12 };
+    });
+    const pal = (cs: string[]) => (cs === OKABE_ITO ? '#666666' : cs === DARKC ? '#aaaaaa' : '#8a0000');
+    const fig2 = hasT ? figure(520, 300, 'Time deviation against averaging time', (cs) => { const t = rows.filter((r) => Number.isFinite(r.dev.tdev!)); return { xLabel: 'Averaging time τ (s)', yLabel: 'TDEV (s)', xLog: true, yLog: true, legend: 'none', series: [{ name: 'TDEV', x: t.map((r) => r.tau), y: t.map((r) => r.dev.tdev!), mode: 'both', color: cs[ks.indexOf('tdev') % cs.length], size: 3.4 }] }; }) : null;
+    // the data, thinned to about 1500 min/max pairs
+    const raw = a.N > 0 && (xs ?? ys)!, isPhase = !!xs && !ys, n = raw ? raw.length : 0, B = Math.min(750, Math.max(1, Math.floor(n / 2))), per = n / B;
+    const px: number[] = [], py: number[] = [], tt = (i: number) => (tTimes ? tTimes[i] : i * a.tau0);
+    if (raw) for (let b = 0; b < B; b++) { const s0 = Math.floor(b * per), s1 = Math.min(n, Math.floor((b + 1) * per)); let lo = s0, hi = s0; for (let i = s0; i < s1; i++) { if (raw[i] < raw[lo]) lo = i; if (raw[i] > raw[hi]) hi = i; } const [u, v] = lo < hi ? [lo, hi] : [hi, lo]; px.push(tt(u)); py.push(raw[u]); if (v !== u) { px.push(tt(v)); py.push(raw[v]); } }
+    const fig3 = figure(520, 240, 'The input data against time', () => ({ xLabel: 'Time (s)', yLabel: isPhase ? 'Phase x (s)' : 'Fractional frequency y', legend: 'none', series: [{ name: inputLabel, x: px, y: py, mode: 'line', width: 1 }] }));
+    figs = [fig1, ...(fig2 ? [fig2] : []), fig3];
+    q<HTMLCanvasElement>('.ad-fig2').hidden = !fig2;
+    drawAll();
+    const dr = a.drift;
+    const facts: [string, string, string][] = [
+      ['Points', a.N.toLocaleString('en') + (xs && !ys ? ' phase values' : ' phase values built from the frequency'), `record length ${sig((a.N - 1) * a.tau0, 4)} s`],
+      ['Sample interval τ₀', `${sig(a.tau0, 5)} s`, 'the time between samples'],
+      ...(dr ? [['Frequency offset removed', sig(dr.offset, 3), 'fractional frequency at the first sample'], ['Drift removed', `${sig(dr.rate, 3)} per s`, 'linear change of fractional frequency with time']] as [string, string, string][] : []),
+      ['Overlap', 'OADEV, MDEV, OHDEV overlap', 'they use every possible difference, not just independent ones'],
+    ];
+    q('.ad-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); return d; }));
+    report = [{ title: q('.ad-big').textContent!, text: [`${KNAME[ci]} with ${lvl} % chi-square intervals, ${a.N.toLocaleString('en')} phase points, τ₀ = ${sig(a.tau0, 5)} s.`], table: { head: tableHead, rows: tableRows, align: tableHead.map((_, j) => (j === tableHead.indexOf('Noise') ? 'l' : 'r')) as ('l' | 'r')[] }, facts: facts.map(([k, v]) => [k, v] as [string, string]), figure: fig1 }, ...(fig2 ? [{ title: 'Time deviation', figure: fig2 }] : []), { title: 'The data', figure: fig3 }];
+    void simulated;
+  }
+
+  function drawAll() {
+    const c = [q<HTMLCanvasElement>('.ad-fig1'), q<HTMLCanvasElement>('.ad-fig2'), q<HTMLCanvasElement>('.ad-fig3')];
+    const hasT = figs.length === 3;
+    paint(c[0], figs[0]); if (hasT) paint(c[1], figs[1]); paint(c[2], figs[figs.length - 1]);
+  }
+
+  q('.ad-src').addEventListener('change', () => { const sm = sel('.ad-src').value !== 'mine'; q('.ad-sim').toggleAttribute('hidden', !sm); q('.ad-mine').toggleAttribute('hidden', sm); loadPreset(); if (sel('.ad-src').value === 'mine') readMine(); schedule(); });
+  q('.ad-in').addEventListener('input', () => { readMine(); schedule(); });
+  for (const c of ['.ad-tau0', '.ad-n', '.ad-seed', ...hIn, '.ad-drift', '.ad-type', '.ad-col', '.ad-tcol', '.ad-mode', '.ad-level', '.ad-drift-rm', '.ad-guides', '.ad-ci']) q(c).addEventListener('change', schedule);
+  for (const c of [...hIn, '.ad-drift', '.ad-tau0', '.ad-seed']) q(c).addEventListener('input', schedule);
+  root.querySelectorAll('.ad-k').forEach((el) => el.addEventListener('change', () => { syncCi(); schedule(); }));
+  q('.ad-copy').addEventListener('click', async () => { const t = [tableHead, ...tableRows].map((r) => r.join('\t')).join('\n'); try { await navigator.clipboard.writeText(t); q('.ad-copy').textContent = 'Copied'; setTimeout(() => (q('.ad-copy').textContent = 'Copy the table'), 1500); } catch { q('.ad-copy').textContent = 'Copy failed: select the table instead'; } });
+  q('.ad-csv').addEventListener('click', () => { if (A) save(new Blob([csv([['tau_s', 'terms', ...A.kinds.map((k) => k), 'ci_low', 'ci_high', 'edf', 'noise_alpha'], ...A.rows.map((r) => [r.tau, r.n, ...A.kinds.map((k) => r.dev[k] ?? ''), Number.isFinite(r.lo) ? r.lo : '', Number.isFinite(r.hi) ? r.hi : '', Number.isFinite(r.edf) ? r.edf : '', r.alpha ?? ''])])], { type: 'text/csv' }), 'allan-deviation.csv', 'text/csv'); });
+  q('.ad-gen').addEventListener('click', () => { if (simCsv) save(new Blob([simCsv()], { type: 'text/csv' }), 'simulated-clock.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.ad-out').hidden) drawAll(); });
+  void freqToPhase;
+  loadPreset(); syncCi(); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Allan deviation', subtitle: q('.ad-big').textContent ?? '', file: 'allan-deviation', sections: report }));
+</script>
+
+<style is:inline>
+  .adc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .adc .ad-out a { color: var(--accent); }
+  .adc .ad-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; }
+  .adc .ad-tab td, .adc .ad-tab th { white-space: nowrap; }
+  .adc textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+  .adc .ad-fig2 { margin-top: 10px; }
+</style>

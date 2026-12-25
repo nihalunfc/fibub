@@ -12,7 +12,7 @@ order: 745
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [data-cleaner, plot-maker, trend-analyser, sample-size, regression-ols-iv-panel, unit-root-cointegration, effect-size-converter, hypothesis-tests]
+related: [data-cleaner, plot-maker, trend-analyser, sample-size, regression-ols-iv-panel, unit-root-cointegration, effect-size-converter, hypothesis-tests, propensity-matching]
 sources:
   - "Formulas: the difference-in-differences and two-way fixed effects estimators, cluster-robust variance (Liang and Zeger 1986) and event-study regressions as in Angrist and Pischke, Mostly Harmless Econometrics. Example data made up."
 flow:

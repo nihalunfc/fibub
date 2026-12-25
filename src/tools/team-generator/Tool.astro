@@ -1,0 +1,91 @@
+---
+// #T1539 Team generator. Maths in src/lib/gaps/team-generator.ts.
+const EX = 'Ann: 5\nBen: 4\nCy: 3\nDee: 2\nEve: 1\nFay: 5\nGus: 4\nHal: 2';
+---
+<div class="tool-ui tg">
+  <section class="panel">
+    <label>Names, one per line (or separated by commas)
+      <textarea class="tg-in" rows="8" spellcheck="false" aria-label="Names">{EX}</textarea>
+    </label>
+    <p class="tg-small">For balanced teams, add a skill from 1 (new) to 5 (strong) after a colon, like <b>Ann: 5</b>. A name with no number counts as 3.</p>
+    <div class="tg-row">
+      <label>Split into
+        <select data-k="mode"><option value="teams">this many teams</option><option value="size">teams of this size</option></select>
+      </label>
+      <label>Number <input data-k="n" inputmode="numeric" value="2" /></label>
+      <label>How
+        <select data-k="how"><option value="balanced">Balanced by skill</option><option value="random">Fully random</option></select>
+      </label>
+    </div>
+    <label class="tg-apart">Keep apart (optional), one group per line, like <b>Ann + Ben</b>
+      <textarea class="tg-ap" rows="2" spellcheck="false" aria-label="Keep apart" placeholder="Ann + Fay"></textarea>
+    </label>
+    <p class="tg-small">People on the same line never land on the same team. Teams differ in size by at most one.</p>
+    <div class="tg-btns"><button type="button" class="btn tg-go">Shuffle again</button> <button type="button" class="btn secondary tg-reset">Reset example</button></div>
+  </section>
+  <section class="panel tg-res" aria-live="polite">
+    <p class="tg-say"></p>
+    <div class="tg-print"><div class="tg-teams"></div></div>
+    <div class="tg-btns"><button type="button" class="btn secondary tg-copy">Copy teams</button> <button type="button" class="btn secondary tg-prt">Print</button></div>
+  </section>
+  <p class="tg-fine">Random picks use your browser's secure random numbers (crypto.getRandomValues), so every split is fair. Names stay on this page; nothing is sent or saved.</p>
+</div>
+
+<style is:inline>
+  .tg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tg .panel { padding: 16px; }
+  .tg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tg textarea, .tg input, .tg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tg textarea:focus, .tg input:focus, .tg select:focus { border-color: var(--accent); outline: none; }
+  .tg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-top: 12px; }
+  .tg-apart { margin-top: 12px; }
+  .tg-small, .tg-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .tg-fine { margin: 0; }
+  .tg-say { font-weight: 700; font-size: 16px; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .tg-say.err { color: var(--warn, #b45309); }
+  .tg-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .tg-team { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; break-inside: avoid; }
+  .tg-team h3 { margin: 0 0 2px; font-size: 16px; }
+  .tg-team small { color: var(--muted); display: block; margin-bottom: 6px; }
+  .tg-team ul { margin: 0; padding-left: 18px; } .tg-team li { overflow-wrap: anywhere; }
+  .tg-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tg button { font: inherit; font-size: 15px; min-height: 44px; padding: 9px 14px; }
+  @media print {
+    body * { visibility: hidden; }
+    .tg-print, .tg-print * { visibility: visible; }
+    .tg-print { position: absolute; left: 0; top: 0; width: 100%; }
+  }
+</style>
+
+<script>
+  import { parseNames, parseApart, makeTeams, teamCount } from '../../lib/gaps/team-generator';
+  const root = document.querySelector('.tg') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const ta = q<HTMLTextAreaElement>('.tg-in'), ap = q<HTMLTextAreaElement>('.tg-ap');
+  const EX = ta.value;
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  let plain = '';
+  const run = () => {
+    const people = parseNames(ta.value);
+    const mode = q<HTMLSelectElement>('[data-k="mode"]').value as 'teams' | 'size';
+    const v = Number(q<HTMLInputElement>('[data-k="n"]').value.replace(',', '.'));
+    const say = q('.tg-say'), box = q('.tg-teams');
+    say.classList.remove('err'); plain = ''; box.innerHTML = '';
+    const fail = (m: string) => { say.textContent = m; say.classList.add('err'); };
+    if (!Number.isInteger(v) || v < 1 || v > 1000) return fail(mode === 'teams' ? 'Type how many teams, a whole number such as 3.' : 'Type how many people per team, a whole number such as 4.');
+    const k = teamCount(people.length, mode, v);
+    const balanced = q<HTMLSelectElement>('[data-k="how"]').value === 'balanced';
+    const r = makeTeams(people, k, balanced, parseApart(ap.value));
+    if (!r.teams) return fail(r.error);
+    const usedSkill = balanced && people.some((p) => p.given);
+    say.textContent = `${people.length} people in ${r.teams.length} teams${usedSkill ? ', balanced by skill' : ', picked at random'}.`;
+    box.innerHTML = r.teams.map((t, i) => `<div class="tg-team"><h3>Team ${i + 1}</h3><small>${t.members.length} people${usedSkill ? `, skill total ${t.total}, average ${(t.total / t.members.length).toFixed(1)}` : ''}</small><ul>${t.members.map((m) => `<li>${esc(m.name)}${usedSkill ? ` (${m.skill})` : ''}</li>`).join('')}</ul></div>`).join('');
+    plain = r.teams.map((t, i) => `Team ${i + 1}: ${t.members.map((m) => m.name).join(', ')}`).join('\n');
+  };
+  ['input', 'change'].forEach((e) => root.addEventListener(e, run));
+  q('.tg-go').addEventListener('click', run);
+  q('.tg-prt').addEventListener('click', () => window.print());
+  q('.tg-reset').addEventListener('click', () => { ta.value = EX; ap.value = ''; run(); });
+  q('.tg-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(plain); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy teams'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  run();
+</script>

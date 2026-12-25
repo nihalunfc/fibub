@@ -1,0 +1,340 @@
+---
+// #T1803 Optimal stopping: the secretary problem and its relatives.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax os">
+  <div class="ax-card">
+    <label class="os-fl">Ready-made example
+      <select class="os-ex" aria-label="Ready-made example"></select>
+    </label>
+    <p class="os-exnote ax-help"></p>
+    <div class="ax-seg os-modes" role="group" aria-label="Kind of problem">
+      <button type="button" data-m="sec" aria-pressed="true">Classic</button>
+      <button type="button" data-m="full" aria-pressed="false">Known values</button>
+      <button type="button" data-m="rank" aria-pressed="false">Best rank</button>
+      <button type="button" data-m="house" aria-pressed="false">Offers</button>
+      <button type="button" data-m="odds" aria-pressed="false">Odds</button>
+      <button type="button" data-m="play" aria-pressed="false">Play it</button>
+    </div>
+  </div>
+
+  <div class="ax-card os-set" data-for="sec full rank">
+    <div class="ax-grid">
+      <label>Candidates n <input class="os-n" inputmode="numeric" value="100" /></label>
+      <label class="os-rl" data-for="sec">Skip the first r <input class="os-r" inputmode="numeric" value="37" /></label>
+    </div>
+    <input class="os-rs" type="range" min="0" max="99" value="37" aria-label="Skip the first r (slider)" data-for="sec" style="width:100%;margin-top:8px;accent-color:var(--accent)" />
+    <div class="ax-row" data-for="sec" style="margin-top:8px">
+      <button type="button" class="btn secondary small os-best">Use the best r</button>
+      <button type="button" class="btn secondary small os-e">Use n/e</button>
+      <button type="button" class="btn secondary small os-sim">Simulate 20 000 games</button>
+    </div>
+    <p class="ax-err os-err" hidden></p>
+  </div>
+
+  <div class="ax-card os-set" data-for="house">
+    <div class="ax-grid">
+      <label>Lowest offer <input class="os-lo" inputmode="decimal" value="200000" /></label>
+      <label>Highest offer <input class="os-hi" inputmode="decimal" value="300000" /></label>
+      <label>Offers to come <input class="os-no" inputmode="numeric" value="10" /></label>
+      <label>Cost per offer seen <input class="os-c" inputmode="decimal" value="2000" /></label>
+    </div>
+    <p class="ax-help">Offers are equally likely anywhere between lowest and highest. You must say yes or no on the spot.</p>
+    <p class="ax-err os-err2" hidden></p>
+  </div>
+
+  <div class="ax-card os-set" data-for="odds" hidden>
+    <label>Chance that each candidate is a "success", in order (comma separated)
+      <input class="os-p" spellcheck="false" value="" style="width:100%" />
+    </label>
+    <div class="ax-row" style="margin-top:8px"><span class="ax-help" style="margin:0">Or fill it for:</span>
+      <button type="button" class="btn secondary small os-psec">the classic problem, n =</button><input class="os-pn" inputmode="numeric" value="20" style="width:4.5em" aria-label="n for the classic problem" />
+    </div>
+    <p class="ax-err os-err3" hidden></p>
+  </div>
+
+  <div class="ax-card os-view" data-for="sec full rank house odds">
+    <h2 class="os-h"></h2>
+    <canvas class="os-cv" role="img" aria-label="Chart"></canvas>
+    <p class="ax-help os-cap"></p>
+    <div class="os-out" aria-live="polite"></div>
+    <div class="ax-scroll os-tw"><table class="os-tbl"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary os-png">PNG</button><button type="button" class="btn secondary os-csv">CSV</button><button type="button" class="btn secondary os-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card os-play" data-for="play" hidden>
+    <h2>Hire the best one</h2>
+    <p class="ax-help">Candidates come one at a time. You only see how each one ranks against those already seen (1 = best so far). Say "Hire" and the game ends; you cannot go back. Hire the overall best to win.</p>
+    <div class="ax-grid"><label>Candidates <input class="os-pn2" inputmode="numeric" value="12" /></label>
+      <label class="os-back"><input type="checkbox" class="os-recall" /> Allow going back</label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small os-new">New game</button></div>
+    <div class="os-tiles" aria-live="polite"></div>
+    <div class="ax-row"><button type="button" class="btn os-hire">Hire this one</button><button type="button" class="btn secondary os-next">Next candidate</button></div>
+    <p class="os-status"></p>
+    <p class="os-tally ax-help"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .os { display: grid; gap: 12px; }
+  .os [hidden] { display: none !important; }
+  .os-fl { display: flex; flex-direction: column; font-weight: 600; margin-bottom: 4px; }
+  .os-modes { margin-top: 10px; }
+  .os-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .os-h { margin: 0 0 8px; font-size: 17px; }
+  .os-out { margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .os-out p { margin: 4px 0; overflow-wrap: anywhere; }
+  .os-out b { font-weight: 700; }
+  .os-tbl { border-collapse: collapse; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .os-tbl td, .os-tbl th { border: 1px solid var(--line); padding: 3px 8px; text-align: right; white-space: nowrap; }
+  .os-tw:empty { display: none; }
+  .os-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; min-height: 44px; }
+  .os-tile { min-width: 44px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-variant-numeric: tabular-nums; background: var(--surface); }
+  .os-tile small { display: block; color: var(--muted); font-size: 11px; }
+  .os-tile.cur { border-color: var(--accent); border-width: 2px; }
+  .os-tile.pick { background: var(--accent); color: var(--accent-ink); }
+  .os-tile.best { outline: 2px solid var(--good); }
+  .os-status { font-weight: 600; margin: 8px 0 0; }
+  .os-back { display: flex; gap: 8px; align-items: center; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/optimal-stopping';
+  import { niceTicks } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.os')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const cv = q<HTMLCanvasElement>('.os-cv');
+  const inN = q<HTMLInputElement>('.os-n'), inR = q<HTMLInputElement>('.os-r'), rs = q<HTMLInputElement>('.os-rs');
+  const pct = (v: number, d = 2) => (v * 100).toFixed(d) + '%';
+  const f4 = (v: number) => (Number.isFinite(v) ? String(Math.round(v * 1e4) / 1e4) : 'n/a');
+  const money = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en') : String(Math.round(v * 100) / 100));
+  const int = (s: string, lo: number, hi: number) => { const v = Number(s.trim()); return Number.isInteger(v) && v >= lo && v <= hi ? v : NaN; };
+  const show = (sel: string, msg: string) => { const e = q(sel); e.textContent = msg; e.hidden = !msg; };
+
+  type Ex = { name: string; m: string; set: Record<string, string>; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { name: 'Classic: 100 candidates, skip 37', m: 'sec', set: { n: '100', r: '37' }, note: 'Watch the first 37% (about n/e), then take the next one better than all of them. You win about 37% of the time, almost 1/e, however many candidates there are.' },
+    { name: 'Classic: only 10 candidates', m: 'sec', set: { n: '10', r: '3' }, note: 'Skip 3 of 10: the exact chance of the best is 39.87%. Small n does better than 1/e.' },
+    { name: 'Classic: 3 candidates', m: 'sec', set: { n: '3', r: '1' }, note: 'Skip 1, then take the first one that beats it: the best is hired half the time, against 1/3 for guessing.' },
+    { name: 'Broken: only 2 candidates', m: 'sec', set: { n: '2', r: '1' }, note: 'With n = 2 every rule gives exactly 1/2: take the first or the second, you cannot tell which is better. The 1/e rule says nothing useful for tiny n.', broken: true },
+    { name: 'Broken: skipping almost everyone', m: 'sec', set: { n: '100', r: '95' }, note: 'Skip too many and the best was probably already skipped, so you are left with the last one. The chance falls towards 1/n.', broken: true },
+    { name: 'Known values: 20 candidates, scores from 0 to 1', m: 'full', set: { n: '20' }, note: 'If you know the scores are evenly spread between 0 and 1, you can use the actual score, not just the rank. The threshold to accept starts near 0.9 and falls to 0 for the last one. You win about 58% of the time.' },
+    { name: 'Best average rank: 100 candidates', m: 'rank', set: { n: '100' }, note: 'If you do not need the very best, only a good one, the aim is the lowest average rank. Chow and others (1964) showed it tends to 3.87 whatever n is.' },
+    { name: 'Selling a house: 10 offers', m: 'house', set: { lo: '200000', hi: '300000', no: '10', c: '2000' }, note: 'With 10 offers still to come, say yes to the first one above the threshold shown. The threshold drops as the offers run out.' },
+    { name: 'Paying to look at each offer', m: 'house', set: { lo: '200000', hi: '300000', no: '10', c: '5000' }, note: 'If every look costs money and there is no deadline, say yes to the first offer above one fixed reservation price.' },
+    { name: 'Odds algorithm: classic with 30 candidates', m: 'odds', set: { pn: '30' }, note: 'Add the odds p/(1 − p) from the last candidate backwards until they reach 1. Stop at the first success from there on. For the classic problem this is the n/e rule again.' },
+    { name: 'Odds algorithm: your own chances', m: 'odds', set: { p: '0.05, 0.1, 0.1, 0.15, 0.2, 0.2, 0.25, 0.3, 0.3, 0.4' }, note: 'Ten chances that can each succeed, in order. The tool shows where to start watching and the chance of catching exactly the last success.' },
+    { name: 'Broken: if you could go back', m: 'play', set: { n: '12', recall: '1' }, note: 'With recall, you look at everyone and then go back to the best: you win every time. The whole problem exists only because the choice is final.', broken: true },
+  ];
+  const exSel = q<HTMLSelectElement>('.os-ex');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let mode = 'sec';
+  let lastRows: (string | number)[][] = [], lastTitle = '', lastText = '';
+  let sim = '';
+
+  function setMode(m: string) {
+    mode = m;
+    qa('.os-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    render();
+  }
+  qa('.os-modes button').forEach((b) => b.addEventListener('click', () => { sim = ''; setMode(b.dataset.m!); }));
+  const hideFor = () => qa('[data-for]').forEach((e) => { e.hidden = !e.dataset.for!.split(' ').includes(mode); });
+
+  // ---- drawing ----
+  type Line = { x: number[]; y: number[]; col: number; step?: boolean; dots?: boolean };
+  function chart(o: { lines: Line[]; xl: string; yl: string; vx?: [number, string][]; hy?: [number, string][]; pt?: [number, number]; ylo?: number; yhi?: number; xlo?: number; xhi?: number }) {
+    const pal = pagePalette(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(280, Math.min(760, cv.parentElement!.clientWidth - 32)), H = Math.round(W * 0.66);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = ''; cv.style.aspectRatio = `${W} / ${H}`;
+    const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const cols = pal.red ? ['#a30000', '#c00000', '#7a0000'] : pal.bg === '#ffffff' ? ['#0072B2', '#D55E00', '#009E73'] : ['#56B4E9', '#E69F00', '#5fd3a8'];
+    const L = 44, R = 12, T = 12, B = 38;
+    const xs = o.lines.flatMap((l) => l.x), ys = o.lines.flatMap((l) => l.y).filter(Number.isFinite);
+    const xlo = o.xlo ?? Math.min(...xs), xhi = o.xhi ?? Math.max(...xs);
+    let ylo = o.ylo ?? Math.min(...ys), yhi = o.yhi ?? Math.max(...ys); if (yhi - ylo < 1e-9) { yhi += 1; ylo -= 1; }
+    const yt = niceTicks(ylo, yhi, 5), xt = niceTicks(xlo, xhi, 6);
+    if (o.ylo === undefined) ylo = Math.min(ylo, yt[0]); if (o.yhi === undefined) yhi = Math.max(yhi, yt[yt.length - 1]);
+    const X = (v: number) => L + (v - xlo) / (xhi - xlo || 1) * (W - L - R), Y = (v: number) => H - B - (v - ylo) / (yhi - ylo) * (H - B - T);
+    g.font = '12px system-ui, sans-serif'; g.lineWidth = 1;
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (const t of yt) { if (t < ylo - 1e-9 || t > yhi + 1e-9) continue; g.beginPath(); g.moveTo(L, Y(t)); g.lineTo(W - R, Y(t)); g.stroke(); g.fillText(String(Math.round(t * 1e4) / 1e4), L - 5, Y(t)); }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const t of xt) { if (t < xlo - 1e-9 || t > xhi + 1e-9) continue; g.beginPath(); g.moveTo(X(t), T); g.lineTo(X(t), H - B); g.stroke(); g.fillText(String(Math.round(t * 1e4) / 1e4), X(t), H - B + 4); }
+    g.strokeStyle = pal.ink; g.beginPath(); g.moveTo(L, T); g.lineTo(L, H - B); g.lineTo(W - R, H - B); g.stroke();
+    g.fillStyle = pal.ink; g.textAlign = 'center'; g.fillText(o.xl, (L + W - R) / 2, H - 16);
+    g.save(); g.translate(11, (T + H - B) / 2); g.rotate(-Math.PI / 2); g.textBaseline = 'middle'; g.fillText(o.yl, 0, 0); g.restore();
+    g.setLineDash([5, 4]); g.strokeStyle = pal.muted; g.fillStyle = pal.muted; g.textBaseline = 'bottom';
+    for (const [v, lab] of o.hy ?? []) { if (v < ylo || v > yhi) continue; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.textAlign = 'right'; g.fillText(lab, W - R - 2, Y(v) - 2); }
+    for (const [v, lab] of o.vx ?? []) { if (v < xlo || v > xhi) continue; g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.textAlign = v > (xlo + xhi) / 2 ? 'right' : 'left'; g.textBaseline = 'top'; g.fillText(lab, X(v) + (v > (xlo + xhi) / 2 ? -3 : 3), T + 2); }
+    g.setLineDash([]); g.lineWidth = 2.2;
+    for (const l of o.lines) {
+      g.strokeStyle = cols[l.col % 3]; g.fillStyle = cols[l.col % 3]; g.beginPath();
+      l.x.forEach((x, i) => { const px = X(x), py = Y(l.y[i]); if (i === 0) g.moveTo(px, py); else { if (l.step) g.lineTo(px, Y(l.y[i - 1])); g.lineTo(px, py); } });
+      g.stroke();
+      if (l.dots) l.x.forEach((x, i) => { g.beginPath(); g.arc(X(x), Y(l.y[i]), 3, 0, 7); g.fill(); });
+    }
+    if (o.pt) { g.fillStyle = cols[1]; g.strokeStyle = pal.bg; g.lineWidth = 2; g.beginPath(); g.arc(X(o.pt[0]), Y(o.pt[1]), 6, 0, 7); g.fill(); g.stroke(); }
+  }
+
+  const para = (h: string) => `<p>${h}</p>`;
+  const table = (head: string[], rows: (string | number)[][]) => `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  const out = q('.os-out'), tbl = q('.os-tbl'), hd = q('.os-h'), cap = q('.os-cap');
+
+  function renderSec() {
+    const n = int(inN.value, 1, 3000); show('.os-err', '');
+    if (Number.isNaN(n)) { show('.os-err', 'Type a whole number of candidates from 1 to 3000.'); return; }
+    rs.max = String(Math.max(0, n - 1));
+    let r = int(inR.value, 0, 1e9); if (Number.isNaN(r)) { show('.os-err', 'The number to skip must be a whole number, 0 or more.'); return; }
+    if (r > n - 1) { r = Math.max(0, n - 1); inR.value = String(r); }
+    rs.value = String(r);
+    const curve = O.secretaryCurve(n), best = O.bestCutoff(n), p = O.secretaryP(n, r);
+    hd.textContent = `Chance of hiring the best, for every r (n = ${n})`;
+    chart({ lines: [{ x: curve.map((_, i) => i), y: curve, col: 0 }], xl: 'candidates skipped, r', yl: 'chance of the best', hy: [[1 / Math.E, '1/e = 36.8%']], vx: [[n / Math.E, 'n/e']], pt: [r, p], ylo: 0, yhi: Math.max(0.5, best.p * 1.1), xlo: 0, xhi: Math.max(1, n - 1) });
+    cap.textContent = 'Left of the peak you skip too few and hire too early; right of it you skip too many and the best has probably gone by. The dot is your r.';
+    const note = n <= 2 ? (n === 1 ? ' With one candidate you simply hire them.' : ' With n = 2 every rule gives exactly 50%: the 1/e rule says nothing useful for tiny n.') : '';
+    out.innerHTML = para(`Skip <b>${r}</b>, then take the first candidate better than all of those: chance of the best = <b>${pct(p)}</b> (guessing: ${pct(1 / n)}).`) + para(`Best r = <b>${best.r}</b> with <b>${pct(best.p)}</b>. The 1/e rule says skip n/e = ${f4(n / Math.E)}, about ${Math.round(n / Math.E)}; the chance tends to 1/e = 36.79%.${note}`) + (sim ? para(sim) : '');
+    tbl.innerHTML = '';
+    lastText = `Optimal stopping (secretary problem), n = ${n}, skip r = ${r}: P(best) = ${pct(p)}; best r = ${best.r} with ${pct(best.p)}.`;
+    lastRows = [['r', 'P(best)'], ...curve.map((v, i) => [i, v] as (string | number)[])]; lastTitle = 'secretary-n' + n;
+  }
+  function renderFull() {
+    const n = int(inN.value, 1, 400); show('.os-err', '');
+    if (Number.isNaN(n)) { show('.os-err', 'Type a whole number of candidates from 1 to 400.'); return; }
+    const d = O.fullInfoThresholds(n), w = O.fullInfoWin(n);
+    hd.textContent = `Accept a record score above this line (n = ${n})`;
+    const xs = d.map((_, i) => i + 1);
+    chart({ lines: [{ x: xs, y: d, col: 0, step: true }], xl: 'candidate number', yl: 'accept if score is above', ylo: 0, yhi: 1, xlo: 1, xhi: Math.max(2, n), hy: [[0.5, '0.5']] });
+    cap.textContent = 'You only stop on a candidate who beats everyone so far AND scores above the line. The line starts high and falls to 0, so you take the last candidate if you got that far.';
+    const k = Math.min(n, 12);
+    out.innerHTML = para(`Exact chance of hiring the best: <b>${pct(w)}</b>. It falls towards 58.02% as n grows, against 1/e = 36.79% when you only see ranks.`) + para(`First thresholds: ${d.slice(0, k).map((v, i) => `#${i + 1}: ${f4(v)}`).join(', ')}${n > k ? ', ...' : ''}.`) + `<p><button type="button" class="btn secondary small os-fsim">Simulate 20 000 games</button> <span class="os-fres"></span></p>`;
+    q('.os-fsim').addEventListener('click', () => { const s = O.simulateFullInfo(n, 20000, 7); q('.os-fres').textContent = `Simulated: ${pct(s)}`; });
+    tbl.innerHTML = '';
+    lastText = `Optimal stopping with known uniform scores, n = ${n}: P(best) = ${pct(w)}. Thresholds ${d.slice(0, k).map(f4).join(', ')}.`;
+    lastRows = [['candidate', 'threshold'], ...d.map((v, i) => [i + 1, v] as (string | number)[])]; lastTitle = 'full-information-n' + n;
+  }
+  function renderRank() {
+    const n = int(inN.value, 1, 1500); show('.os-err', '');
+    if (Number.isNaN(n)) { show('.os-err', 'Type a whole number of candidates from 1 to 1500.'); return; }
+    const m = O.minRank(n);
+    hd.textContent = `Hire a candidate ranked this well or better so far (n = ${n})`;
+    const xs: number[] = [], ys: number[] = []; for (let i = 1; i <= n; i++) { xs.push(i); ys.push(m.accept[i]); }
+    chart({ lines: [{ x: xs, y: ys, col: 0, step: true }], xl: 'candidate number', yl: 'accept if rank so far ≤', ylo: 0, xlo: 1, xhi: Math.max(2, n) });
+    cap.textContent = 'Early on you accept only the very best seen so far. Later you relax: at the end any candidate will do. Rank 1 is the best.';
+    const e1 = O.simulateCutoff(n, Math.round(n / Math.E), 4000, 5).meanRank;
+    out.innerHTML = para(`Best possible average rank of the person hired: <b>${f4(m.expected)}</b>. As n grows it tends to 3.8695 (Chow, Moriguti, Robbins and Samuels, 1964).`) + para(`For comparison the 1/e rule (made for hiring the very best) has an average rank of about ${f4(e1)} here, and hiring at random gives ${f4((n + 1) / 2)}.`);
+    tbl.innerHTML = '';
+    lastText = `Optimal stopping, minimise expected rank, n = ${n}: expected rank ${f4(m.expected)}.`;
+    lastRows = [['candidate', 'accept if rank so far at most'], ...xs.map((x, i) => [x, ys[i]] as (string | number)[])]; lastTitle = 'min-rank-n' + n;
+  }
+  function renderHouse() {
+    const lo = Number(q<HTMLInputElement>('.os-lo').value), hi = Number(q<HTMLInputElement>('.os-hi').value), no = int(q<HTMLInputElement>('.os-no').value, 1, 200), c = Number(q<HTMLInputElement>('.os-c').value);
+    show('.os-err2', '');
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(hi > lo)) { show('.os-err2', 'The highest offer must be bigger than the lowest.'); return; }
+    if (Number.isNaN(no)) { show('.os-err2', 'Offers to come: a whole number from 1 to 200.'); return; }
+    if (!(c >= 0)) { show('.os-err2', 'The cost per offer must be 0 or more.'); return; }
+    const w = hi - lo, v = O.houseThresholds(no), cs = O.costOfLooking(lo, hi, c)!;
+    hd.textContent = `Say yes to an offer above this price (${no} offers to come)`;
+    const xs: number[] = [], ys: number[] = []; for (let i = 1; i <= no; i++) { xs.push(i); ys.push(lo + w * v[no - i]); } // offer i has no - i still to come
+    chart({ lines: [{ x: xs, y: ys, col: 0, step: true, dots: no <= 30 }, { x: [1, Math.max(2, no)], y: [cs.reservation, cs.reservation], col: 1 }], xl: 'offer number', yl: 'accept above', ylo: lo, yhi: hi, xlo: 1, xhi: Math.max(2, no) });
+    cap.textContent = 'Blue: the price to beat with a fixed number of offers (the last offer must be taken, so the line falls to the lowest price). Orange: the one fixed price to beat when each look costs money and there is no deadline.';
+    out.innerHTML = para(`Expected price with ${no} offers: <b>${money(lo + w * v[no])}</b> (the first offer alone: ${money(lo + w / 2)}).`) + para(cs.wholeRange ? `Each look costs ${money(c)}, which is at least half the price range: take the first offer you see.` : `With ${money(c)} per look and no deadline: accept the first offer above <b>${money(cs.reservation)}</b>; expect about <b>${f4(cs.looks)}</b> looks; the average price paid is ${money(cs.gross)} and the net after search costs ${money(cs.net)}.`);
+    tbl.innerHTML = table(['offer', 'accept above'], xs.map((x, i) => [x, money(ys[i])]));
+    lastText = `House selling, offers uniform from ${lo} to ${hi}, ${no} offers: accept above ${ys.slice(0, 5).map(money).join(', ')}...; with cost ${c} per look: reservation ${money(cs.reservation)}.`;
+    lastRows = [['offer', 'accept above'], ...xs.map((x, i) => [x, ys[i]] as (string | number)[])]; lastTitle = 'house-selling';
+  }
+  function parseP(): number[] | string {
+    const t = q<HTMLInputElement>('.os-p').value.trim(); if (!t) return 'Type the chances, for example 0.1, 0.2, 0.3, or press the classic button.';
+    const a = t.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (a.length > 2000) return 'Up to 2000 chances please.';
+    if (a.some((x) => !Number.isFinite(x) || x < 0 || x > 1)) return 'Every chance must be a number from 0 to 1.';
+    return a;
+  }
+  function renderOdds() {
+    if (!q<HTMLInputElement>('.os-p').value.trim()) q<HTMLButtonElement>('.os-psec').click();
+    const p = parseP(); show('.os-err3', typeof p === 'string' ? p : ''); if (typeof p === 'string') return;
+    const o = O.odds(p), n = p.length;
+    hd.textContent = 'Odds added from the last candidate backwards';
+    const xs = p.map((_, i) => i + 1), cum: number[] = new Array(n).fill(0); let s = 0;
+    for (let i = n - 1; i >= 0; i--) { s += p[i] >= 1 ? 1e3 : p[i] / (1 - p[i]); cum[i] = Math.min(s, 3); }
+    chart({ lines: [{ x: xs, y: cum, col: 0 }, { x: xs, y: p.map((v) => Math.min(v, 3)), col: 1, dots: n <= 40 }], xl: 'candidate number', yl: 'sum of odds (blue), chance (orange)', hy: [[1, 'sum = 1']], vx: [[o.start + 1, 'start here']], ylo: 0, yhi: 1.6, xlo: 1, xhi: Math.max(2, n) });
+    cap.textContent = 'Stop at the first success from the "start here" line on. That is where the running sum of odds first reaches 1.';
+    const sumTxt = o.sum >= 1 ? f4(o.sum) : f4(o.sum) + ' (never reaches 1, so start at candidate 1)';
+    out.innerHTML = para(`Start watching at candidate <b>${o.start + 1}</b> of ${n}. Sum of odds from there: <b>${sumTxt}</b>.`) + para(`Chance of catching exactly the last success: <b>${pct(o.win)}</b>. Since the sum of odds is at least 1, this is at least 1/e = 36.79% for any chances.`.replace('Since the sum of odds is at least 1, this', o.sum >= 1 ? 'Since the sum of odds is at least 1, this' : 'This'));
+    tbl.innerHTML = '';
+    lastText = `Odds algorithm, ${n} candidates: start at ${o.start + 1}, odds sum ${f4(o.sum)}, win probability ${pct(o.win)}.`;
+    lastRows = [['candidate', 'chance', 'sum of odds from here'], ...xs.map((x, i) => [x, p[i], cum[i]] as (string | number)[])]; lastTitle = 'odds-n' + n;
+  }
+  function render() {
+    hideFor();
+    if (mode === 'sec') renderSec(); else if (mode === 'full') renderFull(); else if (mode === 'rank') renderRank(); else if (mode === 'house') renderHouse(); else if (mode === 'odds') renderOdds(); else startGame(false);
+  }
+
+  // ---- events ----
+  [inN, inR].forEach((i) => i.addEventListener('input', () => { sim = ''; render(); }));
+  rs.addEventListener('input', () => { inR.value = rs.value; sim = ''; render(); });
+  q('.os-best').addEventListener('click', () => { const n = int(inN.value, 1, 3000); if (!Number.isNaN(n)) { inR.value = String(O.bestCutoff(n).r); sim = ''; render(); } });
+  q('.os-e').addEventListener('click', () => { const n = int(inN.value, 1, 3000); if (!Number.isNaN(n)) { inR.value = String(Math.min(n - 1, Math.round(n / Math.E))); sim = ''; render(); } });
+  q('.os-sim').addEventListener('click', () => { const n = int(inN.value, 1, 3000), r = int(inR.value, 0, 3000); if (Number.isNaN(n) || Number.isNaN(r)) return; const s = O.simulateCutoff(n, Math.min(r, n - 1), 20000, 11); sim = `Simulated 20 000 games: the best was hired <b>${pct(s.win)}</b> of the time (exact ${pct(O.secretaryP(n, Math.min(r, n - 1)))}); the average rank of the person hired was ${f4(s.meanRank)}.`; render(); });
+  ['.os-lo', '.os-hi', '.os-no', '.os-c', '.os-p'].forEach((s) => q(s).addEventListener('input', render));
+  q('.os-psec').addEventListener('click', () => { const n = int(q<HTMLInputElement>('.os-pn').value, 2, 2000); if (Number.isNaN(n)) { show('.os-err3', 'Type a whole number from 2 to 2000.'); return; } q<HTMLInputElement>('.os-p').value = Array.from({ length: n }, (_, i) => String(Math.round(1e6 / (i + 1)) / 1e6)).join(', '); render(); });
+  exSel.addEventListener('change', () => {
+    const e = EX[Number(exSel.value)]; sim = '';
+    const map: Record<string, string> = { n: '.os-n', r: '.os-r', lo: '.os-lo', hi: '.os-hi', no: '.os-no', c: '.os-c', p: '.os-p', pn: '.os-pn' };
+    if (e.m === 'odds' && !e.set.p) q<HTMLInputElement>('.os-p').value = '';
+    for (const [k, v] of Object.entries(e.set)) if (map[k]) q<HTMLInputElement>(map[k]).value = v;
+    if (e.set.pn) q<HTMLButtonElement>('.os-psec').click();
+    q<HTMLInputElement>('.os-recall').checked = e.set.recall === '1';
+    if (e.set.n && e.m === 'play') q<HTMLInputElement>('.os-pn2').value = e.set.n;
+    q('.os-exnote').innerHTML = (e.broken ? '<b>Broken case.</b> ' : '') + e.note;
+    setMode(e.m);
+  });
+
+  q('.os-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, `optimal-stopping-${lastTitle}.png`, 'image/png')));
+  q('.os-csv').addEventListener('click', () => save(new TextEncoder().encode(lastRows.map((r) => r.join(',')).join('\n') + '\n'), `optimal-stopping-${lastTitle}.csv`, 'text/csv'));
+  q('.os-copy').addEventListener('click', async (ev) => { try { await navigator.clipboard.writeText(lastText); (ev.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((ev.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { (ev.target as HTMLElement).textContent = 'Copy failed'; } });
+  window.addEventListener('resize', () => { if (mode !== 'play') render(); });
+  new MutationObserver(() => { if (mode !== 'play') render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // ---- the game ----
+  let vals: number[] = [], pos = 0, over = false, picked = -1, wins = 0, played = 0;
+  const tiles = q('.os-tiles'), status = q('.os-status'), recall = q<HTMLInputElement>('.os-recall');
+  function startGame(fresh = true) {
+    const n = int(q<HTMLInputElement>('.os-pn2').value, 2, 60);
+    if (Number.isNaN(n)) { status.textContent = 'Type a whole number of candidates from 2 to 60.'; return; }
+    if (!fresh && vals.length === n && !over && pos > 0) { drawGame(); return; }
+    if (!fresh && vals.length === n) { drawGame(); return; }
+    vals = Array.from({ length: n }, () => Math.random()); pos = 0; over = false; picked = -1; drawGame();
+  }
+  const relRank = (i: number) => 1 + vals.slice(0, i).filter((v) => v > vals[i]).length;
+  function drawGame() {
+    const n = vals.length, rec = recall.checked;
+    const shown = over ? n : pos + 1;
+    tiles.innerHTML = vals.slice(0, shown).map((v, i) => `<div class="os-tile${i === pos && !over ? ' cur' : ''}${i === picked ? ' pick' : ''}${over && v === Math.max(...vals) ? ' best' : ''}">#${i + 1}<small>${over ? 'score ' + Math.round(v * 100) : 'rank ' + relRank(i)}</small></div>`).join('');
+    const hire = q<HTMLButtonElement>('.os-hire'), next = q<HTMLButtonElement>('.os-next');
+    hire.disabled = over; next.disabled = over || (pos >= n - 1);
+    hire.textContent = rec ? 'Hire the best seen so far' : 'Hire this one';
+    if (!over) status.textContent = rec ? `Candidate ${pos + 1} of ${n}. With going back allowed, look at everyone, then hire the best.` : `Candidate ${pos + 1} of ${n}: rank ${relRank(pos)} among the ${pos + 1} seen so far.${pos === n - 1 ? ' This is the last one: you must hire them.' : ''}`;
+    const r = Math.round(n / Math.E);
+    q('.os-tally').textContent = `Games played ${played}, best hired ${wins}. The 1/e rule for ${n} candidates: watch the first ${Math.min(r, n - 1)}, then take the first better than all of them (exact chance ${pct(O.secretaryP(n, Math.min(r, n - 1)), 1)}).`;
+  }
+  function finish(i: number) {
+    over = true; picked = i; played++;
+    const best = vals.indexOf(Math.max(...vals)), won = i === best; if (won) wins++;
+    drawGame();
+    status.textContent = won ? `You hired candidate ${i + 1}, who was the best. You win.` : `You hired candidate ${i + 1} (rank ${1 + vals.filter((v) => v > vals[i]).length} of ${vals.length}). The best was candidate ${best + 1}.`;
+    q('.os-tally').textContent = `Games played ${played}, best hired ${wins}.`;
+  }
+  q('.os-next').addEventListener('click', () => { if (!over && pos < vals.length - 1) { pos++; drawGame(); } });
+  q('.os-hire').addEventListener('click', () => { if (over) return; if (recall.checked) { finish(vals.indexOf(Math.max(...vals.slice(0, pos + 1)))); } else finish(pos); });
+  q('.os-new').addEventListener('click', () => startGame(true));
+  q('.os-pn2').addEventListener('change', () => startGame(true));
+  recall.addEventListener('change', () => startGame(true));
+
+  q('.os-exnote').textContent = EX[0].note;
+  setMode('sec');
+</script>

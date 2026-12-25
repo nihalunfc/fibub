@@ -1,0 +1,334 @@
+---
+// #T1681 Graph colouring: type or draw a graph, colour it, compare methods, find the chromatic number and polynomial.
+import '../../styles/astro.css';
+---
+<div class="ax gcol">
+  <div class="ax-card">
+    <div class="ax-row gc-top">
+      <label class="gc-exl">Example <select class="gc-ex"></select></label>
+      <label class="gc-exl">Greedy order <select class="gc-order">
+        <option value="typed">As typed (vertex list order)</option>
+        <option value="largest">Biggest degree first</option>
+        <option value="smallest-last">Smallest-last (degeneracy)</option>
+        <option value="random">Random shuffle</option>
+      </select></label>
+    </div>
+    <label class="gc-txtl">Your graph: edges like <code>a-b, b-c, c-a</code>, or lines like <code>Maths: Ann, Bo</code>, or <code>Talk A: 9-10.5</code>
+      <textarea class="gc-text" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+    <p class="ax-err gc-err" hidden></p>
+    <p class="ax-help gc-kind"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row gc-bar">
+      <div class="ax-seg gc-modes" role="group" aria-label="What tapping does">
+        <button type="button" data-m="move" aria-pressed="true">Move</button>
+        <button type="button" data-m="hand" aria-pressed="false">Colour by hand</button>
+        <button type="button" data-m="join" aria-pressed="false">Join</button>
+        <button type="button" data-m="add" aria-pressed="false">Add</button>
+        <button type="button" data-m="remove" aria-pressed="false">Remove</button>
+      </div>
+    </div>
+    <div class="ax-row gc-bar">
+      <label class="gc-show">Show <select class="gc-showsel"></select></label>
+      <button type="button" class="btn secondary small gc-circle">Circle</button>
+      <button type="button" class="btn secondary small gc-spring">Spread out</button>
+      <button type="button" class="btn secondary small gc-reroll" hidden>New shuffle</button>
+      <button type="button" class="btn secondary small gc-clear" hidden>Clear my colours</button>
+    </div>
+    <canvas class="gc-cv" role="img" aria-label="The graph, each vertex coloured and numbered"></canvas>
+    <p class="gc-read" aria-live="polite">Tap a vertex to read it. The number inside each vertex is its colour, so the picture works without telling colours apart.</p>
+    <div class="dl"><span class="dl-l">Download</span>
+      <button type="button" class="btn secondary gc-png">PNG</button>
+      <button type="button" class="btn secondary gc-csv">CSV</button>
+      <button type="button" class="btn secondary gc-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="gc-status" aria-live="polite"></p>
+    <dl class="ax-facts gc-facts"></dl>
+    <p class="gc-why"></p>
+    <div class="ax-scroll"><table class="gc-methods"><thead><tr><th>Method</th><th class="r">Colours</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help gc-methodnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Why this many colours</h2>
+    <ul class="gc-facts2"></ul>
+  </div>
+
+  <div class="ax-card gc-polycard">
+    <h2>Chromatic polynomial</h2>
+    <p class="gc-poly"></p>
+    <label class="gc-kin">Count the proper colourings with k = <input class="gc-k" type="number" min="0" max="40" step="1" value="3" inputmode="numeric" /></label>
+    <p class="gc-polyk" aria-live="polite"></p>
+    <p class="ax-help">Deletion–contraction: P(G, k) = P(G − e, k) − P(G / e, k) for any edge e. Deleting an edge allows more colourings; contracting it (gluing its two ends) removes those where the ends match.</p>
+  </div>
+
+  <div class="ax-card gc-slotcard" hidden>
+    <h2 class="gc-slottitle">Groups that can happen together</h2>
+    <ol class="gc-slots"></ol>
+  </div>
+</div>
+
+<style is:inline>
+  .gcol .gc-top { align-items: end; }
+  .gcol .gc-exl { flex: 1 1 220px; max-width: 360px; }
+  .gcol .gc-txtl { display: grid; margin-top: 10px; }
+  .gcol .gc-txtl code { background: var(--bg); padding: 0 4px; border-radius: 4px; font-size: 13px; }
+  .gcol .gc-bar { margin-top: 8px; }
+  .gcol .gc-modes button { min-height: 40px; }
+  .gcol .gc-show { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+  .gcol .gc-show select { width: auto; }
+  .gcol .gc-cv { display: block; width: 100%; max-width: 640px; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: pointer; }
+  .gcol .gc-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .gcol .gc-status, .gcol .gc-why { margin: 0 0 10px; }
+  .gcol .gc-why:empty, .gcol .gc-poly:empty { display: none; }
+  .gcol .gc-why { margin-top: 10px; font-size: 15px; }
+  .gcol .gc-facts { margin-bottom: 4px; }
+  .gcol .gc-methods { margin-top: 12px; }
+  .gcol .gc-methods tr.on td { background: var(--bg); font-weight: 650; }
+  .gcol .gc-methods td button { font: inherit; background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 6px 0; cursor: pointer; text-align: left; }
+  .gcol .gc-facts2 { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; }
+  .gcol .gc-poly { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; margin: 0 0 8px; }
+  .gcol .gc-kin { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .gcol .gc-kin input { width: 90px; }
+  .gcol .gc-slots { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+  .gcol .gc-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style>
+
+<script>
+  import {
+    parseGraph, toText, edgesOf, vertexOrder, greedy, dsatur, chromatic, cliqueNumber, bipartite, brooks, eulerPlanarTest, degeneracy, maxDegree,
+    colourCount, isProper, conflicts, chromaticPolynomial, evalPoly, polyText, chiFromPoly, components,
+    cycleText, completeText, crownText, petersenText, grotzschText, type Graph, type Order,
+  } from '../../lib/sci/graph-colouring';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.gcol') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const ta = $<HTMLTextAreaElement>('.gc-text'), cv = $<HTMLCanvasElement>('.gc-cv'), errEl = $('.gc-err'), readEl = $('.gc-read');
+  const exSel = $<HTMLSelectElement>('.gc-ex'), orderSel = $<HTMLSelectElement>('.gc-order'), showSel = $<HTMLSelectElement>('.gc-showsel');
+
+  const COLS = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#F0E442', '#999999', '#7b3294', '#4daf4a', '#a65628', '#f781bf'];
+  const colHex = (c: number) => COLS[(c - 1) % COLS.length];
+  const inkOn = (hex: string) => { const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#0a0a0a' : '#ffffff'; };
+
+  const AUS = 'WA-NT, WA-SA, NT-SA, NT-Q, SA-Q, SA-NSW, SA-V, Q-NSW, NSW-V, T';
+  type Ex = { label: string; text: string; order?: Order; show?: string; why?: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'A triangle with a tail (3 colours)', text: '1-2, 2-3, 3-1, 3-4, 4-5' },
+    { label: 'Map of Australia (planar, 3 colours)', text: AUS, show: 'exact' },
+    { label: 'Four countries that all touch (K4: the four colours are needed)', text: completeText(4), show: 'exact' },
+    { label: 'Wheel with 5 spokes (planar, needs 4)', text: cycleText(5) + ', h-1, h-2, h-3, h-4, h-5', show: 'exact' },
+    { label: 'Petersen graph (3 colours, not planar)', text: petersenText(), show: 'exact' },
+    { label: 'Grötzsch graph (no triangle, still needs 4)', text: grotzschText(), show: 'exact' },
+    { label: 'Even cycle (bipartite: 2 colours)', text: cycleText(8), show: 'exact' },
+    { label: 'Exam timetable (who shares a student)', text: 'Maths: Ann, Bo, Cy\nPhysics: Bo, Dee\nChemistry: Cy, Dee, Eli\nBiology: Eli, Fay\nArt: Fay, Gus\nHistory: Ann, Gus\nMusic: Hal', show: 'exact' },
+    { label: 'Conference talks (interval graph)', text: 'Opening: 9-10\nKeynote: 9.5-11\nWorkshop A: 10-12\nWorkshop B: 10.5-11.5\nPanel: 11-12.5\nLunch talk: 12-13\nClosing: 12.5-14', show: 'exact' },
+    { label: 'Broken: greedy on a crown graph uses 5 colours, 2 are enough', text: crownText(5), order: 'typed', show: 'greedy', broken: true, why: 'Greedy fixes each vertex for good. In the order a1, b1, a2, b2, ... every new vertex meets one more colour already in use, so the 10 vertices end up with 5 colours although the graph is bipartite. Change the order (smallest-last) or use DSatur and it drops to 2.' },
+    { label: 'Broken: greedy puts 3 colours on a path', text: 'a, d, b, c\na-b, b-c, c-d', order: 'typed', show: 'greedy', broken: true, why: 'Order a, d, b, c: a and d both get colour 1 (they are not neighbours), b gets 2, and c sees both a 2 (from b) and a 1 (from d), so it needs a 3rd colour. A path needs only 2.' },
+    { label: 'Broken: a vertex joined to itself (no colouring exists)', text: 'a-b, b-c, c-c', broken: true, why: 'A loop would force a vertex to differ in colour from itself. That is impossible, so the tool refuses it. Real maps and timetables never have this.' },
+    { label: 'Broken: K5 is not planar, so the four colour theorem says nothing', text: completeText(5), show: 'exact', broken: true, why: 'The four colour theorem is about maps (planar graphs). K5 has 10 edges but a planar graph on 5 vertices has at most 3×5 − 6 = 9, so it cannot be drawn without crossings, and it really does need 5 colours.' },
+    { label: 'Broken: an odd cycle beats the Brooks bound of 2', text: cycleText(7), show: 'exact', broken: true, why: 'Brooks\' theorem says χ ≤ max degree (here 2), except for complete graphs and odd cycles. A 7-cycle has max degree 2 but cannot be 2-coloured: the colours must alternate, and an odd loop leaves one clash.' },
+    { label: 'Broken: the Petersen graph passes the planar edge test but is not planar', text: petersenText(), show: 'exact', broken: true, why: 'Euler\'s test (at most 3n − 6 edges) can only prove a graph is NOT planar. The Petersen graph has 15 edges, under the limit of 24, yet it contains a subdivided K3,3 and cannot be drawn flat. A pass proves nothing.' },
+  ];
+
+  // ---- state ----
+  let g: Graph = { names: [], adj: [] }, kind: string = 'edges', pos = new Map<string, [number, number]>();
+  let mode = 'move', joinFrom = -1, hand: Record<string, number> = {}, seed = 1, sel = -1, exWhy = '';
+  let cols: Record<string, number[]> = {}, chi = { chi: 0, exact: true, colouring: [] as number[], nodes: 0 }, omega = { omega: 0, exact: true, clique: [] as number[] };
+  let timer = 0, curCols: number[] = [];
+
+  function springLayout(gr: Graph, init: Map<string, [number, number]>) {
+    const n = gr.names.length; if (!n) return;
+    let P = gr.names.map((nm, i) => init.get(nm) ?? [0.5 + 0.4 * Math.cos((2 * Math.PI * i) / n), 0.5 + 0.4 * Math.sin((2 * Math.PI * i) / n)] as [number, number]);
+    const k = Math.sqrt(1 / n) * 0.9; let temp = 0.15;
+    for (let it = 0; it < 250; it++) {
+      const F = P.map(() => [0, 0]);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], d = Math.max(0.01, Math.hypot(dx, dy)), f = (k * k) / d; F[i][0] += (dx / d) * f; F[i][1] += (dy / d) * f; F[j][0] -= (dx / d) * f; F[j][1] -= (dy / d) * f; }
+      for (const [a, b] of edgesOf(gr)) { const dx = P[a][0] - P[b][0], dy = P[a][1] - P[b][1], d = Math.max(0.01, Math.hypot(dx, dy)), f = (d * d) / k; F[a][0] -= (dx / d) * f; F[a][1] -= (dy / d) * f; F[b][0] += (dx / d) * f; F[b][1] += (dy / d) * f; }
+      for (let i = 0; i < n; i++) { const m = Math.hypot(F[i][0], F[i][1]) || 1, s = Math.min(m, temp) / m; P[i] = [P[i][0] + F[i][0] * s, P[i][1] + F[i][1] * s]; }
+      temp *= 0.98;
+    }
+    const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const sx = x1 - x0 || 1, sy = y1 - y0 || 1;
+    gr.names.forEach((nm, i) => pos.set(nm, [n === 1 ? 0.5 : 0.05 + 0.9 * ((P[i][0] - x0) / sx), n === 1 ? 0.5 : 0.05 + 0.9 * ((P[i][1] - y0) / sy)]));
+  }
+  function circleLayout() { const n = g.names.length; g.names.forEach((nm, i) => pos.set(nm, [0.5 + 0.43 * Math.cos((2 * Math.PI * i) / n - Math.PI / 2), 0.5 + 0.43 * Math.sin((2 * Math.PI * i) / n - Math.PI / 2)])); }
+
+  function compute() {
+    const n = g.names.length;
+    cols = {
+      greedy: greedy(g, vertexOrder(g, orderSel.value as Order, seed)),
+      largest: greedy(g, vertexOrder(g, 'largest')), sl: greedy(g, vertexOrder(g, 'smallest-last')), typed: greedy(g, vertexOrder(g, 'typed')),
+      random: greedy(g, vertexOrder(g, 'random', seed)), dsatur: dsatur(g),
+    };
+    omega = cliqueNumber(g, 200000); chi = chromatic(g, 300000); cols.exact = chi.colouring;
+    if (!n) return;
+  }
+
+  function parseNow(resetPos = false) {
+    const r = parseGraph(ta.value);
+    if (!r.ok) { errEl.textContent = r.error; errEl.hidden = false; return false; }
+    errEl.hidden = true; g = r.graph; kind = r.kind;
+    const old = pos; pos = new Map(); for (const nm of g.names) if (old.has(nm) && !resetPos) pos.set(nm, old.get(nm)!);
+    const fresh = g.names.filter((nm) => !pos.has(nm));
+    if (fresh.length === g.names.length) { if (g.names.length > 12 || r.kind !== 'edges') springLayout(g, new Map()); else circleLayout(); }
+    else if (fresh.length) fresh.forEach((nm, i) => pos.set(nm, [0.15 + 0.7 * ((i * 0.37 + 0.13) % 1), 0.15 + 0.7 * ((i * 0.61 + 0.29) % 1)]));
+    for (const nm of Object.keys(hand)) if (!g.names.includes(nm)) delete hand[nm];
+    compute(); fillShow(); render(); return true;
+  }
+
+  const SHOWS: [string, string][] = [['greedy', 'Greedy (order above)'], ['largest', 'Greedy, biggest degree first'], ['sl', 'Greedy, smallest-last'], ['dsatur', 'DSatur'], ['exact', 'Exact (fewest colours)'], ['hand', 'My colouring']];
+  let show = 'greedy';
+  function fillShow() { showSel.innerHTML = ''; for (const [v, l] of SHOWS) showSel.append(new Option(l, v)); showSel.value = show; }
+
+  function current(): number[] { return show === 'hand' ? g.names.map((nm) => hand[nm] || 0) : (cols[show] ?? []); }
+
+  function renderCanvas() {
+    const pal = pagePalette(), w = Math.max(240, Math.min(640, cv.clientWidth || 340)), h = Math.round(Math.min(w * 0.9, 420)), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const M = 34, X = (p: [number, number]) => M + p[0] * (w - 2 * M), Y = (p: [number, number]) => M + p[1] * (h - 2 * M - 8);
+    const col = current(), bad = new Set(conflicts(g, col).map(([a, b]) => a + ',' + b));
+    ctx.lineCap = 'round';
+    for (const [a, b] of edgesOf(g)) {
+      const pa = pos.get(g.names[a])!, pb = pos.get(g.names[b])!, clash = bad.has(a + ',' + b);
+      ctx.strokeStyle = clash ? pal.bad : pal.muted; ctx.lineWidth = clash ? 4 : 1.6; ctx.beginPath(); ctx.moveTo(X(pa), Y(pa)); ctx.lineTo(X(pb), Y(pb)); ctx.stroke();
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    g.names.forEach((nm, i) => {
+      const p = pos.get(nm)!, x = X(p), y = Y(p), c = col[i] || 0;
+      ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fillStyle = c ? colHex(c) : pal.bg; ctx.fill();
+      ctx.lineWidth = i === joinFrom || i === sel ? 4 : 1.8; ctx.strokeStyle = i === joinFrom || i === sel ? pal.accent : pal.ink; ctx.stroke();
+      ctx.font = '700 14px system-ui, sans-serif'; ctx.fillStyle = c ? inkOn(colHex(c)) : pal.muted; ctx.fillText(c ? String(c) : '?', x, y + 0.5);
+      ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = pal.ink; ctx.fillText(nm.length > 10 ? nm.slice(0, 9) + '…' : nm, x, y + 26);
+    });
+  }
+
+  const SUPN: Record<string, string> = {};
+  function fact(dt: string, dd: string, small = '') { return `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`; }
+
+  function render() {
+    renderCanvas();
+    const n = g.names.length, m = edgesOf(g).length, D = maxDegree(g), col = current(), used = colourCount(col), ok = isProper(g, col);
+    const st = $('.gc-status');
+    const proof = chi.exact ? `The fewest possible is χ = ${chi.chi}.` : `Best found so far: ${chi.chi} (the search stopped at its limit, so this may not be the minimum).`;
+    st.innerHTML = show === 'hand'
+      ? (used === 0 ? 'Tap a vertex to give it a colour. Neighbours must differ.' : ok ? `Your colouring is proper and uses ${used} colour${used === 1 ? '' : 's'}. ${proof}` : `Your colouring is not finished or has clashes (red edges). ${proof}`)
+      : `<b>${used} colour${used === 1 ? '' : 's'}</b> used by this method. ${proof}`;
+    $('.gc-facts').innerHTML = fact('Vertices', String(n)) + fact('Edges', String(m)) + fact('Max degree Δ', String(D)) + fact('Largest clique ω', String(omega.omega), omega.exact ? 'a clique needs that many colours' : 'at least') + fact('Chromatic number χ', String(chi.chi), chi.exact ? 'exact' : 'upper bound') + fact('Pieces', String(components(g).length));
+    const why = $('.gc-why'); why.textContent = exWhy;
+    const nm = (k: string) => cols[k] ? colourCount(cols[k]) : 0;
+    const rows: [string, string, string][] = [['greedy', 'Greedy, order chosen above', ''], ['typed', 'Greedy, as typed', 'depends on the order you listed the vertices'], ['largest', 'Greedy, biggest degree first', 'Welsh–Powell'], ['sl', 'Greedy, smallest-last', 'finds degeneracy + 1 at most'], ['random', 'Greedy, random shuffle (seed ' + seed + ')', ''], ['dsatur', 'DSatur', 'colour the most constrained vertex next'], ['exact', 'Exact search', chi.exact ? 'backtracking, proven minimum' : 'stopped at its limit: not proven']];
+    $('.gc-methods tbody').innerHTML = rows.map(([k, l, note]) => `<tr class="${show === k ? 'on' : ''}"><td><button type="button" data-show="${k}">${l}</button></td><td class="r">${nm(k)}${k !== 'exact' && nm(k) > chi.chi ? ' <span class="ax-pill warn">+' + (nm(k) - chi.chi) + '</span>' : ''}</td><td>${note}</td></tr>`).join('');
+    $('.gc-methodnote').textContent = n ? 'Tap a method to see its colouring. Every greedy run gives a valid colouring; only the exact search is guaranteed to use the fewest.' : '';
+    // reasons
+    const li: string[] = [], br = brooks(g), bp = bipartite(g), ep = eulerPlanarTest(g), deg = degeneracy(g);
+    li.push(`Lower bound: a clique of ${omega.omega} vertices that all touch each other needs ${omega.omega} different colours${omega.omega ? ' (' + omega.clique.map((v) => g.names[v]).join(', ') + ')' : ''}.`);
+    li.push(`Upper bounds: greedy never needs more than max degree + 1 = ${D + 1}; the degeneracy bound is ${deg + 1}; ` + (br.exception ? `Brooks' theorem gives ${br.bound} here because this graph is an exception (${br.note.split(':')[0].toLowerCase()}).` : `Brooks' theorem gives at most ${br.bound} (the max degree) because the graph is not a complete graph or an odd cycle.`));
+    li.push(bp.ok ? (m ? 'Bipartite: yes. The vertices split into two groups with no edge inside a group, so 2 colours always work (χ ≤ 2).' : 'No edges, so one colour is enough.') : `Bipartite: no. Odd cycle found: ${bp.oddCycle.map((v) => g.names[v]).join(' – ')}. An odd loop cannot be 2-coloured, so χ ≥ 3.`);
+    li.push(n >= 3 ? (ep.passes ? `Planar test: ${ep.edges} edges is within the limit 3n − 6 = ${ep.limit}, so it might be a map. This test cannot prove planarity. If it is planar, 4 colours always suffice (four colour theorem, Appel and Haken 1976).` : `Planar test: ${ep.edges} edges is more than 3n − 6 = ${ep.limit}, so the graph is NOT planar. The four colour theorem does not apply to it.`) : '');
+    $('.gc-facts2').innerHTML = li.filter(Boolean).map((t) => `<li>${t}</li>`).join('');
+    // polynomial
+    const pc = $('.gc-poly'), pk = $('.gc-polyk'), kIn = $<HTMLInputElement>('.gc-k');
+    let poly: bigint[] | null = null;
+    if (n === 0) { pc.textContent = ''; pk.textContent = ''; }
+    else if (n > 22 || m > 60) { pc.textContent = 'This graph is too big for the exact polynomial in the browser (limit 22 vertices and 60 edges).'; pk.textContent = ''; }
+    else { poly = chromaticPolynomial(g, 60000); pc.textContent = poly ? 'P(G, k) = ' + polyText(poly) : 'The polynomial took too long to work out for this graph.'; }
+    if (poly) { const k = Math.floor(Number(kIn.value)); if (!Number.isFinite(k) || k < 0 || k > 40) pk.textContent = 'Pick a whole number of colours from 0 to 40.'; else { const v = evalPoly(poly, k); pk.textContent = `With ${k} colour${k === 1 ? '' : 's'} there are ${v.toLocaleString('en-US')} proper colourings` + (v === 0n ? ' (none: too few colours).' : '.') + (k === chiFromPoly(poly) ? ' This is the smallest k that works, the chromatic number.' : ''); } }
+    // slots
+    const sc = $('.gc-slotcard'), sl = $('.gc-slots'); sc.hidden = !(n && ok && used);
+    if (!sc.hidden) {
+      const lab = kind === 'intervals' ? 'time slots' : kind === 'lists' ? 'slots' : 'groups';
+      $('.gc-slottitle').textContent = `${used} ${lab}: items in one group do not clash`;
+      sl.innerHTML = Array.from({ length: used }, (_, i) => `<li><span class="gc-sw" style="background:${colHex(i + 1)}"></span>${g.names.filter((_, v) => col[v] === i + 1).join(', ')}</li>`).join('');
+    }
+    $('.gc-kind').textContent = kind === 'lists' ? 'Read as a timetable: two items clash (are joined) when they share a person.' : kind === 'intervals' ? 'Read as time intervals: two items clash (are joined) when their times overlap. Touching ends do not clash.' : '';
+    $('.gc-reroll').hidden = !(show === 'greedy' && orderSel.value === 'random') && show !== 'random'; $('.gc-clear').hidden = show !== 'hand';
+    curCols = col;
+  }
+
+  function resultText() { return g.names.map((nm, i) => `${nm}: ${curCols[i] || '-'}`).join('\n'); }
+  function sync() { const old = ta.value; ta.value = toText(g); if (ta.value !== old) { /* keep positions */ } }
+
+  // ---- interaction ----
+  function hit(ev: PointerEvent): { i: number; x: number; y: number } {
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, w = r.width, h = r.height, M = 34;
+    let best = -1, bd = 26 * 26; g.names.forEach((nm, i) => { const p = pos.get(nm)!, px = M + p[0] * (w - 2 * M), py = M + p[1] * (h - 2 * M - 8), d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = i; } });
+    return { i: best, x: (x - M) / (w - 2 * M), y: (y - M) / (h - 2 * M - 8) };
+  }
+  let drag = -1, moved = false;
+  cv.addEventListener('pointerdown', (ev) => {
+    const h = hit(ev); moved = false; drag = -1;
+    if (mode === 'move' && h.i >= 0) { drag = h.i; cv.setPointerCapture(ev.pointerId); }
+    if (mode === 'move' || h.i < 0 && mode !== 'add') { /* handled on up */ }
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    if (drag < 0) return; const h = hit(ev); const r = cv.getBoundingClientRect(); const M = 34;
+    const x = Math.min(1, Math.max(0, (ev.clientX - r.left - M) / (r.width - 2 * M))), y = Math.min(1, Math.max(0, (ev.clientY - r.top - M) / (r.height - 2 * M - 8)));
+    void h; pos.set(g.names[drag], [x, y]); moved = true; renderCanvas();
+  });
+  cv.addEventListener('pointerup', (ev) => {
+    const h = hit(ev), wasDrag = drag; drag = -1;
+    if (wasDrag >= 0 && moved) return;
+    if (mode === 'move') { sel = h.i; describe(h.i); renderCanvas(); }
+    else if (mode === 'hand') { if (h.i >= 0) { const nm = g.names[h.i], lim = Math.min(12, Math.max(3, chi.chi + 2)); hand[nm] = ((hand[nm] || 0) + 1) % (lim + 1); show = 'hand'; showSel.value = 'hand'; render(); describe(h.i); } }
+    else if (mode === 'join') {
+      if (h.i < 0) { joinFrom = -1; renderCanvas(); return; }
+      if (joinFrom < 0) { joinFrom = h.i; readEl.textContent = `Now tap another vertex to join (or unjoin) it with ${g.names[h.i]}.`; renderCanvas(); }
+      else if (joinFrom === h.i) { joinFrom = -1; renderCanvas(); }
+      else { const a = g.names[joinFrom], b = g.names[h.i], has = g.adj[joinFrom].includes(h.i); joinFrom = -1; edit((E) => has ? E.filter(([x, y]) => !((x === a && y === b) || (x === b && y === a))) : [...E, [a, b]]); }
+    } else if (mode === 'add') {
+      if (h.i >= 0) return; let k = g.names.length + 1; while (g.names.includes(String(k))) k++;
+      if (g.names.length >= 60) { readEl.textContent = 'That is the most vertices allowed (60).'; return; }
+      pos.set(String(k), [Math.min(1, Math.max(0, h.x)), Math.min(1, Math.max(0, h.y))]); edit(null, String(k));
+    } else if (mode === 'remove') { if (h.i >= 0) { const nm = g.names[h.i]; pos.delete(nm); delete hand[nm]; edit(null, undefined, nm); } }
+  });
+  function describe(i: number) {
+    if (i < 0) { readEl.textContent = 'Tap a vertex to read it.'; return; }
+    const nb = g.adj[i].map((j) => g.names[j]); readEl.textContent = `${g.names[i]}: ${nb.length} neighbour${nb.length === 1 ? '' : 's'}${nb.length ? ' (' + nb.join(', ') + ')' : ''}. Colour ${current()[i] || 'none yet'}.`;
+  }
+  /** Rebuild the text from the current graph with an edit, then re-read it. */
+  function edit(f: ((E: [string, string][]) => [string, string][]) | null, addName?: string, removeName?: string) {
+    let names = [...g.names], E: [string, string][] = edgesOf(g).map(([a, b]) => [g.names[a], g.names[b]]);
+    if (addName) names.push(addName); if (removeName) { names = names.filter((x) => x !== removeName); E = E.filter(([a, b]) => a !== removeName && b !== removeName); }
+    if (f) E = f(E);
+    ta.value = names.join(', ') + (E.length ? '\n' + E.map(([a, b]) => `${a}-${b}`).join(', ') : '');
+    exWhy = ''; sel = -1; parseNow();
+  }
+
+  // ---- wiring ----
+  EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function loadEx(i: number) {
+    const e = EXS[i]; ta.value = e.text; exWhy = e.why ?? ''; if (e.order) orderSel.value = e.order; else orderSel.value = 'largest'; show = e.show ?? 'exact'; hand = {}; joinFrom = -1; sel = -1;
+    if (!parseNow(true) && e.broken) { cols = {}; chi = { chi: 0, exact: true, colouring: [], nodes: 0 }; $('.gc-why').textContent = e.why ?? ''; }
+    else { fillShow(); }
+  }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+  ta.addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { exWhy = ''; parseNow(); }, 250); });
+  orderSel.addEventListener('change', () => { show = 'greedy'; showSel.value = 'greedy'; compute(); render(); });
+  showSel.addEventListener('change', () => { show = showSel.value; render(); });
+  $('.gc-reroll').addEventListener('click', () => { seed++; compute(); render(); });
+  $('.gc-clear').addEventListener('click', () => { hand = {}; render(); });
+  $('.gc-circle').addEventListener('click', () => { circleLayout(); renderCanvas(); });
+  $('.gc-spring').addEventListener('click', () => { springLayout(g, new Map()); renderCanvas(); });
+  $('.gc-k').addEventListener('input', () => render());
+  root.addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('[data-show]') as HTMLElement | null; if (b) { show = b.dataset.show!; if (!SHOWS.some(([v]) => v === show)) { /* extra rows */ } showSel.value = SHOWS.some(([v]) => v === show) ? show : showSel.value; render(); } });
+  root.querySelectorAll<HTMLButtonElement>('.gc-modes button').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; joinFrom = -1; root.querySelectorAll('.gc-modes button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); readEl.textContent = ({ move: 'Drag a vertex to move it. Tap one to read it.', hand: 'Tap a vertex to step through colours, and try to avoid red (clashing) edges.', join: 'Tap one vertex, then another, to join them. Do it again to unjoin.', add: 'Tap an empty spot to add a vertex.', remove: 'Tap a vertex to remove it and its edges.' } as Record<string, string>)[mode]; renderCanvas(); }));
+  $('.gc-png').addEventListener('click', () => { renderCanvas(); cv.toBlob((b) => b && save(b, 'graph-colouring.png', 'image/png')); });
+  $('.gc-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['vertex', 'colour', 'degree']]; g.names.forEach((nm, i) => rows.push([nm, curCols[i] || '', g.adj[i].length])); save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('graph-colouring') + '.csv', 'text/csv'); });
+  $('.gc-copy').addEventListener('click', async () => { const t = resultText(); try { await navigator.clipboard.writeText(t); readEl.textContent = 'Copied the colour of every vertex.'; } catch { readEl.textContent = 'Copying is blocked here. Select the table and copy by hand.'; } });
+  window.addEventListener('resize', () => renderCanvas());
+  new MutationObserver(() => renderCanvas()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  (window as any).__gc = { get g() { return g; }, get cols() { return cols; }, get chi() { return chi; }, get show() { return show; }, get hand() { return hand; } };
+  const q = new URLSearchParams(location.search).get('eq');
+  if (q) { ta.value = q.slice(0, 2000); show = 'exact'; orderSel.value = 'largest'; parseNow(true); } else loadEx(0);
+  void SUPN;
+</script>

@@ -1,0 +1,162 @@
+---
+// #T1991 Heating oil tank
+---
+<div class="tool-ui ho">
+  <section class="panel">
+    <h3>Your tank</h3>
+    <div class="ho-row">
+      <label>Tank type
+        <select data-k="tank">
+          <option value="oval275">275 gallon oval (44 x 27 x 60 in)</option>
+          <option value="oval330">330 gallon oval (44 x 27 x 75 in)</option>
+          <option value="hcyl">Horizontal round tank (lying down)</option>
+          <option value="vcyl">Vertical round tank (standing up)</option>
+        </select>
+      </label>
+      <label>Reading from
+        <select data-k="mode">
+          <option value="gauge">The float gauge on the tank</option>
+          <option value="stick">A dipstick (depth of oil)</option>
+        </select>
+      </label>
+      <label class="ho-g">Gauge reads
+        <select data-k="gauge">
+          <option value="0">Empty</option><option value="0.125">1/8</option><option value="0.25">1/4</option><option value="0.375">3/8</option>
+          <option value="0.5" selected>1/2</option><option value="0.625">5/8</option><option value="0.75">3/4</option><option value="0.875">7/8</option><option value="1">Full</option>
+        </select>
+      </label>
+      <label class="ho-s"><span class="ho-dl">Oil depth (inches)</span> <input data-k="depth" inputmode="decimal" value="22" /></label>
+    </div>
+    <div class="ho-row ho-dims">
+      <label>Measure in
+        <select data-k="u"><option value="in">Inches, US gallons</option><option value="cm">Centimetres, litres</option></select>
+      </label>
+      <label class="ho-c"><span class="ho-d1">Diameter (in)</span> <input data-k="d1" inputmode="decimal" value="27" /></label>
+      <label class="ho-c"><span class="ho-d2">Length (in)</span> <input data-k="d2" inputmode="decimal" value="60" /></label>
+    </div>
+    <p class="ho-small">Dipstick depth is measured from the bottom inside of the tank. A float gauge is only a rough guide: the dial is set for the oil depth, not the volume, and cheap ones stick or read off.</p>
+  </section>
+  <section class="panel">
+    <h3>Your use</h3>
+    <div class="ho-row">
+      <label>Oil used per day (gallons) <input data-k="use" inputmode="decimal" value="3" /></label>
+      <label>Order when it falls to (gallons) <input data-k="reserve" inputmode="decimal" value="50" /></label>
+      <label>Price per gallon, optional <input data-k="price" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+    <p class="ho-small">Use is your average over the heating season. In a cold snap it can be double or more; your delivery company's records or your last two fills divided by the days between are the best guide.</p>
+  </section>
+  <section class="panel ho-res" aria-live="polite">
+    <p class="ho-big ho-left"></p>
+    <p class="ho-conv"></p>
+    <p class="ho-days"></p>
+    <p class="ho-order"></p>
+    <p class="ho-fill"></p>
+    <p class="ho-say"></p>
+  </section>
+  <div class="ho-btns"><button type="button" class="ho-copy">Copy result</button> <button type="button" class="ho-reset">Reset</button></div>
+  <p class="ho-fine">Tank volume at each depth is worked out from the tank's shape (fibub's own geometry) and scaled to the tank's stated size. Real tanks differ a little, so the sticker on your tank, your delivery driver's dipstick chart and the official source win over this page. Never let a tank run empty: it can pull sludge and air into the burner. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ho { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ho .panel { padding: 16px; }
+  .ho h3 { font-size: 16px; margin: 0 0 10px; }
+  .ho-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ho-dims { margin-top: 12px; }
+  .ho label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ho input, .ho select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ho input:focus, .ho select:focus { border-color: var(--accent); outline: none; }
+  .ho-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ho-big { font-size: 24px; font-weight: 700; }
+  .ho-say { color: var(--muted); font-size: 14px; }
+  .ho button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ho-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ho-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ho [hidden] { display: none; }
+</style>
+
+<script>
+  import { PRESETS, GAL, fillFraction, geometricGallons, daysLeft, type Shape } from '../../lib/everyday/heating-oil-tank';
+  const root = document.querySelector('.ho') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const clear = (m: string) => { for (const c of ['ho-left', 'ho-conv', 'ho-days', 'ho-order', 'ho-fill']) out(c).textContent = ''; out('ho-say').textContent = m; last = ''; };
+  const dayText = (d: number) => { const t = new Date(); t.setDate(t.getDate() + Math.floor(d)); return t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+
+  // Tank shape in inches, nominal capacity in US gallons.
+  const tank = () => {
+    const k = el('tank').value, cm = el('u').value === 'cm', f = cm ? 1 / 2.54 : 1;
+    if (k === 'oval275' || k === 'oval330') { const p = PRESETS[k as 'oval275']; return { shape: p.shape as Shape, h: p.h, w: p.w, len: p.len, cap: p.nominal }; }
+    const a = num(el('d1').value) * f, b = num(el('d2').value) * f;
+    if (!(a > 0) || !(b > 0)) return null;
+    if (k === 'hcyl') return { shape: 'hcyl' as Shape, h: a, w: a, len: b, cap: geometricGallons('hcyl', a, a, b) };
+    return { shape: 'vcyl' as Shape, h: b, w: a, len: b, cap: geometricGallons('vcyl', b, a, b) };
+  };
+
+  const calc = () => {
+    const cm = el('u').value === 'cm', unit = cm ? 'L' : 'gal', mul = cm ? GAL : 1;
+    const t = tank();
+    if (!t) return clear('Type the tank size (both numbers more than 0).');
+    const maxIn = t.h;
+    let frac: number, depthIn: number;
+    if (el('mode').value === 'gauge') { depthIn = +el('gauge').value * t.h; frac = fillFraction(t.shape, depthIn, t.h, t.w); }
+    else {
+      const d = num(el('depth').value) / (cm ? 2.54 : 1);
+      if (!Number.isFinite(d) || d < 0) return clear('Type the oil depth as a number, 0 or more.');
+      if (d > maxIn * 1.0001) return clear(`That is deeper than the tank (${n(maxIn * (cm ? 2.54 : 1), 1)} ${cm ? 'cm' : 'in'}). Check the number and the tank type.`);
+      depthIn = d; frac = fillFraction(t.shape, d, t.h, t.w);
+    }
+    const gal = frac * t.cap;
+    out('ho-left').textContent = `About ${n(gal * mul, 0)} ${cm ? 'litres' : 'gallons'} left (${n(frac * 100, 0)}% full)`;
+    out('ho-conv').textContent = cm ? `= ${n(gal, 0)} US gallons. Tank holds about ${n(t.cap * GAL, 0)} L.` : `= ${n(gal * GAL, 0)} litres. Tank holds about ${n(t.cap, 0)} gallons.`;
+    const use = num(el('use').value) * (cm ? 1 / GAL : 1), res = Math.max(0, num(el('reserve').value) / (cm ? GAL : 1) || 0);
+    // use is typed in the unit shown in the label
+    if (!(use > 0)) { out('ho-days').textContent = 'Type how much oil you use a day to see how long it lasts.'; out('ho-order').textContent = ''; }
+    else {
+      const d = daysLeft(gal, use);
+      out('ho-days').textContent = `At ${n(use * mul, 1)} ${unit} a day it lasts about ${n(d, 0)} days (empty around ${dayText(d)}).`;
+      const dr = daysLeft(Math.max(0, gal - res), use);
+      out('ho-order').textContent = gal <= res ? `You are already at or below your ${n(res * mul, 0)} ${unit} order line: time to call for a delivery.` : `Call for a delivery in about ${n(dr, 0)} days (around ${dayText(dr)}), when it falls to ${n(res * mul, 0)} ${unit}.`;
+    }
+    const price = num(el('price').value);
+    out('ho-fill').textContent = price > 0 ? `Topping up ${n((t.cap - gal) * mul, 0)} ${unit} at ${n(price, 2)} per ${unit} is about ${n((t.cap - gal) * mul * price, 0)} (a full tank is never filled to the brim: ask your supplier).` : '';
+    out('ho-say').textContent = `Working: depth ${n(depthIn * (cm ? 2.54 : 1), 1)} ${cm ? 'cm' : 'in'} of ${n(t.h * (cm ? 2.54 : 1), 1)} is ${n(frac * 100, 1)}% of the volume for this tank shape${t.shape === 'oval' ? ' (the oval is narrower at the top and bottom, so half the depth is half the oil, but a quarter of the depth is only about a fifth)' : ''}.`;
+    last = `Heating oil tank: about ${n(gal, 0)} gal (${n(gal * GAL, 0)} L) left, ${n(frac * 100, 0)}% full.` + (use > 0 ? ` About ${n(daysLeft(gal, use), 0)} days at ${n(use, 1)} gal a day.` : '');
+  };
+
+  const show = () => {
+    const k = el('tank').value, round = k === 'hcyl' || k === 'vcyl', stick = el('mode').value === 'stick', cm = el('u').value === 'cm';
+    const lab = (k: string, t: string) => { (el(k).closest('label') as HTMLElement).firstChild!.textContent = t; };
+    lab('use', cm ? 'Oil used per day (litres) ' : 'Oil used per day (gallons) '); lab('reserve', cm ? 'Order when it falls to (litres) ' : 'Order when it falls to (gallons) '); lab('price', cm ? 'Price per litre, optional ' : 'Price per gallon, optional ');
+    root.querySelectorAll('.ho-c').forEach((e) => ((e as HTMLElement).hidden = !round));
+    (root.querySelector('.ho-g') as HTMLElement).hidden = stick; (root.querySelector('.ho-s') as HTMLElement).hidden = !stick;
+    (root.querySelector('.ho-dl') as HTMLElement).textContent = cm ? 'Oil depth (cm)' : 'Oil depth (inches)';
+    (root.querySelector('.ho-d1') as HTMLElement).textContent = (k === 'vcyl' ? 'Diameter' : 'Diameter (across)') + (cm ? ' (cm)' : ' (in)');
+    (root.querySelector('.ho-d2') as HTMLElement).textContent = (k === 'vcyl' ? 'Height' : 'Length') + (cm ? ' (cm)' : ' (in)');
+  };
+  el('u').addEventListener('change', () => {
+    const cm = el('u').value === 'cm';
+    for (const k of ['d1', 'd2', 'depth']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(cm ? v * 2.54 : v / 2.54).toFixed(1)); }
+    const cv = (k: string) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(cm ? v * GAL : v / GAL).toFixed(1)); };
+    cv('use'); cv('reserve');
+    show(); calc();
+  });
+  el('tank').addEventListener('change', () => { show(); calc(); });
+  el('mode').addEventListener('change', () => { show(); calc(); });
+  el('gauge').addEventListener('change', calc);
+  for (const k of ['depth', 'd1', 'd2', 'use', 'reserve', 'price']) el(k).addEventListener('input', calc);
+  const copyBtn = root.querySelector('.ho-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) { copyBtn.textContent = 'Nothing to copy yet'; } else { try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; } }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  (root.querySelector('.ho-reset') as HTMLElement).addEventListener('click', () => {
+    el('u').value = 'in'; el('tank').value = 'oval275'; el('mode').value = 'gauge'; el('gauge').value = '0.5'; el('depth').value = '22';
+    el('d1').value = '27'; el('d2').value = '60'; el('use').value = '3'; el('reserve').value = '50'; el('price').value = '';
+    show(); calc();
+  });
+  show(); calc();
+</script>

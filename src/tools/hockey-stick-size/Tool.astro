@@ -1,0 +1,81 @@
+---
+// #T1923 Hockey stick size. Maths in src/lib/everyday/hockey-stick-size.ts.
+---
+<div class="tool-ui hs">
+  <section class="panel">
+    <h2>About the player</h2>
+    <div class="hs-grid">
+      <label>Units <select data-k="unit"><option value="imperial">feet, inches and lb</option><option value="metric">cm and kg</option></select></label>
+      <label>Height <input data-k="height" inputmode="decimal" value="5'10" /></label>
+      <label>Weight (for flex) <input data-k="weight" inputmode="decimal" value="165" /></label>
+      <label>Height measured <select data-k="wear"><option value="shoes">In shoes or socks</option><option value="skates">In skates</option></select></label>
+      <label>How long do you like it <select data-k="fit"></select></label>
+    </div>
+    <p class="hs-help hs-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="hs-say"></p>
+    <p class="hs-big"></p>
+    <p class="hs-sub"></p>
+    <ul class="hs-notes"></ul>
+    <p class="hs-actions"><button type="button" class="btn hs-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <h2>Stick sizes at a glance</h2>
+    <div class="hs-scroll"><table class="hs-tbl"><thead><tr><th>Class</th><th>Usual length</th><th>Usual flex</th><th>Ages</th></tr></thead><tbody class="hs-rows"></tbody></table></div>
+    <p class="hs-help">Makers draw these lines in slightly different places and the classes overlap, so go by your own length and flex and use the class only to know which shelf to look at. Lengths are measured on the shaft; flex is the force in pounds to bend the shaft 1 inch.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .hs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hs .panel { padding: 16px; }
+  .hs h2 { font-size: 17px; margin: 0 0 10px; }
+  .hs-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .hs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hs input, .hs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .hs-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .hs-say:empty, .hs-notes:empty, .hs-sub:empty { display: none; }
+  .hs-say { margin: 0 0 8px; } .hs-sub { margin: 0; color: var(--muted); }
+  .hs-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .hs-scroll { overflow-x: auto; }
+  .hs-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .hs-tbl th, .hs-tbl td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .hs-tbl tr.on td { font-weight: 700; color: var(--accent); }
+  .hs-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .hs-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { parseHeightCm, parseWeightKg } from '../../lib/everyday/bike-size-calculator';
+  import type { Unit } from '../../lib/everyday/bike-size-calculator';
+  import { FITS, GROUPS, stickSize } from '../../lib/everyday/hockey-stick-size';
+  import type { Fit, Wear } from '../../lib/everyday/hockey-stick-size';
+  const root = document.querySelector<HTMLElement>('.hs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('fit').innerHTML = FITS.map((a) => `<option value="${a.id}"${a.id === 'standard' ? ' selected' : ''}>${a.name}</option>`).join('');
+  let text = '', lastUnit = 'imperial';
+  function run() {
+    const unit = f('unit').value as Unit;
+    if (unit !== lastUnit) { f('height').value = unit === 'metric' ? '178' : "5'10"; f('weight').value = unit === 'metric' ? '75' : '165'; lastUnit = unit; }
+    q('.hs-hint').textContent = unit === 'imperial' ? "Type height like 5'10 or 70 (inches), weight in lb." : 'Height in cm, weight in kg.';
+    const h = parseHeightCm(f('height').value, unit), w = parseWeightKg(f('weight').value, unit);
+    const r = stickSize(h, w, f('fit').value as Fit, f('wear').value as Wear);
+    q('.hs-notes').innerHTML = '';
+    q('.hs-rows').innerHTML = GROUPS.map((g) => `<tr${r.ok && g.name === r.group ? ' class="on"' : ''}><td>${g.name}</td><td>${g.lenIn}</td><td>${g.flex}</td><td>${g.ages}</td></tr>`).join('');
+    if (!r.ok) { q('.hs-say').textContent = r.message; q('.hs-big').textContent = ''; q('.hs-sub').textContent = ''; text = ''; return; }
+    q('.hs-say').textContent = '';
+    q('.hs-big').textContent = `Stick about ${r.lengthIn} in${r.flex ? `, flex ${r.flex}` : ''}`;
+    q('.hs-sub').textContent = `${r.lengthIn} in is ${r.lengthCm} cm. Fine range ${r.minIn} to ${r.maxIn} in. Class: ${r.group}.${r.flex ? ` Flex range ${r.flexMin} to ${r.flexMax}.` : ''}`;
+    q('.hs-notes').innerHTML = r.notes.map((n) => `<li>${n}</li>`).join('');
+    text = `Hockey stick: about ${r.lengthIn} in (${r.lengthCm} cm), range ${r.minIn} to ${r.maxIn} in, ${r.group}${r.flex ? `, flex ${r.flex}` : ''}`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.hs-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.hs-copy').textContent = 'Copied'; } catch { q('.hs-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.hs-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

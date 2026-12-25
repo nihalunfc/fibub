@@ -1,0 +1,384 @@
+---
+// #T2033 Free energy methods: umbrella sampling + WHAM, TI, FEP, BAR, Jarzynski/Crooks and well-tempered metadynamics on model potentials.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax fe">
+  <div class="ax-card">
+    <h2>1. Model potential</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fe-pre"></select></label>
+      <label>Potential <select class="fe-pot">
+        <option value="dw">Double well, U = h (x^2 - 1)^2</option>
+        <option value="tilt">Tilted double well, + a x</option>
+        <option value="dw2">Double well with a hidden coordinate y</option>
+        <option value="harm">Harmonic well, U = x^2 / 2</option>
+        <option value="typed">My own formula U(x)</option>
+      </select></label>
+      <label class="fe-h-l">Barrier h (energy units) <input class="fe-h" inputmode="decimal" value="5" /></label>
+      <label class="fe-a-l" hidden>Tilt a <input class="fe-a" inputmode="decimal" value="1" /></label>
+      <label class="fe-ky-l" hidden>Hidden-coordinate stiffness <input class="fe-ky" inputmode="decimal" value="10" /></label>
+      <label>Temperature kT <input class="fe-kT" inputmode="decimal" value="1" /></label>
+      <label>Friction (1/time) <input class="fe-g" inputmode="decimal" value="1" /></label>
+      <label>Time step <input class="fe-dt" inputmode="decimal" value="0.01" /></label>
+      <label>Random seed <input class="fe-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="fe-typed" hidden>
+      <label>U(x) <input class="fe-src" value="3*(x^2-1)^2 + 0.5*x" spellcheck="false" /></label>
+      <div class="ax-grid" style="margin-top:8px"><label>x from <input class="fe-x0" inputmode="decimal" value="-2" /></label><label>x to <input class="fe-x1" inputmode="decimal" value="2" /></label></div>
+    </div>
+    <p class="ax-err fe-err" hidden></p>
+    <p class="ax-help fe-desc"></p>
+    <canvas class="ax-fig fe-c0"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Method</h2>
+    <div class="ax-seg fe-tabs" role="tablist" aria-label="Method">
+      <button type="button" data-m="um" aria-pressed="true">Umbrella + WHAM</button>
+      <button type="button" data-m="al" aria-pressed="false">TI, FEP, BAR</button>
+      <button type="button" data-m="pu" aria-pressed="false">Jarzynski, Crooks</button>
+      <button type="button" data-m="md" aria-pressed="false">Metadynamics</button>
+      <button type="button" data-m="dt" aria-pressed="false">My own data</button>
+    </div>
+
+    <div class="fe-p" data-m="um">
+      <p class="ax-help">A string of harmonic restraints holds the system at different x. WHAM stitches the biased histograms into one unbiased free energy profile.</p>
+      <div class="ax-grid">
+        <label>Windows <input class="fe-um-n" inputmode="numeric" value="21" /></label>
+        <label>Centres from <input class="fe-um-a" inputmode="decimal" value="-1.6" /></label>
+        <label>to <input class="fe-um-b" inputmode="decimal" value="1.6" /></label>
+        <label>Spring constant k <input class="fe-um-k" inputmode="decimal" value="30" /></label>
+        <label>Steps per window <input class="fe-um-s" inputmode="numeric" value="100000" /></label>
+        <label>Save every (steps) <input class="fe-um-e" inputmode="numeric" value="10" /></label>
+        <label>Histogram bins <input class="fe-um-bins" inputmode="numeric" value="80" /></label>
+      </div>
+    </div>
+    <div class="fe-p" data-m="al" hidden>
+      <p class="ax-help">Slowly turn potential A into potential B with a coupling lambda from 0 to 1. TI adds up the average of dU/dlambda; FEP and BAR use the energy differences between neighbouring lambda values.</p>
+      <div class="ax-grid">
+        <label>Change <select class="fe-al-k"><option value="harmonic">Stiffen a harmonic well (k 1 to 2)</option><option value="shift">Move a well and lift it</option><option value="tilt">Tilt a double well</option><option value="typed">Two formulas</option></select></label>
+        <label class="fe-al-p1">k of A <input class="fe-al-a" inputmode="decimal" value="1" /></label>
+        <label class="fe-al-p2">k of B <input class="fe-al-b" inputmode="decimal" value="2" /></label>
+        <label>Lambda values <input class="fe-al-n" inputmode="numeric" value="11" /></label>
+        <label>Steps per lambda <input class="fe-al-s" inputmode="numeric" value="200000" /></label>
+      </div>
+      <div class="ax-grid fe-al-t" hidden style="margin-top:8px"><label>U_A(x) <input class="fe-al-fa" value="0.5*x^2" spellcheck="false" /></label><label>U_B(x) <input class="fe-al-fb" value="0.5*x^2 + 1" spellcheck="false" /></label></div>
+    </div>
+    <div class="fe-p" data-m="pu" hidden>
+      <p class="ax-help">A moving harmonic trap drags the particle from a to b. The work in each pull is noisy and on average too large; Jarzynski's and Crooks's relations turn many pulls into the equilibrium free energy.</p>
+      <div class="ax-grid">
+        <label>Trap stiffness <input class="fe-pu-k" inputmode="decimal" value="2" /></label>
+        <label>Trap start a <input class="fe-pu-a" inputmode="decimal" value="0" /></label>
+        <label>Trap end b <input class="fe-pu-b" inputmode="decimal" value="3" /></label>
+        <label>Steps per pull <input class="fe-pu-s" inputmode="numeric" value="2000" /></label>
+        <label>Pulls each way <input class="fe-pu-n" inputmode="numeric" value="300" /></label>
+      </div>
+    </div>
+    <div class="fe-p" data-m="md" hidden>
+      <p class="ax-help">Small Gaussian hills are dropped where the system has been, filling the wells. In the well-tempered version the hills shrink as the bias grows, so the bias converges to a fraction of minus the free energy.</p>
+      <div class="ax-grid">
+        <label>Hill height <input class="fe-md-w" inputmode="decimal" value="0.1" /></label>
+        <label>Hill width <input class="fe-md-s" inputmode="decimal" value="0.15" /></label>
+        <label>Steps between hills <input class="fe-md-t" inputmode="numeric" value="500" /></label>
+        <label>Total steps <input class="fe-md-n" inputmode="numeric" value="2000000" /></label>
+        <label>Bias factor gamma <input class="fe-md-g" inputmode="decimal" value="10" /></label>
+        <label class="ax-check"><input type="checkbox" class="fe-md-std" /> Standard (not well-tempered)</label>
+      </div>
+    </div>
+    <div class="fe-p" data-m="dt" hidden>
+      <p class="ax-help">Paste results from your own simulation. Windows: one line per window, "centre, k, x1, x2, ..." (the sampled positions). Works: forward and reverse work values, one number per entry.</p>
+      <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr))">
+        <label>Umbrella windows (one per line) <textarea class="fe-dt-w" rows="5" placeholder="-1.0, 30, -0.98, -1.03, -0.95, ..."></textarea></label>
+        <div>
+          <label>Forward work values <textarea class="fe-dt-f" rows="2" placeholder="3.4 2.9 4.1 ..."></textarea></label>
+          <label style="margin-top:8px">Reverse work values (optional) <textarea class="fe-dt-r" rows="2" placeholder="-2.1 -1.8 ..."></textarea></label>
+        </div>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fe-dt-ex">Fill with an example</button><input type="file" class="fe-dt-file" accept=".txt,.csv,.dat" aria-label="Open a text file" /></div>
+    </div>
+
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn small fe-run">Run</button><button type="button" class="btn secondary small fe-stop" hidden>Stop</button><progress class="fe-prog" max="100" value="0" hidden></progress><span class="ax-help fe-stat" style="margin:0"></span></div>
+    <p class="ax-err fe-merr" hidden></p>
+  </div>
+
+  <div class="ax-card fe-out">
+    <h2>3. Result</h2>
+    <p class="fe-big ax-big" aria-live="polite"></p>
+    <dl class="ax-facts fe-facts"></dl>
+    <p class="ax-help fe-meaning"></p>
+    <div class="ax-grid fe-figs" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top: 10px"><div><canvas class="ax-fig fe-c1"></canvas><p class="ax-help fe-h1"></p></div><div><canvas class="ax-fig fe-c2"></canvas><p class="ax-help fe-h2"></p></div></div>
+    <div class="ax-scroll fe-tab" style="margin-top:8px"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fe-copy">Copy result</button><button type="button" class="btn secondary small fe-csv">Data (CSV)</button><button type="button" class="btn secondary small fe-png">Figure (PNG)</button><button type="button" class="btn secondary small fe-svg">Figure (SVG)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .fe .ax-fig { max-width: 100%; }
+  .fe progress { width: 140px; }
+  .fe .ax-seg { max-width: 100%; }
+  .fe .ax-seg button { padding: 7px 10px; }
+  .fe input[type=file] { font-size: 13px; }
+  .fe .fe-big { margin: 0 0 8px; }
+</style>
+
+<script>
+  import * as FE from '../../lib/sci/free-energy-methods';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fe')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? (Math.abs(v) < 1e-10 ? '0' : sig(v, n)) : '-');
+  const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+  const show = (c: string, on: boolean) => { q(c).hidden = !on; };
+
+  type Pre = { name: string; m: string; pot: string; set: Record<string, string>; text: string };
+  const PRES: Pre[] = [
+    { name: 'Umbrella sampling of a 5 kT double well', m: 'um', pot: 'dw', set: { '.fe-h': '5' }, text: 'A particle in a double well with a barrier of 5 kT. A plain simulation would rarely cross it; 21 restrained windows cover the whole range and WHAM rebuilds the profile.' },
+    { name: 'Tilted well: umbrella sampling of two unequal basins', m: 'um', pot: 'tilt', set: { '.fe-h': '4', '.fe-a': '1.5' }, text: 'The tilt makes the right basin 3 kT higher than the left. The result also gives the free energy difference between the two basins.' },
+    { name: 'Hidden coordinate: slow y makes sampling harder', m: 'um', pot: 'dw2', set: { '.fe-h': '4', '.fe-ky': '10' }, text: 'A second coordinate y follows x with a stiff spring. The collective variable is x only; the exact profile is still the double well, but y relaxes slowly.' },
+    { name: 'TI, FEP and BAR: stiffening a spring', m: 'al', pot: 'harm', set: {}, text: 'Changing a harmonic well from k = 1 to k = 2 costs exactly (1/2) kT ln 2 = 0.3466 kT. Every method should land close to it.' },
+    { name: 'Jarzynski: dragging a particle with a trap', m: 'pu', pot: 'harm', set: {}, text: 'Pulling a trap 3 units over a harmonic well changes the free energy by exactly 3 kT here. The mean work is higher; the exponential average is close to 3.' },
+    { name: 'Well-tempered metadynamics on a double well', m: 'md', pot: 'dw', set: { '.fe-h': '5' }, text: 'Hills fill the wells until the system diffuses freely. The bias then equals minus (gamma-1)/gamma of the free energy.' },
+  ];
+  sel('.fe-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+
+  let method = 'um', running = false, stop = false;
+  let report: Section[] = [], copyText = '', csvRows: (string | number)[][] = [], figMain: (Figure & { svg: () => string }) | null = null, figs: (Figure & { svg: () => string })[] = [];
+  const kT = () => numOf('.fe-kT', 1);
+  const Lg = (): FE.Langevin => ({ kT: kT(), gamma: numOf('.fe-g', 1), dt: numOf('.fe-dt', 0.01) });
+  const seed = () => Math.max(1, Math.round(numOf('.fe-seed', 1)));
+
+  function potential(): FE.Potential {
+    const v = sel('.fe-pot').value, h = numOf('.fe-h', 5);
+    if (!(kT() > 0)) throw new Error('kT must be above 0.');
+    if (v === 'harm') return FE.harmonic(1);
+    if (v === 'typed') { const a = numOf('.fe-x0', -2), b = numOf('.fe-x1', 2); if (!(b > a)) throw new Error('"x to" must be larger than "x from".'); return FE.typedPotential(inp('.fe-src').value, a, b); }
+    if (!(h >= 0)) throw new Error('The barrier must be 0 or more.');
+    if (v === 'dw2') { const ky = numOf('.fe-ky', 10); if (!(ky > 0)) throw new Error('The hidden-coordinate stiffness must be above 0.'); return FE.doubleWell2D(h, ky, 1); }
+    return FE.doubleWell(h, v === 'tilt' ? numOf('.fe-a', 1) : 0);
+  }
+  function syncPot() {
+    const v = sel('.fe-pot').value; show('.fe-h-l', v === 'dw' || v === 'tilt' || v === 'dw2'); show('.fe-a-l', v === 'tilt'); show('.fe-ky-l', v === 'dw2'); show('.fe-typed', v === 'typed');
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const grid = (a: number, b: number, n = 200) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
+  const facts = (list: [string, string][]) => q('.fe-facts').replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; };
+
+  function drawModel() {
+    err('.fe-err', '');
+    try {
+      const P = potential(), xs = grid(P.xmin, P.xmax, 240), ex = xs.map((x) => P.pmf(x)), m = Math.min(...ex);
+      const f = mkFig(() => ({ series: [{ name: 'U(x) or exact free energy F(x)', x: xs, y: ex.map((v) => v - m), mode: 'line', color: OKABE_ITO[0], width: 2.2 }], xLabel: 'x (the collective variable)', yLabel: 'Energy', legend: 'inside', yMax: Math.min(Math.max(...ex) - m, 20 * kT()) }), 520, 240, 'The model potential');
+      paint(q<HTMLCanvasElement>('.fe-c0'), f);
+      q('.fe-desc').textContent = P.dim === 2 ? 'Two coordinates (x, y) are simulated; the free energy along x is the double well because the y spring has the same stiffness at every x.' : `One coordinate. Reduced units, mass 1, kT = ${fmt(kT())}. The curve is the exact free energy every method below tries to recover.`;
+    } catch (e) { err('.fe-err', (e as Error).message); }
+  }
+
+  function setMethod(m: string) {
+    method = m; root.querySelectorAll<HTMLElement>('.fe-p').forEach((p) => { p.hidden = p.dataset.m !== m; });
+    root.querySelectorAll<HTMLButtonElement>('.fe-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  }
+  root.querySelectorAll<HTMLButtonElement>('.fe-tabs button').forEach((b) => b.addEventListener('click', () => { setMethod(b.dataset.m!); sel('.fe-pre').value = 'own'; }));
+  sel('.fe-pot').addEventListener('input', () => { syncPot(); drawModel(); sel('.fe-pre').value = 'own'; });
+  for (const c of ['.fe-h', '.fe-a', '.fe-ky', '.fe-kT', '.fe-src', '.fe-x0', '.fe-x1']) q(c).addEventListener('input', () => { drawModel(); sel('.fe-pre').value = 'own'; });
+  sel('.fe-al-k').addEventListener('input', () => {
+    const k = sel('.fe-al-k').value, a = inp('.fe-al-a'), b = inp('.fe-al-b');
+    q('.fe-al-p1').firstChild!.textContent = k === 'harmonic' ? 'k of A ' : k === 'shift' ? 'Move by ' : k === 'tilt' ? 'Barrier h ' : 'unused ';
+    q('.fe-al-p2').firstChild!.textContent = k === 'harmonic' ? 'k of B ' : k === 'shift' ? 'Lift by ' : k === 'tilt' ? 'Tilt a ' : 'unused ';
+    if (k === 'harmonic') { a.value = '1'; b.value = '2'; } else if (k === 'shift') { a.value = '1'; b.value = '2'; } else if (k === 'tilt') { a.value = '4'; b.value = '1'; }
+    show('.fe-al-p1', k !== 'typed'); show('.fe-al-p2', k !== 'typed'); show('.fe-al-t', k === 'typed');
+  });
+
+  function applyPreset(i: number) {
+    const p = PRES[i]; sel('.fe-pot').value = p.pot; for (const [c, v] of Object.entries(p.set)) inp(c).value = v;
+    syncPot(); setMethod(p.m); q('.fe-desc').textContent = p.text; drawModel(); run(p.text);
+  }
+  sel('.fe-pre').addEventListener('change', () => { const v = sel('.fe-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+
+  const prog = (f: number, t = '') => { q<HTMLProgressElement>('.fe-prog').value = f * 100; q('.fe-stat').textContent = t; };
+  function counts(label: string, n: number, lo: number, hi: number) { return label + n + ' in ' + lo + '-' + hi; }
+  void counts;
+
+  // ----- each method returns facts, a CSV, two figures, a one-line meaning -----
+  type Res = { big: string; facts: [string, string][]; meaning: string; fig1: Figure & { svg: () => string }; h1: string; fig2?: Figure & { svg: () => string }; h2?: string; rows: (string | number)[][]; table?: Section['table'] };
+
+  async function runUmbrella(): Promise<Res> {
+    const P = potential(), L = Lg(), n = Math.round(numOf('.fe-um-n', 21)), a = numOf('.fe-um-a'), b = numOf('.fe-um-b'), k = numOf('.fe-um-k'), steps = Math.round(numOf('.fe-um-s')), every = Math.max(1, Math.round(numOf('.fe-um-e', 10))), nb = Math.round(numOf('.fe-um-bins', 80));
+    if (!(n >= 2 && n <= 200) || !(b > a) || !(k > 0) || !(steps >= 1000 && steps <= 5e6) || !(nb >= 10 && nb <= 400)) throw new Error('Check the numbers: 2 to 200 windows, centres from < to, spring constant above 0, 1000 to 5 000 000 steps per window, 10 to 400 bins.');
+    if (!(L.dt > 0) || !(L.gamma > 0)) throw new Error('The time step and friction must be above 0.');
+    const wins: FE.Window[] = [];
+    for (let i = 0; i < n; i++) { if (stop) break; wins.push(FE.umbrellaWindow(P, L, a + ((b - a) * i) / (n - 1), k, steps, every, seed() * 1000 + i)); prog((i + 1) / n, `Window ${i + 1} of ${n}`); await tick(); }
+    if (wins.length < 2) throw new Error('Stopped before two windows were done.');
+    return umbrellaResult(wins, P, nb, true);
+  }
+  function umbrellaResult(wins: FE.Window[], P: FE.Potential | null, nb: number, hasExact: boolean): Res {
+    const T = kT(), all = wins.flatMap((w) => w.samples); if (all.length < 10) throw new Error('There are no samples in the windows.');
+    const lo = P ? P.xmin : Math.min(...all) - 1e-9, hi = P ? P.xmax : Math.max(...all) + 1e-9, w = FE.wham(wins, T, lo, hi, nb);
+    const F = w.F, x = w.x, h = (hi - lo) / nb;
+    // overlap between neighbouring windows
+    const hists = wins.map((win) => { const c = new Float64Array(nb); win.samples.forEach((s) => { const j = Math.floor((s - lo) / h); if (j >= 0 && j < nb) c[j]++; }); const t = c.reduce((s2, v) => s2 + v, 0) || 1; return Array.from(c, (v) => v / t); });
+    const sorted = wins.map((_, i) => i).sort((i, j) => wins[i].center - wins[j].center); let minOv = 1;
+    for (let i = 0; i < sorted.length - 1; i++) { let ov = 0; for (let j = 0; j < nb; j++) ov += Math.min(hists[sorted[i]][j], hists[sorted[i + 1]][j]); minOv = Math.min(minOv, ov); }
+    const facts: [string, string][] = [['Windows', String(wins.length)], ['Samples', String(all.length)], ['WHAM iterations', `${w.iterations}${w.converged ? '' : ' (not converged)'}`], ['Smallest overlap of neighbours', fmt(minOv, 2) + (minOv < 0.05 ? ' (too little: add windows)' : '')]];
+    let big = 'Profile rebuilt from ' + wins.length + ' windows';
+    const exFn = P ? P.pmf : null; let cmp: ReturnType<typeof FE.compareToExact> | null = null;
+    const finite = F.map((v, i) => (Number.isFinite(v) ? i : -1)).filter((i) => i >= 0);
+    const mid = P ? (P.xmin + P.xmax) / 2 : (lo + hi) / 2;
+    if (exFn && hasExact) {
+      cmp = FE.compareToExact(x, F, exFn, T);
+      const xf = grid(lo, hi, 2001), exF = xf.map((xi) => exFn(xi)), exA = FE.basinDifference(xf, exF, T, mid), estA = FE.basinDifference(x, F, T, mid);
+      const exB = FE.barrierHeight(xf, exF, mid - 0.3 * (hi - lo) / 4, mid + 0.3 * (hi - lo) / 4), estB = FE.barrierHeight(x, F, mid - 0.3 * (hi - lo) / 4, mid + 0.3 * (hi - lo) / 4);
+      facts.push(['RMS error vs exact', fmt(cmp.rms, 3)], ['Barrier: WHAM', fmt(estB, 4)], ['Barrier: exact', fmt(exB, 4)], ['Right basin minus left: WHAM', fmt(estA, 3)], ['Right basin minus left: exact', fmt(exA, 3)]);
+      big = `Barrier ${fmt(estB, 3)} (exact ${fmt(exB, 3)}), RMS error ${fmt(cmp.rms, 2)}`;
+    } else { const mx = Math.max(...finite.map((i) => F[i])); facts.push(['Highest point of the profile', fmt(mx, 4)]); big = `Profile height ${fmt(mx, 3)} above its lowest point`; }
+    const f1 = mkFig(() => ({ series: wins.map((win, i) => ({ name: i === 0 ? 'window histograms' : '', x, y: hists[i], mode: 'line', color: OKABE_ITO[i % 2 ? 0 : 5], width: 1.1 } as Series)), xLabel: 'x', yLabel: 'Fraction of samples per bin', legend: 'none' }), 520, 300, 'Biased histograms of the windows');
+    const f2 = mkFig(() => ({ series: [{ name: 'WHAM', x: finite.map((i) => x[i]), y: finite.map((i) => F[i] + (cmp ? cmp.shift : 0) - (cmp ? cmp.shift : 0)), mode: 'both', marker: 'circle', size: 2.2, color: OKABE_ITO[0], width: 1.8 }, ...(cmp && exFn ? [{ name: 'exact', x: grid(lo, hi, 200), y: grid(lo, hi, 200).map((xx) => exFn(xx) - Math.min(...x.map(exFn))), mode: 'line' as const, color: OKABE_ITO[1], width: 1.6, dash: [5, 4] }] : [])], xLabel: 'x', yLabel: 'Free energy', legend: 'inside', yMin: 0, yMax: Math.min(Math.max(...finite.map((i) => F[i])) * 1.1 + 0.5, 25 * T) }), 520, 300, 'Free energy profile from WHAM');
+    const rows: (string | number)[][] = [['x', 'F_wham', ...(exFn ? ['F_exact'] : [])], ...finite.map((i) => [x[i], F[i], ...(exFn ? [exFn(x[i]) - Math.min(...x.map(exFn))] : [])])];
+    return { big, facts, meaning: 'The profile F(x) is minus kT times the log of the probability of x with the bias removed. Overlap near 0 between neighbouring windows means WHAM cannot link them, so add windows or soften the springs.', fig1: f1, h1: 'Each curve is the histogram of one window. Neighbours must overlap.', fig2: f2, h2: P && hasExact ? 'WHAM profile (dots) against the exact free energy (dashed), both set to 0 at the minimum.' : 'WHAM free energy profile.', rows };
+  }
+
+  function pairOptions() {
+    const k = sel('.fe-al-k').value, a = numOf('.fe-al-a', 1), b = numOf('.fe-al-b', 2);
+    if (k === 'harmonic') { if (!(a > 0 && b > 0)) throw new Error('Both spring constants must be above 0.'); return FE.alchemicalPair('harmonic', { kA: a, kB: b }); }
+    if (k === 'shift') return FE.alchemicalPair('shift', { shift: a, offset: b });
+    if (k === 'tilt') return FE.alchemicalPair('tilt', { h: a, tilt: b });
+    return FE.alchemicalPair('typed', { srcA: inp('.fe-al-fa').value, srcB: inp('.fe-al-fb').value });
+  }
+  async function runAlchemical(): Promise<Res> {
+    const L = Lg(), n = Math.round(numOf('.fe-al-n', 11)), steps = Math.round(numOf('.fe-al-s', 200000)), T = kT();
+    if (!(n >= 3 && n <= 100) || !(steps >= 5000 && steps <= 5e6)) throw new Error('Use 3 to 100 lambda values and 5000 to 5 000 000 steps each.');
+    const pair = pairOptions(), lam = Array.from({ length: n }, (_, i) => i / (n - 1)), runs: FE.LambdaRun[] = [];
+    for (let i = 0; i < n; i++) { if (stop) break; runs.push(FE.lambdaWindow(pair, lam, i, L, steps, 10, seed() * 1000 + i)); prog((i + 1) / n, `Lambda ${i + 1} of ${n}`); await tick(); }
+    if (runs.length < n) throw new Error('Stopped before every lambda value was done.');
+    const a = FE.alchemicalAnalysis(runs, T), ex = FE.exactDeltaF(pair.UA, pair.UB, pair.xmin, pair.xmax, T);
+    const row = (name: string, v: number) => [name, fmt(v, 4), fmt(v - ex, 2)];
+    const list: [string, number][] = [['TI (trapezoid)', a.ti], ...(Number.isFinite(a.simpson) ? [['TI (Simpson)', a.simpson] as [string, number]] : []), ['FEP forward', a.fep], ['FEP reverse', a.fepReverse], ['BAR', a.bar]];
+    const f1 = mkFig(() => ({ series: [{ name: '<dU/dlambda>', x: a.lambda, y: a.dUdl, yErr: a.dUdlErr, mode: 'both', marker: 'circle', color: OKABE_ITO[0], width: 1.8 }], xLabel: 'lambda', yLabel: 'Average of dU/dlambda', legend: 'inside' }), 520, 300, 'Average dU/dlambda against lambda');
+    const cum = a.barSteps.reduce<number[]>((s, v) => [...s, (s.length ? s[s.length - 1] : 0) + v], []);
+    const f2 = mkFig(() => ({ series: [{ name: 'BAR running total', x: a.lambda.slice(1), y: cum, mode: 'both', marker: 'square', color: OKABE_ITO[2], width: 1.8 }, { name: 'exact (end)', x: [0, 1], y: [ex, ex], mode: 'line', color: OKABE_ITO[1], dash: [5, 4], width: 1.4 }], xLabel: 'lambda', yLabel: 'Free energy accumulated', legend: 'inside' }), 520, 300, 'Accumulated free energy along lambda');
+    return {
+      big: `Delta F = ${fmt(a.bar, 4)} by BAR (exact ${fmt(ex, 4)})`, facts: [['Exact', fmt(ex, 5)], ...list.map(([n2, v]) => [n2, fmt(v, 4)] as [string, string]), ['TI error bar (block averages)', fmt(a.tiErr, 2)]],
+      meaning: 'Delta F is the free energy to change A into B. Energy differences are in units of the potential (kT = ' + fmt(T) + '). Forward and reverse FEP bracket the answer; when they disagree the lambda values are too far apart.',
+      fig1: f1, h1: 'TI integrates this curve from 0 to 1. Error bars come from block averages.', fig2: f2, h2: 'BAR adds one step per neighbouring pair of lambda values.',
+      rows: [['lambda', 'dUdlambda', 'dUdlambda_err'], ...a.lambda.map((l, i) => [l, a.dUdl[i], a.dUdlErr[i]])],
+      table: { head: ['Method', 'Delta F', 'Error vs exact'], rows: [['Exact', fmt(ex, 4), '0'], ...list.map(([n2, v]) => row(n2, v))], align: ['l', 'r', 'r'] },
+    };
+  }
+
+  const hist = (v: number[], lo: number, hi: number, nb: number) => { const c = new Array(nb).fill(0), h = (hi - lo) / nb; v.forEach((s) => { const j = Math.floor((s - lo) / h); if (j >= 0 && j < nb) c[j]++; }); const n = v.length * h; return { x: c.map((_, j) => lo + (j + 0.5) * h), y: c.map((x) => x / n) }; };
+  function worksResult(wf: number[], wr: number[], exact: number | null, tauNote: string): Res {
+    const T = kT(), je = FE.jarzynski(wf, T), jeSE = FE.resampleSE(wf, (a) => FE.jarzynski(a, T)), cu = FE.cumulant(wf, T), mw = wf.reduce((s, v) => s + v, 0) / wf.length;
+    const fct: [string, string][] = [];
+    if (exact !== null) fct.push(['Exact', fmt(exact, 5)]);
+    fct.push(['Mean forward work', fmt(mw, 4)], ['Jarzynski, forward', `${fmt(je, 4)} ± ${fmt(jeSE, 2)}`], ['Second cumulant', fmt(cu, 4)]);
+    let br = NaN, cross = NaN, jr = NaN;
+    if (wr.length) { jr = -FE.jarzynski(wr, T); br = FE.bar(wf, wr, T); cross = FE.crooksCrossing(wf, wr); fct.push(['Jarzynski, reverse', fmt(jr, 4)], ['BAR (Crooks)', `${fmt(br, 4)} ± ${fmt(FE.resampleSE(wf, (a) => FE.bar(a, wr, T), 3, 40), 2)}`], ['Crooks crossing (Gaussian fit)', fmt(cross, 4)]);
+    }
+    fct.push(['Dissipated work, forward', fmt(mw - (Number.isFinite(br) ? br : je), 3)]);
+    const lo = Math.min(...wf, ...wr.map((v) => -v)), hi = Math.max(...wf, ...wr.map((v) => -v)), pad = (hi - lo) * 0.05 + 1e-9, nb = Math.max(12, Math.min(40, Math.round(Math.sqrt(wf.length) * 1.5)));
+    const hf = hist(wf, lo - pad, hi + pad, nb), hr = hist(wr.map((v) => -v), lo - pad, hi + pad, nb);
+    const best = Number.isFinite(br) ? br : je;
+    const f1 = mkFig(() => ({ series: [{ name: 'forward work W', x: hf.x, y: hf.y, mode: 'both', marker: 'circle', size: 2.4, color: OKABE_ITO[0], width: 1.6 }, ...(wr.length ? [{ name: 'minus reverse work', x: hr.x, y: hr.y, mode: 'both' as const, marker: 'square' as const, size: 2.4, color: OKABE_ITO[1], width: 1.6 }] : [])], marks: [{ kind: 'vline', at: best, dash: [5, 4], label: 'Delta F' }, ...(exact !== null ? [{ kind: 'vline' as const, at: exact, dash: [2, 3], label: 'exact' }] : [])], xLabel: 'Work', yLabel: 'Probability density', legend: 'inside', yMin: 0 }), 520, 300, 'Work distributions');
+    const sorted = [...wf].sort((a, b) => a - b), run: number[] = [], xs: number[] = []; for (let n = 10; n <= wf.length; n += Math.max(1, Math.floor(wf.length / 40))) { xs.push(n); run.push(FE.jarzynski(wf.slice(0, n), T)); }
+    const f2 = mkFig(() => ({ series: [{ name: 'Jarzynski estimate', x: xs, y: run, mode: 'both', marker: 'circle', size: 2.4, color: OKABE_ITO[0], width: 1.6 }], marks: exact !== null ? [{ kind: 'hline', at: exact, dash: [5, 4], label: 'exact' }] : [{ kind: 'hline', at: best, dash: [5, 4] }], xLabel: 'Number of pulls used', yLabel: 'Estimate of Delta F', legend: 'inside' }), 520, 300, 'Jarzynski estimate against number of pulls');
+    void sorted;
+    return {
+      big: `Delta F = ${fmt(best, 4)}${exact !== null ? ` (exact ${fmt(exact, 4)})` : ''}; mean work ${fmt(mw, 3)}`, facts: fct,
+      meaning: 'The mean work is always at least Delta F; the gap is heat dissipated by pulling at a finite speed. The Jarzynski average of exp(-W/kT) removes the gap but is dominated by rare low-work pulls, so it needs many pulls. ' + tauNote,
+      fig1: f1, h1: 'Forward work and minus reverse work cross at Delta F (Crooks).', fig2: f2, h2: 'Jarzynski estimate as more pulls are included; it should settle on the exact value.',
+      rows: [['work_forward', 'work_reverse'], ...Array.from({ length: Math.max(wf.length, wr.length) }, (_, i) => [wf[i] ?? '', wr[i] ?? ''])],
+    };
+  }
+  async function runPull(): Promise<Res> {
+    const P = potential(), L = Lg(), kt = numOf('.fe-pu-k'), a = numOf('.fe-pu-a'), b = numOf('.fe-pu-b'), st = Math.round(numOf('.fe-pu-s', 2000)), n = Math.round(numOf('.fe-pu-n', 300));
+    if (!(kt > 0) || !(a !== b) || !(st >= 10 && st <= 1e6) || !(n >= 20 && n <= 5000)) throw new Error('Use a trap stiffness above 0, different start and end positions, 10 to 1 000 000 steps and 20 to 5000 pulls.');
+    const c: FE.PullCfg = { P, L, kTrap: kt, a, b, steps: st }, wf: number[] = [], wr: number[] = [];
+    for (let i = 0; i < n; i++) { if (stop) break; wf.push(FE.pullWork(c, false, seed() * 100000 + i)); wr.push(FE.pullWork(c, true, seed() * 100000 + 50000 + i)); if (i % 10 === 9) { prog((i + 1) / n, `Pull ${i + 1} of ${n}`); await tick(); } }
+    if (wf.length < 20) throw new Error('Stopped before 20 pulls were done.');
+    return worksResult(wf, wr, FE.pullExactDeltaF(P, kt, a, b, kT()), `Each pull took ${fmt(st * L.dt, 3)} time units.`);
+  }
+
+  async function runMeta(): Promise<Res> {
+    const P = potential(), L = Lg(), w0 = numOf('.fe-md-w'), sg = numOf('.fe-md-s'), stride = Math.round(numOf('.fe-md-t', 500)), steps = Math.round(numOf('.fe-md-n', 2e6)), gm = inp('.fe-md-std').checked ? 0 : numOf('.fe-md-g', 10);
+    if (!(w0 > 0) || !(sg > 0) || !(stride >= 1) || !(steps >= 10 * stride && steps <= 5e7) || !(inp('.fe-md-std').checked || gm > 1)) throw new Error('Use a hill height and width above 0, 10 or more hills in at most 50 000 000 steps, and a bias factor above 1.');
+    prog(0.2, 'Running...'); await tick();
+    const res = FE.metadynamics({ P, L, w0, sigma: sg, stride, steps, gamma: gm }, seed(), 10);
+    const T = kT(), cmp = FE.compareToExact(res.x, res.F, P.pmf, T), conv = FE.metaConvergence(res, P.pmf, T), exF = res.x.map((x) => P.pmf(x));
+    const mid = (P.xmin + P.xmax) / 2, ex = FE.barrierHeight(res.x, exF, mid - 0.3, mid + 0.3), est = FE.barrierHeight(res.x, res.F.map((v, i) => v + cmp.shift - 0 * i), mid - 0.3, mid + 0.3);
+    const m0 = Math.min(...exF);
+    const f1 = mkFig(() => ({ series: [...res.snapshots.filter((_, i) => i % 3 === 2).map((s, i) => { const mn = Math.min(...s.F); return { name: `t = ${fmt(s.t, 3)}`, x: res.x, y: s.F.map((v) => v - mn), mode: 'line' as const, color: OKABE_ITO[(i + 2) % 8], width: 1.2 }; }), { name: 'exact', x: res.x, y: exF.map((v) => v - m0), mode: 'line', color: '#000000', dash: [5, 4], width: 1.8 }], xLabel: 'x', yLabel: 'Free energy estimate', legend: 'inside', yMax: Math.min(Math.max(...exF) - m0 + 3, 20 * T), yMin: 0 }), 520, 300, 'Free energy estimates at several times');
+    const f2 = mkFig(() => ({ series: [{ name: 'RMS error', x: conv.map((c) => c.t), y: conv.map((c) => c.rms), mode: 'both', marker: 'circle', color: OKABE_ITO[0], width: 1.8 }], xLabel: 'Simulation steps', yLabel: 'RMS error against exact', legend: 'inside', yMin: 0 }), 520, 300, 'Error against time');
+    return {
+      big: `Barrier ${fmt(est, 3)} (exact ${fmt(ex, 3)}), RMS error ${fmt(cmp.rms, 2)}`,
+      facts: [['Hills deposited', String(res.hills.length)], ['RMS error vs exact', fmt(cmp.rms, 3)], ['Barrier: metadynamics', fmt(est, 4)], ['Barrier: exact', fmt(ex, 4)], ['Final hill height', fmt(res.hills[res.hills.length - 1][2], 3)], ['Bias factor', gm > 1 ? fmt(gm) : 'standard']],
+      meaning: gm > 1 ? 'Well-tempered metadynamics: the free energy is F = -gamma/(gamma-1) times the bias, up to a constant. Hill heights fall as the bias builds, so the estimate settles instead of overfilling.' : 'Standard metadynamics: F = minus the bias, but the bias keeps growing and the estimate oscillates around the answer.',
+      fig1: f1, h1: 'Free energy estimates as the run proceeds, against the exact curve (dashed).', fig2: f2, h2: 'The error should fall and flatten once the wells are filled.',
+      rows: [['x', 'F_estimate', 'F_exact', 'bias'], ...res.x.map((x, i) => [x, res.F[i], exF[i] - m0, res.V[i]])],
+    };
+  }
+
+  function runData(): Res {
+    const T = kT(), wtxt = inp('.fe-dt-w').value.trim() ? (q('.fe-dt-w') as unknown as HTMLTextAreaElement).value : '', f = FE.parseNumbers((q('.fe-dt-f') as unknown as HTMLTextAreaElement).value), r = FE.parseNumbers((q('.fe-dt-r') as unknown as HTMLTextAreaElement).value);
+    if (f.length >= 5) return worksResult(f, r, null, 'These numbers are the work values you pasted.');
+    if (wtxt) {
+      const wins: FE.Window[] = wtxt.split(/\n/).map((ln) => FE.parseNumbers(ln)).filter((v) => v.length > 4).map((v) => ({ center: v[0], k: v[1], samples: v.slice(2) }));
+      if (wins.length < 2) throw new Error('Each window line needs "centre, k" and then at least 3 sampled positions, and at least 2 lines.');
+      if (wins.some((w) => !(w.k > 0))) throw new Error('Each window needs a spring constant k above 0 as its second number.');
+      return umbrellaResult(wins, null, 60, false);
+    }
+    void T; throw new Error('Paste window data or at least 5 forward work values.');
+  }
+
+  async function run(note = '') {
+    if (running) return; running = true; stop = false; q('.fe-run').hidden = true; q('.fe-stop').hidden = false; q<HTMLProgressElement>('.fe-prog').hidden = false; err('.fe-merr', '');
+    const t0 = performance.now();
+    try {
+      potential();
+      const r = method === 'um' ? await runUmbrella() : method === 'al' ? await runAlchemical() : method === 'pu' ? await runPull() : method === 'md' ? await runMeta() : runData();
+      q('.fe-big').textContent = r.big; facts(r.facts); q('.fe-meaning').textContent = r.meaning;
+      figs = [r.fig1, ...(r.fig2 ? [r.fig2] : [])]; figMain = r.fig1;
+      paint(q<HTMLCanvasElement>('.fe-c1'), r.fig1); q('.fe-h1').textContent = r.h1;
+      q('.fe-c2').hidden = !r.fig2; q('.fe-h2').hidden = !r.fig2; if (r.fig2) { paint(q<HTMLCanvasElement>('.fe-c2'), r.fig2); q('.fe-h2').textContent = r.h2 ?? ''; }
+      const tb = q('.fe-tab'); tb.replaceChildren();
+      if (r.table) { const t = document.createElement('table'); t.innerHTML = '<thead><tr>' + r.table.head.map((h) => `<th>${h}</th>`).join('') + '</tr></thead><tbody>' + r.table.rows.map((rw) => '<tr>' + rw.map((c, i) => `<td class="${i ? 'r' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>'; tb.append(t); }
+      csvRows = r.rows;
+      copyText = ['Free energy methods (fibub.com/science/free-energy-methods/)', r.big, ...r.facts.map(([a, b]) => `${a}: ${b}`)].join('\n');
+      report = [{ title: 'Result', facts: r.facts }, ...(r.table ? [{ title: 'Estimates', table: r.table }] : []), { title: 'Figure 1', figure: r.fig1, note: r.h1 }, ...(r.fig2 ? [{ title: 'Figure 2', figure: r.fig2, note: r.h2 }] : [])];
+      q('.fe-stat').textContent = stop ? 'Stopped.' : `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`;
+    } catch (e) { err('.fe-merr', (e as Error).message); q('.fe-stat').textContent = ''; }
+    running = false; q('.fe-run').hidden = false; q('.fe-stop').hidden = true; q<HTMLProgressElement>('.fe-prog').hidden = true;
+    void note;
+  }
+  q('.fe-run').addEventListener('click', () => run());
+  q('.fe-stop').addEventListener('click', () => { stop = true; });
+
+  q('.fe-dt-ex').addEventListener('click', () => {
+    const R = FE.rng(5), P = FE.harmonic(1), L = { kT: 1, gamma: 1, dt: 0.02 }; const lines: string[] = [];
+    for (let c = -2; c <= 2.01; c += 0.5) { const w = FE.umbrellaWindow(P, L, c, 15, 40000, 20, 77 + Math.round(c * 4) + 10); lines.push([c, 15, ...w.samples.slice(0, 120).map((v) => v.toFixed(3))].join(', ')); }
+    const wf = Array.from({ length: 80 }, () => (3 + Math.sqrt(2) * R.g()).toFixed(3)), wr = Array.from({ length: 80 }, () => (-2 + Math.sqrt(2) * R.g()).toFixed(3));
+    (q('.fe-dt-w') as unknown as HTMLTextAreaElement).value = lines.join('\n'); (q('.fe-dt-f') as unknown as HTMLTextAreaElement).value = wf.join(' '); (q('.fe-dt-r') as unknown as HTMLTextAreaElement).value = wr.join(' ');
+    q('.fe-stat').textContent = 'Example filled in (made-up data: harmonic windows, Gaussian works with Delta F = 3). With work values present they are analysed first; clear them to analyse the windows.';
+  });
+  inp('.fe-dt-file').addEventListener('change', async () => { const f = inp('.fe-dt-file').files?.[0]; if (!f) return; const t = await f.text(); (q('.fe-dt-w') as unknown as HTMLTextAreaElement).value = t; });
+
+  q('.fe-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.fe-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  q('.fe-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'free-energy-methods.csv', 'text/csv'); });
+  q('.fe-png').addEventListener('click', () => q<HTMLCanvasElement>('.fe-c1').toBlob((b) => { if (b) save(b, 'free-energy-methods.png', 'image/png'); }));
+  q('.fe-svg').addEventListener('click', () => { if (figMain) save(new Blob([figMain.svg()], { type: 'image/svg+xml' }), 'free-energy-methods.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Free energy methods', subtitle: copyText.split('\n')[1] ?? '', file: 'free-energy-methods', sections: report }));
+  syncPot(); drawModel(); void figs; applyPreset(0);
+</script>

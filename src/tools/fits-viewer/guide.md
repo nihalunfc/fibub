@@ -12,7 +12,7 @@ order: 64
 icon: image
 works: offline
 updated: 2026-11-07
-related: [telescope-calculator, observing-log, sky-coordinates]
+related: [telescope-calculator, observing-log, sky-coordinates, aperture-photometry]
 flow:
   - { icon: file, label: "Open FITS" }
   - { icon: sliders, label: "Stretch" }

@@ -1,0 +1,175 @@
+---
+// #T1933 Ramp calculator
+---
+<div class="tool-ui rc">
+  <div class="rc-units" role="group" aria-label="Units">
+    <button type="button" data-u="i" aria-pressed="true">Imperial (in)</button>
+    <button type="button" data-u="m" aria-pressed="false">Metric (mm)</button>
+  </div>
+  <section class="panel">
+    <div class="rc-fields">
+      <label><span data-l="rise">Rise (total height to climb)</span> <input data-k="rise" inputmode="text" /></label>
+      <label><span>Slope</span>
+        <select data-k="slope">
+          <option value="12">1:12 (8.33%): ADA maximum for new ramps</option>
+          <option value="16">1:16 (6.25%): gentler</option>
+          <option value="20">1:20 (5%): a walkway, not a ramp</option>
+          <option value="10">1:10 (10%): existing buildings only</option>
+          <option value="8">1:8 (12.5%): existing buildings only</option>
+          <option value="custom">Your own 1:N</option>
+        </select>
+      </label>
+      <label class="rc-custom" hidden><span>N in 1:N</span> <input data-k="n" inputmode="decimal" /></label>
+      <label><span data-l="avail">Space for the ramp, length (optional)</span> <input data-k="avail" inputmode="text" placeholder="Leave blank if not fixed" /></label>
+    </div>
+    <p class="rc-hint" data-hint="i">Type inches (30, 6 3/4) or feet and inches (2' 6", 2 ft 6 in).</p>
+    <details class="rc-lim">
+      <summary>Limits (editable)</summary>
+      <div class="rc-fields">
+        <label><span data-l="maxr">Most rise in one run</span> <input data-k="maxr" inputmode="text" /></label>
+        <label><span data-l="land">Landing length</span> <input data-k="land" inputmode="text" /></label>
+      </div>
+      <p class="rc-small">Defaults are from the ADA Standards, section 405: at most 30 in of rise per run, landings at least 60 in long, handrails when the rise is over 6 in, 36 in clear width. Your local building code may differ: check local building code.</p>
+    </details>
+    <div class="rc-btns"><button type="button" class="rc-reset">Reset example</button><button type="button" class="rc-clear">Clear</button></div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="rc-big"></p>
+    <dl class="rc-dl">
+      <dt>Ramp runs</dt><dd class="rc-runs"></dd>
+      <dt>Each run</dt><dd class="rc-each"></dd>
+      <dt>Landings</dt><dd class="rc-land"></dd>
+      <dt>Floor length</dt><dd class="rc-foot"></dd>
+      <dt>Surface length</dt><dd class="rc-surf"></dd>
+      <dt>Slope</dt><dd class="rc-grade"></dd>
+    </dl>
+    <svg class="rc-svg" viewBox="0 0 240 90" role="img" aria-label="Side view of the ramp"><polyline points="" /></svg>
+    <ul class="rc-checks"></ul>
+    <button type="button" class="rc-copy">Copy result</button>
+  </section>
+  <details class="panel">
+    <summary>Show the working</summary>
+    <ol class="rc-steps"></ol>
+  </details>
+  <section class="panel rc-src">
+    <h2>Where the defaults come from</h2>
+    <p>US Access Board, guide to the ADA Standards, chapter 4 ramps (section 405), opened 2026-12-08: running slope 1:12 at most; cross slope 1:48 at most; 30 in of rise at most per run; level landings at the top and bottom and at least 60 by 60 in where the ramp turns; handrails both sides when the rise is over 6 in, 34 to 38 in high; 36 in clear width; edge protection. In existing buildings where space is limited the standard allows 1:10 (rise up to 6 in) and 1:8 (rise up to 3 in).</p>
+    <p>The US and Canada, UK and Gulf states each have their own rules (in the UK see Approved Document M; the page for it was opened but does not list ramp numbers). Not re-opened for Canada or the Gulf. Always check local building code and the official source before you build.</p>
+  </section>
+  <p class="rc-fine">Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rc .panel { padding: 16px; }
+  .rc-units { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rc-units button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .rc .rc-copy { background: var(--accent); color: #fff; border-color: var(--accent); margin-top: 12px; }
+  .rc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: end; min-width: 0; }
+  .rc input, .rc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rc input:focus, .rc select:focus { border-color: var(--accent); outline: none; }
+  .rc-lim { margin-top: 12px; } .rc-lim summary, .rc summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .rc-small, .rc-hint, .rc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .rc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .rc-big { font-size: 24px; font-weight: 700; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .rc-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+  .rc-dl dt { color: var(--muted); } .rc-dl dd { margin: 0; overflow-wrap: anywhere; }
+  .rc-svg { width: 100%; max-width: 420px; height: auto; display: block; margin-top: 12px; }
+  .rc-svg polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+  .rc-checks { margin: 12px 0 0; padding-left: 20px; font-size: 15px; display: grid; gap: 4px; }
+  .rc-checks .bad { color: var(--bad); font-weight: 600; }
+  .rc-steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; font-size: 15px; overflow-wrap: anywhere; }
+  .rc-src h2 { font-size: 16px; margin: 0 0 6px; } .rc-src p { font-size: 14px; margin: 6px 0; }
+</style>
+
+<script>
+  import { parseLength } from '../../lib/everyday/stairs';
+  import { ramp } from '../../lib/everyday/ramp-calculator';
+  const EX = { i: { rise: '24', avail: '', maxr: '30', land: '60' }, m: { rise: '600', avail: '', maxr: '762', land: '1525' } };
+  const BASE: Record<string, string> = { rise: 'Rise (total height to climb)', avail: 'Space for the ramp, length (optional)', maxr: 'Most rise in one run', land: 'Landing length' };
+  const root = document.querySelector('.rc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  let units: 'i' | 'm' = 'i', copyText = '';
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const P = (s: string) => parseLength(k(s).value, units === 'm');
+  const blank = (s: string) => k(s).value.trim() === '';
+  const len = (v: number) => {
+    if (units === 'm') return v >= 2000 ? `${n(v / 1000, 2)} m` : `${n(v, 0)} mm`;
+    const ft = Math.floor(v / 12 + 1e-9), inch = v - ft * 12;
+    return ft ? `${ft} ft ${n(inch, 1)} in (${n(v, 1)} in)` : `${n(v, 1)} in`;
+  };
+  const slopeN = () => (k('slope').value === 'custom' ? Number(k('n').value.replace(',', '.')) : Number(k('slope').value));
+  const clearOut = (msg: string) => {
+    q('.rc-big').textContent = ''; for (const c of ['runs', 'each', 'land', 'foot', 'surf', 'grade']) q('.rc-' + c).textContent = '–';
+    q('.rc-svg polyline').setAttribute('points', ''); q('.rc-steps').innerHTML = ''; copyText = '';
+    const ul = q('.rc-checks'); ul.innerHTML = ''; const li = document.createElement('li'); li.textContent = msg; ul.append(li);
+  };
+  const calc = () => {
+    const rise = P('rise'), maxr = P('maxr'), land = P('land'), avail = blank('avail') ? NaN : P('avail');
+    if (!Number.isFinite(rise) || rise <= 0) return clearOut('Type the rise as a number more than 0 (such as 24, or 2\' 0").');
+    if (!Number.isFinite(maxr) || maxr <= 0 || !Number.isFinite(land) || land < 0) return clearOut('The limits must be numbers: most rise in a run more than 0, landing length 0 or more.');
+    if (!blank('avail') && !(avail > 0)) return clearOut('Space for the ramp must be a number more than 0, or leave it blank.');
+    const N = slopeN();
+    const riseIn = units === 'i' ? rise : rise / 25.4, maxIn = units === 'i' ? maxr : maxr / 25.4, landIn = units === 'i' ? land : land / 25.4, avIn = Number.isFinite(avail) ? (units === 'i' ? avail : avail / 25.4) : undefined;
+    const r = ramp({ rise: riseIn, slopeN: N, maxRisePerRun: maxIn, landing: landIn, availableRun: avIn });
+    if (!r.ok) return clearOut(r.error || '');
+    const conv = (x: number) => (units === 'i' ? x : x * 25.4);
+    q('.rc-big').textContent = `${len(conv(r.totalRun))} of ramp for a ${len(rise)} rise`;
+    q('.rc-runs').textContent = `${r.runs}${r.runs > 1 ? ` (the rise is split so no run climbs more than ${len(maxr)})` : ''}`;
+    q('.rc-each').textContent = `${len(conv(r.runEach))} long, climbing ${len(conv(r.riseEach))}`;
+    q('.rc-land').textContent = r.landings ? `${r.landings} between runs, each ${len(land)} long (plus a level landing at the top and bottom)` : 'Level landing at the top and bottom only';
+    q('.rc-foot').textContent = `${len(conv(r.footprint))} along the floor, with the landings between runs`;
+    q('.rc-surf').textContent = `${len(conv(r.slopeLen))} along the slope, for all runs together`;
+    q('.rc-grade').textContent = `1:${n(N, 2)} = ${n(r.gradePct, 2)}% = ${n(r.angle, 2)}°`;
+    // Side view: runs as slanted lines, landings as flat lines
+    const W = 240, H = 90, pad = 6, tot = r.footprint, sc = Math.min((W - 2 * pad) / tot, (H - 2 * pad) / riseIn);
+    let x = pad, y = H - pad; const pts = [`${x},${y}`];
+    for (let i = 0; i < r.runs; i++) {
+      x += r.runEach * sc; y -= r.riseEach * sc; pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      if (i < r.runs - 1) { x += landIn * sc; pts.push(`${x.toFixed(1)},${y.toFixed(1)}`); }
+    }
+    q('.rc-svg polyline').setAttribute('points', pts.join(' '));
+    const U = units === 'i' ? 'in' : 'mm';
+    const rows: [boolean, string][] = [
+      [!r.steeper, N >= 12 ? `Slope 1:${n(N, 2)} is no steeper than 1:12` : `Slope 1:${n(N, 2)} is steeper than 1:12: only allowed in existing buildings with little room (1:10 for rise up to 6 in, 1:8 up to 3 in)`],
+      [true, r.handrails ? `Handrails on both sides: the rise is over 6 in (about 34 to 38 in high, 12 in extensions at each end)` : 'Rise is 6 in or less: handrails are not required by the ADA, but are still a good idea'],
+    ];
+    if (N > 20) rows.push([true, 'At 1:20 or gentler this is a walkway, not a ramp, in the ADA']);
+    if (r.fitsSpace !== null) {
+      rows.push([r.fitsSpace, r.fitsSpace ? `Fits the ${len(avail)} you have` : `Needs ${len(conv(r.footprint))} but you have ${len(avail)}: ${r.slopeNeeded && r.slopeNeeded > 0 ? `the steepest slope that fits is 1:${n(r.slopeNeeded, 1)}` : 'there is not room even with no ramp slope'}${r.slopeNeeded && r.slopeNeeded < 12 ? ' (steeper than 1:12, so redesign: a switchback ramp or a lift)' : ''}`]);
+    }
+    const ul = q('.rc-checks'); ul.innerHTML = '';
+    for (const [ok, t] of rows) { const li = document.createElement('li'); li.className = ok ? 'ok' : 'bad'; li.textContent = (ok ? 'OK: ' : 'Check: ') + t; ul.append(li); }
+    const ol = q('.rc-steps'); ol.innerHTML = '';
+    for (const s of [
+      `Run length = rise × N = ${n(riseIn)} in × ${n(N, 2)} = ${n(r.totalRun)} in`,
+      `Runs = rise ÷ ${n(maxIn)} in, rounded up = ${r.runs}`,
+      `Landings between runs = runs - 1 = ${r.landings}, each ${n(landIn)} in`,
+      `Floor length = ${n(r.totalRun)} + ${r.landings} × ${n(landIn)} = ${n(r.footprint)} in`,
+      `Surface length = √(rise² + run²) = √(${n(riseIn)}² + ${n(r.totalRun)}²) = ${n(r.slopeLen)} in`,
+      `Angle = arctan(1 ÷ ${n(N, 2)}) = ${n(r.angle, 2)}°`,
+    ]) { const li = document.createElement('li'); li.textContent = s; ol.append(li); }
+    void U;
+    copyText = `Ramp for ${len(rise)} rise at 1:${n(N, 2)}: ${len(conv(r.totalRun))} of ramp, ${r.runs} run(s), ${r.landings} landing(s) between runs, ${len(conv(r.footprint))} along the floor. Check local building code.`;
+  };
+  const labels = () => {
+    for (const [s, t] of Object.entries(BASE)) q(`[data-l="${s}"]`).textContent = `${t} (${units === 'i' ? 'in' : 'mm'})`;
+    q('.rc-hint').hidden = units !== 'i';
+  };
+  const fill = () => { for (const [s, t] of Object.entries(EX[units])) k(s).value = t; labels(); calc(); };
+  root.querySelectorAll('.rc-units button').forEach((b) => b.addEventListener('click', () => {
+    const u = (b as HTMLElement).dataset.u as 'i' | 'm';
+    if (u === units) return;
+    for (const s of ['rise', 'avail', 'maxr', 'land']) { const t = P(s); if (!Number.isFinite(t)) continue; k(s).value = String(u === 'm' ? Math.round(t * 25.4) : +(t / 25.4).toFixed(2)); }
+    units = u; root.querySelectorAll('.rc-units button').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); labels(); calc();
+  }));
+  k('slope').addEventListener('change', () => { (q('.rc-custom') as HTMLElement).hidden = k('slope').value !== 'custom'; calc(); });
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
+  q('.rc-reset').addEventListener('click', fill);
+  q('.rc-clear').addEventListener('click', () => { for (const s of Object.keys(EX.i)) k(s).value = ''; calc(); });
+  q('.rc-copy').addEventListener('click', async (e) => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  fill();
+</script>

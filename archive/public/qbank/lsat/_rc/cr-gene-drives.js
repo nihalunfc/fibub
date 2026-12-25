@@ -1,0 +1,33 @@
+// LSAT RC passage pair (natural science): gene drives against mosquitoes. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p55');
+export default {
+  group: 'p55',
+  passage: { title: 'Comparative reading: Passage A and Passage B on gene drives', passage: `<p><b>Passage A</b></p>
+<p>Ordinarily a gene is passed to about half of an animal’s offspring. A gene drive is a genetic construct that breaks this rule by copying itself into the partner chromosome, so that nearly all offspring inherit it. Researchers propose using drives to spread a trait that makes female mosquitoes infertile, and so to shrink populations of the species that carry malaria, which kills hundreds of thousands of people a year. Bed nets and insecticides have saved many lives, but resistance to insecticide grows and the nets must be bought and replaced. A drive, released once, would keep working without further spending. Laboratory populations have collapsed within a dozen generations. Given the scale of the disease, it would be wrong to hold back a promising tool merely because it is new. Critics raise the possibility of unforeseen effects on ecosystems, but the species targeted is one of several hundred mosquito species, and few other animals depend on it for food. Suppression drives have also been designed to affect only one species, so that harm to relatives is unlikely. Every medical advance, from vaccines to antibiotics, carried some risk that could not be known beforehand, and societies accepted it because the alternative was continued death. The same reasoning should apply here, with careful monitoring after release.</p>
+<p><b>Passage B</b></p>
+<p>The same feature that makes a gene drive attractive makes it hard to take back. A drive that spreads through a species does not stop at a border, so a release in one country is in practice a release in all of its neighbours, none of which may have agreed to it. Nor is it certain that the drive will work as designed in the wild. Mosquitoes are numerous and breed fast, and any individual in whom the drive fails to copy itself, or resists it, will be favoured by selection; the laboratory collapse of a cage population says little about a continent. The prudent course is staged testing, beginning with isolated islands and with ways of reversing a release, together with decisions by the regions affected. None of this is an argument against research. It is an argument that the benefit of a technology that cannot be recalled should be judged by more than the success of its experiments. Comparisons to vaccines are also imperfect, since a vaccine given to one person affects that person, whereas a drive affects an entire ecosystem whether or not anyone consented. Finally, the evidence that few animals depend on the mosquito is thin: the insects feed fish, bats and birds, and the removal of a species from a food web has often had effects that ecologists did not predict.</p>` },
+  items: [
+    it('lsat-rcc-961', 2, 'main point', 'The primary concern of Passage B is to',
+      ['urge caution because a gene drive cannot easily be recalled once it spreads', 'prove that gene drives do not work', 'describe how mosquitoes breed', 'argue that malaria is not a serious disease', 'support the immediate release of drives'],
+      '<p>B’s theme: irreversibility, cross-border spread, staged testing. {A}. B does not say drives fail, only that laboratory success may not carry over.</p>'),
+    it('lsat-rcc-962', 3, 'relationship', 'Which one of the following best describes the relationship between the passages?',
+      ['Passage B raises risks that Passage A’s emphasis on benefits does not address.', 'Passage B shows that Passage A’s laboratory results are false.', 'Both passages recommend releasing drives immediately.', 'Passage B is a summary of Passage A.', 'Passage A answers Passage B’s objections directly.'],
+      '<p>A argues from benefit; B from risk and uncertainty. {A}. B does not say the results are false, so {B} is out.</p>'),
+    it('lsat-rcc-963', 3, 'detail', 'According to Passage A, one disadvantage of current malaria controls is that',
+      ['insecticide resistance grows and nets must be bought and replaced', 'they do not save lives', 'they are banned in many countries', 'they spread the disease', 'they cannot be afforded by researchers'],
+      '<p>Passage A: “resistance to insecticide grows and the nets must be bought and replaced.” {A}.</p>'),
+    it('lsat-rcc-964', 4, 'disagreement', 'The authors would most likely disagree about whether',
+      ['laboratory success with drives is enough to justify a wild release', 'malaria is a serious disease', 'drives copy themselves into partner chromosomes', 'research on drives should continue', 'mosquitoes breed quickly'],
+      '<p>A: “it would be wrong to hold back”; B: benefit should be “judged by more than the success of its experiments”. {A}. B explicitly supports research ({D}).</p>'),
+    it('lsat-rcc-965', 4, 'inference', 'Passage B suggests that a drive might fail to collapse a wild population if',
+      ['some mosquitoes resist the drive and so are favoured by selection and pass on that resistance', 'the cage population collapses', 'mosquitoes bred slowly', 'neighbouring countries agreed to the release', 'nets were used at the same time'],
+      '<p>B says resistant individuals “will be favoured by selection”, so resistance could spread and prevent collapse. {A}.</p>'),
+    it('lsat-rcc-966', 5, 'application', 'Which one of the following proposals would the author of Passage B most likely support?',
+      ['Releasing a drive on an isolated island, with a plan for reversing it, and with local communities taking part in the decision', 'Releasing a drive across a continent at once', 'Banning all research on drives', 'Releasing a drive without telling neighbouring countries', 'Using only insecticides forever'],
+      '<p>B asks for “staged testing, beginning with isolated islands”, reversal, and regional decisions. {A}.</p>'),
+    it('lsat-rcc-967', 5, 'strengthen', 'Which one of the following findings, if true, would most strengthen Passage B’s doubt about extending laboratory results to the wild?',
+      ['In field trials, a drive that collapsed cage populations spread far more slowly and left resistant mosquitoes behind.', 'Cage populations collapse within a dozen generations.', 'Malaria kills many people each year.', 'Bed nets cost money.', 'Mosquitoes live in several countries.'],
+      '<p>B argues that the cage result “says little about a continent”. A field trial showing slower spread and resistance directly supports the point. {A}.</p>'),
+  ],
+};

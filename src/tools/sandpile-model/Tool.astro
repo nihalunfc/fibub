@@ -1,0 +1,255 @@
+---
+// #T1599 Sandpile model: the abelian sandpile (Bak-Tang-Wiesenfeld), avalanches, the identity pile and the abelian property.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sp">
+  <div class="ax-card">
+    <label>Try an example
+      <select class="sp-ex" aria-label="Example"></select>
+    </label>
+    <div class="ax-grid sp-ctl">
+      <label class="sp-l-n">Grid size <span class="sp-nv"></span><input class="sp-n" type="range" min="6" max="128" step="1" value="48" /></label>
+      <label class="sp-l-k">Grains at the centre: 2<sup>k</sup>, k = <span class="sp-kv"></span><input class="sp-k" type="range" min="0" max="14" step="1" value="10" /></label>
+      <label class="sp-l-edge">Edges
+        <select class="sp-edge"><option value="open">Open: grains fall off</option><option value="closed">Closed walls: grains stay</option></select>
+      </label>
+      <label class="sp-l-speed">Speed
+        <select class="sp-speed"><option value="1">1 grain per frame</option><option value="10">10 per frame</option><option value="100" selected>100 per frame</option><option value="2000">As fast as it can</option></select>
+      </label>
+    </div>
+    <div class="ax-row sp-btns" style="margin-top:12px">
+      <button type="button" class="btn small sp-run">Run</button>
+      <button type="button" class="btn secondary small sp-one">Drop 1 grain</button>
+      <button type="button" class="btn secondary small sp-reset">Start again</button>
+      <button type="button" class="btn secondary small sp-new" hidden>New random pile</button>
+    </div>
+    <p class="ax-err sp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="sp-note"></p>
+    <div class="sp-grids">
+      <figure class="sp-fig"><canvas class="sp-cv" role="img" aria-label="The sandpile"></canvas><figcaption class="sp-cap1"></figcaption></figure>
+      <figure class="sp-fig sp-fig2" hidden><canvas class="sp-cv2" role="img" aria-label="The same pile toppled in another order"></canvas><figcaption class="sp-cap2"></figcaption></figure>
+    </div>
+    <div class="ax-legend sp-legend" aria-label="Grains per site"></div>
+    <p class="sp-trace" aria-live="polite"></p>
+    <dl class="ax-facts sp-facts"></dl>
+    <p class="ax-help sp-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sp-png">PNG</button>
+      <button type="button" class="btn secondary sp-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card sp-histcard">
+    <h2>How big are the avalanches?</h2>
+    <div class="ax-row"><span class="ax-help" style="margin:0">Size counted as</span>
+      <div class="ax-seg"><button type="button" class="sp-m-t" aria-pressed="true">Topplings</button><button type="button" class="sp-m-a" aria-pressed="false">Sites touched</button></div></div>
+    <canvas class="sp-hist ax-fig" role="img" aria-label="Avalanche size distribution on log-log axes" style="margin-top:10px"></canvas>
+    <p class="sp-fit" aria-live="polite"></p>
+    <p class="ax-help">Both axes are logarithmic. Each dot is the share of avalanches whose size falls in a log-spaced bin. A straight falling line means a power law: no typical size. The dashed vertical line marks the grid's own size, the largest an avalanche can sensibly be.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sp label { font-weight: 600; }
+  .sp-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sp-note { margin: 0 0 12px; font-size: 15px; }
+  .sp-grids { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .sp-fig { margin: 0; flex: 1 1 240px; max-width: 520px; min-width: 0; }
+  .sp-fig[hidden] { display: none; }
+  .sp-cv, .sp-cv2 { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); image-rendering: pixelated; cursor: crosshair; touch-action: manipulation; }
+  .sp-fig figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; text-align: center; }
+  .sp-trace { margin: 8px 0 0; min-height: 1.4em; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .sp-facts { margin-top: 12px; }
+  .sp-fit { margin: 8px 0 0; font-size: 15px; }
+  .sp-legend i { border: 1px solid var(--line); }
+</style>
+
+<script>
+  import { Sandpile, identity, addPiles, isRecurrent, groupOrder, fitPowerLaw, rng } from '../../lib/sci/sandpile-model';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Mode = 'random' | 'centre' | 'identity' | 'abelian';
+  type Ex = { id: string; label: string; mode: Mode; n?: number; k?: number; closed?: boolean; init?: 'empty' | 'max'; warm?: boolean; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'r48', label: 'Random grains, 48 by 48 (power law)', mode: 'random', n: 48, warm: true, note: 'Drop grains one at a time on random sites. After a warm-up the pile sits at a tipping point: most grains do nothing, a few start avalanches of every size, and the sizes follow a power law. Nobody tuned it; the pile organises itself.' },
+    { id: 'r96', label: 'Random grains, 96 by 96 (longer power law)', mode: 'random', n: 96, warm: true, note: 'A bigger grid lets avalanches grow bigger before they hit the edge, so the straight stretch on the log-log chart gets longer. Give it a few thousand grains.' },
+    { id: 'r8', label: 'Broken: a tiny 8 by 8 grid (no power law)', mode: 'random', n: 8, warm: true, broken: true, note: 'Broken on purpose. On 8 by 8 the biggest avalanche is 64 sites, so there is nowhere for a power law to live: the chart bends down almost at once. Power laws need a big system; this finite-size cutoff is why real sandpile experiments show them only over a limited range.' },
+    { id: 'all3', label: 'Broken: the all-3 pile (one grain topples everything)', mode: 'random', n: 31, init: 'max', closed: false, note: 'Broken on purpose. Every site holds 3 grains, the most a stable site can hold. One more grain anywhere sets off an avalanche that reaches every site. Real piles never get here by themselves; the self-organised state has about 2.1 grains per site, not 3.' },
+    { id: 'closed', label: 'Broken: closed walls (never settles)', mode: 'random', n: 24, closed: true, note: 'Broken on purpose. With closed walls grains can never leave, so after enough drops the pile holds more than a stable pile can, and one avalanche never ends (the tool stops it after 200 000 topplings and shows the unstable red sites). The open edge is the sink that makes the model work.' },
+    { id: 'c4', label: 'Four grains at one site', mode: 'centre', k: 2, note: 'Four grains is exactly enough to topple once: the middle site gives one grain to each neighbour and is left empty, leaving a plus of four single grains.' },
+    { id: 'c10', label: '2^10 = 1024 grains at one site', mode: 'centre', k: 10, note: 'Pile 1024 grains on one site and let it settle. The result is a symmetric pattern with fine structure, the same every time. Colours: dark blue 0 grains, then 1, 2, and yellow 3.' },
+    { id: 'c14', label: '2^14 = 16 384 grains at one site', mode: 'centre', k: 14, note: 'The pattern grows with the number of grains but keeps its character: nested squares, diamonds and stripes. Slide k up and down to see it grow; its radius grows like the square root of the number of grains.' },
+    { id: 'id3', label: 'Identity element, 3 by 3', mode: 'identity', n: 3, note: 'Add two stable piles and topple: that is the sandpile group. Among the piles that can be reached again and again (the recurrent ones) there is a "do-nothing" pile e: adding it to any of them changes nothing. On 3 by 3 it is 212 / 101 / 212.' },
+    { id: 'id50', label: 'Identity element, 50 by 50 (a fractal)', mode: 'identity', n: 50, note: 'The do-nothing pile of a big square is a fractal-looking mosaic with the grid\'s symmetry. It has no formula; it is found by toppling twice the biggest pile and subtracting (Dhar\'s recipe). The page also checks that adding it to a random reachable pile leaves that pile unchanged.' },
+    { id: 'abel', label: 'Abelian property: order does not matter', mode: 'abelian', n: 24, note: 'Start with a random heavy pile and topple it in two very different orders (always the most recently unstable site first, or sweeping from the last row backwards). The final pile and the number of times each site toppled come out identical. That is the abelian property.' },
+  ];
+  const COL = ['#00204d', '#575c6e', '#a59c74', '#fee838', '#d62d20'];
+  const q = <T extends Element>(s: string) => document.querySelector<T>(`.sp ${s}`)!;
+  const sel = q<HTMLSelectElement>('.sp-ex'); EX.forEach((e) => sel.add(new Option(e.label, e.id)));
+  const cv = q<HTMLCanvasElement>('.sp-cv'), cv2 = q<HTMLCanvasElement>('.sp-cv2'), hist = q<HTMLCanvasElement>('.sp-hist');
+  const nIn = q<HTMLInputElement>('.sp-n'), kIn = q<HTMLInputElement>('.sp-k'), edgeSel = q<HTMLSelectElement>('.sp-edge'), speedSel = q<HTMLSelectElement>('.sp-speed');
+  const COLS = ['sp-l-n', 'sp-l-k', 'sp-l-edge', 'sp-l-speed'];
+  q('.sp-legend').innerHTML = [0, 1, 2, 3].map((v) => `<span><i style="background:${COL[v]}"></i>${v} grain${v === 1 ? '' : 's'}</span>`).join('') + `<span><i style="background:${COL[4]}"></i>unstable (4 or more)</span>`;
+
+  let ex = EX[0], mode: Mode = 'random', N = 48, K = 10, closed = false, seed = 1;
+  let sp = new Sandpile(48), sp2: Sandpile | null = null, rand = rng(1);
+  let running = false, stuck = false, warm = 0, drops = 0, lastDraw = 0, lastHist = 0;
+  let topples: number[] = [], areas: number[] = [], measure: 'topples' | 'areas' = 'topples';
+  let info: Record<string, string> = {}; let big = 0;
+
+  const show = (s: string, on: boolean) => { const el = q<HTMLElement>(s); el.hidden = !on; };
+  function layout() {
+    const rnd = mode === 'random';
+    q('.sp-l-n').hidden = mode === 'centre'; q('.sp-l-k').hidden = mode !== 'centre'; q('.sp-l-edge').hidden = !rnd; q('.sp-l-speed').hidden = !rnd;
+    show('.sp-run', rnd); show('.sp-one', rnd); show('.sp-reset', rnd); show('.sp-new', mode === 'abelian' || mode === 'identity');
+    q('.sp-histcard').hidden = !rnd; q('.sp-fig2').hidden = mode !== 'abelian';
+    nIn.min = mode === 'identity' ? '2' : mode === 'abelian' ? '8' : '6'; nIn.max = mode === 'identity' ? '100' : mode === 'abelian' ? '40' : '128';
+    q('.sp-l-n').firstChild!.textContent = 'Grid size ';
+  }
+  function setErr(m: string) { const e = q<HTMLElement>('.sp-err'); e.textContent = m; e.hidden = !m; }
+
+  // ---------- drawing ----------
+  function heights(s: Sandpile, target: HTMLCanvasElement) {
+    const off = document.createElement('canvas'); off.width = s.W; off.height = s.H; const c = off.getContext('2d')!; const im = c.createImageData(s.W, s.H);
+    const rgb = COL.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+    for (let i = 0; i < s.h.length; i++) { const col = rgb[Math.min(4, Math.max(0, s.h[i]))]; im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255; }
+    c.putImageData(im, 0, 0);
+    const side = Math.max(240, Math.round(target.clientWidth || 360)); const dpr = Math.min(2, window.devicePixelRatio || 1);
+    target.width = Math.round(side * dpr); target.height = Math.round(side * dpr * s.H / s.W);
+    const g = target.getContext('2d')!; g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, target.width, target.height);
+  }
+  const fmtN = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
+  function facts(rows: [string, string, string?][]) { q('.sp-facts').innerHTML = rows.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`).join(''); }
+
+  function drawAll() {
+    heights(sp, cv);
+    if (mode === 'abelian' && sp2) heights(sp2, cv2);
+    if (mode === 'random') {
+      const mean = sp.total() / sp.h.length; const grains = drops;
+      const mx = (arr: number[]) => arr.reduce((a, b) => Math.max(a, b), 0);
+      facts([['Grains dropped', fmtN(drops + 0)], ['Avalanches recorded', fmtN(topples.length)], ['Grains per site', sig(mean, 3), 'self-organised value is near 2.1'], ['Largest avalanche', fmtN(mx(measure === 'topples' ? topples : areas)), measure === 'topples' ? 'topplings' : 'sites touched']]);
+      void grains;
+      q('.sp-cap1').textContent = warm > 0 ? `Warming up: ${fmtN(warm)} grains to go before recording` : `${sp.W} by ${sp.H} grid, ${closed ? 'closed walls' : 'open edges'}`;
+    }
+  }
+  function drawHist() {
+    const sizes = measure === 'topples' ? topples : areas; const fit = q<HTMLElement>('.sp-fit');
+    const f = fitPowerLaw(sizes, 1, 4, 0.6);
+    if (sizes.length < 30 || f.xs.length < 3) { const fig = chartFigure({ series: [{ name: 'avalanches', x: [1, 10], y: [1, 1], mode: 'points', color: '#999' }], xLog: true, yLog: true, xLabel: 'avalanche size', yLabel: 'share of avalanches' }, 'Not enough avalanches yet'); paint(hist, fig); fit.textContent = 'Drop a few hundred grains to see the distribution.'; return; }
+    const m = Math.max(2, Math.floor(f.xs.length * 0.6)); const xs0 = f.xs[0], xs1 = f.xs[m - 1];
+    const X = f.xs.slice(0, m).map(Math.log10), Y = f.ys.slice(0, m).map(Math.log10); const mx = X.reduce((a, b) => a + b) / m, my = Y.reduce((a, b) => a + b) / m;
+    const icpt = my - f.slope * mx; const line = (x: number) => 10 ** (icpt + f.slope * Math.log10(x));
+    const fig = chartFigure({ series: [{ name: 'avalanches', x: f.xs, y: f.ys, mode: 'points', marker: 'circle', size: 3.5 }, { name: `fit, slope ${f.slope.toFixed(2)}`, x: [xs0, xs1], y: [line(xs0), line(xs1)], mode: 'line', width: 2, dash: [6, 4] }], xLog: true, yLog: true, xLabel: measure === 'topples' ? 'avalanche size (topplings)' : 'avalanche size (sites touched)', yLabel: 'share per unit size', legend: 'below', marks: [{ kind: 'vline', at: sp.W * sp.H, color: '#b3261e', dash: [4, 4], label: 'grid size' }], w: 520, h: 380, font: 15 }, `Log-log chart of avalanche sizes with a fitted line of slope ${f.slope.toFixed(2)}`);
+    paint(hist, fig);
+    fit.textContent = `Fitted slope about ${f.slope.toFixed(2)} over the first ${m} bins (below the cutoff). Large simulations on big grids find roughly -1.0 to -1.3 depending on what is counted; small grids bend away from a straight line.`;
+  }
+
+  // ---------- modes ----------
+  function resetRandom() {
+    N = Number(nIn.value); closed = edgeSel.value === 'closed'; running = false; stuck = false; q('.sp-run').textContent = 'Run'; setErr('');
+    sp = new Sandpile(N); if (ex.init === 'max') sp.fill(3); rand = rng(++seed); topples = []; areas = []; drops = 0; big = 0;
+    warm = ex.warm || (!ex.init && !closed && ex.id !== 'closed') ? Math.round(6 * N * N) : 0; if (ex.id === 'all3') warm = 0;
+    q('.sp-help').textContent = 'Tap the grid to drop a grain on that site. Use "Run" to keep dropping random grains.';
+    drawAll(); drawHist(); q('.sp-trace').textContent = '';
+    if (warm > 0) run(true);
+  }
+  function dropOne(x?: number, y?: number) {
+    const xx = x ?? Math.floor(rand() * sp.W), yy = y ?? Math.floor(rand() * sp.H);
+    const a = sp.drop(xx, yy, 1, { closed, maxTopples: 200000 }); drops++;
+    if (!a.done) { stuck = true; running = false; q('.sp-run').textContent = 'Run'; setErr(`That avalanche did not stop: it was cut off after ${fmtN(a.topples)} topplings. With closed walls grains cannot leave, so this pile can never settle. The red sites are still unstable.`); }
+    if (warm > 0) { warm--; return a; }
+    topples.push(a.topples); areas.push(a.area); big = Math.max(big, a.topples); return a;
+  }
+  function frame() {
+    if (!running) return;
+    const per = Number(speedSel.value) * (warm > 0 ? 50 : 1); const t0 = performance.now(); let did = 0;
+    while (did < per && performance.now() - t0 < 14 && !stuck) { dropOne(); did++; }
+    const now = performance.now(); if (now - lastDraw > 40 || !running || stuck) { lastDraw = now; drawAll(); }
+    if (now - lastHist > 500 || stuck) { lastHist = now; drawHist(); }
+    if (warm === 0 && topples.length >= 2e6) running = false;
+    if (running) requestAnimationFrame(frame); else { q('.sp-run').textContent = 'Run'; drawAll(); drawHist(); }
+  }
+  function run(on: boolean) { running = on; q('.sp-run').textContent = on ? 'Pause' : 'Run'; if (on) requestAnimationFrame(frame); }
+
+  function runCentre() {
+    K = Number(kIn.value); const grains = 2 ** K; const side = 2 * (Math.ceil(Math.sqrt(grains / 6)) + 8) + 1;
+    const t0 = performance.now(); sp = new Sandpile(side); const c = (side - 1) >> 1; const a = sp.drop(c, c, grains); const ms = performance.now() - t0;
+    q<HTMLElement>('.sp-kv').textContent = String(K);
+    let minx = side, maxx = 0; for (let i = 0; i < sp.h.length; i++) if (sp.h[i] > 0 || i === c * side + c) { const x = i % side; minx = Math.min(minx, x); maxx = Math.max(maxx, x); }
+    drawAll(); q('.sp-cap1').textContent = `${fmtN(grains)} grains at the centre of a ${side} by ${side} grid`;
+    facts([['Grains', fmtN(grains)], ['Topplings', fmtN(a.topples)], ['Sites touched', fmtN(a.area)], ['Width of the pattern', `${maxx - minx + 1} sites`, 'grows like the square root of the grains'], ['Grains lost off the edge', fmtN(grains - sp.total())], ['Time', `${Math.round(ms)} ms`]]);
+    q('.sp-help').textContent = 'Tap a site to read how many grains it holds. The pattern is the same every time you run it: no randomness here.'; q('.sp-trace').textContent = '';
+  }
+  let idPile: Int32Array | null = null;
+  function runIdentity() {
+    N = Number(nIn.value); const t0 = performance.now(); const e = identity(N); idPile = e;
+    sp = new Sandpile(N); sp.h.set(e); const ms = performance.now() - t0;
+    const r = rng(seed); const qq = new Int32Array(N * N); for (let i = 0; i < qq.length; i++) qq[i] = Math.floor(r() * 4);
+    const a = addPiles(e, qq, N); const again = addPiles(e, a, N); let same = true; for (let i = 0; i < a.length; i++) if (a[i] !== again[i]) same = false;
+    const ee = addPiles(e, e, N); let self = true; for (let i = 0; i < e.length; i++) if (e[i] !== ee[i]) self = false;
+    let g = 0; for (const v of e) g += v;
+    drawAll(); q('.sp-cap1').textContent = `Identity element of the ${N} by ${N} sandpile group`;
+    const order = N <= 5 ? groupOrder(N).toString() : '';
+    facts([['Grains in the pile', fmtN(g), `${sig(g / (N * N), 3)} per site`], ['Is it a reachable pile?', isRecurrent(e, N) ? 'Yes' : 'No'], ['e + e = e', self ? 'Yes' : 'No', 'adding it to itself changes nothing'], ['e + a = a for a random reachable pile a', same ? 'Yes' : 'No', 'a = e + a random stable pile'], ['Number of reachable piles', order ? fmtN(Number(order)) : 'too many to list', order ? 'the determinant of the toppling matrix' : `about 10^${Math.round((N * N * Math.log10(3.2)))}`], ['Time', `${Math.round(ms)} ms`]]);
+    q('.sp-help').textContent = 'Tap a site to read its grains. "New random pile" changes only the random pile used for the check.'; q('.sp-trace').textContent = '';
+  }
+  function runAbelian() {
+    N = Number(nIn.value); const r = rng(seed); const A = new Sandpile(N); for (let i = 0; i < A.h.length; i++) A.h[i] = Math.floor(r() * 24);
+    const B = A.clone(); const oa = new Int32Array(N * N), ob = new Int32Array(N * N);
+    const ra = A.settleAll({ order: 'stack', odometer: oa }), rb = B.settleAll({ order: 'sweep', odometer: ob });
+    sp = A; sp2 = B; let diff = 0, odiff = 0; for (let i = 0; i < A.h.length; i++) { if (A.h[i] !== B.h[i]) diff++; if (oa[i] !== ob[i]) odiff++; }
+    drawAll(); q('.sp-cap1').textContent = 'Order 1: newest unstable site first'; q('.sp-cap2').textContent = 'Order 2: sweep from the last row backwards';
+    facts([['Sites that differ', String(diff), diff === 0 ? 'the two piles are identical' : 'should be 0'], ['Topplings, order 1', fmtN(ra.topples)], ['Topplings, order 2', fmtN(rb.topples)], ['Sites toppled a different number of times', String(odiff), 'should be 0'], ['Start', `random, 0 to 23 grains per site`, `${fmtN(A.clone().total() + 0)} grains after`]]);
+    q('.sp-help').textContent = 'Different order, same result. Tap "New random pile" to try another start.'; q('.sp-trace').textContent = '';
+  }
+
+  function apply(id: string) {
+    ex = EX.find((e) => e.id === id)!; mode = ex.mode; setErr(''); sp2 = null; running = false;
+    layout(); if (ex.n) nIn.value = String(ex.n); if (ex.k !== undefined) kIn.value = String(ex.k);
+    edgeSel.value = ex.closed ? 'closed' : 'open'; q('.sp-note').textContent = (ex.broken ? '' : '') + ex.note;
+    q<HTMLElement>('.sp-nv').textContent = nIn.value; q<HTMLElement>('.sp-kv').textContent = kIn.value; recompute();
+  }
+  function recompute() {
+    q<HTMLElement>('.sp-nv').textContent = nIn.value + ' by ' + nIn.value;
+    if (mode === 'random') resetRandom(); else if (mode === 'centre') runCentre(); else if (mode === 'identity') runIdentity(); else runAbelian();
+  }
+  sel.addEventListener('change', () => apply(sel.value));
+  nIn.addEventListener('input', () => { running = false; recompute(); });
+  kIn.addEventListener('input', recompute);
+  edgeSel.addEventListener('change', () => { ex = { ...ex, closed: edgeSel.value === 'closed', id: ex.id === 'closed' ? 'closed' : 'custom' }; recompute(); });
+  q('.sp-run').addEventListener('click', () => { if (stuck) return; run(!running); });
+  q('.sp-one').addEventListener('click', () => { if (stuck) return; run(false); if (warm > 0) { warm = 0; } dropOne(); drawAll(); drawHist(); const t = topples[topples.length - 1]; q('.sp-trace').textContent = t === undefined ? '' : `That grain caused an avalanche of ${fmtN(t)} toppling${t === 1 ? '' : 's'} touching ${fmtN(areas[areas.length - 1])} site${areas[areas.length - 1] === 1 ? '' : 's'}.`; });
+  q('.sp-reset').addEventListener('click', resetRandom);
+  q('.sp-new').addEventListener('click', () => { seed++; recompute(); });
+  q('.sp-m-t').addEventListener('click', () => { measure = 'topples'; q('.sp-m-t').setAttribute('aria-pressed', 'true'); q('.sp-m-a').setAttribute('aria-pressed', 'false'); drawAll(); drawHist(); });
+  q('.sp-m-a').addEventListener('click', () => { measure = 'areas'; q('.sp-m-a').setAttribute('aria-pressed', 'true'); q('.sp-m-t').setAttribute('aria-pressed', 'false'); drawAll(); drawHist(); });
+  function tap(e: PointerEvent, c: HTMLCanvasElement, s: Sandpile) {
+    const r = c.getBoundingClientRect(); const x = Math.min(s.W - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * s.W))), y = Math.min(s.H - 1, Math.max(0, Math.floor(((e.clientY - r.top) / r.height) * s.H)));
+    if (mode === 'random' && c === cv) { if (stuck) return; warm = 0; const a = dropOne(x, y); drawAll(); drawHist(); q('.sp-trace').textContent = `Dropped a grain at (${x}, ${y}): ${a.topples} toppling${a.topples === 1 ? '' : 's'}, ${a.area} site${a.area === 1 ? '' : 's'} touched.`; return; }
+    q('.sp-trace').textContent = `Site (${x}, ${y}) holds ${s.h[y * s.W + x]} grain${s.h[y * s.W + x] === 1 ? '' : 's'}.`;
+  }
+  cv.addEventListener('pointerdown', (e) => tap(e, cv, sp)); cv2.addEventListener('pointerdown', (e) => { if (sp2) tap(e, cv2, sp2); });
+
+  // ---------- downloads ----------
+  q('.sp-png').addEventListener('click', () => {
+    const s = sp; const scale = Math.max(1, Math.floor(900 / s.W)); const w = s.W * scale, h = s.H * scale + 70;
+    const c = document.createElement('canvas'); c.width = Math.max(w, 700); c.height = h; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    const rgb = COL.map((x) => x); for (let y = 0; y < s.H; y++) for (let x = 0; x < s.W; x++) { const v = s.h[y * s.W + x]; g.fillStyle = rgb[Math.min(4, Math.max(0, v))]; g.fillRect(x * scale, 70 + y * scale, scale, scale); }
+    g.fillStyle = '#000'; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`Sandpile: ${q('.sp-cap1').textContent}   (fibub.com)`.slice(0, 80), 12, 34);
+    c.toBlob((b) => { if (b) save(b, 'sandpile.png', 'image/png'); });
+  });
+  q('.sp-csv').addEventListener('click', () => {
+    if (mode === 'random' && topples.length) { const rows: (string | number)[][] = [['avalanche', 'topplings', 'sites_touched']]; topples.forEach((t, i) => rows.push([i + 1, t, areas[i]])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'sandpile-avalanches.csv', 'text/csv'); return; }
+    const rows: (string | number)[][] = []; for (let y = 0; y < sp.H; y++) rows.push(Array.from(sp.h.slice(y * sp.W, (y + 1) * sp.W))); save(new Blob([csv(rows)], { type: 'text/csv' }), 'sandpile-grid.csv', 'text/csv');
+  });
+  void COLS; void info; void idPile; void big;
+  new ResizeObserver(() => { drawAll(); }).observe(cv);
+  new MutationObserver(() => drawHist()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  apply('r48');
+</script>

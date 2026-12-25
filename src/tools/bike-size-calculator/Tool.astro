@@ -1,0 +1,87 @@
+---
+// #T1734 Bike size calculator
+---
+<div class="tool-ui bsc">
+  <section class="panel">
+    <h2>About you</h2>
+    <div class="bsc-grid">
+      <label>Units <select data-k="unit"><option value="metric">cm and kg</option><option value="imperial">feet, inches and lb</option></select></label>
+      <label>Your height <input data-k="height" inputmode="decimal" value="178" /></label>
+      <label>Inseam (optional) <input data-k="inseam" inputmode="decimal" placeholder="floor to crotch" /></label>
+      <label>Type of bike <select data-k="kind"></select></label>
+    </div>
+    <p class="bsc-help bsc-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bsc-say"></p>
+    <p class="bsc-big"></p>
+    <ul class="bsc-notes"></ul>
+    <table class="bsc-tab"><thead><tr><th>Size</th><th>Rider height</th></tr></thead><tbody></tbody></table>
+    <p class="bsc-actions"><button type="button" class="btn bsc-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <h2>Standover check</h2>
+    <label>The bike's standover height (from its size chart) <input data-k="stand" inputmode="decimal" placeholder="e.g. 29 in or 74 cm" /></label>
+    <p class="bsc-help bsc-sres" aria-live="polite"></p>
+    <p class="bsc-help">Standing over the top tube you want room to spare: about 1 inch (2.5 cm) on a straight-top-tube road bike, and 2 inches (5 cm) or more on a sloping road bike or a mountain bike (REI Expert Advice, Bike Fitting Basics). To measure your inseam, stand against a wall in bike shoes, hold a thick book between your legs and measure from the top of the book to the floor.</p>
+    <p class="bsc-help">These are rules of thumb. Bike sizes vary by brand and by frame shape, so check the maker's own size guide (Trek, Specialized, Giant and others publish one) and ride the bike before you buy.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .bsc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bsc .panel { padding: 16px; }
+  .bsc h2 { font-size: 17px; margin: 0 0 10px; }
+  .bsc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .bsc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bsc label.bsc-chk { display: flex; gap: 8px; align-items: center; }
+  .bsc input, .bsc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bsc input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .bsc-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .bsc-say { margin: 0 0 8px; } .bsc-say:empty, .bsc-notes:empty { display: none; }
+  .bsc-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .bsc table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  .bsc th, .bsc td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .bsc tr.on td { font-weight: 700; color: var(--accent); }
+  .bsc-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .bsc-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { parseHeightCm, cmToIn, KINDS, LETTERS, bikeSize, standover } from '../../lib/everyday/bike-size-calculator';
+  import type { Unit, Kind } from '../../lib/everyday/bike-size-calculator';
+  const root = document.querySelector<HTMLElement>('.bsc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('kind').innerHTML = KINDS.map((k) => `<option value="${k.id}">${k.name}</option>`).join('');
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  let text = '';
+  function run() {
+    const unit = f('unit').value as Unit, kind = f('kind').value as Kind;
+    q('.bsc-hint').textContent = unit === 'imperial' ? 'Type height like 5\'10 or 70 (inches). Inseam and standover in inches.' : 'Height, inseam and standover in cm.';
+    const h = parseHeightCm(f('height').value, unit);
+    const inseam = f('inseam').value.trim() === '' ? 0 : (parseFloat(f('inseam').value.replace(',', '.')) || 0) * (unit === 'imperial' ? 2.54 : 1);
+    const r = bikeSize(h, inseam, kind);
+    const big = q('.bsc-big'), say = q('.bsc-say'), notes = q('.bsc-notes');
+    notes.innerHTML = '';
+    q('.bsc-tab tbody').innerHTML = LETTERS.map((l) => `<tr class="${r.ok && l.size === r.letter ? 'on' : ''}"><td>${l.size}</td><td>${l.min ? Math.round(l.min) : 'under'}${l.max < 999 ? ' to ' + l.max : ' and up'} cm (${l.min ? r1(cmToIn(l.min)) : ''}${l.max < 999 ? (l.min ? ' to ' : 'under ') + r1(cmToIn(l.max)) : ' and up'} in)</td></tr>`).join('');
+    if (!r.ok) { big.textContent = ''; say.textContent = r.message; text = ''; }
+    else if (r.kids) { say.textContent = 'At this height a child bike is usually the right choice.'; big.textContent = `${r.kids} wheels`; text = `Kids' bike: ${r.kids} wheels (height ${r1(h)} cm)`; notes.innerHTML = '<li>Kids\' wheel sizes overlap: choose the bigger one only if the child can touch the ground with both feet on the seat set low.</li>'; }
+    else {
+      say.textContent = '';
+      big.textContent = `Frame about ${r.frameCm} cm (${r.frameIn} in), size ${r.letter}`;
+      notes.innerHTML = `<li>Inseam used: ${r1(r.inseamCm)} cm (${r1(cmToIn(r.inseamCm))} in)${r.guessed ? ', guessed from your height. Measure it for a better answer.' : '.'}</li><li>The frame number is the seat tube length, which makers measure in different ways: use it with the maker's own chart.</li>`;
+      text = `Bike size (${KINDS.find((k) => k.id === kind)!.name}): frame about ${r.frameCm} cm / ${r.frameIn} in, size ${r.letter}; height ${r1(h)} cm, inseam ${r1(r.inseamCm)} cm`;
+    }
+    const sv = parseFloat(f('stand').value.replace(',', '.')) || 0;
+    const so = standover(r.inseamCm || inseam, sv * (unit === 'imperial' ? 2.54 : 1), kind);
+    q('.bsc-sres').textContent = !f('stand').value.trim() ? '' : !so.ok ? 'Enter your inseam above (or a height we can use) and a standover height.' : `Clearance: ${r1(so.clearanceCm)} cm (${r1(cmToIn(so.clearanceCm))} in). ${so.enough ? 'That is enough for this type of bike.' : so.clearanceCm < 0 ? 'The top tube is above your inseam: too big.' : 'A little tight for this type of bike: try a smaller size.'}`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.bsc-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.bsc-copy').textContent = 'Copied'; } catch { q('.bsc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.bsc-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

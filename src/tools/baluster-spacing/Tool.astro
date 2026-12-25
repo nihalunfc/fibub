@@ -1,0 +1,118 @@
+---
+// #T2197 Baluster spacing
+---
+<div class="tool-ui bs">
+  <section class="panel">
+    <div class="bs-row">
+      <label>Units
+        <select data-k="u"><option value="in">Inches</option><option value="mm">Millimetres</option></select>
+      </label>
+      <label><span class="bs-l1">Clear length between posts (in)</span> <input data-k="len" inputmode="decimal" value="72" /></label>
+      <label><span class="bs-l2">Baluster width (in)</span> <input data-k="w" inputmode="decimal" value="1 1/2" /></label>
+      <label><span class="bs-l3">Gap must stay under (in)</span> <input data-k="max" inputmode="decimal" value="4" /></label>
+      <label>Extra balusters
+        <select data-k="extra"><option value="0">None: fewest that pass</option><option value="1">Add 1 for a tighter look</option><option value="2">Add 2</option><option value="3">Add 3</option></select>
+      </label>
+    </div>
+    <p class="bs-small">Type inches as 72, 72.5 or 72 1/2. The clear length is the open space between the two posts (or post and wall), measured along the rail.</p>
+  </section>
+  <section class="panel bs-res" aria-live="polite">
+    <p class="bs-big bs-count"></p>
+    <p class="bs-gap"></p>
+    <p class="bs-oc"></p>
+    <p class="bs-ok"></p>
+    <p class="bs-say"></p>
+    <svg class="bs-fig" role="img" aria-label="Drawing of the rail with posts and evenly spaced balusters" viewBox="0 0 320 70" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="bs-btns"><button type="button" class="bs-copy">Copy result</button><button type="button" class="bs-csv">Download list (CSV)</button><button type="button" class="bs-reset">Reset</button></div>
+  </section>
+  <details class="panel">
+    <summary>Where to mark each baluster (centre, measured from the left post)</summary>
+    <table class="bs-tbl"><thead><tr><th>#</th><th>Centre from post</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="bs-fine">The 4 in (100 mm) rule is the sphere test used in many building codes for railings (for example the International Residential Code): a 4 in sphere must not pass between balusters. Stairs, guards over a certain drop and commercial buildings can differ, so check your local building code before you build. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bs .panel { padding: 16px; }
+  .bs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bs input, .bs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bs input:focus, .bs select:focus { border-color: var(--accent); outline: none; }
+  .bs-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bs-big { font-size: 24px; font-weight: 700; }
+  .bs-ok.good { color: var(--good, #1a7f37); font-weight: 600; }
+  .bs-ok.bad { color: var(--bad, #b42318); font-weight: 600; }
+  .bs-say, .bs-small, .bs-fine { color: var(--muted); font-size: 13px; }
+  .bs-small { margin: 10px 0 0; }
+  .bs-fine { margin: 0; }
+  .bs-fig { width: 100%; height: auto; margin-top: 8px; }
+  .bs-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .bs button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bs summary { cursor: pointer; font-size: 14px; }
+  .bs-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .bs-tbl th, .bs-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { balusterPlan, inchesText, parseLength } from '../../lib/everyday/baluster-spacing';
+  const root = document.querySelector('.bs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const MM = 25.4;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let last = '', rows: string[][] = [];
+  const val = (k: string, mm: boolean) => (mm ? Number(el(k).value.trim() === '' ? NaN : el(k).value) : parseLength(el(k).value));
+  const show = (v: number, mm: boolean) => (mm ? `${n(v, 1)} mm` : `${inchesText(v)} in (${n(v, 3)})`);
+
+  const draw = (rail: number, w: number, pos: number[]) => {
+    const svg = root.querySelector('.bs-fig') as SVGElement, X = (v: number) => 14 + (v / rail) * 292;
+    let s = '<rect x="2" y="6" width="12" height="58" fill="currentColor"/><rect x="306" y="6" width="12" height="58" fill="currentColor"/><rect x="2" y="6" width="316" height="6" fill="currentColor"/><rect x="2" y="58" width="316" height="6" fill="currentColor"/>';
+    for (const p of pos.slice(0, 80)) s += `<rect x="${(X(p - w / 2)).toFixed(1)}" y="12" width="${Math.max(1.2, (w / rail) * 292).toFixed(1)}" height="46" fill="currentColor" opacity=".6"/>`;
+    svg.innerHTML = s;
+  };
+
+  const calc = () => {
+    const mm = el('u').value === 'mm';
+    const rail = val('len', mm), w = val('w', mm), max = val('max', mm);
+    const say = out('bs-say'), ok = out('bs-ok'), tb = root.querySelector('.bs-tbl tbody') as HTMLElement;
+    const blank = (m: string) => { for (const c of ['bs-count', 'bs-gap', 'bs-oc']) out(c).textContent = ''; ok.textContent = ''; ok.className = 'bs-ok'; say.textContent = m; tb.innerHTML = ''; (root.querySelector('.bs-fig') as SVGElement).innerHTML = ''; last = ''; rows = []; };
+    if (!(rail > 0)) return blank('Type the clear length between the posts (a number more than 0).');
+    if (!(w > 0)) return blank('Type the baluster width (a number more than 0).');
+    if (!(max > 0)) return blank('Type the largest gap allowed (a number more than 0).');
+    if (rail > (mm ? 30000 : 1200)) return blank('That run is very long. Split it at the posts and work out each section on its own.');
+    const p = balusterPlan(rail, w, max, Number(el('extra').value));
+    if (!p) return blank('The balusters are wider than the space. Check the length and the baluster width.');
+    out('bs-count').textContent = p.count === 0 ? 'No balusters needed' : `${p.count} ${p.count === 1 ? 'baluster' : 'balusters'}`;
+    out('bs-gap').textContent = `Gap between balusters: ${show(p.gap, mm)}`;
+    out('bs-oc').textContent = `On centre (baluster centre to next centre): ${show(p.centres, mm)}. First centre ${show(p.firstCentre, mm)} from the post.`;
+    const lim = mm ? 100 : 4, over = max > lim;
+    ok.className = 'bs-ok ' + (p.passes ? 'good' : 'bad');
+    ok.textContent = p.passes ? `Each gap is under ${show(max, mm)}${over ? '' : ': a 4 in (100 mm) sphere cannot pass'}.` : `A gap of ${show(p.gap, mm)} is not under ${show(max, mm)}.`;
+    say.textContent = (over ? `You set the limit above ${mm ? '100 mm' : '4 in'}, the usual sphere rule, so check your local building code. ` : '')
+      + `Working: ${p.count} × ${show(w, mm)} wide = ${show(p.count * w, mm)}; ${show(rail, mm)} − ${show(p.count * w, mm)} = ${show(rail - p.count * w, mm)} shared by ${p.count + 1} equal gaps.`;
+    tb.innerHTML = p.positions.map((c, i) => `<tr><td>${i + 1}</td><td>${show(c, mm)}</td></tr>`).join('');
+    rows = [['Number', 'Centre from post (' + (mm ? 'mm' : 'in') + ')'], ...p.positions.map((c, i) => [String(i + 1), String(+c.toFixed(3))])];
+    last = `${out('bs-count').textContent}. Gap ${show(p.gap, mm)}, on centre ${show(p.centres, mm)}, first centre ${show(p.firstCentre, mm)} from the post. Run ${show(rail, mm)}, baluster ${show(w, mm)}. Check your local building code.`;
+    draw(rail, w, p.positions);
+  };
+
+  let cur = 'in';
+  const labels = () => {
+    const u = el('u').value === 'mm' ? 'mm' : 'in';
+    (root.querySelector('.bs-l1') as HTMLElement).textContent = `Clear length between posts (${u})`;
+    (root.querySelector('.bs-l2') as HTMLElement).textContent = `Baluster width (${u})`;
+    (root.querySelector('.bs-l3') as HTMLElement).textContent = `Gap must stay under (${u})`;
+  };
+  el('u').addEventListener('change', () => {
+    const next = el('u').value;
+    if (next !== cur) for (const k of ['len', 'w', 'max']) { const v = cur === 'in' ? parseLength(el(k).value) : Number(el(k).value); if (Number.isFinite(v)) el(k).value = String(next === 'mm' ? +(v * MM).toFixed(1) : +(v / MM).toFixed(3)); }
+    cur = next; labels(); calc();
+  });
+  for (const k of ['len', 'w', 'max']) el(k).addEventListener('input', calc);
+  el('extra').addEventListener('change', calc);
+  (root.querySelector('.bs-copy') as HTMLElement).addEventListener('click', async (e) => { if (last) { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  (root.querySelector('.bs-csv') as HTMLElement).addEventListener('click', () => { if (!rows.length) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = 'baluster-positions.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  (root.querySelector('.bs-reset') as HTMLElement).addEventListener('click', () => { el('u').value = 'in'; cur = 'in'; el('len').value = '72'; el('w').value = '1 1/2'; el('max').value = '4'; el('extra').value = '0'; labels(); calc(); });
+  calc();
+</script>

@@ -1,0 +1,185 @@
+---
+// #T1992 Pellet stove calculator
+---
+<div class="tool-ui ps">
+  <section class="panel">
+    <h3>How much heat do you need?</h3>
+    <div class="ps-row">
+      <label>Work it out from
+        <select data-k="mode">
+          <option value="house">My house (area and cold)</option>
+          <option value="fuel">The fuel I use now</option>
+        </select>
+      </label>
+      <label>Units
+        <select data-k="units"><option value="us">US (sq ft, °F-days)</option><option value="m">Metric (m², °C-days)</option></select>
+      </label>
+    </div>
+    <div class="ps-row ps-house">
+      <label><span class="ps-al">Floor area (sq ft)</span> <input data-k="area" inputmode="decimal" value="1500" /></label>
+      <label><span class="ps-ll">Heat on the coldest day (BTU/h per sq ft)</span> <input data-k="load" inputmode="decimal" value="25" /></label>
+      <label><span class="ps-dl">Coldest-day temperature difference (°F)</span> <input data-k="dt" inputmode="decimal" value="60" /></label>
+      <label><span class="ps-hl">Heating degree days a year (°F-days)</span> <input data-k="hdd" inputmode="decimal" value="5000" /></label>
+    </div>
+    <div class="ps-row ps-fuel" hidden>
+      <label>Fuel you use now
+        <select data-k="fuel"><option value="gas">Natural gas (therms)</option><option value="oil">Heating oil (US gallons)</option><option value="propane">Propane (US gallons)</option><option value="elec">Electric heaters (kWh)</option></select>
+      </label>
+      <label>Amount used in a winter <input data-k="amt" inputmode="decimal" value="800" /></label>
+      <label>Efficiency of that heating (%) <input data-k="feff" inputmode="decimal" value="92" /></label>
+    </div>
+    <p class="ps-small ps-hnote">Heat for the season = (floor area × heat on the coldest day ÷ the coldest-day temperature difference) × degree days × 24 hours. Your local degree days are on your weather service or energy agency's pages. 25 BTU/h per sq ft is a middling house; a draughty one is 35 or more, a tight new one 15 to 20.</p>
+    <div class="ps-row">
+      <label>Share of that heat the stove supplies (%) <input data-k="share" inputmode="decimal" value="60" /></label>
+    </div>
+    <p class="ps-small">A pellet stove usually heats the main rooms, not the whole house. 100% means it replaces your other heating completely.</p>
+  </section>
+  <section class="panel">
+    <h3>Pellets and stove</h3>
+    <div class="ps-row">
+      <label>Stove efficiency (%) <input data-k="eff" inputmode="decimal" value="75" /></label>
+      <label>Heat in a pound of pellets (BTU) <input data-k="btu" inputmode="decimal" value="8000" /></label>
+      <label>Bag weight (lb) <input data-k="bag" inputmode="decimal" value="40" /></label>
+      <label>Price per bag <input data-k="bagp" inputmode="decimal" value="6.5" /></label>
+      <label>Heating days in a winter <input data-k="days" inputmode="decimal" value="180" /></label>
+    </div>
+    <p class="ps-small">Efficiency is the share of the pellet's heat that ends up in the room (label values run about 70 to 85%). A 40 lb bag is the usual size; an 18 kg bag is about 40 lb.</p>
+  </section>
+  <section class="panel ps-res" aria-live="polite">
+    <p class="ps-big ps-bags"></p>
+    <p class="ps-conv"></p>
+    <p class="ps-cost"></p>
+    <p class="ps-say"></p>
+  </section>
+  <section class="panel">
+    <h3>Cost against other fuels, for the same heat</h3>
+    <table class="ps-tbl"><thead><tr><th>Fuel</th><th>Price</th><th>You would use</th><th>Season cost</th></tr></thead><tbody></tbody></table>
+    <p class="ps-small">Prices are example numbers, not today's market: type your own. Efficiency for each is built in (gas 92%, oil 83%, propane 90%, electric 100%, heat pump COP 3). The cheapest row is marked.</p>
+  </section>
+  <div class="ps-btns"><button type="button" class="ps-copy">Copy result</button> <button type="button" class="ps-reset">Reset</button></div>
+  <p class="ps-fine">Fuel heat contents (about 100,000 BTU per therm, 138,500 per gallon of heating oil, 91,500 per gallon of propane, 3,412 per kWh) and pellet heat content are standard round figures that were not re-opened on 2026-12-08: check the official source (for example the US Energy Information Administration). Cost, efficiency and degree days are your own numbers. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ps { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ps .panel { padding: 16px; }
+  .ps h3 { font-size: 16px; margin: 0 0 10px; }
+  .ps-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 4px; }
+  .ps label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ps input, .ps select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ps input:focus, .ps select:focus { border-color: var(--accent); outline: none; }
+  .ps-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ps-big { font-size: 24px; font-weight: 700; }
+  .ps-say { color: var(--muted); font-size: 14px; }
+  .ps button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ps-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ps-small { color: var(--muted); font-size: 13px; margin: 8px 0 12px; }
+  .ps [hidden] { display: none; }
+  .ps-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ps-tbl th, .ps-tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .ps-tbl input { padding: 6px 8px; width: 5.5em; }
+  .ps-tbl tr.best td { font-weight: 700; background: var(--accent-soft); }
+</style>
+
+<script>
+  import { FUELS, seasonHeat, deliveredFrom, pellets, fuelCost } from '../../lib/everyday/pellet-stove-calculator';
+  const root = document.querySelector('.ps') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const SQFT = 0.09290304, W_BTU = 3.41214;
+  let last = '';
+  const prices: Record<string, number> = Object.fromEntries(FUELS.map((f) => [f.id, f.price]));
+
+  // Comparison table rows, built once.
+  const tb = root.querySelector('.ps-tbl tbody') as HTMLElement;
+  const rows = FUELS.map((f) => {
+    const tr = document.createElement('tr');
+    const c0 = document.createElement('td'); c0.textContent = f.name;
+    const c1 = document.createElement('td'); const inp = document.createElement('input'); inp.inputMode = 'decimal'; inp.value = String(f.price); inp.setAttribute('aria-label', `Price per ${f.unit} of ${f.name}`);
+    inp.addEventListener('input', () => { prices[f.id] = num(inp.value); calc(); });
+    const u = document.createElement('span'); u.textContent = ` per ${f.unit}`; u.className = 'ps-pu'; c1.append(inp, u);
+    const c2 = document.createElement('td'), c3 = document.createElement('td');
+    tr.append(c0, c1, c2, c3); tb.append(tr); return { f, tr, c2, c3 };
+  });
+  const pelletRow = document.createElement('tr');
+  const pc = ['Wood pellets', '', '', ''].map((t) => { const td = document.createElement('td'); td.textContent = t; pelletRow.append(td); return td; });
+  tb.prepend(pelletRow);
+
+  const clear = (m: string) => { for (const c of ['ps-bags', 'ps-conv', 'ps-cost']) out(c).textContent = ''; out('ps-say').textContent = m; last = ''; rows.forEach((r) => { r.c2.textContent = ''; r.c3.textContent = ''; r.tr.classList.remove('best'); }); pc[2].textContent = ''; pc[3].textContent = ''; pelletRow.classList.remove('best'); };
+
+  const calc = () => {
+    const us = el('units').value === 'us', house = el('mode').value === 'house';
+    const share = num(el('share').value), eff = num(el('eff').value) / 100, btu = num(el('btu').value), bag = num(el('bag').value), bagp = num(el('bagp').value), days = num(el('days').value);
+    let heat: number; // BTU delivered to the home for the whole winter (before the share)
+    if (house) {
+      const a = num(el('area').value) / (us ? 1 : SQFT), ld = num(el('load').value) / (us ? 1 : W_BTU), dt = num(el('dt').value) * (us ? 1 : 1.8), hdd = num(el('hdd').value) * (us ? 1 : 1.8);
+      if (!(a > 0)) return clear('Type the floor area (a number more than 0).');
+      if (!(ld > 0)) return clear('Type the heat needed on the coldest day (more than 0).');
+      if (!(dt > 0)) return clear('Type the coldest-day temperature difference (more than 0), for example 65 °F minus your design low.');
+      if (!(hdd >= 0)) return clear('Type the heating degree days for your area (0 or more).');
+      heat = seasonHeat(a, ld, dt, hdd, 100);
+    } else {
+      const f = FUELS.find((x) => x.id === el('fuel').value)!;
+      heat = deliveredFrom(num(el('amt').value), f.btu, num(el('feff').value) / 100);
+      if (!Number.isFinite(heat)) return clear('Type how much fuel you use in a winter and its efficiency (both more than 0).');
+    }
+    if (!(share > 0 && share <= 100)) return clear('The share the stove supplies must be more than 0 and no more than 100%.');
+    if (!(eff > 0 && eff <= 1)) return clear('Stove efficiency must be more than 0 and no more than 100%.');
+    if (!(btu > 0) || !(bag > 0)) return clear('Type the heat in a pound of pellets and the bag weight (both more than 0).');
+    heat *= share / 100;
+    const p = pellets(heat, bag, btu, eff, 0);
+    const cost = Number.isFinite(bagp) && bagp >= 0 ? p.bags * bagp : NaN;
+    out('ps-bags').textContent = `About ${n(Math.ceil(p.bags))} bags of pellets a winter`;
+    out('ps-conv').textContent = `= ${n(p.tons, 1)} tons (${n(p.lb * 0.45359237, 0)} kg), about ${n(Math.ceil(p.tons))} one-ton pallets. Heat to supply: ${n(heat / 1e6, 1)} million BTU (${n(heat / 3412.14, 0)} kWh).`;
+    out('ps-cost').textContent = Number.isFinite(cost) ? `Pellets cost about ${n(cost, 0)} a winter` + (days > 0 ? `, or about ${n(p.bags / days, 1)} bags a day on average (more in cold snaps).` : '.') : 'Type the price per bag to see the cost.';
+    out('ps-say').textContent = `Working: one ${n(bag, 0)} lb bag × ${n(btu, 0)} BTU per lb × ${n(eff * 100, 0)}% efficiency = ${n(p.perBagHeat, 0)} BTU into the room; ${n(heat / 1e6, 2)} million BTU ÷ that = ${n(p.bags, 1)} bags.`;
+    // Comparison
+    const costs: number[] = [];
+    pc[2].textContent = `${n(Math.ceil(p.bags))} bags`; pc[3].textContent = Number.isFinite(cost) ? n(cost, 0) : '';
+    if (Number.isFinite(cost)) costs.push(cost);
+    const others = rows.map((r) => {
+      const pr = prices[r.f.id], eff2 = r.f.eff;
+      if (!(pr >= 0)) { r.c2.textContent = ''; r.c3.textContent = 'Type a price'; return Infinity; }
+      const c = fuelCost(heat, r.f.btu, eff2, pr), units = heat / (r.f.btu * eff2);
+      r.c2.textContent = `${n(units, units < 100 ? 1 : 0)} ${r.f.unit === 'kWh' ? 'kWh' : r.f.unit + 's'}`; r.c3.textContent = n(c, 0); return c;
+    });
+    const all = [Number.isFinite(cost) ? cost : Infinity, ...others]; const min = Math.min(...all);
+    pelletRow.classList.toggle('best', all[0] === min && Number.isFinite(min)); rows.forEach((r, i) => r.tr.classList.toggle('best', all[i + 1] === min && Number.isFinite(min)));
+    last = `Pellet stove: about ${n(Math.ceil(p.bags))} bags (${n(p.tons, 1)} tons) a winter` + (Number.isFinite(cost) ? `, about ${n(cost, 0)}` : '') + `, for ${n(heat / 1e6, 1)} million BTU at ${n(eff * 100, 0)}% efficiency.`;
+  };
+
+  const labels = () => {
+    const us = el('units').value === 'us', house = el('mode').value === 'house';
+    (root.querySelector('.ps-al') as HTMLElement).textContent = us ? 'Floor area (sq ft)' : 'Floor area (m²)';
+    (root.querySelector('.ps-ll') as HTMLElement).textContent = us ? 'Heat on the coldest day (BTU/h per sq ft)' : 'Heat on the coldest day (W per m²)';
+    (root.querySelector('.ps-dl') as HTMLElement).textContent = us ? 'Coldest-day temperature difference (°F)' : 'Coldest-day temperature difference (°C)';
+    (root.querySelector('.ps-hl') as HTMLElement).textContent = us ? 'Heating degree days a year (°F-days)' : 'Heating degree days a year (°C-days)';
+    (root.querySelector('.ps-house') as HTMLElement).hidden = !house; (root.querySelector('.ps-hnote') as HTMLElement).hidden = !house;
+    (root.querySelector('.ps-fuel') as HTMLElement).hidden = house;
+  };
+  const fuelDefaults = () => { const f = FUELS.find((x) => x.id === el('fuel').value)!; el('feff').value = String(Math.round(f.eff * 100)); };
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    const cv = (k: string, f: (x: number) => number, d: number) => { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+f(v).toFixed(d)); };
+    cv('area', (v) => (us ? v / SQFT : v * SQFT), 1); cv('load', (v) => (us ? v / W_BTU : v * W_BTU), 1); cv('dt', (v) => (us ? v * 1.8 : v / 1.8), 1); cv('hdd', (v) => (us ? v * 1.8 : v / 1.8), 0);
+    labels(); calc();
+  });
+  el('mode').addEventListener('change', () => { labels(); calc(); });
+  el('fuel').addEventListener('change', () => { fuelDefaults(); calc(); });
+  for (const k of ['area', 'load', 'dt', 'hdd', 'amt', 'feff', 'share', 'eff', 'btu', 'bag', 'bagp', 'days']) el(k).addEventListener('input', calc);
+  const copyBtn = root.querySelector('.ps-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) { copyBtn.textContent = 'Nothing to copy yet'; } else { try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; } }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  (root.querySelector('.ps-reset') as HTMLElement).addEventListener('click', () => {
+    const v: Record<string, string> = { mode: 'house', units: 'us', area: '1500', load: '25', dt: '60', hdd: '5000', fuel: 'gas', amt: '800', feff: '92', share: '60', eff: '75', btu: '8000', bag: '40', bagp: '6.5', days: '180' };
+    for (const k in v) el(k).value = v[k];
+    FUELS.forEach((f) => { prices[f.id] = f.price; });
+    tb.querySelectorAll('input').forEach((inp, i) => { inp.value = String(FUELS[i].price); });
+    labels(); calc();
+  });
+  labels(); calc();
+</script>

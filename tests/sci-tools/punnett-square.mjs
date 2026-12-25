@@ -71,4 +71,22 @@ export default async (check) => {
   { const r = P.arBayes(P.ONE, P.parseChance('1/50'), 0); check('punnett: known carrier × 1/50 (made-up) partner: child affected 1/200', P.bstr(r.childAffected) === '1/200' && P.oneIn(r.childAffected) === '1 in 200'); }
   // X-linked recessive: mother of a possible carrier; two unaffected sons.
   { const x = P.xlBayes(P.parseChance('1/2'), 2); check('punnett: X-linked: prior 1/2 and two unaffected sons gives carrier 1/5, next son affected 1/10', P.bstr(x.carrier) === '1/5' && P.bstr(x.sonAffected) === '1/10' && P.bstr(x.priorSonAffected) === '1/4'); }
+
+  // ---- New with the barley powdery mildew article (Park et al. 2025, CC BY) ----
+  // /blog/discoveries/barley-powdery-mildew-f2-147-53-yates-corrected-chi-square-recovered/
+  const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute tolerance: these probabilities sit near zero
+  { const gene = (letter) => ({ letter, mode: 'complete', mother: [0, 1], father: [0, 1] });
+    const two = P.ratios([gene('A'), gene('B')]);
+    const f = two.phenotypes.map((p) => p.p.n / p.p.d);
+    check('punnett: the four ways to score a 9:3:3:1 F2 for one visible trait are 9/16, 12/16, 13/16 and 15/16',
+      two.phenoRatio.join(':') === '9:3:3:1' && abs(f[0], 9 / 16, 1e-12) && abs(f[0] + f[1], 12 / 16, 1e-12) && abs(f[0] + f[1] + f[3], 13 / 16, 1e-12) && abs(f[0] + f[1] + f[2], 15 / 16, 1e-12)); }
+  { const one = P.binomialSummary(P.parseChance('3/4'), 200, 147);
+    const sup = P.binomialSummary(P.parseChance('13/16'), 200, 147);
+    check('punnett: 147 resistant of 200 is an ordinary outcome under 3:1 (5.67 % exactly, 33.74 % at most) and a tail under 13:3 (0.44 %)',
+      abs(P.bnum(one.exactly), 0.056681, 1e-6) && abs(P.bnum(one.atMost), 0.337446, 1e-6) && abs(P.bnum(sup.atMost), 0.0044372, 1e-7));
+    check('punnett: the most likely count under 3:1 is the expected 150, at 6.50 %', abs(P.bnum(P.binomialSummary(P.parseChance('3/4'), 200, 150).exactly), 0.065033, 1e-5)); }
+  { const yates = (obs, ratio) => { const n = obs.reduce((a, b) => a + b, 0), R = ratio.reduce((a, b) => a + b, 0);
+      return obs.reduce((s, o, i) => { const e = (n * ratio[i]) / R; return s + Math.max(0, Math.abs(o - e) - 0.5) ** 2 / e; }, 0); };
+    check('punnett: Yates-corrected chi-square for 147:53 against 3:1 is 1/6 exactly, where the plain Pearson value is 0.240',
+      abs(yates([147, 53], [3, 1]), 1 / 6, 1e-12) && abs((9 / 150) + (9 / 50), 0.24, 1e-12)); }
 };

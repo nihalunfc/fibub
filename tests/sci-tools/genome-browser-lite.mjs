@@ -79,4 +79,39 @@ export default async (check) => {
     check('genome: SVG export is well formed with every shape', svg.startsWith('<svg') && svg.trim().endsWith('</svg>') && (svg.match(/<(rect|line|text|polyline) /g) || []).length === whole.prims.length + 1 && !/NaN|undefined/.test(svg));
     check('genome: ruler ticks 1, 2, 5 × 10^k', G.tickStep(60) === 5000 && G.tickStep(0.1) === 10 && G.niceUp(3) === 5 && G.niceUp(0.7) === 1 && G.fmtPos(20000, 5000) === '20 kb'); }
   check('genome: file types from names and contents', G.detectKind('a.fa.gz', '') === 'fasta' && G.detectKind('x', '##fileformat=VCFv4.2') === 'vcf' && G.detectKind('x', 'c\t1\tgene\t1\t9\t.\t+\t.\tgene_id "a";') === 'gtf' && G.detectKind('x', 'c\t1\t9') === 'bed' && G.detectKind('x.gff3', '') === 'gff' && G.detectKind('x', '>a\nACGT') === 'fasta');
+
+  // --- Biotodoma cupido mitogenome annotation table, from the paper's own printed columns ---
+  // Zhang X, Jia S-X, Sun C-H (2025), Frontiers in Genetics 16: 1623517, doi:10.3389/fgene.2025.1623517 (CC BY 4.0).
+  // Pinned by src/blog/discoveries/biotodoma-cupido-mitogenome-annotation-closes-on-16621-bp.md.
+  { const ROWS = [['trnF',1,70,70,'+',0,''],['rrnS',71,1022,952,'+',0,''],['trnV',1023,1095,73,'+',0,''],
+      ['rrnL',1096,2814,1719,'+',0,''],['trnL2',2815,2887,73,'+',0,''],['nad1',2888,3862,975,'+',0,'TAA'],
+      ['trnI',3864,3933,70,'+',1,''],['trnQ',3932,4002,71,'-',-2,''],['trnM',4002,4070,69,'+',-1,''],
+      ['nad2',4071,5115,1045,'+',0,'T'],['trnW',5116,5187,72,'+',0,''],['trnA',5190,5258,69,'-',2,''],
+      ['trnN',5260,5332,73,'-',1,''],['trnC',5368,5435,68,'-',35,''],['trnY',5435,5504,70,'-',-1,''],
+      ['cox1',5506,7104,1599,'+',1,'AGA'],['trnS2',7095,7165,71,'-',-10,''],['trnD',7168,7237,70,'+',2,''],
+      ['cox2',7241,7934,694,'+',3,'T'],['trnK',7935,8007,73,'+',0,''],['atp8',8009,8176,168,'+',1,'TAA'],
+      ['atp6',8158,8849,692,'+',-19,'TA'],['cox3',8850,9633,784,'+',0,'T'],['trnG',9634,9704,71,'+',0,''],
+      ['nad3',9705,10053,349,'+',0,'T'],['trnR',10054,10122,69,'+',0,''],['nad4L',10123,10419,297,'+',0,'TAA'],
+      ['nad4',10413,11790,1378,'+',-7,'T'],['trnH',11791,11859,69,'+',0,''],['trnS',11860,11928,69,'+',0,''],
+      ['trnL',11941,12013,73,'+',12,''],['nad5',12014,13852,1839,'+',0,'TAA'],['nad6',13849,14370,522,'-',-4,'TAG'],
+      ['trnE',14371,14439,69,'-',0,''],['cytb',14444,15583,1140,'+',4,'TAA'],['trnT',15586,15660,75,'+',2,''],
+      ['trnP',15660,15730,71,'-',-1,''],['Dloop',15731,16621,891,'+',0,'']];
+    const TOT = 16621;
+    const gff = ['##gff-version 3', ...ROWS.map(([g, s, e, , st]) =>
+      ['NC_bc', 'paper', /^trn/.test(g) ? 'tRNA' : /^rrn/.test(g) ? 'rRNA' : g === 'Dloop' ? 'D_loop' : 'CDS',
+        s, e, '.', st, '.', `ID=${g};Name=${g}`].join('\t'))].join('\n');
+    const tr = G.parseFeatures(gff, 'gff'), by = new Map(tr.features.map((f) => [f.name, f]));
+    check('genome: Biotodoma GFF3 from the printed table parses as 38 features, no errors', tr.features.length === 38 && tr.errors.length === 0 && tr.skipped === 0);
+    check('genome: all 38 printed lengths = blockLen of the parsed feature', ROWS.every(([g, , , L]) => G.blockLen(by.get(g).exons) === L));
+    const seq = ROWS.map(([g]) => by.get(g));
+    check('genome: all 37 printed intergenic values = parsed start minus previous parsed end', ROWS.slice(1).every(([g, , , , , ig], i) => seq[i + 1].start - seq[i].end === ig));
+    const sumL = ROWS.reduce((a, r) => a + r[3], 0), sumIg = ROWS.slice(1).reduce((a, r) => a + r[5], 0);
+    check('genome: Biotodoma lengths 16,602 + net gaps 19 = the printed 16,621, and the last end is 16,621', sumL === 16602 && sumIg === 19 && sumL + sumIg === TOT && ROWS.at(-1)[2] === TOT);
+    check('genome: the table closes at every row, not only in total', ROWS.every((r, i) => r[2] === ROWS.slice(0, i + 1).reduce((a, x) => a + x[3], 0) + ROWS.slice(1, i + 1).reduce((a, x) => a + x[5], 0)));
+    const cov = G.mergeBlocks(tr.features.map((f) => [f.start, f.end])).reduce((a, [x, y]) => a + y - x, 0);
+    check('genome: mergeBlocks covers 16,557 of 16,621 bases (64 bp of spacers left over)', cov === 16557 && TOT - cov === 64);
+    check('genome: all 13 reading frames close on their own printed stop codon', ROWS.filter((r) => r[6]).length === 13 && ROWS.filter((r) => r[6]).every(([, , , L, , , stop]) => (L - stop.length) % 3 === 0));
+    // 1-based GFF3 against 0-based BED: the same printed row read as BED starts one base earlier.
+    const bed = G.parseFeatures(ROWS.map(([g, s, e, , st]) => ['NC_bc', s, e, g, '0', st].join('\t')).join('\n'), 'bed');
+    check('genome: the same printed coordinates read as BED lose the first base of every feature', bed.features.length === 38 && bed.features.every((f) => f.start === by.get(f.name).start + 1 && f.end === by.get(f.name).end)); }
 };

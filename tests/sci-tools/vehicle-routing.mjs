@@ -42,4 +42,10 @@ export default async (check) => {
   { let s = 7; const r = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
     const pts = Array.from({ length: 101 }, () => [r() * 100, r() * 100]), inst = make(pts, [0, ...Array.from({ length: 100 }, () => 1 + Math.floor(r() * 9))], 40), h = V.heuristic(inst);
     check('vrp: 100 customers: every customer served once, loads fit, improvement never worse than savings', h.improved.routes.flat().sort((a, b) => a - b).every((v, i) => v === i + 1) && h.improved.loads.every((l) => l <= 40) && h.improved.length <= h.savings.length + 1e-9); }
+  // New with the West Jakarta article (doi:10.1051/e3sconf/202342601107): the 5-point distance table printed in the paper.
+  { const d = [[0, 19, 15.7, 14.1, 17], [19, 0, 8.8, 6.3, 3.4], [15.7, 8.8, 0, 12.3, 13.1], [14.1, 6.3, 12.3, 0, 5.3], [17, 3.4, 13.1, 5.3, 0]];
+    const inst = { names: ['A0', 'A1', 'A2', 'A3', 'A4'], d, demand: [0, 1, 1, 1, 1], cap: 100, vehicles: 1 }, ex = V.exact(inst);
+    const lens = perms([1, 2, 3, 4]).map((p) => V.routeLength(d, p));
+    check('vrp: paper 5-point table: exact optimum 47.3 km on 3-4-1-2 (the paper\'s A0-A2-A1-A4-A3-A0 reversed)', near(ex.length, 47.3, 1e-9) && ex.routes[0].join('') === '3412' && near(V.routeLength(d, [2, 1, 4, 3]), 47.3, 1e-9));
+    check('vrp: paper 5-point table: 24 orders, longest 67.7 km, A1-A2-A3-A4 is 62.4 km', lens.length === 24 && near(Math.max(...lens), 67.7, 1e-9) && near(V.routeLength(d, [1, 2, 3, 4]), 62.4, 1e-9)); }
 };

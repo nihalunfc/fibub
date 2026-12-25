@@ -1,0 +1,86 @@
+---
+// #T1736 Snowboard size calculator
+---
+<div class="tool-ui snc">
+  <section class="panel">
+    <h2>About the rider</h2>
+    <div class="snc-grid">
+      <label>Units <select data-k="unit"><option value="metric">cm and kg</option><option value="imperial">feet, inches and lb</option></select></label>
+      <label>Weight <input data-k="weight" inputmode="decimal" value="70" /></label>
+      <label>Height (optional) <input data-k="height" inputmode="decimal" value="178" /></label>
+      <label>Boot size (optional) <input data-k="boot" inputmode="decimal" value="10" /></label>
+      <label>Boot size system <select data-k="sys"><option value="us-men">US men's</option><option value="us-women">US women's</option><option value="eu">EU</option></select></label>
+      <label>Riding style <select data-k="style"></select></label>
+      <label class="snc-chk"><input type="checkbox" data-k="beginner" /> I am a beginner</label>
+    </div>
+    <p class="snc-help snc-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="snc-say"></p>
+    <p class="snc-big"></p>
+    <p class="snc-sub"></p>
+    <p class="snc-sub snc-w"></p>
+    <ul class="snc-notes"></ul>
+    <p class="snc-actions"><button type="button" class="btn snc-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <h2>How it works</h2>
+    <p class="snc-help">Length comes mainly from your weight, which is what many board makers use (REI Expert Advice, How to Choose a Snowboard). The older rule is that the board stood on its tail reaches between your chin and your nose; it is shown as a second opinion. Fast, aggressive riders go longer; park riders and beginners go shorter. Width comes from your boot size: boots should overhang each edge by about 1 to 2 cm, so big boots need a wide board (waist width over 260 mm).</p>
+    <p class="snc-help">These are rules of thumb. Boards, boot sizes and charts vary by brand, so check the maker's size chart (evo, REI and the board makers publish them) and ask a shop.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .snc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .snc .panel { padding: 16px; }
+  .snc h2 { font-size: 17px; margin: 0 0 10px; }
+  .snc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .snc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .snc label.snc-chk { display: flex; gap: 8px; align-items: center; }
+  .snc input, .snc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .snc input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .snc-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .snc-say { margin: 0 0 8px; } .snc-say:empty, .snc-notes:empty { display: none; }
+  .snc-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .snc table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  .snc th, .snc td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .snc tr.on td { font-weight: 700; color: var(--accent); }
+  .snc-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .snc-actions { margin: 12px 0 0; }
+  .snc-sub { margin: 0 0 4px; color: var(--muted); } .snc-sub:empty { display: none; }
+</style>
+
+<script>
+  import { parseHeightCm, parseWeightKg, cmToIn } from '../../lib/everyday/bike-size-calculator';
+  import type { Unit } from '../../lib/everyday/bike-size-calculator';
+  import { STYLES, boardSize } from '../../lib/everyday/snowboard-size-calculator';
+  import type { Style, BootSystem } from '../../lib/everyday/snowboard-size-calculator';
+  const root = document.querySelector<HTMLElement>('.snc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('style').innerHTML = STYLES.map((a) => `<option value="${a.id}"${a.id === 'allmountain' ? ' selected' : ''}>${a.name}</option>`).join('');
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  let text = '';
+  function run() {
+    const unit = f('unit').value as Unit;
+    q('.snc-hint').textContent = unit === 'imperial' ? 'Weight in lb; type height like 5\'10 or 70 (inches).' : 'Weight in kg, height in cm.';
+    const h = f('height').value.trim() ? parseHeightCm(f('height').value, unit) : 0, w = parseWeightKg(f('weight').value, unit);
+    const boot = parseFloat(f('boot').value.replace(',', '.')) || 0;
+    const r = boardSize(h, w, boot, f('sys').value as BootSystem, f('style').value as Style, f('beginner').checked);
+    q('.snc-notes').innerHTML = '';
+    if (!r.ok) { q('.snc-say').textContent = r.message; ['big', 'sub', 'w'].forEach((k) => (q(k === 'sub' ? '.snc-sub:not(.snc-w)' : `.snc-${k}`).textContent = '')); text = ''; return; }
+    q('.snc-say').textContent = '';
+    q('.snc-big').textContent = `Board about ${r.lengthCm} cm`;
+    q('.snc-sub:not(.snc-w)').textContent = `Range ${r.minCm} to ${r.maxCm} cm (${Math.round(cmToIn(r.minCm))} to ${Math.round(cmToIn(r.maxCm))} in).` + (r.heightMinCm ? ` Chin to nose check: ${r.heightMinCm} to ${r.heightMaxCm} cm.` : '');
+    q('.snc-w').textContent = r.width ? `Waist width about ${r.width.min} to ${r.width.max} mm${r.width.wide ? ' or a wide board' : ''}.` : 'Add your boot size to get a waist width.';
+    q('.snc-notes').innerHTML = [...r.notes, STYLES.find((s) => s.id === f('style').value)!.note].map((n) => `<li>${n}</li>`).join('');
+    text = `Snowboard size: about ${r.lengthCm} cm (range ${r.minCm} to ${r.maxCm} cm)${r.width ? ', waist ' + r.width.min + ' to ' + r.width.max + ' mm' : ''}; weight ${r1(w)} kg`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.snc-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.snc-copy').textContent = 'Copied'; } catch { q('.snc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.snc-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

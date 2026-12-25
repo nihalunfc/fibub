@@ -47,4 +47,31 @@ export default async (check) => {
   // verbose prompt, most similar quartile, rebuilt as 9 TP, 0 FN, 47 FP, 144 TN; and a screener that rejects everything.
   { const M = metrics(['target', 'other'], [[9, 0], [47, 144]]), b = binary(9, 0, 47, 144), Z = metrics(['target', 'other'], [[0, 9], [0, 191]]);
     check('confusion-matrix: LLM screening Q4 precision 9/56 (Wilson 8.7 to 27.8 %), accuracy 76.5 %, MCC 0.348; reject-all 95.5 % with MCC 0', close(b.ppv, 9 / 56) && Math.abs(b.ppvCI[0] - 0.0870) < 5e-4 && Math.abs(b.ppvCI[1] - 0.2781) < 5e-4 && close(M.accuracy, 0.765) && Math.abs(M.mcc - 0.348) < 5e-4 && close(Z.accuracy, 0.955) && Z.mcc === 0); }
+  // New with the Makassar flood-prediction article (Rizal et al. 2025, ETASR 15(2): 21678, doi:10.48084/etasr.9402).
+  // Its Table II prints accuracy, precision, recall and F1 for seven models; the test set is 20 % of 1,826 rows = 366.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference: the file's close() is relative
+    const PRINTED = [['LR', 97.27, 85.40, 91.60, 86.80, 356], ['LDA', 91.26, 78.40, 85.40, 78.50, 334], ['KNN', 96.72, 81.10, 82.80, 81.60, 354],
+      ['NB', 94.81, 81.00, 91.90, 85.80, 347], ['SVM', 98.91, 95.30, 95.50, 95.30, 362], ['AdaBoost', 89.62, 55.20, 75.00, 58.60, 328], ['RF', 99.18, 92.70, 96.20, 94.20, 363]];
+    const hits = PRINTED.every(([, a, , , , k]) => abs((100 * k) / 366, a, 0.005));
+    check('confusion-matrix: the seven printed accuracies are exactly 356, 334, 354, 347, 362, 328 and 363 hits out of 366', hits);
+    const w363 = wilson(363, 366), w328 = wilson(328, 366);
+    check('confusion-matrix: Wilson limits 97.618 to 99.721 % for 363 of 366 and 86.070 to 92.342 % for 328 of 366',
+      abs(100 * w363[0], 97.618, 5e-3) && abs(100 * w363[1], 99.721, 5e-3) && abs(100 * w328[0], 86.070, 5e-3) && abs(100 * w328[1], 92.342, 5e-3));
+    // Three-class matrices on 366 cases that reproduce each printed row (found by hill-climbing on metrics()).
+    const THREE = { LR: [[25, 8, 0], [0, 14, 0], [2, 0, 317]], LDA: [[269, 2, 8], [6, 49, 14], [2, 0, 16]], KNN: [[62, 7, 1], [1, 6, 3], [0, 0, 286]],
+      NB: [[302, 4, 10], [1, 19, 1], [0, 3, 26]], SVM: [[28, 3, 0], [1, 25, 0], [0, 0, 309]], AdaBoost: [[310, 14, 9], [1, 12, 13], [0, 1, 6]], RF: [[16, 0, 0], [1, 339, 1], [1, 0, 8]] };
+    const L3 = ['low', 'medium', 'high'];
+    const A = metrics(L3, THREE.AdaBoost);
+    check('confusion-matrix: rebuilt 3-class AdaBoost table gives accuracy 89.617 %, macro P 55.184 %, R 74.987 %, F1 58.614 % and kappa 0.528462',
+      A.n === 366 && abs(100 * A.accuracy, 89.617, 5e-3) && abs(100 * A.macro.precision, 55.184, 5e-3) && abs(100 * A.macro.recall, 74.987, 5e-3)
+      && abs(100 * A.macro.f1, 58.614, 5e-3) && abs(A.kappa, 0.528462, 5e-6));
+    const fits = PRINTED.every(([name, a, P, R, F]) => { const M = metrics(L3, THREE[name]);
+      return abs(100 * M.accuracy, a, 0.14) && abs(100 * M.macro.precision, P, 0.14) && abs(100 * M.macro.recall, R, 0.14) && abs(100 * M.macro.f1, F, 0.14); });
+    check('confusion-matrix: all seven rebuilt 3-class matrices match their printed accuracy, macro P, R and F1 to 0.14 of a point', fits);
+    // Jensen: the harmonic mean is concave, so macro F1 can never exceed the F1 of the macro precision and recall.
+    const jensen = Object.values(THREE).every((m) => { const M = metrics(L3, m), p = M.macro.precision, r = M.macro.recall;
+      return M.macro.f1 <= (2 * p * r) / (p + r) + 1e-12; });
+    check('confusion-matrix: macro F1 never exceeds the F1 of the macro precision and recall (Jensen), on all seven matrices', jensen);
+  }
 };

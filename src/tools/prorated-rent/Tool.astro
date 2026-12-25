@@ -1,0 +1,69 @@
+---
+// #T1620 Prorated rent
+---
+<div class="tool-ui pr">
+  <section class="panel">
+    <div class="pr-grid">
+      <label>Full monthly rent<input class="pr-rent" type="number" inputmode="decimal" min="0" step="any" value="1500" /></label>
+      <label>First day you pay for<input class="pr-from" type="date" value="2026-12-18" /></label>
+      <label>Last day you pay for<input class="pr-to" type="date" value="2026-12-31" /></label>
+      <label>Money symbol<input class="pr-cur" type="text" maxlength="4" value="$" autocomplete="off" /></label>
+    </div>
+    <div class="pr-row"><button type="button" class="pr-eom">Last day = end of that month</button></div>
+    <p class="pr-say" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h2>The three methods side by side</h2>
+    <div class="pr-scroll"><table class="pr-tbl"><thead><tr><th>Method</th><th>Daily rate</th><th>Days</th><th>Rent due</th></tr></thead><tbody class="pr-rows"></tbody></table></div>
+    <p class="pr-range"></p>
+    <ul class="pr-work"></ul>
+    <p class="pr-fine"><b>Which one is right?</b> Your lease or local law decides. Some leases name a method, some places set one by law, and many just use the actual days in the month. Ask your landlord or tenancy office, and check the official source. Amounts are rounded to the cent.</p>
+    <div class="pr-row"><button type="button" class="pr-copy">Copy result</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .pr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pr .panel { padding: 16px; }
+  .pr h2 { font-size: 18px; margin: 0 0 10px; }
+  .pr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 10px; }
+  .pr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pr input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pr input:focus { border-color: var(--accent); outline: none; }
+  .pr button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: 600; cursor: pointer; }
+  .pr-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pr-say { margin: 10px 0 0; font-size: 15px; }
+  .pr-say.bad { color: var(--bad, #b42318); }
+  .pr-scroll { overflow-x: auto; }
+  .pr-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pr-tbl th, .pr-tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  .pr-tbl td:last-child { font-weight: 700; font-size: 16px; }
+  .pr-work { margin: 8px 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .pr-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .pr-range { margin: 10px 0 0; font-size: 15px; }
+</style>
+
+<script>
+  import { prorate, parseDay, isoDay, daysInMonth } from '../../lib/prorated-rent';
+  const root = document.querySelector('.pr') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const rent = q<HTMLInputElement>('.pr-rent'), from = q<HTMLInputElement>('.pr-from'), to = q<HTMLInputElement>('.pr-to'), cur = q<HTMLInputElement>('.pr-cur');
+  let text = '';
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const calc = () => {
+    const c = cur.value.trim(), money = (n: number) => c + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const r = prorate(Number(rent.value), from.value, to.value), say = q('.pr-say');
+    say.classList.toggle('bad', !r.ok);
+    if (!r.ok) { say.textContent = r.msg; q('.pr-rows').innerHTML = ''; q('.pr-work').innerHTML = ''; q('.pr-range').textContent = ''; text = ''; return; }
+    const lo = Math.min(...r.methods.map((m) => m.amount)), hi = Math.max(...r.methods.map((m) => m.amount));
+    say.textContent = `${r.days} day${r.days === 1 ? '' : 's'} of a ${r.dim}-day month.`;
+    q('.pr-rows').innerHTML = r.methods.map((m) => `<tr data-m="${m.id}"><td>${m.name}</td><td>${money(m.daily)} a day</td><td>${m.days}</td><td>${money(m.amount)}</td></tr>`).join('');
+    q('.pr-work').innerHTML = r.methods.map((m) => `<li>${m.name}: ${esc(m.how)} = ${money(m.amount)}</li>`).join('');
+    q('.pr-range').textContent = lo === hi ? `All three methods give ${money(lo)}.` : `The methods differ by ${money(hi - lo)}, from ${money(lo)} to ${money(hi)}.`;
+    text = `Prorated rent, ${r.days} days (${from.value} to ${to.value}), monthly rent ${money(Number(rent.value))}\n` + r.methods.map((m) => `${m.name}: ${money(m.amount)}`).join('\n') + '\nYour lease or local law decides which method applies.';
+  };
+  q('.pr-eom').addEventListener('click', () => { const a = parseDay(from.value); if (Number.isFinite(a)) { to.value = isoDay(Date.UTC(new Date(a).getUTCFullYear(), new Date(a).getUTCMonth(), daysInMonth(a))); calc(); } });
+  q('.pr-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.pr-copy').textContent = 'Copied'; setTimeout(() => (q('.pr-copy').textContent = 'Copy result'), 1500); } catch {} });
+  root.querySelectorAll('input').forEach((el) => el.addEventListener('input', calc));
+  calc();
+</script>

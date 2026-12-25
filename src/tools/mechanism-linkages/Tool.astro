@@ -1,0 +1,316 @@
+---
+// #T1634 Mechanism linkages: four-bar (Grashof, coupler curves), Watt and Chebyshev, Peaucellier-Lipkin, slider-crank.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ml">
+  <div class="ax-card">
+    <label class="ml-exl">Example <select class="ml-ex" aria-label="Example"></select></label>
+    <p class="ml-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ml-pars"></div>
+    <label class="ml-el"><span>Assembly (which way the elbow bends)</span> <select class="ml-elbow" aria-label="Assembly"><option value="1">Elbow up</option><option value="-1">Elbow down</option></select></label>
+    <p class="ax-err ml-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="ml-cv ml-cv1" role="img" aria-label="The linkage and the path of the traced point"></canvas>
+    <div class="ax-legend ml-leg"></div>
+    <div class="ml-ctl">
+      <label class="ml-ang"><span>Crank angle <b class="ml-angv"></b></span><input type="range" class="ml-th" min="0" max="360" step="0.25" aria-label="Crank angle in degrees" /></label>
+      <div class="ax-row">
+        <button type="button" class="btn small ml-play">Play</button>
+        <label class="ml-chk"><input type="checkbox" class="ml-vel" /> Show velocities</label>
+        <label class="ml-chk"><input type="checkbox" class="ml-trace" checked /> Show traced path</label>
+        <label class="ml-w">Crank speed ω <input class="ml-om" inputmode="decimal" value="1" /> rad/s</label>
+      </div>
+    </div>
+    <p class="ml-status" aria-live="polite"></p>
+    <p class="ml-read" aria-live="polite">Tap the picture to read the position of the nearest joint.</p>
+    <p class="ml-cap ml-cap2"></p>
+    <canvas class="ml-cv ml-cv2" role="img" aria-label="Output against crank angle"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ml-png">PNG</button>
+      <button type="button" class="btn secondary ml-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What this linkage does</h2>
+    <dl class="ax-facts ml-facts"></dl>
+    <p class="ml-why"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ml-exl, .ml-el { display: grid; max-width: 520px; }
+  .ml-el { margin-top: 12px; }
+  .ml-plain { margin: 10px 0 0; font-size: 15px; }
+  .ml-pars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 8px 16px; }
+  .ml-par { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 4.6em; gap: 8px; align-items: center; font-size: 14px; }
+  .ml input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ml-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .ml-ctl { display: grid; gap: 10px; margin-top: 10px; }
+  .ml-ang { display: grid; gap: 4px; font-size: 14px; }
+  .ml-chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; min-height: 36px; }
+  .ml-w { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .ml-w input { width: 4.5em; }
+  .ml-status { margin: 10px 0 0; font-size: 15px; }
+  .ml-read { margin: 6px 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ml-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .ml-leg i { display: inline-block; width: 18px; height: 5px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+  .ml-why { margin: 10px 0 0; font-size: 15px; }
+  .ml-why:empty { display: none; }
+  .ml [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as K from '../../lib/sci/mechanism-linkages';
+  import { drawPlot, fmtNum, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { save, LIGHT, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Kind = 'four' | 'peau' | 'slider';
+  type Par = { k: string; label: string; min: number; max: number; step: number };
+  const PARS: Record<Kind, Par[]> = {
+    four: [{ k: 'a', label: 'Crank a', min: 0.2, max: 12, step: 0.05 }, { k: 'b', label: 'Coupler b', min: 0.2, max: 12, step: 0.05 }, { k: 'c', label: 'Rocker c', min: 0.2, max: 12, step: 0.05 }, { k: 'd', label: 'Ground d', min: 0.2, max: 12, step: 0.05 }, { k: 'px', label: 'Point along coupler', min: -12, max: 12, step: 0.05 }, { k: 'py', label: 'Point off coupler', min: -12, max: 12, step: 0.05 }],
+    peau: [{ k: 'L', label: 'Long links L', min: 0.5, max: 12, step: 0.05 }, { k: 's', label: 'Rhombus side s', min: 0.2, max: 12, step: 0.05 }, { k: 'r', label: 'Crank r', min: 0.2, max: 8, step: 0.05 }],
+    slider: [{ k: 'r', label: 'Crank r', min: 0.2, max: 8, step: 0.05 }, { k: 'l', label: 'Rod l', min: 0.2, max: 14, step: 0.05 }, { k: 'e', label: 'Offset e', min: -6, max: 6, step: 0.05 }, { k: 'px', label: 'Point along rod', min: -14, max: 14, step: 0.05 }, { k: 'py', label: 'Point off rod', min: -8, max: 8, step: 0.05 }],
+  };
+  type Ex = { label: string; kind: Kind; p: Record<string, number>; elbow?: 1 | -1; th?: number; plain: string; why?: string; broken?: boolean };
+  const EX: Ex[] = [
+    { label: 'Crank-rocker (a 2, b 7, c 6, d 6)', kind: 'four', p: { a: 2, b: 7, c: 6, d: 6, px: 3.5, py: 2 }, th: 40, plain: 'The shortest link next to the ground is the crank, and it can turn round and round while the rocker swings to and fro: a windscreen wiper or a mechanical saw. The loop is the path of a point fixed to the coupler.' },
+    { label: 'Double-crank, or drag link (ground shortest)', kind: 'four', p: { a: 6, b: 7, c: 6, d: 2, px: 3.5, py: 1.5 }, th: 40, plain: 'When the ground link is the shortest, both pivoted links turn fully. The output turns at an uneven speed even though the input is steady.' },
+    { label: 'Double-rocker (coupler shortest)', kind: 'four', p: { a: 6, b: 2, c: 7, d: 6, px: 1, py: 1 }, plain: 'The coupler is the shortest and it is the link that turns fully. The two links hinged to the ground can only swing, so the crank angle has a limited range.' },
+    { label: 'Parallelogram linkage', kind: 'four', p: { a: 3, b: 5, c: 3, d: 5, px: 2.5, py: 1.2 }, elbow: -1, th: 60, plain: 'Opposite links are equal, so the coupler stays parallel to the ground and every point on it moves in a circle of radius a. Used in drawing arms and lifts.' },
+    { label: 'Watt straight-line linkage', kind: 'four', p: { a: 2, b: 1, c: 2, d: 2, px: 0.5, py: 0 }, th: 100, plain: 'Two equal rockers join a short coupler. The midpoint of the coupler follows a figure-eight whose middle is almost straight (grey: the other assembly). James Watt used it to guide the piston rod of his steam engine.' },
+    { label: 'Chebyshev straight-line linkage', kind: 'four', p: { a: 5, b: 2, c: 5, d: 4, px: 1, py: 0 }, th: 40, plain: 'Rockers 5, coupler 2, ground 4 (Chebyshev\'s proportions). The coupler midpoint runs along an almost straight line for a stretch of about 1.3, with a deviation near one part in a thousand.' },
+    { label: 'Peaucellier-Lipkin (exact straight line)', kind: 'peau', p: { L: 5, s: 2, r: 2 }, th: 120, plain: 'Seven bars make an inversor: the crank sends Q round a circle through O, and the rhombus forces OP × OQ to stay constant, so P draws an exactly straight line (the first ever, 1864).' },
+    { label: 'Slider-crank (engine)', kind: 'slider', p: { r: 1, l: 3, e: 0, px: 1.5, py: 0 }, th: 50, plain: 'The crank turns, the piston slides. The stroke is twice the crank length. It is the heart of every piston engine and compressor.' },
+    { label: 'Offset slider-crank (quick return)', kind: 'slider', p: { r: 1, l: 3, e: 1, px: 1.5, py: 0 }, th: 50, plain: 'Moving the slider line off the crank centre makes the forward stroke slower than the return: the quick-return used in shaping machines.' },
+    { label: 'Broken: the links cannot be joined', kind: 'four', p: { a: 1, b: 2, c: 10, d: 1, px: 1, py: 0 }, th: 40, broken: true, plain: 'The rocker is 10 long and the other three links add up to only 4. They can never meet, so no crank angle works.', why: 'A four-bar can be assembled only if the longest link is shorter than the other three added together. Here 10 > 1 + 2 + 1.' },
+    { label: 'Broken: dead points (crank cannot turn)', kind: 'four', p: { a: 4, b: 5, c: 6, d: 10, px: 2.5, py: 1 }, plain: 'The links are not Grashof: no link can turn fully. The crank can only rock between two limits. At each limit the coupler and rocker line up (a dead point), the transmission angle is 0 and the rocker cannot push the crank back.', why: 'At a dead point the force along the coupler goes straight through the rocker\'s pivot, so it has no turning effect. Real machines carry the crank through with a flywheel or a second linkage.', broken: true },
+    { label: 'Broken: the parallelogram folds flat', kind: 'four', p: { a: 3, b: 5, c: 3, d: 5, px: 2.5, py: 1.2 }, elbow: -1, th: 1, plain: 'Equal opposite links are the change-point case: at crank angle 0 and 180° the four links lie in one line. From there the linkage can continue as a parallelogram or flip into an antiparallelogram, and the geometry cannot say which.', why: 'Both assemblies give a valid position at the fold. Real parallelogram linkages add a stop or a third link to keep them from flipping.', broken: true },
+    { label: 'Broken: crank longer than the rod', kind: 'slider', p: { r: 3, l: 2, e: 0, px: 1, py: 0 }, broken: true, th: 20, plain: 'A 3-long crank cannot turn a full circle with a 2-long rod: the slider line is out of reach for part of the turn, so the crank can only swing.', why: 'The rod must reach from the crank pin to the slider line at every angle: l ≥ r + |e| is needed for a full turn.' },
+  ];
+
+  const root = document.querySelector('.ml') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = $<HTMLSelectElement>('.ml-ex'); sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const cv1 = $<HTMLCanvasElement>('.ml-cv1'), cv2 = $<HTMLCanvasElement>('.ml-cv2');
+  const TAU = Math.PI * 2, D2R = Math.PI / 180;
+  let exI = 0, kind: Kind = 'four', P: Record<string, number> = {}, th = 0.7, elbow: 1 | -1 = 1, playing = 0, dirn = 1, lastT = 0;
+  type G = { pts: Record<string, K.Pt>; links: [string, string][]; P: K.Pt; mu?: number; fixed: string[] };
+  let ranges: { intervals: [number, number][]; full: boolean; none: boolean } = { intervals: [], full: true, none: false };
+  let trace: K.Pt[][] = [], ghost: K.Pt[][] = [], box = { x0: -1, x1: 1, y0: -1, y1: 1 }, vmax = 1, outLines: Line[] = [], outO: any = { xlim: [0, 360], ylim: [0, 1] };
+  const err = (m: string) => { const e = $('.ml-err'); e.textContent = m; e.hidden = !m; };
+
+  const fb = (el = elbow): K.FourBar => ({ a: P.a, b: P.b, c: P.c, d: P.d, px: P.px, py: P.py, elbow: el });
+  function geo(t: number, el = elbow): G | null {
+    if (kind === 'four') { const p = K.fourBarPose(fb(el), t); return p ? { pts: { O2: p.O2, O4: p.O4, A: p.A, B: p.B, P: p.P }, links: [['O2', 'A'], ['A', 'B'], ['B', 'O4']], P: p.P, mu: p.mu, fixed: ['O2', 'O4'] } : null; }
+    if (kind === 'peau') { const p = K.peaucellierPose({ L: P.L, s: P.s, r: P.r }, t); return p ? { pts: { O: p.O, C: p.C, Q: p.Q, P: p.P, A: p.A, B: p.B }, links: [['C', 'Q'], ['O', 'A'], ['O', 'B'], ['A', 'Q'], ['Q', 'B'], ['B', 'P'], ['P', 'A']], P: p.P, fixed: ['O', 'C'] } : null; }
+    const p = K.sliderPose({ r: P.r, l: P.l, e: P.e }, t); if (!p) return null;
+    const ex: K.Pt = [(p.S[0] - p.A[0]) / P.l, (p.S[1] - p.A[1]) / P.l], Pp: K.Pt = [p.A[0] + P.px * ex[0] - P.py * ex[1], p.A[1] + P.px * ex[1] + P.py * ex[0]];
+    return { pts: { O: p.O, A: p.A, S: p.S, P: Pp }, links: [['O', 'A'], ['A', 'S']], P: Pp, fixed: ['O'] };
+  }
+  function computeRanges() {
+    if (kind === 'four') ranges = K.fourBarRange(fb());
+    else ranges = K.assemblable((t) => geo(t) !== null);
+  }
+  function tracePath(el: 1 | -1): K.Pt[][] {
+    const out: K.Pt[][] = [];
+    const rng = kind === 'four' ? K.fourBarRange(fb(el)) : ranges;
+    for (const [t0, t1] of rng.intervals) { const seg: K.Pt[] = []; for (let i = 0; i <= 720; i++) { const g = geo(t0 + ((t1 - t0) * i) / 720, el); if (g) seg.push(g.P); } if (seg.length) out.push(seg); }
+    return out;
+  }
+
+  function rebuild() {
+    err(''); computeRanges(); trace = tracePath(elbow); ghost = kind === 'four' ? tracePath(elbow === 1 ? -1 : 1) : [];
+    // bounding box over many poses
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; vmax = 1e-9;
+    const add = (p: K.Pt) => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); };
+    for (const [t0, t1] of ranges.intervals) for (let i = 0; i <= 120; i++) {
+      const t = t0 + ((t1 - t0) * i) / 120, g = geo(t); if (!g) continue;
+      for (const k of Object.keys(g.pts)) add(g.pts[k]);
+      for (const k of velPts()) { const v = K.velocity((q) => geo(q)?.pts[k] ?? null, t); if (v) vmax = Math.max(vmax, Math.hypot(v[0], v[1])); }
+    }
+    if (kind === 'slider') { add([-P.r, 0]); }
+    for (const seg of trace) for (const p of seg) add(p);
+    const g0 = geo(th) ?? geo(ranges.intervals[0]?.[0] ?? 0); if (g0) for (const k of g0.fixed) add(g0.pts[k]);
+    if (kind === 'four') { add([0, 0]); add([P.d, 0]); }
+    if (!Number.isFinite(x0)) { if (kind === 'four') { x0 = 0; x1 = P.d; y0 = -P.a; y1 = P.a; } else { x0 = -2; x1 = 2; y0 = -2; y1 = 2; } }
+    const pad = 0.09 * Math.max(x1 - x0, y1 - y0, 1e-6); box = { x0: x0 - pad, x1: x1 + pad, y0: y0 - pad, y1: y1 + pad };
+    // output chart
+    const xs: number[] = [], A1: number[] = [], A2: number[] = [];
+    for (const [t0, t1] of ranges.intervals) for (let i = 0; i <= 360; i++) {
+      const t = t0 + ((t1 - t0) * i) / 360; xs.push(t / D2R);
+      if (kind === 'four') { const p = K.fourBarPose(fb(), t)!; A1.push((p.psi / D2R)); A2.push(Math.min(p.mu, Math.PI - p.mu) / D2R); }
+      else if (kind === 'peau') { const g = geo(t)!; A1.push(g.P[1]); A2.push(g.P[0]); }
+      else { const g = geo(t)!; A1.push(g.pts.S[0]); const v = K.velocity((q) => geo(q)?.pts.S ?? null, t); A2.push(v ? v[0] : NaN); }
+    }
+    outLines = [{ x: xs, y: A1, color: '', width: 2.3 }, { x: xs, y: A2, color: '', width: 2.3, dash: [7, 4] }];
+    const lo = Math.min(...A1.concat(A2).filter(Number.isFinite)), hi = Math.max(...A1.concat(A2).filter(Number.isFinite));
+    const pd = (hi - lo || 1) * 0.08;
+    outO = { xlim: [Math.min(0, ...xs), Math.max(360, ...xs)], ylim: Number.isFinite(lo) ? [lo - pd, hi + pd] : [-1, 1], xlabel: 'crank angle (degrees)', ylabel: kind === 'four' ? 'degrees' : kind === 'peau' ? 'position of P' : 'position / speed per rad' };
+    $('.ml-cap2').textContent = kind === 'four' ? 'Solid: angle of the rocker. Dashed: transmission angle (how well the coupler can push the rocker; near 0° or 180° it jams). Gaps are crank angles where the linkage cannot be assembled.' : kind === 'peau' ? 'Solid: height of P along the line. Dashed: its x position, which stays exactly constant (the straight line).' : 'Solid: slider position. Dashed: slider speed per radian of crank turn (zero at the dead centres).';
+    sizeSlider(); facts(); status(); c1.redraw(); c2.redraw(); legend();
+  }
+  const velPts = () => (kind === 'four' ? ['A', 'B', 'P'] : kind === 'peau' ? ['Q', 'P'] : ['A', 'S', 'P']);
+
+  function sizeSlider() {
+    const s = inp('.ml-th'); const deg = th / D2R; s.value = String(((deg % 360) + 360) % 360); $('.ml-angv').textContent = fmtNum(((deg % 360) + 360) % 360, 4) + '°';
+  }
+  function status() {
+    const g = geo(th), s = $('.ml-status');
+    if (ranges.none) { s.innerHTML = '<span class="ax-pill bad">cannot assemble</span> No crank angle lets these links meet.'; return; }
+    if (!g) { s.innerHTML = '<span class="ax-pill bad">out of reach</span> At this crank angle the links cannot meet. The crank can only turn between the limits shown on the output graph.'; return; }
+    const bits: string[] = [];
+    if (g.mu !== undefined) { const f = Math.min(g.mu, Math.PI - g.mu) / D2R; bits.push(`transmission angle ${fmtNum(f, 3)}°`); if (f < 5) { s.innerHTML = `<span class="ax-pill bad">dead point</span> Coupler and rocker are almost in a line (${fmtNum(f, 2)}°): the rocker cannot drive the crank here.`; return; } if (f < 30) { s.innerHTML = `<span class="ax-pill warn">poor force transfer</span> ${bits.join(', ')}. Below about 40° real linkages bind and wear.`; return; } }
+    s.innerHTML = `<span class="ax-pill good">assembled</span> ${bits.join(', ')}`;
+  }
+  function facts() {
+    const rows: [string, string, string?][] = [];
+    if (kind === 'four') {
+      const gr = K.grashof(P.a, P.b, P.c, P.d);
+      rows.push(['Type', gr.short, gr.kind], ['Grashof test', `${fmtNum(gr.sl, 4)} ${gr.sl < gr.pq - 1e-9 ? '<' : Math.abs(gr.sl - gr.pq) <= 1e-9 ? '=' : '>'} ${fmtNum(gr.pq, 4)}`, 'shortest + longest against the other two; Grashof when it is ≤']);
+      if (ranges.none) rows.push(['Can it be built?', 'No', 'the links cannot meet at any crank angle']);
+      else if (ranges.full) { const sw = K.sweepPoses((t) => K.fourBarPose(fb(), t), 0, TAU, 1440), tr = K.transmission(sw.poses), psi = sw.poses.map((p) => p.psi); rows.push(['Crank turns', 'fully', 'round and round'], ['Rocker swing', fmtNum((Math.max(...psi) - Math.min(...psi)) / D2R, 4) + '°', 'between its two limits'], ['Transmission angle', `${fmtNum(tr.min / D2R, 3)}° to ${fmtNum(tr.max / D2R, 3)}°`, 'keep above about 40° in real machines']); }
+      else { const [t0, t1] = ranges.intervals[0]; rows.push(['Crank range', `${fmtNum(t0 / D2R, 4)}° to ${fmtNum(t1 / D2R, 4)}°`, ranges.intervals.length > 1 ? 'one of ' + ranges.intervals.length + ' separate ranges' : 'it can only swing, dead points at both ends']); const sw = K.sweepPoses((t) => K.fourBarPose(fb(), t), t0, t1, 800), tr = K.transmission(sw.poses); rows.push(['Smallest transmission angle', fmtNum(tr.min / D2R, 3) + '°', 'zero at the dead points']); }
+    } else if (kind === 'peau') {
+      const k2 = P.L * P.L - P.s * P.s; rows.push(['Inversion constant', k2 > 0 ? fmtNum(k2, 5) : 'none', 'OP × OQ = L² − s²']);
+      if (k2 > 0) rows.push(['P runs along', 'x = ' + fmtNum(K.peaucellierLine({ L: P.L, s: P.s, r: P.r }), 6), 'an exactly straight line, k² / 2r']); else rows.push(['Not a linkage', 'L must exceed s', 'the rhombus cannot sit inside the long links']);
+      if (ranges.intervals[0]) { const [t0, t1] = ranges.intervals[0]; const ys = []; for (let i = 0; i <= 200; i++) { const g = geo(t0 + ((t1 - t0) * i) / 200); if (g) ys.push(g.P[1]); } rows.push(['Usable crank range', ranges.full ? 'all' : `${fmtNum(t0 / D2R, 4)}° to ${fmtNum(t1 / D2R, 4)}°`, 'Q passing through O would send P to infinity']); if (ys.length) rows.push(['Line travelled', fmtNum(Math.max(...ys) - Math.min(...ys), 4), 'length of the straight piece P covers']); }
+    } else {
+      const st = K.sliderStroke({ r: P.r, l: P.l, e: P.e }), qr = K.quickReturn({ r: P.r, l: P.l, e: P.e });
+      if (st && P.l >= P.r + Math.abs(P.e)) { rows.push(['Stroke', fmtNum(st.stroke, 5), `from x = ${fmtNum(st.near, 4)} to ${fmtNum(st.far, 4)}`]); if (Math.abs(P.e) > 1e-9) rows.push(['Quick-return ratio', fmtNum(qr, 4), 'slow stroke takes this many times longer than the fast one']); rows.push(['Crank turns', 'fully', 'dead centres where crank and rod line up']); }
+      else rows.push(['Crank turns', 'only part way', 'rod too short: needs l ≥ r + |e|']);
+    }
+    if (trace[0] && trace[0].length > 20 && kind !== 'slider') { const st = K.straightStretch(trace[0], 0.002); if (st.length > 0) { const w = Math.max(box.x1 - box.x0, box.y1 - box.y0); rows.push(['Straightest stretch of the path', fmtNum(st.length, 3), `within ${fmtNum((st.dev / st.length) * 100, 2)} % of a line (${fmtNum((st.length / w) * 100, 2)} % of the picture)`]); } }
+    $('.ml-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    $('.ml-why').textContent = EX[exI].why ?? '';
+  }
+
+  // ---------- drawing ----------
+  const pc = (pal: Palette) => (pal.red ? ['#c00000', '#a30000', '#8a0000'] : pal.bg === '#ffffff' ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2]] : ['#56B4E9', '#E69F00', '#5fd3a8']);
+  function view(w: number, h: number) {
+    const bw = box.x1 - box.x0, bh = box.y1 - box.y0, s = Math.min(w / bw, h / bh), ox = (w - bw * s) / 2 - box.x0 * s, oy = (h + bh * s) / 2 + box.y0 * s;
+    return { s, X: (x: number) => ox + x * s, Y: (y: number) => oy - y * s };
+  }
+  function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, theta = th) {
+    (window as any).__mlpal = pal; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const v = view(w, h), col = pc(pal), ink = pal.ink;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (kind === 'slider') { const y = v.Y(P.e); ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.setLineDash([]); }
+    if (inp('.ml-trace').checked) {
+      ctx.lineWidth = 1.6; ctx.strokeStyle = pal.muted; ctx.setLineDash([4, 4]);
+      for (const seg of ghost) { ctx.beginPath(); seg.forEach((p, i) => (i ? ctx.lineTo(v.X(p[0]), v.Y(p[1])) : ctx.moveTo(v.X(p[0]), v.Y(p[1])))); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.lineWidth = 2.4; ctx.strokeStyle = pal.red ? '#c00000' : pal.bg === '#ffffff' ? '#7a3b9c' : '#e59fc9';
+      for (const seg of trace) { ctx.beginPath(); seg.forEach((p, i) => (i ? ctx.lineTo(v.X(p[0]), v.Y(p[1])) : ctx.moveTo(v.X(p[0]), v.Y(p[1])))); ctx.stroke(); }
+    }
+    const g = geo(theta);
+    const gg = g ?? geo(ranges.intervals[0]?.[0] ?? 0);
+    if (gg) {
+      const tri = (n: string[]) => { ctx.fillStyle = pal.grid; ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; for (const k of n) { const p = gg.pts[k]; if (!p) continue; const x = v.X(p[0]), y = v.Y(p[1]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 11, y + 18); ctx.lineTo(x + 11, y + 18); ctx.closePath(); ctx.fill(); ctx.stroke(); } };
+      tri(gg.fixed);
+    }
+    if (g) {
+      const line = (a: string, b: string, c: string, wd = 6) => { ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.beginPath(); ctx.moveTo(v.X(g.pts[a][0]), v.Y(g.pts[a][1])); ctx.lineTo(v.X(g.pts[b][0]), v.Y(g.pts[b][1])); ctx.stroke(); };
+      if (kind === 'four') {
+        if (Math.abs(P.py) > 1e-9 || P.px < 0 || P.px > P.b) { ctx.fillStyle = pal.grid; ctx.strokeStyle = col[1]; ctx.lineWidth = 2; ctx.beginPath(); for (const k of ['A', 'B', 'P']) { const p = g.pts[k]; ctx.lineTo(v.X(p[0]), v.Y(p[1])); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.strokeStyle = pal.muted; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(v.X(0), v.Y(0)); ctx.lineTo(v.X(P.d), v.Y(0)); ctx.stroke();
+        line('O2', 'A', col[0]); line('A', 'B', col[1]); line('B', 'O4', col[2]);
+      } else if (kind === 'peau') {
+        ctx.strokeStyle = pal.muted; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(v.X(0), v.Y(0)); ctx.lineTo(v.X(P.r), v.Y(0)); ctx.stroke();
+        line('C', 'Q', col[0]); for (const [a, b] of [['O', 'A'], ['O', 'B']] as const) line(a, b, col[2], 4); for (const [a, b] of [['A', 'Q'], ['Q', 'B'], ['B', 'P'], ['P', 'A']] as const) line(a, b, col[1], 4);
+      } else {
+        const s = g.pts.S, hw = 0.28 * Math.max(P.r, 0.5), x = v.X(s[0]), y = v.Y(s[1]); ctx.fillStyle = col[2]; ctx.fillRect(x - hw * v.s, y - hw * 0.6 * v.s, 2 * hw * v.s, 1.2 * hw * v.s);
+        line('O', 'A', col[0]); line('A', 'S', col[1]);
+      }
+      if (inp('.ml-vel').checked) {
+        const om = num(inp('.ml-om').value) || 1; const L = Math.min(w, h) * 0.2;
+        ctx.lineWidth = 2.4; ctx.strokeStyle = pal.red ? '#c00000' : pal.bg === '#ffffff' ? '#146c34' : '#74d391'; ctx.fillStyle = ctx.strokeStyle; ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+        for (const k of velPts()) {
+          const vel = K.velocity((q) => geo(q)?.pts[k] ?? null, theta); if (!vel) continue; const sp = Math.hypot(vel[0], vel[1]); if (sp < 1e-9 * vmax) continue;
+          const p = g.pts[k], x0 = v.X(p[0]), y0 = v.Y(p[1]), ux = vel[0] / sp, uy = -vel[1] / sp, len = (sp / vmax) * L, x1 = x0 + ux * len, y1 = y0 + uy * len;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 8 - uy * 5, y1 - uy * 8 + ux * 5); ctx.lineTo(x1 - ux * 8 + uy * 5, y1 - uy * 8 - ux * 5); ctx.closePath(); ctx.fill();
+          ctx.fillText(`${k} ${fmtNum(sp * Math.abs(om), 3)}`, x1 + 6, y1);
+        }
+      }
+      ctx.fillStyle = pal.bg; ctx.strokeStyle = ink; ctx.lineWidth = 2;
+      for (const k of Object.keys(g.pts)) { if (k === 'P') continue; const p = g.pts[k]; ctx.beginPath(); ctx.arc(v.X(p[0]), v.Y(p[1]), 5.2, 0, 7); ctx.fill(); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(v.X(g.P[0]), v.Y(g.P[1]), 6.4, 0, 7); ctx.fillStyle = pal.red ? '#c00000' : pal.bg === '#ffffff' ? '#7a3b9c' : '#e59fc9'; ctx.fill(); ctx.strokeStyle = pal.bg; ctx.stroke();
+    } else if (ranges.none) { ctx.fillStyle = pal.ink; ctx.font = '600 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('These links cannot be joined at any angle.', w / 2, h / 2); }
+    else { ctx.fillStyle = pal.bad ?? '#b32626'; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Out of reach at this crank angle', w / 2, 20); }
+  }
+  const c1 = liveCanvas(cv1, 0.78, drawScene);
+  const c2 = liveCanvas(cv2, 0.55, (ctx, w, h, pal) => { const c = pc(pal); drawPlot(ctx, w, h, pal, outLines.map((l, i) => ({ ...l, color: c[i] })), { ...outO, vlines: [(((th / D2R) % 360) + 360) % 360] }); });
+  function legend() {
+    const c = pc((window as any).__mlpal ?? LIGHT);
+    $('.ml-leg').innerHTML = kind === 'four' ? `<span><i style="background:${c[0]}"></i>crank</span><span><i style="background:${c[1]}"></i>coupler</span><span><i style="background:${c[2]}"></i>rocker</span><span><i style="background:#7a3b9c"></i>path of the purple point</span><span>Dashed grey: the other assembly</span>` : kind === 'peau' ? `<span><i style="background:${c[0]}"></i>crank</span><span><i style="background:${c[1]}"></i>rhombus</span><span><i style="background:${c[2]}"></i>long links</span><span><i style="background:#7a3b9c"></i>P, the straight-line point</span>` : `<span><i style="background:${c[0]}"></i>crank</span><span><i style="background:${c[1]}"></i>rod</span><span><i style="background:${c[2]}"></i>slider</span><span><i style="background:#7a3b9c"></i>path of the purple point</span>`;
+  }
+
+  // ---------- controls ----------
+  function buildPars() {
+    const box1 = $('.ml-pars'); box1.replaceChildren(...PARS[kind].map((p) => {
+      const d = document.createElement('label'); d.className = 'ml-par'; d.innerHTML = '<span></span><input type="range" /><input inputmode="decimal" />';
+      d.firstElementChild!.textContent = p.label; const [rg, nb] = d.querySelectorAll('input'); rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = nb.value = String(P[p.k]); rg.dataset.k = nb.dataset.k = p.k; rg.setAttribute('aria-label', 'Slider for ' + p.label); nb.setAttribute('aria-label', p.label); return d;
+    }));
+    $('.ml-el').hidden = kind !== 'four';
+  }
+  function load(i: number) {
+    stop(); exI = i; sel.value = String(i); const e = EX[i]; kind = e.kind; P = { ...e.p }; elbow = e.elbow ?? 1; $<HTMLSelectElement>('.ml-elbow').value = String(elbow);
+    th = (e.th ?? 40) * D2R; buildPars(); $('.ml-plain').textContent = (e.broken ? 'Broken: ' : '') + e.plain;
+    computeRanges();
+    if (!ranges.none && !ranges.full && !geo(th) && e.th === undefined) { const [a, b] = ranges.intervals[0]; th = (a + b) / 2; }
+    if (!ranges.none && !ranges.full && !geo(th)) { const [a, b] = ranges.intervals[0]; th = (a + b) / 2; }
+    rebuild();
+  }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  $('.ml-elbow').addEventListener('change', (e) => { elbow = Number((e.target as HTMLSelectElement).value) as 1 | -1; rebuild(); });
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.dataset.k) { const v = num(t.value); if (!Number.isFinite(v)) return; if (Math.abs(v) > 100) { err('Use lengths between −100 and 100.'); return; } P[t.dataset.k] = v; root.querySelectorAll<HTMLInputElement>(`[data-k="${t.dataset.k}"]`).forEach((o) => { if (o !== t) o.value = String(v); }); if (t.dataset.k === 'a' || t.dataset.k === 'b' || t.dataset.k === 'c' || t.dataset.k === 'd' || t.dataset.k === 'L' || t.dataset.k === 's' || t.dataset.k === 'r' || t.dataset.k === 'l') { if (!(v > 0)) { err('Link lengths must be above zero.'); return; } } rebuild(); return; }
+    if (t.classList.contains('ml-th')) { stop(); th = Number(t.value) * D2R; sizeSlider(); status(); c1.redraw(); c2.redraw(); return; }
+    if (t.matches('.ml-vel, .ml-trace')) c1.redraw();
+  });
+  function stop() { if (playing) { cancelAnimationFrame(playing); playing = 0; } $('.ml-play').textContent = 'Play'; }
+  $('.ml-play').addEventListener('click', () => {
+    if (playing) { stop(); return; }
+    $('.ml-play').textContent = 'Pause'; lastT = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const om = Math.min(6, Math.max(0.05, Math.abs(num(inp('.ml-om').value)) || 1));
+      let nt = th + dirn * om * dt;
+      if (ranges.full) th = nt; else if (ranges.intervals.length) {
+        const norm = (x: number) => ((x % TAU) + TAU) % TAU; const cur = ranges.intervals.find(([a, b]) => { const t = th < a ? th + TAU : th; return t >= a - 1e-9 && t <= b + 1e-9; }) ?? ranges.intervals[0], [a, b] = cur;
+        let tt = nt; if (tt < a - 1e-9 && (tt + TAU) <= b) tt += TAU; if (tt > b) { tt = b - (tt - b); dirn = -1; } else if (tt < a) { tt = a + (a - tt); dirn = 1; }
+        th = norm(tt) === norm(a) && tt < a ? a : tt; void norm;
+      }
+      sizeSlider(); status(); c1.redraw(); c2.redraw(); playing = requestAnimationFrame(tick);
+    };
+    playing = requestAnimationFrame(tick);
+  });
+  cv1.addEventListener('pointerdown', (e) => {
+    const g = geo(th); if (!g) return; const r = cv1.getBoundingClientRect(), v = view(r.width, r.height); let best = '', bd = 1e9;
+    for (const k of Object.keys(g.pts)) { const d = Math.hypot(v.X(g.pts[k][0]) - (e.clientX - r.left), v.Y(g.pts[k][1]) - (e.clientY - r.top)); if (d < bd) { bd = d; best = k; } }
+    if (best) $('.ml-read').textContent = `${best === 'P' ? 'Traced point P' : 'Joint ' + best} at (${fmtNum(g.pts[best][0], 5)}, ${fmtNum(g.pts[best][1], 5)}), crank angle ${fmtNum(((th / D2R) % 360 + 360) % 360, 4)}°`;
+  });
+  $('.ml-png').addEventListener('click', () => {
+    const w = 1200, h = 936, c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 70);
+    x.save(); x.translate(0, 70); drawScene(x, w, h, LIGHT); x.restore(); x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'mechanism-linkage.png', 'image/png'); });
+  });
+  $('.ml-csv').addEventListener('click', () => {
+    const rows: (string | number)[][] = [['crank_angle_deg', 'P_x', 'P_y']];
+    for (const seg of trace) seg.forEach((p, i) => rows.push([+((i * 360) / 720).toFixed(3), +p[0].toPrecision(10), +p[1].toPrecision(10)]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'mechanism-linkage-path.csv', 'text/csv');
+  });
+  const origDraw = drawScene; void origDraw;
+  new MutationObserver(() => legend()).observe(document.documentElement, { attributes: true });
+  (window as any).__ml = { get ranges() { return ranges; }, get th() { return th; }, geo, get kind() { return kind; } };
+  load(0);
+</script>

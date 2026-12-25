@@ -1,0 +1,79 @@
+---
+// #T1995 Paper weight converter
+import { BASES } from '../../lib/everyday/paper-weight-converter';
+---
+<div class="tool-ui pwc">
+  <section class="panel">
+    <div class="pwc-row">
+      <label>Paper weight <input data-k="v" inputmode="decimal" value="80" /></label>
+      <label>Unit <select data-k="unit"><option value="gsm">gsm (g/m²)</option>{BASES.map((b) => <option value={b.id}>lb {b.name.split(' ')[0].toLowerCase()}</option>)}</select></label>
+    </div>
+    <p class="pwc-help">gsm is grams per square metre. A pound figure only makes sense with its paper type, because each type is weighed on a different sheet size.</p>
+    <p class="pwc-big" aria-live="polite"></p>
+    <p class="pwc-sub"></p>
+  </section>
+  <section class="panel">
+    <h3>The same paper in each US type</h3>
+    <div class="pwc-wrap"><table class="pwc-tbl"><thead><tr><th>Type</th><th>Basic sheet</th><th>Weight</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Thickness and use</h3>
+    <p class="pwc-thick"></p>
+    <p class="pwc-use"></p>
+  </section>
+  <section class="panel">
+    <h3>How heavy is a pack?</h3>
+    <div class="pwc-row">
+      <label>Sheet size <select data-k="size"><option value="210x297">A4 (210 x 297 mm)</option><option value="148x210">A5 (148 x 210 mm)</option><option value="297x420">A3 (297 x 420 mm)</option><option value="215.9x279.4">US Letter (8.5 x 11 in)</option><option value="215.9x355.6">US Legal (8.5 x 14 in)</option></select></label>
+      <label>Sheets <input data-k="n" inputmode="numeric" value="500" /></label>
+    </div>
+    <p class="pwc-pack"></p>
+    <div class="pwc-btns"><button type="button" class="pwc-copy">Copy result</button></div>
+  </section>
+  <p class="pwc-fine">Basis sizes are the standard US ones: bond 17 x 22 in, text 25 x 38, cover 20 x 26, index 25.5 x 30.5, bristol 22.5 x 28.5, tag 24 x 36 (500 sheets). Thickness is a rough guess (about 1.25 micrometres per gsm); real paper varies by finish, so check the mill's spec sheet. Not re-opened on 2026-12-08: check the official source.</p>
+</div>
+
+<style is:inline>
+  .pwc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pwc .panel { padding: 16px; }
+  .pwc h3 { margin: 0 0 10px; font-size: 16px; }
+  .pwc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pwc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pwc input, .pwc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .pwc-help, .pwc-sub, .pwc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pwc-big { font-size: 22px; font-weight: 700; margin: 12px 0 4px; }
+  .pwc-wrap { overflow-x: auto; }
+  .pwc-tbl { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .pwc-tbl th, .pwc-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+  .pwc-tbl tr.now td { background: var(--accent-soft); font-weight: 600; }
+  .pwc-thick, .pwc-use, .pwc-pack { margin: 4px 0; }
+  .pwc-btns button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+</style>
+
+<script>
+  import { BASES, base, gsmToLb, lbToGsm, caliperMm, caliperPt, sheetGrams, useFor, round } from '../../lib/everyday/paper-weight-converter';
+  const root = document.querySelector('.pwc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => parseFloat(s.replace(',', '.'));
+  const f = (n: number, d = 1) => n.toLocaleString('en', { maximumFractionDigits: d });
+  const draw = () => {
+    const v = num(el('v').value), u = el('unit').value;
+    const tb = root.querySelector('.pwc-tbl tbody') as HTMLElement;
+    if (!(v > 0) || v > 5000) {
+      q('pwc-big').textContent = 'Type a paper weight more than 0 (and under 5,000).';
+      ['pwc-sub', 'pwc-thick', 'pwc-use', 'pwc-pack'].forEach((c) => (q(c).textContent = '')); tb.innerHTML = ''; return;
+    }
+    const gsm = u === 'gsm' ? v : lbToGsm(v, base(u)!);
+    q('pwc-big').textContent = u === 'gsm' ? `${f(v)} gsm = ${f(gsmToLb(v, base('bond')!))} lb bond` : `${f(v)} lb ${base(u)!.name.split(' ')[0].toLowerCase()} = ${f(gsm)} gsm`;
+    q('pwc-sub').textContent = u === 'gsm' ? 'Bond is the US office paper scale. Other types are in the table.' : `That is the same paper as ${f(gsmToLb(gsm, base('bond')!))} lb bond.`;
+    tb.innerHTML = BASES.map((b) => `<tr class="${b.id === u ? 'now' : ''}"><td>${b.name}</td><td>${b.w} x ${b.h} in</td><td>${f(gsmToLb(gsm, b))} lb</td></tr>`).join('') + `<tr class="${u === 'gsm' ? 'now' : ''}"><td>Metric</td><td>1 m²</td><td>${f(gsm)} gsm</td></tr>`;
+    q('pwc-thick').textContent = `Rough thickness: ${f(caliperMm(gsm), 3)} mm (${f(caliperPt(gsm), 1)} points, thousandths of an inch).`;
+    q('pwc-use').textContent = 'Typical use: ' + useFor(gsm);
+    const [w, h] = el('size').value.split('x').map(Number), n = num(el('n').value);
+    q('pwc-pack').textContent = n > 0 && n <= 1e6 ? `${f(n, 0)} sheets weigh about ${f(sheetGrams(gsm, w, h) * n / 1000, 2)} kg (one sheet ${f(sheetGrams(gsm, w, h), 2)} g).` : 'Type the number of sheets (more than 0).';
+  };
+  root.addEventListener('input', draw); root.addEventListener('change', draw);
+  q('pwc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText([q('pwc-big'), q('pwc-thick'), q('pwc-use'), q('pwc-pack')].map((x) => x.textContent).join('\n')); q('pwc-copy').textContent = 'Copied'; setTimeout(() => (q('pwc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

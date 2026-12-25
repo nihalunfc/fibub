@@ -1,0 +1,96 @@
+---
+// #T2001 Price per sq ft
+---
+<div class="tool-ui ppsf">
+  <section class="panel">
+    <label class="ppsf-unit">Measure in <select data-k="unit"><option value="ft">square feet</option><option value="m">square metres</option></select></label>
+    <div class="ppsf-cols">
+      <fieldset data-l="0"><legend>Home A</legend>
+        <label>Asking price <input data-k="price" inputmode="decimal" value="450000" /></label>
+        <label>Floor area <input data-k="area" inputmode="decimal" value="1800" /></label>
+        <label>Take off for extras (garage, lot) <input data-k="adj" inputmode="decimal" value="30000" /></label>
+        <label>Rent a month, if rented out <input data-k="rent" inputmode="decimal" value="2400" /></label>
+      </fieldset>
+      <fieldset data-l="1"><legend>Home B (to compare)</legend>
+        <label>Asking price <input data-k="price" inputmode="decimal" value="520000" /></label>
+        <label>Floor area <input data-k="area" inputmode="decimal" value="2200" /></label>
+        <label>Take off for extras <input data-k="adj" inputmode="decimal" value="0" /></label>
+        <label>Rent a month <input data-k="rent" inputmode="decimal" placeholder="optional" /></label>
+      </fieldset>
+    </div>
+    <p class="ppsf-fine">"Take off for extras" is what you think a garage, big lot or finished basement is worth. It is removed from the price before dividing, so you compare the living space only. Leave 0 to use the full price. Area is floor area; do not include the lot.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ppsf-big"></p>
+    <dl class="ppsf-rows"></dl>
+    <p class="ppsf-cmp"></p>
+    <p class="ppsf-warn" role="alert"></p>
+    <button type="button" class="btn secondary ppsf-copy">Copy result</button>
+  </section>
+  <p class="ppsf-fine">Estimates from your own numbers; check the listing's measured area, as agents measure differently. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ppsf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ppsf .panel { padding: 16px; }
+  .ppsf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 10px; }
+  .ppsf fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; margin: 0; min-width: 0; }
+  .ppsf legend { font-weight: 600; padding: 0 4px; }
+  .ppsf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ppsf input, .ppsf select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ppsf input:focus, .ppsf select:focus { border-color: var(--accent); outline: none; }
+  .ppsf-big { font-size: 22px; font-weight: 700; margin: 0 0 10px; }
+  .ppsf-rows { display: grid; grid-template-columns: 1fr auto auto; gap: 6px 12px; margin: 0; font-size: 14px; }
+  .ppsf-rows .h { color: var(--muted); font-weight: 600; }
+  .ppsf-rows .r { text-align: right; font-weight: 600; }
+  .ppsf-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ppsf-warn { color: var(--bad); margin: 10px 0 0; } .ppsf-warn:empty { display: none; }
+  .ppsf-cmp { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { perArea, diffPct, type Unit } from '../../lib/everyday/price-per-square-foot';
+  const root = document.querySelector('.ppsf') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const unitSel = root.querySelector('[data-k="unit"]') as HTMLSelectElement;
+  const n = (fs: Element, k: string) => parseFloat((fs.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value.replace(/,/g, ''));
+  const m0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const m2 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let text = '';
+  const calc = () => {
+    const unit = unitSel.value as Unit; const u = unit === 'ft' ? 'sq ft' : 'm²';
+    const fs = [...root.querySelectorAll('fieldset')];
+    const res = fs.map((f) => perArea({ price: n(f, 'price'), area: n(f, 'area'), adjust: n(f, 'adj'), rentMonthly: n(f, 'rent') }, unit));
+    const big = $('.ppsf-big'), rows = $('.ppsf-rows'), warn = $('.ppsf-warn'), cmp = $('.ppsf-cmp');
+    warn.textContent = ''; cmp.textContent = '';
+    const a = res[0], b = res[1];
+    const per = (r: typeof a) => (unit === 'ft' ? r.perFt2 : r.perM2);
+    if (!a.ok) { big.textContent = ''; rows.innerHTML = ''; warn.textContent = 'Home A: ' + a.why; text = ''; return; }
+    big.textContent = `Home A costs ${m2(per(a))} per ${u}`;
+    const showB = b.ok;
+    if (!b.ok && !(isNaN(n(fs[1], 'price')) && isNaN(n(fs[1], 'area')))) warn.textContent = 'Home B: ' + b.why;
+    const line = (l: string, x: string, y: string) => `<span>${l}</span><span class="r">${x}</span><span class="r">${y}</span>`;
+    const alt = (r: typeof a) => (unit === 'ft' ? `${m0(r.perM2)} per m²` : `${m2(r.perFt2)} per sq ft`);
+    let h = `<span class="h"></span><span class="h r">A</span><span class="h r">${showB ? 'B' : ''}</span>`;
+    h += line('Price used', m0(a.adjPrice), showB ? m0(b.adjPrice) : '');
+    h += line(`Price per ${u}`, m2(per(a)), showB ? m2(per(b)) : '');
+    h += line('In the other unit', alt(a), showB ? alt(b) : '');
+    h += line(`Area (${unit === 'ft' ? 'm²' : 'sq ft'})`, m0(unit === 'ft' ? a.areaM2 : a.areaFt2), showB ? m0(unit === 'ft' ? b.areaM2 : b.areaFt2) : '');
+    if (a.grossYieldPct > 0 || (showB && b.grossYieldPct > 0)) {
+      const rp = (r: typeof a) => (r.grossYieldPct > 0 ? m2(unit === 'ft' ? r.rentPerFt2Year : r.rentPerM2Year) : 'n/a');
+      h += line(`Rent per ${u} a year`, rp(a), showB ? rp(b) : '');
+      h += line('Rent as % of price a year', a.grossYieldPct ? a.grossYieldPct.toFixed(2) + '%' : 'n/a', showB && b.grossYieldPct ? b.grossYieldPct.toFixed(2) + '%' : showB ? 'n/a' : '');
+      h += line('Price ÷ yearly rent', a.priceToRent ? a.priceToRent.toFixed(1) : 'n/a', showB && b.priceToRent ? b.priceToRent.toFixed(1) : showB ? 'n/a' : '');
+    }
+    rows.innerHTML = h;
+    text = `Home A: ${m2(per(a))} per ${u} (${alt(a)})`;
+    if (showB) {
+      const d = diffPct(per(a), per(b));
+      cmp.textContent = Math.abs(d) < 0.05 ? 'Both homes cost the same per area.' : `Home A costs ${Math.abs(d).toFixed(1)}% ${d < 0 ? 'less' : 'more'} per ${u} than Home B (${m2(per(a))} against ${m2(per(b))}).`;
+      text += `; Home B: ${m2(per(b))} per ${u}. ${cmp.textContent}`;
+    }
+  };
+  $('.ppsf-copy').addEventListener('click', () => { if (text) navigator.clipboard?.writeText(text); ($('.ppsf-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.ppsf-copy') as HTMLElement).textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  calc();
+</script>

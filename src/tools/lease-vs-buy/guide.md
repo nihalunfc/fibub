@@ -12,7 +12,7 @@ order: 1782
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [car-loan, loan-comparison, ev-vs-petrol]
+related: [car-loan, loan-comparison, ev-vs-petrol, car-lease-calculator]
 sources:
   - "Loan payment: the standard level-payment formula. Balance after k payments: P(1+i)^k minus the payment x ((1+i)^k - 1) / i. Net cost of buying = down payment + payments made + balance still owed - the car's value at the end. Lease cost = signing payment + monthly payments x term + fees + extra-distance charge."
 flow:

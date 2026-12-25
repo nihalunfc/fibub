@@ -1,0 +1,74 @@
+---
+// #T1408 Marketing Metrics. Maths in src/lib/gaps/marketing-metrics.ts.
+---
+<div class="tool-ui mm">
+  <section class="panel">
+    <h3>What you know</h3>
+    <p class="mm-help">Type any numbers you have. Each result appears as soon as the numbers it needs are filled in.</p>
+    <div class="mm-row">
+      <label>Ad spend <input data-k="spend" inputmode="decimal" value="500" /></label>
+      <label>Impressions (times the ad was shown) <input data-k="impressions" inputmode="decimal" value="100000" /></label>
+      <label>Clicks <input data-k="clicks" inputmode="decimal" value="2000" /></label>
+      <label>Conversions (sales or sign-ups) <input data-k="conversions" inputmode="decimal" value="50" /></label>
+      <label>Revenue from those conversions <input data-k="revenue" inputmode="decimal" value="2500" /></label>
+      <label>Other campaign costs (design, tools, fees) <input data-k="other" inputmode="decimal" placeholder="0" /></label>
+      <label>Engagements (likes, comments, shares, saves) <input data-k="engagements" inputmode="decimal" value="3000" /></label>
+      <label>Followers or reach <input data-k="audience" inputmode="decimal" value="60000" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <div class="mm-scroll"><table><thead><tr><th>Metric</th><th class="num">Value</th><th>What it means</th></tr></thead><tbody class="mm-rows"></tbody></table></div>
+    <p class="mm-help mm-say"></p>
+    <div class="mm-btns"><button type="button" class="mm-copy">Copy result</button></div>
+  </section>
+  <p class="mm-fine">ROI here counts ad spend plus other costs against revenue. If you want profit after the cost of the goods you sold, enter that cost under other campaign costs. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mm .panel { padding: 16px; }
+  .mm h3 { font-size: 16px; margin: 0 0 10px; }
+  .mm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .mm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mm input, .mm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mm input:focus, .mm select:focus { border-color: var(--accent); outline: none; }
+  .mm-help, .mm-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .mm-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .mm button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mm-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mm-scroll { overflow-x: auto; }
+  .mm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mm th, .mm td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .mm td.num, .mm th.num { text-align: right; white-space: nowrap; }
+  .mm-bad { color: var(--bad, #b00020); }
+  .mm-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { compute } from '../../lib/gaps/marketing-metrics';
+  const root = document.querySelector('.mm') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => { const s = (root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '');
+  let text = '';
+  const run = () => {
+    const r = compute({ spend: num('spend'), impressions: num('impressions'), clicks: num('clicks'), conversions: num('conversions'), revenue: num('revenue'), otherCosts: num('other') || 0, engagements: num('engagements'), audience: num('audience') });
+    const defs: [string, number, string, string, string][] = [
+      ['CPM', r.cpm, '', '', 'Cost per 1,000 impressions: spend / impressions x 1,000.'],
+      ['CPC', r.cpc, '', '', 'Cost per click: spend / clicks.'],
+      ['CTR', r.ctr, '', '%', 'Click-through rate: clicks / impressions. How often a view becomes a click.'],
+      ['Conversion rate', r.cvr, '', '%', 'Conversions / clicks. How often a click ends in a sale or sign-up.'],
+      ['CPA', r.cpa, '', '', 'Cost per acquisition: spend / conversions.'],
+      ['ROAS', r.roas, '', ' : 1', 'Return on ad spend: revenue / spend. Revenue earned for each 1 spent.'],
+      ['ROI', r.roi, '', '%', 'Return on investment: (revenue - costs) / costs. Above 0% means the campaign paid for itself.'],
+      ['Engagement rate', r.engagement, '', '%', 'Engagements / followers (or reach). How many people interact.'],
+    ];
+    const shown = defs.filter((d) => Number.isFinite(d[1]));
+    q('mm-rows').innerHTML = defs.map(([a, v, , u, m]) => `<tr><td>${a}</td><td class="num"><strong>${Number.isFinite(v) ? f(v) + u : '-'}</strong></td><td>${m}</td></tr>`).join('');
+    q('mm-say').textContent = shown.length ? '' : 'Type some numbers above to see results. A dash means a number it needs is missing (or would be divided by 0).';
+    text = shown.map(([a, v, , u]) => `${a}: ${f(v)}${u}`).join('\n');
+  };
+  root.querySelectorAll('input').forEach((e) => e.addEventListener('input', run));
+  q('mm-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  run();
+</script>

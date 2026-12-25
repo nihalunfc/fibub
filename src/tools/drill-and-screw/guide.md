@@ -12,7 +12,7 @@ order: 3010
 icon: target
 works: offline
 updated: 2026-11-16
-related: [saw-straight, build-simple-shelf, shelf-load]
+related: [saw-straight, build-simple-shelf, shelf-load, nail-size-chart]
 sources:
   - "Screw length rule of thumb (about 2.5 times the thickness of the piece being fixed, with the tip kept inside the base) and the pilot and clearance drill sizes are general woodworking guidance, rounded to common drill sizes; screw makers' charts differ a little. Check the box or the maker's table for your screws."
   - "Imperial gauges are the nearest common size to the metric diameter (#6 is about 3.5 mm, #8 about 4.2 mm, #10 about 4.8 mm). Drawings are fibub's own."

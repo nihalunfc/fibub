@@ -1,0 +1,78 @@
+---
+// #T2010 Space heater cost
+---
+<div class="tool-ui shc">
+  <section class="panel">
+    <div class="shc-row">
+      <label>Heater setting
+        <select data-k="set"><option value="1500">High (1,500 W)</option><option value="1000">Medium (1,000 W)</option><option value="750">Low (750 W)</option><option value="custom">My own watts</option></select>
+      </label>
+      <label>Watts <input data-k="watts" inputmode="decimal" value="1500" /></label>
+      <label>Hours per day <input data-k="hours" inputmode="decimal" value="8" /></label>
+      <label>Time the element is on (%) <input data-k="duty" inputmode="decimal" value="100" /></label>
+      <label>Electricity price per kWh <input data-k="rate" inputmode="decimal" value="0.16" /></label>
+      <label>Heating days a year <input data-k="season" inputmode="decimal" value="120" /></label>
+    </div>
+    <p class="shc-small">The thermostat switches the element off when the room is warm, so a heater that holds the room often runs only 40 to 70% of the time; leave 100 for a worst case. The price is an example: use the per-kWh price on your own bill.</p>
+    <details><summary>Compare with heating the same room another way</summary>
+      <div class="shc-row">
+        <label>Heat pump COP (heat out per electricity in) <input data-k="cop" inputmode="decimal" value="3" /></label>
+        <label>Gas price per therm <input data-k="gas" inputmode="decimal" value="1.3" /></label>
+        <label>Furnace efficiency (0 to 1) <input data-k="eff" inputmode="decimal" value="0.95" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel shc-res" aria-live="polite">
+    <p class="shc-big shc-out"></p>
+    <p class="shc-more"></p>
+    <p class="shc-cmp"></p>
+    <p class="shc-work"></p>
+    <p class="shc-say"></p>
+    <div class="shc-btns"><button type="button" class="shc-copy">Copy result</button><button type="button" class="shc-reset">Reset</button></div>
+  </section>
+  <p class="shc-small">Every watt a plug-in heater uses ends up as room heat, so 1 kWh gives 3,412 BTU. A heat pump moves more heat than it uses; a furnace burns fuel. Rates are examples only: check your bill. Use heaters on a wall socket, not an extension cord, and never leave one covered or near curtains. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .shc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .shc .panel { padding: 16px; }
+  .shc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 8px; }
+  .shc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .shc input, .shc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .shc input:focus, .shc select:focus { border-color: var(--accent); outline: none; }
+  .shc summary { cursor: pointer; margin-top: 10px; padding: 6px 0; }
+  .shc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .shc-big { font-size: 24px; font-weight: 700; }
+  .shc-small, .shc-say, .shc-work { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .shc-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .shc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { heaterCost } from '../../lib/everyday/space-heater-cost';
+  const root = document.querySelector('.shc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const m = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const calc = () => {
+    const r = heaterCost({ watts: num(k('watts').value), dutyPct: num(k('duty').value), hoursPerDay: num(k('hours').value), rate: num(k('rate').value), seasonDays: num(k('season').value), cop: num(k('cop').value), gasPerTherm: num(k('gas').value), furnaceEff: num(k('eff').value) });
+    text = '';
+    for (const c of ['shc-out', 'shc-more', 'shc-cmp', 'shc-work', 'shc-say']) out(c).textContent = '';
+    if (!r.ok) { out('shc-say').textContent = r.msg; return; }
+    out('shc-out').textContent = `${m(r.costHour)} an hour · ${m(r.costDay)} a day`;
+    out('shc-more').textContent = `${m(r.costMonth)} a month · ${m(r.costSeason)} a heating season (${n(r.kwhSeason, 0)} kWh). Heat made: ${n(r.btuHour, 0)} BTU an hour.`;
+    out('shc-cmp').textContent = `Same heat a day: heat pump about ${m(r.hpDay)} (${m(r.hpMonth)} a month), gas furnace about ${m(r.gasDay)} (${m(r.gasMonth)} a month), this heater ${m(r.costDay)} (${m(r.costMonth)} a month).`;
+    out('shc-work').textContent = `Working: ${n(num(k('watts').value), 0)} W ÷ 1,000 × ${n(num(k('duty').value), 0)}% = ${n(r.kwhHour, 3)} kWh an hour; × ${n(num(k('hours').value), 1)} h = ${n(r.kwhDay, 2)} kWh a day; × price.`;
+    out('shc-say').textContent = r.tip;
+    text = `Space heater ${n(num(k('watts').value), 0)} W, ${n(num(k('hours').value), 1)} h a day: ${m(r.costHour)} an hour, ${m(r.costDay)} a day, ${m(r.costMonth)} a month.`;
+  };
+  for (const s of ['watts', 'hours', 'duty', 'rate', 'season', 'cop', 'gas', 'eff']) k(s).addEventListener('input', calc);
+  k('set').addEventListener('change', () => { if (k('set').value !== 'custom') k('watts').value = k('set').value; calc(); });
+  k('watts').addEventListener('input', () => { const o = ['1500', '1000', '750']; k('set').value = o.includes(k('watts').value) ? k('watts').value : 'custom'; });
+  out('shc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('shc-reset').addEventListener('click', () => { const d: Record<string, string> = { set: '1500', watts: '1500', hours: '8', duty: '100', rate: '0.16', season: '120', cop: '3', gas: '1.3', eff: '0.95' }; for (const s in d) k(s).value = d[s]; calc(); });
+  calc();
+</script>

@@ -1,0 +1,313 @@
+---
+// #T1804 Stable matching: Gale-Shapley deferred acceptance, step by step.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sm">
+  <div class="ax-card">
+    <label class="sm-fl">Ready-made example
+      <select class="sm-ex" aria-label="Ready-made example"></select>
+    </label>
+    <p class="sm-exnote ax-help"></p>
+    <div class="ax-seg" role="group" aria-label="Kind of problem">
+      <button type="button" data-m="two" aria-pressed="true">Two sides</button>
+      <button type="button" data-m="room" aria-pressed="false">Roommates</button>
+    </div>
+  </div>
+
+  <div class="ax-card sm-two">
+    <p class="ax-help" style="margin:0 0 8px">One line per person: name, a colon, then who they like best first. Put tied choices in brackets, like (2 3).</p>
+    <div class="ax-grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))">
+      <label>Proposers<textarea class="sm-tp" rows="6" spellcheck="false"></textarea></label>
+      <label>Receivers<textarea class="sm-tr" rows="6" spellcheck="false"></textarea></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Seats per receiver (blank = 1 each)<input class="sm-cap" spellcheck="false" placeholder="e.g. 2, 1, 1" /></label>
+      <label>Random: proposers<input class="sm-rp" inputmode="numeric" value="6" /></label>
+      <label>Random: receivers<input class="sm-rn" inputmode="numeric" value="6" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small sm-rand">Random lists</button>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="sm-flip" /> Receivers propose</label>
+    </div>
+    <p class="ax-err sm-err" hidden></p>
+  </div>
+
+  <div class="ax-card sm-room" hidden>
+    <p class="ax-help" style="margin:0 0 8px">One line per person, an even number of people (up to 12). Everyone ranks all the others.</p>
+    <label>Roommates<textarea class="sm-tm" rows="6" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:10px"><label>People <input class="sm-rm" inputmode="numeric" value="6" style="width:4em" /></label><button type="button" class="btn secondary small sm-rrand">Random lists</button><button type="button" class="btn secondary small sm-rsim">How often is there none?</button></div>
+    <p class="ax-err sm-err2" hidden></p>
+  </div>
+
+  <div class="ax-card sm-run">
+    <h2>Deferred acceptance, step by step</h2>
+    <div class="ax-row"><button type="button" class="btn small sm-step">Next step</button><button type="button" class="btn secondary small sm-back">Back</button><button type="button" class="btn secondary small sm-play">Play</button><button type="button" class="btn secondary small sm-all">Finish</button><button type="button" class="btn secondary small sm-reset">Reset</button></div>
+    <canvas class="sm-cv" role="img" aria-label="Proposals between the two sides"></canvas>
+    <p class="sm-last" aria-live="polite"></p>
+    <ol class="sm-log"></ol>
+  </div>
+
+  <div class="ax-card sm-res" aria-live="polite">
+    <h2 class="sm-rh">Result</h2>
+    <div class="sm-out"></div>
+    <div class="ax-scroll"><table class="sm-tbl"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sm-png">PNG</button><button type="button" class="btn secondary sm-csv">CSV</button><button type="button" class="btn secondary sm-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card sm-extra">
+    <h2>All stable matchings</h2>
+    <div class="sm-lat"></div>
+    <canvas class="sm-cv2" role="img" aria-label="Lattice of stable matchings" hidden></canvas>
+    <h2 style="margin-top:16px">Can lying help?</h2>
+    <div class="ax-row"><label>Who <select class="sm-who" aria-label="Who might lie"></select></label><button type="button" class="btn secondary small sm-lie">Try every false list</button></div>
+    <p class="sm-lieo" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .sm { display: grid; gap: 12px; }
+  .sm [hidden] { display: none !important; }
+  .sm-fl, .sm textarea { display: flex; flex-direction: column; font-weight: 600; }
+  .sm textarea { width: 100%; font: 14px ui-monospace, Menlo, monospace; font-weight: 400; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; box-sizing: border-box; }
+  .sm-cv, .sm-cv2 { display: block; width: 100%; max-width: 760px; margin: 10px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sm-last { font-weight: 600; margin: 8px 0 0; min-height: 1.4em; }
+  .sm-log { margin: 6px 0 0; padding-left: 1.6em; max-height: 190px; overflow: auto; font-size: 14px; }
+  .sm-tbl { border-collapse: collapse; font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .sm-tbl td, .sm-tbl th { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
+  .sm-out p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sm-ok { color: var(--good); font-weight: 700; }
+  .sm-bad { color: var(--bad); font-weight: 700; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/stable-matching';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.sm-cv'), cv2 = q<HTMLCanvasElement>('.sm-cv2');
+  const LET = 'ABCDEFGHIJKL';
+  const show = (sel: string, msg: string) => { const e = q(sel); e.textContent = msg; e.hidden = !msg; };
+
+  type Inst = { pn: string[]; rn: string[]; pp: number[][]; rr: number[][]; rankP: number[][]; rankR: number[][]; cap: number[]; ties: boolean; complete: boolean };
+  function parseBlock(t: string, names?: string[]): { names: string[]; groups: string[][][] } | string {
+    const lines = t.split('\n').map((s) => s.trim()).filter(Boolean), nm: string[] = [], groups: string[][][] = [];
+    for (const ln of lines) {
+      const m = /^([^:]+):(.*)$/.exec(ln); if (!m) return `"${ln.slice(0, 30)}" needs a colon: name, then the list.`;
+      const g: string[][] = []; for (const tk of m[2].matchAll(/\(([^)]*)\)|[^\s,()]+/g)) g.push(tk[1] !== undefined ? tk[1].split(/[\s,]+/).filter(Boolean) : [tk[0]]);
+      nm.push(m[1].trim()); groups.push(g);
+    }
+    if (new Set(nm).size !== nm.length) return 'Two people have the same name.';
+    void names; return { names: nm, groups };
+  }
+  function toRanks(groups: string[][][], other: string[], who: string[]): { strict: number[][]; rank: number[][]; ties: boolean; complete: boolean } | string {
+    const strict: number[][] = [], rank: number[][] = []; let ties = false, complete = true;
+    for (let i = 0; i < groups.length; i++) {
+      const r = new Array(other.length).fill(Infinity), s: number[] = [];
+      groups[i].forEach((g) => { if (g.length > 1) ties = true; });
+      for (let gi = 0; gi < groups[i].length; gi++) for (const x of groups[i][gi]) { const k = other.indexOf(x); if (k < 0) return `${who[i]} lists "${x}", who is not on the other side.`; if (r[k] !== Infinity) return `${who[i]} lists ${x} twice.`; r[k] = gi; s.push(k); }
+      if (s.length < other.length) complete = false;
+      strict.push(s); rank.push(r);
+    }
+    return { strict, rank, ties, complete };
+  }
+  function parseTwo(): Inst | string {
+    const a = parseBlock(q<HTMLTextAreaElement>('.sm-tp').value), b = parseBlock(q<HTMLTextAreaElement>('.sm-tr').value);
+    if (typeof a === 'string') return a; if (typeof b === 'string') return b;
+    if (!a.names.length || !b.names.length) return 'Both sides need at least one person.';
+    if (a.names.length > 40 || b.names.length > 40) return 'Up to 40 people per side.';
+    const ra = toRanks(a.groups, b.names, a.names); if (typeof ra === 'string') return ra;
+    const rb = toRanks(b.groups, a.names, b.names); if (typeof rb === 'string') return rb;
+    const capT = q<HTMLInputElement>('.sm-cap').value.trim(); let cap = b.names.map(() => 1);
+    if (capT) { const c = capT.split(/[\s,;]+/).filter(Boolean).map(Number); if (c.length !== b.names.length || c.some((x) => !Number.isInteger(x) || x < 0 || x > 40)) return `Seats: give ${b.names.length} whole numbers (one per receiver), or leave it blank.`; cap = c; }
+    return { pn: a.names, rn: b.names, pp: ra.strict, rr: rb.strict, rankP: ra.rank, rankR: rb.rank, cap, ties: ra.ties || rb.ties, complete: ra.complete && rb.complete };
+  }
+
+  // ---- examples ----
+  type Ex = { name: string; m: 'two' | 'room'; p?: string; r?: string; cap?: string; flip?: boolean; room?: string; note: string; broken?: boolean };
+  const cyc = { p: 'A: 1 2 3\nB: 2 3 1\nC: 3 1 2', r: '1: B C A\n2: C A B\n3: A B C' };
+  const EX: Ex[] = [
+    { name: 'Three couples, three stable matchings', m: 'two', ...cyc, note: 'Everyone proposing gets their first choice (and the receivers their last). If the receivers propose instead, they all get their first choice. Both are stable; the lattice shows the one in the middle too.' },
+    { name: 'Same matching, receivers propose', m: 'two', ...cyc, flip: true, note: 'Same lists as the first example, but now the receivers make the offers: the matching flips to the other end of the lattice.' },
+    { name: 'Four couples, everyone agrees', m: 'two', p: 'A: 1 2 3 4\nB: 1 2 3 4\nC: 1 2 3 4\nD: 1 2 3 4', r: '1: A B C D\n2: A B C D\n3: A B C D\n4: A B C D', note: 'When everyone has the same taste there is exactly one stable matching, but the proposals pile up: A wins 1, B is turned down once, and so on (10 proposals).' },
+    { name: 'Six and six, with six stable matchings', m: 'two', p: 'A: 4 1 3 2 5 6\nB: 6 4 5 3 1 2\nC: 6 2 1 4 5 3\nD: 3 6 2 5 4 1\nE: 2 6 5 4 1 3\nF: 5 6 3 1 4 2', r: '1: D F E B A C\n2: F E A C D B\n3: C D F A B E\n4: E D F C B A\n5: A E B C D F\n6: F D B C A E', note: 'A random 6 by 6 instance that happens to have six stable matchings. Open "All stable matchings" below to see how they are ordered from best for proposers to best for receivers.' },
+    { name: 'A receiver can gain by lying', m: 'two', p: 'A: 2 3 4 1\nB: 1 2 3 4\nC: 2 1 4 3\nD: 3 1 4 2', r: '1: A C B D\n2: B C A D\n3: B C D A\n4: C B A D', note: 'Receiver 2 ends up with C, her second choice. Press "Try every false list" for 2: she can get B, her first, by lying. Proposers can never gain this way.' },
+    { name: 'Hospitals and residents (seats)', m: 'two', p: 'Ann: X Y Z\nBen: X Z Y\nCy: Y X Z\nDee: X Y Z\nEli: Z Y X\nFay: Y Z X', r: 'X: Dee Ann Cy Ben Eli Fay\nY: Cy Ann Fay Eli Dee Ben\nZ: Ben Eli Fay Ann Dee Cy', cap: '2, 2, 2', note: 'Six residents apply to three hospitals with two seats each. Each hospital keeps its best applicants so far and turns others down; the result is stable.' },
+    { name: 'More people than seats', m: 'two', p: 'A: X Y\nB: X Y\nC: X Y\nD: Y X', r: 'X: A B C D\nY: D C B A', cap: '1, 1', note: 'Four applicants and only two seats: two people are left without a place. The matching is still stable: nobody who was left out is wanted by someone they prefer.' },
+    { name: 'Broken: ties between choices', m: 'two', p: 'A: (1 2)\nB: 1 2', r: '1: A B\n2: (A B)', note: 'With ties, Gale-Shapley breaks them by the order written and gives A-1, B-2. Nobody strictly gains, so it is stable in the usual (weak) sense. But A and 2 are each indifferent between their match and each other, so it is not super-stable: ties make stability a family of ideas, and different tie-breaks give different matchings.', broken: true },
+    { name: 'Broken: unacceptable partners', m: 'two', p: 'A: 1\nB: 1 2', r: '1: B\n2: B', note: 'A only wants 1, but 1 only wants B. Lists that stop short mean "I would rather be alone": A ends up unmatched, and that is still stable.', broken: true },
+    { name: 'Broken: roommates with no stable matching', m: 'room', room: 'A: B C D\nB: C A D\nC: A B D\nD: A B C', note: 'A likes B, B likes C, C likes A: whoever is paired with D has someone who would rather team up with another. There are three ways to pair four people and each one is blocked. With two sides (men and women) this cannot happen.', broken: true },
+    { name: 'Roommates: six people, two stable pairings', m: 'room', room: 'A: E C F B D\nB: E C D F A\nC: E A B F D\nD: B A E F C\nE: F A B D C\nF: D E B A C', note: 'Roommates can still have stable pairings: this instance has exactly two.' },
+  ];
+  const exSel = q<HTMLSelectElement>('.sm-ex'); exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  // ---- two-sided run ----
+  let inst: Inst | null = null, run: S.GS | null = null, k = 0, mode: 'two' | 'room' = 'two', timer = 0;
+  let flipped = false, lastRows: (string | number)[][] = [], lastText = '';
+  function effective(): Inst | null {
+    const i = parseTwo(); if (typeof i === 'string') { show('.sm-err', i); return null; } show('.sm-err', '');
+    if (q<HTMLInputElement>('.sm-flip').checked) {
+      if (i.cap.some((c) => c !== 1)) { show('.sm-err', 'Receivers can only propose when every receiver has one seat.'); return null; }
+      return { pn: i.rn, rn: i.pn, pp: i.rr, rr: i.pp, rankP: i.rankR, rankR: i.rankP, cap: i.pn.map(() => 1), ties: i.ties, complete: i.complete };
+    }
+    return i;
+  }
+  const name = (a: string[], i: number) => a[i];
+  function setup() {
+    stop(); inst = effective(); k = 0; flipped = q<HTMLInputElement>('.sm-flip').checked;
+    if (!inst) { run = null; paint(); return; }
+    run = S.galeShapley(inst.pp, inst.rr, inst.cap); paint();
+  }
+  function stateAt(n: number) {
+    const holds = new Map<number, number>(); const rejected: [number, number][] = [];
+    for (let i = 0; i < n; i++) { const s = run!.steps[i]; if (s.result === 'hold') holds.set(s.p, s.r); else if (s.result === 'bump') { holds.delete(s.bumped!); holds.set(s.p, s.r); rejected.push([s.bumped!, s.r]); } else rejected.push([s.p, s.r]); }
+    return { holds, rejected };
+  }
+  function paint() {
+    if (!inst || !run) { cv.hidden = true; q('.sm-log').innerHTML = ''; q('.sm-last').textContent = ''; q('.sm-out').innerHTML = ''; q('.sm-tbl').innerHTML = ''; q('.sm-lat').textContent = ''; cv2.hidden = true; return; }
+    cv.hidden = false;
+    const I = inst, pal = pagePalette(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.max(280, Math.min(760, cv.parentElement!.clientWidth - 32)), np = I.pn.length, nr = I.rn.length, rows = Math.max(np, nr), H = Math.max(180, 40 + rows * 30);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.aspectRatio = `${W} / ${H}`;
+    const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const { holds, rejected } = stateAt(k), last = k > 0 ? run.steps[k - 1] : null;
+    const px = 64, rx = W - 64, py = (i: number) => 24 + (np === 1 ? (H - 48) / 2 : i * (H - 48) / (np - 1)), ry = (i: number) => 24 + (nr === 1 ? (H - 48) / 2 : i * (H - 48) / (nr - 1));
+    g.lineCap = 'round';
+    g.strokeStyle = pal.line; g.lineWidth = 1; for (const [p, r] of rejected) { g.setLineDash([3, 4]); g.beginPath(); g.moveTo(px, py(p)); g.lineTo(rx, ry(r)); g.stroke(); }
+    g.setLineDash([]); g.strokeStyle = pal.accent; g.lineWidth = 3; for (const [p, r] of holds) { g.beginPath(); g.moveTo(px, py(p)); g.lineTo(rx, ry(r)); g.stroke(); }
+    if (last) { g.strokeStyle = last.result === 'reject' ? pal.bad : pal.accent2; g.lineWidth = 2.5; g.setLineDash([7, 4]); g.beginPath(); g.moveTo(px, py(last.p)); g.lineTo(rx, ry(last.r)); g.stroke(); g.setLineDash([]); }
+    g.font = '600 14px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const node = (x: number, y: number, t: string, on: boolean, left: boolean) => { g.fillStyle = on ? pal.accent : pal.bg; g.strokeStyle = on ? pal.accent : pal.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 12, 0, 7); g.fill(); g.stroke(); g.fillStyle = pal.muted; g.textAlign = left ? 'right' : 'left'; g.fillText(t.length > 7 ? t.slice(0, 6) + '…' : t, x + (left ? -18 : 18), y); };
+    const used = new Set(holds.keys()), used2 = new Set(holds.values());
+    for (let i = 0; i < np; i++) node(px, py(i), I.pn[i], used.has(i), true);
+    for (let i = 0; i < nr; i++) node(rx, ry(i), I.rn[i], used2.has(i), false);
+    g.fillStyle = pal.muted; g.textAlign = 'center'; g.font = '12px system-ui, sans-serif'; g.fillText(flipped ? 'receivers (proposing)' : 'proposers', W / 2, 9); 
+    // log
+    const li = (s: S.Step, i: number) => `<li${i === k - 1 ? ' style="font-weight:700"' : ''}>${name(I.pn, s.p)} asks ${name(I.rn, s.r)}: ${s.result === 'hold' ? 'kept for now' : s.result === 'bump' ? `kept, and ${name(I.pn, s.bumped!)} is turned down` : 'turned down'}</li>`;
+    q('.sm-log').innerHTML = run.steps.slice(0, k).map(li).join('');
+    const ol = q('.sm-log'); ol.scrollTop = ol.scrollHeight;
+    q('.sm-last').textContent = k === 0 ? `Nobody has proposed yet. ${run.steps.length} proposals will be made in total.` : k < run.steps.length ? `After ${k} of ${run.steps.length} proposals.` : `Done after ${run.proposals} proposals.`;
+    q<HTMLButtonElement>('.sm-step').disabled = k >= run.steps.length; q<HTMLButtonElement>('.sm-back').disabled = k === 0;
+    results();
+  }
+  function ord(n: number) { return Number.isFinite(n) ? `choice ${n + 1}` : 'not on list'; }
+  function results() {
+    const I = inst!, R = run!, out = q('.sm-out'), tb = q('.sm-tbl'), done = k >= R.steps.length;
+    q('.sm-rh').textContent = done ? 'Result: the matching' : 'Result (finish the run to see it)';
+    if (!done) { out.innerHTML = '<p>Press Finish, or step through every proposal.</p>'; tb.innerHTML = ''; extras(); lastRows = []; lastText = ''; return; }
+    const strict = !I.ties, bl = S.blocking(I.rankP, I.rankR, R.match, I.cap, 'weak'), strong = S.blocking(I.rankP, I.rankR, R.match, I.cap, 'strong'), sup = S.blocking(I.rankP, I.rankR, R.match, I.cap, 'super');
+    const lab = ([p, r]: [number, number]) => `${I.pn[p]}+${I.rn[r]}`;
+    let h = '';
+    h += bl.length ? `<p class="sm-bad">Not stable: ${bl.map(lab).join(', ')} would both rather be together.</p>` : `<p><span class="sm-ok">Stable.</span> No pair both prefer each other to what they got (checked every pair).</p>`;
+    if (I.ties) h += `<p>With ties: ${strong.length ? `strong blocking pairs ${strong.map(lab).join(', ')}, so it is only weakly stable.` : 'no strong blocking pairs.'} ${sup.length ? `Super-stability fails for ${sup.map(lab).join(', ')}.` : 'It is even super-stable.'}</p>`;
+    const un = R.match.map((m, i) => (m < 0 ? I.pn[i] : '')).filter(Boolean);
+    h += `<p>${R.proposals} proposals. ${un.length ? `Left without a place: ${un.join(', ')}.` : 'Everyone proposing has a place.'}</p>`;
+    // other direction
+    const oneToOne = I.cap.every((c) => c === 1);
+    let rows: (string | number)[][] = [], head = ['', 'gets', 'their choice'];
+    if (oneToOne) {
+      const rev = S.galeShapley(I.rr, I.pp), partnerRev = new Array(I.pn.length).fill(-1); rev.match.forEach((p, r) => { if (p >= 0) partnerRev[p] = r; });
+      head = [flipped ? 'Receiver' : 'Proposer', flipped ? 'when receivers propose' : 'when proposers propose', 'their choice', flipped ? 'when proposers propose' : 'when receivers propose', 'their choice'];
+      rows = I.pn.map((nm, p) => [nm, R.match[p] >= 0 ? I.rn[R.match[p]] : '-', R.match[p] >= 0 ? ord(I.rankP[p][R.match[p]]) : '-', partnerRev[p] >= 0 ? I.rn[partnerRev[p]] : '-', partnerRev[p] >= 0 ? ord(I.rankP[p][partnerRev[p]]) : '-']);
+      const same = R.match.every((m, p) => m === partnerRev[p]);
+      h += `<p>${same ? 'Whichever side proposes, the answer is the same: there is only one stable matching here.' : 'Running it with the other side proposing gives a different stable matching (last two columns): the side that proposes gets its best possible stable partners.'}</p>`;
+    } else {
+      rows = I.pn.map((nm, p) => [nm, R.match[p] >= 0 ? I.rn[R.match[p]] : 'none', R.match[p] >= 0 ? ord(I.rankP[p][R.match[p]]) : '-']);
+      h += `<p>Seats filled: ${I.rn.map((nm, r) => `${nm} ${R.holds[r].length}/${I.cap[r]}`).join(', ')}.</p>`;
+    }
+    out.innerHTML = h; tb.innerHTML = `<thead><tr>${head.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    lastRows = [head, ...rows]; lastText = `Stable matching (Gale-Shapley, ${flipped ? 'receivers' : 'proposers'} propose): ${rows.map((r) => `${r[0]}-${r[1]}`).join(', ')}. ${R.proposals} proposals. ${bl.length ? 'Not stable.' : 'No blocking pairs.'}`;
+    extras();
+  }
+  // lattice + lying
+  function extras() {
+    const I = inst!, lat = q('.sm-lat'), n = I.pn.length;
+    const sq = n === I.rn.length && I.cap.every((c) => c === 1) && !I.ties && I.complete;
+    const who = q<HTMLSelectElement>('.sm-who'); const cur = who.value;
+    who.innerHTML = sq && n <= 7 ? [...I.pn.map((x, i) => `<option value="p${i}">${flipped ? 'receiver' : 'proposer'} ${x}</option>`), ...I.rn.map((x, i) => `<option value="r${i}">${flipped ? 'proposer' : 'receiver'} ${x}</option>`)].join('') : '<option value="">(needs a square instance with complete strict lists, up to 7 per side)</option>';
+    if (cur && [...who.options].some((o) => o.value === cur)) who.value = cur;
+    if (!sq || n > 8) { lat.textContent = n > 8 && sq ? 'The list of all stable matchings is worked out for up to 8 per side.' : 'The list of all stable matchings needs a square instance (same number each side, one seat each) with complete lists and no ties.'; cv2.hidden = true; return; }
+    const all = S.allStable(I.pp, I.rr), L = S.lattice(I.pp, all);
+    const order = all.map((_, i) => i).sort((a, b) => L.cost[a] - L.cost[b]);
+    lat.innerHTML = `<p><b>${all.length}</b> stable matching${all.length === 1 ? '' : 's'}. The first is best for the proposers, the last best for the receivers; the ones between are compromises. Lines join matchings one step apart.</p>` + `<p class="ax-help">${order.slice(0, 8).map((i, j) => `#${j + 1}: ${all[i].map((r, p) => I.pn[p] + I.rn[r]).join(' ')}`).join('<br>')}${all.length > 8 ? '<br>...' : ''}</p>`;
+    if (all.length > 60) { cv2.hidden = true; return; }
+    cv2.hidden = false;
+    const pal = pagePalette(), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.max(280, Math.min(760, cv2.parentElement!.clientWidth - 32));
+    const levels = [...new Set(L.cost)].sort((a, b) => a - b), H = Math.max(120, 50 + levels.length * 44);
+    cv2.width = W * dpr; cv2.height = H * dpr; cv2.style.aspectRatio = `${W} / ${H}`; const g = cv2.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const pos = new Map<number, [number, number]>();
+    levels.forEach((lv, li) => { const m = all.map((_, i) => i).filter((i) => L.cost[i] === lv); m.forEach((i, j) => pos.set(i, [W * (j + 1) / (m.length + 1), 26 + li * 44])); });
+    g.strokeStyle = pal.muted; g.lineWidth = 1.5; for (const [a, b] of L.covers) { g.beginPath(); g.moveTo(...pos.get(a)!); g.lineTo(...pos.get(b)!); g.stroke(); }
+    all.forEach((_, i) => { const [x, y] = pos.get(i)!; g.fillStyle = i === order[0] || i === order[order.length - 1] ? pal.accent : pal.bg; g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = pal.muted; g.font = '11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`#${order.indexOf(i) + 1}`, x + 12, y); });
+    g.fillStyle = pal.muted; g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('best for proposers', 6, 10); g.fillText('best for receivers', 6, H - 8);
+  }
+  q('.sm-lie').addEventListener('click', () => {
+    const I = inst; const out = q('.sm-lieo'); if (!I) return; const v = q<HTMLSelectElement>('.sm-who').value; if (!v) { out.textContent = 'Use a square instance with complete lists (up to 7 per side).'; return; }
+    const side = v[0] === 'p' ? 'proposer' : 'receiver', w = Number(v.slice(1)), res = S.lieSearch(I.pp, I.rr, side, w);
+    const nm = side === 'proposer' ? I.pn[w] : I.rn[w], others = side === 'proposer' ? I.rn : I.pn, lst = (l: number[]) => l.map((x) => others[x]).join(' ');
+    out.textContent = res.gain ? `Yes: if ${nm} says "${lst(res.bestList!)}" instead of the true list, they end up with their choice ${res.bestRank + 1} instead of ${Number.isFinite(res.honestRank) ? res.honestRank + 1 : 'nobody'}. (Tried every ordering.)` : `No: out of every possible false list, none gives ${nm} anything better than ${res.honest >= 0 ? others[res.honest] : 'staying single'} (their choice ${res.honestRank + 1}). Telling the truth is best for ${side === 'proposer' ? 'the proposing side' : 'this person'} here.${side === 'proposer' ? ' This is a theorem: the proposing side can never gain by lying.' : ' (The receiving side sometimes can gain.)'}`;
+  });
+
+  // ---- roommates ----
+  function parseRoom(): number[][] | string {
+    const b = parseBlock(q<HTMLTextAreaElement>('.sm-tm').value); if (typeof b === 'string') return b;
+    const n = b.names.length; if (n < 2 || n > 12 || n % 2) return 'Use an even number of people, from 2 to 12.';
+    const out: number[][] = [];
+    for (let i = 0; i < n; i++) { const l: number[] = []; for (const g of b.groups[i]) for (const x of g) { const k = b.names.indexOf(x); if (k < 0 || k === i) return `${b.names[i]} lists "${x}", who is not another person here.`; if (l.includes(k)) return `${b.names[i]} lists ${x} twice.`; l.push(k); } if (l.length !== n - 1) return `${b.names[i]} must rank all ${n - 1} others.`; out.push(l); }
+    return out;
+  }
+  let roomNames: string[] = [];
+  function renderRoom() {
+    const p = parseRoom(); show('.sm-err2', typeof p === 'string' ? p : '');
+    const o = q('.sm-out'), tb = q('.sm-tbl'); q('.sm-run').hidden = true; q('.sm-extra').hidden = true; tb.innerHTML = '';
+    if (typeof p === 'string') { o.innerHTML = ''; lastText = ''; return; }
+    roomNames = parseBlock(q<HTMLTextAreaElement>('.sm-tm').value) as any; roomNames = (roomNames as any).names;
+    const R = S.roommates(p), nm = (i: number) => roomNames[i], pair = (m: number[]) => m.map((b, a) => (a < b ? `${nm(a)}-${nm(b)}` : '')).filter(Boolean).join(', ');
+    q('.sm-rh').textContent = 'Result: stable roommates';
+    let h = `<p>${R.all.length} possible pairings of ${p.length} people. <b>${R.stable.length}</b> stable.</p>`;
+    if (R.stable.length) h += `<p class="sm-ok">Stable pairings:</p>` + R.stable.map((m) => `<p>${pair(m)}</p>`).join('');
+    else h += `<p class="sm-bad">No stable pairing exists.</p><p>Every pairing has a blocking pair, two people who would both rather be together:</p>` + R.all.slice(0, 8).map((m) => { const b = R.blockers(m)[0]; return `<p>${pair(m)}: ${nm(b[0])} and ${nm(b[1])} would both switch</p>`; }).join('') + (R.all.length > 8 ? '<p>...</p>' : '');
+    h += '<p class="ax-help">With two sides (proposers and receivers) a stable matching always exists. With one pool of roommates it can fail, because preferences can go round in a circle.</p>';
+    o.innerHTML = h; lastRows = [['pairing', 'stable'], ...R.all.map((m) => [pair(m), R.stable.includes(m) ? 'yes' : 'no'])]; lastText = `Stable roommates: ${R.stable.length} of ${R.all.length} pairings are stable.`;
+  }
+  q('.sm-rrand').addEventListener('click', () => { const n = Number(q<HTMLInputElement>('.sm-rm').value); if (!Number.isInteger(n) || n < 2 || n > 12 || n % 2) { show('.sm-err2', 'Use an even number of people, from 2 to 12.'); return; } const p = S.randomRoommates(n, Math.floor(Math.random() * 1e9)); q<HTMLTextAreaElement>('.sm-tm').value = p.map((l, i) => `${LET[i]}: ${l.map((x) => LET[x]).join(' ')}`).join('\n'); renderRoom(); });
+  q('.sm-rsim').addEventListener('click', () => { const n = Number(q<HTMLInputElement>('.sm-rm').value); if (!Number.isInteger(n) || n < 2 || n > 10 || n % 2) { show('.sm-err2', 'For the simulation use an even number of people from 2 to 10.'); return; } let none = 0; const T = 1000; for (let s = 0; s < T; s++) if (!S.roommates(S.randomRoommates(n, 5000 + s)).stable.length) none++; show('.sm-err2', ''); q('.sm-out').insertAdjacentHTML('beforeend', `<p><b>${(none / T * 100).toFixed(1)}%</b> of ${T} random instances with ${n} people had no stable pairing.</p>`); });
+
+  // ---- wiring ----
+  function setMode(m: 'two' | 'room') {
+    stop(); mode = m; root.querySelectorAll<HTMLButtonElement>('.ax-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.sm-two').hidden = m !== 'two'; q('.sm-room').hidden = m !== 'room'; q('.sm-run').hidden = m !== 'two'; q('.sm-extra').hidden = m !== 'two';
+    if (m === 'two') { q('.sm-rh').textContent = 'Result'; setup(); } else renderRoom();
+  }
+  root.querySelectorAll<HTMLButtonElement>('.ax-seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'two' | 'room')));
+  const stop = () => { if (timer) { clearInterval(timer); timer = 0; } q('.sm-play').textContent = 'Play'; };
+  q('.sm-step').addEventListener('click', () => { if (run && k < run.steps.length) { k++; paint(); } });
+  q('.sm-back').addEventListener('click', () => { if (k > 0) { k--; paint(); } });
+  q('.sm-reset').addEventListener('click', () => { stop(); k = 0; paint(); });
+  q('.sm-all').addEventListener('click', () => { stop(); if (run) { k = run.steps.length; paint(); } });
+  q('.sm-play').addEventListener('click', () => { if (timer) { stop(); return; } if (!run) return; if (k >= run.steps.length) k = 0; q('.sm-play').textContent = 'Pause'; timer = window.setInterval(() => { if (!run || k >= run.steps.length) { stop(); return; } k++; paint(); }, 650); });
+  const dirty = () => { exNote(''); setup(); };
+  ['.sm-tp', '.sm-tr', '.sm-cap'].forEach((s) => q(s).addEventListener('input', dirty));
+  q('.sm-flip').addEventListener('change', setup);
+  q('.sm-tm').addEventListener('input', renderRoom);
+  const exNote = (t: string) => { q('.sm-exnote').innerHTML = t; };
+  q('.sm-rand').addEventListener('click', () => {
+    const np = Number(q<HTMLInputElement>('.sm-rp').value), nr = Number(q<HTMLInputElement>('.sm-rn').value);
+    if (![np, nr].every((x) => Number.isInteger(x) && x >= 1 && x <= 12)) { show('.sm-err', 'Random lists: choose 1 to 12 on each side.'); return; }
+    const { pp, rr } = S.randomInstance(np, nr, Math.floor(Math.random() * 1e9)), pn = Array.from({ length: np }, (_, i) => LET[i]), rn = Array.from({ length: nr }, (_, i) => String(i + 1));
+    q<HTMLTextAreaElement>('.sm-tp').value = pp.map((l, i) => `${pn[i]}: ${l.map((x) => rn[x]).join(' ')}`).join('\n'); q<HTMLTextAreaElement>('.sm-tr').value = rr.map((l, i) => `${rn[i]}: ${l.map((x) => pn[x]).join(' ')}`).join('\n');
+    q<HTMLInputElement>('.sm-cap').value = ''; q<HTMLInputElement>('.sm-flip').checked = false; exNote('Random lists. Step through to watch the proposals.'); setup();
+  });
+  exSel.addEventListener('change', () => {
+    const e = EX[Number(exSel.value)]; exNote((e.broken ? '<b>Broken case.</b> ' : '') + e.note);
+    if (e.m === 'room') { q<HTMLTextAreaElement>('.sm-tm').value = e.room!; setMode('room'); return; }
+    q<HTMLTextAreaElement>('.sm-tp').value = e.p!; q<HTMLTextAreaElement>('.sm-tr').value = e.r!; q<HTMLInputElement>('.sm-cap').value = e.cap ?? ''; q<HTMLInputElement>('.sm-flip').checked = !!e.flip; setMode('two'); q('.sm-all').click();
+  });
+  q('.sm-png').addEventListener('click', () => (mode === 'two' ? cv : cv2).toBlob((b) => b && save(b, 'stable-matching.png', 'image/png')));
+  q('.sm-csv').addEventListener('click', () => save(new TextEncoder().encode(lastRows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n') + '\n'), 'stable-matching.csv', 'text/csv'));
+  q('.sm-copy').addEventListener('click', async (ev) => { const t = ev.target as HTMLElement; try { await navigator.clipboard.writeText(lastText || 'Run the matching first.'); t.textContent = 'Copied'; } catch { t.textContent = 'Copy failed'; } setTimeout(() => (t.textContent = 'Copy result'), 1500); });
+  window.addEventListener('resize', () => { if (mode === 'two' && run) paint(); });
+
+  exSel.value = '0'; exSel.dispatchEvent(new Event('change'));
+  q('.sm-all').click();
+</script>

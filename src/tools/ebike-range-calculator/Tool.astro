@@ -1,0 +1,83 @@
+---
+// #T1984 E-bike range calculator
+---
+<div class="tool-ui eb">
+  <section class="panel">
+    <h3>Your e-bike and ride</h3>
+    <div class="r">
+      <label>Battery size (Wh) <input data-k="wh" inputmode="decimal" value="500" /></label>
+      <label>Assist level <select data-k="lv"><option value="eco">Eco</option><option value="tour" selected>Tour</option><option value="sport">Sport</option><option value="turbo">Turbo</option></select></label>
+      <label>Rider + bike + luggage (kg) <input data-k="kg" inputmode="decimal" value="100" /></label>
+      <label>Terrain <select data-k="te"><option value="flat">Flat</option><option value="rolling" selected>Rolling (10 m climb per km)</option><option value="hilly">Hilly (25 m per km)</option><option value="mountain">Steep hills (50 m per km)</option></select></label>
+      <label>Temperature (&deg;C) <input data-k="tc" inputmode="decimal" value="20" /></label>
+      <label>Units <select data-k="un"><option value="km">Kilometres</option><option value="mi">Miles</option></select></label>
+    </div>
+    <details>
+      <summary>More options</summary>
+      <div class="r">
+        <label>Battery health (% of new capacity) <input data-k="hp" inputmode="decimal" value="100" /></label>
+        <label>Usable part of the battery (%) <input data-k="up" inputmode="decimal" value="90" /></label>
+        <label>Air drag area CdA (m&sup2;; upright 0.6, sporty 0.4) <input data-k="cda" inputmode="decimal" value="0.6" /></label>
+        <label>Rolling resistance (tyres 0.005 to 0.012) <input data-k="crr" inputmode="decimal" value="0.008" /></label>
+        <label>Electricity price per kWh (your currency) <input data-k="pr" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+      <p class="fine">Assist levels differ by brand. Here Eco, Tour, Sport and Turbo mean the motor does about 25, 50, 70 and 85% of the pedalling work at 18, 22, 25 and 25 km/h.</p>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big out-r"></p>
+    <p class="out-w"></p>
+    <p class="out-c"></p>
+    <p class="say out-say"></p>
+    <button type="button" class="copy">Copy result</button>
+  </section>
+  <p class="fine">An estimate from a simple physics model (rolling resistance, hills, air drag, motor and battery losses), not a promise: wind, stops, tyre pressure and the bike's own motor map change real range. Brand range claims are usually best case. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .eb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .eb .panel { padding: 16px; }
+  .eb h3 { font-size: 16px; margin: 0 0 10px; }
+  .eb .r { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .eb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .eb input, .eb select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .eb input:focus, .eb select:focus { border-color: var(--accent); outline: none; }
+  .eb p { margin: 4px 0; overflow-wrap: anywhere; }
+  .eb .big { font-size: 24px; font-weight: 700; }
+  .eb .sub, .eb .fine { color: var(--muted); font-size: 13px; }
+  .eb .say { color: var(--muted); font-size: 14px; }
+  .eb button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .eb .tw { overflow-x: auto; }
+  .eb table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .eb th, .eb td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .eb .ok { color: var(--ok, #0a7a3d); font-weight: 700; } .eb .bad { color: var(--bad, #b3261e); font-weight: 700; }
+  .eb details summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+</style>
+
+<script>
+  import { ebike } from '../../lib/everyday/ebike-range-calculator';
+  const root = document.querySelector('.eb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+  const calc = () => {
+    for (const c of ['out-r', 'out-w', 'out-c']) q(c).textContent = ''; copyText = '';
+    const v = (k: string) => num(el(k).value), say = q('out-say');
+    if (!(v('wh') > 0) || v('wh') > 5000) { say.textContent = 'Type the battery size in Wh, from 1 to 5000 (volts times amp-hours, for example 36 V x 14 Ah = 504).'; return; }
+    if (!(v('kg') > 0) || v('kg') > 400) { say.textContent = 'Type the total weight of rider, bike and luggage in kg (for example 100).'; return; }
+    if (!Number.isFinite(v('tc')) || v('tc') < -40 || v('tc') > 60) { say.textContent = 'Type a temperature between -40 and 60 degrees C.'; return; }
+    if (!(v('hp') > 0) || v('hp') > 100 || !(v('up') > 0) || v('up') > 100) { say.textContent = 'Battery health and usable part must be between 1 and 100%.'; return; }
+    if (!(v('cda') > 0) || !(v('crr') > 0)) { say.textContent = 'Air drag area and rolling resistance must be more than 0.'; return; }
+    const price = Number.isFinite(v('pr')) && v('pr') >= 0 ? v('pr') : 0;
+    const r = ebike({ wh: v('wh'), level: el('lv').value, kg: v('kg'), terrain: el('te').value, tempC: v('tc'), healthPct: v('hp'), usablePct: v('up'), cdA: v('cda'), crr: v('crr'), price });
+    const mi = el('un').value === 'mi', d = mi ? r.miles : r.km, u = mi ? 'miles' : 'km';
+    q('out-r').textContent = `About ${Math.round(d)} ${u} per charge`;
+    q('out-w').textContent = `Uses about ${r.whPerKm.toFixed(1)} Wh per km (${(r.whPerKm * 1.609344).toFixed(1)} Wh per mile) from ${Math.round(r.usableWh)} Wh of usable battery. Cold takes ${Math.round((1 - r.tempFactor) * 100)}% off the battery's capacity.`;
+    if (price > 0) q('out-c').textContent = `A full charge costs about ${r.costPerCharge.toFixed(2)} (including charger losses), about ${r.costPer100km.toFixed(2)} per 100 km.`;
+    say.textContent = 'Plan on a range somewhat lower than this if you stop and start a lot or ride into a headwind.';
+    copyText = `E-bike range: about ${Math.round(d)} ${u} on ${v('wh')} Wh (${el('lv').selectedOptions[0].text}, ${v('kg')} kg, ${el('te').selectedOptions[0].text.split(' (')[0].toLowerCase()}, ${v('tc')} C).`;
+  };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', calc));
+  q('copy').addEventListener('click', () => { if (copyText) navigator.clipboard?.writeText(copyText); });
+  calc();
+</script>

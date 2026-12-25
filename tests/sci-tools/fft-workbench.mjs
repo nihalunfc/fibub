@@ -43,4 +43,14 @@ export default async (check) => {
     check('fft-workbench: rate from the time column, bad row skipped', close(s.fs, 500, 1e-9) && s.x.length === 3 && s.skipped === 1 && s.fromTime && s.header[1] === 'v');
     const v = parseSignal(parseTable('1\n2\n3'), num, 'auto', 8); check('fft-workbench: values only use the typed rate', v.fs === 8 && close(v.t[2], 0.25) && !v.fromTime); }
   { const e = envelope(Array.from({ length: 10000 }, (_, i) => i), Array.from({ length: 10000 }, (_, i) => Math.sin(i / 50)), 100); check('fft-workbench: drawing envelope keeps the extremes', e.x.length === 200 && Math.max(...e.y) > 0.9999 && Math.min(...e.y) < -0.9999); }
+  // New with the LED-bulb filter article: a mains current built from a 50 Hz fundamental and the odd harmonics 3 to 15 at the sizes of a
+  // published simulation (95.28, 80.29, 61.81, 44.39, 32.67, 28.44, 27.37 % before a filter; 13.12, 4.23, 1.69, 0.74, 0.36, 0.23, 0.16 % after).
+  // A rectangular window on a whole number of cycles reads the sizes back exactly; their root-sum-square is the THD (154.73 % and 13.92 %).
+  {
+    const ords = [3, 5, 7, 9, 11, 13, 15], rd = (pc) => { const N = 640, x = Array.from({ length: N }, (_, n) => { const t = n / 3200; return Math.sin(2 * Math.PI * 50 * t) + ords.reduce((a, h, i) => a + (pc[i] / 100) * Math.sin(2 * Math.PI * 50 * h * t), 0); });
+      const s = spectrum(x, 3200, 'rect', { detrend: false }), a = (h) => s.amp[Math.round(h * 50 / s.df)]; return ords.map((h) => 100 * a(h) / a(1)); };
+    const bef = rd([95.28, 80.29, 61.81, 44.39, 32.67, 28.44, 27.37]), aft = rd([13.12, 4.23, 1.69, 0.74, 0.36, 0.23, 0.16]), thd = (v) => Math.sqrt(v.reduce((s, x) => s + x * x, 0));
+    check('fft-workbench: harmonics read back to 1e-9 of their input sizes', close(bef[0], 95.28, 1e-9) && close(bef[6], 27.37, 1e-9) && close(aft[1], 4.23, 1e-9));
+    check('fft-workbench: THD of the harmonic set is 154.73 % before and 13.92 % after', Math.abs(thd(bef) - 154.73) < 0.01 && Math.abs(thd(aft) - 13.92) < 0.01);
+  }
 };

@@ -1,0 +1,99 @@
+---
+// #T1401 Money Timeline (time value of money). Maths in src/lib/gaps/tvm-calculator.ts.
+---
+<div class="tool-ui tvm">
+  <section class="panel">
+    <label class="tvm-find">Work out
+      <select data-k="u">
+        <option value="fv">Future value (FV)</option>
+        <option value="pv">Present value (PV)</option>
+        <option value="pmt">Payment each period (PMT)</option>
+        <option value="rate">Yearly rate (RATE)</option>
+        <option value="nper">Number of years (NPER)</option>
+      </select>
+    </label>
+    <div class="tvm-row">
+      <label data-f="pv">Present value (start) <input data-k="pv" inputmode="decimal" value="0" /></label>
+      <label data-f="pmt">Payment each period <input data-k="pmt" inputmode="decimal" value="-100" /></label>
+      <label data-f="rate">Yearly rate % <input data-k="rate" inputmode="decimal" value="6" /></label>
+      <label data-f="nper">Years <input data-k="nper" inputmode="decimal" value="10" /></label>
+      <label data-f="fv">Future value (end) <input data-k="fv" inputmode="decimal" value="0" /></label>
+      <label>Payments and compounding per year <input data-k="ppy" inputmode="numeric" value="12" /></label>
+      <label>Payments are made
+        <select data-k="when"><option value="end">At the end of each period</option><option value="begin">At the start of each period</option></select>
+      </label>
+    </div>
+    <p class="tvm-help">Same signs as a spreadsheet: money you pay out is negative, money you receive is positive. Saving 100 a month is -100; the pot you get at the end is positive. The box being worked out is filled in for you.</p>
+  </section>
+  <section class="panel tvm-res" aria-live="polite">
+    <p class="tvm-big tvm-main"></p>
+    <p class="tvm-line tvm-l1"></p>
+    <div class="tvm-btns"><button type="button" class="tvm-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Balance year by year</h3>
+    <div class="tvm-scroll"><table class="tvm-tbl"><thead><tr><th>Year</th><th>Balance</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="tvm-fine">Checks against the PV, FV, PMT, RATE and NPER functions of spreadsheets. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tvm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tvm .panel { padding: 16px; }
+  .tvm h3 { font-size: 16px; margin: 0 0 10px; }
+  .tvm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; }
+  .tvm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tvm input, .tvm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tvm input:focus, .tvm select:focus { border-color: var(--accent); outline: none; }
+  .tvm input.calc { background: var(--accent-soft); border-style: dashed; }
+  .tvm-help, .tvm-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .tvm-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tvm-big { font-size: 24px; font-weight: 700; }
+  .tvm button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tvm-btns { margin-top: 10px; }
+  .tvm-scroll { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+  .tvm-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tvm-tbl th, .tvm-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { solve, schedule, type Unknown } from '../../lib/gaps/tvm-calculator';
+  const root = document.querySelector('.tvm') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const tbody = root.querySelector('.tvm-tbl tbody') as HTMLElement;
+  let summary = '';
+  const calc = () => {
+    const u = el('u').value as Unknown;
+    (['pv', 'pmt', 'rate', 'nper', 'fv'] as const).forEach((k) => el(k).classList.toggle('calc', k === u));
+    const ppy = num(el('ppy').value);
+    const msg = (m: string) => { out('tvm-main').textContent = m; out('tvm-l1').textContent = ''; tbody.innerHTML = ''; summary = ''; };
+    if (!(ppy >= 1) || !Number.isInteger(ppy) || ppy > 365) return msg('Payments per year must be a whole number from 1 to 365.');
+    const v = (k: string) => (k === u ? 0 : num(el(k).value));
+    const yearly = v('rate'), years = v('nper');
+    const x = { pv: v('pv'), fv: v('fv'), pmt: v('pmt'), rate: yearly / 100 / ppy, nper: years * ppy, begin: el('when').value === 'begin' };
+    const ins = [x.pv, x.fv, x.pmt, x.rate, x.nper];
+    if (ins.some((a, i) => !Number.isFinite(a) && !(u === (['pv', 'fv', 'pmt', 'rate', 'nper'] as const)[i]))) return msg('Fill in every box except the one being worked out.');
+    if (x.nper < 0 || x.nper > 100000) return msg('Years must be 0 or more (and not huge).');
+    if (u === 'pmt' && x.nper === 0) return msg('Payments need at least one period.');
+    let r = solve(u, x);
+    if (!Number.isFinite(r)) return msg(u === 'rate' ? 'No rate fits these numbers. Check the signs: money out is negative, money in is positive.' : u === 'nper' ? 'These numbers never reach the target. Check the signs and the rate.' : 'These numbers cannot be worked out. Check them.');
+    let shown = r;
+    if (u === 'rate') { shown = r * ppy * 100; el('rate').value = String(+shown.toFixed(6)); x.rate = r; }
+    else if (u === 'nper') { shown = r / ppy; el('nper').value = String(+shown.toFixed(6)); x.nper = r; }
+    else { el(u).value = String(+r.toFixed(4)); (x as any)[u] = r; }
+    const label: Record<string, string> = { pv: 'Present value', fv: 'Future value', pmt: 'Payment each period', rate: 'Yearly rate', nper: 'Years' };
+    const unit = u === 'rate' ? '%' : u === 'nper' ? ' years' : '';
+    out('tvm-main').textContent = `${label[u]}: ${n(shown, u === 'rate' || u === 'nper' ? 4 : 2)}${unit}`;
+    out('tvm-l1').textContent = `${n(x.nper, 2)} periods at ${n(x.rate * 100, 4)}% per period (${n(x.rate * ppy * 100, 3)}% a year, ${ppy} a year).`;
+    const periods = Math.min(Math.ceil(x.nper), 1200);
+    const sch = schedule({ ...x, nper: periods }, periods);
+    tbody.innerHTML = sch.filter((s) => s.n % ppy === 0 || s.n === periods).slice(0, 101).map((s) => `<tr><td>${n(s.n / ppy, ppy === 1 ? 0 : 2)}</td><td>${n(s.balance)}</td></tr>`).join('');
+    summary = `${label[u]}: ${n(shown, u === 'rate' || u === 'nper' ? 4 : 2)}${unit}`;
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calc));
+  out('tvm-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

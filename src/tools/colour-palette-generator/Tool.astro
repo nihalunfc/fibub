@@ -1,0 +1,114 @@
+---
+// #T1500 Colour palette generator
+// Five swatches made with OKLCH rules, lock/edit, WCAG contrast, exports, and a colours-only share link. Nothing is stored or sent.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cpg">
+  <div class="ax-card">
+    <div class="ax-row">
+      <button type="button" class="btn cpg-gen">Generate (space bar)</button>
+      <label>Rule
+        <select class="cpg-rule">
+          <option value="random">Random, pleasing</option>
+          <option value="analogous">Analogous (neighbours)</option>
+          <option value="complementary">Complementary (opposites)</option>
+          <option value="triadic">Triadic (three spread out)</option>
+          <option value="monochrome">Monochrome (one hue)</option>
+          <option value="pastel">Pastel (soft and light)</option>
+          <option value="earthy">Earthy (browns and greens)</option>
+        </select>
+      </label>
+    </div>
+    <p class="ax-help cpg-help">Press the space bar or the button for a new palette. Lock a swatch to keep it; the rule then builds around the first locked colour.</p>
+    <div class="cpg-strip" role="list"></div>
+  </div>
+  <div class="ax-card">
+    <h2>Export</h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small" data-ex="css">Copy CSS variables</button>
+      <button type="button" class="btn secondary small" data-ex="tw">Copy Tailwind JSON</button>
+      <button type="button" class="btn secondary small" data-ex="hex">Copy HEX list</button>
+      <button type="button" class="btn secondary small" data-ex="png">Save PNG strip</button>
+      <button type="button" class="btn secondary small" data-ex="link">Copy share link</button>
+    </div>
+    <p class="ax-help cpg-say" aria-live="polite"></p>
+    <textarea class="cpg-out" rows="7" readonly spellcheck="false" aria-label="Export text"></textarea>
+    <p class="ax-help">The share link holds only the colours, in the part of the address after the # sign. It is never sent to a server.</p>
+  </div>
+  <p class="ax-help">Colours are made in OKLCH (Ottosson, 2020) and gamut-fitted to sRGB. Contrast follows WCAG 2.2 relative luminance (W3C, checked 2026-12-07). Contrast ratios are a guide; check the official source for your accessibility rules.</p>
+</div>
+
+<style is:inline>
+  .cpg-strip { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  @media (min-width: 720px) { .cpg-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .cpg-sw { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; background: var(--surface); }
+  .cpg-col { min-height: 84px; display: flex; align-items: flex-end; justify-content: space-between; padding: 10px; font-weight: 700; font-size: 18px; }
+  @media (min-width: 720px) { .cpg-col { min-height: 170px; } }
+  .cpg-body { padding: 10px; display: grid; gap: 8px; }
+  .cpg-body input[type=color] { width: 100%; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cpg-body input.cpg-hex { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .cpg-lock { min-height: 44px; }
+  .cpg-info { font-size: 12.5px; color: var(--muted); margin: 0; overflow-wrap: anywhere; }
+  .cpg-out { margin-top: 8px; }
+  .ax .btn.small { padding: 9px 14px; font-size: 14px; min-height: 44px; }
+</style>
+
+<script>
+  import { RULES, generate, parseHex, toHex, textOn, grade, cssVars, tailwindJson, hexList, toHash, fromHash, type Rule } from '../../lib/gaps/colour-palette-generator';
+  const root = document.querySelector('.cpg') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const strip = q('.cpg-strip'), ruleEl = q<HTMLSelectElement>('.cpg-rule'), out = q<HTMLTextAreaElement>('.cpg-out'), say = q('.cpg-say');
+  const rng = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] / 4294967296; };
+  let cols = ['#808080', '#808080', '#808080', '#808080', '#808080'];
+  const locked = [false, false, false, false, false];
+  let last = 'css';
+  const fromUrl = fromHash(location.hash);
+  if (fromUrl) cols = fromUrl.slice(0, 10); else cols = generate('random', cols, locked, rng);
+  while (locked.length < cols.length) locked.push(false);
+
+  const exportText = (k: string) => (k === 'css' ? cssVars(cols) : k === 'tw' ? tailwindJson(cols) : hexList(cols));
+  const showOut = () => { out.value = exportText(last); };
+  function draw() {
+    strip.innerHTML = '';
+    cols.forEach((c, i) => {
+      const rgb = parseHex(c)!, t = textOn(rgb), fg = t.best === 'white' ? '#fff' : '#000';
+      const d = document.createElement('div'); d.className = 'cpg-sw'; d.setAttribute('role', 'listitem');
+      d.innerHTML = `<div class="cpg-col" style="background:${c};color:${fg}"><span>Aa</span><span class="cpg-h"></span></div>
+        <div class="cpg-body">
+          <button type="button" class="btn secondary small cpg-lock" aria-pressed="${locked[i]}">${locked[i] ? 'Locked' : 'Lock'}</button>
+          <input class="cpg-hex" value="${c}" maxlength="7" spellcheck="false" aria-label="Swatch ${i + 1} hex" />
+          <input type="color" value="${c}" aria-label="Swatch ${i + 1} colour picker" />
+          <p class="cpg-info">White text ${t.white.toFixed(2)}:1 ${grade(t.white)}<br>Black text ${t.black.toFixed(2)}:1 ${grade(t.black)}</p>
+        </div>`;
+      (d.querySelector('.cpg-h') as HTMLElement).textContent = c.toUpperCase();
+      const lk = d.querySelector('.cpg-lock') as HTMLElement;
+      lk.addEventListener('click', () => { locked[i] = !locked[i]; lk.textContent = locked[i] ? 'Locked' : 'Lock'; lk.setAttribute('aria-pressed', String(locked[i])); });
+      const set = (v: string) => { cols[i] = v; sync(); draw(); };
+      (d.querySelector('.cpg-hex') as HTMLInputElement).addEventListener('change', (e) => { const p = parseHex((e.target as HTMLInputElement).value); if (p) { locked[i] = true; set(toHex(p)); } else (e.target as HTMLInputElement).value = cols[i]; });
+      (d.querySelector('input[type=color]') as HTMLInputElement).addEventListener('change', (e) => { locked[i] = true; set((e.target as HTMLInputElement).value.toLowerCase()); });
+      strip.append(d);
+    });
+  }
+  function sync() { history.replaceState(null, '', toHash(cols)); showOut(); }
+  function gen() { cols = generate(ruleEl.value as Rule, cols, locked, rng); sync(); draw(); say.textContent = ''; }
+  q('.cpg-gen').addEventListener('click', gen);
+  ruleEl.addEventListener('change', gen);
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (e.code !== 'Space' || e.repeat || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName) || !root.isConnected) return;
+    e.preventDefault(); gen();
+  });
+  async function copy(text: string, what: string) {
+    try { await navigator.clipboard.writeText(text); say.textContent = `${what} copied.`; } catch { out.value = text; out.select(); say.textContent = `Could not copy automatically; ${what} is selected below, copy it by hand.`; }
+  }
+  root.querySelectorAll<HTMLElement>('[data-ex]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.ex!;
+    if (k === 'png') {
+      const cv = document.createElement('canvas'); cv.width = 200 * cols.length; cv.height = 240; const g = cv.getContext('2d')!;
+      cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 200, 0, 200, 240); const t = textOn(parseHex(c)!); g.fillStyle = t.best === 'white' ? '#fff' : '#000'; g.font = '600 22px ui-monospace, monospace'; g.fillText(c.toUpperCase(), i * 200 + 16, 216); });
+      cv.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'palette.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); say.textContent = 'PNG saved.'; });
+    } else if (k === 'link') copy(location.origin + location.pathname + toHash(cols), 'Share link');
+    else { last = k; showOut(); copy(out.value, k === 'css' ? 'CSS variables' : k === 'tw' ? 'Tailwind JSON' : 'HEX list'); }
+  }));
+  void RULES; sync(); draw();
+</script>

@@ -41,4 +41,17 @@ export default async (check) => {
   check('frame: unknown support type explained', msg.includes('not one of'));
   const dm = F.deflectedMember({ id: 'a', x: 0, y: 0 }, { id: 'b', x: 3, y: 0 }, [0, 0, 0], [0, cant.disp[1].uy, cant.disp[1].rz], 1, false, 6);
   check('frame: deflected shape follows the cubic and ends at the tip', near(dm[6][1], cant.disp[1].uy, 1e-12) && near(dm[3][1], cant.disp[1].uy * (1.5 ** 2 * (9 - 1.5)) / (2 * 27), 1e-12));
+  // New with the ten-bar truss article: the classic 10-bar layout (2 bays of 9.144 m, 9.144 m high) in 6063-T5 aluminium,
+  // E = 68.947 GPa, 444.82 kN down at nodes 2 and 4, round bars. The bar lengths of a layout with nodes 1 and 3 moved reproduce a
+  // published table to 0.001 m, and the solved design uses the allowed 50.8 mm movement (values from this solver, equilibrium-checked).
+  {
+    const Ls = 9.144, cn = [[5, 3], [3, 1], [6, 4], [4, 2], [3, 4], [1, 2], [5, 4], [6, 3], [3, 2], [4, 1]], ar = (d) => Math.PI / 4 * d * d / 100;
+    const ten = (n1, n3, d) => { const P = { 1: n1, 2: [2 * Ls, 0], 3: n3, 4: [Ls, 0], 5: [0, Ls], 6: [0, 0] };
+      return F.analyse(F.buildModel('truss', Object.entries(P).map(([i, [x, y]]) => [i, String(x), String(y)]), cn.map(([a, b], i) => ['m' + (i + 1), String(a), String(b), '68.947', String(ar(d[i]))]), [['5', 'pin'], ['6', 'pin']], [['2', '0', '-444.82'], ['4', '0', '-444.82']], num)); };
+    const a = ten([2 * Ls, Ls], [Ls, Ls], Array(10).fill(240));
+    check('truss: ten-bar, 12.93 m diagonals and 9.144 m bars', near(a.members[6].L, 12.9316, 1e-3) && near(a.members[0].L, 9.144, 1e-9));
+    check('truss: ten-bar, all 240 mm: node 2 drops 14.27 mm, member 3 carries 910.3 kN in compression', near(a.disp[1].uy * 1000, -14.270, 5e-3) && near(a.members[2].axial, -910.3, 0.1));
+    const s = ten([12.384, 5.013], [3.475, 8.003], [100, 100, 240, 200, 100, 100, 100, 240, 100, 200]);
+    check('truss: ten-bar, shape design: node 2 drops 50.75 mm (limit 50.8), vertical reactions add to 889.64 kN', near(s.disp[1].uy * 1000, -50.751, 5e-3) && near(s.reactions[0].ry + s.reactions[1].ry, 889.64, 1e-6) && near(s.check.fy, 0, 1e-8));
+  }
 };

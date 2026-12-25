@@ -1,0 +1,224 @@
+---
+// #T1769 Rhythm analysis: cosinor, periodograms, actogram and phase shifts for time series. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui cr">
+  <div class="ax-card">
+    <h2>1. Your time series</h2>
+    <label>Paste time and value (first column time, then one column per series). Time can be a number or a date and time such as 2026-03-01 08:30.
+      <textarea class="cr-in" rows="6" spellcheck="false" wrap="off" placeholder="hour&#9;temperature&#10;0&#9;36.9&#10;0.5&#9;36.8"></textarea></label>
+    <DataFile target=".cr-in" maxMB={20} maxCols={12} maxRows={200000} />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cr-ex">Use the example</button><span class="ax-help cr-parse" style="margin:0" aria-live="polite"></span></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Time is in <select class="cr-unit"><option value="hours">hours</option><option value="minutes">minutes</option><option value="seconds">seconds</option><option value="days">days</option></select></label>
+      <label>Series <select class="cr-col"></select></label>
+      <label>Value unit <input class="cr-vu" type="text" value="°C" maxlength="10" /></label>
+    </div>
+    <p class="ax-err cr-err" hidden></p>
+  </div>
+
+  <div class="ax-card cr-main" hidden>
+    <h2>2. Cosinor fit</h2>
+    <div class="ax-grid">
+      <label>Period <select class="cr-pm"><option value="fix">I know it (hours)</option><option value="fit">Find the best period</option></select></label>
+      <label class="cr-fix">Period (hours) <input class="cr-p" type="number" min="0.01" step="any" value="24" inputmode="decimal" /></label>
+      <label class="cr-rng" hidden>Search from (hours) <input class="cr-plo" type="number" min="0.01" step="any" value="20" inputmode="decimal" /></label>
+      <label class="cr-rng" hidden>to (hours) <input class="cr-phi" type="number" min="0.01" step="any" value="28" inputmode="decimal" /></label>
+      <label>Harmonics <select class="cr-h"><option value="1">1 (one cosine)</option><option value="2">2 (adds period / 2)</option><option value="3">3 (adds period / 3)</option></select></label>
+    </div>
+    <p class="ax-help">The cosinor fits value = MESOR + amplitude x cos(2 pi (time - peak time) / period). MESOR is the rhythm-adjusted mean, amplitude is half the peak-to-trough swing, peak time (acrophase) is when the fitted curve is highest. More harmonics follow non-cosine shapes: each adds a cosine at period / 2, period / 3.</p>
+    <p class="ax-err cr-err2" hidden></p>
+    <p class="cr-verdict" style="font-weight:700;margin:8px 0 6px"></p>
+    <dl class="ax-facts cr-facts"></dl>
+    <div class="ax-scroll" style="margin-top:8px"><table class="cr-tab"></table></div>
+    <canvas class="cr-cv ax-fig" aria-label="Data with the fitted cosinor curve"></canvas>
+    <p class="ax-help cr-note"></p>
+    <div class="ax-row"><button type="button" class="btn small cr-csv">Fit results CSV</button><button type="button" class="btn secondary small cr-fitcsv">Fitted values CSV</button><button type="button" class="btn secondary small cr-copy">Copy result</button><button type="button" class="btn secondary small cr-png">Fit PNG</button></div>
+  </div>
+
+  <div class="ax-card cr-per" hidden>
+    <h2>3. Periodogram</h2>
+    <div class="ax-seg cr-pgm" role="group" aria-label="Periodogram type"><button type="button" data-k="ls" aria-pressed="true">Lomb-Scargle</button><button type="button" data-k="chi" aria-pressed="false">Chi-square</button></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Shortest period (hours) <input class="cr-lo" type="number" min="0.01" step="any" value="4" inputmode="decimal" /></label>
+      <label>Longest period (hours) <input class="cr-hi" type="number" min="0.01" step="any" value="48" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help cr-pgh"></p>
+    <p class="cr-pgv" style="font-weight:700;margin:6px 0"></p>
+    <canvas class="cr-pcv ax-fig" aria-label="Periodogram"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small cr-pcsv">Periodogram CSV</button><button type="button" class="btn secondary small cr-ppng">Periodogram PNG</button></div>
+  </div>
+
+  <div class="ax-card cr-act" hidden>
+    <h2>4. Actogram (double plot)</h2>
+    <div class="ax-grid">
+      <label>Day length (hours) <input class="cr-ap" type="number" min="0.5" step="any" value="24" inputmode="decimal" /></label>
+      <label>Bin (hours) <input class="cr-ab" type="number" min="0.01" step="any" value="1" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">One row per day, each row shows that day and the next side by side, so a rhythm that drifts later each day shows as a slanting band. Darker means a higher value.</p>
+    <canvas class="cr-acv ax-fig" aria-label="Double-plotted actogram"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cr-apng">Actogram PNG</button></div>
+  </div>
+
+  <div class="ax-card cr-ph" hidden>
+    <h2>5. Phase shifts between stretches</h2>
+    <label>Split the recording at these times (hours from the start, separated by commas), for example the time of a light pulse or a treatment
+      <input class="cr-cuts" type="text" value="72" inputmode="decimal" placeholder="72, 120" /></label>
+    <p class="ax-err cr-err3" hidden></p>
+    <div class="ax-scroll"><table class="cr-phtab"></table></div>
+    <p class="ax-help cr-phn"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .cr textarea { min-height: 6em; }
+  .cr .cr-cv, .cr .cr-pcv, .cr .cr-acv { display: block; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; }
+  .cr .cr-tab td, .cr .cr-tab th, .cr .cr-phtab td, .cr .cr-phtab th { text-align: right; white-space: nowrap; }
+  .cr .cr-tab td:first-child, .cr .cr-tab th:first-child, .cr .cr-phtab td:first-child, .cr .cr-phtab th:first-child { text-align: left; }
+</style>
+
+<script>
+  import { parseSeries, cosinor, fitPeriod, periodogram, regularise, chiSquarePeriodogram, actogram, segments, phaseShift, exampleRhythm, wrap, type Series, type Cosinor, type Unit } from '../../lib/sci/cosinor-rhythm';
+  import { parseTable, num, sig, csv } from '../../lib/sci/num';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, pagePalette, LIGHT, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const fp = (v: number) => (!Number.isFinite(v) ? '–' : v < 1e-4 ? v.toExponential(1) : v < 0.01 ? sig(v, 2) : v.toFixed(3));
+  const err = (m: string, c = '.cr-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const vu = () => inp('.cr-vu').value.trim();
+  let s: Series | null = null, fit: Cosinor | null = null, periodUsed = 24, fitInfo = '', pk: 'ls' | 'chi' = 'ls', pgData: { x: number[]; y: number[]; thr?: number[]; lvl?: number } | null = null, timer = 0, figs: Record<string, Figure | null> = { fit: null, pg: null, act: null };
+  const clock = (h: number) => { if (!s?.dates) return ''; const d = new Date(s.t0 + h * 3.6e6); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const hm = (h: number) => `${fx(h, 4)} h`;
+
+  function parse() {
+    err(''); const r = parseSeries(inp('.cr-in').value, inp('.cr-unit').value as Unit, Number(q<HTMLSelectElement>('.cr-col').value) || 1);
+    const hide = () => ['.cr-main', '.cr-per', '.cr-act', '.cr-ph'].forEach((c) => (q(c).hidden = true));
+    if (r.error) { err(r.error); hide(); return; } if (!r.s) { hide(); q('.cr-parse').textContent = ''; return; }
+    const sel = q<HTMLSelectElement>('.cr-col'), keep = sel.value; sel.innerHTML = r.headers.slice(1).map((h, i) => `<option value="${i + 1}">${h.replace(/</g, '&lt;')}</option>`).join(''); if (keep && Number(keep) <= r.headers.length - 1) sel.value = keep;
+    s = r.s; const span = s.t[s.t.length - 1];
+    if (s.t.length < 8 || !(span > 0)) { err('I need at least 8 points that cover some time.'); hide(); return; }
+    q('.cr-parse').textContent = `${s.t.length} points over ${fx(span)} hours (${fx(span / 24, 3)} days). ${s.notes.join(' ')}`;
+    ['.cr-main', '.cr-per', '.cr-act', '.cr-ph'].forEach((c) => (q(c).hidden = false));
+    const d = s.t.slice(1).map((v, i) => v - s!.t[i]).sort((a, b) => a - b), step = d[Math.floor(d.length / 2)];
+    if (!inp('.cr-ab').dataset.touched) inp('.cr-ab').value = String(+Math.max(step, 0.25).toPrecision(2));
+    if (!inp('.cr-hi').dataset.touched) inp('.cr-hi').value = String(+Math.min(48, span / 2).toPrecision(3)); if (!inp('.cr-lo').dataset.touched) inp('.cr-lo').value = String(+Math.max(2 * step, Math.min(4, span / 20)).toPrecision(2));
+    compute();
+  }
+  function layout() { const f = inp('.cr-p').closest('label')!, fitMode = q<HTMLSelectElement>('.cr-pm').value === 'fit'; f.hidden = fitMode; root.querySelectorAll<HTMLElement>('.cr-rng').forEach((e) => (e.hidden = !fitMode)); }
+  function compute() {
+    if (!s) return; layout(); err('', '.cr-err2'); fitInfo = '';
+    try {
+      let T = val('.cr-p');
+      if (q<HTMLSelectElement>('.cr-pm').value === 'fit') { const f = fitPeriod(s.t, s.y, val('.cr-plo'), val('.cr-phi')); T = f.period; fitInfo = `Best period ${fx(T, 5)} h (approximate 95% range ${fx(f.lo, 4)} to ${fx(f.hi, 4)} h, from where the residual sum of squares stays within the F limit).`; if (f.lo <= val('.cr-plo') * 1.0001 || f.hi >= val('.cr-phi') * 0.9999) fitInfo += ' The best value is at the edge of the search range: widen it.'; }
+      if (!(T > 0)) throw new Error('Type a period above 0 hours.');
+      const h = Number(q<HTMLSelectElement>('.cr-h').value); periodUsed = T;
+      fit = cosinor(s.t, s.y, Array.from({ length: h }, (_, i) => T / (i + 1)));
+    } catch (e) { fit = null; err(e instanceof Error ? e.message : 'Could not fit.', '.cr-err2'); q('.cr-verdict').textContent = ''; q('.cr-facts').innerHTML = ''; q('.cr-tab').innerHTML = ''; return; }
+    showFit(); periodogramNow(); actNow(); phaseNow();
+  }
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+
+  function showFit() {
+    const f = fit!, c = f.comps[0], u = vu(), pc = (v: number) => (Number.isFinite(v) ? `${fx(v, 3)} h` : 'not defined');
+    q('.cr-verdict').textContent = f.rhythmic ? `A ${fx(c.period, 4)} h rhythm is present (F = ${fx(f.F, 4)}, p ${f.p < 1e-4 ? '< 0.0001' : '= ' + fp(f.p)}); it explains ${fx(f.pctRhythm, 3)}% of the variation.` : `No rhythm of this period is detected (p = ${fp(f.p)}): the amplitude cannot be told from zero, so the peak time is not meaningful.`;
+    const rows: [string, string, string][] = [
+      ['MESOR', `${fx(f.mesor)} ${u}`, `95% CI ${fx(f.mesorLo)} to ${fx(f.mesorHi)}`],
+      ['Amplitude', `${fx(c.amp)} ${u}`, `95% CI ${fx(c.ampLo)} to ${fx(c.ampHi)}`],
+      ['Peak time (acrophase)', `${fx(c.peak, 4)} h after the start${s!.dates ? ' (' + clock(c.peak) + ')' : ''}`, f.rhythmic && Number.isFinite(c.peakLo) ? `95% CI ${fx(c.peakLo, 4)} to ${fx(c.peakHi, 4)} h` : 'no interval: amplitude not significant'],
+      ['Acrophase angle', `${fx(c.acroDeg, 4)}°`, 'negative degrees, 360° = one period'],
+      ['Percent rhythm', `${fx(f.pctRhythm, 3)}%`, `adjusted R² ${fx(f.r2adj, 3)}`],
+      ['Period', `${fx(c.period, 5)} h`, q<HTMLSelectElement>('.cr-pm').value === 'fit' ? 'fitted' : 'as typed'],
+      ['Residual SD', `${fx(f.sigma)} ${u}`, `${f.df} degrees of freedom`],
+    ];
+    q('.cr-facts').innerHTML = rows.map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+    q('.cr-tab').innerHTML = '<thead><tr><th>Component</th><th>Period (h)</th><th>Amplitude</th><th>Peak (h)</th><th>p</th></tr></thead><tbody>' + f.comps.map((k, i) => `<tr><td>${i + 1}</td><td>${fx(k.period, 5)}</td><td>${fx(k.amp)} ± ${fx(k.ampSe, 2)}</td><td>${fx(k.peak, 4)}</td><td>${fp(k.p)}</td></tr>`).join('') + '</tbody>';
+    q('.cr-note').textContent = `${fitInfo} Confidence intervals follow Cornelissen (2014): amplitude by the delta method, peak time from the tangents to the confidence ellipse. Residuals are assumed independent; time series with slow drift or autocorrelation give intervals that are too narrow.`;
+    const t = s!.t, grid = Array.from({ length: Math.min(1200, Math.max(200, t.length * 4)) }, (_, i) => (t[t.length - 1] * i) / (Math.min(1200, Math.max(200, t.length * 4)) - 1));
+    const curve = grid.map((x) => f.coef[0] + f.comps.reduce((a, k) => a + k.beta * Math.cos((2 * Math.PI * x) / k.period) + k.gamma * Math.sin((2 * Math.PI * x) / k.period), 0));
+    const big = t.length > 3000;
+    figs.fit = chartFigure({ xLabel: s!.dates ? `Hours since ${new Date(s!.t0).toISOString().slice(0, 16).replace('T', ' ')}` : 'Time (hours)', yLabel: `${s!.label}${u ? ' (' + u + ')' : ''}`, legend: 'below', series: [{ name: 'data', x: t, y: s!.y, mode: big ? 'line' : 'points', marker: 'circle', size: 2.5, color: '#888888', width: 1 }, { name: `cosinor fit (${f.comps.length} component${f.comps.length > 1 ? 's' : ''})`, x: grid, y: curve, mode: 'line', marker: 'none', color: OKABE_ITO[1], width: 2.5 }] }, 'Data with the fitted cosinor curve');
+    draw('fit', '.cr-cv');
+  }
+  function draw(k: string, sel: string) { const f = figs[k]; if (!f) return; const c = q<HTMLCanvasElement>(sel), w = Math.max(280, Math.round(c.parentElement!.clientWidth - 34)); const fig = { ...f, w, h: Math.round(Math.max(240, Math.min(420, w * 0.55))) }; paint(c, fig); figs[k + '_w'] = fig as Figure; }
+
+  // ---------- periodogram ----------
+  function periodogramNow() {
+    if (!s) return; const lo = val('.cr-lo'), hi = val('.cr-hi'), u = vu(); void u; q('.cr-pgv').textContent = '';
+    try {
+      if (pk === 'ls') {
+        q('.cr-pgh').textContent = 'Lomb-Scargle power (0 to 1) is the share of the variation a cosine of that period explains; it works for unevenly spaced data. The dashed line is the 5% false-alarm level: a peak above it is unlikely to come from noise alone (Baluev 2008).';
+        const r = periodogram(s.t, s.y, lo, hi); pgData = { x: r.period, y: r.power, lvl: r.level(0.05) };
+        const top = r.period[r.best];
+        q('.cr-pgv').textContent = `Highest peak at ${fx(top, 4)} h (power ${fx(r.power[r.best], 3)}, false-alarm probability ${r.bestFap < 1e-4 ? '< 0.0001' : fp(r.bestFap)}).`;
+        figs.pg = chartFigure({ xLabel: 'Period (hours)', yLabel: 'Lomb-Scargle power', xMin: lo, xMax: hi, legend: 'none', yMin: 0, series: [{ name: 'power', x: pgData.x, y: pgData.y, mode: 'line', marker: 'none', color: OKABE_ITO[0], width: 2 }], marks: [{ kind: 'hline', at: pgData.lvl!, color: OKABE_ITO[1], dash: [5, 4], label: '5% false alarm' }, { kind: 'vline', at: top, color: '#888888', dash: [2, 3] }] }, 'Lomb-Scargle periodogram');
+      } else {
+        q('.cr-pgh').textContent = 'Chi-square periodogram (Sokolove and Bushell 1978): Qp compares the means of the points that fall at the same phase of a trial period; it needs evenly spaced data, so the series is first put on an even grid (gaps filled by straight lines). The dashed line is the 5% level (chi-square with period - 1 degrees of freedom).';
+        const reg = regularise(s.t, s.y), r = chiSquarePeriodogram(reg, lo, hi);
+        if (!r.period.length) { q('.cr-pgv').textContent = 'The recording is too short for this range of periods: lower the longest period.'; figs.pg = null; pgData = null; return; }
+        pgData = { x: r.period, y: r.q, thr: r.threshold };
+        q('.cr-pgv').textContent = `Strongest period ${fx(r.period[r.best], 4)} h (Qp ${fx(r.q[r.best], 4)}, p ${fp(r.p[r.best])}). Grid step ${fx(reg.dt, 3)} h${reg.gaps ? `, ${reg.gaps} empty steps filled` : ''}.`;
+        figs.pg = chartFigure({ xLabel: 'Trial period (hours)', yLabel: 'Qp', xMin: lo, xMax: hi, legend: 'below', yMin: 0, series: [{ name: 'Qp', x: r.period, y: r.q, mode: 'line', marker: 'none', color: OKABE_ITO[0], width: 2 }, { name: '5% level', x: r.period, y: r.threshold, mode: 'line', marker: 'none', color: OKABE_ITO[1], dash: [5, 4], width: 1.5 }] }, 'Chi-square periodogram');
+      }
+      draw('pg', '.cr-pcv');
+    } catch (e) { q('.cr-pgv').textContent = e instanceof Error ? e.message : 'Could not compute.'; figs.pg = null; pgData = null; const c = q<HTMLCanvasElement>('.cr-pcv'); c.width = 1; c.height = 1; }
+  }
+  q('.cr-pgm').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; pk = b.dataset.k as 'ls' | 'chi'; root.querySelectorAll('.cr-pgm button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); periodogramNow(); });
+  ['.cr-lo', '.cr-hi'].forEach((c) => q(c).addEventListener('input', () => { inp(c).dataset.touched = '1'; clearTimeout(timer); timer = window.setTimeout(periodogramNow, 300); }));
+
+  // ---------- actogram ----------
+  function actDraw(c: HTMLCanvasElement, W: number, pal = pagePalette(), scale = Math.min(3, window.devicePixelRatio || 1)) {
+    if (!s) return; const P = val('.cr-ap'), B = val('.cr-ab'); if (!(P > 0) || !(B > 0) || B > P) return;
+    const a = actogram(s.t, s.y, P, B), rowH = Math.max(6, Math.min(16, Math.round(260 / a.days))), ML = 38, MT = 22, ph = a.days * rowH, H = MT + ph + 30, pw = W - ML - 8, cell = pw / (2 * a.perDay);
+    c.style.height = H + 'px'; c.width = Math.round(W * scale); c.height = Math.round(H * scale); const ctx = c.getContext('2d')!; ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); const vals = a.rows.flat().filter(Number.isFinite), lo = Math.min(...vals), hi = Math.max(...vals), dark = pal.bg !== '#ffffff';
+    a.rows.forEach((row, r) => row.forEach((v, k) => { if (!Number.isFinite(v)) return; const f = hi > lo ? (v - lo) / (hi - lo) : 0, g = dark ? Math.round(255 * f) : Math.round(255 * (1 - f)); ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(ML + k * cell, MT + r * rowH, Math.ceil(cell) + 0.5, rowH - 1); }));
+    ctx.strokeStyle = pal.muted; ctx.strokeRect(ML, MT, pw, ph); ctx.beginPath(); ctx.moveTo(ML + pw / 2, MT); ctx.lineTo(ML + pw / 2, MT + ph); ctx.stroke();
+    ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; const every = Math.max(1, Math.round(a.days / 10)); for (let r = 0; r < a.days; r += every) ctx.fillText(String(r + 1), ML - 5, MT + r * rowH + rowH / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const f of [0, 0.25, 0.5, 0.75, 1]) { ctx.fillText(`${+(f * P * 2).toPrecision(3)}`, ML + f * pw, MT + ph + 3); } ctx.fillText(`Hours since the start of the day (two days of ${+P.toPrecision(4)} h side by side)`, ML + pw / 2, MT + ph + 17);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('Day', 2, MT - 4);
+  }
+  function actNow() { const c = q<HTMLCanvasElement>('.cr-acv'); actDraw(c, Math.max(280, c.parentElement!.clientWidth - 34)); }
+  ['.cr-ap', '.cr-ab'].forEach((c) => q(c).addEventListener('input', () => { inp(c).dataset.touched = '1'; actNow(); }));
+
+  // ---------- phase shifts ----------
+  function phaseNow() {
+    err('', '.cr-err3'); if (!s || !fit) return; const cuts = inp('.cr-cuts').value.split(/[,;\s]+/).filter(Boolean).map(num);
+    if (cuts.some((v) => !Number.isFinite(v))) { err('Type the split times as numbers of hours, separated by commas.', '.cr-err3'); q('.cr-phtab').innerHTML = ''; return; }
+    const segs = segments(s.t, s.y, periodUsed, cuts.filter((c) => c > s!.t[0] && c < s!.t[s!.t.length - 1]));
+    let html = '<thead><tr><th>Stretch (h)</th><th>Points</th><th>MESOR</th><th>Amplitude</th><th>Peak (h)</th><th>Shift vs previous (h)</th></tr></thead><tbody>', prev: Cosinor | null = null;
+    for (const g of segs) {
+      if (!g.fit) { html += `<tr><td>${fx(g.from, 4)} to ${fx(g.to, 4)}</td><td>${g.n}</td><td colspan="4" style="text-align:left">${g.error ?? ''}</td></tr>`; prev = null; continue; }
+      const c = g.fit.comps[0], sh = prev && prev.rhythmic && g.fit.rhythmic ? phaseShift(prev, g.fit) : null;
+      html += `<tr><td>${fx(g.from, 4)} to ${fx(g.to, 4)}</td><td>${g.n}</td><td>${fx(g.fit.mesor)}</td><td>${fx(c.amp)}</td><td>${fx(c.peak, 4)}</td><td>${sh ? `${sh.shift >= 0 ? '+' : ''}${fx(sh.shift, 3)} (${fx(sh.lo, 3)} to ${fx(sh.hi, 3)})` : prev ? 'not both rhythmic' : '–'}</td></tr>`; prev = g.fit;
+    }
+    q('.cr-phtab').innerHTML = html + '</tbody>';
+    q('.cr-phn').textContent = `Each stretch is fitted with the same period (${fx(periodUsed, 5)} h). A positive shift means the peak came later than in the stretch before. The range is approximate (95%, from the two phase standard errors). The peak time is measured from the start of the whole recording, so stretches are comparable.`;
+  }
+  inp('.cr-cuts').addEventListener('input', phaseNow);
+
+  // ---------- wiring ----------
+  inp('.cr-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(parse, 350); }); inp('.cr-in').addEventListener('change', parse);
+  q('.cr-unit').addEventListener('change', parse); q('.cr-col').addEventListener('change', parse);
+  ['.cr-pm', '.cr-p', '.cr-plo', '.cr-phi', '.cr-h'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
+  inp('.cr-vu').addEventListener('input', () => { if (fit) showFit(); });
+  window.addEventListener('resize', () => { if (!s) return; draw('fit', '.cr-cv'); if (figs.pg) draw('pg', '.cr-pcv'); actNow(); });
+  q('.cr-ex').addEventListener('click', () => { inp('.cr-in').value = exampleRhythm(); q<HTMLSelectElement>('.cr-unit').value = 'hours'; inp('.cr-vu').value = '°C'; inp('.cr-p').value = '24'; q<HTMLSelectElement>('.cr-pm').value = 'fix'; q<HTMLSelectElement>('.cr-h').value = '1'; inp('.cr-cuts').value = '84'; ['.cr-lo', '.cr-hi', '.cr-ab', '.cr-ap'].forEach((c) => delete inp(c).dataset.touched); inp('.cr-ap').value = '24'; parse(); });
+
+  // ---------- downloads ----------
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+  q('.cr-csv').addEventListener('click', () => { if (!fit) return; const f = fit; save(bom(csv([['parameter', 'value', 'ci_low', 'ci_high'], ['mesor', f.mesor, f.mesorLo, f.mesorHi], ...f.comps.flatMap((c, i) => [[`period_${i + 1}_h`, c.period, '', ''], [`amplitude_${i + 1}`, c.amp, c.ampLo, c.ampHi], [`peak_time_h_${i + 1}`, c.peak, c.peakLo, c.peakHi], [`acrophase_deg_${i + 1}`, c.acroDeg, '', '']]), ['percent_rhythm', f.pctRhythm, '', ''], ['F', f.F, '', ''], ['p', f.p, '', ''], ['n', f.n, '', '']])), 'cosinor-results.csv', 'text/csv'); });
+  q('.cr-fitcsv').addEventListener('click', () => { if (!fit || !s) return; save(bom(csv([['time_h', 'value', 'fitted', 'residual'], ...s.t.map((t, i) => [t, s!.y[i], fit!.fitted[i], fit!.resid[i]])])), 'cosinor-fitted.csv', 'text/csv'); });
+  q('.cr-copy').addEventListener('click', async () => { if (!fit) return; const c = fit.comps[0]; const txt = `MESOR ${fx(fit.mesor)} ${vu()} (95% CI ${fx(fit.mesorLo)} to ${fx(fit.mesorHi)}); amplitude ${fx(c.amp)} (${fx(c.ampLo)} to ${fx(c.ampHi)}); peak ${fx(c.peak, 4)} h${Number.isFinite(c.peakLo) ? ` (${fx(c.peakLo, 4)} to ${fx(c.peakHi, 4)})` : ''}; period ${fx(c.period, 5)} h; percent rhythm ${fx(fit.pctRhythm, 3)}%; F = ${fx(fit.F)}, p = ${fp(fit.p)}, n = ${fit.n}`; try { await navigator.clipboard.writeText(txt); q('.cr-copy').textContent = 'Copied'; setTimeout(() => (q('.cr-copy').textContent = 'Copy result'), 1500); } catch { /* no clipboard */ } });
+  const pngOf = (k: string, name: string) => { const f = figs[k + '_w'] ?? figs[k]; if (!f) return; const c = document.createElement('canvas'); paint(c, { ...f, w: 900, h: 500 } as Figure, LIGHT); c.toBlob((b) => b && save(b, name, 'image/png')); };
+  q('.cr-png').addEventListener('click', () => pngOf('fit', 'cosinor-fit.png')); q('.cr-ppng').addEventListener('click', () => pngOf('pg', 'periodogram.png'));
+  q('.cr-pcsv').addEventListener('click', () => { if (!pgData) return; save(bom(csv([pk === 'ls' ? ['period_h', 'power'] : ['period_h', 'Qp', 'threshold_5pct'], ...pgData.x.map((x, i) => (pk === 'ls' ? [x, pgData!.y[i]] : [x, pgData!.y[i], pgData!.thr![i]]))])), pk === 'ls' ? 'lomb-scargle.csv' : 'chi-square-periodogram.csv', 'text/csv'); });
+  q('.cr-apng').addEventListener('click', () => { const c = document.createElement('canvas'); actDraw(c, 900, LIGHT, 2); c.toBlob((b) => b && save(b, 'actogram.png', 'image/png')); });
+
+  q('.cr-ex').dispatchEvent(new Event('click'));
+</script>

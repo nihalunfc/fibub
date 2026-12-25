@@ -1,0 +1,87 @@
+---
+// #T1241 Fraction calculator
+---
+<div class="tool-ui frc">
+  <section class="panel">
+    <div class="frc-row">
+      <label>First <input type="text" data-k="a" value="3/4" inputmode="text" autocomplete="off" /></label>
+      <label>Operation
+        <select data-k="op"><option value="+">Add (+)</option><option value="-">Subtract (−)</option><option value="×">Multiply (×)</option><option value="÷">Divide (÷)</option></select>
+      </label>
+      <label>Second <input type="text" data-k="b" value="5/6" inputmode="text" autocomplete="off" /></label>
+    </div>
+    <p class="frc-hint">Type 3/4, a mixed number like 2 1/2, a whole number, or a decimal like 0.75.</p>
+    <p class="frc-err" aria-live="polite"></p>
+    <div class="frc-res" aria-live="polite">
+      <p class="frc-big"></p>
+      <ul class="frc-forms"></ul>
+    </div>
+    <details open class="frc-steps"><summary>Show the working</summary><ol class="frc-ol"></ol></details>
+    <button type="button" class="frc-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Convert between fractions, decimals and percents</h3>
+    <label>Type any one <input type="text" data-k="c" value="0.1(6)" autocomplete="off" /></label>
+    <p class="frc-err frc-cerr" aria-live="polite"></p>
+    <ul class="frc-forms frc-cf"></ul>
+    <p class="frc-hint">Brackets mark digits that repeat: 0.(3) is one third.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .frc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .frc .panel { padding: 16px; }
+  .frc h3 { font-size: 16px; margin: 0 0 10px; }
+  .frc-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { .frc-row { grid-template-columns: 1fr 150px 1fr; } }
+  .frc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .frc input, .frc select { font: inherit; font-size: 18px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .frc input:focus, .frc select:focus { border-color: var(--accent); outline: none; }
+  .frc-hint { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .frc-err { color: var(--bad, #b3261e); font-size: 14px; margin: 4px 0; min-height: 0; }
+  .frc-big { font-size: 26px; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+  .frc-forms { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .frc-forms li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; overflow-wrap: anywhere; }
+  .frc-forms li b { margin-right: 4px; color: var(--muted); font-weight: 600; }
+  .frc-steps { margin: 10px 0; }
+  .frc-steps summary { cursor: pointer; font-size: 14px; }
+  .frc-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .frc-ol li { margin: 4px 0; }
+  .frc button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { parse, calc, simplify, mixed, decimal, percent, str, type Op } from '../../lib/everyday/fraction-calculator';
+  const root = document.querySelector('.frc') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const li = (ul: HTMLElement, name: string, v: string) => { const e = document.createElement('li'); const b = document.createElement('b'); b.textContent = name; e.append(b, document.createTextNode(v)); ul.append(e); };
+  let copyText = '';
+  function forms(ul: HTMLElement, f: ReturnType<typeof simplify>) {
+    ul.innerHTML = ''; const s = simplify(f); const d = decimal(s);
+    li(ul, 'Fraction', str(s)); if (s.d !== 1n && (s.n < 0n ? -s.n : s.n) > s.d) li(ul, 'Mixed', mixed(s));
+    li(ul, 'Decimal', d.text + (d.cut ? '...' : '')); li(ul, 'Percent', percent(s));
+  }
+  function run() {
+    const a = parse(k('a').value), b = parse(k('b').value);
+    const err = q('.frc-err'); const steps = q('.frc-ol'); steps.innerHTML = ''; q('.frc-forms').innerHTML = '';
+    if (typeof a === 'string' || typeof b === 'string') { err.textContent = (typeof a === 'string' ? 'First: ' + a : 'Second: ' + (b as string)); q('.frc-big').textContent = ''; copyText = ''; return; }
+    err.textContent = '';
+    const r = calc(a, k('op').value as Op, b);
+    if ('error' in r) { err.textContent = r.error; q('.frc-big').textContent = ''; copyText = ''; return; }
+    const v = simplify(r.value);
+    q('.frc-big').textContent = `${mixed(a)} ${k('op').value} ${mixed(b)} = ${str(v)}`;
+    forms(q('.frc-forms:not(.frc-cf)'), v);
+    r.steps.forEach((s) => { const e = document.createElement('li'); e.textContent = s; steps.append(e); });
+    copyText = `${q('.frc-big').textContent} (${decimal(v).text}, ${percent(v)})`;
+  }
+  function conv() {
+    const c = parse(k('c').value); const err = q('.frc-cerr'); const ul = q('.frc-cf');
+    if (typeof c === 'string') { err.textContent = c; ul.innerHTML = ''; return; }
+    err.textContent = ''; forms(ul, c);
+  }
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if ((t as HTMLInputElement).dataset.k === 'c') conv(); else run(); });
+  root.addEventListener('change', run);
+  q('.frc-copy').addEventListener('click', async (e) => { if (!copyText) return; await navigator.clipboard?.writeText(copyText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  run(); conv();
+</script>

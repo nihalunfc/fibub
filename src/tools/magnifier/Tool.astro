@@ -1,0 +1,119 @@
+---
+// #T1503 Magnifier
+// Rear camera as a magnifying glass: zoom (camera zoom if the phone has it, else digital), torch, freeze, filters, save the frozen picture.
+// Nothing is recorded or sent; the picture is only saved if you press Save.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax mg">
+  <div class="ax-card">
+    <div class="ax-row">
+      <button type="button" class="btn mg-on">Start the camera</button>
+      <button type="button" class="btn secondary mg-freeze" disabled aria-pressed="false">Freeze</button>
+      <button type="button" class="btn secondary mg-save" disabled>Save picture</button>
+    </div>
+    <p class="ax-err mg-err" hidden role="status"></p>
+    <div class="mg-view" hidden>
+      <video class="mg-video" playsinline muted></video>
+      <canvas class="mg-frozen" hidden></canvas>
+    </div>
+    <label class="mg-zoomrow">Zoom <output class="mg-zo">1.0x</output>
+      <input class="mg-zoom" type="range" min="1" max="8" step="0.1" value="1" disabled aria-label="Zoom" />
+    </label>
+    <p class="ax-help mg-zhelp">Zoom uses the camera's own zoom when your phone has it, and a digital zoom (cropping the picture) if not.</p>
+    <div class="ax-row mg-opts">
+      <button type="button" class="btn secondary" data-look="contrast" aria-pressed="false">High contrast</button>
+      <button type="button" class="btn secondary" data-look="invert" aria-pressed="false">Invert</button>
+      <button type="button" class="btn secondary" data-look="gray" aria-pressed="false">Grayscale</button>
+      <button type="button" class="btn secondary mg-torch" hidden aria-pressed="false">Light on</button>
+    </div>
+    <p class="ax-help">High contrast makes print darker and paper lighter. Invert gives white text on black. Freeze holds the picture still so you can read it; the saved picture has the zoom and filters you chose. The camera picture stays on your device and is never recorded or uploaded.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .mg-view { margin-top: 12px; border-radius: 12px; overflow: hidden; background: #000; width: 100%; aspect-ratio: 4 / 3; max-height: 70vh; position: relative; }
+  .mg-video, .mg-frozen { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mg-zoomrow { margin-top: 14px; display: grid; gap: 6px; }
+  .mg-zoomrow input { width: 100%; height: 32px; accent-color: var(--accent); }
+  .mg .btn { min-height: 52px; font-size: 16px; padding: 12px 18px; }
+  .mg .btn[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+  .mg-opts { margin-top: 12px; }
+</style>
+
+<script>
+  import { zoomCaps, clampZoom, cropRect, cssFilter, applyLook, type Look, type ZoomCaps } from '../../lib/gaps/magnifier';
+  const root = document.querySelector('.mg') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const video = q<HTMLVideoElement>('.mg-video'), frozen = q<HTMLCanvasElement>('.mg-frozen'), zoomEl = q<HTMLInputElement>('.mg-zoom'), err = q('.mg-err'), view = q('.mg-view');
+  let stream: MediaStream | null = null, track: MediaStreamTrack | null = null, caps: ZoomCaps = zoomCaps(null), zoom = 1, isFrozen = false, torch = false;
+  const look: Look = { contrast: false, invert: false, gray: false };
+  const say = (m: string) => { err.hidden = !m; err.textContent = m; };
+  function paint() {
+    video.style.filter = cssFilter(look);
+    video.style.transform = caps.hardware ? 'none' : `scale(${zoom})`;
+    q('.mg-zo').textContent = zoom.toFixed(1) + 'x';
+  }
+  async function start() {
+    say('');
+    if (!navigator.mediaDevices?.getUserMedia) { say('This browser cannot reach a camera here. Use a recent browser on an https page.'); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+    catch { say('The camera was not allowed or was not found. Allow it in your browser settings and try again.'); return; }
+    track = stream.getVideoTracks()[0]; video.srcObject = stream; await video.play().catch(() => {});
+    const c = (track.getCapabilities?.() || {}) as MediaTrackCapabilities & { zoom?: { min: number; max: number; step: number }; torch?: boolean };
+    caps = zoomCaps(c);
+    zoomEl.min = String(caps.min); zoomEl.max = String(caps.max); zoomEl.step = String(caps.step); zoomEl.value = String(caps.min); zoom = caps.min; zoomEl.disabled = false;
+    q('.mg-zhelp').textContent = caps.hardware ? "Zoom is the camera's own zoom, so the picture stays sharp." : 'Your camera has no zoom control, so this is a digital zoom: it crops the picture, which gets softer when zoomed a lot.';
+    q('.mg-torch').hidden = !c.torch;
+    view.hidden = false; q<HTMLButtonElement>('.mg-freeze').disabled = false; q('.mg-on').textContent = 'Stop camera'; paint();
+  }
+  function stop() {
+    stream?.getTracks().forEach((t) => t.stop()); stream = null; track = null; video.srcObject = null; torch = false;
+    view.hidden = true; isFrozen = false; frozen.hidden = true; video.hidden = false;
+    for (const s of ['.mg-freeze', '.mg-save']) q<HTMLButtonElement>(s).disabled = true;
+    zoomEl.disabled = true; q('.mg-torch').hidden = true; q('.mg-on').textContent = 'Start the camera';
+  }
+  zoomEl.addEventListener('input', async () => {
+    zoom = clampZoom(Number(zoomEl.value), caps);
+    if (caps.hardware && track) { try { await track.applyConstraints({ advanced: [{ zoom } as MediaTrackConstraintSet] }); } catch {} }
+    paint(); if (isFrozen) drawFrozen();
+  });
+  // The frozen picture keeps the whole frame; zoom (digital only) and filters are applied to it when drawn and when saved.
+  let raw: HTMLCanvasElement | null = null, out: HTMLCanvasElement | null = null;
+  function render(): HTMLCanvasElement | null {
+    if (!raw) return null;
+    const r = caps.hardware ? { sx: 0, sy: 0, sw: raw.width, sh: raw.height } : cropRect(raw.width, raw.height, zoom);
+    const c = document.createElement('canvas'); c.width = Math.round(r.sw); c.height = Math.round(r.sh);
+    const g = c.getContext('2d')!; g.drawImage(raw, r.sx, r.sy, r.sw, r.sh, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height); applyLook(d.data, look); g.putImageData(d, 0, 0);
+    return c;
+  }
+  function drawFrozen() {
+    out = render(); if (!out) return;
+    frozen.width = out.width; frozen.height = out.height; frozen.getContext('2d')!.drawImage(out, 0, 0);
+  }
+  function freeze() {
+    isFrozen = !isFrozen;
+    const b = q('.mg-freeze'); b.textContent = isFrozen ? 'Resume' : 'Freeze'; b.setAttribute('aria-pressed', String(isFrozen));
+    if (isFrozen) {
+      raw = document.createElement('canvas'); raw.width = video.videoWidth || 1280; raw.height = video.videoHeight || 720;
+      raw.getContext('2d')!.drawImage(video, 0, 0, raw.width, raw.height);
+      drawFrozen(); frozen.hidden = false; video.hidden = true; q<HTMLButtonElement>('.mg-save').disabled = false;
+    } else { frozen.hidden = true; video.hidden = false; q<HTMLButtonElement>('.mg-save').disabled = true; raw = null; out = null; }
+  }
+  q('.mg-on').addEventListener('click', () => (stream ? stop() : start()));
+  q('.mg-freeze').addEventListener('click', freeze);
+  q('.mg-save').addEventListener('click', () => {
+    const c = render(); if (!c) return;
+    c.toBlob((bl) => { if (!bl) return; const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'magnified.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  });
+  root.querySelectorAll<HTMLElement>('[data-look]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.look as keyof Look; look[k] = !look[k]; b.setAttribute('aria-pressed', String(look[k])); paint();
+    if (isFrozen) drawFrozen();
+  }));
+  q('.mg-torch').addEventListener('click', async (e) => {
+    if (!track) return; torch = !torch;
+    try { await track.applyConstraints({ advanced: [{ torch } as MediaTrackConstraintSet] }); (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(torch)); (e.currentTarget as HTMLElement).textContent = torch ? 'Light off' : 'Light on'; }
+    catch { torch = !torch; say('The light could not be switched on this camera.'); }
+  });
+  window.addEventListener('pagehide', () => { if (stream) stop(); });
+</script>

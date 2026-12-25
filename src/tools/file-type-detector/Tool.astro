@@ -1,0 +1,82 @@
+---
+// #T1417 File Type
+---
+<div class="tool-ui ft">
+  <section class="panel">
+    <h3>Pick a file</h3>
+    <label class="ft-drop">Choose a file to check <input type="file" class="ft-file" /></label>
+    <p class="ft-small">The file stays on your device. Only its first bytes (and, for ZIP files, the list of names inside) are read.</p>
+  </section>
+  <section class="panel ft-res" hidden aria-live="polite">
+    <h3>Result</h3>
+    <p class="ft-type"></p>
+    <p class="ft-detail"></p>
+    <p class="ft-ext"></p>
+    <dl class="ft-facts"></dl>
+  </section>
+  <section class="panel ft-hexp" hidden>
+    <h3>First 64 bytes</h3>
+    <p class="ft-small">Each row shows the position, 16 bytes in hex, then the same bytes as text. The first bytes usually carry the file's signature.</p>
+    <pre class="ft-hex" tabindex="0"></pre>
+  </section>
+  <section class="panel ft-entp" hidden>
+    <h3>Randomness (entropy)</h3>
+    <p class="ft-ent"></p>
+    <div class="ft-bar" role="img" aria-label="Entropy meter"><span class="ft-fill"></span></div>
+    <p class="ft-small">Entropy runs from 0 (all the same byte) to 8 bits per byte (looks random), measured on the first 1 MB. Compressed and encrypted data score near 8.</p>
+  </section>
+  <p class="ft-small">Matches known file signatures (magic numbers), as listed in public file-format references (checked 2026-12-07). A signature shows what a file starts like; it does not prove the file is safe. Check the official source for each format.</p>
+</div>
+
+<style is:inline>
+  .ft { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ft .panel { padding: 16px; }
+  .ft h3 { font-size: 16px; margin: 0 0 8px; }
+  .ft label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
+  .ft input[type="file"] { font: inherit; color: var(--ink); max-width: 100%; min-height: 44px; }
+  .ft-small { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .ft-type { font-size: 20px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ft-detail, .ft-ext { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ft-ext.bad { color: #b00020; font-weight: 600; }
+  .ft-ext.good { color: #146c43; }
+  .ft-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 14px; }
+  .ft-facts dt { color: var(--muted); } .ft-facts dd { margin: 0; overflow-wrap: anywhere; }
+  .ft-hex { margin: 8px 0 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; overflow-x: auto; white-space: pre; }
+  .ft-bar { height: 12px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin: 8px 0; }
+  .ft-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+</style>
+
+<script>
+  import { detect, extensionCheck, hexDump, entropy, entropyNote, zipNamesFromTail } from '../../lib/gaps/file-type-detector';
+  const root = document.querySelector('.ft') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const bytes = async (f: Blob) => new Uint8Array(await f.arrayBuffer());
+  const fmt = (n: number) => (n < 1024 ? n + ' bytes' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+  q('ft-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    const head = await bytes(f.slice(0, 1048576));
+    let names: string[] | null = null;
+    if (head[0] === 0x50 && head[1] === 0x4b) {
+      try {
+        const tail = await bytes(f.slice(Math.max(0, f.size - 70000)));
+        const r = zipNamesFromTail(tail);
+        if (r.cdSize !== null && r.cdSize > tail.length - 22 && r.cdOffset !== null) names = zipNamesFromTail(await bytes(f.slice(r.cdOffset))).names;
+        else names = r.names;
+      } catch { names = null; }
+    }
+    const d = detect(head, names);
+    const ex = extensionCheck(f.name, d.kind);
+    q('ft-type').textContent = (d.certain ? '' : 'Looks like: ') + d.kind.name;
+    q('ft-detail').textContent = d.detail;
+    const e2 = q('ft-ext'); e2.textContent = (ex.status === 'mismatch' ? 'Warning: ' : '') + ex.message; e2.className = 'ft-ext ' + (ex.status === 'mismatch' ? 'bad' : ex.status === 'match' ? 'good' : '');
+    const dl = q('ft-facts'); dl.innerHTML = '';
+    const row = (a: string, b: string) => { const dt = document.createElement('dt'); dt.textContent = a; const dd = document.createElement('dd'); dd.textContent = b; dl.append(dt, dd); };
+    row('File name', f.name); row('Size', fmt(f.size)); row('Content type', d.kind.mime); row('Usual extensions', d.kind.exts.filter(Boolean).map((x) => '.' + x).join(', ') || 'none'); row('Browser says', f.type || 'nothing');
+    q('ft-hex').textContent = hexDump(head, 64);
+    const h = entropy(head);
+    q('ft-ent').textContent = `${h.toFixed(2)} bits per byte. ${entropyNote(h)}`;
+    (q('ft-fill') as HTMLElement).style.width = (h / 8) * 100 + '%';
+    for (const c of ['ft-res', 'ft-hexp', 'ft-entp']) q(c).hidden = false;
+  });
+</script>

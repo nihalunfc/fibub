@@ -1,0 +1,520 @@
+---
+// #T1372 Minimal surfaces: catenoid-helicoid morph, Enneper, Scherk, Weierstrass-Enneper data you type, and soap films over a wire.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ms">
+  <div class="ax-card">
+    <label class="ms-fl">Example
+      <select class="ms-ex" aria-label="Example"></select>
+    </label>
+    <p class="ms-why ax-help"></p>
+    <div class="ms-ctl"></div>
+    <div class="ms-weier" hidden>
+      <div class="ax-grid">
+        <label>f(z) <input class="ms-f" spellcheck="false" autocomplete="off" /></label>
+        <label>g(z) <input class="ms-g" spellcheck="false" autocomplete="off" /></label>
+      </div>
+      <p class="ax-help">Write z for the complex variable and i for the imaginary unit, for example <code>1/z^2</code>, <code>4/(1-z^4)</code>, <code>exp(z)</code>. The surface is X = Re ∫ (f (1−g²)/2, i f (1+g²)/2, f g) dz.</p>
+    </div>
+    <p class="ax-err ms-err" hidden></p>
+  </div>
+
+  <div class="ax-card ms-wire" hidden>
+    <h2>The wire</h2>
+    <div class="ax-grid">
+      <label class="ms-wsel">Wire shape <select class="ms-wp" aria-label="Wire shape"></select></label>
+    </div>
+    <div class="ms-draw" hidden>
+      <canvas class="ms-dcv" width="300" height="300" role="img" aria-label="Draw a closed outline here with your finger or mouse"></canvas>
+      <p class="ax-help">Draw one closed outline in the box (lift your finger to close it). The wire follows your outline, and the sliders lift it up and down in waves.</p>
+      <button type="button" class="btn secondary small ms-dclear">Clear drawing</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row ms-bar">
+      <label class="ms-col">Colour <select class="ms-colour" aria-label="Colour by"></select></label>
+      <div class="ax-seg"><button type="button" class="ms-spin" aria-pressed="false">Spin</button><button type="button" class="ms-reset">Reset view</button><button type="button" class="ms-run" hidden>Pause</button><button type="button" class="ms-again" hidden>Restart</button></div>
+    </div>
+    <canvas class="ms-cv" role="img" aria-label="The surface in 3D. Drag to turn it, pinch or scroll to zoom."></canvas>
+    <p class="ms-leg ax-help"></p>
+    <p class="ms-pick" aria-live="polite"></p>
+    <p class="ax-help">Drag to turn the surface, scroll or pinch to zoom, tap a point to read its numbers. Blue is one side of the surface and orange the other (a minimal surface here is drawn as a thin sheet).</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ms-png">PNG</button>
+      <button type="button" class="btn secondary ms-obj">3D file (OBJ)</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="ms-verdict" aria-live="polite"></p>
+    <dl class="ax-facts ms-facts"></dl>
+    <p class="ax-help ms-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ms-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .ms-ctl { display: grid; gap: 8px; margin-top: 12px; }
+  .ms-ctl:empty { display: none; }
+  .ms-par { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4.6em; gap: 10px; align-items: center; font-size: 15px; }
+  .ms-par input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ms-par output { font-variant-numeric: tabular-nums; text-align: right; }
+  .ms-weier { margin-top: 12px; }
+  .ms-weier input { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .ms-why { margin: 8px 0 0; }
+  .ms-bar { justify-content: space-between; }
+  .ms-col { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .ms-cv { display: block; width: 100%; max-width: 760px; margin: 12px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); }
+  .ms-dcv { display: block; width: 100%; max-width: 300px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); margin: 8px 0; }
+  .ms-pick { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; min-height: 1.4em; overflow-wrap: anywhere; }
+  .ms-leg { margin: 8px 0 0; }
+  .ms-verdict { margin: 0 0 12px; font-weight: 600; }
+  .ms-verdict.good { color: var(--good); }
+  .ms-verdict.bad { color: var(--bad); }
+  .ms-verdict.warn { color: var(--warn); }
+</style>
+
+<script>
+  import { project } from '../../lib/sci/grapher';
+  import { compileComplex, ExprError, type CFn } from '../../lib/sci/complex-plotter';
+  import * as M from '../../lib/sci/minimal-surfaces';
+  import { sig, fmtExp } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.ms') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ms-cv');
+  const ctx = cv.getContext('2d')!;
+
+  // ---------- Examples ----------
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number; unit?: string };
+  type Ex = {
+    id: string; group: string; label: string; kind: 'assoc' | 'enneper' | 'scherk' | 'weier' | 'film' | 'sphere';
+    params?: Par[]; why: string; broken?: string; note?: string;
+    f?: string; g?: string; r0?: number; r1?: number; theta?: number; wire?: string; typed?: boolean;
+  };
+  const EX: Ex[] = [
+    { id: 'morph', group: 'Minimal surfaces', label: 'Catenoid to helicoid (they are the same sheet)', kind: 'assoc', params: [{ k: 'th', label: 'Bend by', min: 0, max: 90, step: 1, def: 90, unit: '°' }],
+      why: 'Slide from the catenoid (90°) to the helicoid (0°). The sheet bends without stretching: every length and angle on it stays the same, and the mean curvature stays 0 all the way.', note: 'Every member has E = G = cosh² v and F = 0, so the area of any patch is the same along the whole morph (the numbers below show it).' },
+    { id: 'enneper', group: 'Minimal surfaces', label: 'Enneper’s surface', kind: 'enneper', params: [{ k: 'R', label: 'Size', min: 0.4, max: 1.4, step: 0.05, def: 1.1 }],
+      why: 'x = u − u³/3 + u v², y = v − v³/3 + v u², z = u² − v². It is a saddle in the middle with a loop round the edge, and its mean curvature is 0 everywhere.' },
+    { id: 'scherk', group: 'Minimal surfaces', label: 'Scherk’s doubly periodic surface', kind: 'scherk', params: [{ k: 'S', label: 'Reach', min: 0.5, max: 1.5, step: 0.05, def: 1.3 }],
+      why: 'z = ln(cos y / cos x): a chessboard of saddles that repeats in two directions. It is the one minimal graph over a square that goes up in some squares and down in others.' },
+    { id: 'tower', group: 'Minimal surfaces', label: 'Scherk’s tower (the singly periodic one)', kind: 'weier', f: '4/(1-z^4)', g: 'z', r0: 0, r1: 0.95, theta: 90, why: 'The same Weierstrass data as the doubly periodic surface with f turned by 90° (its conjugate). It is a tower of saddles that repeats along its axis, like two planes crossing again and again.' },
+    { id: 'henneberg', group: 'Minimal surfaces', label: 'Henneberg’s surface', kind: 'weier', f: '1-1/z^4', g: 'z', r0: 0.6, r1: 1.35, theta: 0, why: 'Data f = 1 − 1/z⁴, g = z. A minimal surface with only one side (it does not have an inside and outside, like a Möbius band when the whole of it is drawn).' },
+    { id: 'wcat', group: 'Minimal surfaces', label: 'Catenoid from Weierstrass data (f = 1/z², g = z)', kind: 'weier', f: '1/z^2', g: 'z', r0: 0.4, r1: 2.5, theta: 0, why: 'The same sheet from complex data: z = e^w maps a strip onto the ring. Turning f by e^{iθ} gives the whole catenoid–helicoid family.' },
+    { id: 'typed', group: 'Minimal surfaces', label: 'Your own data f(z), g(z)', kind: 'weier', f: '1', g: 'z^2', r0: 0, r1: 1, theta: 0, typed: true, why: 'Type any f and g (analytic in the ring you choose). Whatever you type, the surface has mean curvature 0, because the formula builds that in.' },
+    { id: 'film-cat', group: 'Soap films', label: 'Soap film between two rings', kind: 'film', wire: 'rings', params: [{ k: 'h', label: 'Rings apart', min: 0.2, max: 0.64, step: 0.01, def: 0.5 }],
+      why: 'Two circles of radius 1 at height ±h, and a film that starts as a cylinder and relaxes by itself to the catenoid. The film always moves to the shape with the least area.', note: 'The catenoid exists only up to h = 0.6627 R. Past that the rings are too far apart (see the broken example).' },
+    { id: 'film-saddle', group: 'Soap films', label: 'Soap film over a saddle-shaped wire', kind: 'film', wire: 'saddle', params: [{ k: 'amp', label: 'Saddle height', min: 0, max: 1.2, step: 0.05, def: 0.7 }], why: 'A circle of wire bent up and down twice (z = a cos 2t). The film relaxes to a saddle; with height 0 it is a flat disc.' },
+    { id: 'film-enn', group: 'Soap films', label: 'Soap film over the edge of an Enneper patch', kind: 'film', wire: 'enneper', why: 'The wire is the boundary of an Enneper patch of radius 0.9. The film relaxes to the Enneper patch itself (the test page checks that the areas agree to 0.5%).' },
+    { id: 'film-wavy', group: 'Soap films', label: 'Soap film over a wavy ring', kind: 'film', wire: 'wavy', params: [{ k: 'amp', label: 'Wave height', min: 0, max: 0.8, step: 0.05, def: 0.45 }, { k: 'm', label: 'Waves', min: 1, max: 6, step: 1, def: 3 }], why: 'A circle with m waves (z = a cos m t). The more waves, the more the film sags into a ripple that dies out toward the middle.' },
+    { id: 'film-draw', group: 'Soap films', label: 'Soap film over a wire you draw', kind: 'film', wire: 'draw', params: [{ k: 'amp', label: 'Lift', min: 0, max: 1, step: 0.05, def: 0.4 }, { k: 'm', label: 'Waves', min: 0, max: 5, step: 1, def: 2 }], why: 'Draw any closed outline in the box. The wire is your outline lifted up and down in waves, and the film relaxes over it.' },
+    { id: 'b-far', group: 'Broken or not minimal', label: 'Broken: rings too far apart (no catenoid)', kind: 'film', wire: 'rings', params: [{ k: 'h', label: 'Rings apart', min: 0.2, max: 1.2, step: 0.01, def: 0.85 }],
+      why: 'Rings at height ±0.85 are farther apart than 2 × 0.6627.', broken: 'Above h/R = 0.6627 the equation a·cosh(h/a) = R has no solution, so no catenoid joins the rings. The film pinches at the waist (watch the triangles collapse) and a real film would snap into two flat discs, area 2π ≈ 6.283.' },
+    { id: 'b-knot', group: 'Broken or not minimal', label: 'Broken: a knotted wire (the disc cuts through itself)', kind: 'film', wire: 'trefoil',
+      why: 'A trefoil knot of wire, spanned by a disc-shaped film.', broken: 'A knot cannot be the edge of a disc that never meets itself. This relaxation lets the disc pass through itself, which a real film cannot do. A real film over a trefoil is a surface with a twist and a hole (it has genus 1).' },
+    { id: 'b-wide', group: 'Broken or not minimal', label: 'Broken: Enneper drawn too wide (it crosses itself)', kind: 'enneper', params: [{ k: 'R', label: 'Size', min: 0.4, max: 2.4, step: 0.05, def: 2.1 }],
+      why: 'The same formula with a large radius.', broken: 'The mean curvature is still 0 everywhere, but beyond a radius of about 1 the surface passes through itself: it is minimal and immersed, not embedded, so it could never be a soap film.' },
+    { id: 'b-pole', group: 'Broken or not minimal', label: 'Broken: Scherk data up to its poles (the surface escapes)', kind: 'weier', f: '4/(1-z^4)', g: 'z', r0: 0, r1: 0.995, theta: 0,
+      why: 'Scherk’s data with the disc taken almost to the unit circle.', broken: 'f has poles at z = ±1 and ±i. Near them the integral for x, y or z grows without bound, so the surface runs off to infinity in four vertical walls. The drawing cuts off what it cannot show.' },
+    { id: 'b-g', group: 'Broken or not minimal', label: 'Broken: g has a pole where f does not vanish', kind: 'weier', f: '1', g: '1/z', r0: 0.08, r1: 1, theta: 0, why: 'f = 1 and g = 1/z.', broken: 'Where g has a pole of order m, f must have a zero of order 2m or the integrals blow up. Here the pole at z = 0 sends x and y to infinity: the surface flares into a horn that never closes.' },
+    { id: 'b-sphere', group: 'Broken or not minimal', label: 'Not minimal: a sphere (H = 1/R)', kind: 'sphere', params: [{ k: 'R', label: 'Radius', min: 0.5, max: 2, step: 0.1, def: 1 }],
+      why: 'A soap bubble is a closed surface with constant mean curvature 1/R, not zero.', broken: 'A bubble has air pressure inside that pushes outward and exactly balances its surface tension, so its mean curvature is 2σ/(pressure difference), not 0. Only a film with the same pressure on both sides is a minimal surface.' },
+  ];
+
+  // ---------- State ----------
+  type Surf = { V: Float64Array; polys: number[][]; K: Float32Array; H: Float32Array; bad: Uint8Array; uv?: Float32Array; info?: (i: number) => string };
+  let ex: Ex = EX[0], P: Record<string, number> = {}, surf: Surf | null = null, az = -0.7, el = 0.45, zoom = 1, spin = false, colourMode = 'shade', picked = -1;
+  let center: [number, number, number] = [0, 0, 0], Rad = 1, lastW = 760, lastH = 560, theta = 0;
+  let mesh: M.Mesh | null = null, iters = 0, running = false, runId = 0;
+  let drawnPts: [number, number][] = [];
+  let facts: { k: string; v: string; s?: string }[] = [], verdict = { cls: '', text: '' }, noteText = '';
+
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
+  const showErr = (m: string) => { const e = q('.ms-err'); e.textContent = m; e.hidden = !m; };
+
+  // ---------- Building surfaces ----------
+  function gridSurf(Pf: M.Param, u0: number, u1: number, v0: number, v1: number, nu: number, nv: number, wrapU = false): Surf {
+    const n = (nu + 1) * (nv + 1), V = new Float64Array(n * 3), K = new Float32Array(n), H = new Float32Array(n), bad = new Uint8Array(n), uv = new Float32Array(n * 2);
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const u = u0 + ((u1 - u0) * i) / nu, v = v0 + ((v1 - v0) * j) / nv, k = i * (nv + 1) + j;
+      const p = Pf(u, v); V[k * 3] = p[0]; V[k * 3 + 1] = p[1]; V[k * 3 + 2] = p[2]; uv[k * 2] = u; uv[k * 2 + 1] = v;
+      if (!p.every(Number.isFinite)) { bad[k] = 1; K[k] = H[k] = NaN; continue; }
+      const c = M.curvature(Pf, u, v, 1e-3); K[k] = c.K; H[k] = Math.abs(c.H);
+    }
+    const polys: number[][] = [];
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = (i + 1) * (nv + 1) + j, c = (i + 1) * (nv + 1) + j + 1, d = i * (nv + 1) + j + 1; if (!(bad[a] || bad[b] || bad[c] || bad[d])) polys.push([a, b, c, d]); }
+    void wrapU;
+    return { V, polys, K, H, bad, uv };
+  }
+  function weierSurf(f: CFn, g: CFn, r0: number, r1: number, th: number): Surf {
+    const nr = 56, np = 144, G = M.weierstrass(f, g, r0, r1, nr, 0, 2 * Math.PI, np, (th * Math.PI) / 180);
+    const n = (nr + 1) * (np + 1), K = new Float32Array(n), H = new Float32Array(n), uv = new Float32Array(n * 2);
+    for (let i = 0; i <= nr; i++) for (let j = 0; j <= np; j++) {
+      const k = i * (np + 1) + j; uv[k * 2] = G.rho[i]; uv[k * 2 + 1] = G.phi[j];
+      const c = M.gridCurvature(G, i, j); K[k] = c ? c.K : NaN; H[k] = c ? Math.abs(c.H) : NaN;
+    }
+    const polys: number[][] = [];
+    for (let i = 0; i < nr; i++) for (let j = 0; j < np; j++) { const a = i * (np + 1) + j, b = (i + 1) * (np + 1) + j, c = (i + 1) * (np + 1) + j + 1, d = i * (np + 1) + j + 1; if (!(G.bad[a] || G.bad[b] || G.bad[c] || G.bad[d])) polys.push([a, b, c, d]); }
+    return { V: G.pos, polys, K, H, bad: G.bad, uv };
+  }
+  function polyArea(S: Surf): number {
+    let A = 0; const V = S.V;
+    for (const p of S.polys) for (let t = 1; t + 1 < p.length; t++) {
+      const a = p[0] * 3, b = p[t] * 3, c = p[t + 1] * 3;
+      const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
+      A += 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+    }
+    return A;
+  }
+  function stats(S: Surf, skipEdge = false) {
+    let hmax = 0, kmin = Infinity, kmax = -Infinity, cnt = 0;
+    for (let k = 0; k < S.H.length; k++) { if (S.bad[k] || !Number.isFinite(S.H[k])) continue; if (skipEdge && Math.abs(S.H[k]) > 1e3) continue; hmax = Math.max(hmax, S.H[k]); kmin = Math.min(kmin, S.K[k]); kmax = Math.max(kmax, S.K[k]); cnt++; }
+    return { hmax, kmin, kmax, cnt, kabs: Math.max(Math.abs(kmin), Math.abs(kmax)) };
+  }
+
+  // wires: t in [0, 2 pi)
+  function wireFor(id: string): { w0: M.Wire; w1?: M.Wire } {
+    const A = P.amp ?? 0.5;
+    switch (id) {
+      case 'rings': { const h = P.h ?? 0.5; return { w0: (t) => [Math.cos(t), Math.sin(t), -h], w1: (t) => [Math.cos(t), Math.sin(t), h] }; }
+      case 'saddle': return { w0: (t) => [Math.cos(t), Math.sin(t), A * Math.cos(2 * t)] };
+      case 'wavy': return { w0: (t) => [Math.cos(t), Math.sin(t), A * Math.cos((P.m ?? 3) * t)] };
+      case 'enneper': return { w0: (t) => M.enneper(0.9 * Math.cos(t), 0.9 * Math.sin(t)) };
+      case 'trefoil': return { w0: (t) => [(Math.sin(t) + 2 * Math.sin(2 * t)) / 3, (Math.cos(t) - 2 * Math.cos(2 * t)) / 3, -Math.sin(3 * t) / 3] };
+      case 'draw': {
+        const pts = drawnPts.length >= 8 ? drawnPts : circlePts(), N = pts.length;
+        const m = P.m ?? 2, lift = P.amp ?? 0.4;
+        return { w0: (t) => { const f = (t / (2 * Math.PI)) * N, i = Math.floor(f) % N, j = (i + 1) % N, a = f - Math.floor(f); return [pts[i][0] * (1 - a) + pts[j][0] * a, pts[i][1] * (1 - a) + pts[j][1] * a, lift * Math.cos(m * t)]; } };
+      }
+    }
+    return { w0: (t) => [Math.cos(t), Math.sin(t), 0] };
+  }
+  const circlePts = (): [number, number][] => Array.from({ length: 64 }, (_, i) => [Math.cos((2 * Math.PI * i) / 64), Math.sin((2 * Math.PI * i) / 64)] as [number, number]);
+
+  function meshToSurf(m: M.Mesh): Surf {
+    const n = m.n, V = new Float64Array(m.pos), K = new Float32Array(n).fill(NaN), H = new Float32Array(n), bad = new Uint8Array(n);
+    const hh = M.meshCurvature(m); for (let i = 0; i < n; i++) H[i] = hh[i];
+    const polys: number[][] = []; for (let t = 0; t < m.tri.length; t += 3) polys.push([m.tri[t], m.tri[t + 1], m.tri[t + 2]]);
+    return { V, polys, K, H, bad };
+  }
+
+  function setView(S: Surf) {
+    // centre and radius from the points that are not wildly far away
+    const pts: number[] = []; const n = S.V.length / 3;
+    let cx = 0, cy = 0, cz = 0, c = 0;
+    const xs: number[] = [], ys: number[] = [], zs: number[] = [];
+    for (let k = 0; k < n; k++) if (!S.bad[k]) { xs.push(S.V[k * 3]); ys.push(S.V[k * 3 + 1]); zs.push(S.V[k * 3 + 2]); }
+    const med = (a: number[]) => { const s = a.slice().sort((p, r) => p - r); return s[Math.floor(s.length / 2)] ?? 0; };
+    cx = med(xs); cy = med(ys); cz = med(zs); void c;
+    const d = xs.map((x, i) => Math.hypot(x - cx, ys[i] - cy, zs[i] - cz)).sort((p, r) => p - r);
+    const r95 = d[Math.floor(d.length * 0.95)] ?? 1;
+    // centre of the bounding box of the near points
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < xs.length; i++) if (Math.hypot(xs[i] - cx, ys[i] - cy, zs[i] - cz) <= 2.5 * r95) { x0 = Math.min(x0, xs[i]); x1 = Math.max(x1, xs[i]); y0 = Math.min(y0, ys[i]); y1 = Math.max(y1, ys[i]); z0 = Math.min(z0, zs[i]); z1 = Math.max(z1, zs[i]); }
+    void pts;
+    center = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    Rad = Math.max(1e-6, 0.5 * Math.hypot(x1 - x0, y1 - y0, z1 - z0));
+  }
+
+  // ---------- Compute ----------
+  function build() {
+    showErr(''); runId++; running = false; mesh = null; picked = -1; q('.ms-pick').textContent = '';
+    const isFilm = ex.kind === 'film', isW = ex.kind === 'weier';
+    q('.ms-weier').hidden = !isW; q('.ms-wire').hidden = !isFilm; q('.ms-run').hidden = !isFilm; q('.ms-again').hidden = !isFilm;
+    q('.ms-draw').hidden = !(isFilm && ex.wire === 'draw');
+    facts = []; verdict = { cls: '', text: '' }; noteText = ex.note ?? '';
+    let S: Surf | null = null;
+    if (ex.kind === 'assoc') {
+      const th = ((P.th ?? 90) * Math.PI) / 180;
+      S = gridSurf(M.associate(th), 0, 2 * Math.PI, -1.5, 1.5, 120, 48);
+      const st = stats(S), exact = 2 * Math.PI * (1.5 + Math.sinh(3) / 2);
+      verdict = verd(st.hmax, 'The mean curvature is 0 (to the accuracy of the calculation) all over this sheet: it is a minimal surface.');
+      facts = [{ k: 'Largest |H|', v: fmtExp(st.hmax, 2), s: 'should be 0' }, { k: 'Gaussian curvature K', v: `${fmt(st.kmin)} to ${fmt(st.kmax)}`, s: 'never positive' }, { k: 'Area of the sheet', v: fmt(polyArea(S), 5), s: `exact ${fmt(exact, 5)} at every bend` }, { k: 'Bend', v: `${P.th ?? 90}°`, s: (P.th ?? 90) === 90 ? 'catenoid' : (P.th ?? 90) === 0 ? 'helicoid' : 'between' }];
+    } else if (ex.kind === 'enneper') {
+      const R = P.R ?? 1.1; S = gridSurf(M.enneper, -R, R, -R, R, 90, 90);
+      const st = stats(S); verdict = verd(st.hmax, 'The mean curvature is 0 everywhere on the patch: a minimal surface.');
+      facts = [{ k: 'Largest |H|', v: fmtExp(st.hmax, 2), s: 'should be 0' }, { k: 'Gaussian curvature K', v: `${fmt(st.kmin)} to ${fmt(st.kmax)}`, s: 'never positive; K = −4/(1+u²+v²)⁴ at the saddle is −4' }, { k: 'Area of the patch', v: fmt(polyArea(S), 5) }, { k: 'Square side', v: fmt(2 * R) }];
+      if (R > 1.2) { verdict = { cls: 'warn', text: 'Mean curvature is 0, but at this size the surface passes through itself (see the loop round the edge).' }; }
+    } else if (ex.kind === 'scherk') {
+      const s = P.S ?? 1.3, lim = Math.min(s, Math.PI / 2 - 0.05); S = gridSurf(M.scherkDoubly, -lim, lim, -lim, lim, 100, 100);
+      const st = stats(S); verdict = verd(st.hmax * 1, 'The mean curvature is 0: z = ln(cos y / cos x) is a minimal graph.');
+      facts = [{ k: 'Largest |H|', v: fmtExp(st.hmax, 2), s: 'should be 0' }, { k: 'Gaussian curvature K', v: `${fmt(st.kmin)} to ${fmt(st.kmax)}` }, { k: 'Graph equation', v: '(1+z_y²)z_xx − 2z_x z_y z_xy + (1+z_x²)z_yy', s: 'residual ' + fmtExp(Math.abs(M.graphMinimalResidual((x, y) => Math.log(Math.cos(y) / Math.cos(x)), 0.4, 0.3)), 2) }, { k: 'Heights', v: `${fmt(Math.min(...Array.from(S.V.filter((_, i) => i % 3 === 2))))} to ${fmt(Math.max(...Array.from(S.V.filter((_, i) => i % 3 === 2))))}`, s: 'z → ±∞ at the square’s edge' }];
+    } else if (ex.kind === 'sphere') {
+      const R = P.R ?? 1; S = gridSurf(M.sphere(R), 0, 2 * Math.PI, -1.45, 1.45, 90, 50);
+      const st = stats(S); verdict = { cls: 'bad', text: `Not minimal: the mean curvature is ${fmt(st.hmax)} = 1/R, not 0.` };
+      facts = [{ k: '|H|', v: fmt(st.hmax), s: '1/R = ' + fmt(1 / R) }, { k: 'Gaussian curvature K', v: fmt(st.kmin), s: '1/R² = ' + fmt(1 / (R * R)) }, { k: 'Area of this band', v: fmt(polyArea(S), 5) }];
+    } else if (ex.kind === 'weier') {
+      const f0 = isTyped() ? q<HTMLInputElement>('.ms-f').value : ex.f!, g0 = isTyped() ? q<HTMLInputElement>('.ms-g').value : ex.g!;
+      if (!isTyped()) { q<HTMLInputElement>('.ms-f').value = f0; q<HTMLInputElement>('.ms-g').value = g0; }
+      let f: CFn, g: CFn;
+      try { f = compileComplex(f0).f; g = compileComplex(g0).f; } catch (e) { showErr(e instanceof ExprError ? e.message : 'I could not read that formula.'); surf = null; draw(); renderFacts(); return; }
+      const r0 = P.r0 ?? ex.r0 ?? 0, r1 = P.r1 ?? ex.r1 ?? 1;
+      if (!(r1 > r0) || r0 < 0) { showErr('The outer radius must be larger than the inner radius, and the inner one cannot be negative.'); surf = null; draw(); renderFacts(); return; }
+      S = weierSurf(f, g, r0, r1, P.th ?? ex.theta ?? 0);
+      const good = S.polys.length;
+      if (good < 20) { showErr('The formulas are not finite almost everywhere on this ring (a pole or a branch problem). Try a ring that avoids it, or change f or g.'); surf = null; draw(); renderFacts(); return; }
+      const st = stats(S); const edge = S.bad.reduce((a, b) => a + b, 0);
+      verdict = ex.broken ? { cls: 'warn', text: 'Mean curvature is still about 0 where it can be computed, but the surface itself misbehaves here.' } : verd(st.hmax / Math.max(1, Math.sqrt(st.kabs || 0)) * 4, 'The mean curvature is about 0 everywhere (the small number is the grid’s rounding): a minimal surface.');
+      facts = [{ k: 'Largest |H|', v: fmtExp(st.hmax, 2), s: 'grid estimate; the formula makes it exactly 0' }, { k: 'Gaussian curvature K', v: st.cnt ? `${fmt(st.kmin)} to ${fmt(st.kmax)}` : '—', s: 'never positive' }, { k: 'Area of the patch', v: fmt(polyArea(S), 5) }, { k: 'Points left out', v: String(edge), s: 'where f or g is not finite' }, { k: 'Turn of f', v: `${P.th ?? ex.theta ?? 0}°`, s: 'f → e^{iθ} f (associate surface)' }];
+      noteText = (ex.note ?? '') + ' The surface is only fixed up to a shift, so it is drawn centred on its axis.';
+    } else if (ex.kind === 'film') {
+      const w = wireFor(ex.wire!);
+      mesh = w.w1 ? M.annulusMesh(16, 64, w.w0, w.w1) : M.diskMesh(14, 64, w.w0);
+      iters = 0; S = meshToSurf(mesh); running = true;
+      noteText = ex.note ?? '';
+      verdict = { cls: '', text: 'Relaxing…' };
+      requestAnimationFrame(() => stepFilm(runId));
+    }
+    surf = S; if (S) { setView(S); if (ex.kind !== 'film') { /* fixed */ } }
+    updateLegend(); renderFacts(); draw();
+  }
+  const isTyped = () => !!ex.typed;
+  const verd = (h: number, good: string) => (h * Math.max(1, 1) < 0.05 ? { cls: 'good', text: good } : { cls: 'bad', text: 'The mean curvature is not 0 here (largest ' + fmt(h) + '), so this is not a minimal surface.' });
+
+  function stepFilm(id: number) {
+    if (id !== runId || !mesh || !running) return;
+    for (let k = 0; k < 4; k++) { M.relaxStep(mesh, 3); iters++; }
+    const S = meshToSurf(mesh); surf = S;
+    if (ex.kind === 'film') { const a = M.meshArea(mesh); filmFacts(a); }
+    if (iters % 40 === 0 || iters < 40) setView(S);
+    draw();
+    if (iters >= 900) { running = false; q('.ms-run').textContent = 'Resume'; filmDone(); return; }
+    requestAnimationFrame(() => stepFilm(id));
+  }
+  let lastArea = 0;
+  function filmFacts(a: number) {
+    const H = mesh ? M.meshCurvature(mesh) : new Float64Array(0); let hmax = 0, hs = 0, c = 0; for (const v of H) { if (v > 0) { hmax = Math.max(hmax, v); hs += v; c++; } }
+    const quality = mesh ? M.meshQuality(mesh) : 1;
+    facts = [{ k: 'Area of the film', v: fmt(a, 5), s: iters + ' relaxation steps' }, { k: 'Mean |H| of the film', v: fmtExp(c ? hs / c : 0, 2), s: 'falls toward 0 as it relaxes' }, { k: 'Largest |H|', v: fmtExp(hmax, 2) }, { k: 'Thinnest triangle', v: fmtExp(quality, 1), s: 'of the average; near 0 means pinched' }];
+    if (ex.wire === 'rings') {
+      const h = P.h ?? 0.5, w = M.catenoidWaist(1, h);
+      if (w) facts.push({ k: 'Exact catenoid', v: `waist ${fmt(w.a, 4)}, area ${fmt(M.catenoidArea(w.a, h), 5)}`, s: 'from a·cosh(h/a) = 1' });
+      else facts.push({ k: 'Exact catenoid', v: 'none exists', s: `needs h ≤ ${fmt(M.CATENOID_CRITICAL, 4)}` });
+      facts.push({ k: 'Two flat discs', v: fmt(2 * Math.PI, 5), s: 'the film’s other possible shape' });
+      let rw = 9; if (mesh) for (let k = 0; k < mesh.n; k++) if (Math.abs(mesh.pos[k * 3 + 2]) < 0.04) rw = Math.min(rw, Math.hypot(mesh.pos[k * 3], mesh.pos[k * 3 + 1]));
+      facts.push({ k: 'Film waist radius', v: fmt(rw, 3) });
+      if (!w || quality < 1e-3) verdict = { cls: 'bad', text: 'The neck has pinched: there is no catenoid for these rings, and a real film would break into two discs.' };
+      else verdict = { cls: a - lastArea < 1e-9 && iters > 100 ? 'good' : '', text: w ? `Relaxing toward the catenoid (waist ${fmt(w.a, 3)}, area ${fmt(M.catenoidArea(w.a, h), 4)})${M.catenoidArea(w.a, h) > 2 * Math.PI ? '. Two discs would have less area, so this catenoid is stable but not the smallest: a push can break the film.' : '.'}` : '' };
+      lastArea = a;
+    } else if (ex.wire === 'trefoil') verdict = { cls: 'warn', text: 'The relaxed disc has to pass through itself to span the knot.' };
+    else verdict = { cls: iters >= 900 ? 'good' : '', text: iters >= 900 ? 'Relaxed: the film is about as flat as it can get (mean curvature near 0 inside).' : 'Relaxing…' };
+    renderFacts(); updateLegend();
+  }
+  function filmDone() { if (mesh) filmFacts(M.meshArea(mesh)); }
+
+  function renderFacts() {
+    const v = q('.ms-verdict'); v.textContent = verdict.text; v.className = 'ms-verdict ' + verdict.cls;
+    q('.ms-facts').replaceChildren(...facts.map((f) => { const d = document.createElement('div'); const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f.k; dd.textContent = f.v; if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; dd.append(sm); } d.append(dt, dd); return d; }));
+    q('.ms-note').textContent = noteText;
+    const why = q('.ms-why'); why.replaceChildren(); const a = document.createElement('span'); a.textContent = ex.why; why.append(a);
+    if (ex.broken) { const b = document.createElement('span'); b.style.display = 'block'; b.style.marginTop = '4px'; b.style.color = 'var(--warn)'; b.textContent = 'What goes wrong: ' + ex.broken; why.append(b); }
+  }
+  function updateLegend() {
+    const L = q('.ms-leg');
+    if (colourMode === 'shade') L.textContent = 'Shading shows which way the surface faces: blue on one side, orange on the other, darker where it turns away from the light.';
+    else if (!surf) L.textContent = '';
+    else { const r = range(); L.textContent = (colourMode === 'K' ? 'Gaussian curvature K: ' : 'Mean curvature |H|: ') + `dark purple ${fmt(r[0], 3)} to yellow ${fmt(r[1], 3)}.`; }
+  }
+
+  // ---------- Controls ----------
+  function buildControls() {
+    const box = q('.ms-ctl'); box.replaceChildren();
+    P = {};
+    for (const p of ex.params ?? []) {
+      P[p.k] = p.def;
+      const d = document.createElement('label'); d.className = 'ms-par';
+      d.innerHTML = '<span></span><input type="range" /><output></output>';
+      d.querySelector('span')!.textContent = p.label;
+      const rg = d.querySelector('input')!, out = d.querySelector('output')!;
+      rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); rg.setAttribute('aria-label', p.label);
+      out.textContent = String(p.def) + (p.unit ?? '');
+      rg.addEventListener('input', () => { P[p.k] = Number(rg.value); out.textContent = rg.value + (p.unit ?? ''); schedule(); });
+      box.append(d);
+    }
+    if (ex.kind === 'weier') {
+      const mk = (k: string, label: string, min: number, max: number, step: number, def: number, unit = '') => {
+        P[k] = def; const d = document.createElement('label'); d.className = 'ms-par'; d.innerHTML = '<span></span><input type="range" /><output></output>';
+        d.querySelector('span')!.textContent = label; const rg = d.querySelector('input')!, out = d.querySelector('output')!;
+        rg.min = String(min); rg.max = String(max); rg.step = String(step); rg.value = String(def); rg.setAttribute('aria-label', label); out.textContent = def + unit;
+        rg.addEventListener('input', () => { P[k] = Number(rg.value); out.textContent = rg.value + unit; schedule(); }); box.append(d);
+      };
+      mk('th', 'Turn f by', 0, 180, 1, ex.theta ?? 0, '°');
+      if (ex.typed) { mk('r0', 'Inner radius', 0, 2, 0.05, ex.r0 ?? 0); mk('r1', 'Outer radius', 0.2, 3, 0.05, ex.r1 ?? 1); }
+      else { P.r0 = ex.r0 ?? 0; P.r1 = ex.r1 ?? 1; if (ex.id !== 'b-pole' && ex.id !== 'b-g') mk('r1', 'Outer radius', Math.max(0.3, (ex.r0 ?? 0) + 0.2), (ex.r1 ?? 1) * 1.15, 0.01, ex.r1 ?? 1); }
+    }
+    q('.ms-run').textContent = 'Pause';
+  }
+  let timer = 0;
+  const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 60); };
+
+  const sel = q<HTMLSelectElement>('.ms-ex');
+  for (const g of [...new Set(EX.map((e) => e.group))]) { const og = document.createElement('optgroup'); og.label = g; for (const e of EX.filter((x) => x.group === g)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; og.append(o); } sel.append(og); }
+  function choose(id: string) { ex = EX.find((e) => e.id === id) ?? EX[0]; sel.value = ex.id; buildControls(); if (ex.kind === 'film' && ex.wire === 'draw') drawBox(); build(); }
+  sel.addEventListener('change', () => choose(sel.value));
+  q<HTMLInputElement>('.ms-f').addEventListener('input', schedule); q<HTMLInputElement>('.ms-g').addEventListener('input', schedule);
+
+  const wsel = q<HTMLSelectElement>('.ms-wp');
+  for (const [v, l] of [['rings', 'Two rings'], ['saddle', 'Saddle circle'], ['wavy', 'Wavy circle'], ['enneper', 'Enneper edge'], ['trefoil', 'Trefoil knot'], ['draw', 'Drawn by you']]) { const o = document.createElement('option'); o.value = v; o.textContent = l; wsel.append(o); }
+  wsel.addEventListener('change', () => {
+    const map: Record<string, string> = { rings: 'film-cat', saddle: 'film-saddle', wavy: 'film-wavy', enneper: 'film-enn', trefoil: 'b-knot', draw: 'film-draw' };
+    choose(map[wsel.value]);
+  });
+
+  const csel = q<HTMLSelectElement>('.ms-colour');
+  for (const [v, l] of [['shade', 'Shading (two sides)'], ['K', 'Gaussian curvature K'], ['H', 'Mean curvature |H|']]) { const o = document.createElement('option'); o.value = v; o.textContent = l; csel.append(o); }
+  csel.addEventListener('change', () => { colourMode = csel.value; updateLegend(); draw(); });
+
+  // ---------- Drawing box ----------
+  const dcv = q<HTMLCanvasElement>('.ms-dcv'), dctx = dcv.getContext('2d')!;
+  let drawing = false, stroke: [number, number][] = [];
+  function drawBox() {
+    const pal = pagePalette(); dctx.fillStyle = pal.bg; dctx.fillRect(0, 0, 300, 300); dctx.strokeStyle = pal.grid; dctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { dctx.beginPath(); dctx.moveTo(i * 50, 0); dctx.lineTo(i * 50, 300); dctx.moveTo(0, i * 50); dctx.lineTo(300, i * 50); dctx.stroke(); }
+    const pts = drawing ? stroke : drawnPts.map((p) => [150 + p[0] * 110, 150 - p[1] * 110] as [number, number]);
+    if (pts.length) { dctx.strokeStyle = pal.accent; dctx.lineWidth = 3; dctx.beginPath(); pts.forEach((p, i) => (i ? dctx.lineTo(p[0], p[1]) : dctx.moveTo(p[0], p[1]))); if (!drawing) dctx.closePath(); dctx.stroke(); }
+    else { dctx.fillStyle = pal.muted; dctx.font = '14px system-ui, sans-serif'; dctx.textAlign = 'center'; dctx.fillText('Draw an outline here', 150, 155); }
+  }
+  const dpos = (e: PointerEvent): [number, number] => { const r = dcv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 300, ((e.clientY - r.top) / r.height) * 300]; };
+  dcv.addEventListener('pointerdown', (e) => { dcv.setPointerCapture(e.pointerId); drawing = true; stroke = [dpos(e)]; drawBox(); });
+  dcv.addEventListener('pointermove', (e) => { if (!drawing) return; const p = dpos(e), l = stroke[stroke.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 3) { stroke.push(p); drawBox(); } });
+  const dend = () => {
+    if (!drawing) return; drawing = false;
+    if (stroke.length < 8) { stroke = []; drawBox(); return; }
+    // resample 64 points by arc length around the closed curve, centre, scale to radius about 1, and make it run anticlockwise
+    const pts = stroke.concat([stroke[0]]); const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const tot = cum[cum.length - 1], N = 64, out: [number, number][] = []; let j = 0;
+    for (let i = 0; i < N; i++) { const s = (tot * i) / N; while (cum[j + 1] < s) j++; const a = (s - cum[j]) / Math.max(1e-9, cum[j + 1] - cum[j]); out.push([pts[j][0] * (1 - a) + pts[j + 1][0] * a, pts[j][1] * (1 - a) + pts[j + 1][1] * a]); }
+    let cx = 0, cy = 0; for (const p of out) { cx += p[0] / N; cy += p[1] / N; }
+    let rmax = 0; for (const p of out) rmax = Math.max(rmax, Math.hypot(p[0] - cx, p[1] - cy));
+    let area2 = 0; for (let i = 0; i < N; i++) { const a = out[i], b = out[(i + 1) % N]; area2 += (a[0] - cx) * -(b[1] - cy) - (b[0] - cx) * -(a[1] - cy); }
+    drawnPts = out.map((p) => [(p[0] - cx) / rmax, -(p[1] - cy) / rmax] as [number, number]); if (area2 < 0) drawnPts.reverse();
+    stroke = []; drawBox(); if (ex.wire === 'draw') build();
+  };
+  dcv.addEventListener('pointerup', dend); dcv.addEventListener('pointercancel', dend);
+  q('.ms-dclear').addEventListener('click', () => { drawnPts = []; drawBox(); if (ex.wire === 'draw') build(); });
+
+  // ---------- Drawing the surface ----------
+  const ramp = (t: number): [number, number, number] => {
+    const S: [number, number, number][] = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+    const x = Math.max(0, Math.min(1, t)) * 4, i = Math.min(3, Math.floor(x)), a = x - i;
+    return [S[i][0] * (1 - a) + S[i + 1][0] * a, S[i][1] * (1 - a) + S[i + 1][1] * a, S[i][2] * (1 - a) + S[i + 1][2] * a];
+  };
+  function range(): [number, number] {
+    if (!surf) return [0, 1];
+    const arr = colourMode === 'K' ? surf.K : surf.H; let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < arr.length; k++) { const v = arr[k]; if (surf.bad[k] || !Number.isFinite(v)) continue; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (!(hi > lo)) { lo = Number.isFinite(lo) ? lo - 1e-9 : 0; hi = lo + 1e-9 * 2 + 1e-9; }
+    return [lo, hi];
+  }
+  const hex = (h: string): [number, number, number] => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+  function renderInto(c: CanvasRenderingContext2D, W: number, Hh: number, pal: Palette, S: Surf | null) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, W, Hh);
+    if (!S) return;
+    const n = S.V.length / 3, sx = new Float32Array(n), sy = new Float32Array(n), sd = new Float32Array(n);
+    const sc = (0.46 * Math.min(W, Hh) * zoom) / Rad;
+    for (let k = 0; k < n; k++) {
+      if (S.bad[k]) { sx[k] = NaN; continue; }
+      const p = project(S.V[k * 3] - center[0], S.V[k * 3 + 1] - center[1], S.V[k * 3 + 2] - center[2], az, el);
+      sx[k] = W / 2 + p[0] * sc; sy[k] = Hh / 2 - p[1] * sc; sd[k] = p[2] * sc;
+    }
+    const items: { i: number; d: number }[] = [];
+    for (let i = 0; i < S.polys.length; i++) {
+      const p = S.polys[i]; let d = 0, ok = true;
+      for (const v of p) { if (!Number.isFinite(sx[v]) || Math.hypot(S.V[v * 3] - center[0], S.V[v * 3 + 1] - center[1], S.V[v * 3 + 2] - center[2]) > 3 * Rad) { ok = false; break; } d += sd[v]; }
+      if (ok) items.push({ i, d: d / p.length });
+    }
+    items.sort((a, b) => a.d - b.d);
+    const [lo, hi] = colourMode === 'shade' ? [0, 1] : range(), arr = colourMode === 'K' ? S.K : S.H;
+    const front = hex(pal.accent.length === 7 ? pal.accent : '#1f5fae'), back = hex(pal.accent2.length === 7 ? pal.accent2 : '#c26a00');
+    const Lx = -0.35, Ly = 0.45, Lz = 0.82, Ln = Math.hypot(Lx, Ly, Lz);
+    c.lineJoin = 'round'; c.lineWidth = 0.6;
+    for (const it of items) {
+      const p = S.polys[it.i]; let col: string;
+      if (colourMode === 'shade' || !arr) {
+        const a = p[0], b = p[1], d = p[p.length - 1];
+        // normal in view space (x right, y up, depth toward the viewer)
+        const ux = sx[b] - sx[a], uy = -(sy[b] - sy[a]), uz = sd[b] - sd[a], vx = sx[d] - sx[a], vy = -(sy[d] - sy[a]), vz = sd[d] - sd[a];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+        const facing = nz >= 0, dot = Math.abs((nx * Lx + ny * Ly + nz * Lz) / Ln), shade = 0.32 + 0.68 * dot, base = facing ? front : back;
+        const mix = pal.bg === '#ffffff' ? 255 : 0; const k2 = (v: number) => Math.round(Math.max(0, Math.min(255, mix + (v - mix) * (0.25 + 0.75 * shade))));
+        col = `rgb(${k2(base[0])},${k2(base[1])},${k2(base[2])})`;
+      } else {
+        let s = 0, cnt = 0; for (const v of p) { const x = arr[v]; if (Number.isFinite(x)) { s += x; cnt++; } }
+        const t = cnt ? (s / cnt - lo) / (hi - lo) : 0.5, r = ramp(t); col = `rgb(${Math.round(r[0])},${Math.round(r[1])},${Math.round(r[2])})`;
+      }
+      c.fillStyle = col; c.strokeStyle = col; c.beginPath(); c.moveTo(sx[p[0]], sy[p[0]]); for (let t = 1; t < p.length; t++) c.lineTo(sx[p[t]], sy[p[t]]); c.closePath(); c.fill(); c.stroke();
+    }
+    // wire for films
+    if (mesh && ex.kind === 'film') {
+      c.strokeStyle = pal.ink; c.lineWidth = 2;
+      const ring = (k: number) => { c.beginPath(); for (let i = 0; i <= mesh!.seg; i++) { const v = mesh!.kind === 'disk' ? 1 + (mesh!.rings - 1) * mesh!.seg + (i % mesh!.seg) : k * mesh!.seg + (i % mesh!.seg); if (!Number.isFinite(sx[v])) continue; i ? c.lineTo(sx[v], sy[v]) : c.moveTo(sx[v], sy[v]); } c.stroke(); };
+      if (mesh.kind === 'disk') ring(0); else { ring(0); ring(mesh.rings); }
+    }
+    if (picked >= 0 && Number.isFinite(sx[picked])) { c.fillStyle = pal.bg; c.strokeStyle = pal.ink; c.lineWidth = 2; c.beginPath(); c.arc(sx[picked], sy[picked], 6, 0, 7); c.fill(); c.stroke(); }
+    // axes
+    const ox = 34, oy = Hh - 34, Ll = 22; c.lineWidth = 1.5; c.font = '12px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [lab, v] of [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]] as [string, number[]][]) { const p = project(v[0], v[1], v[2], az, el); c.strokeStyle = pal.muted; c.fillStyle = pal.muted; c.beginPath(); c.moveTo(ox, oy); c.lineTo(ox + p[0] * Ll, oy - p[1] * Ll); c.stroke(); c.fillText(lab, ox + p[0] * (Ll + 9), oy - p[1] * (Ll + 9)); }
+  }
+  function size() { const w = Math.min(760, Math.max(280, Math.floor(cv.parentElement!.clientWidth - 32))), h = Math.round(w * (w < 480 ? 0.95 : 0.72)), r = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(w * r); cv.height = Math.round(h * r); lastW = w; lastH = h; ctx.setTransform(r, 0, 0, r, 0, 0); }
+  function draw() { size(); renderInto(ctx, lastW, lastH, pagePalette(), surf); }
+
+  // ---------- Interaction ----------
+  const ptrs = new Map<number, { x: number; y: number }>(); let moved = 0, pinch0 = 0, zoom0 = 1;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = zoom; } cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; moved += Math.abs(dx) + Math.abs(dy); p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 1) { az += dx * 0.01; el = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, el + dy * 0.01)); draw(); }
+    else if (ptrs.size === 2 && pinch0 > 0) { const [a, b] = [...ptrs.values()]; zoom = Math.max(0.3, Math.min(6, (zoom0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0)); draw(); }
+  });
+  const up = (e: PointerEvent) => { const had = ptrs.has(e.pointerId); ptrs.delete(e.pointerId); cv.style.cursor = 'grab'; if (ptrs.size < 2) pinch0 = 0; if (had && e.type === 'pointerup' && moved < 6 && ptrs.size === 0) { const r = cv.getBoundingClientRect(); pick(((e.clientX - r.left) / r.width) * lastW, ((e.clientY - r.top) / r.height) * lastH); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.3, Math.min(6, zoom * Math.exp(-e.deltaY * 0.001))); draw(); }, { passive: false });
+  cv.tabIndex = 0;
+  cv.addEventListener('keydown', (e) => { const k = e.key; let used = true; if (k === 'ArrowLeft') az -= 0.1; else if (k === 'ArrowRight') az += 0.1; else if (k === 'ArrowUp') el = Math.min(Math.PI / 2, el + 0.1); else if (k === 'ArrowDown') el = Math.max(-Math.PI / 2, el - 0.1); else if (k === '+') zoom = Math.min(6, zoom * 1.1); else if (k === '-') zoom = Math.max(0.3, zoom / 1.1); else used = false; if (used) { e.preventDefault(); draw(); } });
+  function pick(x: number, y: number) {
+    if (!surf) return; const sc = (0.46 * Math.min(lastW, lastH) * zoom) / Rad; let best = -1, bd = 22 * 22, bz = -Infinity;
+    for (let k = 0; k < surf.V.length / 3; k++) { if (surf.bad[k]) continue; const p = project(surf.V[k * 3] - center[0], surf.V[k * 3 + 1] - center[1], surf.V[k * 3 + 2] - center[2], az, el), px = lastW / 2 + p[0] * sc, py = lastH / 2 - p[1] * sc, d = (px - x) ** 2 + (py - y) ** 2; if (d < bd || (d < 22 * 22 && Math.abs(d - bd) < 30 && p[2] > bz)) { if (d < bd) bd = d; best = k; bz = p[2]; } }
+    picked = best; const o = q('.ms-pick');
+    if (best < 0) { o.textContent = ''; draw(); return; }
+    const X = surf.V[best * 3], Y = surf.V[best * 3 + 1], Z = surf.V[best * 3 + 2], h = surf.H[best], K = surf.K[best];
+    o.textContent = `Point (${fmt(X)}, ${fmt(Y)}, ${fmt(Z)}) · |H| = ${Number.isFinite(h) ? fmtExp(h, 2) : '—'}${Number.isFinite(K) ? ' · K = ' + fmt(K) : ''}`;
+    draw();
+  }
+  let spinId = 0;
+  q('.ms-spin').addEventListener('click', (e) => { spin = !spin; (e.currentTarget as HTMLElement).setAttribute('aria-pressed', String(spin)); if (spin) { const tick = () => { if (!spin) return; az += 0.012; draw(); spinId = requestAnimationFrame(tick); }; tick(); } else cancelAnimationFrame(spinId); });
+  q('.ms-reset').addEventListener('click', () => { az = -0.7; el = 0.45; zoom = 1; draw(); });
+  q('.ms-run').addEventListener('click', (e) => { running = !running; (e.currentTarget as HTMLElement).textContent = running ? 'Pause' : 'Resume'; if (running) { if (iters >= 900) iters = 600; stepFilm(runId); } });
+  q('.ms-again').addEventListener('click', () => { build(); q('.ms-run').textContent = 'Pause'; });
+  window.addEventListener('resize', () => draw());
+  new MutationObserver(() => { draw(); drawBox(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  // ---------- Downloads ----------
+  q('.ms-png').addEventListener('click', () => {
+    if (!surf) return; const w = 1200, h = 900, c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!;
+    x.fillStyle = LIGHT.bg; x.fillRect(0, 0, w, h + 70); x.fillStyle = LIGHT.ink; x.font = '700 28px system-ui, sans-serif'; x.fillText(ex.label.replace(/^Broken: |^Not minimal: /, ''), 24, 44);
+    x.font = '16px system-ui, sans-serif'; x.fillStyle = LIGHT.muted; x.fillText('fibub.com · Minimal surfaces · ' + (verdict.text || ''), 24, 66);
+    x.save(); x.translate(0, 70); renderInto(x, w, h, LIGHT, surf); x.restore();
+    c.toBlob((b) => { if (b) save(b, `minimal-surface-${ex.id}.png`, 'image/png'); });
+  });
+  q('.ms-obj').addEventListener('click', () => {
+    if (!surf) return; const lines: string[] = ['# fibub.com minimal surfaces: ' + ex.label]; const n = surf.V.length / 3; const map = new Int32Array(n).fill(-1); let m = 0;
+    for (let k = 0; k < n; k++) if (!surf.bad[k] && Math.hypot(surf.V[k * 3] - center[0], surf.V[k * 3 + 1] - center[1], surf.V[k * 3 + 2] - center[2]) < 3 * Rad) { map[k] = ++m; lines.push(`v ${surf.V[k * 3].toFixed(6)} ${surf.V[k * 3 + 1].toFixed(6)} ${surf.V[k * 3 + 2].toFixed(6)}`); }
+    for (const p of surf.polys) if (p.every((v) => map[v] > 0)) lines.push('f ' + p.map((v) => map[v]).join(' '));
+    save(new Blob([lines.join('\n') + '\n'], { type: 'text/plain' }), `minimal-surface-${ex.id}.obj`, 'text/plain');
+  });
+
+  // test hook (read-only)
+  (window as unknown as { __ms: unknown }).__ms = { get surf() { return surf; }, get iters() { return iters; }, get mesh() { return mesh; }, get ex() { return ex; } };
+  theta = 0; void theta; void lastArea;
+
+  // deep link ?ex=
+  const want = new URLSearchParams(location.search).get('ex');
+  choose(want && EX.some((e) => e.id === want) ? want : 'morph');
+</script>

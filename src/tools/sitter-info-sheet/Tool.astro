@@ -1,0 +1,138 @@
+---
+// #T1567 Sitter info sheet. Sections, text and PDF in src/lib/documents/sitter-info-sheet.ts. Kept in the browser only if the visitor ticks the box.
+---
+<div class="tool-ui si">
+  <div class="si-main">
+    <section class="panel">
+      <h3>1. What kind of sitter?</h3>
+      <label>Sheet for <select data-k="mode"><option value="baby">A babysitter (children)</option><option value="pet">A pet sitter</option><option value="house">A house sitter</option></select></label>
+      <div class="si-row">
+        <label>Family or owner name <input data-k="family" autocomplete="off" /></label>
+        <label>Sitter's name <input data-k="sitter" autocomplete="off" /></label>
+        <label>Dates and times <input data-k="dates" autocomplete="off" placeholder="Sat 6 pm to midnight" /></label>
+        <label>Emergency number <input data-k="emergency" autocomplete="off" inputmode="tel" placeholder="911, 999, 112 ..." /></label>
+      </div>
+      <label>Home address (so the sitter can tell help where they are) <textarea data-k="address" rows="2"></textarea></label>
+    </section>
+    <section class="panel">
+      <h3>2. Who to call</h3>
+      <div class="si-contacts"></div>
+    </section>
+    <section class="panel">
+      <h3 class="si-who">3. Children</h3>
+      <div class="si-deps"></div>
+      <button type="button" class="si-adddep">Add another</button>
+    </section>
+    <section class="panel">
+      <h3>4. The house</h3>
+      <label><span class="si-rlab">Daily routine</span> <textarea data-k="routine" rows="3"></textarea></label>
+      <label>House notes (Wi-Fi, alarm, where the first aid kit and torch are, how the heating works) <textarea data-k="house" rows="3"></textarea></label>
+      <label><span class="si-hint">House rules</span> <textarea data-k="rules" rows="3"></textarea></label>
+      <label>Anything else <textarea data-k="notes" rows="2"></textarea></label>
+      <p class="si-fine">Only type a Wi-Fi password or door code if you are happy for it to be printed on the sheet. Keep the printed sheet somewhere private.</p>
+    </section>
+  </div>
+  <section class="panel si-res">
+    <h3>Your sheet</h3>
+    <div class="si-prev" id="si-print" aria-live="polite"></div>
+    <div class="si-btns">
+      <label class="si-paper">Paper <select class="si-paper-sel"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+      <button type="button" class="si-pdf si-primary">Download PDF</button>
+      <button type="button" class="si-printbtn">Print</button>
+      <button type="button" class="si-copy">Copy as text</button>
+    </div>
+    <p class="si-note" role="status" aria-live="polite"></p>
+  </section>
+  <section class="panel si-keepbox">
+    <label class="si-keep"><input type="checkbox" class="si-keepchk" /> Remember what I typed on this device</label>
+    <p class="si-fine">Off by default, so nothing is stored and the sheet is gone when you close the tab. If you tick it, what you type is kept in this browser on this device only, never sent anywhere.</p>
+    <button type="button" class="si-clear">Clear everything and forget it</button>
+  </section>
+</div>
+
+<style is:inline>
+  .si { display: grid; gap: 14px; margin-bottom: 32px; }
+  .si-main { display: grid; gap: 14px; }
+  .si .panel { padding: 16px; }
+  .si h3 { font-size: 16px; margin: 0 0 10px; }
+  .si label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .si-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0 12px; margin: 10px 0 0; }
+  .si input, .si select, .si textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .si input:focus, .si select:focus, .si textarea:focus { border-color: var(--accent); outline: none; }
+  .si-c { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 0 10px; }
+  .si-d { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 10px; display: grid; gap: 0 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .si-d .si-w { grid-column: 1 / -1; }
+  .si button, .si .si-paper select { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .si .si-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .si-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 12px; }
+  .si-btns .si-paper { margin: 0; }
+  .si-fine { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+  .si-keep { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 15px !important; }
+  .si-keep input { width: 20px; height: 20px; }
+  .si-note { font-size: 14px; margin: 8px 0 0; } .si-note:empty { display: none; }
+  .si-prev { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; color: #000; }
+  .si-prev h2 { font-size: 20px; margin: 0 0 8px; color: #000; }
+  .si-prev h4 { font-size: 14px; margin: 14px 0 4px; padding-bottom: 3px; border-bottom: 1px solid #999; color: #000; }
+  .si-prev p { margin: 3px 0; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; color: #000; }
+  .si-empty { color: #555 !important; }
+  @media print {
+    .si .si-main, .si .si-btns, .si .si-keepbox, .si .si-res h3, .si .si-note { display: none !important; }
+    .si .si-res { border: 0 !important; padding: 0 !important; }
+    .si .si-prev { border: 0; padding: 0; }
+  }
+</style>
+
+<script>
+  import { blankSheet, sections, sheetTitle, sheetText, sheetPdf, MODE_TEXT, type Sheet, type Mode } from '../../lib/documents/sitter-info-sheet';
+  const KEY = 'fibub-sitter-sheet-v1';
+  const root = document.querySelector('.si') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const keep = q('si-keepchk') as HTMLInputElement;
+  let s: Sheet = blankSheet('baby');
+  try { const raw = localStorage.getItem(KEY); if (raw) { s = { ...blankSheet(), ...JSON.parse(raw) }; keep.checked = true; } } catch { /* ignore */ }
+  const note = (t: string) => { q('si-note').textContent = t; };
+  const save = () => { try { if (keep.checked) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* ignore */ } };
+  const preview = () => {
+    const box = q('si-prev'); box.textContent = '';
+    const h = document.createElement('h2'); h.textContent = sheetTitle(s); box.append(h);
+    const secs = sections(s);
+    if (!secs.length) { const p = document.createElement('p'); p.className = 'si-empty'; p.textContent = 'Fill in the boxes above and your sheet appears here.'; box.append(p); }
+    for (const x of secs) { const t = document.createElement('h4'); t.textContent = x.title; box.append(t); for (const i of x.items) { const p = document.createElement('p'); if (i.k) { const b = document.createElement('b'); b.textContent = i.k + ': '; p.append(b); } p.append(i.v); box.append(p); } }
+  };
+  const input = (value: string, on: (v: string) => void, extra: Record<string, string> = {}) => { const i = document.createElement('input'); i.value = value; i.autocomplete = 'off'; Object.entries(extra).forEach(([k, v]) => i.setAttribute(k, v)); i.addEventListener('input', () => { on(i.value); preview(); save(); }); return i; };
+  const lab = (text: string, c: HTMLElement, cls = '') => { const l = document.createElement('label'); if (cls) l.className = cls; l.append(text, c); return l; };
+  const labels = () => { const M = MODE_TEXT[s.mode]; root.querySelector('.si-who')!.textContent = '3. ' + M.who; (root.querySelector('.si-rlab') as HTMLElement).textContent = M.routine === 'Routine for this child' ? 'Daily routine' : M.routine + ' (and the daily routine)'; (root.querySelector('.si-hint') as HTMLElement).textContent = `House rules (${M.rulesHint})`; q('si-adddep').textContent = `Add another ${M.whoOne.toLowerCase()}`; };
+  const buildLists = () => {
+    const M = MODE_TEXT[s.mode]; const cb = q('si-contacts'); cb.textContent = '';
+    for (const c of s.contacts) { const d = document.createElement('div'); d.className = 'si-c'; d.append(lab('Role', input(c.label, (v) => (c.label = v))), lab('Name', input(c.name, (v) => (c.name = v))), lab('Phone', input(c.phone, (v) => (c.phone = v), { inputmode: 'tel' }))); cb.append(d); }
+    const db = q('si-deps'); db.textContent = '';
+    s.dependents.forEach((p, i) => {
+      const d = document.createElement('div'); d.className = 'si-d';
+      d.append(lab(M.whoOne + "'s name", input(p.name, (v) => (p.name = v))), lab(M.age, input(p.age, (v) => (p.age = v))), lab(M.health, input(p.health, (v) => (p.health = v)), 'si-w'), lab(M.routineHint, input(p.routine, (v) => (p.routine = v)), 'si-w'));
+      if (s.dependents.length > 1) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.addEventListener('click', () => { s.dependents.splice(i, 1); buildLists(); preview(); save(); }); d.append(b); }
+      db.append(d);
+    });
+    q('si-adddep').toggleAttribute('hidden', s.dependents.length >= 8);
+    labels();
+  };
+  const fill = () => { for (const k of ['mode', 'family', 'sitter', 'dates', 'emergency', 'address', 'routine', 'house', 'rules', 'notes']) el(k).value = (s as any)[k]; };
+  root.querySelectorAll('[data-k]').forEach((n) => n.addEventListener('input', () => {
+    const k = (n as HTMLElement).dataset.k as string; const v = (n as HTMLInputElement).value;
+    if (k === 'mode') { const old = MODE_TEXT[s.mode].labels; s.mode = v as Mode; const nw = MODE_TEXT[s.mode].labels; s.contacts.forEach((c, i) => { if (old.includes(c.label) || !c.label) c.label = nw[i] ?? c.label; }); buildLists(); }
+    else (s as any)[k] = v;
+    preview(); save();
+  }));
+  q('si-adddep').addEventListener('click', () => { s.dependents.push({ name: '', age: '', health: '', routine: '' }); buildLists(); preview(); save(); });
+  q('si-printbtn').addEventListener('click', () => { if (!sections(s).length) { note('Fill in something first.'); return; } window.print(); });
+  q('si-copy').addEventListener('click', async () => { if (!sections(s).length) { note('Fill in something first.'); return; } try { await navigator.clipboard.writeText(sheetText(s)); note('Copied as plain text.'); } catch { note('Copy failed.'); } });
+  q('si-pdf').addEventListener('click', async () => {
+    if (!sections(s).length) { note('Fill in something first.'); return; }
+    const r = await sheetPdf(s, (q('si-paper-sel') as HTMLSelectElement).value as 'a4');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([r.bytes as BlobPart], { type: 'application/pdf' })); a.download = 'sitter-info-sheet.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    note(r.lost.length ? `PDF made (${r.pages} page${r.pages > 1 ? 's' : ''}). These characters can't be shown in the PDF and were left out: ${r.lost.slice(0, 12).join(' ')}` : `PDF made (${r.pages} page${r.pages > 1 ? 's' : ''}).`);
+  });
+  keep.addEventListener('change', () => { save(); note(keep.checked ? 'Kept in this browser on this device.' : 'Not kept. It stays in this tab only.'); });
+  q('si-clear').addEventListener('click', () => { if (!confirm('Clear every box and forget the saved copy?')) return; s = blankSheet('baby'); keep.checked = false; try { localStorage.removeItem(KEY); } catch { /* ignore */ } fill(); buildLists(); preview(); note('Cleared. Nothing is kept.'); });
+  fill(); buildLists(); preview();
+</script>

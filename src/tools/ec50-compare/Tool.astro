@@ -1,0 +1,184 @@
+---
+// #T1641 EC50 compare: 4-parameter logistic curves for 2 to 6 data sets, extra sum-of-squares F test, AICc, relative potency.
+// Maths in src/lib/sci/ec50-compare.ts (single-curve fitting starts from src/lib/sci/dose.ts).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { EXAMPLE } from '../../lib/sci/ec50-compare';
+---
+<div class="ax ec">
+  <div class="ax-card">
+    <h2>Your curves</h2>
+    <label>Doses in the first column, then one column of responses per curve. Columns with the same name are replicates of one curve. (Or three columns: dose, response, curve name.) The sample is made up: three drugs, two replicates each.
+      <textarea class="ec-in" rows="9" spellcheck="false" wrap="off">{EXAMPLE}</textarea></label>
+    <DataFile target=".ec-in" maxCols={13} maxRows={20000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Does ... differ between curves? <select class="ec-test"><option value="ec50">EC50 (potency)</option><option value="hill">Hill slope (steepness)</option><option value="all">Any parameter (all four)</option></select></label>
+      <label>Reference curve <select class="ec-ref"></select></label>
+      <label>Bottom <select class="ec-fb"><option value="">Fit it</option><option value="0">Fix at 0</option></select></label>
+      <label>Top <select class="ec-ft"><option value="">Fit it</option><option value="100">Fix at 100</option></select></label>
+      <label>Confidence level <select class="ec-lv"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+      <label>Dose unit <input class="ec-xu" value="nM" /></label>
+      <label>Response name <input class="ec-yu" value="Response (% of control)" /></label>
+    </div>
+    <p class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="ec-tb" /> Share top and bottom across curves (global fit)</label></p>
+    <p class="ax-help">The test compares a model where the chosen parameter is the same for every curve with one where each curve has its own. If sharing makes the fit much worse, the parameter differs. Sharing top and bottom (when the curves reach the same plateaus) makes the test more sensitive. For one curve at a time use the <a href="/science/dose-response/">dose-response fitter</a>.</p>
+    <p class="ax-err ec-err" hidden></p>
+  </div>
+
+  <div class="ax-card ec-out" hidden>
+    <h2>Do the curves differ?</h2>
+    <p class="ax-big ec-big"></p>
+    <p class="ax-help ec-mean"></p>
+    <dl class="ax-facts ec-facts"></dl>
+    <div class="ec-warn"></div>
+    <canvas class="ax-fig ec-fig" style="margin-top:14px"></canvas>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ec-sh" /> Also draw the shared-parameter fit (dashed)</label>
+    <p class="ax-help ec-zero" hidden>Doses of zero are used in the fit but cannot be drawn on a log axis.</p>
+    <h3>Working: extra sum-of-squares F test</h3>
+    <div class="ax-scroll"><table class="ec-work"></table></div>
+    <p class="ax-help ec-wtxt"></p>
+    <h3>Fitted parameters (each curve on its own<span class="ec-tbn"></span>)</h3>
+    <div class="ax-scroll"><table class="ec-par"></table></div>
+    <h3>Relative potency</h3>
+    <p class="ax-help" style="margin-top:0">EC50 of the reference divided by the EC50 of the curve. Above 1 means the curve is more potent (it needs less drug for the same effect).</p>
+    <div class="ax-scroll"><table class="ec-pot"></table></div>
+    <h3>Which model is better? (AICc)</h3>
+    <div class="ax-scroll"><table class="ec-aic"></table></div>
+    <p class="ax-help ec-atxt"></p>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn secondary small ec-csv">Parameters as CSV</button>
+      <button type="button" class="btn secondary small ec-copy">Copy result</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ec h3 { font-size: 15px; margin: 18px 0 6px; }
+  .ec .ec-work td, .ec .ec-work th, .ec .ec-par td, .ec .ec-par th, .ec .ec-pot td, .ec .ec-pot th, .ec .ec-aic td, .ec .ec-aic th { white-space: nowrap; }
+  .ec .ec-warn p { margin: 8px 0 0; font-size: 14px; color: var(--warn); }
+  .ec .btn.small { min-height: 44px; }
+  .ec a { color: var(--accent); }
+</style>
+
+<script>
+  import { parseTable, sig, csv as toCsv } from '../../lib/sci/num';
+  import { parseDatasets, compareCurves, TEST_NAME, type Comparison, type TestKind } from '../../lib/sci/ec50-compare';
+  import { tInv } from '../../lib/sci/stats';
+  import { drawChart, canvasPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ec')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  let report: Section[] = [], fig: Figure | null = null, sumText = '', parCsv = '', lastNames = '';
+  const f4 = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '–');
+  const pTxt = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.0001 ? '< 0.0001' : p < 0.001 ? p.toFixed(4) : p.toFixed(3));
+  const DARKCOL = ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'];
+
+  function table(el: HTMLTableElement, head: string[], rows: string[][]) {
+    el.innerHTML = '';
+    const hr = el.createTHead().insertRow();
+    head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i > 0) th.className = 'r'; hr.append(th); });
+    const b = el.createTBody();
+    for (const r of rows) { const tr = b.insertRow(); r.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i > 0) td.className = 'r'; }); }
+  }
+
+  function makeFigure(c: Comparison, xu: string, yu: string, showShared: boolean): Figure {
+    const all = c.datasets.flatMap((d) => d.x).filter((v) => v > 0);
+    const lo = Math.min(...all) / 2, hi = Math.max(...all) * 2, cx: number[] = [];
+    for (let i = 0; i <= 200; i++) cx.push(lo * (hi / lo) ** (i / 200));
+    const MK = ['circle', 'square', 'triangle', 'diamond', 'open-circle', 'open-square'] as const;
+    return {
+      w: 720, h: 420, alt: `Dose-response curves for ${c.datasets.map((d) => d.name).join(', ')}`,
+      draw(ctx, W, H, pal) {
+        const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : DARKCOL;
+        const series: Series[] = [];
+        c.datasets.forEach((d, i) => {
+          // Mean of replicates at each dose, with SD bars.
+          const doses = [...new Set(d.x)].filter((v) => v > 0).sort((a, b) => a - b);
+          const vals = doses.map((x) => d.y.filter((_, j) => d.x[j] === x));
+          const m = vals.map((v) => v.reduce((s, t) => s + t, 0) / v.length);
+          series.push({ name: d.name, x: doses, y: m, marker: MK[i % MK.length], color: cols[i] });
+          series.push({ name: '', x: cx, y: cx.map((x) => c.alt.f(i, x)), mode: 'line', color: cols[i] });
+          if (showShared) series.push({ name: '', x: cx, y: cx.map((x) => c.nul.f(i, x)), mode: 'line', color: cols[i], dash: [5, 4], width: 1.2 });
+        });
+        drawChart(canvasPainter(ctx), { w: W, h: H, series, xLog: true, xLabel: `Dose${xu ? ` (${xu})` : ''}`, yLabel: yu, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null });
+      },
+    };
+  }
+
+  function run() {
+    const err = q('.ec-err'); err.hidden = true;
+    const out = q('.ec-out');
+    try {
+      const { datasets, notes } = parseDatasets(parseTable(q<HTMLTextAreaElement>('.ec-in').value));
+      const names = datasets.map((d) => d.name).join('\u0001');
+      const refS = sel('.ec-ref');
+      if (names !== lastNames) { lastNames = names; refS.innerHTML = ''; datasets.forEach((d, i) => refS.add(new Option(d.name, String(i)))); }
+      const fb = sel('.ec-fb').value, ft = sel('.ec-ft').value, level = Number(sel('.ec-lv').value), pct = `${Math.round(level * 100)} %`;
+      const test = sel('.ec-test').value as TestKind;
+      const c = compareCurves(datasets, { test, shareTopBottom: inp('.ec-tb').checked, fixed: { bottom: fb === '' ? undefined : Number(fb), top: ft === '' ? undefined : Number(ft) }, level, reference: Number(refS.value) || 0 });
+      out.hidden = false;
+      const what = TEST_NAME[test], xu = inp('.ec-xu').value.trim(), yu = inp('.ec-yu').value.trim() || 'Response', unit = xu ? ` ${xu}` : '';
+      const sigf = c.p < 0.05;
+      q('.ec-big').textContent = `F(${c.dfNum}, ${c.dfDen}) = ${sig(c.F, 4)}, p ${c.p < 0.0001 ? '< 0.0001' : '= ' + pTxt(c.p)}`;
+      q('.ec-mean').textContent = sigf
+        ? `The ${what} ${test === 'all' ? 'differ' : 'differs'} between the curves: forcing them to be the same makes the fit significantly worse (p < 0.05).`
+        : `No clear difference in ${what}: one shared value fits about as well as separate values (p ≥ 0.05). That is not proof they are equal, especially with few points.`;
+      const facts: [string, string][] = [
+        ['Curves', `${datasets.length} (${datasets.map((d) => d.x.length).join(', ')} points)`],
+        ['Preferred by AICc', `${c.aic.preferred === 'separate' ? `Separate ${what}` : `Shared ${what}`} (${(100 * (c.aic.preferred === 'separate' ? c.aic.probAlt : c.aic.probNull)).toFixed(1)} % likely)`],
+        ['Residual SD (separate)', sig(Math.sqrt(c.alt.sse / c.alt.df), 3)],
+      ];
+      const dl = q('.ec-facts'); dl.innerHTML = '';
+      for (const [k, v] of facts) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; d.append(dt, dd); dl.append(d); }
+      const wb = q('.ec-warn'); wb.innerHTML = '';
+      for (const m of [...notes, ...c.warnings]) { const p = document.createElement('p'); p.textContent = m; wb.append(p); }
+
+      fig = makeFigure(c, xu, yu, inp('.ec-sh').checked);
+      paint(q<HTMLCanvasElement>('.ec-fig'), fig);
+      q('.ec-zero').hidden = !datasets.some((d) => d.x.includes(0));
+
+      const wHead = ['Model', 'Sum of squares', 'df', 'Parameters fitted'];
+      const wRows = [[`Shared ${what}`, sig(c.nul.sse, 6), String(c.nul.df), String(c.nul.k)], [`Separate ${what}`, sig(c.alt.sse, 6), String(c.alt.df), String(c.alt.k)]];
+      table(q<HTMLTableElement>('.ec-work'), wHead, wRows);
+      q('.ec-wtxt').textContent = `F = ((${sig(c.nul.sse, 6)} − ${sig(c.alt.sse, 6)}) / ${c.dfNum}) / (${sig(c.alt.sse, 6)} / ${c.dfDen}) = ${sig(c.F, 6)}. Under "no difference" this follows an F distribution with ${c.dfNum} and ${c.dfDen} degrees of freedom; the chance of an F this large is p ${c.p < 0.0001 ? '< 0.0001' : '= ' + pTxt(c.p)}.`;
+      q('.ec-tbn').textContent = inp('.ec-tb').checked && test !== 'all' ? '; top and bottom shared' : '';
+      const t = tInv(1 - (1 - level) / 2, c.alt.df);
+      const pHead = ['Curve', 'Bottom', 'Top', `EC50${unit ? ` (${xu})` : ''}`, `EC50 ${pct} CI`, 'Hill slope'];
+      const pRows = c.datasets.map((d, i) => { const q2 = c.alt.curves[i], se = c.alt.seLogEc50[i]; return [d.name, f4(q2.bottom), f4(q2.top), f4(10 ** q2.logEc50), `${f4(10 ** (q2.logEc50 - t * se))} to ${f4(10 ** (q2.logEc50 + t * se))}`, f4(q2.hill)]; });
+      table(q<HTMLTableElement>('.ec-par'), pHead, pRows);
+      const oHead = ['Curve', 'Relative potency', `${pct} CI`, 'p vs reference'];
+      const oRows = c.potency.map((p, i) => [i === c.reference ? `${p.name} (reference)` : p.name, f4(p.ratio), i === c.reference ? '–' : `${f4(p.lo)} to ${f4(p.hi)}`, i === c.reference ? '–' : pTxt(p.p)]);
+      table(q<HTMLTableElement>('.ec-pot'), oHead, oRows);
+      const aHead = ['Model', 'AICc', 'Probability correct'];
+      const aRows = [[`Shared ${what}`, sig(c.aic.nul, 5), `${(100 * c.aic.probNull).toFixed(2)} %`], [`Separate ${what}`, sig(c.aic.alt, 5), `${(100 * c.aic.probAlt).toFixed(2)} %`]];
+      table(q<HTMLTableElement>('.ec-aic'), aHead, aRows);
+      q('.ec-atxt').textContent = 'AICc rewards a good fit and penalises extra parameters. The lower value is the better model; the probabilities come from the difference (they say how likely each model is to be the better one, given these two).';
+      parCsv = toCsv([['curve', 'bottom', 'top', 'ec50', 'ec50_lo', 'ec50_hi', 'hill', 'relative_potency', 'potency_lo', 'potency_hi'],
+        ...c.datasets.map((d, i) => [d.name, c.alt.curves[i].bottom, c.alt.curves[i].top, 10 ** c.alt.curves[i].logEc50, 10 ** (c.alt.curves[i].logEc50 - t * c.alt.seLogEc50[i]), 10 ** (c.alt.curves[i].logEc50 + t * c.alt.seLogEc50[i]), c.alt.curves[i].hill, c.potency[i].ratio, c.potency[i].lo, c.potency[i].hi])]);
+      sumText = [`EC50 compare: ${q('.ec-big').textContent}`, q('.ec-mean').textContent, ...facts.map(([k, v]) => `${k}: ${v}`), ...pRows.map((r) => r.join(' | '))].join('\n');
+      report = [
+        { title: 'Result', text: [q('.ec-big').textContent!, q('.ec-mean').textContent!, ...notes, ...c.warnings], facts },
+        { title: 'Curves', figure: fig },
+        { title: 'Extra sum-of-squares F test', text: [q('.ec-wtxt').textContent!], table: { head: wHead, rows: wRows, align: ['l', 'r', 'r', 'r'] } },
+        { title: 'Fitted parameters', table: { head: pHead, rows: pRows, align: ['l', 'r', 'r', 'r', 'r', 'r'] } },
+        { title: 'Relative potency', table: { head: oHead, rows: oRows, align: ['l', 'r', 'r', 'r'] } },
+        { title: 'AICc comparison', text: [q('.ec-atxt').textContent!], table: { head: aHead, rows: aRows, align: ['l', 'r', 'r'] } },
+      ];
+    } catch (e) {
+      report = []; out.hidden = true; err.textContent = (e as Error).message; err.hidden = false;
+    }
+  }
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 250); };
+  root.querySelectorAll('textarea, input[type=text], input:not([type])').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('select, input[type=checkbox]').forEach((el) => el.addEventListener('change', run));
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.ec-fig'), fig));
+  q('.ec-csv').addEventListener('click', () => save(new Blob([parCsv], { type: 'text/csv' }), 'ec50-compare.csv', 'text/csv'));
+  q('.ec-copy').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(sumText); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } });
+  run();
+  wireDownloads(q('.dl'), () => ({ title: 'EC50 compare', subtitle: q('.ec-big').textContent ?? '', file: 'ec50-compare', sections: report }));
+</script>

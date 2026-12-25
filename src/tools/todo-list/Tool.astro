@@ -1,0 +1,186 @@
+---
+// #T1258 To-do list
+---
+<div class="tool-ui tl">
+  <section class="panel">
+    <form class="tl-add" autocomplete="off">
+      <label class="tl-wide">Task<input data-k="text" type="text" maxlength="120" placeholder="e.g. Book dentist" /></label>
+      <div class="tl-row">
+        <label>Priority<select data-k="pri"><option value="1">High</option><option value="2" selected>Medium</option><option value="3">Low</option></select></label>
+        <label>Due date (optional)<input data-k="due" type="date" /></label>
+        <label>Tags (optional, comma between)<input data-k="tags" type="text" maxlength="60" placeholder="home, errands" /></label>
+      </div>
+      <button type="submit" class="btn">Add task</button>
+    </form>
+    <p class="tl-err" aria-live="polite"></p>
+  </section>
+  <section class="panel tl-sheet">
+    <div class="tl-row tl-ctl">
+      <label>Sort by<select data-k="sort"><option value="due">Due date</option><option value="pri">Priority</option><option value="new">Newest first</option><option value="az">A to Z</option></select></label>
+      <label>Show priority<select data-k="fpri"><option value="0">All</option><option value="1">High</option><option value="2">Medium</option><option value="3">Low</option></select></label>
+      <label>Show tag<select data-k="ftag"><option value="">All tags</option></select></label>
+    </div>
+    <p class="tl-count" aria-live="polite"></p>
+    <ul class="tl-open"></ul>
+    <p class="tl-none" hidden>Nothing open here. Add a task above.</p>
+    <details class="tl-donebox" open><summary>Done <span class="tl-dn"></span></summary><ul class="tl-done"></ul></details>
+  </section>
+  <section class="panel">
+    <p class="tl-btns">
+      <button type="button" class="btn secondary tl-print">Print list</button>
+      <button type="button" class="btn secondary tl-copy">Copy list</button>
+      <button type="button" class="btn secondary tl-export">Export JSON</button>
+      <label class="btn secondary tl-import">Import JSON<input type="file" accept="application/json,.json" hidden /></label>
+      <button type="button" class="btn secondary tl-clearall">Clear everything</button>
+    </p>
+    <label class="tl-check"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="tl-fine">Your tasks stay in this tab only and are gone when you close it. Tick the box to keep them in this browser so they are here next visit. They never leave your device. "Clear everything" wipes both. The first three tasks are examples.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .tl .panel { padding: 16px; }
+  .tl-add { display: grid; gap: 12px; }
+  .tl-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 640px) { .tl-row { grid-template-columns: repeat(3, 1fr); } }
+  .tl label { display: grid; gap: 4px; font-size: 14px; min-width: 0; }
+  .tl input[type="text"], .tl input[type="date"], .tl select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .tl-add .btn { justify-self: start; }
+  .tl-err { margin: 6px 0 0; color: var(--bad); font-weight: 600; }
+  .tl-count { font-weight: 600; margin: 12px 0 6px; }
+  .tl ul { list-style: none; padding: 0; margin: 0; }
+  .tl li.tl-item { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 6px 0; }
+  .tl-item .tl-tick { width: 24px; height: 24px; margin: 10px; }
+  .tl-item .tl-t { font-weight: 600; overflow-wrap: anywhere; }
+  .tl-item.done .tl-t { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+  .tl-meta { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .tl-meta .p1 { color: var(--bad); font-weight: 600; } .tl-meta .p2 { color: var(--warn); font-weight: 600; }
+  .tl-meta .late { color: var(--bad); font-weight: 600; }
+  .tl-del { font: inherit; font-size: 13px; padding: 10px; min-height: 44px; border: 0; background: none; color: var(--bad); text-decoration: underline; cursor: pointer; }
+  .tl-donebox { margin-top: 14px; } .tl-donebox summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  .tl-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .tl-import { cursor: pointer; display: inline-flex; }
+  .tl-check { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-weight: 600; font-size: 15px !important; }
+  .tl-check input { width: 20px; height: 20px; }
+  .tl-fine, .tl-none { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  @media print {
+    body * { visibility: hidden; }
+    .tl-sheet, .tl-sheet * { visibility: visible; }
+    .tl-sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .tl-ctl, .tl-del { display: none !important; }
+    .tl-meta, .tl-meta span { color: #000 !important; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector('.tl') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const KEY = 'fibub-todo-v1';
+  type Task = { id: string; text: string; pri: number; due: string; tags: string[]; done: boolean; at: number };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dnow = new Date(); const todayStr = `${dnow.getFullYear()}-${pad(dnow.getMonth() + 1)}-${pad(dnow.getDate())}`;
+  const plus = (k: number) => { const d = new Date(); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const PRI = ['', 'High', 'Medium', 'Low'];
+  let tasks: Task[] = [
+    { id: 'e1', text: 'Pay electricity bill', pri: 1, due: plus(2), tags: ['home'], done: false, at: 3 },
+    { id: 'e2', text: 'Book dentist', pri: 2, due: plus(7), tags: ['health'], done: false, at: 2 },
+    { id: 'e3', text: 'Buy milk and bread', pri: 3, due: '', tags: ['errands'], done: false, at: 1 },
+  ];
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(s)) { tasks = s; inp('keep').checked = true; }
+  } catch {}
+  const save = () => { try { if (inp('keep').checked) localStorage.setItem(KEY, JSON.stringify(tasks)); else localStorage.removeItem(KEY); } catch {} };
+
+  const fmtDue = (d: string) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const sorted = (list: Task[]) => {
+    const how = inp('sort').value;
+    const cmp: Record<string, (a: Task, b: Task) => number> = {
+      due: (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.pri - b.pri,
+      pri: (a, b) => a.pri - b.pri || (a.due || '9999').localeCompare(b.due || '9999'),
+      new: (a, b) => b.at - a.at,
+      az: (a, b) => a.text.localeCompare(b.text),
+    };
+    return list.slice().sort(cmp[how]);
+  };
+  const item = (t: Task) => {
+    const li = document.createElement('li'); li.className = 'tl-item' + (t.done ? ' done' : '');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'tl-tick'; cb.checked = t.done; cb.dataset.id = t.id; cb.setAttribute('aria-label', 'Done: ' + t.text);
+    const mid = document.createElement('div');
+    const tt = document.createElement('div'); tt.className = 'tl-t'; tt.textContent = t.text;
+    const meta = document.createElement('div'); meta.className = 'tl-meta';
+    const add = (txt: string, cls = '') => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; meta.appendChild(s); };
+    add(PRI[t.pri] + ' priority', 'p' + t.pri);
+    if (t.due) add((!t.done && t.due < todayStr ? 'Overdue: ' : 'Due ') + fmtDue(t.due), !t.done && t.due < todayStr ? 'late' : '');
+    if (t.tags.length) add(t.tags.map((x) => '#' + x).join(' '));
+    mid.append(tt, meta);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'tl-del'; del.dataset.del = t.id; del.textContent = 'Remove'; del.setAttribute('aria-label', 'Remove ' + t.text);
+    li.append(cb, mid, del); return li;
+  };
+  let shownText = '';
+  const render = () => {
+    const tags = [...new Set(tasks.flatMap((t) => t.tags))].sort();
+    const ft = inp('ftag'); const cur = ft.value;
+    ft.innerHTML = '<option value="">All tags</option>' + tags.map((x) => `<option value="${x}">#${x}</option>`).join('');
+    ft.value = tags.includes(cur) ? cur : '';
+    const fp = +inp('fpri').value, tg = ft.value;
+    const ok = (t: Task) => (!fp || t.pri === fp) && (!tg || t.tags.includes(tg));
+    const open = sorted(tasks.filter((t) => !t.done && ok(t))), done = sorted(tasks.filter((t) => t.done && ok(t)));
+    const ul = $('.tl-open'), ud = $('.tl-done'); ul.innerHTML = ''; ud.innerHTML = '';
+    open.forEach((t) => ul.appendChild(item(t))); done.forEach((t) => ud.appendChild(item(t)));
+    const late = open.filter((t) => t.due && t.due < todayStr).length;
+    $('.tl-count').textContent = `${open.length} open${late ? `, ${late} overdue` : ''}, ${done.length} done`;
+    $('.tl-dn').textContent = `(${done.length})`;
+    ($('.tl-none') as HTMLElement).hidden = open.length > 0;
+    shownText = 'To do\n' + open.map((t) => `[ ] ${t.text} (${PRI[t.pri]}${t.due ? ', due ' + t.due : ''}${t.tags.length ? ', ' + t.tags.map((x) => '#' + x).join(' ') : ''})`).join('\n') + (done.length ? '\nDone\n' + done.map((t) => `[x] ${t.text}`).join('\n') : '');
+  };
+
+  $('.tl-add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = inp('text').value.trim(), err = $('.tl-err');
+    if (!text) { err.textContent = 'Type the task first.'; return; }
+    if (tasks.length >= 500) { err.textContent = 'That is 500 tasks. Remove some to add more.'; return; }
+    err.textContent = '';
+    const tags = inp('tags').value.toLowerCase().split(/[,\s]+/).map((x) => x.replace(/^#/, '').replace(/[^a-z0-9_-]/g, '')).filter(Boolean).slice(0, 5);
+    tasks.push({ id: 't' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), text, pri: +inp('pri').value, due: inp('due').value, tags, done: false, at: Date.now() });
+    inp('text').value = ''; inp('tags').value = ''; inp('due').value = ''; save(); render();
+  });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.classList.contains('tl-tick')) { const k = tasks.find((x) => x.id === t.dataset.id); if (k) { k.done = t.checked; save(); render(); } return; }
+    if (t.matches('[data-k="sort"],[data-k="fpri"],[data-k="ftag"]')) render();
+  });
+  root.addEventListener('click', (e) => {
+    const d = (e.target as HTMLElement).closest('[data-del]') as HTMLElement | null;
+    if (d) { tasks = tasks.filter((x) => x.id !== d.dataset.del); save(); render(); }
+  });
+  inp('keep').addEventListener('change', save);
+  $('.tl-clearall').addEventListener('click', () => { tasks = []; try { localStorage.removeItem(KEY); } catch {} inp('keep').checked = false; render(); });
+  $('.tl-print').addEventListener('click', () => window.print());
+  $('.tl-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(shownText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy list'), 1500);
+  });
+  $('.tl-export').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(tasks, null, 1)], { type: 'application/json' }));
+    a.download = 'todo-list.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  (root.querySelector('.tl-import input') as HTMLInputElement).addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (!Array.isArray(j)) throw 0;
+      tasks = j.filter((x: any) => x && typeof x.text === 'string').slice(0, 500).map((x: any, i: number) => ({
+        id: 'i' + i + Date.now().toString(36), text: x.text.slice(0, 120), pri: [1, 2, 3].includes(x.pri) ? x.pri : 2,
+        due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || '') ? x.due : '', tags: Array.isArray(x.tags) ? x.tags.filter((s: any) => typeof s === 'string').map((s: string) => s.toLowerCase().replace(/^#/, '').replace(/[^a-z0-9_-]/g, '')).filter(Boolean).slice(0, 5) : [], done: !!x.done, at: +x.at || i,
+      }));
+      $('.tl-err').textContent = ''; save(); render();
+    } catch { $('.tl-err').textContent = 'That file is not a to-do file exported from this tool.'; }
+    (e.target as HTMLInputElement).value = '';
+  });
+  render();
+</script>

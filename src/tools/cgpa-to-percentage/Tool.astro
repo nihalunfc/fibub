@@ -1,0 +1,106 @@
+---
+// #T1242 CGPA to percentage
+---
+<div class="tool-ui cgp">
+  <section class="panel">
+    <label>Board or university <select data-k="rule"></select></label>
+    <div class="cgp-custom" hidden>
+      <label>Multiply CGPA by <input data-k="mul" inputmode="decimal" value="10" /></label>
+      <label>Then add <input data-k="add" inputmode="decimal" value="0" /></label>
+      <label>Top CGPA <input data-k="max" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="cgp-rule"></p>
+    <p class="cgp-src"></p>
+  </section>
+  <section class="panel">
+    <h3>CGPA to percentage</h3>
+    <label>Your CGPA <input data-k="cgpa" inputmode="decimal" value="8.4" /></label>
+    <p class="cgp-big cgp-p" aria-live="polite"></p>
+    <p class="cgp-work cgp-pw"></p>
+    <h3>Percentage to CGPA</h3>
+    <label>Your percentage <input data-k="pct" inputmode="decimal" value="75" /></label>
+    <p class="cgp-big cgp-c" aria-live="polite"></p>
+    <button type="button" class="cgp-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Percentage from subject marks</h3>
+    <div class="cgp-subs"></div>
+    <button type="button" class="cgp-add">Add subject</button>
+    <p class="cgp-big cgp-m" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <details><summary>All rules side by side for this CGPA</summary>
+      <div class="cgp-wrap"><table class="cgp-tbl"><thead><tr><th>Rule</th><th>Formula</th><th>%</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+  <p class="cgp-fine">Rules change and differ between universities; always check the official source (your university's notice or marks card). Where a rule could not be confirmed on an official page, the page says so. Checked 2026-12-05. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cgp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cgp .panel { padding: 16px; }
+  .cgp h3 { font-size: 16px; margin: 14px 0 8px; }
+  .cgp h3:first-child { margin-top: 0; }
+  .cgp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+  .cgp input, .cgp select { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .cgp input:focus, .cgp select:focus { border-color: var(--accent); outline: none; }
+  .cgp-custom { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .cgp-big { font-size: 24px; font-weight: 700; margin: 6px 0; overflow-wrap: anywhere; }
+  .cgp-rule { font-weight: 600; margin: 4px 0; }
+  .cgp-src, .cgp-work, .cgp-fine { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .cgp-sub { display: grid; grid-template-columns: 1fr 70px 70px 40px; gap: 6px; margin-bottom: 6px; align-items: center; }
+  .cgp-sub input { padding: 8px; font-size: 15px; }
+  .cgp button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cgp-sub button { min-height: 40px; padding: 4px; }
+  .cgp-wrap { overflow-x: auto; }
+  .cgp-tbl { border-collapse: collapse; font-size: 13px; }
+  .cgp-tbl th, .cgp-tbl td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 6px; }
+  .cgp-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+</style>
+
+<script>
+  import { RULES, byId, custom, toPercent, toCgpa, marks, r2, type Rule } from '../../lib/everyday/cgpa-to-percentage';
+  const root = document.querySelector('.cgp') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
+  const sel = k('rule') as unknown as HTMLSelectElement;
+  [...RULES, { id: 'custom', name: 'Your own formula' } as Rule].forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; sel.append(o); });
+  let copy = '';
+  const rule = (): Rule => (sel.value === 'custom' ? custom(num(k('mul').value) || 0, num(k('add').value) || 0, num(k('max').value) || 10) : byId(sel.value));
+  function run() {
+    const r = rule(); (q('.cgp-custom') as HTMLElement).hidden = sel.value !== 'custom';
+    q('.cgp-rule').textContent = r.rule;
+    q('.cgp-src').textContent = r.id === 'custom' ? 'Use the rule printed by your university.' : `Source: ${r.source}.${r.confirmed ? '' : ' Not confirmed on an official page in our 2026-12-05 check; verify it.'}`;
+    const c = num(k('cgpa').value); const p = toPercent(r, c);
+    q('.cgp-p').textContent = 'error' in p ? p.error : `${p.value}%`;
+    q('.cgp-pw').textContent = 'error' in p ? '' : r.rule.split(' (')[0].replace('CGPA', String(c)).replace(/×/, '×') + ` = ${p.value}%`;
+    const g = toCgpa(r, num(k('pct').value));
+    q('.cgp-c').textContent = 'error' in g ? g.error : `CGPA ${g.value}`;
+    copy = ('error' in p ? '' : `CGPA ${c} = ${p.value}% (${r.name}: ${r.rule})`);
+    const tb = q('.cgp-tbl tbody'); tb.innerHTML = '';
+    RULES.forEach((x) => { const v = toPercent(x, c); const tr = document.createElement('tr'); if (x.id === r.id) tr.className = 'now'; [x.name, x.rule, 'error' in v ? '-' : v.value + '%'].forEach((t) => { const td = document.createElement('td'); td.textContent = t; tr.append(td); }); tb.append(tr); });
+    mk();
+  }
+  const subs = q('.cgp-subs');
+  function addSub(name = '', got = '', of = '100') {
+    const d = document.createElement('div'); d.className = 'cgp-sub';
+    d.innerHTML = '<input class="s-n" placeholder="Subject" aria-label="Subject" /><input class="s-g" inputmode="decimal" placeholder="Got" aria-label="Marks got" /><input class="s-o" inputmode="decimal" placeholder="Out of" aria-label="Out of" /><button type="button" aria-label="Remove subject">×</button>';
+    (d.querySelector('.s-n') as HTMLInputElement).value = name; (d.querySelector('.s-g') as HTMLInputElement).value = got; (d.querySelector('.s-o') as HTMLInputElement).value = of;
+    subs.append(d);
+  }
+  function mk() {
+    const list = [...subs.querySelectorAll('.cgp-sub')].map((d) => ({ name: '', got: num((d.querySelector('.s-g') as HTMLInputElement).value), of: num((d.querySelector('.s-o') as HTMLInputElement).value) }));
+    const m = marks(list);
+    q('.cgp-m').textContent = 'error' in m ? m.error : `${m.got} out of ${m.of} = ${m.pct}%`;
+  }
+  addSub('Maths', '78', '100'); addSub('Science', '65', '80'); addSub('English', '90', '100');
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button'); if (!b) return;
+    if (b.classList.contains('cgp-add')) { addSub(); mk(); }
+    else if (b.classList.contains('cgp-copy')) { if (copy) await navigator.clipboard?.writeText(copy); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); }
+    else if (b.closest('.cgp-sub')) { b.closest('.cgp-sub')!.remove(); mk(); }
+  });
+  run();
+</script>

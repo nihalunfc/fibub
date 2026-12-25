@@ -1,0 +1,106 @@
+---
+// #T1981 Moving truck size
+import { ITEMS, TRUCKS } from '../../lib/everyday/moving-truck-size';
+---
+<div class="tool-ui mts">
+  <section class="panel">
+    <h3>What are you moving?</h3>
+    <div class="mts-pre" role="group" aria-label="Start from a home size">
+      <button type="button" data-p="studio">Studio</button><button type="button" data-p="one">1 bedroom</button><button type="button" data-p="two">2 bedrooms</button><button type="button" data-p="three">3 bedrooms</button><button type="button" data-p="four">4 bedrooms</button>
+    </div>
+    <div class="mts-list">
+      {ITEMS.map((it) => (
+        <label class="mts-it">
+          <span>{it.name}<small>{it.hint}</small></span>
+          <input data-q={it.id} inputmode="numeric" value="0" aria-label={it.name + ' how many'} />
+        </label>
+      ))}
+    </div>
+    <details class="mts-more">
+      <summary>Change the sizes, the safety margin or the truck sizes</summary>
+      <div class="mts-row">
+        <label>Safety margin for gaps and odd shapes (%) <input data-k="margin" inputmode="decimal" value="15" /></label>
+        {ITEMS.map((it) => (<label>{it.name.split(' (')[0]}: cubic feet each <input data-s={it.id} inputmode="decimal" value={String(it.cuft)} /></label>))}
+        {TRUCKS.map((t) => (<label>{t.ft} ft truck: cubic feet <input data-c={String(t.ft)} inputmode="decimal" value={String(t.cuft)} /></label>))}
+      </div>
+    </details>
+  </section>
+  <section class="panel mts-res" aria-live="polite">
+    <p class="mts-big mts-out"></p>
+    <p class="mts-sum"></p>
+    <div class="mts-bar" aria-hidden="true"><div class="mts-fill"></div></div>
+    <ul class="mts-trucks"></ul>
+    <p class="mts-say"></p>
+    <div class="mts-btns"><button type="button" class="mts-copy">Copy result</button> <button type="button" class="mts-reset">Reset</button></div>
+  </section>
+  <p class="mts-fine">Truck sizes are rounded cargo-space figures for common US rental trucks (U-Haul style). Rental companies publish exact numbers: check the official source for the truck you book. Cubic feet are not weight: each truck also has a load limit. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mts { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mts .panel { padding: 16px; }
+  .mts h3 { font-size: 16px; margin: 0 0 10px; }
+  .mts-pre { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .mts button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 40px; }
+  .mts-list { display: grid; gap: 8px; }
+  .mts-it { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+  .mts-it span { display: grid; min-width: 0; }
+  .mts small { color: var(--muted); font-size: 12px; }
+  .mts input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 90px; min-width: 0; }
+  .mts-it input { flex: none; }
+  .mts input:focus { border-color: var(--accent); outline: none; }
+  .mts-more { margin-top: 12px; }
+  .mts-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .mts-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mts-row label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .mts-row input { width: 100%; }
+  .mts-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .mts-big { font-size: 24px; font-weight: 700; }
+  .mts-bar { height: 12px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+  .mts-fill { height: 100%; background: var(--accent); width: 0; }
+  .mts-trucks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+  .mts-trucks li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; color: var(--muted); }
+  .mts-trucks li.pick { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: 700; }
+  .mts-say, .mts-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .mts-btns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { ITEMS, TRUCKS, PRESETS, CUFT_M3, plan, loads } from '../../lib/everyday/moving-truck-size';
+  const root = document.querySelector('.mts') as HTMLElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const inp = (sel: string) => root.querySelector(sel) as HTMLInputElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let summary = '';
+  const calc = () => {
+    const qty: Record<string, number> = {}, size: Record<string, number> = {};
+    let bad = false;
+    for (const it of ITEMS) {
+      const v = num(inp(`[data-q="${it.id}"]`).value), s = num(inp(`[data-s="${it.id}"]`).value);
+      if (!(v >= 0) || !(s >= 0)) bad = true; qty[it.id] = v >= 0 ? v : 0; size[it.id] = s >= 0 ? s : it.cuft;
+    }
+    const caps = TRUCKS.map((t) => { const c = num(inp(`[data-c="${t.ft}"]`).value); return c > 0 ? c : t.cuft; });
+    const margin = num(inp('[data-k="margin"]').value);
+    const ul = q('.mts-trucks'); ul.innerHTML = '';
+    if (bad || !(margin >= 0)) { q('.mts-out').textContent = ''; q('.mts-sum').textContent = ''; q('.mts-say').textContent = 'Type whole numbers of 0 or more for each line, and a safety margin of 0 or more.'; (q('.mts-fill') as HTMLElement).style.width = '0'; return; }
+    const p = plan(qty, size, margin, caps);
+    if (p.raw <= 0) { q('.mts-out').textContent = 'Add something to move'; q('.mts-sum').textContent = ''; q('.mts-say').textContent = 'Pick a home size above, or type how many rooms, items and boxes you have.'; (q('.mts-fill') as HTMLElement).style.width = '0'; summary = ''; return; }
+    const t = TRUCKS[p.best];
+    q('.mts-out').textContent = p.truck !== null ? `A ${t.ft} ft truck fits it in one load` : `Even the ${t.ft} ft truck needs ${p.loads} loads`;
+    q('.mts-sum').textContent = `${n(p.raw)} cu ft of belongings + ${n(margin)}% margin = ${n(p.need)} cu ft (${n(p.need * CUFT_M3, 1)} m³). That fills about ${n(p.truck !== null ? p.fillPct : 100)}% of the ${n(caps[p.best])} cu ft truck${p.truck === null ? ' on each trip' : ''}.`;
+    (q('.mts-fill') as HTMLElement).style.width = Math.min(100, p.fillPct) + '%';
+    TRUCKS.forEach((tr, i) => {
+      const li = document.createElement('li'); const l = loads(p.need, caps[i]);
+      li.textContent = `${tr.ft} ft (${n(caps[i])} cu ft, ${tr.note}): ` + (p.need <= caps[i] ? `fits, ${n((p.need / caps[i]) * 100)}% full` : `${l} loads`);
+      if (i === p.truck || (p.truck === null && i === p.best)) li.className = 'pick'; ul.append(li);
+    });
+    q('.mts-say').textContent = p.fillPct > 90 && p.truck !== null ? 'Over 90% full is tight: go one size up if you can, or plan on very careful packing.' : p.truck !== null && p.truck < TRUCKS.length - 1 && p.fillPct > 80 ? 'It fits, but with little spare room. Pack heavy items low and against the front wall, and fill gaps with soft items.' : 'Pack heavy items low and toward the front, and use soft items to fill gaps.';
+    summary = `Moving truck estimate: ${n(p.need)} cu ft needed incl. ${n(margin)}% margin; ${p.truck !== null ? t.ft + ' ft truck, one load' : p.loads + ' loads of a ' + t.ft + ' ft truck'}.`;
+  };
+  root.addEventListener('input', calc);
+  for (const b of Array.from(root.querySelectorAll('[data-p]'))) b.addEventListener('click', () => { const pr = PRESETS[(b as HTMLElement).dataset.p as string]; for (const it of ITEMS) inp(`[data-q="${it.id}"]`).value = String(pr[it.id] || 0); calc(); });
+  q('.mts-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.mts-reset').addEventListener('click', () => { for (const it of ITEMS) { inp(`[data-q="${it.id}"]`).value = '0'; inp(`[data-s="${it.id}"]`).value = String(it.cuft); } for (const t of TRUCKS) inp(`[data-c="${t.ft}"]`).value = String(t.cuft); inp('[data-k="margin"]').value = '15'; (q('[data-p="two"]') as HTMLElement).click(); });
+  (q('[data-p="two"]') as HTMLElement).click();
+</script>

@@ -12,7 +12,7 @@ order: 3038
 icon: clock
 works: offline
 updated: 2026-11-18
-related: [noise-dose, soundcheck-list, live-lufs-meter]
+related: [noise-dose, soundcheck-list, live-lufs-meter, breathing-exercise]
 sources:
   - "Allowed time T = 8 h / 2^((L - Lc) / q). NIOSH (1998), Criteria for a Recommended Standard: Occupational Noise Exposure, DHHS (NIOSH) Publication No. 98-126: Lc 85 dB(A), q 3 dB. US OSHA 29 CFR 1910.95: Lc 90 dB(A), q 5 dB. Checked 2026-11-18. Rules differ by country and job: check the official source."
   - "Example levels (conversation about 60, heavy city traffic about 85, motorcycle about 95 dB(A)) are rounded typical values from the US NIDCD page on noise-induced hearing loss. Checked 2026-11-18."

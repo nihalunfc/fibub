@@ -1,0 +1,210 @@
+---
+// #T1762 Guide RNA finder: Cas9 and Cas12a guides inside a pasted sequence, with in-sequence off-target counts.
+// The example sequence is random made-up sequence.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { NUCLEASES } from '../../lib/sci/guide-rna-finder';
+let seed = 424242;
+const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+const body = Array.from({ length: 480 }, () => 'ACGT'[Math.floor(rnd() * 4)]).join('');
+const tpl = '>example made-up sequence (random)\n' + body.match(/.{1,60}/g)!.join('\n');
+const opts = NUCLEASES.map((n) => `<option value="${n.id}">${n.name}</option>`).join('');
+---
+<div class="ax grf">
+  <div class="ax-card">
+    <h2>1. Sequence and nuclease</h2>
+    <label>DNA to search (FASTA or plain letters; the first record is used)
+      <textarea class="gr-seq" rows="6" spellcheck="false">{tpl}</textarea></label>
+    <DataFile target=".gr-seq" maxCols={5} maxRows={100000} label="Open a FASTA file" />
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Nuclease <select class="gr-nuc"><Fragment set:html={opts} /></select></label>
+      <label>Only cuts between bases (optional) <input class="gr-rs" inputmode="numeric" placeholder="start" /></label>
+      <label>and <input class="gr-re" inputmode="numeric" placeholder="end" /></label>
+      <label>Edit or mutation at base (optional) <input class="gr-edit" inputmode="numeric" placeholder="e.g. 240" /></label>
+    </div>
+    <p class="ax-help gr-nh"></p>
+    <div class="ax-grid gr-custom" hidden>
+      <label>PAM (IUPAC letters) <input class="gr-pam" spellcheck="false" value="NGG" /></label>
+      <label>PAM position <select class="gr-side"><option value="after">After the guide (3′), like Cas9</option><option value="before">Before the guide (5′), like Cas12a</option></select></label>
+      <label>Guide length <input class="gr-len" inputmode="numeric" value="20" /></label>
+      <label>Cut after guide base <input class="gr-cut" inputmode="numeric" value="17" /></label>
+    </div>
+    <p class="ax-err gr-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Filters</h2>
+    <div class="ax-grid">
+      <label>GC, lowest (%) <input class="gr-gmin" inputmode="numeric" value="40" /></label>
+      <label>GC, highest (%) <input class="gr-gmax" inputmode="numeric" value="70" /></label>
+      <label>Longest self-pairing stem (bases) <input class="gr-hp" inputmode="numeric" value="4" /></label>
+      <label>Off-target mismatches up to <select class="gr-mm"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></label>
+      <label>Show <select class="gr-show"><option value="all">All guides, flagged ones marked</option><option value="ok" selected>Only guides that pass the filters</option></select></label>
+      <label>Order <select class="gr-sort"><option value="best" selected>Best first</option><option value="pos">By position</option></select></label>
+    </div>
+    <label class="gr-chk"><input type="checkbox" class="gr-t4" checked /> Reject guides with TTTT (a U6 promoter stops there)</label>
+    <label class="gr-chk"><input type="checkbox" class="gr-off" checked /> Count off-target sites inside this sequence</label>
+    <p class="ax-help">Self-pairing is the longest stretch of the guide that can fold back on itself. Off-targets are looked for only inside the sequence you pasted: no genome is searched, so this cannot tell you about the rest of the genome. Check candidate guides against your organism's genome in a genome-wide tool before you order.</p>
+  </div>
+
+  <div class="ax-card gr-out" hidden>
+    <h2>3. Guides</h2>
+    <p class="ax-big gr-big" aria-live="polite"></p>
+    <p class="ax-help gr-note"></p>
+    <div class="ax-scroll"><table class="gr-tab"><thead></thead><tbody></tbody></table></div>
+    <p class="ax-help">Click a row for details. Position = first and last base of the guide on the top strand; cut = the number of bases before the cut. Activity is a rule-of-thumb estimate from 0 to 100, not a measurement. Specificity is 100 for a guide with no off-target sites in the pasted sequence and falls as similar sites turn up.</p>
+    <h3 class="gr-sel"></h3>
+    <canvas class="ax-fig gr-fig" role="img" aria-label="Map of the guides on the sequence"></canvas>
+    <pre class="gr-win"></pre>
+    <p class="gr-edit-note"></p>
+    <div class="gr-det">
+      <h3>Why this activity estimate</h3><ul class="gr-why"></ul>
+      <h3>Off-target sites inside the sequence</h3>
+      <div class="ax-scroll"><table class="gr-offt"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <details class="gr-work"><summary>Show the working</summary><div class="gr-wk"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small gr-copy">Copy this guide</button>
+      <button type="button" class="btn secondary small gr-csv">Download all guides (CSV)</button>
+      <button type="button" class="btn secondary small gr-svg">Map as SVG</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .grf h3 { margin: 14px 0 6px; font-size: 15px; }
+  .grf textarea, .grf .gr-win { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .grf .gr-chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .grf canvas.ax-fig { width: 100%; max-width: 760px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .grf canvas.ax-fig, html.red-mode .grf canvas.ax-fig { background: transparent; }
+  .grf table td, .grf table th { white-space: nowrap; }
+  .grf td.seq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+  .grf tbody tr.gr-row { cursor: pointer; } .grf tbody tr.gr-row[aria-selected=true] { background: var(--surface, #f3f3f3); font-weight: 600; }
+  .grf tr.gr-bad td { color: var(--muted); }
+  .grf .gr-win { white-space: pre; overflow-x: auto; margin: 8px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
+  .grf .gr-win .g { background: #cfe3f7; color: #0a0a0a; } .grf .gr-win .p { background: #f0d98c; color: #0a0a0a; } .grf .gr-win .c { color: #b3261e; font-weight: 700; }
+  .grf details { margin-top: 12px; } .grf summary { cursor: pointer; padding: 4px 0; }
+  .grf .gr-wk p { margin: 8px 0 0; font-size: 14px; } .grf .gr-why { margin: 4px 0 0; padding-left: 20px; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as G from '../../lib/sci/guide-rna-finder';
+  import { linearMap, toSvg, drawMap, type MapOut } from '../../lib/sci/plasmidmap';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.grf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(c).value;
+  const chk = (c: string) => q<HTMLInputElement>(c).checked;
+  let rows: G.Guide[] = [], seqStr = '', sel = 0, curOpts: G.Opts | null = null, mapOut: MapOut | null = null, report: Section[] = [], csvText = '', copyText = '';
+  const rank = (g: G.Guide) => (Number.isFinite(g.activity) ? g.activity * (g.specificity / 100) : g.specificity);
+  const f0 = (x: number) => (Number.isFinite(x) ? x.toFixed(0) : 'n/a');
+  function fillTable(tbl: HTMLElement, head: string[], body: string[][], seqCols: number[] = []) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    body.forEach((r) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; if (seqCols.includes(i)) c.className = 'seq'; }); });
+    return tb;
+  }
+  function fail(msg: string) { const e = q('.gr-err'); e.textContent = msg; e.hidden = false; q('.gr-out').hidden = true; rows = []; report = []; }
+  const nuc = () => G.NUCLEASES.find((n) => n.id === val('.gr-nuc'))!;
+  function updateNuc() { const n = nuc(); q('.gr-nh').textContent = n.note; q('.gr-custom').hidden = n.id !== 'custom'; }
+
+  function run() {
+    q('.gr-err').hidden = true;
+    try {
+      const rec = G.readSeq(val('.gr-seq'));
+      if (rec.seq.length < 30) throw new Error('Paste a sequence of at least 30 bases (A, C, G, T).');
+      if (rec.seq.length > 20000) throw new Error('Up to 20,000 bases at a time, so the off-target check stays quick. Paste the region you care about (an exon with some flanking sequence).');
+      const nu = nuc(); let pam = nu.pam, len = nu.guideLen, side = nu.side, cut = nu.cut, cut2 = nu.cut2;
+      if (nu.id === 'custom') {
+        pam = val('.gr-pam').toUpperCase().replace(/[^ACGTRYSWKMBDHVN]/g, ''); len = Math.round(Number(val('.gr-len'))); side = val('.gr-side') as 'after' | 'before'; cut = Math.round(Number(val('.gr-cut')));
+        if (pam.length < 1 || pam.length > 8) throw new Error('Type a PAM of 1 to 8 letters, for example NGG or TTTV.');
+        if (!(len >= 15 && len <= 30)) throw new Error('Guide length should be between 15 and 30 bases.');
+        if (!(cut >= 1 && cut <= len + (side === 'before' ? 6 : 0))) throw new Error('The cut position must lie within the guide (1 to its length).');
+        cut2 = undefined;
+      }
+      const num = (c: string) => { const v = val(c).trim(); return v === '' ? undefined : Number(v); };
+      const rs = num('.gr-rs'), re = num('.gr-re'), ed = num('.gr-edit');
+      for (const v of [rs, re, ed]) if (v !== undefined && !(Number.isInteger(v) && v >= 1 && v <= rec.seq.length)) throw new Error(`Region and edit positions are whole numbers from 1 to ${rec.seq.length}.`);
+      if ((rs !== undefined) !== (re !== undefined)) throw new Error('Give both the start and the end of the region, or neither.');
+      if (rs !== undefined && re !== undefined && re < rs) throw new Error('The region end is before its start.');
+      const gmin = Number(val('.gr-gmin')), gmax = Number(val('.gr-gmax')), hp = Number(val('.gr-hp'));
+      if (![gmin, gmax, hp].every(Number.isFinite) || gmin > gmax) throw new Error('Check the GC limits (lowest not above highest) and the stem length.');
+      const o: G.Opts = { nuclease: nu, pam, guideLen: len, side, cut, cut2, minGC: gmin, maxGC: gmax, noPolyT: chk('.gr-t4'), maxHairpin: hp, maxMM: Number(val('.gr-mm')), regionStart: rs, regionEnd: re, edit: ed, offTargets: chk('.gr-off') };
+      let all = G.findGuides(rec.seq, o);
+      const total = all.length, pass = all.filter((g) => g.ok).length;
+      if (val('.gr-show') === 'ok') all = all.filter((g) => g.ok);
+      all.sort(val('.gr-sort') === 'pos' ? (a, b) => a.start - b.start : (a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0) || rank(b) - rank(a) || a.start - b.start);
+      rows = all; seqStr = rec.seq; curOpts = o; sel = 0; q('.gr-out').hidden = false;
+      q('.gr-big').textContent = total ? `${total} guide${total > 1 ? 's' : ''} found for ${nu.id === 'custom' ? 'PAM ' + pam : nu.name}; ${pass} pass the filters` : `No guides found: no ${pam} PAM with room for a ${len}-base guide`;
+      q('.gr-note').textContent = `${rec.name}, ${rec.seq.length.toLocaleString('en-GB')} bases, both strands searched.` + (rec.dropped ? ` ${rec.dropped} character${rec.dropped > 1 ? 's' : ''} other than A, C, G, T, N left out.` : '') + (all.length > 100 ? ' The first 100 are shown in the table; the CSV has all.' : '');
+      const head = ['#', 'Strand', 'Position', 'Guide 5′→3′', 'PAM', 'Cut', 'GC %', 'Activity', 'Off-targets', 'Specificity', ...(ed ? ['Cut to edit'] : []), 'Flags'];
+      const body = all.map((g) => [String(g.id), g.strand, `${g.start}–${g.end}`, g.guide, g.pam, String(g.cut), f0(g.gc), f0(g.activity), o.offTargets ? String(g.offTargets) : '–', o.offTargets ? f0(g.specificity) : '–', ...(ed ? [`${g.editDist} bp`] : []), g.flags.length ? g.flags.join('; ') : 'none']);
+      const tb = fillTable(q('.gr-tab'), head, body.slice(0, 100), [3, 4]);
+      Array.from(tb.rows).forEach((tr, i) => { tr.classList.add('gr-row'); if (!all[i].ok) tr.classList.add('gr-bad'); tr.tabIndex = 0; tr.addEventListener('click', () => show(i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(i); } }); });
+      csvText = csv([['id', 'strand', 'start', 'end', 'guide_5to3', 'pam', 'cut_after_base', 'gc_percent', 'activity_estimate', 'off_target_sites', 'specificity', 'passes_filters', 'flags'], ...all.map((g) => [g.id, g.strand, g.start, g.end, g.guide, g.pam, g.cut, g.gc.toFixed(1), Number.isFinite(g.activity) ? g.activity : '', o.offTargets ? g.offTargets : '', o.offTargets ? g.specificity.toFixed(1) : '', g.ok ? 'yes' : 'no', g.flags.join('; ')])]);
+      q('.gr-wk').replaceChildren(...WORK(nu, o).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      if (all.length) show(0); else { q('.gr-sel').textContent = ''; q('.gr-win').textContent = ''; q('.gr-edit-note').textContent = ''; q('.gr-det').hidden = true; mapOut = null; paint(q<HTMLCanvasElement>('.gr-fig'), { w: 10, h: 10, alt: '', draw() {} }); report = [{ title: 'Guide RNA finder', text: [q('.gr-big').textContent!] }]; }
+    } catch (e) { fail((e as Error).message); }
+  }
+  const WORK = (nu: G.Nuclease, o: G.Opts) => [
+    `Both strands are scanned for every ${o.pam} PAM ${o.side === 'after' ? 'with a ' + o.guideLen + '-base guide in front of it' : 'followed by a ' + o.guideLen + '-base guide'}. The cut is ${o.side === 'after' ? `after base ${o.cut} of the guide, 3 bases from the PAM for Cas9-type nucleases` : `after base ${o.cut} on the PAM strand${o.cut2 ? ' and base ' + o.cut2 + ' on the other strand (shown: the PAM strand)' : ''}`}.`,
+    nu.scored ? 'Activity is a rule-of-thumb estimate, starting at 50: GC in 40 to 70 % +20 (30 to 40 or 70 to 80 % +6, otherwise −18); G next to the PAM +10, T −5; mixed G/C and A/T in the 4 bases next to the PAM +6; TTTT −25; GGGG −15; a run of five equal bases −6; a self-pairing stem of 5 or more −10; starts with G +3. The rules follow what large guide-screening studies keep finding (GC balance, a G next to the PAM, no TTTT or GGGG) but the weights are fibub\'s own: they are not the fitted weights of any published model and have not been calibrated on data. Use the score to sort, not to predict a percentage.' : 'No activity estimate is given for this nuclease: the common rules were learned on 20-base SpCas9 guides.',
+    'Off-targets: every other site in the pasted sequence with the same PAM, on either strand, that differs from the guide at up to your limit of mismatches (counted over the 20 bases next to the PAM). Each site gets the MIT-style score of Hsu et al. (2013): the product of (1 − weight) over mismatched positions, divided by 1 + 4 × (19 − mean gap between mismatches)/19 and by the number of mismatches squared. Specificity = 100 / (1 + the sum of those scores), so it is 100 with no hits. Only the sequence you pasted is searched.',
+  ];
+
+  function show(i: number) {
+    const g = rows[i], o = curOpts!, n = seqStr.length; sel = i;
+    q('.gr-tab').querySelectorAll('tbody tr').forEach((tr, k) => tr.setAttribute('aria-selected', String(k === i)));
+    q('.gr-sel').textContent = `Guide ${g.id}: ${g.strand} strand, bases ${g.start} to ${g.end}`;
+    // repair window
+    const P = o.pam.length, W = 16;
+    const pamRange: [number, number] = (o.side === 'after') === (g.strand === '+') ? [g.end + 1, g.end + P] : [g.start - P, g.start - 1];
+    const lo = Math.max(1, Math.min(g.start, pamRange[0]) - 6), hi = Math.min(n, Math.max(g.end, pamRange[1]) + 6);
+    const win = q('.gr-win'); win.replaceChildren();
+    const span = (t: string, c?: string) => { const s = document.createElement('span'); if (c) s.className = c; s.textContent = t; return s; };
+    let line = ''; const parts: [string, string | undefined][] = [];
+    for (let p = lo; p <= hi; p++) {
+      const c = g.cut === p - 1 ? '|' : '';
+      if (c) parts.push([c, 'c']);
+      parts.push([seqStr[p - 1], p >= g.start && p <= g.end ? 'g' : p >= pamRange[0] && p <= pamRange[1] ? 'p' : undefined]);
+    }
+    if (g.cut === hi) parts.push(['|', 'c']);
+    for (const [t, c] of parts) win.append(span(t, c)); void line; void W;
+    win.append(document.createTextNode(`\n(top strand, bases ${lo} to ${hi}; blue = guide, yellow = PAM, red bar = cut${g.strand === '−' ? '; the guide reads on the bottom strand, so it is the reverse complement of the blue letters' : ''})`));
+    q('.gr-edit-note').textContent = g.editDist !== undefined ? `The edit at base ${o.edit} is ${g.editDist} bp from the cut. For a knock-in with a repair template, edits within about 10 bp of the cut work best.` : '';
+    q('.gr-det').hidden = false;
+    q('.gr-why').replaceChildren(...(g.reasons.length ? g.reasons : ['No activity estimate for this nuclease.']).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    const oh = ['Position', 'Strand', 'Mismatches', 'Site 5′→3′', 'PAM', 'Hit score'];
+    fillTable(q('.gr-offt'), oh, g.offList.slice(0, 20).map((x) => [String(x.pos), x.strand, String(x.mm), x.site, x.pam, x.score.toFixed(3)]), [3, 4]);
+    if (!g.offList.length) q('.gr-offt tbody').append(Object.assign(document.createElement('tr'), { innerHTML: `<td colspan="6">${o.offTargets ? 'None inside the pasted sequence.' : 'Off-target counting is switched off.'}</td>` }));
+    // map: shown guides
+    const shown = rows.slice(0, 40);
+    const feats = shown.map((x, k) => ({ label: k === i ? `#${x.id}` : '', parts: [{ start: x.start, end: x.end }], strand: (x.strand === '+' ? 1 : -1) as 1 | -1, color: x.id === g.id ? '#D55E00' : x.ok ? '#0072B2' : '#999999' }));
+    if (!feats.some((f) => f.color === '#D55E00')) feats.push({ label: `#${g.id}`, parts: [{ start: g.start, end: g.end }], strand: g.strand === '+' ? 1 : -1, color: '#D55E00' });
+    const sites = [{ pos: g.cut, label: 'cut' }];
+    const m = linearMap('sequence', n, feats, sites, 760); mapOut = m;
+    const fig: Figure = { w: m.w, h: m.h, alt: `Map of ${shown.length} guides on a ${n} base sequence; guide ${g.id} highlighted`, draw(ctx, W2, H, pal) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W2, H); drawMap(ctx, m, W2, { bg: pal.bg, ink: pal.ink, muted: pal.muted, line: pal.line }); } };
+    paint(q<HTMLCanvasElement>('.gr-fig'), fig);
+    copyText = `${g.guide}\t${g.pam}\t${g.strand}\t${g.start}-${g.end}\tcut after ${g.cut}\tGC ${f0(g.gc)}%\tactivity ${f0(g.activity)}\toff-targets ${g.offTargets}`;
+    const head = ['#', 'Strand', 'Position', 'Guide', 'PAM', 'Cut', 'GC %', 'Activity', 'Off-targets', 'Specificity'];
+    report = [
+      { title: 'Guide RNA finder', text: [q('.gr-big').textContent!, q('.gr-note').textContent!, 'Activity is a rule-of-thumb estimate, not a measurement. Off-targets are counted only inside the pasted sequence; no genome was searched.'] },
+      { title: 'Guides', table: { head, rows: rows.slice(0, 60).map((x) => [String(x.id), x.strand, `${x.start}-${x.end}`, x.guide, x.pam, String(x.cut), f0(x.gc), f0(x.activity), o.offTargets ? String(x.offTargets) : '-', o.offTargets ? f0(x.specificity) : '-']), align: ['l', 'l', 'l', 'l', 'l', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Map', figure: fig },
+    ];
+  }
+  q('.gr-nuc').addEventListener('change', updateNuc); updateNuc();
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 600); });
+  root.addEventListener('change', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 50); });
+  new MutationObserver(() => { if (rows.length && mapOut) show(sel); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.gr-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.gr-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'guides.csv', 'text/csv'); });
+  q('.gr-svg').addEventListener('click', () => { if (mapOut) save(new Blob([toSvg(mapOut, { bg: LIGHT.bg, ink: LIGHT.ink, muted: LIGHT.muted, line: LIGHT.line })], { type: 'image/svg+xml' }), 'guide-map.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Guide RNA finder', subtitle: q('.gr-big').textContent ?? '', file: 'guide-rna-finder', sections: report }));
+  run();
+</script>

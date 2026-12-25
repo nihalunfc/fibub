@@ -46,4 +46,26 @@ export default async (check) => {
   check('kinship: a loop of ancestors is refused', /own ancestor/.test(m));
   m = ''; try { fromJson('[1,2]'); } catch (e) { m = e.message; }
   check('kinship: not a kinship file', /not a kinship diagram file/.test(m));
+  { // New with /blog/discoveries/souss-consanguinity-mean-inbreeding-coefficient-leaves-out-distant-cousins/
+    // (Dahbi et al. 2024, Egypt J Med Hum Genet 25: 27): the four kinds of first cousin, built from parents and
+    // marriages only, with no label anywhere in the input.
+    const P = (id, sex, parents = []) => ({ id, name: id, sex, dead: false, parents });
+    const cousin = (kind) => {
+      const up = kind[0] === 'F' ? 'm' : 'f', sibSex = kind[1] === 'B' ? 'm' : 'f';
+      const people = [P('gf', 'm'), P('gm', 'f'), P('par', up, ['gf', 'gm']), P('sib', sibSex, ['gf', 'gm']),
+        P('other', up === 'm' ? 'f' : 'm'), P('sibsp', sibSex === 'm' ? 'f' : 'm'),
+        P('ego', 'm', up === 'm' ? ['par', 'other'] : ['other', 'par']),
+        P('wife', 'f', sibSex === 'm' ? ['sibsp', 'sib'] : ['sib', 'sibsp'])];
+      return { ego: 'ego', people, marriages: [{ a: 'par', b: 'other' }, { a: 'sib', b: 'sibsp' }] };
+    };
+    const got = ['FBD', 'MZD', 'FZD', 'MBD'].map((k) => relations(cousin(k)).get('wife'));
+    check('kinship: the four first-cousin types come out FBD, MZD, FZD, MBD', got.map((r) => r.code).join(' ') === 'FBD MZD FZD MBD');
+    check('kinship: each cousin is generation 0, three steps away and a blood relative',
+      got.every((r) => r.generation === 0 && r.steps === 3 && r.affinal === false));
+    check('kinship: the codes read out in words', got[0].words === "father's brother's daughter" && got[1].words === "mother's sister's daughter");
+    check('kinship: the four cousin families are valid', ['FBD', 'MZD', 'FZD', 'MBD'].every((k) => validate(cousin(k)).length === 0));
+    const k2 = cousin('FBD'); k2.marriages.push({ a: 'ego', b: 'wife' });
+    const r2 = relations(k2).get('wife');
+    check('kinship: marrying the cousin makes her code W (the spouse link is the shortest chain)', r2.code === 'W' && r2.affinal === true && r2.steps === 1);
+  }
 };

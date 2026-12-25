@@ -1,0 +1,161 @@
+---
+// #T1272 Reading ruler and magnifier
+import '../../styles/astro.css';
+---
+<div class="ax rr">
+  <div class="ax-card">
+    <h2>1. What to read</h2>
+    <label>Paste text, or open a PDF or an image
+      <textarea class="rr-in" rows="5" spellcheck="false"></textarea>
+    </label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rr-open">Open a PDF or image</button>
+      <input type="file" class="rr-file" accept=".pdf,application/pdf,image/*,.txt,text/plain" hidden />
+      <button type="button" class="btn secondary small rr-ex">Load a sample</button>
+    </div>
+    <p class="ax-help rr-status" aria-live="polite">Files are read on this device and never uploaded. PDFs show up to 30 pages.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Ruler and magnifier</h2>
+    <label class="rr-chk"><input type="checkbox" data-k="ruler" checked /> Reading ruler: a band that shows one line and dims the rest</label>
+    <label class="rr-chk"><input type="checkbox" data-k="lens" /> Magnifier: a zoom circle that follows the pointer</label>
+    <div class="ax-grid rr-set" style="margin-top:8px">
+      <label>Band colour <select data-k="tint"><option value="yellow">Yellow</option><option value="blue">Blue</option><option value="green">Green</option><option value="pink">Pink</option><option value="red">Red</option><option value="none">No tint</option></select></label>
+      <label>Band height <output data-o="h"></output><input type="range" data-k="h" min="20" max="200" step="2" value="48" /></label>
+      <label>Dimming outside the band <output data-o="dim"></output><input type="range" data-k="dim" min="0" max="0.85" step="0.05" value="0.55" /></label>
+      <label>Magnifier zoom <output data-o="zoom"></output><input type="range" data-k="zoom" min="1.5" max="5" step="0.5" value="2.5" /></label>
+      <label>Magnifier size <output data-o="size"></output><input type="range" data-k="size" min="100" max="300" step="10" value="180" /></label>
+    </div>
+    <p class="ax-help"><b>Mouse:</b> the band follows the pointer. <b>Touch:</b> drag the handle on the band; tap the page to place the magnifier. <b>Keyboard:</b> click the page, then Up and Down move the band (Shift for big steps), [ and ] change its height, + and - change the zoom, L turns the magnifier on or off, R the ruler, and Alt with the arrow keys moves the magnifier.</p>
+  </div>
+
+  <div class="rr-scroll" tabindex="0" aria-label="Reading area. Arrow keys move the ruler.">
+    <div class="rr-stage">
+      <div class="rr-content"></div>
+      <div class="rr-shade rr-top"></div><div class="rr-band"><span class="rr-handle" aria-hidden="true">drag</span></div><div class="rr-shade rr-bot"></div>
+      <div class="rr-lens" hidden><div class="rr-lens-in"></div></div>
+    </div>
+  </div>
+  <p class="ax-help">Everything stays in this page. Nothing is saved or sent. Works offline once the page has loaded.</p>
+</div>
+
+<style is:inline>
+  .rr textarea { width: 100%; box-sizing: border-box; font: inherit; }
+  .rr-chk { display: flex; gap: 8px; align-items: flex-start; min-height: 44px; }
+  .rr-set label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+  .rr-set select { min-height: 44px; font: inherit; width: 100%; }
+  .rr-set input[type="range"] { width: 100%; min-height: 32px; }
+  .rr-set output { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .rr-scroll { height: 70vh; min-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: #111; touch-action: pan-y; }
+  .rr-stage { position: relative; min-height: 100%; }
+  .rr-content { padding: 18px 16px; font-size: 20px; line-height: 1.6; }
+  .rr-content p { margin: 0 0 1em; max-width: 70ch; }
+  .rr-content img, .rr-content .rr-page { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; }
+  .rr-shade { position: absolute; left: 0; right: 0; pointer-events: none; background: #000; }
+  .rr-band { position: absolute; left: 0; right: 0; pointer-events: none; border-top: 2px solid rgba(0,0,0,.35); border-bottom: 2px solid rgba(0,0,0,.35); }
+  .rr-handle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); pointer-events: auto; touch-action: none; cursor: grab; background: #1f5fae; color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; min-height: 32px; box-sizing: border-box; user-select: none; }
+  .rr-lens { position: absolute; border: 3px solid #1f5fae; border-radius: 50%; overflow: hidden; pointer-events: none; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  .rr-lens-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #fff; color: #111; }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.rr')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const box = q<HTMLTextAreaElement>('.rr-in'), scroll = q('.rr-scroll'), stage = q('.rr-stage'), content = q('.rr-content'), band = q('.rr-band'), top = q('.rr-top'), bot = q('.rr-bot'), lens = q('.rr-lens'), lensIn = q('.rr-lens-in'), status = q('.rr-status');
+  const TINTS: Record<string, string> = { yellow: 'rgba(255,226,0,.32)', blue: 'rgba(90,170,255,.28)', green: 'rgba(80,200,110,.28)', pink: 'rgba(255,120,170,.28)', red: 'rgba(255,60,60,.25)', none: 'transparent' };
+  const S = { ruler: true, lens: false, tint: 'yellow', h: 48, dim: 0.55, zoom: 2.5, size: 180 };
+  let bandY = 40, lx = 100, ly = 100;
+  const urls: string[] = [];
+
+  const draw = () => {
+    const H = stage.scrollHeight;
+    band.hidden = top.hidden = bot.hidden = !S.ruler;
+    band.style.top = `${bandY}px`; band.style.height = `${S.h}px`; band.style.background = TINTS[S.tint];
+    top.style.top = '0'; top.style.height = `${bandY}px`; bot.style.top = `${bandY + S.h}px`; bot.style.height = `${Math.max(0, H - bandY - S.h)}px`;
+    top.style.opacity = bot.style.opacity = String(S.dim);
+    lens.hidden = !S.lens;
+    if (S.lens) {
+      lens.style.width = lens.style.height = `${S.size}px`; lens.style.left = `${lx - S.size / 2}px`; lens.style.top = `${ly - S.size / 2}px`;
+      lensIn.style.width = `${content.offsetWidth}px`;
+      lensIn.style.transform = `translate(${S.size / 2 - lx * S.zoom}px, ${S.size / 2 - ly * S.zoom}px) scale(${S.zoom})`;
+    }
+    const out = (k: string, v: string) => { const o = root.querySelector<HTMLElement>(`[data-o="${k}"]`); if (o) o.textContent = v; };
+    out('h', `${S.h} px`); out('dim', `${Math.round(S.dim * 100)}%`); out('zoom', `${S.zoom}x`); out('size', `${S.size} px`);
+  };
+  const clone = () => { lensIn.textContent = ''; lensIn.append(content.cloneNode(true)); draw(); };
+  const setBand = (y: number) => { bandY = Math.max(0, Math.min(stage.scrollHeight - S.h, y)); draw(); const r = scroll; if (bandY < r.scrollTop) r.scrollTop = bandY - 8; else if (bandY + S.h > r.scrollTop + r.clientHeight) r.scrollTop = bandY + S.h - r.clientHeight + 8; };
+  const rel = (e: PointerEvent) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+
+  stage.addEventListener('pointermove', (e) => { const p = rel(e); if (e.pointerType === 'mouse') { if (S.ruler) { bandY = Math.max(0, Math.min(stage.scrollHeight - S.h, p.y - S.h / 2)); } } if (S.lens && (e.pointerType === 'mouse' || e.buttons)) { lx = p.x; ly = p.y; } draw(); });
+  stage.addEventListener('pointerdown', (e) => { if (S.lens && (e.target as HTMLElement).className !== 'rr-handle') { const p = rel(e); lx = p.x; ly = p.y; draw(); } });
+  const handle = q('.rr-handle'); let dragging = false;
+  handle.addEventListener('pointerdown', (e) => { dragging = true; handle.setPointerCapture(e.pointerId); e.preventDefault(); });
+  handle.addEventListener('pointermove', (e) => { if (dragging) setBand(rel(e).y - S.h / 2); });
+  handle.addEventListener('pointerup', () => (dragging = false)); handle.addEventListener('pointercancel', () => (dragging = false));
+
+  scroll.addEventListener('keydown', (e) => {
+    const k = e.key, big = e.shiftKey ? 50 : 10; let used = true;
+    if (e.altKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) { if (S.lens) { if (k === 'ArrowUp') ly -= big; if (k === 'ArrowDown') ly += big; if (k === 'ArrowLeft') lx -= big; if (k === 'ArrowRight') lx += big; draw(); } }
+    else if (k === 'ArrowDown' && S.ruler) setBand(bandY + big);
+    else if (k === 'ArrowUp' && S.ruler) setBand(bandY - big);
+    else if (k === '[') { S.h = Math.max(20, S.h - 4); sync(); draw(); }
+    else if (k === ']') { S.h = Math.min(200, S.h + 4); sync(); draw(); }
+    else if (k === '+' || k === '=') { S.zoom = Math.min(5, S.zoom + 0.5); sync(); draw(); }
+    else if (k === '-') { S.zoom = Math.max(1.5, S.zoom - 0.5); sync(); draw(); }
+    else if (k === 'l' || k === 'L') { S.lens = !S.lens; sync(); draw(); }
+    else if (k === 'r' || k === 'R') { S.ruler = !S.ruler; sync(); draw(); }
+    else used = false;
+    if (used) e.preventDefault();
+  });
+  const ctl = (k: string) => root.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-k="${k}"]`)!;
+  const sync = () => { for (const k of Object.keys(S)) { const c = ctl(k) as HTMLInputElement; if (!c) continue; if (c.type === 'checkbox') c.checked = (S as any)[k]; else c.value = String((S as any)[k]); } };
+  root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-k]').forEach((c) => c.addEventListener('input', () => {
+    const k = c.dataset.k as keyof typeof S; (S as any)[k] = (c as HTMLInputElement).type === 'checkbox' ? (c as HTMLInputElement).checked : (c as HTMLInputElement).type === 'range' ? Number(c.value) : c.value;
+    draw();
+  }));
+  new ResizeObserver(() => draw()).observe(stage);
+
+  const showText = () => {
+    content.textContent = '';
+    const ps = box.value.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+    if (!ps.length) ps.push('Paste some text above, open a PDF or an image, or load the sample, and it appears here.');
+    for (const t of ps) { const p = document.createElement('p'); p.textContent = t; content.append(p); }
+    clone();
+  };
+  const clearUrls = () => { while (urls.length) URL.revokeObjectURL(urls.pop()!); };
+  const file = q<HTMLInputElement>('.rr-file');
+  q('.rr-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return; status.textContent = `Reading ${f.name}...`;
+    try {
+      if (f.type.startsWith('image/')) {
+        clearUrls(); const u = URL.createObjectURL(f); urls.push(u); content.textContent = '';
+        const img = new Image(); img.alt = f.name; await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error('x')); img.src = u; });
+        content.append(img); status.textContent = `${f.name} opened.`; clone();
+      } else if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const { loadPdfJs } = await import('../../lib/compress/pdf');
+        const pdfjs = await loadPdfJs();
+        const doc = await pdfjs.getDocument({ data: (await f.arrayBuffer()).slice(0), isEvalSupported: false }).promise;
+        clearUrls(); content.textContent = '';
+        const n = Math.min(doc.numPages, 30);
+        for (let p = 1; p <= n; p++) {
+          const page = await doc.getPage(p), vp0 = page.getViewport({ scale: 1 }), scale = Math.min(2.2, 1000 / vp0.width), vp = page.getViewport({ scale });
+          const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+          await page.render({ canvasContext: cv.getContext('2d')!, viewport: vp }).promise;
+          const blob: Blob = await new Promise((res) => cv.toBlob((b) => res(b!), 'image/png'));
+          const u = URL.createObjectURL(blob); urls.push(u);
+          const img = new Image(); img.className = 'rr-page'; img.alt = `Page ${p}`; img.src = u; content.append(img);
+          status.textContent = `Reading page ${p} of ${n}...`;
+        }
+        status.textContent = `${f.name}: ${n} page${n > 1 ? 's' : ''} shown${doc.numPages > n ? ` (the first 30 of ${doc.numPages})` : ''}.`;
+        await Promise.all([...content.querySelectorAll('img')].map((i) => (i as HTMLImageElement).decode().catch(() => {}))); clone();
+      } else { box.value = await f.text(); status.textContent = `${f.name} read.`; showText(); }
+    } catch { status.textContent = 'That file could not be opened. Try a PDF without a password, a plain text file or a picture (PNG, JPG).'; }
+    file.value = '';
+  });
+  box.addEventListener('input', () => { clearUrls(); showText(); });
+  const SAMPLE = 'Following one line of text can be hard when the lines above and below pull at your eyes. A reading ruler dims everything except the line you are on, so your eyes can stay put.\n\nA magnifier helps when the print is small. Turn it on above, then move the pointer over the page to see the words larger.\n\nYou can open a PDF or a picture of a page too, and use the same ruler and magnifier on it.';
+  q('.rr-ex').addEventListener('click', () => { box.value = SAMPLE; clearUrls(); showText(); });
+  sync(); box.value = SAMPLE; showText();
+</script>

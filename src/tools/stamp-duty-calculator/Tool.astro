@@ -1,0 +1,107 @@
+---
+// #T1190 Stamp duty: SDLT (England, Northern Ireland), LBTT (Scotland), LTT (Wales).
+---
+<div class="tool-ui sd">
+  <section class="panel">
+    <div class="sd-grid">
+      <label>Where is the property? <select data-k="country">
+        <option value="eng" selected>England or Northern Ireland (SDLT)</option>
+        <option value="sco">Scotland (LBTT)</option>
+        <option value="wal">Wales (LTT)</option>
+      </select></label>
+      <label>Price you pay (£) <input data-k="price" inputmode="decimal" value="300,000" /></label>
+    </div>
+    <fieldset class="sd-opts">
+      <legend>About you</legend>
+      <label><input type="checkbox" data-k="ftb" /> I am a first-time buyer</label>
+      <label><input type="checkbox" data-k="additional" /> I will own another home afterwards (second home or buy-to-let)</label>
+      <label class="sd-nr"><input type="checkbox" data-k="nr" /> I am not UK resident (England and Northern Ireland only)</label>
+    </fieldset>
+  </section>
+  <section class="sd-res" aria-live="polite">
+    <p class="sd-say"></p>
+    <div class="sd-stats">
+      <div class="good"><span class="sd-tname">Tax to pay</span><b class="sd-tax"></b></div>
+      <div><span>Share of the price</span><b class="sd-rate"></b></div>
+      <div><span>Price plus tax</span><b class="sd-total"></b></div>
+    </div>
+    <p class="sd-note"></p>
+    <div class="panel sd-tw"><table>
+      <thead><tr><th>Slice of the price</th><th>Rate</th><th>Tax</th></tr></thead>
+      <tbody class="sd-body"></tbody>
+    </table></div>
+    <div class="sd-actions"><button type="button" class="sd-copy">Copy result</button><span class="sd-copied" role="status"></span></div>
+  </section>
+  <p class="sd-fine">Estimate for a single purchase of a residential property, using rates checked on 5 December 2026. It does not cover leases, companies, trusts, mixed-use or multiple dwellings, or reliefs other than first-time buyers. Not tax advice: check the official source (GOV.UK, Revenue Scotland, GOV.WALES). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sd { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .sd .panel { padding: 16px; }
+  .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+  .sd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sd input:not([type=checkbox]), .sd select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .sd-opts { border: 0; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+  .sd-opts legend { font-weight: 600; padding-bottom: 8px; color: var(--ink); }
+  .sd-opts label { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); min-height: 32px; }
+  .sd-opts input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
+  .sd-opts label[hidden] { display: none; }
+  .sd-res { display: grid; gap: 12px; min-width: 0; }
+  .sd-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .sd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sd-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .sd-stats span { font-size: 13px; color: var(--muted); }
+  .sd-stats b { font-size: 20px; }
+  .sd-stats .good b { color: var(--good); }
+  .sd-note { margin: 0; font-size: 14px; }
+  .sd-note:empty { display: none; }
+  .sd-tw { overflow-x: auto; }
+  .sd table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .sd th, .sd td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .sd th:first-child, .sd td:first-child { text-align: left; }
+  .sd th { font-size: 12px; color: var(--muted); }
+  .sd tr.tot td { font-weight: 700; }
+  .sd-actions { display: flex; align-items: center; gap: 12px; }
+  .sd-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .sd-copied { font-size: 14px; color: var(--muted); }
+  .sd-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .sd-stats { grid-template-columns: 1fr 1fr; } .sd-stats b { font-size: 17px; } }
+</style>
+
+<script>
+  import { stampDuty, type Country } from '../../lib/money/stamp-duty.ts';
+  const root = document.querySelector('.sd') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const num = (s: string) => { const n = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  const $ = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
+  const $2 = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
+  const pct = (n: number) => `${(Math.round(n * 10000) / 100).toString()}%`;
+  let summary = '';
+  const update = () => {
+    const country = k<HTMLSelectElement>('country').value as Country;
+    q('.sd-nr').hidden = country !== 'eng';
+    const price = num(k<HTMLInputElement>('price').value);
+    const say = q('.sd-say');
+    const body = q('.sd-body');
+    if (price <= 0) { say.textContent = price < 0 ? 'The price must be more than £0.' : 'Type the price you will pay to see the tax.'; body.innerHTML = ''; q('.sd-tax').textContent = q('.sd-rate').textContent = q('.sd-total').textContent = '-'; q('.sd-note').textContent = ''; summary = ''; return; }
+    if (price > 1e10) { say.textContent = 'That is a very large number. Check for an extra zero.'; return; }
+    const r = stampDuty({ country, price, ftb: k<HTMLInputElement>('ftb').checked, additional: k<HTMLInputElement>('additional').checked, nonResident: country === 'eng' && k<HTMLInputElement>('nr').checked });
+    q('.sd-tname').textContent = `${r.name} to pay`;
+    q('.sd-tax').textContent = $(r.tax);
+    q('.sd-rate').textContent = pct(r.rate);
+    q('.sd-total').textContent = $(price + r.tax);
+    say.textContent = r.tax === 0 ? `On ${$(price)} you pay no ${r.name}.` : `On ${$(price)} the ${r.name} is ${$(r.tax)}, which is ${pct(r.rate)} of the price.`;
+    q('.sd-note').textContent = r.note;
+    const rows = r.rows.map((x) => `<tr><td>${$(x.from)} to ${isFinite(x.to) ? $(x.to) : 'more'}</td><td>${pct(x.rate)}</td><td>${$2(x.amount)}</td></tr>`)
+      .concat(r.extras.map((e) => `<tr><td>${e.label} on the whole price</td><td>${pct(e.rate)}</td><td>${$2(e.amount)}</td></tr>`));
+    body.innerHTML = rows.join('') + `<tr class="tot"><td>Total ${r.name}</td><td></td><td>${$(r.tax)}</td></tr>`;
+    summary = `${r.name} on ${$(price)}: ${$(r.tax)} (${pct(r.rate)} of the price). Estimate from fibub.com, check the official source.`;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.sd-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.sd-copied').textContent = 'Copied'; } catch { q('.sd-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

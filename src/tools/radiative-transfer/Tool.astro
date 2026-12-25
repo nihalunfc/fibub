@@ -1,0 +1,217 @@
+---
+// #T1502 Radiative transfer: grey atmosphere (Eddington and the exact Hopf function), limb darkening by the formal solution of the transfer equation,
+// isotropic scattering with a thermalisation parameter, escape probability, and line formation (Voigt, Milne-Eddington, equivalent width, curve of growth).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax rtt">
+  <div class="ax-card">
+    <h2>1. Grey atmosphere: temperature against optical depth</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rt-pre"></select></label>
+      <label>Effective temperature Teff (K) <input class="rt-teff" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err rt-err" hidden></p>
+    <dl class="ax-facts rt-gfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig rt-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help">T⁴ = ¾ Teff⁴ (τ + q(τ)). The Eddington approximation sets q = 2/3 everywhere; the exact Hopf function (solved here from the Schwarzschild–Milne integral equation) rises from q(0) = 1/√3 = 0.577 at the surface to 0.7104 deep down. Optical depth τ is the Rosseland (grey) optical depth along the normal.</p>
+    <div class="ax-scroll"><table class="rt-gtab"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Limb darkening: the formal solution</h2>
+    <div class="ax-grid">
+      <label>Source function <select class="rt-src"><option value="hopf">Grey, exact (Hopf)</option><option value="edd">Grey, Eddington</option><option value="planck">Planck function at one wavelength in the grey atmosphere</option><option value="lin">Linear in τ (your a and b)</option></select></label>
+      <label class="rt-lamw">Wavelength λ (nm) <input class="rt-lam" inputmode="decimal" /></label>
+      <label class="rt-lamw">Opacity at λ / grey opacity <input class="rt-rho" inputmode="decimal" /></label>
+      <label class="rt-linw">a (S at τ = 0) <input class="rt-la" inputmode="decimal" value="0.5" /></label>
+      <label class="rt-linw">b (dS/dτ) <input class="rt-lb" inputmode="decimal" value="0.75" /></label>
+    </div>
+    <dl class="ax-facts rt-lfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig rt-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help">The brightness I(μ) of the disc at the point where the line of sight makes an angle θ to the local vertical (μ = cos θ), divided by the disc centre. We see down to optical depth τ ≈ μ along the ray (Eddington–Barbier), so near the limb we see cooler, higher layers and the disc looks darker. The curve is the integral of S(τ) e^(−τ/μ) dτ/μ.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Scattering and the source function</h2>
+    <div class="ax-grid">
+      <label>Thermalisation parameter ε (0.0001 to 1) <input class="rt-eps" inputmode="decimal" value="0.01" /></label>
+      <label>Slab thickness T (blank = infinite) <input class="rt-T" inputmode="decimal" /></label>
+    </div>
+    <dl class="ax-facts rt-sfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig rt-f3" style="margin-top:10px"></canvas>
+    <p class="ax-help">Isotropic scattering gives S = (1 − ε) J + ε B: a photon is destroyed (thermalised) with probability ε at each interaction. S falls to about √ε B at the surface and rises to B at the thermalisation depth 1/√(3ε). A finite slab sits on a surface that shines with B, so its source function returns to B at the bottom. The matrix solve gets less accurate as ε falls (about 2% at 0.001, 6% at 0.0001); the two-stream curve is the analytic check.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Spectral line: profile, equivalent width and curve of growth</h2>
+    <div class="ax-grid">
+      <label>Example <select class="rt-lpre"></select></label>
+      <label>Damping parameter a <input class="rt-a" inputmode="decimal" /></label>
+      <label>Line-to-continuum opacity at centre η₀ <input class="rt-eta" inputmode="decimal" /></label>
+      <label>Source gradient b/a (S = a(1 + (b/a) τ)) <input class="rt-beta" inputmode="decimal" /></label>
+    </div>
+    <details style="margin-top:8px"><summary>Convert to wavelength (optional)</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Line wavelength (nm) <input class="rt-l0" inputmode="decimal" value="500" /></label>
+        <label>Temperature (K) <input class="rt-lT" inputmode="decimal" value="5800" /></label>
+        <label>Atomic mass (u) <input class="rt-lA" inputmode="decimal" value="56" /></label>
+        <label>Microturbulence (km/s) <input class="rt-xi" inputmode="decimal" value="1" /></label>
+      </div>
+    </details>
+    <p class="ax-err rt-lerr" hidden></p>
+    <dl class="ax-facts rt-lnfacts" style="margin-top:10px"></dl>
+    <canvas class="ax-fig rt-f4" style="margin-top:10px"></canvas>
+    <p class="ax-help">Residual flux F/F(continuum) of a Milne–Eddington line: the source function grows linearly with depth and the line adds opacity η₀ φ(v) on top of the continuum, with φ the Voigt profile in Doppler widths (v = Δλ/Δλ_D). The Doppler core is Gaussian; the damping wings fall as 1/v². The thin curves show η₀ ten times lower and higher.</p>
+    <canvas class="ax-fig rt-f5" style="margin-top:10px"></canvas>
+    <p class="ax-help">Equivalent width (in Doppler widths) against η₀. Three regimes: <b>linear</b> (weak line, W ∝ η₀, slope 1), <b>flat</b> (core saturated, W grows only like √ln η₀) and <b>damping</b> (wings, W ∝ √η₀, slope ½). The grey line is the classic absorbing-slab curve of growth, which reaches the same asymptotes.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small rt-copy">Copy result</button><button type="button" class="btn secondary small rt-csv">Download data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as R from '../../lib/sci/radiative-transfer';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rtt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const CW = Math.max(300, Math.min(720, root.clientWidth - 40)), CH = (h: number) => (CW < 500 ? Math.round(h * 0.9) : h);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; return !!m; };
+  const PRE = [{ id: 'sun', n: 'Sun (5772 K, 500 nm)', T: 5772, l: 500 }, { id: 'm', n: 'Red dwarf (3500 K, 700 nm)', T: 3500, l: 700 }, { id: 'a', n: 'A star (9500 K, 450 nm)', T: 9500, l: 450 }, { id: 'b', n: 'Hot B star (20000 K, 400 nm)', T: 20000, l: 400 }];
+  const LPRE = [{ id: 'weak', n: 'Weak line (linear part)', a: 0.02, eta: 0.5, beta: 2 }, { id: 'med', n: 'Medium line (Fe I like)', a: 0.02, eta: 20, beta: 2 }, { id: 'sat', n: 'Saturated line (flat part)', a: 0.005, eta: 3000, beta: 2 }, { id: 'strong', n: 'Strong line with damping wings', a: 0.05, eta: 1e6, beta: 2 }];
+  PRE.forEach((p) => sel('.rt-pre').append(new Option(p.n, p.id))); sel('.rt-pre').append(new Option('Your own', ''));
+  LPRE.forEach((p) => sel('.rt-lpre').append(new Option(p.n, p.id))); sel('.rt-lpre').append(new Option('Your own', ''));
+
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '';
+  const hop = R.hopf(), HS = { tau: hop.tau, S: hop.S };
+  const qAt = (t: number) => { const g = hop.tau; if (t <= 0) return hop.q[0]; if (t >= g[g.length - 1]) return 0.7104461; let i = g.findIndex((x) => x >= t); return hop.q[i - 1] + ((hop.q[i] - hop.q[i - 1]) * (t - g[i - 1])) / (g[i] - g[i - 1]); };
+  const tbl = (el: HTMLTableElement, head: string[], rows: string[][]) => { el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${i ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>'; rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); }); };
+  const redraw = () => { ['.rt-f1', '.rt-f2', '.rt-f3', '.rt-f4', '.rt-f5'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i]!)); };
+  let blocks: Record<string, (string | number)[][]> = {};
+
+  // ---- 1 grey atmosphere
+  function grey() {
+    const Teff = num(inp('.rt-teff').value);
+    if (!(Teff >= 500 && Teff <= 200000)) { err('.rt-err', 'Effective temperature: a number between 500 and 200000 K.'); return null; } err('.rt-err', '');
+    const taus = R.logSpace(1e-3, 30, 120);
+    const Te = taus.map((t) => Teff * R.greyT(t, 2 / 3)), Th = taus.map((t) => Teff * R.greyT(t, qAt(t)));
+    const t0e = Teff * R.greyT(0, 2 / 3), t0h = Teff * R.greyT(0, qAt(0));
+    // depth where T = Teff for the exact model
+    let tEq = NaN; for (let i = 1; i < taus.length; i++) if (Th[i] >= Teff && Th[i - 1] < Teff) tEq = taus[i - 1] + ((Teff - Th[i - 1]) * (taus[i] - taus[i - 1])) / (Th[i] - Th[i - 1]);
+    q('.rt-gfacts').replaceChildren(fact('Surface T (Eddington)', `${sig(t0e, 4)} K`, '2^(−1/4) Teff = 0.841 Teff'), fact('Surface T (exact)', `${sig(t0h, 4)} K`, '(√3/4)^(1/4) Teff = 0.811 Teff'), fact('Depth where T = Teff (exact)', `τ = ${sig(tEq, 3)}`, 'Eddington gives τ = 2/3'), fact('Hopf function', `q(0) = ${sig(qAt(0), 4)}`, 'rises to q(∞) = 0.7104'));
+    const f1 = chartFigure({ w: CW, h: CH(340), xLabel: 'optical depth τ', yLabel: 'temperature (K)', xLog: true, series: [{ name: 'Eddington (q = 2/3)', x: taus, y: Te, mode: 'line', color: OKABE_ITO[1], dash: [5, 4] }, { name: 'exact (Hopf)', x: taus, y: Th, mode: 'line' }], marks: [{ kind: 'hline', at: Teff, color: '#888888', dash: [2, 3], label: 'Teff' }], legend: 'inside' }, 'Temperature against optical depth in a grey atmosphere');
+    figs[0] = f1; paint(q<HTMLCanvasElement>('.rt-f1'), f1);
+    const rows = [0, 0.1, 0.5, 2 / 3, 1, 2, 5, 10].map((t) => [sig(t, 3), sig(qAt(t), 4), sig(Teff * R.greyT(t, 2 / 3), 5), sig(Teff * R.greyT(t, qAt(t)), 5)]);
+    tbl(q<HTMLTableElement>('.rt-gtab'), ['τ', 'q(τ)', 'T Eddington (K)', 'T exact (K)'], rows);
+    blocks.grey = [['tau', 'q_hopf', 'T_eddington_K', 'T_exact_K'], ...taus.map((t, i) => [t, qAt(t), Te[i], Th[i]])];
+    return { Teff, rows, t0e, t0h, tEq };
+  }
+
+  // ---- 2 limb darkening
+  function limb(Teff: number) {
+    const mode = sel('.rt-src').value;
+    q('.rt-lamw').toggleAttribute('hidden', mode !== 'planck'); root.querySelectorAll<HTMLElement>('.rt-lamw').forEach((e) => { e.hidden = mode !== 'planck'; }); root.querySelectorAll<HTMLElement>('.rt-linw').forEach((e) => { e.hidden = mode !== 'lin'; });
+    let src: R.Source, tail: 'linear' | 'const' = 'linear', name = '';
+    if (mode === 'hopf') { src = HS; name = 'exact grey atmosphere'; }
+    else if (mode === 'edd') { src = { tau: hop.tau, S: hop.tau.map(R.eddingtonS) }; name = 'Eddington grey atmosphere'; }
+    else if (mode === 'planck') {
+      const lam = num(inp('.rt-lam').value), rho = num(inp('.rt-rho').value);
+      if (!(lam >= 100 && lam <= 20000)) { err('.rt-err', 'Wavelength: between 100 and 20000 nm.'); return null; }
+      if (!(rho >= 0.2 && rho <= 50)) { err('.rt-err', 'Opacity ratio: between 0.2 and 50 (smaller ratios look deeper than this grid reaches).'); return null; }
+      const B = (t: number, q0: number) => R.planck(lam * 1e-9, Teff * R.greyT(t, q0)); src = { tau: hop.tau.map((t) => t * rho), S: hop.tau.map((t, i) => B(t, hop.q[i])) }; name = `Planck function at ${lam} nm, opacity ratio ${rho}`;
+    } else { const a = num(inp('.rt-la').value), b = num(inp('.rt-lb').value); if (!(a > 0) || !Number.isFinite(b)) { err('.rt-err', 'Linear source: a above 0 and b a number.'); return null; } src = { tau: hop.tau, S: hop.tau.map((t) => a + b * t) }; name = `S = ${sig(a, 3)} + ${sig(b, 3)} τ`; }
+    err('.rt-err', '');
+    const mus: number[] = []; for (let m = 0.02; m <= 1.0001; m += 0.01) mus.push(+m.toFixed(3));
+    const ld = R.limbDarkening(src, mus, tail), edd = R.limbDarkening({ tau: hop.tau, S: hop.tau.map(R.eddingtonS) }, mus);
+    const u = R.linearLimbU(mus, ld), at = (m: number) => ld[mus.indexOf(m)] ?? NaN;
+    q('.rt-lfacts').replaceChildren(fact('Source', name, ''), fact('Linear coefficient u', sig(u, 3), 'I(μ)/I(1) ≈ 1 − u (1 − μ)'), fact('I(0.5) / I(1)', sig(at(0.5), 4), 'at 87% of the disc radius'), fact('I(0.2) / I(1)', sig(at(0.2), 4), 'close to the limb'), fact('I(0.05) / I(1)', sig(at(0.05), 3), 'at the very edge'));
+    const f2 = chartFigure({ w: CW, h: CH(340), xLabel: 'μ = cos θ (1 = centre of the disc, 0 = limb)', yLabel: 'I(μ) / I(1)', yMin: 0, yMax: 1.05, xMin: 0, xMax: 1, series: [{ name, x: mus, y: ld, mode: 'line' }, { name: 'Eddington (2 + 3μ)/5', x: mus, y: edd, mode: 'line', color: OKABE_ITO[1], dash: [5, 4] }], legend: 'below' }, 'Limb darkening: intensity against mu');
+    figs[1] = f2; paint(q<HTMLCanvasElement>('.rt-f2'), f2);
+    blocks.limb = [['mu', 'I_over_I1', 'eddington_I_over_I1'], ...mus.map((m, i) => [m, ld[i], edd[i]])];
+    return { name, u, ld5: at(0.5), ld2: at(0.2) };
+  }
+
+  // ---- 3 scattering
+  function scat() {
+    const eps = num(inp('.rt-eps').value), Tn = inp('.rt-T').value.trim() ? num(inp('.rt-T').value) : Infinity;
+    if (!(eps >= 1e-4 && eps <= 1)) { err('.rt-err', 'ε: a number between 0.0001 and 1.'); return null; }
+    if (!(Tn > 0.01 && Tn <= 1e6) && Tn !== Infinity) { err('.rt-err', 'Slab thickness: between 0.01 and 1000000, or blank for an infinitely thick atmosphere.'); return null; }
+    err('.rt-err', '');
+    const semi = !Number.isFinite(Tn), s = R.scatteringSource(eps, Tn);
+    const ts = s.tau.slice(1), S = s.S.slice(1), ts2 = semi ? ts.map((t) => R.twoStreamS(eps, t)) : [];
+    const emerg = (mu: number) => R.emergent(s, mu, semi ? { tail: 'const' } : { tail: 'none', Ib: 1 });
+    const P = semi ? NaN : R.escapeSlab(Tn);
+    q('.rt-sfacts').replaceChildren(
+      fact('Surface source S(0)/B', sig(s.S[0], 4), `√ε = ${sig(Math.sqrt(eps), 4)}`), fact('Thermalisation depth', `τ ≈ ${sig(1 / Math.sqrt(3 * eps), 3)}`, '1/√(3ε): photons from deeper layers carry B'),
+      fact('Emergent I(μ = 1)/B', sig(emerg(1), 4), 'looking straight down'), fact('Emergent I(μ = 0.2)/B', sig(emerg(0.2), 4), 'near the limb'),
+      ...(semi ? [] : [fact('Escape probability of the slab', sig(P, 4), 'photon emitted anywhere, uniformly'), fact('Line source function (escape approximation)', sig(R.escapeSource(eps, P), 4), 'S/B = ε/(ε + (1−ε) P)')]));
+    const f3 = chartFigure({ w: CW, h: CH(340), xLabel: 'optical depth τ', yLabel: 'source function S / B', xLog: true, yMin: 0, yMax: 1.05, xMin: 1e-3, series: [{ name: 'numerical (Λ matrix solve)', x: ts, y: S, mode: 'line' }, ...(semi ? [{ name: 'two-stream: 1 − (1 − √ε) e^(−√(3ε) τ)', x: ts, y: ts2, mode: 'line' as const, color: OKABE_ITO[1], dash: [5, 4] }] : [])], marks: [{ kind: 'vline', at: 1 / Math.sqrt(3 * eps), color: '#888888', dash: [2, 3], label: 'thermalisation depth' }], legend: 'below' }, 'Source function against optical depth for isotropic scattering');
+    figs[2] = f3; paint(q<HTMLCanvasElement>('.rt-f3'), f3);
+    blocks.scat = [['tau', 'S_over_B_numeric', ...(semi ? ['S_over_B_two_stream'] : [])], ...ts.map((t, i) => [t, S[i], ...(semi ? [ts2[i]] : [])])];
+    return { eps, S0: s.S[0], P, semi };
+  }
+
+  // ---- 4 line
+  const GRID = R.vGrid(2e5, 2000);
+  function line() {
+    const a = num(inp('.rt-a').value), eta0 = num(inp('.rt-eta').value), beta = num(inp('.rt-beta').value);
+    if (!(a >= 0 && a <= 2)) return err('.rt-lerr', 'Damping parameter a: between 0 and 2 (typical values 0.001 to 0.1).'), null;
+    if (!(eta0 > 0 && eta0 <= 1e8)) return err('.rt-lerr', 'η₀: above 0 and up to 100000000.'), null;
+    if (!(beta >= 0 && beta <= 50)) return err('.rt-lerr', 'Source gradient b/a: between 0 and 50 (0 gives no line at all).'), null;
+    err('.rt-lerr', '');
+    const r0 = R.meResidual(beta, eta0 * R.phi(a, 0));
+    const W = R.cogME(a, eta0, beta, GRID), Wslab = R.cogSlab(a, eta0, GRID);
+    const l0 = num(inp('.rt-l0').value), T = num(inp('.rt-lT').value), A = num(inp('.rt-lA').value), xi = num(inp('.rt-xi').value);
+    const dl = l0 > 0 && T > 0 && A > 0 && xi >= 0 ? R.dopplerWidth(l0 * 1e-9, T, A, xi * 1e3) : NaN;
+    // half-depth width
+    const depth0 = 1 - r0; let vh = NaN; for (let v = 0; v < 2000; v = v < 10 ? v + 0.01 : v * 1.02) { if (1 - R.meResidual(beta, eta0 * R.phi(a, v)) < depth0 / 2) { vh = v; break; } }
+    q('.rt-lnfacts').replaceChildren(fact('Central residual flux', sig(r0, 4), `line depth ${sig(100 * (1 - r0), 3)}% of the continuum`), fact('Equivalent width', `${sig(W, 4)} Doppler widths`, Number.isFinite(dl) ? `${sig((W * dl) / 1e-12, 4)} pm (Doppler width ${sig(dl / 1e-12, 3)} pm)` : 'type the wavelength details above for pm'), fact('FWHM of the profile', Number.isFinite(vh) ? `${sig(2 * vh, 3)} Doppler widths` : 'wider than the plot', 'full width at half of the central depth'), fact('Regime', eta0 < 1 ? 'linear (weak line)' : a * eta0 > 30 ? 'damping wings matter' : 'saturating core', `slope d ln W / d ln η₀ = ${sig(R.cogSlope((t) => R.cogME(a, t, beta, GRID), eta0), 2)}`));
+    const vs: number[] = []; for (let v = -8; v <= 8.001; v += 0.1) vs.push(+v.toFixed(2));
+    const prof = (e: number) => vs.map((v) => R.meResidual(beta, e * R.phi(a, Math.abs(v))));
+    const f4 = chartFigure({ w: CW, h: CH(340), xLabel: 'v = Δλ / Δλ_D (Doppler widths from line centre)', yLabel: 'residual flux F / F_continuum', yMin: 0, yMax: 1.05, series: [{ name: `η₀ = ${sig(eta0, 3)}`, x: vs, y: prof(eta0), mode: 'line' }, { name: 'η₀ / 10', x: vs, y: prof(eta0 / 10), mode: 'line', color: OKABE_ITO[2], dash: [5, 4] }, { name: 'η₀ × 10', x: vs, y: prof(eta0 * 10), mode: 'line', color: OKABE_ITO[1], dash: [5, 4] }], legend: 'below' }, 'Milne-Eddington line profile');
+    figs[3] = f4; paint(q<HTMLCanvasElement>('.rt-f4'), f4);
+    const etas = R.logSpace(1e-3, 1e8, 46), wm = etas.map((e) => R.cogME(a, e, beta, GRID)), ws = etas.map((e) => R.cogSlab(a, e, GRID));
+    const f5 = chartFigure({ w: CW, h: CH(380), xLabel: 'η₀ (line-to-continuum opacity ratio at the centre)', yLabel: 'equivalent width W (Doppler widths)', xLog: true, yLog: true, series: [{ name: 'Milne–Eddington line', x: etas, y: wm, mode: 'line' }, { name: 'absorbing slab (τ₀ = η₀)', x: etas, y: ws, mode: 'line', color: '#888888', dash: [5, 4] }, { name: 'linear: W ∝ η₀ (slab)', x: etas.filter((e) => e <= 3), y: etas.filter((e) => e <= 3).map(R.cogLinear), mode: 'line', color: OKABE_ITO[2], width: 1 }, { name: 'damping: 2√(a η₀) (slab)', x: etas.filter((e) => e * a > 3), y: etas.filter((e) => e * a > 3).map((e) => R.cogDamping(a, e)), mode: 'line', color: OKABE_ITO[1], width: 1 }, { name: 'your line', x: [eta0], y: [W], mode: 'points', marker: 'circle', size: 6, color: '#000000' }], legend: 'below' }, 'Curve of growth: equivalent width against line strength');
+    figs[4] = f5; paint(q<HTMLCanvasElement>('.rt-f5'), f5);
+    blocks.profile = [['v_doppler', 'residual_flux'], ...vs.map((v, i) => [v, prof(eta0)[i]])];
+    blocks.cog = [['eta0', 'W_milne_eddington', 'W_slab'], ...etas.map((e, i) => [e, wm[i], ws[i]])];
+    return { a, eta0, beta, r0, W, Wslab, dl };
+  }
+
+  function all() {
+    blocks = {}; const g = grey(); if (!g) return;
+    const l = limb(g.Teff), s = scat(), n = line();
+    csvText = Object.entries(blocks).map(([k, rows]) => `# ${k}\n${csv(rows)}`).join('\n');
+    const lines = [`Radiative transfer: Teff ${g.Teff} K`, `Surface T: ${sig(g.t0e, 4)} K (Eddington), ${sig(g.t0h, 4)} K (exact); T = Teff at tau ${sig(g.tEq, 3)}`];
+    if (l) lines.push(`Limb darkening (${l.name}): u = ${sig(l.u, 3)}, I(0.5)/I(1) = ${sig(l.ld5, 4)}, I(0.2)/I(1) = ${sig(l.ld2, 4)}`);
+    if (s) lines.push(`Scattering: eps = ${s.eps}, S(0)/B = ${sig(s.S0, 4)}${s.semi ? '' : `, slab escape probability ${sig(s.P, 4)}`}`);
+    if (n) lines.push(`Line: a = ${n.a}, eta0 = ${sig(n.eta0, 3)}, b/a = ${n.beta}: central residual ${sig(n.r0, 4)}, equivalent width ${sig(n.W, 4)} Doppler widths (slab: ${sig(n.Wslab, 4)})`);
+    copyText = lines.join('\n');
+    report = [{ title: 'Summary', text: lines }, { title: 'Grey atmosphere', figure: figs[0] }, ...(figs[1] ? [{ title: 'Limb darkening', figure: figs[1] }] : []), ...(figs[2] ? [{ title: 'Scattering source function', figure: figs[2] }] : []), ...(figs[3] ? [{ title: 'Line profile', figure: figs[3] }, { title: 'Curve of growth', figure: figs[4] }] : [])] as Section[];
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(all, 300); };
+  sel('.rt-pre').addEventListener('change', () => { const p = PRE.find((x) => x.id === sel('.rt-pre').value); if (p) { inp('.rt-teff').value = String(p.T); inp('.rt-lam').value = String(p.l); all(); } });
+  sel('.rt-lpre').addEventListener('change', () => { const p = LPRE.find((x) => x.id === sel('.rt-lpre').value); if (p) { inp('.rt-a').value = String(p.a); inp('.rt-eta').value = String(p.eta); inp('.rt-beta').value = String(p.beta); all(); } });
+  ['.rt-teff', '.rt-lam', '.rt-rho', '.rt-la', '.rt-lb', '.rt-eps', '.rt-T', '.rt-a', '.rt-eta', '.rt-beta', '.rt-l0', '.rt-lT', '.rt-lA', '.rt-xi'].forEach((c) => inp(c).addEventListener('input', () => { if (['.rt-teff', '.rt-lam'].includes(c)) sel('.rt-pre').value = ''; if (['.rt-a', '.rt-eta', '.rt-beta'].includes(c)) sel('.rt-lpre').value = ''; later(); }));
+  sel('.rt-src').addEventListener('change', all);
+  q('.rt-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'radiative-transfer.csv', 'text/csv'));
+  q('.rt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.rt-copy').textContent = 'Copied'; } catch { q('.rt-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.rt-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', redraw);
+  wireDownloads(q('.dl'), () => ({ title: 'Radiative transfer', subtitle: copyText.split('\n')[0] ?? '', file: 'radiative-transfer', sections: report }));
+  sel('.rt-pre').value = 'sun'; inp('.rt-teff').value = '5772'; inp('.rt-lam').value = '500'; inp('.rt-rho').value = '1';
+  sel('.rt-lpre').value = 'med'; inp('.rt-a').value = '0.02'; inp('.rt-eta').value = '20'; inp('.rt-beta').value = '2';
+  all();
+</script>
+
+<style is:inline>
+  .rtt h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rtt .ax-facts dd { font-size: 16px; }
+  .rtt summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+  .rtt .rt-gtab td, .rtt .rt-gtab th { white-space: nowrap; }
+</style>

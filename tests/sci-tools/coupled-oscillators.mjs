@@ -18,4 +18,29 @@ export default async (check) => {
     const pe = 0.5 * x0.reduce((s, xi, i) => s + xi * K[i].reduce((t, kij, j) => t + kij * x0[j], 0), 0), ke = 0.5 * v0.reduce((s, v, i) => s + m[i] * v * v, 0);
     check('coupled: energy in the modes adds up to ½xᵀKx + ½vᵀMv', near(E, pe + ke, 1e-12)); }
   { const e = jacobiEigen([[2, 1], [1, 2]]); check('coupled: Jacobi on [[2,1],[1,2]] gives 1 and 3', near(e.values[0], 1) && near(e.values[1], 3)); }
+  // New with /blog/discoveries/dynamic-vibration-absorber-series-parallel-normal-mode-frequencies/:
+  // the two-absorber bench rig of Jabbar, Rao and Khafaji (2024), ETASR 14(5), doi:10.48084/etasr.7990 (CC BY 4.0).
+  // Table III baseline: M1 = 0.01, M2 = 0.002, M3 = 2e-4 kg; K1 = 39.438, K2 = 7.887, K3 = 0.788 N/m.
+  // `near` above is a RELATIVE tolerance, so use an absolute one here (frequencies in Hz).
+  { const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const mv = [0.01, 0.002, 2e-4], k1 = 39.438, k2 = 7.887, k3 = 0.788;
+    // Series chain (wall-K1-M1-K2-M2-K3-M3): the paper's Table I column credited to its reference.
+    const ch = normalModes(mv, [k1, k2, k3], 'fixed-free');
+    check('coupled: ETASR 7990 series chain gives 7.4796, 10.3239, 12.9236 Hz',
+      [7.4796, 10.3239, 12.9236].every((f, i) => abs(ch[i].f, f, 5e-4)));
+    // Parallel star (both absorbers hung on M1): the paper's own Table I column, via the tool's own Jacobi solver.
+    const K = [[k1 + k2 + k3, -k2, -k3], [-k2, k2, 0], [-k3, 0, k3]], s = mv.map((x) => 1 / Math.sqrt(x));
+    const hz = jacobiEigen(K.map((row, i) => row.map((v, j) => v * s[i] * s[j]))).values
+      .map((v) => Math.sqrt(Math.max(0, v)) / (2 * Math.PI)).sort((a, b) => a - b);
+    check('coupled: ETASR 7990 parallel star gives 7.9218, 9.9905, 12.6095 Hz',
+      [7.9218, 9.9905, 12.6095].every((f, i) => abs(hz[i], f, 5e-4)));
+    // Each spring-mass pair alone sits on the same 9.99 Hz, so the spread is pure mode splitting.
+    check('coupled: ETASR 7990 three pairs are degenerate at about 9.99 Hz',
+      [k1 / mv[0], k2 / mv[1], k3 / mv[2]].every((r) => abs(Math.sqrt(r) / (2 * Math.PI), 9.99, 6e-3)));
+    // The optimised row of Table III drops two modes far below the baseline.
+    const opt = jacobiEigen((() => { const a = 39.538, b = 7.987, c = 0.888, m = [0.01, 0.068, 0.033467], t = m.map((x) => 1 / Math.sqrt(x));
+      return [[a + b + c, -b, -c], [-b, b, 0], [-c, 0, c]].map((row, i) => row.map((v, j) => v * t[i] * t[j])); })())
+      .values.map((v) => Math.sqrt(Math.max(0, v)) / (2 * Math.PI)).sort((a, b) => a - b);
+    check('coupled: ETASR 7990 optimised row gives 0.8102, 1.5741, 11.0971 Hz',
+      [0.8102, 1.5741, 11.0971].every((f, i) => abs(opt[i], f, 5e-4))); }
 };

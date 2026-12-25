@@ -33,4 +33,13 @@ export default async (check) => {
     const ee = F.findExtrema(nm, Tt.map((t) => 1 - t), 3, 0.02, 0), r = F.fromExtrema(ee, () => 1.8, 'min');
     check('thin film: the same film read as reflectance (1 − T, minima whole) gives the same 2500 nm', near(r.d2, 2500, 0.05)); }
   check('thin film: envelope needs two maxima and two minima', F.envelope(e.slice(0, 3), 1.5) === null);
+
+  { // New with the SiNx prism-coupling article (absolute differences, not the relative near() above)
+    const ab = (a, b, t) => Math.abs(a - b) <= t;
+    check('thin film: T at 700 nm for n = 1.768 on s = 1.5 is 85.3115 % at 1068 nm and 91.3130 % at 1012 nm', ab(F.swanepoelT(700, 1.768, 1.5, 1068), 0.8531145051583583, 1e-12) && ab(F.swanepoelT(700, 1.768, 1.5, 1012), 0.9131302594182514, 1e-12));
+    check('thin film: 2 fringes between 600 and 900 nm at n = 1.768 give 1018.0995 nm (either order of the wavelengths)', ab(F.fromCount(2, 600, 900, 1.768), 1018.099547511312, 1e-9) && ab(F.fromCount(2, 900, 600, 1.768), 1018.099547511312, 1e-9));
+    const nm = [], T = []; for (let l = 500; l <= 1100; l += 20) { nm.push(l); T.push(+(100 * F.swanepoelT(l, 1.768, 1.5, 1068)).toFixed(2)); }
+    const ee = F.findExtrema(nm, T.map((t) => t / 100), 3, 0.02, 1), kr = F.fromExtrema(ee, () => 1.768, 'max');
+    check('thin film: a 20 nm-step spectrum of a 1068 nm film (n = 1.768) reads 1070.24 nm with the page defaults, 6 extrema', ee.length === 6 && ab(kr.d2, 1070.24, 0.01));
+  }
 };

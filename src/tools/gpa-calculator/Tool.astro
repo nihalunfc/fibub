@@ -1,0 +1,143 @@
+---
+// #T1930 GPA calculator
+---
+<div class="tool-ui gc">
+  <section class="panel">
+    <h3>This term's courses</h3>
+    <div class="gc-rows" role="list"></div>
+    <div class="gc-btns"><button type="button" class="gc-add">Add a course</button><button type="button" class="gc-reset">Reset</button></div>
+    <details class="gc-more">
+      <summary>More options: plus and minus, A+ value, honors and AP</summary>
+      <div class="gc-opts">
+        <label class="gc-ck"><input type="checkbox" data-k="pm" checked /> Use plus and minus grades (A-, B+ ...)</label>
+        <label class="gc-ck"><input type="checkbox" data-k="a43" /> Count A+ as 4.3 (some schools; most use 4.0)</label>
+        <label class="gc-ck"><input type="checkbox" data-k="wt" /> Weighted GPA: show a level for each course (honors +0.5, AP +1.0)</label>
+      </div>
+    </details>
+  </section>
+  <section class="panel gc-res" aria-live="polite">
+    <p class="gc-big"></p>
+    <p class="gc-line gc-work"></p>
+    <p class="gc-say"></p>
+    <button type="button" class="gc-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Cumulative GPA</h3>
+    <p class="gc-small">Type your GPA and credits before this term to add this term in.</p>
+    <div class="gc-row2">
+      <label>GPA so far <input data-k="pg" inputmode="decimal" placeholder="e.g. 3.20" /></label>
+      <label>Credits so far <input data-k="pc" inputmode="decimal" placeholder="e.g. 60" /></label>
+    </div>
+    <p class="gc-line gc-cum" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>What do I need next term?</h3>
+    <div class="gc-row2">
+      <label>Cumulative GPA I want <input data-k="tg" inputmode="decimal" placeholder="e.g. 3.50" /></label>
+      <label>Credits next term <input data-k="nc" inputmode="decimal" placeholder="e.g. 15" /></label>
+    </div>
+    <p class="gc-small">Uses the GPA and credits so far from the box above.</p>
+    <p class="gc-line gc-need" aria-live="polite"></p>
+  </section>
+  <p class="gc-fine">GPA is the credit-weighted average of grade points on a 4.0 scale (A = 4, B = 3, A- = 3.7 ...). Schools differ, so check your school's own scale and rules (for example how repeated courses count). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gc .panel { padding: 16px; }
+  .gc h3 { font-size: 16px; margin: 0 0 10px; }
+  .gc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .gc input, .gc select { font: inherit; color: var(--ink); padding: 10px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gc input[type="checkbox"] { width: auto; min-height: 0; }
+  .gc input:focus, .gc select:focus { border-color: var(--accent); outline: none; }
+  .gc-rows { display: grid; gap: 10px; }
+  .gc-r { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .gc-r .gc-nm { grid-column: 1 / -1; }
+  .gc-r .gc-lv, .gc-r .gc-x { display: none; }
+  .gc.wt .gc-r .gc-lv { display: grid; }
+  .gc-r .gc-x { display: block; }
+  .gc-r .gc-x button { width: 100%; }
+  .gc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .gc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .gc-more { margin-top: 12px; }
+  .gc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .gc-opts { display: grid; gap: 10px; }
+  .gc .gc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
+  .gc-res p, .gc-line { margin: 4px 0; overflow-wrap: anywhere; }
+  .gc-big { font-size: 28px; font-weight: 700; margin: 0; }
+  .gc-say, .gc-small { color: var(--muted); font-size: 14px; margin: 4px 0; }
+  .gc-copy { margin-top: 8px; }
+  .gc-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  @media (min-width: 560px) { .gc-r { grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: end; } .gc-r .gc-nm { grid-column: auto; } .gc-r .gc-x button { width: auto; } }
+</style>
+
+<script>
+  import { gradeList, semester, cumulative, needed } from '../../lib/everyday/gpa-calculator';
+  const root = document.querySelector('.gc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rows = root.querySelector('.gc-rows') as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const opts = () => ({ plusMinus: el('pm').checked, aPlus43: el('a43').checked });
+  // Each row remembers the grade you chose (r.dataset.g), so switching plus/minus off and on again does not lose A- or B+.
+  const fill = (sel: HTMLSelectElement, keep?: string) => {
+    sel.innerHTML = '';
+    for (const g of gradeList(opts())) { const o = document.createElement('option'); o.value = g; o.textContent = g === 'P' ? 'P (pass, not counted)' : g === 'W' ? 'W (withdrawn, not counted)' : g === 'I' ? 'I (incomplete, not counted)' : g; sel.append(o); }
+    if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+    else if (keep) sel.value = keep.replace(/[+-]$/, '');
+  };
+  const addRow = (name = '', grade = 'A', credits = '3') => {
+    const r = document.createElement('div'); r.className = 'gc-r'; r.setAttribute('role', 'listitem');
+    r.innerHTML = '<label class="gc-nm">Course (optional)<input class="gc-name" placeholder="e.g. Biology" /></label><label>Grade<select class="gc-gr"></select></label><label>Credits<input class="gc-cr" inputmode="decimal" /></label><label class="gc-lv">Level<select class="gc-lvl"><option value="0">Regular</option><option value="0.5">Honors +0.5</option><option value="1">AP / IB +1.0</option></select></label><div class="gc-x"><button type="button" aria-label="Remove this course">Remove</button></div>';
+    (r.querySelector('.gc-name') as HTMLInputElement).value = name;
+    const sel = r.querySelector('.gc-gr') as HTMLSelectElement; r.dataset.g = grade; fill(sel, grade);
+    (r.querySelector('.gc-cr') as HTMLInputElement).value = credits;
+    r.querySelector('.gc-x button')!.addEventListener('click', () => { r.remove(); calc(); });
+    for (const q of ['.gc-name', '.gc-cr']) r.querySelector(q)!.addEventListener('input', calc);
+    sel.addEventListener('change', () => { r.dataset.g = sel.value; calc(); });
+    r.querySelector('.gc-lvl')!.addEventListener('change', calc);
+    rows.append(r);
+  };
+  const reset = () => { rows.innerHTML = ''; [['', 'A', '4'], ['', 'B+', '3'], ['', 'C', '3'], ['', 'A-', '2']].forEach((c) => addRow(c[0], c[1], c[2])); calc(); };
+  let copy = '';
+  const calc = () => {
+    root.classList.toggle('wt', el('wt').checked);
+    const courses = [...rows.children].map((r) => ({
+      grade: (r.querySelector('.gc-gr') as HTMLSelectElement).value,
+      credits: num((r.querySelector('.gc-cr') as HTMLInputElement).value),
+      boost: el('wt').checked ? +(r.querySelector('.gc-lvl') as HTMLSelectElement).value : 0,
+    }));
+    for (const c of ['gc-big', 'gc-work', 'gc-cum', 'gc-need']) out(c).textContent = '';
+    copy = '';
+    const s = semester(courses, opts());
+    if ('error' in s) { out('gc-say').textContent = s.error; return; }
+    out('gc-big').textContent = `Term GPA ${s.gpa.toFixed(2)}`;
+    out('gc-work').textContent = `${s.points.toLocaleString('en-US')} grade points ÷ ${s.credits} credits = ${s.gpa.toFixed(2)}`;
+    out('gc-say').textContent = s.skipped ? `${s.skipped} course${s.skipped > 1 ? 's' : ''} with P, W or I left out.` : '';
+    copy = `Term GPA ${s.gpa.toFixed(2)} (${s.credits} credits)`;
+    const pg = num(el('pg').value), pc = num(el('pc').value);
+    if (!Number.isNaN(pg) || !Number.isNaN(pc)) {
+      const c = cumulative(pg, pc, s);
+      out('gc-cum').textContent = 'error' in c ? c.error : `Cumulative GPA ${c.gpa.toFixed(2)} over ${c.credits} credits.`;
+      if (!('error' in c)) copy += `; cumulative ${c.gpa.toFixed(2)}`;
+    }
+    const tg = num(el('tg').value), nc = num(el('nc').value);
+    if (!Number.isNaN(tg) || !Number.isNaN(nc)) {
+      const nd = needed(tg, Number.isNaN(pg) ? 0 : pg, Number.isNaN(pc) ? 0 : pc, nc, el('a43').checked && el('pm').checked ? 4.3 : 4);
+      out('gc-need').textContent = 'error' in nd ? nd.error
+        : nd.reachable ? `You need a GPA of about ${nd.needed.toFixed(2)} over those ${nc} credits.`
+        : `You would need ${nd.needed.toFixed(2)}, which is above the top of the scale (${nd.max.toFixed(1)}), so one term is not enough. Try a lower target or more terms.`;
+    }
+  };
+  for (const k of ['pg', 'pc', 'tg', 'nc']) el(k).addEventListener('input', calc);
+  for (const k of ['pm', 'a43', 'wt']) el(k).addEventListener('change', () => {
+    if (k === 'pm') rows.querySelectorAll('.gc-gr').forEach((s) => fill(s as HTMLSelectElement, (s.closest('.gc-r') as HTMLElement).dataset.g));
+    calc();
+  });
+  (root.querySelector('.gc-add') as HTMLElement).addEventListener('click', () => { addRow('', 'A', '3'); calc(); });
+  (root.querySelector('.gc-reset') as HTMLElement).addEventListener('click', reset);
+  const btn = root.querySelector('.gc-copy') as HTMLButtonElement;
+  btn.addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); btn.textContent = 'Copied'; } catch { btn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (btn.textContent = 'Copy result'), 1500); });
+  reset();
+</script>

@@ -14,7 +14,8 @@
 //   POST /api/hit   {"p": "<page address>", "t": "<tool id>"?}  one page view; returns the counts to show
 //   POST /api/use   {"t": "<tool id>"}                          one use of a tool
 //   GET  /api/top                                               the 10 most used tools with their views and uses
-//   GET  /api/counts                                            all-time totals for every page and tool
+//   GET  /api/counts                                            all-time totals for every page and tool (the
+//        whole list, so only the stats page and the daily export ask for it; never once per page view)
 //   GET  /api/days?from=YYYY-MM-DD&to=YYYY-MM-DD                daily totals (up to 62 days per call);
 //        a GitHub Action copies these into the public repo every day (data/views/)
 //   GET  /api/prices                                            today's gold, silver, platinum and palladium spot
@@ -24,7 +25,15 @@
 // The counts live in one Durable Object with its own small SQLite database. Cloudflare creates it on
 // the first deploy from the migration in wrangler.jsonc, so there is nothing to set up by hand.
 // New counts are held in memory for up to 10 seconds and then written in one go, which keeps the
-// database writes (the part Cloudflare meters) low however busy the site gets.
+// database writes low however busy the site gets.
+//
+// Reads are metered too (rows_read: 5 million a day on the free plan), and every row a query looks at
+// counts. The all-time table has a row per page and per tool (thousands), so it is never scanned to
+// answer a visitor. The all-time totals are also kept as one saved snapshot row (meta 'snapshot'),
+// read once when the counter wakes up and then kept in memory; each write updates it in the same
+// transaction. It is checked against a full scan of the table at most once a day (UTC), in case
+// anything wrote to the table without it. /api/counts, /api/top and /api/days are also cached at
+// Cloudflare's edge for a few minutes, so most of those requests never reach the counter at all.
 import { DurableObject } from 'cloudflare:workers';
 import { isBotUA } from '../src/lib/bots.mjs';
 
@@ -46,6 +55,9 @@ export class Counter extends DurableObject<Env> {
   pendingDays = new Map<string, number>();
   pendingAll = new Map<string, number>();
   flushSoon = false;
+  // All-time totals as written to the database, and the UTC day they were last checked against it.
+  snap: Map<string, number> | null = null;
+  snapDay = '';
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -63,12 +75,39 @@ export class Counter extends DurableObject<Env> {
     if (this.pendingDays.size > 2000) this.flush();
     else if (!this.flushSoon) { this.flushSoon = true; void this.ctx.storage.setAlarm(Date.now() + FLUSH_MS); }
   }
+  // The all-time totals: one row read when the counter wakes up, one full scan a day at most.
+  private stored(): Map<string, number> {
+    if (this.snap && this.snapDay === today()) return this.snap;
+    if (!this.snap) {
+      const row = this.sql.exec<{ v: string }>('SELECT v FROM meta WHERE k = ?', 'snapshot').toArray()[0];
+      if (row) {
+        try {
+          const o = JSON.parse(row.v) as { day: string; n: Record<string, number> };
+          this.snap = new Map(Object.entries(o.n));
+          this.snapDay = o.day;
+        } catch { /* rebuilt below */ }
+      }
+    }
+    if (!this.snap || this.snapDay !== today()) this.rebuild();
+    return this.snap!;
+  }
+  private rebuild() {
+    const m = new Map<string, number>();
+    for (const { k, n } of this.sql.exec<{ k: string; n: number }>('SELECT k, n FROM counts')) m.set(k, n);
+    this.snap = m;
+    this.snapDay = today();
+    this.saveSnap();
+  }
+  private saveSnap() {
+    const v = JSON.stringify({ day: this.snapDay, n: Object.fromEntries(this.snap!) });
+    this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', 'snapshot', v);
+  }
   private total(k: string): number {
-    const stored = this.sql.exec<{ n: number }>('SELECT n FROM counts WHERE k = ?', k).toArray()[0]?.n ?? 0;
-    return stored + (this.pendingAll.get(k) ?? 0);
+    return (this.stored().get(k) ?? 0) + (this.pendingAll.get(k) ?? 0);
   }
   private flush() {
     if (!this.pendingDays.size) return;
+    const snap = this.stored();
     const days = this.pendingDays, all = this.pendingAll;
     this.pendingDays = new Map(); this.pendingAll = new Map();
     this.ctx.storage.transactionSync(() => {
@@ -76,7 +115,11 @@ export class Counter extends DurableObject<Env> {
         const [d, k] = dk.split('\t');
         this.sql.exec('INSERT INTO days (d, k, n) VALUES (?, ?, ?) ON CONFLICT(d, k) DO UPDATE SET n = n + excluded.n', d, k, n);
       }
-      for (const [k, n] of all) this.sql.exec('INSERT INTO counts (k, n) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET n = n + excluded.n', k, n);
+      for (const [k, n] of all) {
+        this.sql.exec('INSERT INTO counts (k, n) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET n = n + excluded.n', k, n);
+        snap.set(k, (snap.get(k) ?? 0) + n);
+      }
+      this.saveSnap();
     });
   }
   async alarm() {
@@ -97,6 +140,8 @@ export class Counter extends DurableObject<Env> {
       }
       this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?)', 'pages-v2', today());
     });
+    this.snap = null;
+    this.rebuild();
   }
 
   async hit(path: string | null): Promise<Hit> {
@@ -121,7 +166,8 @@ export class Counter extends DurableObject<Env> {
   async totals(): Promise<Totals> {
     this.flush();
     const out: Totals = { site: 0, pages: {}, uses: {} };
-    for (const { k, n } of this.sql.exec<{ k: string; n: number }>('SELECT k, n FROM counts ORDER BY k')) Counter.put(out, k, n);
+    const m = this.stored();
+    for (const k of [...m.keys()].sort()) Counter.put(out, k, m.get(k)!);
     return out;
   }
   // The most used tools: ranked by uses, then by page views. Counts only, from the running totals.
@@ -167,6 +213,18 @@ const json = (body: unknown, status = 200, cache = 'no-store') =>
   });
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
+// Answers to GET requests that are the same for everyone are kept in Cloudflare's edge cache for as
+// long as their Cache-Control says, so repeat requests are answered without waking the counter.
+async function edge(req: Request, ctx: ExecutionContext, make: () => Promise<Response>): Promise<Response> {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(req.url, { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await make();
+  if (res.ok) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 async function readBody(req: Request): Promise<{ p?: unknown; t?: unknown }> {
   try { return ((await req.json()) as { p?: unknown; t?: unknown }) ?? {}; } catch { return {}; }
 }
@@ -197,7 +255,7 @@ async function prices(): Promise<Response> {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // Counts come only from fibub's own pages, never from other sites.
@@ -221,18 +279,21 @@ export default {
       return typeof t === 'string' && k.tools.has(t) ? json({ u: await counter.use(t, !bot) }) : json({ error: 'unknown tool' }, 400);
     }
     if (url.pathname === '/api/counts' && req.method === 'GET') {
-      return json(await counter.totals(), 200, 'public, max-age=60');
+      return edge(req, ctx, async () => json(await counter.totals(), 200, 'public, max-age=120'));
     }
     if (url.pathname === '/api/top' && req.method === 'GET') {
-      const k = await site(env, url, counter);
-      return json({ top: await counter.top(k.tools, 10) }, 200, 'public, max-age=300');
+      return edge(req, ctx, async () => {
+        const k = await site(env, url, counter);
+        return json({ top: await counter.top(k.tools, 10) }, 200, 'public, max-age=300');
+      });
     }
     if (url.pathname === '/api/days' && req.method === 'GET') {
       const from = url.searchParams.get('from'), to = url.searchParams.get('to');
       if (!isDay(from) || !isDay(to) || from > to || Date.parse(to) - Date.parse(from) > 61 * 86_400_000) {
         return json({ error: 'give from and to as YYYY-MM-DD, at most 62 days apart' }, 400);
       }
-      return json(await counter.days(from, to), 200, 'public, max-age=300');
+      // Finished days never change, so a range that ends before today can be kept for a day.
+      return edge(req, ctx, async () => json(await counter.days(from, to), 200, `public, max-age=${to < today() ? 86_400 : 300}`));
     }
     return json({ error: 'not found' }, 404);
   },

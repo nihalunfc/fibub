@@ -1,0 +1,80 @@
+---
+// #T1970 Military time converter
+---
+<div class="tool-ui mt">
+  <section class="panel mt-in">
+    <h2 class="mt-h">24-hour to 12-hour</h2>
+    <label>24-hour time (1830, 18:30 or 0700) <input class="mt-a" inputmode="numeric" value="1830" autocomplete="off" /></label>
+    <p class="mt-big mt-r1" aria-live="polite"></p>
+    <p class="mt-note mt-w1"></p>
+  </section>
+  <section class="panel mt-in">
+    <h2 class="mt-h">12-hour to 24-hour</h2>
+    <div class="mt-row">
+      <label>Hour <select class="mt-h12"></select></label>
+      <label>Minute <select class="mt-min"></select></label>
+      <label>AM or PM <select class="mt-ap"><option>AM</option><option selected>PM</option></select></label>
+    </div>
+    <p class="mt-big mt-r2" aria-live="polite"></p>
+    <p class="mt-note mt-w2"></p>
+    <button type="button" class="btn mt-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h2 class="mt-h">Time zone letter (optional)</h2>
+    <p class="mt-note">Military times often end in a letter for the time zone, such as 1830Z. Pick yours to see how it is written.</p>
+    <label>Hours from UTC <select class="mt-z"></select></label>
+    <p class="mt-zr" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h2 class="mt-h">Full chart</h2>
+    <table class="mt-tab"><thead><tr><th>24-hour</th><th>12-hour</th><th>Said aloud</th></tr></thead><tbody></tbody></table>
+  </section>
+</div>
+
+<style is:inline>
+  .mt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mt .panel { padding: 16px; display: grid; gap: 10px; }
+  .mt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mt input, .mt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .mt-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mt-h { font-size: 16px; margin: 0; }
+  .mt-big { font-size: 28px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .mt-note, .mt-zr { color: var(--muted); font-size: 14px; margin: 0; } .mt-note:empty, .mt-zr:empty { display: none; }
+  .mt-tab { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mt-tab th, .mt-tab td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  .mt-tab tr.on td { font-weight: 700; color: var(--accent); }
+  .mt .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { parse24, to12, to24, spoken, chart, ZONE_LETTERS, nato, pad } from '../../lib/everyday/military-time-converter';
+  const root = document.querySelector('.mt') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const a = $('.mt-a') as HTMLInputElement, h12 = $('.mt-h12') as HTMLSelectElement, mn = $('.mt-min') as HTMLSelectElement, ap = $('.mt-ap') as HTMLSelectElement, z = $('.mt-z') as HTMLSelectElement;
+  h12.innerHTML = Array.from({ length: 12 }, (_, i) => `<option${i === 5 ? ' selected' : ''}>${i + 1}</option>`).join('');
+  mn.innerHTML = Array.from({ length: 60 }, (_, i) => `<option>${pad(i)}</option>`).join('');
+  mn.value = '30';
+  const zs = [...ZONE_LETTERS].sort((x, y) => y.offset - x.offset);
+  z.innerHTML = '<option value="">None</option>' + zs.map((o) => `<option value="${o.letter}">${o.offset === 0 ? 'UTC' : (o.offset > 0 ? '+' : '') + o.offset} (${o.letter}, ${nato(o.letter)})</option>`).join('');
+  $('.mt-tab tbody').innerHTML = chart().map((r) => `<tr data-h="${r.h}"><td>${r.mil}</td><td>${r.t12}</td><td>${r.say}</td></tr>`).join('');
+  let copyText = '';
+  const calc = () => {
+    const p = parse24(a.value);
+    let hi = -1;
+    if (p.ok) {
+      const t = to12(p.h, p.m); hi = p.h;
+      $('.mt-r1').textContent = p.endOfDay ? '12:00 AM (midnight, end of the day)' : t.text + (t.note ? ` (${t.note})` : '');
+      $('.mt-w1').textContent = `Said aloud: ${spoken(p.h, p.m)}.`;
+    } else { $('.mt-r1').textContent = ''; $('.mt-w1').textContent = p.msg; }
+    const r = to24(+h12.value, +mn.value, ap.value as 'AM' | 'PM');
+    $('.mt-r2').textContent = `${r.text} (${r.colon})`;
+    $('.mt-w2').textContent = `Said aloud: ${spoken(r.h, r.m)}.`;
+    const L = z.value;
+    $('.mt-zr').textContent = L ? `Written ${r.text}${L} and said "${spoken(r.h, r.m).replace(/ hours$/, '')} ${nato(L)}". Z (Zulu) is UTC itself.` : '';
+    copyText = `${r.text}${L} (${ h12.value }:${mn.value} ${ap.value})`;
+    root.querySelectorAll('.mt-tab tr[data-h]').forEach((tr) => tr.classList.toggle('on', +(tr as HTMLElement).dataset.h! === hi));
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  $('.mt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); ($('.mt-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.mt-copy') as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* no clipboard */ } });
+  calc();
+</script>

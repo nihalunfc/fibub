@@ -1,0 +1,11 @@
+import { near, eq, ok } from './_h.mjs'; import * as L from '../../src/lib/gaps/calories-burned.ts';
+near(L.kcalPerMin(8, 70), 9.8, 1e-9, '8 MET at 70 kg = 9.8 kcal/min');
+near(L.gross(8, 70, 30), 294, 1e-9, '30 min running at 8 MET = 294 kcal');
+near(L.net(8, 70, 30), 257.25, 1e-9, 'net removes 1 MET: 257.25');
+near(L.net(0.95, 70, 60), 0, 1e-9, 'net never below 0');
+near(L.lbToKg(154.3235835), 70, 1e-4, 'pounds to kg');
+const t = L.total([{ met: 8, minutes: 30 }, { met: 3.5, minutes: 60 }, { met: 5, minutes: 0 }], 70);
+near(t.gross, 294 + 3.5 * 3.5 * 70 / 200 * 60, 1e-9, 'sums several activities, skips 0 minutes'); eq(t.minutes, 90, 'minutes added');
+ok(L.ACTIVITIES.length >= 80, 'about 80 activities: ' + L.ACTIVITIES.length);
+ok(new Set(L.ACTIVITIES.map((a) => a.id)).size === L.ACTIVITIES.length, 'unique ids');
+ok(L.ACTIVITIES.every((a) => a.met > 0 && a.met < 20), 'MET values in range');

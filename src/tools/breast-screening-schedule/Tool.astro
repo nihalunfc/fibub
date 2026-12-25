@@ -1,0 +1,82 @@
+---
+// #T2232 Breast screening schedule: when screening is offered by country, next due date and high-risk notes.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bss">
+  <div class="ax-card">
+    <h2>Where and when</h2>
+    <div class="ax-grid">
+      <label>Country <select class="bss-c"></select></label>
+      <label>Your age <input class="bss-age" inputmode="numeric" value="44" /></label>
+      <label>Last screen (optional) <input class="bss-last" type="date" /></label>
+    </div>
+    <h3>Anything that raises risk?</h3>
+    <div class="bss-risk">
+      <label class="ax-check"><input type="checkbox" class="bss-gene" /> A BRCA1, BRCA2 or other high-risk gene change (you or untested close relative of a carrier)</label>
+      <label class="ax-check"><input type="checkbox" class="bss-rt" /> Radiotherapy to the chest before age 30</label>
+      <label class="ax-check"><input type="checkbox" class="bss-fh" /> Mother, sister or daughter with breast cancer, especially before 50</label>
+      <label class="ax-check"><input type="checkbox" class="bss-dense" /> Told you have dense breasts</label>
+    </div>
+    <p class="ax-err bss-err" hidden></p>
+  </div>
+  <div class="ax-card bss-out">
+    <h2>Your schedule</h2>
+    <p class="ax-big bss-big" aria-live="polite"></p>
+    <p class="bss-now"></p>
+    <p class="bss-due"></p>
+    <ol class="bss-list"></ol>
+    <div class="bss-high" hidden></div>
+    <p class="ax-help bss-note"></p>
+    <p class="ax-help bss-src"></p>
+    <p class="ax-help">Any time: see a doctor soon about a new lump, a change in the shape or skin of a breast, nipple discharge or a nipple turning in. Do not wait for a screen. Rules change: check the official source.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bss h3 { font-size: 15px; margin: 14px 0 8px; }
+  .bss .bss-risk { display: grid; gap: 8px; }
+  .bss .bss-list { margin: 8px 0 0; padding-left: 22px; columns: 2; }
+  .bss .bss-high { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); }
+  .bss .bss-high p { margin: 4px 0; }
+</style>
+
+<script>
+  import { COUNTRIES, screenAges, nextDue, status } from '../../lib/screening';
+  import { num } from '../../lib/sci/num';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bss')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const ck = (c: string) => q<HTMLInputElement>(c).checked;
+  let report: Section[] = [];
+  q('.bss-c').append(...COUNTRIES.map((c) => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.name; return o; }));
+  const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  function calc() {
+    const err = q('.bss-err');
+    try {
+      const c = COUNTRIES.find((x) => x.id === q<HTMLSelectElement>('.bss-c').value)!, age = num(q<HTMLInputElement>('.bss-age').value);
+      if (!(age >= 15 && age <= 100 && Number.isInteger(age))) throw new Error('Type your age in whole years.');
+      const r = c.rules[0], st = status(c, age), ages = screenAges(r, age);
+      q('.bss-big').textContent = `${r.test[0].toUpperCase() + r.test.slice(1)} every ${r.every} years, ages ${r.from} to ${r.to}`;
+      q('.bss-now').textContent = st.text;
+      const last = q<HTMLInputElement>('.bss-last').value;
+      q('.bss-due').textContent = last && st.now ? `Next screen due around ${fmt(nextDue(last, r.every))}.` : '';
+      q('.bss-list').replaceChildren(...ages.map((a) => { const li = document.createElement('li'); li.textContent = `Age ${a}`; return li; }));
+      const high: string[] = [];
+      if (ck('.bss-gene')) high.push('With a high-risk gene change, specialist programmes usually offer a yearly breast MRI from about age 25 to 30 and yearly mammograms from 30 (for example NCCN in the US, NICE CG164 in the UK). Ask for a referral to a high-risk or genetics clinic.');
+      if (ck('.bss-rt')) high.push('After chest radiotherapy before 30, yearly MRI is usually advised from 8 years after treatment or from age 25, whichever is later. Ask your doctor.');
+      if (ck('.bss-fh')) high.push('A close relative with breast cancer can mean starting earlier or screening more often. Ask your doctor for a family history assessment; the Gail model on this site gives a first estimate.');
+      if (ck('.bss-dense')) high.push('Dense breasts make mammograms harder to read and slightly raise risk. Some programmes offer extra ultrasound or MRI; ask what is available where you live.');
+      q('.bss-high').hidden = !high.length; q('.bss-high').replaceChildren(...high.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      q('.bss-note').textContent = c.note;
+      q('.bss-src').textContent = `Source: ${c.source} (${c.url}). Checked 19 December 2026.`;
+      report = [{ title: q('.bss-big').textContent!, text: [st.text, q('.bss-due').textContent!, ...high, c.note, q('.bss-src').textContent!].filter(Boolean), facts: [['Screens at ages', ages.join(', ') || 'none left in the routine ages']], note: 'Rules change: check the official source. Not medical advice.' }];
+      err.hidden = true; q('.bss-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.bss-out').hidden = true; report = []; }
+  }
+  root.addEventListener('input', calc); root.addEventListener('change', calc); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'My breast screening schedule', file: 'breast-screening', sections: report }));
+</script>

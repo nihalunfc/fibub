@@ -1,0 +1,164 @@
+---
+// #T1484 SVG to PNG: draw SVG code or files onto a canvas and save PNG, JPG or WebP. Nothing is uploaded.
+---
+<div class="tool-ui sp">
+  <section class="panel">
+    <div class="sp-row">
+      <label class="btn secondary sp-pick">Open SVG files<input class="sp-file" type="file" accept=".svg,image/svg+xml" multiple hidden /></label>
+      <span class="sp-help">Or paste SVG code below. You can add several files to export them together.</span>
+    </div>
+    <label>SVG code <textarea class="sp-code" rows="6" spellcheck="false" placeholder="&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 100 100&quot;&gt;...&lt;/svg&gt;"></textarea></label>
+    <ul class="sp-items"></ul>
+    <p class="note bad sp-err" role="alert" hidden></p>
+    <div class="note sp-warn" hidden></div>
+  </section>
+
+  <section class="panel sp-opts" hidden>
+    <h3>Output</h3>
+    <div class="sp-grid">
+      <label>Size by
+        <select class="sp-mode"><option value="scale">Scale (1x to 8x)</option><option value="width">Width</option><option value="height">Height</option><option value="both">Width and height</option></select>
+      </label>
+      <label class="sp-m sp-m-scale">Scale <b class="sp-sv">2x</b><input class="sp-scale" type="range" min="1" max="8" step="0.5" value="2" /></label>
+      <label class="sp-m sp-m-width" hidden>Width (pixels) <input class="sp-w" type="number" min="1" max="16384" value="512" inputmode="numeric" /></label>
+      <label class="sp-m sp-m-height" hidden>Height (pixels) <input class="sp-h" type="number" min="1" max="16384" value="512" inputmode="numeric" /></label>
+      <label>Save as
+        <select class="sp-fmt"><option value="png">PNG (sharp, can be see-through)</option><option value="jpg">JPG (smaller, no see-through)</option><option value="webp">WebP (small, can be see-through)</option></select>
+      </label>
+      <label class="sp-q" hidden>Quality <b class="sp-qv">90%</b><input class="sp-quality" type="range" min="40" max="100" step="1" value="90" /></label>
+      <label class="sp-check"><input class="sp-trans" type="checkbox" checked /> Transparent background</label>
+      <label class="sp-bgl" hidden>Background colour <input class="sp-bg" type="color" value="#ffffff" /></label>
+    </div>
+    <p class="sp-dpi">About DPI: a PNG is just pixels, so the pixel size is what matters. For print, pick pixels = inches x DPI (for example 3 in at 300 DPI = 900 px). This tool does not write a DPI tag.</p>
+    <p class="sp-size" aria-live="polite"></p>
+    <figure class="sp-prev"><img class="sp-img" alt="Preview of the first SVG" /></figure>
+    <div class="sp-row"><button type="button" class="btn sp-go">Export</button></div>
+    <p class="sp-status" aria-live="polite"></p>
+    <a class="btn sp-dl" href="#" hidden>Download</a>
+  </section>
+  <p class="sp-fine">Your SVG is drawn by your browser on this device. Nothing is uploaded. Pictures and fonts that live outside the SVG file will not load.</p>
+</div>
+
+<style is:inline>
+  .sp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sp .panel { display: grid; gap: 12px; padding: 16px; }
+  .sp h3 { font-size: 16px; margin: 0; }
+  .sp p { margin: 0; }
+  .sp-help, .sp-fine, .sp-dpi, .sp-status { color: var(--muted); font-size: 14px; }
+  .sp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sp label.sp-check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .sp label[hidden] { display: none; }
+  .sp textarea { font: 13px/1.4 ui-monospace, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; box-sizing: border-box; resize: vertical; }
+  .sp select, .sp input[type=number] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sp input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sp input[type=color] { width: 60px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .sp-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+  .sp-items li { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .sp-items span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sp-items button { font: inherit; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sp-warn { font-size: 14px; }
+  .sp-warn ul { margin: 4px 0 0 18px; padding: 0; }
+  .sp-size { font-weight: 600; }
+  .sp-prev { margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%), linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; display: flex; justify-content: center; }
+  .sp-img { max-width: 100%; max-height: 320px; }
+  .sp-dl { justify-self: start; }
+</style>
+
+<script>
+  import { parseSvg, externalRefs, fontFamilies, outputSize, withSize, MIME, baseName } from '../../lib/gaps/svg-to-png';
+  import type { SvgInfo } from '../../lib/gaps/svg-to-png';
+  const root = document.querySelector('.sp') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const file = $<HTMLInputElement>('.sp-file'), code = $<HTMLTextAreaElement>('.sp-code'), list = $('.sp-items'), err = $('.sp-err'), warn = $('.sp-warn');
+  const mode = $<HTMLSelectElement>('.sp-mode'), scale = $<HTMLInputElement>('.sp-scale'), wIn = $<HTMLInputElement>('.sp-w'), hIn = $<HTMLInputElement>('.sp-h');
+  const fmt = $<HTMLSelectElement>('.sp-fmt'), qual = $<HTMLInputElement>('.sp-quality'), trans = $<HTMLInputElement>('.sp-trans'), bg = $<HTMLInputElement>('.sp-bg');
+  const img = $<HTMLImageElement>('.sp-img'), status = $('.sp-status'), dl = $<HTMLAnchorElement>('.sp-dl'), go = $<HTMLButtonElement>('.sp-go');
+  type Item = { name: string; text: string; info: SvgInfo };
+  let files: Item[] = [], dlUrl = '', prevUrl = '';
+
+  const items = (): Item[] => {
+    const all = [...files], t = code.value.trim();
+    if (t) all.push({ name: 'pasted', text: t, info: parseSvg(t) });
+    return all;
+  };
+  const opts = () => ({ mode: mode.value as 'scale' | 'width' | 'height' | 'both', scale: +scale.value || 1, width: Math.round(+wIn.value) || 1, height: Math.round(+hIn.value) || 1 });
+  const alpha = () => fmt.value !== 'jpg' && trans.checked;
+
+  const blobUrl = (text: string) => URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+  const render = async (it: Item): Promise<Blob> => {
+    const { w, h } = outputSize(it.info, opts()), url = blobUrl(withSize(it.text, w, h, it.info));
+    try {
+      const im = new Image(); im.src = url; await im.decode();
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d')!;
+      if (!alpha()) { ctx.fillStyle = bg.value; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(im, 0, 0, w, h);
+      return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('The browser could not make that image. Try a smaller size.'))), MIME[fmt.value], +qual.value / 100));
+    } finally { URL.revokeObjectURL(url); }
+  };
+
+  const refresh = async () => {
+    const all = items(), good = all.filter((i) => i.info.ok); err.hidden = true; warn.hidden = true; dl.hidden = true;
+    list.innerHTML = '';
+    all.forEach((it) => {
+      const li = document.createElement('li'), sp = document.createElement('span');
+      sp.textContent = it.info.ok ? `${it.name}: ${Math.round(it.info.width * 100) / 100} × ${Math.round(it.info.height * 100) / 100} px${it.info.viewBox ? `, viewBox ${it.info.viewBox.join(' ')}` : ', no viewBox'}` : `${it.name}: ${it.info.error}`;
+      li.append(sp);
+      if (it.name !== 'pasted') { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.addEventListener('click', () => { files = files.filter((x) => x !== it); refresh(); }); li.append(b); }
+      list.append(li);
+    });
+    const bad = all.find((i) => !i.info.ok); if (bad && !good.length) { err.textContent = bad.info.error!; err.hidden = false; }
+    $('.sp-opts').hidden = !good.length;
+    if (!good.length) return;
+    const msgs: string[] = [];
+    for (const it of good) {
+      const x = externalRefs(it.text), fonts = fontFamilies(it.text), parts: string[] = [];
+      if (x.images.length) parts.push(`pictures it links to (${x.images.slice(0, 3).join(', ')}) will not load`);
+      if (x.fonts.length) parts.push(`font files it links to (${x.fonts.slice(0, 3).join(', ')}) will not load`);
+      if (x.other.length) parts.push(`outside parts (${x.other.slice(0, 3).join(', ')}) may not draw`);
+      if (fonts.length && !x.fonts.length) parts.push(`text uses fonts (${fonts.slice(0, 3).join(', ')}) that only show if this device has them`);
+      if (parts.length) msgs.push(`${it.name}: ${parts.join('; ')}.`);
+    }
+    if (msgs.length) { warn.className = 'note sp-warn'; warn.innerHTML = '<b>Heads up.</b> Images and fonts outside the SVG are not loaded when it is drawn as a picture. Embed them (data: addresses) or turn text into paths first.<ul></ul>'; msgs.forEach((m) => { const li = document.createElement('li'); li.textContent = m; warn.querySelector('ul')!.append(li); }); warn.hidden = false; }
+    const o = opts(), s = outputSize(good[0].info, o);
+    $('.sp-size').textContent = good.length > 1 ? `${good.length} SVGs. The first becomes ${s.w} × ${s.h} px.` : `Output: ${s.w} × ${s.h} px.`;
+    if (s.w * s.h > 120e6) { $('.sp-size').textContent += ' That is very large and may fail on a phone.'; }
+    if (prevUrl) URL.revokeObjectURL(prevUrl); prevUrl = blobUrl(withSize(good[0].text, Math.min(s.w, 640), Math.round((Math.min(s.w, 640) * s.h) / s.w) || 1, good[0].info)); img.src = prevUrl;
+  };
+  const sync = () => {
+    $('.sp-sv').textContent = scale.value + 'x'; $('.sp-qv').textContent = qual.value + '%';
+    for (const k of ['scale', 'width', 'height']) $('.sp-m-' + k).hidden = !(mode.value === k || (mode.value === 'both' && k !== 'scale'));
+    $('.sp-q').hidden = fmt.value === 'png'; $('.sp-bgl').hidden = alpha();
+    trans.disabled = fmt.value === 'jpg'; refresh();
+  };
+
+  go.addEventListener('click', async () => {
+    const good = items().filter((i) => i.info.ok); if (!good.length) return;
+    go.disabled = true; status.textContent = 'Working…'; dl.hidden = true;
+    try {
+      let blob: Blob, name: string; const ext = fmt.value;
+      if (good.length === 1) { blob = await render(good[0]); name = `${baseName(good[0].name)}.${ext}`; }
+      else {
+        const { zipSync } = await import('fflate'); const data: Record<string, Uint8Array> = {}, used = new Set<string>();
+        for (let i = 0; i < good.length; i++) {
+          status.textContent = `Drawing ${i + 1} of ${good.length}…`; const b = await render(good[i]);
+          let n = `${baseName(good[i].name)}.${ext}`, k = 2; while (used.has(n)) n = `${baseName(good[i].name)}-${k++}.${ext}`; used.add(n);
+          data[n] = new Uint8Array(await b.arrayBuffer());
+        }
+        blob = new Blob([zipSync(data, { level: 0 }) as BlobPart], { type: 'application/zip' }); name = 'svg-images.zip';
+      }
+      if (dlUrl) URL.revokeObjectURL(dlUrl); dlUrl = URL.createObjectURL(blob); dl.href = dlUrl; dl.download = name;
+      dl.textContent = `Download ${name} (${blob.size >= 1e6 ? (blob.size / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1e3)) + ' KB'})`; dl.hidden = false;
+      status.textContent = good.length === 1 ? 'Done.' : `Done: ${good.length} images in one zip.`;
+    } catch (e) { status.textContent = (e as Error).message || 'Could not draw this SVG. Check it opens in a browser.'; }
+    go.disabled = false;
+  });
+  file.addEventListener('change', async () => {
+    for (const f of Array.from(file.files || [])) { const text = await f.text(); files.push({ name: f.name, text, info: parseSvg(text) }); }
+    file.value = ''; refresh();
+  });
+  code.addEventListener('input', refresh);
+  for (const el of [mode, scale, wIn, hIn, fmt, qual, trans, bg]) el.addEventListener('input', sync);
+  sync();
+</script>

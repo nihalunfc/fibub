@@ -1,0 +1,150 @@
+---
+// #T1250 Rubric maker: criteria x levels grid, score by tapping, print / PDF / Word / CSV.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui rb">
+  <div class="rb-modes" role="group" aria-label="Mode">
+    <button type="button" class="btn rb-m on" data-m="build" aria-pressed="true">Build the rubric</button>
+    <button type="button" class="btn secondary rb-m" data-m="score" aria-pressed="false">Score a student</button>
+  </div>
+  <section class="panel">
+    <div class="rb-top">
+      <label>Rubric title <input data-k="title" maxlength="80" value="Essay rubric" /></label>
+      <label class="rb-stu">Student name <input data-k="student" maxlength="60" placeholder="Optional" /></label>
+    </div>
+    <div class="rb-wrap"><table class="rb-tbl"></table></div>
+    <p class="rb-build"><button type="button" class="btn secondary rb-addc">Add criterion</button> <button type="button" class="btn secondary rb-addl">Add level</button></p>
+    <p class="rb-help rb-hint"></p>
+  </section>
+  <section class="panel rb-res" aria-live="polite">
+    <h2>Score</h2>
+    <p class="rb-total"></p>
+    <p class="rb-work"></p>
+    <p><button type="button" class="btn rb-print">Print</button> <button type="button" class="btn secondary rb-csv">Download CSV</button> <button type="button" class="btn secondary rb-copy">Copy result</button></p>
+    <Downloads label="Save as" />
+  </section>
+  <p class="rb-help">Nothing you type is stored or sent anywhere. Download or print to keep your rubric.</p>
+</div>
+
+<style is:inline>
+  .rb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rb > * { min-width: 0; }
+  .rb h2 { margin: 0 0 8px; font-size: 18px; }
+  .rb .panel { padding: 16px; }
+  .rb-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rb input, .rb textarea { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rb input:focus, .rb textarea:focus { border-color: var(--accent); outline: none; }
+  .rb-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .rb-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .rb-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .rb-tbl th, .rb-tbl td { border: 1px solid var(--line); padding: 6px; vertical-align: top; min-width: 130px; text-align: left; }
+  .rb-tbl th:first-child, .rb-tbl td:first-child { min-width: 120px; }
+  .rb-tbl th { background: var(--surface); }
+  .rb-tbl textarea { min-height: 84px; resize: vertical; }
+  .rb-pts { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-weight: 400; font-size: 13px; } .rb-pts input { width: 70px; }
+  .rb-cell { display: block; width: 100%; min-height: 64px; text-align: left; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; cursor: pointer; }
+  .rb-cell.sel { border: 3px solid var(--accent); font-weight: 650; padding: 6px; }
+  .rb-cell.sel::before { content: '\2713  '; color: var(--accent); }
+  .rb-x { min-height: 40px; min-width: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; font-size: 16px; }
+  .rb-total { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .rb-work, .rb-help { font-size: 14px; color: var(--muted); }
+  .rb.score .rb-build, .rb.score .rb-x { display: none; }
+  .rb.build .rb-stu { display: none; }
+  @media print { .rb-modes, .rb-build, .rb-x, .rb-print, .rb-csv, .rb-copy, .dl, .rb-help, .rb-hint { display: none; } .rb-wrap { overflow: visible; } .rb input, .rb textarea { border: none; padding: 0; } }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { save, wireDownloads, fileSafe, type Section } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.rb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  type Lv = { name: string; pts: number };
+  let levels: Lv[] = [{ name: 'Excellent', pts: 4 }, { name: 'Good', pts: 3 }, { name: 'Fair', pts: 2 }, { name: 'Needs work', pts: 1 }];
+  let crit: { name: string; cells: string[] }[] = [
+    { name: 'Content', cells: ['Ideas are clear, accurate and well supported.', 'Ideas are mostly clear and supported.', 'Some ideas are unclear or unsupported.', 'Ideas are missing or confusing.'] },
+    { name: 'Organisation', cells: ['Clear order with strong links.', 'Mostly in a clear order.', 'Order is hard to follow in places.', 'No clear order.'] },
+    { name: 'Writing', cells: ['Few or no errors in spelling and grammar.', 'Some small errors.', 'Errors sometimes make it hard to read.', 'Errors make it hard to read.'] },
+  ];
+  let sel: number[] = [-1, -1, -1];
+  let mode: 'build' | 'score' = 'build';
+  const fx = (n: number) => String(Math.round(n * 100) / 100);
+  const tbl = q('.rb-tbl');
+  function render() {
+    root.classList.toggle('build', mode === 'build'); root.classList.toggle('score', mode === 'score');
+    q('.rb-hint').textContent = mode === 'build' ? 'Type in the grid to change names, points and descriptions. Switch to "Score a student" to mark.' : '';
+    tbl.innerHTML = '';
+    const head = tbl.createTHead().insertRow(); const th0 = document.createElement('th'); th0.textContent = 'Criterion'; head.appendChild(th0);
+    levels.forEach((l, j) => {
+      const th = document.createElement('th');
+      if (mode === 'build') {
+        th.innerHTML = `<input data-l="${j}" data-f="name" aria-label="Level ${j + 1} name" maxlength="30" /><div class="rb-pts"><input data-l="${j}" data-f="pts" inputmode="decimal" aria-label="Points for level ${j + 1}" /> points</div><button type="button" class="rb-x" data-rl="${j}" aria-label="Remove level ${j + 1}">×</button>`;
+        (th.querySelector('[data-f="name"]') as HTMLInputElement).value = l.name; (th.querySelector('[data-f="pts"]') as HTMLInputElement).value = String(l.pts);
+      } else { th.textContent = `${l.name} (${fx(l.pts)})`; }
+      head.appendChild(th);
+    });
+    const body = tbl.createTBody();
+    crit.forEach((c, i) => {
+      const tr = body.insertRow(); const td0 = tr.insertCell();
+      if (mode === 'build') { td0.innerHTML = `<input data-c="${i}" data-f="cname" aria-label="Criterion ${i + 1} name" maxlength="60" /><button type="button" class="rb-x" data-rc="${i}" aria-label="Remove criterion ${i + 1}">×</button>`; (td0.querySelector('input') as HTMLInputElement).value = c.name; }
+      else { td0.textContent = c.name; td0.style.fontWeight = '650'; }
+      levels.forEach((_, j) => {
+        const td = tr.insertCell();
+        if (mode === 'build') { const ta = document.createElement('textarea'); ta.dataset.c = String(i); ta.dataset.l = String(j); ta.dataset.f = 'cell'; ta.setAttribute('aria-label', `${c.name || 'Criterion'}, ${levels[j].name || 'level'}`); ta.value = c.cells[j] ?? ''; td.appendChild(ta); }
+        else { const b = document.createElement('button'); b.type = 'button'; b.className = 'rb-cell' + (sel[i] === j ? ' sel' : ''); b.dataset.c = String(i); b.dataset.l = String(j); b.setAttribute('aria-pressed', String(sel[i] === j)); b.textContent = c.cells[j] || '(no description)'; td.appendChild(b); }
+      });
+    });
+    totals();
+  }
+  const max = () => Math.max(0, ...levels.map((l) => l.pts));
+  function calc() {
+    const m = max(); let got = 0, n = 0;
+    sel.forEach((s) => { if (s >= 0 && s < levels.length) { got += levels[s].pts; n++; } });
+    const maxTotal = m * crit.length;
+    return { got, n, maxTotal, pct: maxTotal > 0 ? (got / maxTotal) * 100 : 0 };
+  }
+  let text = '';
+  function totals() {
+    const r = calc(), tot = q('.rb-total'), w = q('.rb-work');
+    if (!crit.length || !levels.length) { tot.textContent = 'Add at least one criterion and one level.'; w.textContent = ''; text = ''; return; }
+    if (r.maxTotal <= 0) { tot.textContent = 'Give at least one level more than 0 points.'; w.textContent = ''; text = ''; return; }
+    const who = k('student').value.trim();
+    tot.textContent = r.n ? `${fx(r.got)} out of ${fx(r.maxTotal)} = ${(Math.round(r.pct * 10) / 10)}%` : `Maximum ${fx(r.maxTotal)} points. Switch to "Score a student" and tap a cell in each row.`;
+    w.textContent = `${crit.length} ${crit.length === 1 ? 'criterion' : 'criteria'} x top level ${fx(max())} points = ${fx(r.maxTotal)}.` + (r.n ? ` Scored ${r.n} of ${crit.length} rows.` : '');
+    text = r.n ? `${k('title').value}${who ? ' - ' + who : ''}: ${fx(r.got)}/${fx(r.maxTotal)} (${Math.round(r.pct * 10) / 10}%)` : '';
+  }
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement; const f = t.dataset.f;
+    if (f === 'name') levels[+t.dataset.l!].name = t.value;
+    else if (f === 'pts') { const v = parseFloat(t.value.replace(',', '.')); levels[+t.dataset.l!].pts = isFinite(v) && v >= 0 ? v : 0; }
+    else if (f === 'cname') crit[+t.dataset.c!].name = t.value;
+    else if (f === 'cell') crit[+t.dataset.c!].cells[+t.dataset.l!] = t.value;
+    totals();
+  });
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const m = t.closest<HTMLElement>('.rb-m'); if (m) { mode = m.dataset.m as any; root.querySelectorAll('.rb-m').forEach((b) => { const on = b === m; b.classList.toggle('secondary', !on); b.setAttribute('aria-pressed', String(on)); }); render(); return; }
+    const cell = t.closest<HTMLElement>('.rb-cell'); if (cell) { const i = +cell.dataset.c!, j = +cell.dataset.l!; sel[i] = sel[i] === j ? -1 : j; render(); return; }
+    const rl = t.closest<HTMLElement>('[data-rl]'); if (rl && levels.length > 1) { const j = +rl.dataset.rl!; levels.splice(j, 1); crit.forEach((c) => c.cells.splice(j, 1)); sel = sel.map((s) => (s === j ? -1 : s > j ? s - 1 : s)); render(); return; }
+    const rc = t.closest<HTMLElement>('[data-rc]'); if (rc && crit.length > 1) { const i = +rc.dataset.rc!; crit.splice(i, 1); sel.splice(i, 1); render(); return; }
+  });
+  q('.rb-addc').addEventListener('click', () => { crit.push({ name: 'New criterion', cells: levels.map(() => '') }); sel.push(-1); render(); });
+  q('.rb-addl').addEventListener('click', () => { levels.push({ name: 'New level', pts: Math.max(0, (levels[levels.length - 1]?.pts ?? 1) - 1) }); crit.forEach((c) => c.cells.push('')); render(); });
+  k('student').addEventListener('input', totals); k('title').addEventListener('input', totals);
+  q('.rb-print').addEventListener('click', () => window.print());
+  const rows = () => {
+    const r = calc(); const out: (string | number)[][] = [[k('title').value], ['Student', k('student').value], [], ['Criterion', ...levels.map((l) => `${l.name} (${fx(l.pts)})`), 'Score']];
+    crit.forEach((c, i) => out.push([c.name, ...levels.map((_, j) => c.cells[j] ?? ''), sel[i] >= 0 ? levels[sel[i]].pts : '']));
+    out.push([], ['Total', r.got], ['Maximum', r.maxTotal], ['Percent', Math.round(r.pct * 10) / 10]); return out;
+  };
+  q('.rb-csv').addEventListener('click', () => save(new TextEncoder().encode(csv(rows())), fileSafe(k('title').value) + '.csv', 'text/csv'));
+  q('.rb-copy').addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  wireDownloads(q('.dl'), () => {
+    const r = calc();
+    const sections: Section[] = [{ title: 'Rubric', table: { head: ['Criterion', ...levels.map((l) => `${l.name} (${fx(l.pts)})`)], rows: crit.map((c, i) => [c.name + (sel[i] >= 0 ? `  [${levels[sel[i]].name}]` : ''), ...levels.map((_, j) => (sel[i] === j ? '[x] ' : '') + (c.cells[j] ?? ''))]) } }];
+    if (r.n) sections.push({ title: 'Score', facts: [['Student', k('student').value.trim() || '-'], ['Total', `${fx(r.got)} of ${fx(r.maxTotal)}`], ['Percentage', `${Math.round(r.pct * 10) / 10}%`]] });
+    return { title: k('title').value || 'Rubric', sections, file: fileSafe(k('title').value) };
+  });
+  render();
+</script>

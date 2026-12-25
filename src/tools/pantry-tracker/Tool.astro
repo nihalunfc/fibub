@@ -1,0 +1,116 @@
+---
+// #T1617 Pantry tracker
+---
+<div class="tool-ui pt">
+  <section class="panel">
+    <p class="pt-fine">Today is <b class="pt-today"></b>. Add what you have, where it is kept and the date on the pack. The first three rows are examples: change or remove them.</p>
+    <div class="pt-items"></div>
+    <div class="pt-row"><button type="button" class="pt-add">Add an item</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>Use these first</h2>
+    <label class="pt-filter">Show<select class="pt-where"><option value="all">Everything</option><option value="pantry">Pantry</option><option value="fridge">Fridge</option><option value="freezer">Freezer</option></select></label>
+    <p class="pt-say" aria-live="polite"></p>
+    <div class="pt-scroll"><table class="pt-tbl"><thead><tr><th>Item</th><th>Where</th><th>Date</th><th>Left</th><th>Status</th></tr></thead><tbody class="pt-rows"></tbody></table></div>
+    <div class="pt-row">
+      <label class="pt-lead">Remind me<select class="pt-leadsel"><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option></select></label>
+    </div>
+    <div class="pt-row"><button type="button" class="pt-ics">Download reminders (.ics)</button><button type="button" class="pt-csv">Download CSV</button><button type="button" class="pt-copy">Copy the list</button></div>
+    <p class="pt-fine">"Use by" is a safety date: do not eat food past it. "Best before" is about quality, so food may still be safe after it, but check it first. Files are made on your device. For how long cooked food and leftovers keep, see the food-storage guide. Check the pack and the official food safety source for your country.</p>
+  </section>
+
+  <section class="panel">
+    <label class="pt-chk"><input class="pt-remember" type="checkbox" /> Remember my list on this device</label>
+    <p class="pt-fine"><span class="pt-saved">Not saved.</span> Off by default. When ticked, the list is kept in this browser only and never leaves your device.</p>
+    <button type="button" class="pt-clear">Clear saved list</button>
+  </section>
+</div>
+
+<style is:inline>
+  .pt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pt .panel { padding: 16px; }
+  .pt h2 { font-size: 18px; margin: 0 0 10px; }
+  .pt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pt label.pt-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .pt input:not([type=checkbox]), .pt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pt input:focus, .pt select:focus { border-color: var(--accent); outline: none; }
+  .pt button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pt .pt-add, .pt .pt-ics { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .pt-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  .pt-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: end; }
+  .pt-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .pt-say { margin: 8px 0; font-size: 16px; }
+  .pt-scroll { overflow-x: auto; }
+  .pt-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pt-tbl th, .pt-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .pt-tbl tr.k-expired td:last-child { color: var(--bad, #b42318); font-weight: 600; }
+  .pt-tbl tr.k-soon td:last-child { color: var(--warn, #9a6700); font-weight: 600; }
+  .pt-tbl tr.k-ok td:last-child { color: var(--good, #1a7f37); }
+</style>
+
+<script>
+  import { prows, pantryCsv, pantryIcs, leftText, parseDay, isoDay, DAY, SOON_DAYS, type Pitem, type Where } from '../../lib/pantry-tracker';
+  const root = document.querySelector('.pt') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-pantry-v1';
+  const d = new Date(); const TODAY = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const nice = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let items: Pitem[] = [
+    { name: 'Milk', where: 'fridge', date: isoDay(TODAY + 2 * DAY), kind: 'use', qty: '1 litre' },
+    { name: 'Pasta', where: 'pantry', date: isoDay(TODAY + 200 * DAY), kind: 'best', qty: '500 g' },
+    { name: 'Chicken thighs', where: 'freezer', date: isoDay(TODAY - 3 * DAY), kind: 'use', qty: '1 kg' },
+  ];
+  const remember = q<HTMLInputElement>('.pt-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify(items)); } catch {} };
+  q('.pt-today').textContent = nice(TODAY);
+  const WH: Where[] = ['pantry', 'fridge', 'freezer'];
+  const drawItems = () => {
+    const box = q('.pt-items'); box.innerHTML = '';
+    items.forEach((it, i) => {
+      const r = document.createElement('div'); r.className = 'pt-item';
+      r.innerHTML = `<label>Item<input data-f="name" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Rice" value="${esc(it.name)}" /></label>` +
+        `<label>Kept in<select data-f="where">${WH.map((w) => `<option value="${w}"${w === it.where ? ' selected' : ''}>${w[0].toUpperCase() + w.slice(1)}</option>`).join('')}</select></label>` +
+        `<label>Date type<select data-f="kind"><option value="use"${it.kind === 'use' ? ' selected' : ''}>Use by</option><option value="best"${it.kind === 'best' ? ' selected' : ''}>Best before</option></select></label>` +
+        `<label>Date on the pack<input data-f="date" type="date" value="${it.date}" /></label>` +
+        `<label>How much (optional)<input data-f="qty" type="text" maxlength="30" autocomplete="off" value="${esc(it.qty)}" /></label>` +
+        `<button type="button" class="pt-del" aria-label="Remove ${esc(it.name || 'item')}">Remove</button>`;
+      r.querySelectorAll<HTMLInputElement>('input, select').forEach((el) => el.addEventListener('input', () => { (it as any)[el.dataset.f!] = el.value; calc(); }));
+      r.querySelector('.pt-del')!.addEventListener('click', () => { items.splice(i, 1); drawItems(); calc(); });
+      box.append(r);
+    });
+  };
+  const view = () => { const w = q<HTMLSelectElement>('.pt-where').value; return prows(items, TODAY).filter((r) => w === 'all' || r.it.where === w); };
+  const calc = () => {
+    const rs = view();
+    q('.pt-rows').innerHTML = rs.map((r) => `<tr class="k-${r.state}" data-state="${r.state}"><td>${esc(r.it.name)}${r.it.qty ? ` <small>(${esc(r.it.qty)})</small>` : ''}</td><td>${r.it.where}</td><td>${r.left === null ? '-' : nice(r.end)}<br><small>${r.it.kind === 'use' ? 'use by' : 'best before'}</small></td><td>${leftText(r.left)}</td><td>${r.state === 'expired' ? 'Past its date' : r.state === 'soon' ? 'Use soon' : r.state === 'ok' ? 'Fine' : 'No date'}</td></tr>`).join('');
+    const ex = rs.filter((r) => r.state === 'expired').length, so = rs.filter((r) => r.state === 'soon').length;
+    q('.pt-say').textContent = !rs.length ? 'Nothing to show. Add an item with a name.' : `${rs.length} item${rs.length === 1 ? '' : 's'}: ${ex} past the date, ${so} to use within ${SOON_DAYS} days.`;
+    store();
+  };
+  q('.pt-add').addEventListener('click', () => { items.push({ name: '', where: 'pantry', date: '', kind: 'best', qty: '' }); drawItems(); calc(); (q('.pt-item:last-child input') as HTMLInputElement).focus(); });
+  q('.pt-where').addEventListener('change', calc);
+  const download = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('.pt-ics').addEventListener('click', () => {
+    const rs = prows(items, TODAY);
+    if (!rs.some((r) => r.left !== null && r.left >= 0)) { q('.pt-say').textContent = 'No item with a date from today onward to put in a calendar.'; return; }
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    download(new Blob([pantryIcs(rs, TODAY, Number(q<HTMLSelectElement>('.pt-leadsel').value), stamp)], { type: 'text/calendar' }), 'pantry-reminders.ics');
+  });
+  q('.pt-csv').addEventListener('click', () => download(new Blob([pantryCsv(prows(items, TODAY))], { type: 'text/csv' }), 'pantry.csv'));
+  q('.pt-copy').addEventListener('click', async () => {
+    const t = view().map((r) => `${r.it.name} (${r.it.where}): ${r.left === null ? 'no date' : (r.it.kind === 'use' ? 'use by ' : 'best before ') + nice(r.end) + ', ' + leftText(r.left)}`).join('\n');
+    try { await navigator.clipboard.writeText(t); q('.pt-copy').textContent = 'Copied'; setTimeout(() => (q('.pt-copy').textContent = 'Copy the list'), 1500); } catch {}
+  });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.pt-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.pt-saved').textContent = 'Not saved.'; }
+  });
+  q('.pt-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.pt-saved').textContent = 'Saved list deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(s)) { items = s.slice(0, 500).map((x: any) => ({ name: String(x?.name ?? '').slice(0, 60), where: WH.includes(x?.where) ? x.where : 'pantry', date: Number.isFinite(parseDay(String(x?.date))) ? String(x.date) : '', kind: x?.kind === 'use' ? 'use' : 'best', qty: String(x?.qty ?? '').slice(0, 30) })); remember.checked = true; q('.pt-saved').textContent = 'Saved in this browser only.'; }
+  } catch {}
+  drawItems(); calc();
+</script>

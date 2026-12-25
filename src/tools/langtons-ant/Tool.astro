@@ -1,0 +1,151 @@
+---
+// #T1902 Langton's ant: turmites with typed rule strings, several ants, thousands of steps per frame, and running backwards.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax la">
+  <div class="ax-card">
+    <label>Ready-made example <select class="la-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help la-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Rule (R right, L left, N straight, U about-turn) <input class="la-rule" value="RL" spellcheck="false" autocapitalize="characters" maxlength="30" /></label>
+      <label>Ants <select class="la-ants" aria-label="Number of ants"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label>Random clutter at the start <select class="la-scat" aria-label="Random start"><option value="0">None (empty board)</option><option value="0.1">10% of a 31 × 31 square</option><option value="0.3">30% of a 31 × 31 square</option></select></label>
+    </div>
+    <p class="ax-err la-err" hidden></p>
+    <p class="ax-help la-key"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="la-cv" width="360" height="360" role="img" aria-label="Langton's ant board"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small la-play">Play</button>
+      <button type="button" class="btn secondary small la-rev">Play backward</button>
+      <button type="button" class="btn secondary small la-step">Step</button>
+      <button type="button" class="btn secondary small la-home">Run back to start</button>
+      <button type="button" class="btn secondary small la-reset">Reset</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Speed <select class="la-speed" aria-label="Steps per frame"><option value="1">1 step per frame</option><option value="10">10 per frame</option><option value="100" selected>100 per frame</option><option value="1000">1,000 per frame</option><option value="10000">10,000 per frame</option><option value="100000">100,000 per frame</option></select></label>
+      <label>Jump to step <input class="la-jump" type="number" min="0" max="2000000" step="1" value="11000" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small la-go">Jump</button>
+      <div class="ax-seg"><button type="button" class="la-fit" aria-pressed="true">Fit all</button><button type="button" class="la-follow" aria-pressed="false">Follow ant</button></div></div>
+    <dl class="ax-facts" style="margin-top:12px"><div><dt>Step</dt><dd class="la-steps">0</dd></div><div><dt>Coloured cells</dt><dd class="la-col">0</dd></div><div><dt>Ant 1 position</dt><dd class="la-pos">0, 0</dd></div></dl>
+    <p class="la-msg" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary la-png">PNG</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .la-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); image-rendering: pixelated; }
+  .la-msg { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .la-key { display: flex; flex-wrap: wrap; gap: 6px; }
+  .la-key span { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+  .la-key i { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 3px; }
+  .la-fit, .la-follow { min-height: 40px; }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/langtons-ant';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.la') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.la-cv'), ruleIn = q<HTMLInputElement>('.la-rule'), antsSel = q<HTMLSelectElement>('.la-ants'), scatSel = q<HTMLSelectElement>('.la-scat'), speed = q<HTMLSelectElement>('.la-speed');
+  const COLS = ['#1f1f1f', '#d55e00', '#0072b2', '#009e73', '#e69f00', '#cc79a7', '#56b4e9', '#7a5195', '#8c564b', '#bcbd22', '#17becf', '#e377c2', '#2ca02c', '#7f7f7f', '#aec7e8', '#ff9896', '#98df8a', '#c5b0d5', '#dbdb8d', '#9edae5', '#c49c94', '#f7b6d2', '#c7c7c7', '#393b79'];
+  const LET = ['N', 'R', 'U', 'L'];
+  let w: A.World, rule = 'RL', mode: 'stop' | 'fwd' | 'back' = 'stop', target: number | null = null, follow = false, raf = 0, hw: ReturnType<A.World['highway']> = null, home = false, dirty = true, lastDraw = 0;
+  const fmt = (n: number) => n.toLocaleString('en');
+
+  function colourFor(i: number, m: number, pal: Palette) { return i === 0 ? pal.bg : m === 2 ? pal.ink : COLS[(i - 1) % COLS.length]; }
+  function make(): boolean {
+    const r = A.parseRule(ruleIn.value), err = q('.la-err');
+    if (r.error) { err.textContent = r.error; err.hidden = false; return false; }
+    err.hidden = true; rule = r.text; stop();
+    const n = +antsSel.value, d = +scatSel.value;
+    w = new A.World(r.turns, A.rowOfAnts(n), d > 0 ? { r: 15, density: d, seed: 7 } : null); hw = null; home = false;
+    q('.la-key').innerHTML = [...rule].map((c, i) => `<span><i style="background:${colourFor(i, rule.length, pagePalette()) === pagePalette().bg ? 'transparent' : colourFor(i, rule.length, pagePalette())}"></i>${i}: ${c}</span>`).join('');
+    q('.la-msg').textContent = ''; dirty = true; draw(); return true;
+  }
+  function pos() { return `${w.ax[0] - (w.side >> 1)}, ${w.ay[0] - (w.side >> 1)}`; }
+  function stats() {
+    q('.la-steps').textContent = fmt(w.steps); q('.la-col').textContent = fmt(w.coloured); q('.la-pos').textContent = pos();
+    const m = q('.la-msg');
+    if (w.full) m.textContent = `The ant reached the edge of the largest board (${A.MAX_SIDE} cells wide) and stopped. Press Run back to start to rewind.`;
+    else if (hw) m.textContent = `Highway: every ${hw.period} steps the ant has moved by (${hw.dx}, ${hw.dy}) and repeated the same pattern, since about step ${fmt(hw.since)}.`;
+    else if (home) m.textContent = w.coloured === 0 && !w.scatter ? 'Back at step 0: every cell is empty again. The rule can be run in reverse exactly.' : 'Back at step 0: the board is exactly as it began.';
+    else if (w.steps === 0) m.textContent = '';
+    else m.textContent = 'No repeating pattern yet.';
+  }
+  // ---------- drawing ----------
+  function render(ctx: CanvasRenderingContext2D, S: number, pal: Palette) {
+    const b = w.box(), N = w.side, cells = w.cells, m = w.m;
+    let cx: number, cy: number, side: number;
+    if (follow) { cx = w.ax[0] + 0.5; cy = w.ay[0] + 0.5; side = 60; }
+    else { side = Math.max(b.x1 - b.x0, b.y1 - b.y0) + 9; side = Math.max(side, 30); cx = (b.x0 + b.x1 + 1) / 2; cy = (b.y0 + b.y1 + 1) / 2; }
+    const left = cx - side / 2, top = cy - side / 2, img = ctx.createImageData(S, S), buf = new Uint32Array(img.data.buffer);
+    const rgb = (h: string) => { const v = parseInt(h.slice(1), 16); return (255 << 24) | ((v & 255) << 16) | (((v >> 8) & 255) << 8) | (v >> 16); };
+    const pc: number[] = Array.from({ length: m }, (_, i) => rgb(hex(colourFor(i, m, pal)))), cell = side / S;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const x0 = Math.floor(left + px * cell), y0 = Math.floor(top + py * cell), x1 = Math.max(x0 + 1, Math.floor(left + (px + 1) * cell)), y1 = Math.max(y0 + 1, Math.floor(top + (py + 1) * cell));
+      let c = 0;
+      if (x0 >= 0 && y0 >= 0 && x1 <= N && y1 <= N) for (let y = y0; y < y1 && !c; y++) for (let x = x0; x < x1; x++) { const v = cells[y * N + x]; if (v) { c = v; break; } }
+      buf[py * S + px] = pc[c];
+    }
+    ctx.putImageData(img, 0, 0);
+    ctx.fillStyle = pal.bad; for (let a = 0; a < w.ax.length; a++) { const px = (w.ax[a] + 0.5 - left) / cell, py = (w.ay[a] + 0.5 - top) / cell, r = Math.max(3, 0.7 / cell); ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
+  }
+  function hex(c: string) { if (c[0] === '#') return c.length === 4 ? '#' + [...c.slice(1)].map((d) => d + d).join('') : c; const m = /(\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c); return m ? '#' + [m[1], m[2], m[3]].map((v) => (+v).toString(16).padStart(2, '0')).join('') : '#ffffff'; }
+  function draw() { if (!w) return; dirty = false; lastDraw = performance.now(); render(cv.getContext('2d')!, 360, pagePalette()); stats(); }
+  // ---------- running ----------
+  function frame() {
+    raf = 0; if (mode === 'stop' && target === null) return;
+    const per = target !== null ? 400000 : +speed.value; let backed = false;
+    if (target !== null) { const d = target - w.steps; if (d > 0) w.run(Math.min(d, per)); else if (d < 0) { w.back(Math.min(-d, per)); backed = true; } if (w.steps === target || w.full) target = null; }
+    else if (mode === 'fwd') { if (w.run(per) < per) { mode = 'stop'; setBtns(); } }
+    else if (mode === 'back') { w.back(per); backed = true; if (w.steps === 0) { mode = 'stop'; setBtns(); } }
+    if (w.steps > 0) home = false; else if (backed) home = true;
+    hw = w.ax.length === 1 && w.steps > 0 ? w.highway() : null;
+    const idle = mode === 'stop' && target === null;
+    if (performance.now() - lastDraw > 30 || idle) draw(); else dirty = true;
+    if (!idle) raf = requestAnimationFrame(frame);
+  }
+  function go() { if (!raf) raf = requestAnimationFrame(frame); }
+  function stop() { mode = 'stop'; target = null; if (raf) cancelAnimationFrame(raf); raf = 0; setBtns(); }
+  function setBtns() { q('.la-play').textContent = mode === 'fwd' ? 'Pause' : 'Play'; q('.la-rev').textContent = mode === 'back' ? 'Pause' : 'Play backward'; }
+  q('.la-play').addEventListener('click', () => { if (mode === 'fwd') { stop(); draw(); return; } mode = 'fwd'; target = null; setBtns(); go(); });
+  q('.la-rev').addEventListener('click', () => { if (mode === 'back') { stop(); draw(); return; } mode = 'back'; target = null; setBtns(); go(); });
+  q('.la-step').addEventListener('click', () => { stop(); w.run(1); home = false; hw = null; draw(); });
+  q('.la-home').addEventListener('click', () => { stop(); target = 0; go(); });
+  q('.la-reset').addEventListener('click', () => { make(); });
+  q('.la-go').addEventListener('click', () => { stop(); let t = Math.round(Number(q<HTMLInputElement>('.la-jump').value)); if (!Number.isFinite(t) || t < 0) t = 0; t = Math.min(t, 2000000); q<HTMLInputElement>('.la-jump').value = String(t); target = t; go(); });
+  const setView = (f: boolean) => { follow = f; q('.la-fit').setAttribute('aria-pressed', String(!f)); q('.la-follow').setAttribute('aria-pressed', String(f)); draw(); };
+  q('.la-fit').addEventListener('click', () => setView(false)); q('.la-follow').addEventListener('click', () => setView(true));
+  [ruleIn, antsSel, scatSel].forEach((e) => e.addEventListener('change', make)); ruleIn.addEventListener('input', () => { if (A.parseRule(ruleIn.value).error === undefined) make(); });
+  q('.la-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 960; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 960);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, LIGHT); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`Langton's ant, rule ${rule}, ${fmt(w.steps)} steps`, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', 780, 40);
+    c.toBlob((b) => { if (b) save(b, 'langtons-ant.png', 'image/png'); });
+  });
+  // ---------- examples ----------
+  const ex = (rl: string, ants: number, scat: string, jump: number, view = false, sp = '100') => () => { ruleIn.value = rl; antsSel.value = String(ants); scatSel.value = scat; speed.value = sp; setView(view); make(); if (jump > 0) { target = jump; go(); } };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'The classic ant RL: the highway after about 10,000 steps', note: 'Chaos for about ten thousand steps, then the ant builds a diagonal road with a 104-step pattern and walks off along it.', go: ex('RL', 1, '0', 12000) },
+    { name: 'The classic ant, first 300 steps (press Play)', note: 'Press Play at 10 per frame. The ant makes a small symmetric shape for a few hundred steps before it turns messy.', go: ex('RL', 1, '0', 0, false, '10') },
+    { name: 'LLRR: symmetric growth', note: 'Two lefts then two rights: the pattern grows outward and stays mirror-symmetric.', go: ex('LLRR', 1, '0', 40000) },
+    { name: 'RLR: a rule that grows without a road', note: 'Three colours; the pattern keeps growing in a rough blob.', go: ex('RLR', 1, '0', 30000) },
+    { name: 'RRLLLRLLLRRR: twelve colours', note: 'A twelve-colour turmite. Each colour is a different turn.', go: ex('RRLLLRLLLRRR', 1, '0', 60000) },
+    { name: 'LRRRRRLLR: nine colours', note: 'Nine colours; it fills in a growing shape.', go: ex('LRRRRRLLR', 1, '0', 60000) },
+    { name: 'Two classic ants', note: 'Two ants share the board, so each walks on the other one\'s trail.', go: ex('RL', 2, '0', 15000) },
+    { name: 'Four ants on RL', note: 'Four ants in a row, alternating directions.', go: ex('RL', 4, '0', 15000) },
+    { name: 'Reversibility: run it back', note: 'The jump runs 11,000 steps. Now press Run back to start: the same rule, run backwards, empties the board exactly.', go: ex('RL', 1, '0', 11000) },
+    { name: 'Broken: RR never leaves a tiny loop', note: 'Right on every colour: the ant walks round four cells forever and the board stays empty at the end of each lap. Not every rule grows.', go: ex('RR', 1, '0', 1001, true) },
+    { name: 'Broken: a random start, no proof it makes a highway', note: 'Scatter random cells first and run 30,000 steps. A highway nearly always appears, but nobody has proved that it must for every finite start. What is proved is that the ant\'s path is unbounded (Bunimovich and Troubetzkoy, 1992).', go: ex('RL', 1, '0.1', 30000) },
+  ];
+  const sel = q<HTMLSelectElement>('.la-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.la-exnote').textContent = e.note; e.go(); });
+  q('.la-exnote').textContent = EX[0].note; EX[0].go();
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__la = { get w() { return w; } };
+</script>

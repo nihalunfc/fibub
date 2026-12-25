@@ -1,0 +1,120 @@
+---
+// #T1851 Water softener size. Maths in src/lib/everyday/water-softener-size.ts.
+import { HARD_UNITS, SALT_SETTINGS } from '../../lib/everyday/water-softener-size';
+---
+<div class="tool-ui wss">
+  <section class="panel">
+    <h3>Your water and your home</h3>
+    <div class="wss-row">
+      <label>People in the home <input data-k="people" inputmode="numeric" value="4" /></label>
+      <label><span class="wss-wl">Water per person per day (US gallons)</span> <input data-k="water" inputmode="decimal" value="75" /></label>
+      <label>Water hardness <input data-k="hard" inputmode="decimal" value="15" /></label>
+      <label>Hardness is in
+        <select data-k="hu">{HARD_UNITS.map((u) => <option value={u.id}>{u.name}</option>)}</select>
+      </label>
+      <label>Iron in the water (ppm, 0 if none) <input data-k="iron" inputmode="decimal" value="0" /></label>
+    </div>
+    <details class="wss-more">
+      <summary>More options: salt setting, regeneration gap, rules of thumb</summary>
+      <div class="wss-row">
+        <label>Salt setting
+          <select data-k="set">{SALT_SETTINGS.map((s) => <option value={s.id} selected={s.id === 'mid'}>{s.name}</option>)}</select>
+        </label>
+        <label>Days between regenerations to aim for <input data-k="days" inputmode="decimal" value="7" /></label>
+        <label>Grains added per ppm of iron <input data-k="ifac" inputmode="decimal" value="5" /></label>
+        <label>Water unit
+          <select data-k="vu"><option value="gal">US gallons</option><option value="l">Litres</option></select>
+        </label>
+      </div>
+      <p class="wss-small">The iron rule adds hardness to the number so the softener has room to remove iron too. The salt setting changes how many grains each cubic foot of resin removes per cycle. All of these are common rules of thumb; your unit's data sheet is the authority.</p>
+    </details>
+  </section>
+  <section class="panel wss-res" aria-live="polite">
+    <p class="wss-say"></p>
+    <p class="wss-big"></p>
+    <p class="wss-work"></p>
+    <p class="wss-cls"></p>
+    <p class="wss-pick"></p>
+    <table class="wss-t"><thead><tr><th>Unit size (grains)</th><th>Regenerates every</th><th>Salt a month</th></tr></thead><tbody></tbody></table>
+    <p class="wss-warn"></p>
+    <div class="wss-btns"><button type="button" class="wss-copy">Copy result</button><button type="button" class="wss-reset">Reset</button></div>
+  </section>
+  <p class="wss-fine">An estimate for choosing a size, not an installer's survey. Hardness bands from USGS. Check your water test and the maker's data sheet, and ask a water-treatment professional for iron, manganese or sulphur problems. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wss { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wss .panel { padding: 16px; }
+  .wss h3 { font-size: 16px; margin: 0 0 10px; }
+  .wss-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .wss label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wss input, .wss select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wss input:focus, .wss select:focus { border-color: var(--accent); outline: none; }
+  .wss-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .wss-big { font-size: 24px; font-weight: 700; }
+  .wss-say { color: var(--warn); font-size: 14px; }
+  .wss-work, .wss-small, .wss-fine { color: var(--muted); font-size: 13px; }
+  .wss-fine { margin: 0; }
+  .wss-warn { color: var(--warn); font-size: 14px; }
+  .wss-more { margin-top: 12px; }
+  .wss-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .wss-t { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .wss-t th, .wss-t td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .wss-t tr.pick td { font-weight: 700; background: var(--accent-soft); }
+  .wss-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .wss button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { size, toGpg, GAL_L, LB_KG, type HardUnit } from '../../lib/everyday/water-softener-size';
+  const root = document.querySelector('.wss') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const o = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const calc = () => {
+    const tb = root.querySelector('.wss-t tbody') as HTMLElement; tb.innerHTML = '';
+    for (const c of ['wss-big', 'wss-work', 'wss-cls', 'wss-pick', 'wss-warn']) o(c).textContent = '';
+    last = '';
+    const litres = el('vu').value === 'l';
+    (root.querySelector('.wss-wl') as HTMLElement).textContent = `Water per person per day (${litres ? 'litres' : 'US gallons'})`;
+    const hv = num(el('hard').value), perP = num(el('water').value);
+    const r = size({
+      people: num(el('people').value), waterPerPerson: litres ? perP / GAL_L : perP, hardness: toGpg(hv, el('hu').value as HardUnit),
+      iron: num(el('iron').value), ironFactor: Math.max(0, num(el('ifac').value) || 0), setting: el('set').value, targetDays: num(el('days').value),
+    });
+    o('wss-say').textContent = r.message;
+    if (!r.ok) return;
+    o('wss-big').textContent = `${n(r.grainsDay, 0)} grains of hardness a day`;
+    o('wss-work').textContent = `${n(r.gallonsDay, 0)} US gallons (${n(r.gallonsDay * GAL_L, 0)} litres) a day × ${n(r.comp, 1)} grains per gallon${r.comp !== toGpg(hv, el('hu').value as HardUnit) ? ' (hardness plus the iron allowance)' : ''} = ${n(r.grainsDay, 0)}; ${n(r.grainsWeek, 0)} a week.`;
+    o('wss-cls').textContent = `${n(toGpg(hv, el('hu').value as HardUnit), 1)} gpg (${n(toGpg(hv, el('hu').value as HardUnit) * 17.118, 0)} mg/L) is ${r.cls} water by the USGS scale.${r.comp === 0 ? ' Soft water does not need a softener.' : ''}`;
+    if (r.grainsDay === 0) { o('wss-pick').textContent = 'Your water has no hardness to remove, so no softener size is needed.'; return; }
+    o('wss-pick').textContent = r.pick ? `Look for about a ${n(r.pick.rating, 0)} grain softener: it holds ${n(r.pick.capacity, 0)} grains per cycle at this salt setting, so it regenerates about every ${n(r.pick.days, 1)} days and uses about ${n(r.pick.saltLbPerRegen, 1)} lb (${n(r.pick.saltLbPerRegen * LB_KG, 1)} kg) of salt each time.` : 'This is bigger than the common single-tank sizes here (up to 96,000 grains). Ask an installer about a larger or twin-tank unit.';
+    for (const x of r.options) {
+      const tr = document.createElement('tr'); if (r.pick && x.rating === r.pick.rating) tr.className = 'pick';
+      for (const c of [n(x.rating, 0), `${n(x.days, 1)} days`, `${n(x.saltLbPerMonth, 0)} lb (${n(x.saltLbPerMonth * LB_KG, 0)} kg)`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+    }
+    o('wss-warn').textContent = r.ironNote;
+    last = `${o('wss-big').textContent}. ${o('wss-pick').textContent}`;
+  };
+  for (const k of ['people', 'water', 'hard', 'iron', 'days', 'ifac']) el(k).addEventListener('input', calc);
+  for (const k of ['set']) el(k).addEventListener('change', calc);
+  el('hu').addEventListener('change', calc);
+  el('vu').addEventListener('change', () => {
+    const l = el('vu').value === 'l', v = num(el('water').value);
+    if (Number.isFinite(v)) el('water').value = String(+(l ? v * GAL_L : v / GAL_L).toFixed(l ? 0 : 1));
+    calc();
+  });
+  o('wss-reset').addEventListener('click', () => {
+    el('people').value = '4'; el('water').value = '75'; el('hard').value = '15'; el('hu').value = 'gpg'; el('iron').value = '0';
+    el('set').value = 'mid'; el('days').value = '7'; el('ifac').value = '5'; el('vu').value = 'gal'; calc();
+  });
+  o('wss-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  calc();
+</script>

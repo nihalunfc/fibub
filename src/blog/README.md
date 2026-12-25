@@ -11,6 +11,15 @@ Check your files with `node scripts/check-links.mjs src/blog/<kind>/<slug>.md` (
 - `kids/<slug>.md`: for school students (Class 8 to 12), usually one per NCERT chapter. Set `level:`.
 - `discoveries/<slug>.md`: one new open-access paper in plain words, and above all how fibub tools let anyone check or extend its numbers. Needs `paper:`. Title: the paper's key finding in the words a researcher would search (topic, object, method), not a pun. Pick papers a fibub tool can genuinely help with. No tool fits? Add `## A tool we could build` and append one line (subject, tool idea, paper DOI) to /mnt/project-files/fibub/blog/tool-ideas-from-papers.md.
 
+- `canada/<slug>.md`: Canada by the numbers (ArticlePipeline02), a data story from official statistics that compares Canada with other countries. Never written here by hand: `node scripts/import-canada.mjs <article folder> [--published YYYY-MM-DD]` makes the article, its charts and its thumbnail from the pipeline's `article.md` and PNGs. See "Canada by the numbers" below.
+
+## Canada by the numbers (nihal, 2026-12-22)
+- 1,500 to 2,000 words, text and static images only: no scripts, embeds or interactive charts. Charts and thumbnails show real findings from the data, never AI-made or stock pictures.
+- Front matter: `topic` (one of `CANADA_TOPICS` in `src/content.config.ts`; the Subject filter on the list) and `imageAlt`. The thumbnail (1200x675) is `public/og/blog/canada-<slug>.png`: it opens the article, sits in the lists and is the share image. `npm run images` does not make it.
+- Charts are PNGs in `src/blog/canada/img/<slug>/`; the build turns them into WebP with their size set. Text in them must be readable on a phone 375 px wide. The import script adds the fibub.com mark.
+- The byline is nihal's author page, `/authors/nihal-sulaiman/` (`AUTHOR` in `src/site.ts`), an exception to the no-names rule below. "My take" is nihal's own words; an unfinished draft of it is left out.
+- They do not need "Checked with the tools", and they are NewsArticles, listed in `/news-sitemap.xml`. Scheduling with `published:` works as for the other kinds.
+
 ## Frontmatter
 ```yaml
 ---
@@ -85,4 +94,11 @@ A discovery article introduces the paper briefly, but is mainly about what fibub
 - Money and health: general education only; say "check the official source" for rules that change by country, and never give personal advice.
 - Kids: simple words, short steps, safe practice (no real chemicals, flames or mains electricity at home without an adult), encourage checking answers.
 - Discoveries: open-access papers only (CC BY or similar); say "preprint, not yet peer-reviewed" when it is; our own words; examples use our own rounded or made-up numbers, never the paper's data tables.
-- Never mention fibub's owner by name, and never mention any company someone is applying to.
+- Never mention fibub's owner by name (except the Canada by the numbers byline), and never mention any company someone is applying to.
+
+## Figure size
+
+A figure is raw SVG inside the article, so every point is bytes the reader downloads (the page HTML must stay under 120 KB). One dense multi-line fan (the Breit-Rabi levels) came down from 14.5 KB to 10.9 KB with no visible change by doing two things:
+- **About 40 points per line for a dense multi-line fan** (the grid was cut from 61 points to 41). A smooth curve needs far fewer points than people expect; check the picture, not the count.
+- **Round coordinates to three decimals** (`chart()` already rounds pixels to one decimal; round your data too, for example `+v.toFixed(3)`, before it goes in).
+Look at the byte size of the `<svg>` after you generate it. `chart()` also drops points outside the axis ranges and draws a step series (`kind: 'step'`) with only its corner points.

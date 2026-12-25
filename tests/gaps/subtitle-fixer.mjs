@@ -1,0 +1,31 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/subtitle-fixer.ts';
+
+const srt = `1\r\n00:00:01,000 --> 00:00:03,000\r\nHello there.\r\n\r\n2\r\n00:00:02,500 --> 00:00:04,000\r\n<i>This one is far too long for the time it is on screen at all.</i>\r\n`;
+const p = L.parseSubs(srt);
+eq(p.format, 'srt', 'format srt');
+eq(p.cues.length, 2, 'two cues');
+eq([p.cues[0].start, p.cues[0].end], [1000, 3000], 'times parsed');
+eq(L.parseTime('1:02.5'), 62500, 'short time');
+eq(L.parseTime('00:01:02,500'), 62500, 'long time');
+eq(L.parseTime('-1500'), -1500, 'plain ms');
+eq(L.formatTime(3723004, 'srt'), '01:02:03,004', 'format srt');
+eq(L.formatTime(3723004, 'vtt'), '01:02:03.004', 'format vtt');
+const s = L.shift(p.cues, 2500);
+eq([s[0].start, s[0].end], [3500, 5500], 'shift +2500');
+eq(L.shift(p.cues, -2000)[0].start, 0, 'shift clamps at 0');
+// drift: 1000 stays 1000, 3,600,000 becomes 3,603,600
+const st = L.stretch([{ start: 1000, end: 1500, text: 'a' }, { start: 3600000, end: 3601000, text: 'b' }], 1000, 1000, 3600000, 3603600);
+eq([st[0].start, st[1].start], [1000, 3603600], 'stretch end points');
+const mid = L.stretch([{ start: 1801000, end: 1802000, text: 'm' }], 1000, 1000, 3601000, 3604600);
+near(mid[0].start, 1802800, 1, 'stretch midpoint scaled by 1.001');
+const v = L.write(p.cues, 'vtt');
+ok(v.startsWith('WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.000\nHello there.'), 'srt to vtt');
+eq(L.parseSubs(v).cues.length, 2, 'vtt round trip');
+const issues = L.check(p.cues);
+ok(issues.some((i) => i.cue === 2 && i.kind === 'overlap'), 'overlap found (500 ms)');
+ok(issues.some((i) => i.cue === 2 && i.kind === 'veryfast'), 'too fast found');
+near(L.charsPerSecond({ start: 0, end: 2000, text: 'abcdefghij\nabcdefghij' }), 10, 1e-9, '20 chars in 2 s = 10 cps');
+ok(L.check([{ start: 0, end: 5000, text: 'x'.repeat(50) }]).some((i) => i.kind === 'long'), 'long line');
+const vt = L.parseSubs('WEBVTT\n\nNOTE hi\n\ncue1\n00:01.000 --> 00:02.000 align:start\nHi\n');
+eq([vt.format, vt.cues.length, vt.cues[0].start], ['vtt', 1, 1000], 'vtt with id, NOTE, settings');

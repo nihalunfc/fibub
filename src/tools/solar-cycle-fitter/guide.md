@@ -12,7 +12,7 @@ order: 215
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [sunspot-counter, period-finder, time-series-analyser, curve-fitter, sun-position-calculator]
+related: [sunspot-counter, period-finder, time-series-analyser, curve-fitter, sun-position-calculator, dynamo-models]
 sources:
   - "The 13-month running mean, the minimum and maximum finder, the least-squares shape fits, the Monte Carlo band and the file reader are written by fibub and checked in the tests against NumPy and SciPy (convolve, argrelmin, curve_fit, an independent random-draw band)."
   - "The shape a(t − t0)³ / (exp((t − t0)²/b²) − c) is a general asymmetric cycle profile used in solar cycle studies (Hathaway, Wilson and Reichmann, 1994); only the formula is used. The default c = 0.7 is a rounded value you can change."

@@ -1,0 +1,228 @@
+---
+// #T1809 L-systems: Lindenmayer rewriting with a turtle.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ls">
+  <div class="ax-card">
+    <div class="ax-row ls-top">
+      <label class="ls-w">Example <select class="ls-ex" aria-label="Example"></select></label>
+    </div>
+    <p class="ax-help ls-why"></p>
+    <div class="ax-grid ls-nums">
+      <label>Start (axiom) <input class="ls-axiom" spellcheck="false" autocomplete="off" maxlength="80" aria-label="Axiom" /></label>
+      <label>Turn angle (degrees) <input class="ls-angle" inputmode="decimal" aria-label="Turn angle in degrees" /></label>
+      <label>Start direction (degrees) <input class="ls-start" inputmode="decimal" aria-label="Start direction in degrees" /></label>
+      <label>Symbols that draw <input class="ls-draw" spellcheck="false" autocomplete="off" maxlength="12" aria-label="Symbols that draw a line" /></label>
+    </div>
+    <label class="ls-rl">Rules, one per line, like F -> F+F--F+F. For a random choice give several lines for the same symbol and weights, like F -> 0.5 : F[+F]F
+      <textarea class="ls-rules" rows="4" spellcheck="false" autocapitalize="off" aria-label="Rules"></textarea></label>
+    <p class="ax-help ls-keys">Symbols: <b>+</b> turn left, <b>-</b> turn right, <b>|</b> turn around, <b>[</b> save the place, <b>]</b> go back to it, <b>f</b> move without drawing. Letters that have no rule are kept as they are; those listed under "Symbols that draw" move forward and draw a line.</p>
+    <p class="ax-err ls-err" hidden></p>
+    <div class="ax-row ls-btns">
+      <label class="ls-it">Steps <input class="ls-n" type="range" min="0" max="12" step="1" value="3" aria-label="Number of rewriting steps" /> <b class="ls-nv">3</b></label>
+      <button type="button" class="btn secondary small ls-minus" aria-label="One step fewer">- Step</button>
+      <button type="button" class="btn secondary small ls-plus" aria-label="One step more">+ Step</button>
+      <button type="button" class="btn secondary small ls-anim">Animate drawing</button>
+      <span class="ls-seedbox" hidden><label>Random seed <input class="ls-seed" inputmode="numeric" value="1" aria-label="Random seed" /></label> <button type="button" class="btn secondary small ls-reroll">New random draw</button></span>
+    </div>
+    <p class="ax-err ls-cap" hidden></p>
+    <canvas class="ls-cv" role="img" aria-label="Turtle drawing of the L-system" width="640" height="640"></canvas>
+    <p class="ls-len" aria-live="polite"></p>
+    <p class="ls-dim" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ls-png">PNG</button><button type="button" class="btn secondary ls-svg">SVG</button><button type="button" class="btn secondary ls-copy">Copy the string</button></div>
+  </div>
+  <div class="ax-card">
+    <h2>How the string grows</h2>
+    <div class="ls-tw"><table class="ls-tab"><thead><tr><th>Step</th><th>Symbols</th><th>Lines drawn</th><th>Growth</th></tr></thead><tbody class="ls-tb"></tbody></table></div>
+    <p class="ax-help">Growth is the symbols at this step divided by the symbols at the step before. When it settles on one number the string grows like that number to the power of the step, so a few more steps can make the picture far too big. The tool stops at 400,000 symbols.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ls-top { align-items: end; margin-top: 4px; }
+  .ls-w { flex: 1 1 260px; max-width: 460px; }
+  .ls-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+  .ls-nums input, .ls-rules, .ls-seed { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .ls-rl { display: grid; gap: 4px; margin-top: 10px; font-size: 14px; }
+  .ls-rules { width: 100%; box-sizing: border-box; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); resize: vertical; }
+  .ls-keys { margin: 8px 0 0; }
+  .ls-btns { margin-top: 10px; align-items: center; gap: 8px; }
+  .ls-it { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; }
+  .ls-it input { flex: 1 1 100px; min-width: 80px; }
+  .ls-seedbox { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ls-seed { width: 6em; }
+  .ls-cv { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .ls-len, .ls-dim { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ls-tw { overflow-x: auto; }
+  .ls-tab { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .ls-tab th, .ls-tab td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .ls-tab th:first-child, .ls-tab td:first-child { text-align: left; }
+  .ls-tab tr.ls-cur td { font-weight: 700; }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/l-systems';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ls') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.ls-cv');
+  const exSel = $<HTMLSelectElement>('.ls-ex'), axiomB = $<HTMLInputElement>('.ls-axiom'), angleB = $<HTMLInputElement>('.ls-angle'), startB = $<HTMLInputElement>('.ls-start'), drawB = $<HTMLInputElement>('.ls-draw'), rulesB = $<HTMLTextAreaElement>('.ls-rules'), nB = $<HTMLInputElement>('.ls-n'), seedB = $<HTMLInputElement>('.ls-seed');
+  const fmt = (v: number) => (!Number.isFinite(v) ? 'more than 1e300' : v >= 1e9 ? sig(v, 3) : Number.isInteger(v) ? v.toLocaleString('en-US') : sig(v, 4));
+
+  type Ex = { name: string; axiom: string; rules: string; angle: number; start?: number; draw?: string; n: number; why: string; dim?: string; broken?: boolean; note?: string };
+  const EX: Ex[] = [
+    { name: 'Koch curve', axiom: 'F', rules: 'F -> F+F--F+F', angle: 60, n: 4, dim: 'ln 4 / ln 3 = 1.2619', why: 'Every line is replaced by four lines a third as long, with a bump in the middle. Never ending bumps give a curve of infinite length that still fits on a page.' },
+    { name: 'Koch snowflake', axiom: 'F--F--F', rules: 'F -> F+F--F+F', angle: 60, n: 4, dim: 'ln 4 / ln 3 = 1.2619', why: 'Three Koch curves joined into a triangle. The area stays finite (8/5 of the first triangle) while the border grows without limit.' },
+    { name: 'Sierpinski arrowhead', axiom: 'A', rules: 'A -> B-A-B\nB -> A+B+A', angle: 60, draw: 'AB', n: 6, dim: 'ln 3 / ln 2 = 1.5850', why: 'Two kinds of line, A and B, both drawn. The single path winds through the Sierpinski triangle without lifting the pen.' },
+    { name: 'Sierpinski triangle', axiom: 'F-G-G', rules: 'F -> F-G+F+G-F\nG -> GG', angle: 120, draw: 'FG', n: 5, dim: 'ln 3 / ln 2 = 1.5850', why: 'F draws the pattern and G draws plain lines that double in length at each step, so the holes stay the right size.' },
+    { name: 'Dragon curve', axiom: 'FX', rules: 'X -> X+YF+\nY -> -FX-Y', angle: 90, draw: 'F', n: 11, dim: '2 (it fills area)', why: 'Fold a strip of paper in half again and again, open it with right-angle corners: this is the shape. It is the same as the paper-fold sequence.' },
+    { name: 'Levy C curve', axiom: 'F', rules: 'F -> +F--F+', angle: 45, n: 11, dim: '2 (it fills area)', why: 'Each line becomes two lines at a right angle, each 1/sqrt 2 as long. The limit is a filled C shape with a fractal border.' },
+    { name: 'Hilbert curve', axiom: 'A', rules: 'A -> -BF+AFA+FB-\nB -> +AF-BFB-FA+', angle: 90, draw: 'F', n: 5, dim: '2 (it fills a square)', why: 'A and B only steer. The path visits every cell of a 2^n by 2^n grid once; as n grows it passes through every point of the square.' },
+    { name: 'Peano curve', axiom: 'X', rules: 'X -> XFYFX+F+YFXFY-F-XFYFX\nY -> YFXFY-F-XFYFX+F+YFXFY', angle: 90, draw: 'F', n: 3, dim: '2 (it fills a square)', why: 'The first space-filling curve (1890), using nine copies in a 3 by 3 grid instead of four in a 2 by 2 grid.' },
+    { name: 'Gosper curve', axiom: 'A', rules: 'A -> A-B--B+A++AA+B-\nB -> +A-BB--B-A++A+B', angle: 60, draw: 'AB', n: 4, dim: '2 (the flowsnake fills a hexagon-like region)', why: 'Seven copies at each step, each 1/sqrt 7 as long, turned a little. The border of the filled region is itself a fractal.' },
+    { name: 'Bushy plant (bracketed)', axiom: 'F', rules: 'F -> F[+F]F[-F]F', angle: 25.7, start: 90, n: 4, why: 'Square brackets save the place and come back to it, so each F sprouts a left and a right twig. From Prusinkiewicz and Lindenmayer, The Algorithmic Beauty of Plants.' },
+    { name: 'Fern', axiom: 'X', rules: 'X -> F+[[X]-X]-F[-FX]+X\nF -> FF', angle: 25, start: 90, n: 5, why: 'X never draws; it only grows new side shoots. F doubles every step, so older stems get longer while the tips stay small.' },
+    { name: 'Random plant (stochastic rules)', axiom: 'F', rules: 'F -> 0.33 : F[+F]F[-F]F\nF -> 0.33 : F[+F]F\nF -> 0.34 : F[-F]F', angle: 22.5, start: 90, n: 5, why: 'Each F picks one of three rules by chance, so no two plants are the same. Press "New random draw" for another one from the same rules.' },
+    { name: 'Broken: the string grows too fast', axiom: 'F', rules: 'F -> FF+F++F+F', angle: 60, n: 12, broken: true, why: 'Each F becomes five copies of F with turns between them, so the string multiplies by about 5 every step. At step 12 it would hold hundreds of millions of symbols, so the tool stops at a step it can draw and tells you.' },
+    { name: 'Broken: the angle does not match the rules', axiom: 'F', rules: 'F -> F+F--F+F', angle: 50, n: 4, broken: true, note: 'These rules need 60 degrees.', why: 'The Koch rules assume corners of exactly 60 degrees, so that the bump closes to a triangle and the ends meet. With 50 degrees the pieces overlap and drift: a tangle. Change the angle back to 60.' },
+    { name: 'Broken: Hilbert with a wrong turn', axiom: 'A', rules: 'A -> -BF+AFA+FB-\nB -> +AF-BFB-FA+', angle: 80, draw: 'F', n: 5, broken: true, note: 'These rules need 90 degrees.', why: 'The Hilbert pattern is built from right angles. At 80 degrees every corner is slightly off, and the errors add up into a spiral blob instead of a neat curve.' },
+  ];
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+
+  let rules: L.Rules = new Map(), drawing: L.Drawing | null = null, str = '', shown = 0, anim = 0, cur: Ex | null = null, lastN = 3, stoch = false;
+  const showErr = (el: string, m: string) => { const e = $(el) as HTMLElement; e.textContent = m; e.hidden = !m; };
+
+  function load(i: number) {
+    const e = EX[i]; cur = e;
+    axiomB.value = e.axiom; rulesB.value = e.rules; angleB.value = String(e.angle); startB.value = String(e.start ?? 0); drawB.value = e.draw ?? 'FG'; nB.value = String(e.n);
+    $('.ls-why').textContent = e.why + (e.dim ? ` Dimension: ${e.dim}.` : '');
+    run(true);
+  }
+
+  function readAngle(b: HTMLInputElement, name: string): number | null {
+    const v = Number(b.value.replace(',', '.').replace('−', '-'));
+    if (!b.value.trim() || !Number.isFinite(v)) { showErr('.ls-err', `${name} must be a plain number of degrees, like 60.`); return null; }
+    return v;
+  }
+
+  function run(fromLoad = false) {
+    cancelAnimationFrame(anim);
+    showErr('.ls-err', ''); showErr('.ls-cap', '');
+    const axiom = axiomB.value.replace(/\s+/g, '');
+    if (!axiom) { showErr('.ls-err', 'Type a start string (the axiom), for example F.'); return; }
+    const p = L.parseRules(rulesB.value);
+    if (p.error) { showErr('.ls-err', p.error); return; }
+    rules = p.rules;
+    const angle = readAngle(angleB, 'The turn angle'), start = readAngle(startB, 'The start direction');
+    if (angle === null || start === null) return;
+    const draw = drawB.value.replace(/\s+/g, '').replace(/[+\-|\[\]]/g, '') || 'F';
+    stoch = L.isStochastic(rules);
+    ($('.ls-seedbox') as HTMLElement).hidden = !stoch;
+    const seed = Math.max(1, Math.floor(Number(seedB.value) || 1));
+    const want = Math.max(0, Math.min(12, Math.round(Number(nB.value))));
+    const ok = L.allowedSteps(axiom, rules, want);
+    const use = ok;
+    if (use < want) {
+      const pred = L.predictLengths(axiom, rules, want)[want];
+      showErr('.ls-cap', `Step ${want} would make about ${fmt(pred)} symbols. That is too many to draw (the limit is 400,000), so this shows step ${use} instead. Fewer steps, or rules that grow more slowly, will let you go further.`);
+    }
+    nB.value = String(use); $('.ls-nv').textContent = String(use); lastN = use;
+    const ex = L.expand(axiom, rules, use, seed);
+    str = ex.s;
+    drawing = L.interpret(str, angle, start, draw, 'f');
+    shown = drawing.n;
+    if (cur && !fromLoad) { /* edited by hand: keep the note about the intended angle only when rules are untouched */ }
+    angleNote(angle);
+    info(axiom, use, angle, start, draw, seed);
+    table(axiom, use, draw);
+    paint();
+  }
+
+  function angleNote(angle: number) {
+    const why = $('.ls-why');
+    const base = cur ? cur.why + (cur.dim ? ` Dimension: ${cur.dim}.` : '') : '';
+    if (cur && cur.note && Number(angle) === cur.angle) { why.textContent = base; return; }
+    const sameRules = cur && rulesB.value.replace(/\s+/g, '') === cur.rules.replace(/\s+/g, '');
+    const ideal = EX.find((e) => !e.broken && e.rules.replace(/\s+/g, '') === rulesB.value.replace(/\s+/g, '') && e.axiom === axiomB.value.replace(/\s+/g, ''));
+    if (ideal && ideal.angle !== angle) { why.textContent = `${base} Careful: these rules were designed for ${ideal.angle} degrees and you have ${angle}, so the corners do not fit together and the picture tangles.`; return; }
+    why.textContent = sameRules ? base : (cur ? 'Your own rules. ' + (cur.dim ? '' : '') : '');
+  }
+
+  function info(axiom: string, n: number, angle: number, start: number, draw: string, seed: number) {
+    const d = drawing!;
+    $('.ls-len').textContent = `Step ${n}: the string has ${fmt(str.length)} symbols and draws ${fmt(d.n)} lines${d.moves ? `, with ${fmt(d.moves)} jumps` : ''}.`;
+    const dim = $('.ls-dim');
+    if (stoch) { dim.textContent = 'Fractal dimension: not worked out for random rules, because each draw is different.'; return; }
+    if (/\[/.test(str)) { dim.textContent = 'Fractal dimension: not shown for branching plants. They are not one self-similar curve: the stems grow and the branches multiply.'; return; }
+    const est = L.dimensionEstimate(axiom, rules, n, angle, start, draw, 'f');
+    if (!est) { dim.textContent = n < 2 ? 'Fractal dimension: raise the steps to 2 or more and the tool compares one step with the next.' : 'Fractal dimension: the line count and size do not both grow here, so log N / log s is not defined.'; return; }
+    dim.textContent = `Fractal dimension, estimated from the last step: N = ${sig(est.N, 4)} times more lines and the size grows s = ${sig(est.s, 4)} times, so D = log N / log s = ${sig(est.D, 3)}${cur && cur.dim && !cur.broken ? ` (exact: ${cur.dim})` : ''}. It is only meaningful for a self-similar curve.`;
+  }
+
+  function table(axiom: string, n: number, draw: string) {
+    const lens = L.predictLengths(axiom, rules, Math.min(n + 2, 14));
+    const rows: string[] = [];
+    // lines drawn: expected count of draw symbols, from symbol counts
+    let counts = new Map<string, number>(); for (const c of axiom) counts.set(c, (counts.get(c) ?? 0) + 1);
+    for (let i = 0; i < lens.length; i++) {
+      let lines = 0; for (const [c, k] of counts) if (draw.includes(c)) lines += k;
+      const g = i > 0 ? lens[i] / lens[i - 1] : NaN;
+      rows.push(`<tr class="${i === n ? 'ls-cur' : ''}"><td>${i}${i === n ? ' (shown)' : ''}</td><td>${fmt(lens[i])}</td><td>${fmt(lines)}</td><td>${Number.isFinite(g) ? sig(g, 3) : ''}</td></tr>`);
+      const next = new Map<string, number>();
+      for (const [c, k] of counts) { const alts = rules.get(c); if (!alts) { next.set(c, (next.get(c) ?? 0) + k); continue; } for (const a of alts) for (const d of a.to) next.set(d, (next.get(d) ?? 0) + k * a.w); }
+      counts = next;
+    }
+    $('.ls-tb').innerHTML = rows.join('');
+  }
+
+  // ---------- painting ----------
+  function paintInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>, count: number) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const d = drawing; if (!d || !d.n) { ctx.fillStyle = pal.muted; ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('Nothing to draw: no symbol that draws appears in the string.', w / 2, h / 2); return; }
+    const b = L.bounds(d), pad = 14, bw = Math.max(1e-9, b.x1 - b.x0), bh = Math.max(1e-9, b.y1 - b.y0), sc = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+    const ox = (w - sc * bw) / 2 - sc * b.x0, oy = (h - sc * bh) / 2 + sc * b.y1;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const buckets = 4, lw = d.n > 60000 ? 0.7 : d.n > 8000 ? 1 : 1.6;
+    for (let k = 0; k < buckets; k++) {
+      ctx.beginPath();
+      for (let i = 0; i < count; i++) { if (Math.min(buckets - 1, d.d[i]) !== k) continue; ctx.moveTo(ox + sc * d.x[2 * i], oy - sc * d.y[2 * i]); ctx.lineTo(ox + sc * d.x[2 * i + 1], oy - sc * d.y[2 * i + 1]); }
+      ctx.strokeStyle = k === 0 ? pal.ink : k === 1 ? pal.accent : k === 2 ? pal.good : pal.accent2; ctx.lineWidth = Math.max(0.5, lw * (k === 0 ? 1.3 : 1)); ctx.stroke();
+    }
+  }
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function paint() {
+    const d = dpr(), w = Math.max(240, Math.min(640, cv.parentElement!.clientWidth - 34));
+    cv.width = Math.round(w * d); cv.height = Math.round(w * d);
+    const x = cv.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    paintInto(x, w, w, pagePalette(), shown);
+  }
+
+  function animate() {
+    if (!drawing || !drawing.n) return;
+    cancelAnimationFrame(anim); const total = drawing.n, frames = 150; let k = 0; shown = 0;
+    const step = () => { k++; shown = Math.min(total, Math.round((total * k) / frames)); paint(); if (shown < total) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => load(Number(exSel.value)));
+  for (const b of [axiomB, angleB, startB, drawB, rulesB, seedB]) b.addEventListener('input', () => run());
+  nB.addEventListener('input', () => { $('.ls-nv').textContent = nB.value; run(); });
+  $('.ls-minus').addEventListener('click', () => { nB.value = String(Math.max(0, Number(nB.value) - 1)); run(); });
+  $('.ls-plus').addEventListener('click', () => { nB.value = String(Math.min(12, Number(nB.value) + 1)); run(); });
+  $('.ls-anim').addEventListener('click', animate);
+  $('.ls-reroll').addEventListener('click', () => { seedB.value = String(Math.floor(Math.random() * 99999) + 1); run(); });
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => paint());
+  $('.ls-png').addEventListener('click', () => { if (!drawing) return; const c = document.createElement('canvas'); c.width = 1200; c.height = 1200; const x = c.getContext('2d')!; paintInto(x, 1200, 1200, { ...pagePalette() }, drawing.n); c.toBlob((b) => b && save(b, 'l-system.png', 'image/png')); });
+  $('.ls-svg').addEventListener('click', () => {
+    if (!drawing) return;
+    if (drawing.n > 150000) { showErr('.ls-cap', 'This drawing has too many lines for an SVG file (over 150,000). Use fewer steps, or download the PNG.'); return; }
+    const pal = pagePalette(); save(new Blob([L.svgOf(drawing, 1000, 1000, pal.ink, pal.bg)], { type: 'image/svg+xml' }), 'l-system.svg', 'image/svg+xml');
+  });
+  $('.ls-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(str.length > 100000 ? str.slice(0, 100000) : str); ($('.ls-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.ls-copy') as HTMLElement).textContent = 'Copy the string'), 1500); } catch { showErr('.ls-err', 'Your browser would not let the page copy. Select the rules and copy by hand.'); } });
+  load(0);
+  void lastN;
+</script>

@@ -13,7 +13,7 @@ order: 10
 icon: calculator
 works: offline
 updated: 2026-11-08
-related: [plate-layout, solution-calculator, cell-doubling-time, pcr-master-mix]
+related: [plate-layout, solution-calculator, cell-doubling-time, pcr-master-mix, flow-gating]
 sources:
   - "Chamber size: the improved Neubauer chamber (0.1 µL per large square)."
 flow:

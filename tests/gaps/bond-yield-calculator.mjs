@@ -1,0 +1,14 @@
+import { near, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/bond-yield-calculator.ts';
+const b = { face: 1000, couponPct: 5, years: 10, freq: 2 };
+near(L.priceFromYield(b, 6), 925.6126, 0.001, '5% semiannual 10y at 6% yield');
+near(L.priceFromYield(b, 5), 1000, 1e-9, 'par at coupon rate');
+near(L.priceFromYield(b, 4), 1081.7572, 0.001, 'premium bond');
+near(L.ytmFromPrice(b, 925.6126), 6, 1e-6, 'YTM back from price');
+near(L.currentYield(b, 925.6126), 5.4017, 0.001, 'current yield');
+const z = { face: 1000, couponPct: 0, years: 5, freq: 1 };
+near(L.priceFromYield(z, 4), 821.9271, 0.001, 'zero coupon');
+near(L.ytmFromPrice(z, 821.9271), 4, 1e-5, 'zero coupon YTM');
+const d = L.duration({ face: 100, couponPct: 0, years: 5, freq: 1 }, 4);
+near(d.macaulay, 5, 1e-9, 'zero-coupon duration equals maturity');
+ok(L.priceFromYield({ ...b, years: 1.5 }, 5) > 0, 'fractional years');

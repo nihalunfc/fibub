@@ -1,0 +1,148 @@
+---
+// #T1618 Pet health record
+---
+<div class="tool-ui ph">
+  <section class="panel">
+    <p class="ph-fine">Today is <b class="ph-today"></b>. Add each vaccine, medicine, vet visit or weight. Fill "Next due" when the vet gave you a date. The first rows are examples: change or remove them. Never type microchip, licence or ID numbers.</p>
+    <label class="ph-unitl">Weights in<select class="ph-unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+    <div class="ph-items"></div>
+    <div class="ph-row"><button type="button" class="ph-add">Add a record</button></div>
+  </section>
+
+  <section class="panel ph-print">
+    <h2>Coming up</h2>
+    <p class="ph-say" aria-live="polite"></p>
+    <div class="ph-scroll"><table class="ph-tbl"><thead><tr><th>Pet</th><th>What</th><th>Due</th><th>Left</th></tr></thead><tbody class="ph-dues"></tbody></table></div>
+    <h2 style="margin-top:16px">Weights</h2>
+    <ul class="ph-weights"></ul>
+    <h2 style="margin-top:16px">History</h2>
+    <div class="ph-scroll"><table class="ph-tbl"><thead><tr><th>Date</th><th>Pet</th><th>Type</th><th>Details</th></tr></thead><tbody class="ph-hist"></tbody></table></div>
+    <p class="ph-fine">Made with fibub.com on your device. Dates are only what you typed: follow your vet's advice.</p>
+  </section>
+
+  <section class="panel">
+    <div class="ph-row">
+      <label class="ph-leadl">Remind me<select class="ph-lead"><option value="1">1 day before</option><option value="3">3 days before</option><option value="7" selected>1 week before</option><option value="14">2 weeks before</option></select></label>
+    </div>
+    <div class="ph-row"><button type="button" class="ph-ics">Download reminders (.ics)</button><button type="button" class="ph-printbtn">Print</button><button type="button" class="ph-copy">Copy result</button></div>
+    <p class="ph-fine">The .ics file adds one all-day event on each date still to come, with an alarm before it. Dates that have passed are left out.</p>
+  </section>
+
+  <section class="panel">
+    <label class="ph-chk"><input class="ph-remember" type="checkbox" /> Remember my records on this device</label>
+    <p class="ph-fine"><span class="ph-saved">Not saved.</span> Off by default. When ticked, the records are kept in this browser only and never leave your device.</p>
+    <button type="button" class="ph-clear">Clear saved records</button>
+  </section>
+</div>
+
+<style is:inline>
+  .ph { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ph .panel { padding: 16px; }
+  .ph h2 { font-size: 18px; margin: 0 0 10px; }
+  .ph label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ph label.ph-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .ph input:not([type=checkbox]), .ph select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ph input:focus, .ph select:focus { border-color: var(--accent); outline: none; }
+  .ph button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ph .ph-add, .ph .ph-ics { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ph-unitl { max-width: 160px; }
+  .ph-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  .ph-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: end; }
+  .ph-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .ph-say { margin: 0 0 8px; font-size: 16px; }
+  .ph-scroll { overflow-x: auto; }
+  .ph-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ph-tbl th, .ph-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .ph-tbl tr.k-overdue td:last-child { color: var(--bad, #b42318); font-weight: 600; }
+  .ph-tbl tr.k-soon td:last-child { color: var(--warn, #9a6700); font-weight: 600; }
+  .ph-weights { margin: 0; padding-left: 20px; font-size: 15px; }
+  @media print {
+    body * { visibility: hidden; }
+    .ph-print, .ph-print * { visibility: visible; }
+    .ph-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+  }
+</style>
+
+<script>
+  import { dues, weights, petIcs, KINDS, parseDay, isoDay, DAY, SOON_DAYS, type Rec, type Kind } from '../../lib/pet-health-record';
+  const root = document.querySelector('.ph') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-pet-record-v1';
+  const dd = new Date(); const TODAY = Date.UTC(dd.getFullYear(), dd.getMonth(), dd.getDate());
+  const nice = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const day = (n: number) => isoDay(TODAY + n * DAY);
+  let unit = 'kg';
+  let recs: Rec[] = [
+    { pet: 'Bella', kind: 'Vaccine', date: day(-395), note: 'Rabies', next: day(-30), weight: 0 },
+    { pet: 'Bella', kind: 'Vet visit', date: day(-60), note: 'Yearly check-up', next: day(10), weight: 0 },
+    { pet: 'Bella', kind: 'Weight', date: day(-120), note: '', next: '', weight: 24 },
+    { pet: 'Bella', kind: 'Weight', date: day(-10), note: '', next: '', weight: 24.8 },
+  ];
+  const remember = q<HTMLInputElement>('.ph-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify({ unit, recs })); } catch {} };
+  q('.ph-today').textContent = nice(TODAY);
+  const leftText = (l: number) => l < 0 ? `${-l} day${l === -1 ? '' : 's'} overdue` : l === 0 ? 'today' : `${l} day${l === 1 ? '' : 's'} left`;
+  const pn = (r: Rec) => r.pet.trim() || 'My pet';
+  const what = (r: Rec) => r.note.trim() || r.kind;
+  const fmtW = (x: number) => `${Math.round(x * 100) / 100} ${unit}`;
+
+  const drawItems = () => {
+    const box = q('.ph-items'); box.innerHTML = '';
+    recs.forEach((r, i) => {
+      const el = document.createElement('div'); el.className = 'ph-item';
+      el.innerHTML = `<label>Pet name<input data-f="pet" type="text" maxlength="40" autocomplete="off" value="${esc(r.pet)}" /></label>` +
+        `<label>Type<select data-f="kind">${KINDS.map((k) => `<option${k === r.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></label>` +
+        `<label>Date<input data-f="date" type="date" value="${r.date}" /></label>` +
+        `<label>Details<input data-f="note" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Rabies" value="${esc(r.note)}" /></label>` +
+        `<label>Weight<input data-f="weight" type="number" inputmode="decimal" min="0" step="any" value="${r.weight || ''}" /></label>` +
+        `<label>Next due<input data-f="next" type="date" value="${r.next}" /></label>` +
+        `<button type="button" class="ph-del" aria-label="Remove ${esc(what(r))}">Remove</button>`;
+      el.querySelectorAll<HTMLInputElement>('input, select').forEach((inp) => inp.addEventListener('input', () => {
+        const f = inp.dataset.f!; if (f === 'weight') r.weight = Number(inp.value) || 0; else (r as any)[f] = inp.value; calc();
+      }));
+      el.querySelector('.ph-del')!.addEventListener('click', () => { recs.splice(i, 1); drawItems(); calc(); });
+      box.append(el);
+    });
+  };
+  const calc = () => {
+    const ds = dues(recs, TODAY);
+    q('.ph-dues').innerHTML = ds.map((d) => `<tr class="k-${d.state}" data-state="${d.state}"><td>${esc(pn(d.r))}</td><td>${esc(d.r.kind)}: ${esc(what(d.r))}</td><td>${nice(d.end)}</td><td>${leftText(d.left)}</td></tr>`).join('');
+    const od = ds.filter((d) => d.state === 'overdue').length, so = ds.filter((d) => d.state === 'soon').length;
+    q('.ph-say').textContent = !ds.length ? 'No next-due dates yet. Fill in "Next due" on a record to see it here.' : `${ds.length} thing${ds.length === 1 ? '' : 's'} to do: ${od} overdue, ${so} due within ${SOON_DAYS} days.`;
+    const ws = weights(recs);
+    q('.ph-weights').innerHTML = ws.length ? ws.map((w) => `<li data-w="1">${esc(w.pet)}: ${w.n === 1 ? fmtW(w.latest) : `${fmtW(w.first)} to ${fmtW(w.latest)} (${w.change > 0 ? '+' : ''}${w.change} ${unit} over ${w.n} weigh-ins)`}</li>`).join('') : '<li>No weights yet. Add a record of type Weight.</li>';
+    const hs = recs.filter((r) => Number.isFinite(parseDay(r.date))).sort((a, b) => parseDay(b.date) - parseDay(a.date));
+    q('.ph-hist').innerHTML = hs.map((r) => `<tr><td>${nice(parseDay(r.date))}</td><td>${esc(pn(r))}</td><td>${r.kind}</td><td>${esc(r.note)}${r.kind === 'Weight' && r.weight > 0 ? ' ' + fmtW(r.weight) : ''}</td></tr>`).join('');
+    store();
+  };
+  q('.ph-add').addEventListener('click', () => { recs.push({ pet: recs.length ? recs[recs.length - 1].pet : '', kind: 'Vaccine', date: isoDay(TODAY), note: '', next: '', weight: 0 }); drawItems(); calc(); (q('.ph-item:last-child [data-f="note"]') as HTMLInputElement).focus(); });
+  q<HTMLSelectElement>('.ph-unit').addEventListener('change', (e) => { unit = (e.target as HTMLSelectElement).value === 'lb' ? 'lb' : 'kg'; calc(); });
+  q('.ph-ics').addEventListener('click', () => {
+    const ds = dues(recs, TODAY).filter((d) => d.end >= TODAY);
+    if (!ds.length) { q('.ph-say').textContent = 'No due date from today onward to put in a calendar. Fill in "Next due" first.'; return; }
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([petIcs(ds, TODAY, Number(q<HTMLSelectElement>('.ph-lead').value), stamp)], { type: 'text/calendar' })); a.download = 'pet-reminders.ics';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  q('.ph-printbtn').addEventListener('click', () => window.print());
+  q('.ph-copy').addEventListener('click', async () => {
+    const t = dues(recs, TODAY).map((d) => `${pn(d.r)}: ${d.r.kind} ${what(d.r)} due ${nice(d.end)} (${leftText(d.left)})`).join('\n') || 'No next-due dates.';
+    try { await navigator.clipboard.writeText(t); q('.ph-copy').textContent = 'Copied'; setTimeout(() => (q('.ph-copy').textContent = 'Copy result'), 1500); } catch {}
+  });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.ph-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.ph-saved').textContent = 'Not saved.'; }
+  });
+  q('.ph-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.ph-saved').textContent = 'Saved records deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.recs)) {
+      unit = s.unit === 'lb' ? 'lb' : 'kg';
+      recs = s.recs.slice(0, 500).map((x: any) => ({ pet: String(x?.pet ?? '').slice(0, 40), kind: (KINDS as readonly string[]).includes(x?.kind) ? x.kind as Kind : 'Other', date: String(x?.date ?? ''), note: String(x?.note ?? '').slice(0, 60), next: String(x?.next ?? ''), weight: Number(x?.weight) || 0 }));
+      remember.checked = true; q('.ph-saved').textContent = 'Saved in this browser only.';
+    }
+  } catch {}
+  q<HTMLSelectElement>('.ph-unit').value = unit;
+  drawItems(); calc();
+</script>

@@ -1,0 +1,115 @@
+---
+// #T2190 Contact lens converter
+---
+<div class="tool-ui clc">
+  <section class="panel">
+    <h3>Your glasses prescription</h3>
+    <div class="clc-grid">
+      <span class="clc-h"></span><span class="clc-h">Sphere (SPH)</span><span class="clc-h">Cylinder (CYL)</span><span class="clc-h">Axis</span>
+      <b>Right eye</b>
+      <input data-k="rs" aria-label="Right sphere" inputmode="decimal" value="-6.00" />
+      <input data-k="rc" aria-label="Right cylinder" inputmode="decimal" value="-1.50" />
+      <input data-k="ra" aria-label="Right axis" inputmode="numeric" value="180" />
+      <b>Left eye</b>
+      <input data-k="ls" aria-label="Left sphere" inputmode="decimal" value="-8.00" />
+      <input data-k="lc" aria-label="Left cylinder" inputmode="decimal" placeholder="none" />
+      <input data-k="la" aria-label="Left axis" inputmode="numeric" placeholder="none" />
+    </div>
+    <p class="clc-hint">Use the minus-cylinder form, as on most prescriptions. Leave cylinder and axis empty if there is none.</p>
+    <details class="clc-set">
+      <summary>Settings you can change</summary>
+      <div class="clc-opts">
+        <label>Glasses distance from the eye (mm) <small>The gap between the lens and your eye. 12 is typical.</small><input data-k="vd" inputmode="decimal" value="12" /></label>
+        <label>Correct the power from (D) <small>Below this strength the glasses and contact power are treated as the same.</small><input data-k="at" inputmode="decimal" value="4" /></label>
+        <label>Suggest a toric lens from cylinder (D) <small>A rule of thumb, not a law. Lower means more people are sent to toric.</small><input data-k="ta" inputmode="decimal" value="0.75" /></label>
+        <label>Round to <small>Most soft lenses come in 0.25 steps.</small><select data-k="st"><option value="0.25">0.25 D</option><option value="0.5">0.50 D</option></select></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel clc-res" aria-live="polite">
+    <div class="clc-eye clc-r"></div>
+    <div class="clc-eye clc-l"></div>
+    <p class="clc-say"></p>
+  </section>
+  <div class="clc-btns"><button type="button" class="clc-copy">Copy result</button> <button type="button" class="clc-reset">Reset</button></div>
+  <p class="clc-fine">This is an estimate, not medical advice. Contact lenses sit on the eye and must be fitted and checked by an optometrist or eye doctor, who also measures curve and diameter. Never buy lenses from a number you worked out here. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .clc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .clc .panel { padding: 16px; }
+  .clc h3 { font-size: 16px; margin: 0 0 10px; }
+  .clc-grid { display: grid; grid-template-columns: 76px repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; }
+  .clc-h { font-size: 12px; color: var(--muted); }
+  .clc input, .clc select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .clc input:focus, .clc select:focus { border-color: var(--accent); outline: none; }
+  .clc-hint, .clc-say, .clc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .clc-set { margin-top: 10px; font-size: 14px; }
+  .clc-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 10px; }
+  .clc-opts label { display: grid; gap: 4px; font-size: 14px; }
+  .clc-opts small { color: var(--muted); font-size: 12px; }
+  .clc-eye { margin: 0 0 12px; overflow-wrap: anywhere; }
+  .clc-eye b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .clc-big { font-size: 22px; font-weight: 700; display: block; }
+  .clc-work { font-size: 13px; color: var(--muted); display: block; }
+  .clc-btns button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { convertEye, eyeLine, fmtD, vertexConvert } from '../../lib/everyday/contact-lens-converter';
+  const root = document.querySelector('.clc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
+  const opt = (s: string, d: number) => (s.trim() === '' ? d : num(s));
+  let last = '';
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+
+  const show = (box: HTMLElement, name: string, prefix: string, vd: number, o: any) => {
+    const s = el(prefix + 's').value;
+    if (s.trim() === '' && el(prefix + 'c').value.trim() === '') { box.innerHTML = ''; return ''; }
+    const cylTxt = el(prefix + 'c').value, cyl = cylTxt.trim() === '' ? 0 : num(cylTxt);
+    const axTxt = el(prefix + 'a').value, ax = axTxt.trim() === '' ? 0 : num(axTxt);
+    const r = convertEye({ sph: num(s), cyl, axis: ax }, o);
+    if (!r.ok) { box.innerHTML = `<b>${name}</b>${esc(r.why!)}`; return `${name}: ${r.why}`; }
+    if (r.toric && !(ax >= 1 && ax <= 180)) { box.innerHTML = `<b>${name}</b>Type the axis, a whole number from 1 to 180.`; return `${name}: axis needed`; }
+    const head = r.toric
+      ? `Toric ${fmtD(r.toric.sph)} ${fmtD(r.toric.cyl)} × ${r.toric.axis}`
+      : `Sphere ${fmtD(r.sphere)}`;
+    let work = '';
+    if (r.converted) {
+      work = r.toric
+        ? `Strongest meridian ${fmtD(r.strongest)} is past ±${fmtD(o.convertAt).replace(/^[+-]/, '')}, so each meridian is corrected: P ÷ (1 − ${vd / 1000} × P). A sphere-only guess (spherical equivalent ${fmtD(r.se)}) would be ${fmtD(r.sphere)}.`
+        : `${fmtD(r.se)} ÷ (1 − ${vd / 1000} × ${fmtD(r.se)}) = ${fmtD(r.sphereExact)}, rounded to ${fmtD(r.sphere)}.`;
+    } else {
+      work = `Strongest meridian ${fmtD(r.strongest)} is weaker than the correction limit, so the power is kept${r.toric ? '' : (Math.abs(cyl) > 0 ? ` (spherical equivalent ${fmtD(r.se)} rounded)` : '')}.`;
+    }
+    if (r.toric) work += ' The cylinder is large enough that a plain sphere lens may blur; ask about toric.';
+    else if (Math.abs(cyl) > 0) work += ' The small cylinder is folded into the sphere (sphere + half the cylinder).';
+    box.innerHTML = `<b>${name}</b><span class="clc-big">${esc(head)}</span><span class="clc-work">${esc(work)}</span>`;
+    return eyeLine(name, r);
+  };
+
+  const calc = () => {
+    const vd = opt(el('vd').value, 12), o = { vertexMm: vd, convertAt: opt(el('at').value, 4), toricAt: opt(el('ta').value, 0.75), step: Number(el('st').value) };
+    const a = show(root.querySelector('.clc-r') as HTMLElement, 'Right eye', 'r', vd, o);
+    const b = show(root.querySelector('.clc-l') as HTMLElement, 'Left eye', 'l', vd, o);
+    (root.querySelector('.clc-say') as HTMLElement).textContent = !a && !b ? 'Type the sphere from your glasses prescription to see the estimate.' : 'Estimate for talking to your optometrist, who will choose the real lens.';
+    last = [a, b].filter(Boolean).join('\n');
+    if (last) last += `\nContact lens estimate from glasses power at ${vd} mm vertex distance. Not medical advice.`;
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.clc-reset') as HTMLElement).addEventListener('click', () => {
+    const v: Record<string, string> = { rs: '-6.00', rc: '-1.50', ra: '180', ls: '-8.00', lc: '', la: '', vd: '12', at: '4', ta: '0.75', st: '0.25' };
+    for (const k in v) el(k).value = v[k];
+    calc();
+  });
+  const copyBtn = root.querySelector('.clc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  void vertexConvert;
+  calc();
+</script>

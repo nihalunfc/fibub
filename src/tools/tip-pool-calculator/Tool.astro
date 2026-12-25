@@ -1,0 +1,161 @@
+---
+// #T1731 Tip pool calculator
+---
+<div class="tool-ui tpc">
+  <section class="panel">
+    <h2>The pool</h2>
+    <div class="tpc-grid">
+      <label>Tips to share <input data-k="pool" inputmode="decimal" value="1000" /></label>
+      <label>Currency <select class="tpc-cur" data-k="cur"></select></label>
+      <label>Share by
+        <select data-k="method">
+          <option value="hours">Hours worked</option>
+          <option value="points">Hours x points (role weight)</option>
+          <option value="percent">A percent for each role</option>
+        </select>
+      </label>
+      <label>Set aside first <span class="tpc-suf"><input data-k="aside" inputmode="decimal" value="0" /><i>%</i></span></label>
+    </div>
+    <p class="tpc-help tpc-mhelp"></p>
+  </section>
+  <section class="panel">
+    <h2>The team</h2>
+    <div class="tpc-wrap"><table class="tpc-team">
+      <thead><tr><th>Name</th><th>Role</th><th>Hours</th><th class="tpc-pcol">Points</th><th><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody class="tpc-body"></tbody>
+    </table></div>
+    <p><button type="button" class="btn secondary tpc-add">Add a person</button></p>
+    <div class="tpc-roles" hidden>
+      <h3>Percent of the pool for each role</h3>
+      <div class="tpc-rolebox"></div>
+      <p class="tpc-help tpc-rsum"></p>
+    </div>
+  </section>
+  <section class="tpc-res" aria-live="polite">
+    <p class="tpc-say"></p>
+    <div class="tpc-stats">
+      <div><span>Shared out</span><b class="tpc-s-shared"></b></div>
+      <div><span>Set aside</span><b class="tpc-s-kept"></b></div>
+      <div class="good"><span>Average per hour</span><b class="tpc-s-hr"></b></div>
+    </div>
+    <div class="tpc-wrap"><table class="tpc-out"><thead><tr><th>Name</th><th>Role</th><th>Hours</th><th>Share</th><th>Tips</th></tr></thead><tbody class="tpc-rows"></tbody></table></div>
+    <p class="tpc-actions"><button type="button" class="btn tpc-copy">Copy result</button> <button type="button" class="btn secondary tpc-csv">Download CSV</button></p>
+    <p class="tpc-help">Each share is rounded to the cent so the total is exactly the pool. Tip pooling and who may be in the pool are set by law where you work (for example, managers are often left out): check the official source. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .tpc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tpc .panel { padding: 16px; }
+  .tpc h2 { font-size: 17px; margin: 0 0 10px; }
+  .tpc h3 { font-size: 15px; margin: 14px 0 6px; }
+  .tpc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  .tpc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tpc input, .tpc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tpc-suf { display: flex; align-items: center; gap: 6px; } .tpc-suf i { font-style: normal; color: var(--muted); }
+  .tpc-wrap { overflow-x: auto; }
+  .tpc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tpc th, .tpc td { padding: 5px 4px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tpc-team td:nth-child(3) input, .tpc-team td:nth-child(4) input { min-width: 60px; }
+  .tpc-team td:nth-child(1) input { min-width: 90px; } .tpc-team td:nth-child(2) input { min-width: 90px; }
+  .tpc-out td:nth-child(n+3), .tpc-out th:nth-child(n+3) { text-align: right; white-space: nowrap; }
+  .tpc-out td:last-child { font-weight: 700; }
+  .tpc-rm { padding: 8px 10px; min-height: 40px; }
+  .tpc-rolebox { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  .tpc-stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); margin: 8px 0 12px; }
+  .tpc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
+  .tpc-stats span { font-size: 13px; color: var(--muted); } .tpc-stats b { font-size: 20px; }
+  .tpc-stats .good b { color: var(--accent); }
+  .tpc-say { margin: 0 0 6px; font-weight: 600; } .tpc-say:empty { display: none; }
+  .tpc-help { color: var(--muted); font-size: 13px; margin: 8px 0 0; } .tpc-help:empty { display: none; }
+  .tpc-actions { margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .tpc-pcol.off, .tpc-team .off { display: none; }
+  .tpc .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+<script>
+  import { defaultCurrency, money, num, currencyOptions } from '../../lib/money';
+  import { splitTips } from '../../lib/everyday/tip-pool-calculator';
+  import type { Method, Person } from '../../lib/everyday/tip-pool-calculator';
+  import { csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.tpc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  q('.tpc-cur').innerHTML = currencyOptions(defaultCurrency());
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const HELP: Record<string, string> = {
+    hours: 'Everyone gets the same amount for each hour they worked.',
+    points: 'Each hour counts as many times as the person\'s points (for example a bartender 1.5, a busser 0.5), so the roles that earn more tips per hour get more. Pick your own points.',
+    percent: 'Each role gets a set percent of the pool; people in the same role share it by hours. If a role has no hours, its percent is shared among the other roles.',
+  };
+  const START: Person[] = [
+    { name: 'Ana', role: 'Server', hours: 30, points: 1 }, { name: 'Ben', role: 'Server', hours: 20, points: 1 },
+    { name: 'Cy', role: 'Bartender', hours: 25, points: 1.5 }, { name: 'Di', role: 'Busser', hours: 25, points: 0.5 },
+  ];
+  const rolePct: Record<string, number> = { Server: 50, Bartender: 30, Busser: 20 };
+  const body = q('.tpc-body');
+  const addRow = (p: Person) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input data-r="name" aria-label="Name" value="${esc(p.name)}" /></td><td><input data-r="role" aria-label="Role" value="${esc(p.role)}" /></td><td><input data-r="hours" aria-label="Hours worked" inputmode="decimal" value="${p.hours}" /></td><td class="tpc-pcol"><input data-r="points" aria-label="Points per hour" inputmode="decimal" value="${p.points}" /></td><td><button type="button" class="btn secondary tpc-rm" aria-label="Remove this person">x</button></td>`;
+    body.append(tr);
+  };
+  START.forEach(addRow);
+  const people = (): Person[] => [...body.querySelectorAll('tr')].map((tr) => {
+    const v = (k: string) => (tr.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value;
+    const pts = v('points').trim();
+    return { name: v('name'), role: v('role'), hours: num(v('hours')), points: pts === '' ? 1 : num(pts) };
+  });
+  let last: { rows: (string | number)[][]; text: string } = { rows: [], text: '' };
+  let rolesKey = '';
+  function renderRoles(ps: Person[]) {
+    const roles = [...new Set(ps.map((p) => p.role.trim() || 'Staff'))];
+    const key = roles.join('|');
+    if (key !== rolesKey) {
+      rolesKey = key;
+      q('.tpc-rolebox').innerHTML = roles.map((r) => `<label>${esc(r)} <span class="tpc-suf"><input data-p="${esc(r)}" inputmode="decimal" value="${rolePct[r] ?? 0}" /><i>%</i></span></label>`).join('');
+    }
+    roles.forEach((r) => { const el = root.querySelector(`[data-p="${CSS.escape(r)}"]`) as HTMLInputElement | null; if (el) rolePct[r] = num(el.value); });
+    const t = roles.reduce((a, r) => a + (rolePct[r] || 0), 0);
+    q('.tpc-rsum').textContent = `The percents add up to ${Math.round(t * 100) / 100}. They do not have to make 100: each role gets its part of the total.`;
+  }
+  function run() {
+    const method = f('method').value as Method, cur = f('cur').value;
+    const ps = people();
+    root.querySelectorAll('.tpc-pcol').forEach((e) => e.classList.toggle('off', method !== 'points'));
+    q('.tpc-roles').hidden = method !== 'percent';
+    q('.tpc-mhelp').textContent = HELP[method];
+    if (method === 'percent') renderRoles(ps);
+    const pool = num(f('pool').value);
+    const r = splitTips(pool, ps, method, num(f('aside').value), rolePct);
+    const rows = q('.tpc-rows'), say = q('.tpc-say');
+    if (!r.ok) {
+      say.textContent = r.message; rows.innerHTML = '';
+      ['shared', 'kept', 'hr'].forEach((k) => (q(`.tpc-s-${k}`).textContent = '-'));
+      last = { rows: [], text: '' }; return;
+    }
+    const m = (c: number) => money(c / 100, cur, 2);
+    say.textContent = '';
+    q('.tpc-s-shared').textContent = m(r.sharedCents); q('.tpc-s-kept').textContent = m(r.keptCents);
+    q('.tpc-s-hr').textContent = m(r.perHourCents);
+    rows.innerHTML = r.shares.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td><td>${Math.round(s.hours * 100) / 100}</td><td>${(Math.round(s.pct * 10) / 10)}%</td><td>${m(s.cents)}</td></tr>`).join('');
+    last = {
+      rows: [['Name', 'Role', 'Hours', 'Share %', 'Tips (' + cur + ')'], ...r.shares.map((s) => [s.name, s.role, s.hours, s.pct.toFixed(2), (s.cents / 100).toFixed(2)]), [], ['Pool', '', '', '', (r.poolCents / 100).toFixed(2)], ['Set aside', '', '', '', (r.keptCents / 100).toFixed(2)], ['Shared out', '', '', '', (r.sharedCents / 100).toFixed(2)]],
+      text: `Tip pool ${m(r.poolCents)}${r.keptCents ? ` (${m(r.keptCents)} set aside)` : ''}\n` + r.shares.map((s) => `${s.name} (${s.role}, ${Math.round(s.hours * 100) / 100} h): ${m(s.cents)}`).join('\n'),
+    };
+  }
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.classList.contains('tpc-rm')) { if (body.children.length > 1) t.closest('tr')!.remove(); run(); }
+  });
+  q('.tpc-add').addEventListener('click', () => { addRow({ name: '', role: 'Server', hours: 0, points: 1 }); run(); });
+  q('.tpc-csv').addEventListener('click', () => { if (last.rows.length) save(new TextEncoder().encode(csv(last.rows)), 'tip-pool.csv', 'text/csv'); });
+  q('.tpc-copy').addEventListener('click', async () => {
+    if (!last.text) return;
+    try { await navigator.clipboard.writeText(last.text); q('.tpc-copy').textContent = 'Copied'; } catch { q('.tpc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.tpc-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

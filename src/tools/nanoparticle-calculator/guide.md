@@ -12,7 +12,7 @@ order: 858
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [diffusion-calculator, dls-analyser, quantum-dot-size, particle-size-image, afm-roughness, centrifuge-calculator]
+related: [diffusion-calculator, dls-analyser, quantum-dot-size, particle-size-image, afm-roughness, centrifuge-calculator, sorption-isotherm]
 sources:
   - "S/V = 6/d, specific surface area 6/(ρd), and the magic-number cluster counts N = (10n³ + 15n² + 11n + 3)/3 with 10n² + 2 surface atoms (Mackay 1962, Acta Cryst. 15, 916; Benfield 1992, J. Chem. Soc. Faraday Trans. 88, 1107) are standard closed forms. fibub's code is checked in the tests against clusters built atom by atom in NumPy."
   - "Material presets: molar masses from IUPAC standard atomic weights (CIAAW, 2021 table; oxides added up from them); densities are typical bulk handbook values (e.g. CRC Handbook of Chemistry and Physics) rounded, anatase TiO2 and amorphous SiO2 meaning those phases. Nanoparticle densities can differ; check your supplier's datasheet. Checked 2026-11-16."

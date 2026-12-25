@@ -12,7 +12,7 @@ order: 10
 icon: sigma
 works: offline
 updated: 2026-11-08
-related: [calibration-curve, plot-maker, dose-response]
+related: [calibration-curve, plot-maker, dose-response, isotope-dilution]
 sources:
   - "Method: the GUM (JCGM 100:2008) and its Monte Carlo supplement (JCGM 101:2008), free from BIPM."
 flow:

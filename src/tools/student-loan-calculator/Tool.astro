@@ -1,0 +1,125 @@
+---
+// #T1191 Student loan: UK repayments, years to write-off, total repaid.
+---
+<div class="tool-ui sl">
+  <section class="panel">
+    <div class="sl-grid">
+      <label>Your loan <select data-k="plan">
+        <option value="plan1">Plan 1</option>
+        <option value="plan2" selected>Plan 2</option>
+        <option value="plan4">Plan 4 (Scotland)</option>
+        <option value="plan5">Plan 5</option>
+      </select></label>
+      <label>Loan balance (£) <input data-k="bal" inputmode="decimal" value="45,000" /></label>
+      <label>Salary a year (£) <input data-k="salary" inputmode="decimal" value="40,000" /></label>
+      <label>Pay rise each year (%) <input data-k="growth" inputmode="decimal" value="3" /></label>
+    </div>
+    <fieldset class="sl-pg">
+      <label><input type="checkbox" data-k="pg" /> I also have a Postgraduate Loan</label>
+      <label data-pg hidden>Postgraduate balance (£) <input data-k="pgbal" inputmode="decimal" value="11,000" /></label>
+    </fieldset>
+    <details class="sl-more">
+      <summary>More options</summary>
+      <div class="sl-grid">
+        <label>Interest rate on this loan (%) <input data-k="rate" inputmode="decimal" value="4.1" /></label>
+        <label>Thresholds rise each year (%) <input data-k="tg" inputmode="decimal" value="3" /></label>
+        <label>Years you have already been repaying <input data-k="used" inputmode="decimal" value="0" /></label>
+      </div>
+      <p class="sl-hint">Interest: Plan 1, 4 and 5 are charged RPI (4.1% from September 2026). Plan 2 is charged RPI up to RPI plus 3% depending on income, capped at 6%, and the Postgraduate Loan is capped at 6% (type 6). Change the box to try other rates. Thresholds are the 2026/27 figures; set the rise to 0 to freeze them.</p>
+    </details>
+  </section>
+  <section class="sl-res" aria-live="polite">
+    <p class="sl-say"></p>
+    <div class="sl-stats">
+      <div class="good"><span>Taken from pay each month</span><b class="sl-mon"></b></div>
+      <div><span>Total you repay</span><b class="sl-paid"></b></div>
+      <div><span>Time to clear or write-off</span><b class="sl-yrs"></b></div>
+      <div><span>Written off</span><b class="sl-off"></b></div>
+    </div>
+    <div class="panel sl-tw"><table>
+      <thead><tr><th>Loan</th><th>Threshold</th><th>Monthly</th><th>Repaid</th><th>Interest</th><th>Written off</th></tr></thead>
+      <tbody class="sl-body"></tbody>
+    </table></div>
+    <p class="sl-links">The deduction comes off your pay before you see it, on top of tax and National Insurance: see the <a href="/money/uk-income-tax/">UK income tax calculator</a> for your take-home pay.</p>
+    <div class="sl-actions"><button type="button" class="sl-copy">Copy result</button><span class="sl-copied" role="status"></span></div>
+  </section>
+  <p class="sl-fine">Estimate with monthly steps, using the 2026/27 thresholds and rates from GOV.UK checked on 5 December 2026. Real balances depend on your Student Loans Company statement, interest on each date and your actual pay. Not financial advice: check the official source (GOV.UK). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .sl .panel { padding: 16px; }
+  .sl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .sl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sl input:not([type=checkbox]), .sl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .sl-pg { border: 0; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+  .sl-pg > label:first-child { display: flex; align-items: center; gap: 10px; color: var(--ink); min-height: 32px; }
+  .sl-pg input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .sl label[hidden] { display: none; }
+  .sl-more { margin-top: 14px; }
+  .sl-more summary { cursor: pointer; font-weight: 600; margin-bottom: 12px; }
+  .sl-hint { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .sl-res { display: grid; gap: 12px; min-width: 0; }
+  .sl-say { margin: 0; font-size: 17px; font-weight: 600; }
+  .sl-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .sl-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .sl-stats span { font-size: 13px; color: var(--muted); }
+  .sl-stats b { font-size: 20px; }
+  .sl-stats .good b { color: var(--good); }
+  .sl-tw { overflow-x: auto; }
+  .sl table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .sl th, .sl td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sl th:first-child, .sl td:first-child { text-align: left; }
+  .sl th { font-size: 12px; color: var(--muted); }
+  .sl-links { margin: 0; font-size: 14px; }
+  .sl-actions { display: flex; align-items: center; gap: 12px; }
+  .sl-copy { font: inherit; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  .sl-copied { font-size: 14px; color: var(--muted); }
+  .sl-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  @media (max-width: 640px) { .sl-stats { grid-template-columns: 1fr 1fr; } .sl-stats b { font-size: 17px; } }
+</style>
+
+<script>
+  import { simulate, DEFAULT_RATE } from '../../lib/money/uk-student-loan.ts';
+  import { LOANS } from '../../lib/money/uk-income-tax.ts';
+  const root = document.querySelector('.sl') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const k = <T extends HTMLElement>(n: string) => root.querySelector(`[data-k="${n}"]`) as T;
+  const num = (s: string) => { const n = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+  const $ = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
+  const $2 = (n: number) => n.toLocaleString('en-GB', { style: 'currency', currency: 'GBP' });
+  let summary = '', lastPlan = '';
+  const update = () => {
+    const plan = k<HTMLSelectElement>('plan').value;
+    if (plan !== lastPlan) { lastPlan = plan; k<HTMLInputElement>('rate').value = String(DEFAULT_RATE[plan]); }
+    const pg = k<HTMLInputElement>('pg').checked;
+    q('[data-pg]').hidden = !pg;
+    const bal = num(k<HTMLInputElement>('bal').value), salary = num(k<HTMLInputElement>('salary').value);
+    const say = q('.sl-say'), body = q('.sl-body');
+    const blank = () => { body.innerHTML = ''; ['.sl-mon', '.sl-paid', '.sl-yrs', '.sl-off'].forEach((s) => { q(s).textContent = '-'; }); summary = ''; };
+    if (bal <= 0 && !(pg && num(k<HTMLInputElement>('pgbal').value) > 0)) { say.textContent = bal < 0 ? 'The balance must be more than £0.' : 'Type your loan balance to see the repayments.'; blank(); return; }
+    if (salary < 0) { say.textContent = 'The salary cannot be negative.'; blank(); return; }
+    if (bal > 1e7 || salary > 1e9) { say.textContent = 'That is a very large number. Check for an extra zero.'; blank(); return; }
+    const loans = [{ plan, balance: Math.max(bal, 0), rate: num(k<HTMLInputElement>('rate').value), yearsUsed: num(k<HTMLInputElement>('used').value) }];
+    if (pg) loans.push({ plan: 'pg', balance: num(k<HTMLInputElement>('pgbal').value), rate: DEFAULT_RATE.pg, yearsUsed: 0 });
+    const r = simulate({ salary, growth: num(k<HTMLInputElement>('growth').value), thresholdGrowth: num(k<HTMLInputElement>('tg').value), loans });
+    q('.sl-mon').textContent = $2(r.monthly);
+    q('.sl-paid').textContent = $(r.totalPaid);
+    q('.sl-off').textContent = $(r.totalWrittenOff);
+    const main = r.loans[0];
+    const yrs = Math.max(...r.loans.map((l) => l.years));
+    q('.sl-yrs').textContent = `${yrs} years`;
+    if (!main) { say.textContent = 'Type your loan balance to see the repayments.'; blank(); return; }
+    say.textContent = r.monthly === 0
+      ? `At ${$(salary)} you are under the threshold, so nothing is taken now. Over time the loan is ${r.totalWrittenOff > 0 ? `written off with ${$(r.totalWrittenOff)} left` : 'repaid as pay rises'}.`
+      : `At ${$(salary)} about ${$2(r.monthly)} a month comes off your pay. You repay ${$(r.totalPaid)} in total${r.totalWrittenOff > 0 ? ` and ${$(r.totalWrittenOff)} is written off at the end` : ', so the loan is cleared in full'}.`;
+    body.innerHTML = r.loans.map((l) => `<tr><td>${l.name}</td><td>${$(LOANS[l.plan].from)}</td><td>${$2(l.monthly)}</td><td>${$(l.paid)}</td><td>${$(l.interest)}</td><td>${$(l.writtenOff)}</td></tr>`).join('');
+    summary = `Student loan: ${$2(r.monthly)} a month now, ${$(r.totalPaid)} repaid in total, ${$(r.totalWrittenOff)} written off, ${yrs} years. Estimate from fibub.com, check the official source.`;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  q('.sl-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(summary || 'No result yet'); q('.sl-copied').textContent = 'Copied'; } catch { q('.sl-copied').textContent = 'Could not copy'; }
+  });
+  update();
+</script>

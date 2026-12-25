@@ -1,0 +1,67 @@
+---
+// #T1439 Text extractor
+import { KINDS } from '../../lib/gaps/text-extractor';
+---
+<div class="tool-ui te">
+  <section class="panel">
+    <h3>Paste your text</h3>
+    <label>Any text: an email thread, a web page, a log, a spreadsheet column <textarea class="te-in" rows="8" spellcheck="false" placeholder="Paste text here"></textarea></label>
+    <div class="te-opts">
+      <label class="te-ck"><input type="checkbox" class="te-unique" checked /> Remove repeats</label>
+      <label>Order
+        <select class="te-sort"><option value="none">As found</option><option value="az">A to Z (numbers smallest first)</option><option value="za">Z to A</option><option value="count">Most repeated first</option></select>
+      </label>
+      <label class="te-ck"><input type="checkbox" class="te-counts" /> Show how many times each appears</label>
+    </div>
+    <p class="te-help">Remove repeats keeps each item once; emails, links, hashtags and @mentions ignore capital letters, and phone numbers compare the last 10 digits. Counts need "Remove repeats".</p>
+  </section>
+  <div class="te-cards">
+    {KINDS.map((k) => (
+      <section class="panel te-card" data-kind={k.id}>
+        <div class="te-head"><h3>{k.label}</h3><span class="te-n" aria-live="polite"></span></div>
+        <textarea class="te-out" rows="4" readonly spellcheck="false" aria-label={k.label}></textarea>
+        <button type="button" class="te-copy">Copy</button>
+      </section>
+    ))}
+  </div>
+  <p class="te-fine">Everything runs in this page; your text never leaves your device. These are pattern matches: an address that looks like an email is listed even if it does not exist, and dates are checked for shape only. Always look over the results.</p>
+</div>
+
+<style is:inline>
+  .te { display: grid; gap: 14px; margin-bottom: 32px; }
+  .te .panel { padding: 16px; display: grid; gap: 10px; }
+  .te h3 { font-size: 16px; margin: 0; }
+  .te label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .te textarea, .te select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .te textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .te textarea:focus, .te select:focus { border-color: var(--accent); outline: none; }
+  .te-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: end; }
+  .te .te-ck { display: flex; gap: 8px; align-items: center; min-height: 44px; color: var(--ink); }
+  .te input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .te-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+  .te-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .te-n, .te-help, .te-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .te button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; justify-self: start; }
+</style>
+
+<script>
+  import { extract, KINDS } from '../../lib/gaps/text-extractor';
+  const root = document.querySelector('.te') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const run = () => {
+    const unique = q<HTMLInputElement>('te-unique').checked, withCounts = q<HTMLInputElement>('te-counts').checked && unique;
+    const res = extract(q<HTMLTextAreaElement>('te-in').value, { unique, sort: q<HTMLSelectElement>('te-sort').value as 'none' });
+    for (const k of KINDS) {
+      const card = root.querySelector(`[data-kind="${k.id}"]`) as HTMLElement, f = res[k.id];
+      (card.querySelector('.te-out') as HTMLTextAreaElement).value = f.items.map((s, i) => (withCounts ? `${s}  (x${f.counts[i]})` : s)).join('\n');
+      (card.querySelector('.te-n') as HTMLElement).textContent = f.total ? (unique && f.items.length !== f.total ? `${f.items.length} unique of ${f.total}` : `${f.total} found`) : 'none found';
+    }
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  root.querySelectorAll('.te-copy').forEach((b) => b.addEventListener('click', () => {
+    const t = (b.parentElement!.querySelector('.te-out') as HTMLTextAreaElement).value;
+    // copy the plain items, not the "(xN)" notes
+    navigator.clipboard?.writeText(q<HTMLInputElement>('te-counts').checked ? t.replace(/  \(x\d+\)$/gm, '') : t);
+  }));
+  run();
+</script>

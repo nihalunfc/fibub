@@ -1,0 +1,113 @@
+---
+// #T1139 Blur faces and plates. Effects in src/lib/image/redact.ts. The saved picture is re-drawn, so EXIF is dropped. Nothing is uploaded.
+---
+<div class="tool-ui bf">
+  <label class="bf-drop">
+    <input class="bf-input visually-hidden" type="file" accept="image/*" />
+    <strong>Choose a photo</strong>
+    <span>It stays on this device. You draw the boxes yourself; there is no face detection.</span>
+  </label>
+  <p class="bf-say" aria-live="polite"></p>
+  <div class="bf-ed" hidden>
+    <div class="bf-stage"><canvas class="bf-canvas" aria-label="Photo. Drag to draw a box over what you want to hide."></canvas></div>
+    <p class="bf-hint">Drag on the photo to draw a box over a face, plate or name.</p>
+    <div class="bf-modes" role="group" aria-label="Effect">
+      <button type="button" class="bf-m" data-mode="blur" aria-pressed="true">Blur</button>
+      <button type="button" class="bf-m" data-mode="pixel" aria-pressed="false">Pixelate</button>
+      <button type="button" class="bf-m" data-mode="black" aria-pressed="false">Black box</button>
+    </div>
+    <div class="bf-grid">
+      <label>Strength: <b class="bf-sv">60</b><input class="bf-str" type="range" min="1" max="100" value="60" /></label>
+      <label>Save as<select class="bf-fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></label>
+    </div>
+    <p class="bf-info" aria-live="polite"></p>
+    <ul class="bf-list"></ul>
+    <div class="bf-btns"><button type="button" class="btn secondary bf-undo">Remove last</button> <button type="button" class="btn bf-dl">Download</button> <button type="button" class="btn secondary bf-new">Choose another photo</button></div>
+  </div>
+  <p class="bf-fine">The saved copy is drawn fresh from the screen, so it has no EXIF details (location, date, camera). Photos over 4096 pixels are scaled down.</p>
+</div>
+
+<style is:inline>
+  .bf { display: grid; gap: 12px; margin-bottom: 32px; }
+  .bf-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .bf-drop:focus-within, .bf-drop.over { border-color: var(--accent); }
+  .bf-drop span { font-size: 14px; color: var(--muted); }
+  .bf-ed { display: grid; gap: 12px; } .bf-ed[hidden] { display: none; }
+  .bf-stage { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; line-height: 0; background: var(--surface); }
+  .bf-canvas { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; }
+  .bf-modes { display: flex; gap: 6px; flex-wrap: wrap; }
+  .bf-m { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bf-m[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .bf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .bf-grid { grid-template-columns: 1fr; } }
+  .bf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bf select { font: inherit; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .bf input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .bf p { margin: 0; } .bf-hint, .bf-info, .bf-fine { font-size: 14px; color: var(--muted); } .bf-say { color: #b91c1c; font-size: 14px; }
+  .bf-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+  .bf-list button { font: inherit; font-size: 14px; min-height: 44px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bf-btns { display: flex; gap: 8px; flex-wrap: wrap; } .bf-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { applyBox, type Box, type Mode } from '../../lib/image/redact';
+  const root = document.querySelector('.bf') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const canvas = $<HTMLCanvasElement>('.bf-canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  let base: ImageData | null = null, fx: ImageData | null = null, W = 0, H = 0, name = 'photo';
+  let boxes: Box[] = [], mode: Mode = 'blur', drag: Box | null = null, start: [number, number] = [0, 0];
+  const MAX = 4096;
+
+  async function load(file: File) {
+    const say = $('.bf-say'); say.textContent = '';
+    let bmp: ImageBitmap;
+    try { bmp = await createImageBitmap(file); } catch { say.textContent = 'This browser could not open that file as a picture. Try a JPG or PNG.'; return; }
+    const s = Math.min(1, MAX / Math.max(bmp.width, bmp.height));
+    W = Math.max(1, Math.round(bmp.width * s)); H = Math.max(1, Math.round(bmp.height * s));
+    canvas.width = W; canvas.height = H; ctx.drawImage(bmp, 0, 0, W, H);
+    base = ctx.getImageData(0, 0, W, H); boxes = []; drag = null;
+    name = file.name.replace(/\.[^.]+$/, '') || 'photo';
+    $('.bf-drop').hidden = true; $('.bf-ed').hidden = false; effects();
+  }
+  function effects() {
+    if (!base) return;
+    fx = new ImageData(new Uint8ClampedArray(base.data), W, H);
+    const str = Number($('.bf-str').value);
+    for (const b of boxes) applyBox(fx.data, W, H, b, mode, str);
+    show();
+    $('.bf-info').textContent = boxes.length ? `${boxes.length} box${boxes.length === 1 ? '' : 'es'} hidden. The saved picture is ${W} x ${H} px.` : `No boxes yet. The saved picture will be ${W} x ${H} px.`;
+    const ul = $('.bf-list'); ul.innerHTML = '';
+    boxes.forEach((b, i) => { const li = document.createElement('li'); const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = `Remove box ${i + 1}`; bt.addEventListener('click', () => { boxes.splice(i, 1); effects(); }); li.appendChild(bt); ul.appendChild(li); });
+  }
+  function show() {
+    if (!fx) return;
+    ctx.putImageData(fx, 0, 0);
+    const lw = Math.max(2, W / 300);
+    ctx.lineWidth = lw; ctx.strokeStyle = '#0a66ff'; ctx.setLineDash([lw * 3, lw * 2]);
+    for (const b of boxes) ctx.strokeRect(b.x, b.y, b.w, b.h);
+    if (drag) { ctx.fillStyle = 'rgba(10,102,255,.15)'; ctx.fillRect(drag.x, drag.y, drag.w, drag.h); ctx.strokeRect(drag.x, drag.y, drag.w, drag.h); }
+    ctx.setLineDash([]);
+  }
+  const pos = (e: PointerEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(W, ((e.clientX - r.left) * W) / r.width)), Math.max(0, Math.min(H, ((e.clientY - r.top) * H) / r.height))]; };
+  canvas.addEventListener('pointerdown', (e) => { start = pos(e); drag = { x: start[0], y: start[1], w: 0, h: 0 }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pos(e); drag = { x: Math.min(x, start[0]), y: Math.min(y, start[1]), w: Math.abs(x - start[0]), h: Math.abs(y - start[1]) }; show(); });
+  const end = () => { if (drag && drag.w >= 4 && drag.h >= 4) boxes.push({ x: Math.round(drag.x), y: Math.round(drag.y), w: Math.round(drag.w), h: Math.round(drag.h) }); drag = null; effects(); };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', () => { drag = null; show(); });
+
+  root.querySelectorAll<HTMLElement>('.bf-m').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode as Mode; root.querySelectorAll('.bf-m').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); effects(); }));
+  $('.bf-str').addEventListener('input', () => { $('.bf-sv').textContent = $('.bf-str').value; });
+  $('.bf-str').addEventListener('change', effects);
+  $('.bf-undo').addEventListener('click', () => { boxes.pop(); effects(); });
+  $('.bf-new').addEventListener('click', () => { base = fx = null; $('.bf-ed').hidden = true; $('.bf-drop').hidden = false; });
+  $('.bf-input').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) load(f); (e.target as HTMLInputElement).value = ''; });
+  const drop = $('.bf-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) load(f); });
+  $('.bf-dl').addEventListener('click', () => {
+    if (!fx) return;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d')!.putImageData(fx, 0, 0);
+    const mime = $('.bf-fmt').value;
+    c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name}-hidden.${mime === 'image/png' ? 'png' : 'jpg'}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, mime, 0.92);
+  });
+</script>

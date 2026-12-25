@@ -1,0 +1,208 @@
+---
+// #T1606 Lyapunov fractals: Markus-Lyapunov pictures of a map driven by an A/B sequence.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax lf">
+  <div class="ax-card">
+    <div class="ax-row lf-top">
+      <label class="lf-w">Example <select class="lf-ex" aria-label="Example"></select></label>
+      <label class="lf-w2">Sequence of A and B <input class="lf-seq" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="64" aria-label="Sequence of A and B" /></label>
+    </div>
+    <p class="ax-help lf-what"></p>
+    <div class="ax-grid lf-nums">
+      <label>Map <select class="lf-map" aria-label="Map"></select></label>
+      <label>A from <input class="lf-a0" inputmode="decimal" /></label>
+      <label>A to <input class="lf-a1" inputmode="decimal" /></label>
+      <label>B from <input class="lf-b0" inputmode="decimal" /></label>
+      <label>B to <input class="lf-b1" inputmode="decimal" /></label>
+      <label class="lf-kl" hidden>Steepness k <input class="lf-k" inputmode="decimal" /></label>
+      <label>Iterations <select class="lf-it" aria-label="Iterations"><option value="40">40 (very rough)</option><option value="120">120 (fast)</option><option value="400" selected>400</option><option value="1500">1,500 (slow)</option><option value="5000">5,000 (very slow)</option></select></label>
+      <label>Detail <select class="lf-res" aria-label="Detail"><option value="200">200 × 200</option><option value="320" selected>320 × 320</option><option value="480">480 × 480</option></select></label>
+    </div>
+    <p class="ax-err lf-err" hidden></p>
+    <div class="ax-row lf-btns">
+      <button type="button" class="btn secondary small lf-zin">Zoom in</button>
+      <button type="button" class="btn secondary small lf-zout">Zoom out</button>
+      <button type="button" class="btn secondary small lf-reset">Reset view</button>
+      <span class="lf-prog ax-help" aria-live="polite"></span>
+    </div>
+    <canvas class="lf-cv" role="img" aria-label="Lyapunov exponent over the A and B parameter plane" width="560" height="560"></canvas>
+    <div class="ax-legend lf-leg"><span><i style="background:#1f5a96"></i>blue: order (λ &lt; 0)</span><span><i style="background:#f5f0e6;border:1px solid var(--line)"></i>white: edge, λ near 0</span><span><i style="background:#8c4c19"></i>orange: chaos (λ &gt; 0)</span><span><i style="background:#262630"></i>dark: escapes to infinity</span></div>
+    <p class="lf-read" aria-live="polite">Tap the picture to read the exponent there and to set the line below.</p>
+    <p class="ax-help lf-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The exponent along a line</h2>
+    <div class="ax-row">
+      <label class="lf-w">Line <select class="lf-line" aria-label="Line"><option value="diag">A = B (ordinary one-parameter map)</option><option value="a">A varies, B fixed at the tapped value</option><option value="b">B varies, A fixed at the tapped value</option></select></label>
+    </div>
+    <canvas class="lf-lv" role="img" aria-label="Lyapunov exponent along a line" width="640" height="260"></canvas>
+    <p class="ax-help">Below the zero line the orbit is orderly, above it is chaotic. The grey dashed line is the same plot with only 40 iterations: near every bifurcation, where the exponent touches 0, a short run cannot tell order from chaos and the grey line is ragged. Deep spikes down are super-stable points where the slope is zero; they are cut off at −4.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary lf-png">PNG</button><button type="button" class="btn secondary lf-csv">CSV of the line</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .lf-top { align-items: end; margin-top: 4px; }
+  .lf-w { flex: 1 1 240px; max-width: 420px; }
+  .lf-w2 { flex: 1 1 200px; max-width: 320px; display: grid; gap: 4px; }
+  .lf-w2 input, .lf-seq { font-family: ui-monospace, Menlo, Consolas, monospace !important; letter-spacing: 0.08em; text-transform: uppercase; }
+  .lf-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
+  .lf-btns { margin-top: 10px; }
+  .lf-prog { margin: 0; }
+  .lf-cv, .lf-lv { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .lf-read { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; min-height: 1.4em; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import * as L from '../../lib/sci/lyapunov-fractal';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.lf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.lf-cv'), lv = $<HTMLCanvasElement>('.lf-lv');
+  const seqBox = $<HTMLInputElement>('.lf-seq'), mapSel = $<HTMLSelectElement>('.lf-map'), itSel = $<HTMLSelectElement>('.lf-it'), resSel = $<HTMLSelectElement>('.lf-res'), lineSel = $<HTMLSelectElement>('.lf-line');
+  const a0B = $<HTMLInputElement>('.lf-a0'), a1B = $<HTMLInputElement>('.lf-a1'), b0B = $<HTMLInputElement>('.lf-b0'), b1B = $<HTMLInputElement>('.lf-b1'), kB = $<HTMLInputElement>('.lf-k');
+  const f = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  mapSel.innerHTML = Object.values(L.MAPS).map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+
+  type Ex = { name: string; seq: string; map: L.MapId; a: [number, number]; b: [number, number]; it?: string; k?: number; why: string; broken?: boolean; line?: 'diag' | 'a' | 'b' };
+  const EX: Ex[] = [
+    { name: 'AB: the classic picture', seq: 'AB', map: 'logistic', a: [2, 4], b: [2, 4], why: 'The growth rate r alternates A, B, A, B, … Along the diagonal (A = B) this is the ordinary logistic map. Off the diagonal the stable regions grow into long strips and "swallows".' },
+    { name: 'AABAB', seq: 'AABAB', map: 'logistic', a: [3.4, 4], b: [3.4, 4], why: 'A longer pattern gives a different landscape. Every pattern has its own picture; a pattern and its cyclic shift (ABAAB) give the same picture.' },
+    { name: 'BBBBBBAAAAAA: long blocks', seq: 'BBBBBBAAAAAA', map: 'logistic', a: [3.4, 4], b: [3.4, 4], why: 'Six steps of B then six of A. The order regions shrink into small, intricate islands inside the chaos.' },
+    { name: 'AAB', seq: 'AAB', map: 'logistic', a: [2.5, 4], b: [2.5, 4], why: 'Two A steps for every B step. Compare with AB: the picture is stretched towards the A axis.' },
+    { name: 'A only: the ordinary logistic map', seq: 'A', map: 'logistic', a: [2.4, 4], b: [2.4, 4], line: 'a', why: 'With a single letter B is never used, so the picture is vertical stripes: exactly the logistic map. Along the line below you see the period-doubling cascade and the window of period 3 near r = 3.83.' },
+    { name: 'AB with the sine map', seq: 'AB', map: 'sine', a: [0.2, 1], b: [0.2, 1], why: 'The same idea with x → r sin(πx). Maps with one hump behave alike: the same cascade of doubling and chaos, only the shape of the picture changes.' },
+    { name: 'AB with the Gauss map', seq: 'AB', map: 'gauss', a: [-1, 1], b: [-1, 1], k: 6.2, why: 'The Gauss map x → exp(−k x²) + r, with the shift r alternating. With k = 6.2 and a single parameter it shows period-doubling cascades in both directions of r; alternating two shifts mixes them.' },
+    { name: 'ABBAB, a zoom', seq: 'ABBAB', map: 'logistic', a: [3.6, 3.9], b: [3.4, 3.7], it: '1500', why: 'A smaller window with more iterations shows how the same shapes (swallow tails) keep appearing at smaller sizes.' },
+    { name: 'Broken: r above 4 escapes', seq: 'AB', map: 'logistic', a: [3, 4.6], b: [3, 4.6], broken: true, why: 'For r above 4 the logistic map sends the point outside [0, 1] and it runs off to minus infinity, so no Lyapunov exponent exists (the dark region). When only one of A and B is above 4 the picture is a mixture: the average can still stay inside.' },
+    { name: 'Broken: only 40 iterations', seq: 'AB', map: 'logistic', a: [3.4, 4], b: [3.4, 4], it: '40', broken: true, why: 'Near the edges of the ordered regions the exponent is close to 0 and approaches it slowly. With 40 iterations the average has not settled, the borders look grainy and tiny islands of order are lost. Raise the iterations to watch the sharp structure appear.' },
+  ];
+  const exSel = $<HTMLSelectElement>('.lf-ex');
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.broken ? 'Broken: ' : ''}${e.name.replace(/^Broken: /, '')}</option>`).join('');
+
+  // ---------- state ----------
+  let seq = 'AB', win = { a0: 2, a1: 4, b0: 2, b1: 4 }, home = { ...win }, probe: { a: number; b: number } | null = null, token = 0;
+  let img: HTMLCanvasElement | null = null, ctxI: CanvasRenderingContext2D | null = null, res = 320, done = false;
+  const M = () => L.MAPS[mapSel.value as L.MapId];
+  const kk = () => { const v = Number(kB.value); return Number.isFinite(v) ? v : M().extra?.def ?? 0; };
+  const showErr = (m: string) => { const e = $('.lf-err') as HTMLElement; e.textContent = m; e.hidden = !m; };
+  const MG = { l: 44, r: 10, t: 10, b: 32 };
+
+  function load(i: number) {
+    const e = EX[i]; seqBox.value = e.seq; mapSel.value = e.map; kB.value = String(e.k ?? L.MAPS[e.map].extra?.def ?? ''); itSel.value = e.it ?? '400';
+    win = { a0: e.a[0], a1: e.a[1], b0: e.b[0], b1: e.b[1] }; home = { ...win }; lineSel.value = e.line ?? 'diag'; probe = null; $('.lf-why').textContent = e.why;
+    ($('.lf-kl') as HTMLElement).hidden = !L.MAPS[e.map].extra; syncBoxes(); start();
+  }
+  const plain = (v: number) => String(Number(v.toPrecision(8)));
+  const syncBoxes = () => { a0B.value = plain(win.a0); a1B.value = plain(win.a1); b0B.value = plain(win.b0); b1B.value = plain(win.b1); };
+  function readBoxes(): boolean {
+    const v = [a0B, a1B, b0B, b1B].map((b) => Number(b.value.replace(',', '.').replace('−', '-')));
+    if (!v.every(Number.isFinite) || [a0B, a1B, b0B, b1B].some((b) => !b.value.trim())) { showErr('Type plain numbers for the ranges of A and B.'); return false; }
+    if (!(v[1] > v[0]) || !(v[3] > v[2])) { showErr('"to" must be larger than "from" for both A and B.'); return false; }
+    if (v[1] - v[0] < 1e-9 || v[3] - v[2] < 1e-9) { showErr('That window is too small to show anything.'); return false; }
+    win = { a0: v[0], a1: v[1], b0: v[2], b1: v[3] };
+    const s = L.cleanSequence(seqBox.value);
+    if (!s) { showErr('Type a sequence made of the letters A and B, for example AB or AABAB.'); return false; }
+    seq = s; showErr(''); return true;
+  }
+  const explain = () => { const nA = (seq.match(/A/g) ?? []).length; $('.lf-what').textContent = nA === seq.length ? 'Only A is used, so B has no effect: the picture is the ordinary map drawn as stripes.' : nA === 0 ? 'Only B is used, so A has no effect.' : `The parameter follows ${seq.split('').join(' ')} and then repeats. Each pixel is one (A, B) pair; its colour is the average of ln|slope| along the orbit.`; };
+
+  // ---------- picture ----------
+  function start() {
+    if (!readBoxes()) return;
+    explain(); token++; const my = token; res = Number(resSel.value); done = false;
+    img = document.createElement('canvas'); img.width = res; img.height = res; ctxI = img.getContext('2d')!;
+    const id = ctxI.createImageData(res, res), px = new Uint32Array(id.data.buffer), map = M(), k = kk();
+    const n = Number(itSel.value), warm = Math.max(30, Math.round(n / 4)), sq = seq;
+    let row = 0; const t00 = performance.now();
+    for (let i = 0; i < px.length; i++) px[i] = 0xff000000;
+    const step = () => {
+      if (my !== token) return;
+      const t0 = performance.now();
+      while (row < res && performance.now() - t0 < 14) {
+        const b = win.b1 - ((win.b1 - win.b0) * (row + 0.5)) / res;
+        for (let i = 0; i < res; i++) {
+          const a = win.a0 + ((win.a1 - win.a0) * (i + 0.5)) / res, lam = L.lyapunov(sq, a, b, map, n, warm, undefined, k), c = L.exponentColour(lam);
+          px[row * res + i] = 0xff000000 | (c[2] << 16) | (c[1] << 8) | c[0];
+        }
+        row++;
+      }
+      ctxI!.putImageData(id, 0, 0); paint();
+      $('.lf-prog').textContent = row < res ? `Drawing… ${Math.round((100 * row) / res)}%` : `Done in ${f((performance.now() - t00) / 1000, 2)} s`;
+      if (row < res) requestAnimationFrame(step); else { done = true; }
+    };
+    $('.lf-prog').textContent = 'Drawing… 0%'; requestAnimationFrame(step); drawLine();
+  }
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const d = dpr(), w = Math.max(240, Math.min(640, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  function frame(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, x0: number, x1: number, y0: number, y1: number, xl: string, yl: string) {
+    const pw = w - MG.l - MG.r, ph = h - MG.t - MG.b;
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    const xt = niceTicks(x0, x1, 5), yt = niceTicks(y0, y1, 5), xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of xt) { const X = MG.l + ((v - x0) / (x1 - x0)) * pw; ctx.beginPath(); ctx.moveTo(X, MG.t); ctx.lineTo(X, MG.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, xs), X, MG.t + ph + 4); }
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of yt) { const Y = MG.t + (1 - (v - y0) / (y1 - y0)) * ph; ctx.beginPath(); ctx.moveTo(MG.l, Y); ctx.lineTo(MG.l + pw, Y); ctx.stroke(); ctx.fillText(tickLabel(v, ys), MG.l - 5, Y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(xl, MG.l + pw / 2, h - 1);
+    ctx.save(); ctx.translate(11, MG.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText(yl, 0, -4); ctx.restore();
+  }
+  function paintInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const pw = w - MG.l - MG.r, ph = h - MG.t - MG.b;
+    frame(ctx, w, h, pal, win.a0, win.a1, win.b0, win.b1, 'A', 'B');
+    if (img) { ctx.imageSmoothingEnabled = res < pw; ctx.drawImage(img, MG.l, MG.t, pw, ph); }
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(MG.l, MG.t, pw, ph);
+    if (probe) { const X = MG.l + ((probe.a - win.a0) / (win.a1 - win.a0)) * pw, Y = MG.t + (1 - (probe.b - win.b0) / (win.b1 - win.b0)) * ph; if (X >= MG.l && X <= MG.l + pw && Y >= MG.t && Y <= MG.t + ph) { ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, Y, 6, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X, Y, 6, 0, 7); ctx.stroke(); } }
+  }
+  function paint() { const { x, w, h } = size(cv, 1); paintInto(x, w, h, pagePalette()); }
+
+  // ---------- reading a point ----------
+  const verdict = (l: number) => Number.isNaN(l) ? 'the orbit escapes to infinity: no exponent exists' : l < -0.01 ? `orderly: nearby orbits converge (a stable cycle), they close up by a factor e^${f(-l, 3)} per step` : l <= 0.01 ? 'right at the edge (a bifurcation, or the edge of chaos): the exponent is almost 0, so many more iterations are needed to decide' : `chaotic: nearby orbits separate, doubling their distance about every ${f(Math.LN2 / l, 3)} steps`;
+  function readAt(a: number, b: number) {
+    probe = { a, b }; const l = L.lyapunov(seq, a, b, M(), 6000, 500, undefined, kk());
+    $('.lf-read').textContent = `A = ${f(a, 6)}, B = ${f(b, 6)}: λ = ${Number.isNaN(l) ? 'none' : f(l, 5)} (6,000 iterations). That is ${verdict(l)}.`;
+    paint(); drawLine();
+  }
+  const pointOf = (ev: PointerEvent) => { const r = cv.getBoundingClientRect(), w = r.width, h = r.height, pw = w - MG.l - MG.r, ph = h - MG.t - MG.b, x = ev.clientX - r.left - MG.l, y = ev.clientY - r.top - MG.t; if (x < 0 || y < 0 || x > pw || y > ph) return null; return { a: win.a0 + (x / pw) * (win.a1 - win.a0), b: win.b1 - (y / ph) * (win.b1 - win.b0) }; };
+  cv.addEventListener('pointerdown', (ev) => { const p = pointOf(ev); if (p) readAt(p.a, p.b); });
+  cv.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse' && ev.buttons) { const p = pointOf(ev); if (p) readAt(p.a, p.b); } });
+
+  // ---------- the line ----------
+  let lineData: { r: number[]; v: number[]; v40: number[]; label: string } | null = null;
+  function drawLine() {
+    const mode = lineSel.value as 'diag' | 'a' | 'b', map = M(), k = kk(), n = Number(itSel.value), warm = Math.max(30, Math.round(n / 4));
+    const pa = probe?.a ?? (win.a0 + win.a1) / 2, pb = probe?.b ?? (win.b0 + win.b1) / 2;
+    let lo = win.a0, hi = win.a1, fixed = 0, label = 'A = B';
+    if (mode === 'a') { fixed = pb; label = `B = ${f(pb, 5)}, A varies`; } else if (mode === 'b') { lo = win.b0; hi = win.b1; fixed = pa; label = `A = ${f(pa, 5)}, B varies`; } else { lo = Math.max(win.a0, win.b0); hi = Math.min(win.a1, win.b1); if (!(hi > lo)) { lo = win.a0; hi = win.a1; } }
+    const m = 600, ln = L.lyapunovLine(seq, map, mode, fixed, lo, hi, m, n, warm, k), l40 = L.lyapunovLine(seq, map, mode, fixed, lo, hi, m, 40, 20, k);
+    lineData = { r: ln.r, v: ln.v, v40: l40.v, label };
+    const { x, w, h } = size(lv, 0.4), pal = pagePalette(); x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const fin = ln.v.concat(l40.v).filter(Number.isFinite), top = Math.max(0.5, ...fin.map((v) => Math.min(v, 3))) * 1.08, bot = -4;
+    frame(x, w, h, pal, lo, hi, bot, top, mode === 'b' ? 'B' : mode === 'a' ? 'A' : 'A = B', 'λ');
+    const pw = w - MG.l - MG.r, ph = h - MG.t - MG.b, X = (r: number) => MG.l + ((r - lo) / (hi - lo)) * pw, Y = (v: number) => MG.t + (1 - (Math.max(bot, Math.min(top, v)) - bot) / (top - bot)) * ph;
+    x.strokeStyle = pal.muted; x.lineWidth = 1.3; x.beginPath(); x.moveTo(MG.l, Y(0)); x.lineTo(MG.l + pw, Y(0)); x.stroke();
+    const trace = (v: number[], col: string, lw: number, dash: number[]) => { x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash); x.beginPath(); let pen = false; for (let i = 0; i < m; i++) { if (!Number.isFinite(v[i])) { pen = false; continue; } if (pen) x.lineTo(X(ln.r[i]), Y(v[i])); else { x.moveTo(X(ln.r[i]), Y(v[i])); pen = true; } } x.stroke(); x.setLineDash([]); };
+    trace(l40.v, pal.muted, 1, [3, 3]); trace(ln.v, pal.accent, 1.8, []);
+    if (probe) { const px = mode === 'b' ? pb : pa; const pr = mode === 'diag' ? pa : mode === 'a' ? pa : pb; void px; x.strokeStyle = pal.accent2; x.lineWidth = 1.2; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(X(pr), MG.t); x.lineTo(X(pr), MG.t + ph); x.stroke(); x.setLineDash([]); }
+    x.font = '12px system-ui, sans-serif'; x.fillStyle = pal.muted; x.textAlign = 'right'; x.textBaseline = 'top'; x.fillText(label, w - MG.r - 2, MG.t + 2);
+  }
+
+  // ---------- wiring ----------
+  exSel.addEventListener('change', () => load(Number(exSel.value)));
+  for (const el of [seqBox, a0B, a1B, b0B, b1B, kB]) el.addEventListener('change', () => { probe = null; start(); });
+  seqBox.addEventListener('input', () => { const p = seqBox.selectionStart; seqBox.value = seqBox.value.toUpperCase().replace(/[^AB]/g, ''); if (p !== null) seqBox.setSelectionRange(p, p); });
+  mapSel.addEventListener('change', () => { const m = M(); ($('.lf-kl') as HTMLElement).hidden = !m.extra; if (m.extra) kB.value = String(m.extra.def); win = { a0: m.range[0], a1: m.range[1], b0: m.range[0], b1: m.range[1] }; home = { ...win }; probe = null; syncBoxes(); start(); });
+  itSel.addEventListener('change', start); resSel.addEventListener('change', start); lineSel.addEventListener('change', drawLine);
+  const zoom = (f0: number) => { if (!readBoxes()) return; const ca = probe?.a ?? (win.a0 + win.a1) / 2, cb = probe?.b ?? (win.b0 + win.b1) / 2, ha = ((win.a1 - win.a0) * f0) / 2, hb = ((win.b1 - win.b0) * f0) / 2; win = { a0: ca - ha, a1: ca + ha, b0: cb - hb, b1: cb + hb }; syncBoxes(); start(); };
+  $('.lf-zin').addEventListener('click', () => zoom(0.4)); $('.lf-zout').addEventListener('click', () => zoom(2.5));
+  $('.lf-reset').addEventListener('click', () => { win = { ...home }; probe = null; syncBoxes(); start(); });
+  window.addEventListener('resize', () => { paint(); drawLine(); });
+  new MutationObserver(() => { paint(); drawLine(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $('.lf-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1000; c.height = 1000; const x = c.getContext('2d')!; paintInto(x, 1000, 1000, { ...pagePalette() }); c.toBlob((b) => b && save(b, 'lyapunov-fractal.png', 'image/png')); });
+  $('.lf-csv').addEventListener('click', () => { if (!lineData) return; const rows: (string | number)[][] = [['parameter', 'lyapunov_exponent', 'lyapunov_exponent_40_iterations']]; lineData.r.forEach((r, i) => rows.push([r, Number.isFinite(lineData!.v[i]) ? lineData!.v[i] : 'escapes', Number.isFinite(lineData!.v40[i]) ? lineData!.v40[i] : 'escapes'])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'lyapunov-line.csv', 'text/csv'); });
+  void done;
+  load(0);
+</script>

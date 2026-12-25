@@ -1,0 +1,63 @@
+---
+// #T2008 Rice water ratio
+import { RICE, METHODS, PORTIONS, SALT } from '../../lib/everyday/rice-water-ratio';
+---
+<div class="tool-ui rw">
+  <section class="panel">
+    <div class="rw-grid">
+      <label>Rice <select data-k="rice">{RICE.map((r) => <option value={r.id}>{r.name}</option>)}</select></label>
+      <label>Cooked in <select data-k="method">{METHODS.map((m) => <option value={m.id}>{m.name}</option>)}</select></label>
+      <label>People <input data-k="people" inputmode="decimal" value="4" /></label>
+      <label>Portion <select data-k="portion">{PORTIONS.map((p) => <option value={p.id} selected={p.id === 'main'}>{p.name}</option>)}</select></label>
+      <label>Salt <select data-k="salt">{SALT.map((s) => <option value={s.id} selected={s.id === 'normal'}>{s.name}</option>)}</select></label>
+      <label>Or exact dry rice (cups) <input data-k="cups" inputmode="decimal" value="" placeholder="optional" /></label>
+    </div>
+    <p class="rw-help">A portion is the dry rice per person: side dish 1/3 cup, main 1/2 cup, big appetite 3/4 cup. Typing an exact amount replaces people and portion. Cups are US cups (240 ml).</p>
+  </section>
+  <section class="panel">
+    <p class="rw-big" aria-live="polite"></p>
+    <ul class="rw-list"></ul>
+    <p class="rw-why"></p>
+    <button type="button" class="rw-copy">Copy result</button>
+  </section>
+  <p class="rw-fine">Pot ratios follow the USA Rice Federation's chart (checked 2026-12-08). Rice cooker and pressure cooker ratios are common rules of thumb: your cooker's manual and the rice packet win. Rinsed rice, old rice and different brands change the result a little; add a splash of water or cook a minute longer if it is firm.</p>
+</div>
+
+<style is:inline>
+  .rw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rw .panel { padding: 16px; }
+  .rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .rw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rw input, .rw select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .rw-help, .rw-fine, .rw-why { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .rw-big { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+  .rw-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .rw-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+</style>
+
+<script>
+  import { find, PORTIONS, SALT, dryCups, cook, frac, type Method } from '../../lib/everyday/rice-water-ratio';
+  const root = document.querySelector('.rw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let text = '';
+  const draw = () => {
+    const list = q('rw-list'); list.innerHTML = ''; q('rw-why').textContent = ''; text = '';
+    const ov = el('cups').value.trim() === '' ? NaN : Number(el('cups').value);
+    const people = Number(el('people').value);
+    if (el('cups').value.trim() !== '' && !(ov > 0 && ov <= 40)) { q('rw-big').textContent = 'Type a dry rice amount above 0 and up to 40 cups, or leave it empty.'; return; }
+    if (!(ov > 0) && !(people > 0 && people <= 100)) { q('rw-big').textContent = 'Type the number of people, from 1 to 100.'; return; }
+    const per = PORTIONS.find((p) => p.id === el('portion').value)!.cups;
+    const rice = find(el('rice').value), method = el('method').value as Method;
+    const dry = dryCups(people, per, ov);
+    const r = cook(rice, method, dry, SALT.find((s) => s.id === el('salt').value)!.tsp);
+    q('rw-big').textContent = `${frac(r.dry)} cup${r.dry > 1 ? 's' : ''} rice, ${frac(r.water)} cup${r.water > 1 ? 's' : ''} water`;
+    const rows = [`Rice: ${frac(r.dry)} cups dry (about ${r.grams} g)`, `Water: ${frac(r.water)} cups (about ${r.waterMl} ml), a ratio of ${r.ratio} to 1`, `Salt: ${r.salt > 0 ? 'about ' + frac(r.salt) + ' teaspoon' + (r.salt > 1 ? 's' : '') : 'none'}`, `Cooking: ${r.minutes}`, `Rest: ${r.rest} minutes with the lid on, then fluff`, `Makes about ${frac(r.cooked)} cups cooked`];
+    for (const t of rows) { const li = document.createElement('li'); li.textContent = t; list.append(li); }
+    q('rw-why').textContent = method === 'stove' ? 'In a pot: bring to a boil, turn the heat to low, cover and do not lift the lid.' : method === 'cooker' ? 'A rice cooker loses little steam, so it needs less water than a pot.' : 'A pressure cooker keeps all the steam in, so it needs the least water.';
+    text = `${rice.name} rice, ${method === 'stove' ? 'pot' : method === 'cooker' ? 'rice cooker' : 'pressure cooker'}: ${rows.join('. ')}.`;
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', draw));
+  q('rw-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('rw-copy').textContent = 'Copied'; setTimeout(() => (q('rw-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

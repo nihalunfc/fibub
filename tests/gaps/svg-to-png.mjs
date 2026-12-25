@@ -1,0 +1,18 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/svg-to-png.ts';
+const a = L.parseSvg('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 200 100"><rect width="200" height="100"/></svg>');
+eq([a.ok, a.width, a.height, a.viewBox], [true, 100, 50, [0, 0, 200, 100]], 'width, height and viewBox read');
+const b = L.parseSvg('<svg viewBox="0 0 24 24"><path d="M0 0"/></svg>'); eq([b.width, b.height, b.hasSize], [24, 24, false], 'size from viewBox only');
+const c = L.parseSvg('<?xml version="1.0"?><!-- hi --><svg width="1in" height="72pt"></svg>'); eq([c.width, c.height], [96, 96], '1in and 72pt are 96 px');
+ok(!L.parseSvg('hello').ok, 'rejects non-SVG'); ok(!L.parseSvg('<svg><rect/>').ok, 'rejects unclosed SVG'); ok(!L.parseSvg('<svg></svg>').ok, 'rejects SVG with no size');
+const d = L.parseSvg('<svg width="200" viewBox="0 0 100 50"></svg>'); eq([d.width, d.height], [200, 100], 'height from the viewBox ratio');
+near(L.toPx('10mm'), 37.795, 0.001, '10 mm in px'); eq(L.toPx('50%'), null, 'percent has no pixel size');
+eq(L.outputSize(a, { mode: 'scale', scale: 4, width: 0, height: 0 }), { w: 400, h: 200 }, '4x scale');
+eq(L.outputSize(a, { mode: 'width', scale: 1, width: 300, height: 0 }), { w: 300, h: 150 }, 'width keeps ratio');
+eq(L.outputSize(a, { mode: 'height', scale: 1, width: 0, height: 75 }), { w: 150, h: 75 }, 'height keeps ratio');
+eq(L.outputSize(a, { mode: 'scale', scale: 8, width: 0, height: 0 }), { w: 800, h: 400 }, '8x scale');
+const ext = L.externalRefs('<svg><image href="photo.jpg"/><image href="data:image/png;base64,AAA"/><style>@import url(https://x.test/f.css); @font-face{src:url(a.woff2)} .a{fill:url(#g)}</style></svg>');
+eq(ext.images, ['photo.jpg'], 'outside image found, data image ignored'); eq(ext.fonts.sort(), ['a.woff2', 'https://x.test/f.css'].sort(), 'fonts found');
+eq(L.fontFamilies('<text font-family="Roboto, sans-serif" style="font-family: \'Open Sans\', serif">x</text>').sort(), ['Open Sans', 'Roboto'], 'named fonts');
+const w = L.withSize('<svg viewBox="0 0 24 24" width="24px"><path/></svg>', 96, 96, L.parseSvg('<svg viewBox="0 0 24 24" width="24px"><path/></svg>'));
+ok(/width="96" height="96"/.test(w) && /xmlns="http:\/\/www.w3.org\/2000\/svg"/.test(w) && w.match(/viewBox/g).length === 1, 'withSize sets size, xmlns, keeps viewBox');

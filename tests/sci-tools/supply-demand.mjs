@@ -1,8 +1,8 @@
 // Supply and demand: checked against an independent SciPy 1.x calculation (brentq for the prices, quad over the
 // inverse curves in quantity space for the surplus areas and deadweight losses) and the textbook closed forms.
-import { market, policy, solve, arcElasticity, area } from '../../src/lib/sci/supplydemand.ts';
+import { market, policy, solve, arcElasticity, area, qAt, elasticity } from '../../src/lib/sci/supplydemand.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-6) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const D = { kind: 'linear', a: 100, b: -2 }, S = { kind: 'linear', a: -20, b: 4 };
   const m = market(D, S);
@@ -35,4 +35,23 @@ export default async (check) => {
   check('supply-demand: curves that never cross give null', solve({ kind: 'linear', a: 10, b: -1 }, { kind: 'linear', a: 20, b: 1 }) === null);
   const a = arcElasticity(10, 100, 12, 80);
   check('supply-demand: arc elasticity (10,100)→(12,80) = −1.2222, simple −1', near(a.arc, (-20 / 90) / (2 / 11)) && near(a.simple, -1));
+
+  // ---- New with /blog/discoveries/rice-retail-margins-and-elasticities-imply-the-price-the-paper-never-prints/
+  // Own-price elasticities from Herawati et al. (2024), doi:10.1051/bioconf/202411902019 (CC BY 4.0).
+  // Price in units of 10,000 IDR/kg, so the reference price is exactly 1 and the reference quantity 1,000.
+  const Dr = { kind: 'ce', A: 1000, e: -15.15 }, Sr = { kind: 'ce', A: 1000, e: 1 };
+  const mr = market(Dr, Sr);
+  h.near('supply-demand: two CE curves through (1, 1000) meet at exactly P = 1', mr.P, 1, 1e-12);
+  h.near('supply-demand: and at exactly Q = 1000', mr.Q, 1000, 1e-9);
+  h.near('supply-demand: the CE demand elasticity reads back exactly', elasticity(Dr, 1), -15.15, 1e-15);
+  // A 1 % price rise: quantity goes as 1.01^e and revenue as 1.01^(1+e), both closed forms.
+  h.rel('supply-demand: CE quantity after +1 % is 1000 x 1.01^(-15.15)', qAt(Dr, 1.01), 1000 * 1.01 ** -15.15, 1e-12);
+  h.rel('supply-demand: CE revenue after +1 % is 1.01^(-14.15) of it', (1.01 * qAt(Dr, 1.01)) / 1000, 1.01 ** -14.15, 1e-12);
+  check('supply-demand: elastic CE demand loses revenue when the price rises', 1.01 ** -14.15 < 1 && 1.01 ** (1 - 0.5) > 1);
+  // With unit-elastic supply the buyer's share of a small per-unit tax tends to 1/(1 + |e|).
+  for (const e of [4.93, 15.15, 24.77]) {
+    const r = policy({ kind: 'ce', A: 1000, e: -e }, Sr, { kind: 'tax', amount: 0.001 });
+    h.rel(`supply-demand: buyer share at |e| = ${e} tends to 1/(1 + |e|)`, r.buyerShare, 1 / (1 + e), 2e-3);
+    check(`supply-demand: and a finite tax puts it just above the limit at |e| = ${e}`, r.buyerShare > 1 / (1 + e));
+  }
 };

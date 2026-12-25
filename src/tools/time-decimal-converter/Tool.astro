@@ -1,0 +1,119 @@
+---
+// #T1422 Hours Converter. Maths in src/lib/gaps/time-decimal-converter.ts.
+---
+<div class="tool-ui tdc">
+  <section class="panel">
+    <h3>Hours and minutes to decimal, and back</h3>
+    <div class="tdc-row">
+      <label>Hours:minutes <input data-k="hm" value="8:45" placeholder="8:45" spellcheck="false" /></label>
+      <label>Decimal hours <input data-k="dec" inputmode="decimal" value="8.75" /></label>
+      <label>Decimals to show
+        <select data-k="places"><option value="2" selected>2 (8.75)</option><option value="1">1 (8.8)</option><option value="3">3</option><option value="4">4</option></select>
+      </label>
+    </div>
+    <p class="tdc-line tdc-conv" aria-live="polite"></p>
+    <p class="tdc-hint">Type in either box. 8:45 is 8 hours 45 minutes, which is 8.75 hours, because 45 / 60 = 0.75. You can also type 8h 45m, 45m or 525 minutes as 525m.</p>
+  </section>
+  <section class="panel">
+    <h3>Add up a list of times</h3>
+    <label>One time per line (like 8:45, 7:30)
+      <textarea data-k="list" rows="5" spellcheck="false">8:45
+7:30
+6:50</textarea>
+    </label>
+    <p class="tdc-big tdc-sum" aria-live="polite"></p>
+    <p class="tdc-line tdc-sum2"></p>
+    <div class="tdc-btns"><button type="button" class="tdc-copy">Copy total</button></div>
+  </section>
+  <section class="panel">
+    <h3>Time between two clock times</h3>
+    <div class="tdc-row">
+      <label>Start <input data-k="t1" value="22:00" placeholder="22:00" /></label>
+      <label>End <input data-k="t2" value="06:30" placeholder="06:30" /></label>
+      <label>Unpaid break (minutes) <input data-k="brk" inputmode="numeric" value="30" /></label>
+    </div>
+    <p class="tdc-line tdc-span" aria-live="polite"></p>
+    <p class="tdc-hint">If the end is earlier than the start, it counts as the next day. Use 24 hour times or add am or pm (5:15 pm).</p>
+  </section>
+  <section class="panel">
+    <h3>When will the job finish? (ETA)</h3>
+    <div class="tdc-row">
+      <label>Done so far <input data-k="done" inputmode="decimal" value="30" /></label>
+      <label>Total to do <input data-k="tot" inputmode="decimal" value="120" /></label>
+      <label>Started at <input data-k="st" value="09:00" placeholder="09:00" /></label>
+      <label>Time now <input data-k="now" value="10:30" placeholder="10:30" /></label>
+    </div>
+    <p class="tdc-line tdc-eta" aria-live="polite"></p>
+    <p class="tdc-hint">It assumes you keep the same speed as so far. Done and total can be anything you count: files, pages, boxes, km.</p>
+  </section>
+  <p class="tdc-fine">Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .tdc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tdc .panel { padding: 16px; }
+  .tdc h3 { font-size: 16px; margin: 0 0 10px; }
+  .tdc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .tdc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tdc input, .tdc select, .tdc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tdc input:focus, .tdc select:focus, .tdc textarea:focus { border-color: var(--accent); outline: none; }
+  .tdc-hint, .tdc-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .tdc-fine { margin: 0; }
+  .tdc-big { font-size: 22px; font-weight: 700; margin: 10px 0 4px; overflow-wrap: anywhere; }
+  .tdc-line { margin: 10px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .tdc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .tdc-btns { margin-top: 10px; }
+</style>
+
+<script>
+  import * as T from '../../lib/gaps/time-decimal-converter';
+  const root = document.querySelector('.tdc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const f = (x: number, d = 2) => x.toLocaleString('en-US', { maximumFractionDigits: d });
+  let sumText = '';
+  const conv = (from: 'hm' | 'dec') => {
+    const places = Number(el('places').value);
+    if (from === 'hm') {
+      const m = T.parseDuration(el('hm').value);
+      if (Number.isNaN(m)) { q('tdc-conv').textContent = 'Type hours:minutes, like 8:45.'; return; }
+      el('dec').value = String(T.minToDecimal(m, places));
+    } else {
+      const h = Number(el('dec').value.replace(',', '.'));
+      if (el('dec').value.trim() === '' || !Number.isFinite(h)) { q('tdc-conv').textContent = 'Type decimal hours, like 8.75.'; return; }
+      el('hm').value = T.fmtHM(T.decimalToMin(h));
+    }
+    const m = T.parseDuration(el('hm').value), h = m / 60;
+    q('tdc-conv').textContent = `${T.fmtHM(m)} = ${f(h, places)} hours = ${f(m, 2)} minutes.`;
+  };
+  const sum = () => {
+    const r = T.sumList(el('list').value.split('\n'));
+    if (!r.count) { q('tdc-sum').textContent = r.bad.length ? `Line ${r.bad.join(', ')} not understood.` : 'Add times, one per line.'; q('tdc-sum2').textContent = ''; sumText = ''; return; }
+    q('tdc-sum').textContent = `Total ${T.fmtHM(r.total)} (${f(r.total / 60, 2)} hours)`;
+    q('tdc-sum2').textContent = `${r.count} times added.` + (r.bad.length ? ` Line ${r.bad.join(', ')} not understood and skipped.` : '');
+    sumText = `${T.fmtHM(r.total)} = ${f(r.total / 60, 2)} hours`;
+  };
+  const span = () => {
+    const a = T.parseClock(el('t1').value), b = T.parseClock(el('t2').value), br = Math.max(0, Number(el('brk').value) || 0);
+    if (Number.isNaN(a) || Number.isNaN(b)) { q('tdc-span').textContent = 'Type both times, like 22:00 and 06:30.'; return; }
+    const r = T.between(a, b, br);
+    q('tdc-span').textContent = `From ${T.fmtClock(a)} to ${T.fmtClock(b)}${r.over ? ' (next day)' : ''}: ${T.fmtHM(r.span)} (${f(r.span / 60)} h).` + (br ? ` Less ${br} min break: ${T.fmtHM(r.worked)} (${f(r.worked / 60)} h).` : '');
+    if (r.worked < 0) q('tdc-span').textContent += ' The break is longer than the time.';
+  };
+  const eta = () => {
+    const a = T.parseClock(el('st').value), b = T.parseClock(el('now').value), d = Number(el('done').value), t = Number(el('tot').value);
+    if (Number.isNaN(a) || Number.isNaN(b)) { q('tdc-eta').textContent = 'Type the start and the time now, like 09:00 and 10:30.'; return; }
+    const el2 = T.between(a, b).span;
+    const r = T.eta(d, t, el2, b);
+    if (r.err) { q('tdc-eta').textContent = r.err; return; }
+    q('tdc-eta').textContent = `${f(r.pct!, 1)}% done after ${T.fmtHM(el2)}. Rate ${f(r.ratePerHour!, 2)} per hour. About ${T.fmtHM(r.remainingMin!)} left, so it finishes around ${T.fmtClock(r.finishMin!)}${r.finishMin! >= 1440 ? ' (next day)' : ''}.`;
+  };
+  el('hm').addEventListener('input', () => conv('hm'));
+  el('dec').addEventListener('input', () => conv('dec'));
+  el('places').addEventListener('input', () => conv('hm'));
+  el('list').addEventListener('input', sum);
+  ['t1', 't2', 'brk'].forEach((k) => el(k).addEventListener('input', span));
+  ['done', 'tot', 'st', 'now'].forEach((k) => el(k).addEventListener('input', eta));
+  q('tdc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(sumText); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy total'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  conv('hm'); sum(); span(); eta();
+</script>

@@ -12,7 +12,7 @@ order: 581
 icon: lock
 works: offline
 updated: 2026-11-09
-related: [entropy-calculator, error-correcting-codes, huffman-coding, checksum-checker, number-theory-toolkit]
+related: [entropy-calculator, error-correcting-codes, huffman-coding, checksum-checker, number-theory-toolkit, secret-sharing]
 sources:
   - "Methods: the classical ciphers as described in general cryptography textbooks; SHA-256 as specified in NIST FIPS 180-4 (a public standard; its round constants are part of the specification)."
   - "Checked against Python's hashlib (8 fixed messages, including empty, 55, 56 and 64 bytes and multi-block, and 20 random ones), a separate Python SHA-256 for every round and message-schedule word, the FIPS 180-2 worked example for \"abc\", and textbook cipher examples plus a Python reference for each cipher."

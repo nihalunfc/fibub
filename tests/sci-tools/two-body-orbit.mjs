@@ -1,5 +1,6 @@
 // #903 two-body orbit: universal-variable Kepler solution and direct RK4 checked against SciPy DOP853 (rtol 1e-13).
 import { elements, kepler, system, positionsAt, integrate, stumpff } from '../../src/lib/sci/phtwobody.ts';
+import { semiAmplitude, minMass, M_SUN } from '../../src/lib/sci/rvmass.ts';
 export default async (check) => {
   const AU = 1.495978707e11, Ms = 1.98892e30, day = 86400;
   const rel = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) / Math.hypot(b[0], b[1]);
@@ -35,4 +36,14 @@ export default async (check) => {
     check('two-body: Arecibo densities from 4.1 and 0.2 × 10^15 kg and 18.7 and 6.2 km are 1197 and 1603 kg/m3', Math.abs(4.1e15 / ((Math.PI / 6) * 18.7e3 ** 3) - 1197.5) < 0.5 && Math.abs(0.2e15 / ((Math.PI / 6) * 6.2e3 ** 3) - 1602.7) < 0.5);
     const n = integrate({ m: 4.1e15, p: [0, 0], v: [0, 0] }, { m: 0.2e15, p: [a * 0.94, 0], v: [0, Math.sqrt((G * 4.3e15 * 1.06) / (a * 0.94))] }, T, 4000, G);
     check('two-body: Arecibo orbit integrated directly for one period conserves energy and angular momentum to 1e-12', n.dE < 1e-12 && n.dL < 1e-12); }
+  // New with the Welopō‘ai article (A&A 715, A321, Table 2: 0.4189 + 0.6180 M☉, a 4.644 AU, e 0.1898, P 3590 d, K 8441.4 m/s at i 81.2°).
+  { const GM = 1.32712440018e20, AU = 1.495978707e11, s = system({ m: 0.4189, p: [0, 0], v: [0, 0] }, { m: 0.618, p: [3.76257 * AU, 0], v: [0, 17055.2] }, GM);
+    check('two-body: Welopō‘ai Aa+Ab from the paper masses at 3.76257 AU, 17.0552 km/s: a 4.644 AU, e 0.1898, P 3589.8 d', Math.abs(s.el.a / AU - 4.644) < 1e-3 && Math.abs(s.el.e - 0.1898) < 1e-4 && Math.abs(s.el.T / 86400 - 3589.8) < 0.1);
+    const K = semiAmplitude(0.618 * M_SUN, 0.4189, 3590, 0.1898, 81.2);
+    check('two-body: Welopō‘ai masses predict the M dwarf wobble K = 8442.7 m/s (paper 8441.4 ± 4.7)', Math.abs(K - 8442.7) < 0.1);
+    check('two-body: Welopō‘ai minimum companion mass from K, P, e = 0.6058 M☉', Math.abs(minMass(8441.4, 0.4189, 3590, 0.1898).m / M_SUN - 0.6058) < 1e-4); }
+  // New with the Dimorphos debris article (A&A 715, L2 masses; 11.92148 h and 2.70 mm/s from Nature 616, 2023).
+  { const G = 6.6743e-11, m1 = 5.28e11, m2 = 3.53e9, T = 11.92148 * 3600, a = Math.cbrt(G * (m1 + m2) * (T / (2 * Math.PI)) ** 2), v = (2 * Math.PI * a) / T;
+    const s = system({ m: m1, p: [0, 0], v: [0, 0] }, { m: m2, p: [a, 0], v: [0, v - 2.70e-3] }, G);
+    check('two-body: slowing Dimorphos by 2.70 mm/s shortens its orbit by 31.96 min (measured 33.0 ± 1.0)', Math.abs((T - s.el.T) / 60 - 31.956) < 0.005); }
 };

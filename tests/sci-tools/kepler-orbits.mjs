@@ -27,4 +27,14 @@ export default async (check) => {
   let seed = 6; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); let ok = true;
   for (let i = 0; i < 300; i++) for (const lv of [9, 11]) { const qs = questions(lv, r); if (qs.length !== (lv === 11 ? 5 : 3) || qs.some((x) => !Number.isFinite(x.ans) || x.ans <= 0)) ok = false; }
   check('kepler-orbits: questions have positive finite answers', ok);
+  // New with the BepiColombo orbits article (Benkhoff et al. 2021, Space Sci Rev 217, 90): "Solve my numbers" with
+  // Mercury (GM 2.2031868551e13 m³/s², DE440, mean radius 2439.4 km). MPO 480 × 1,500 km: a = 3,429.4 km, T = 2.361 h;
+  // Mio 590 × 11,640 km: a = 8,554.4 km, T = 9.303 h; capture orbits of 58 and 75 h: a = 28,977 and 34,393 km.
+  { const { KEPLER, BODIES } = await import('../../src/lib/learn/phys-a.ts'); const mi = BODIES.findIndex((b) => b[0] === 'Mercury');
+    const T = KEPLER.probs.find((p) => p.id === 'T').solve, A = KEPLER.probs.find((p) => p.id === 'a').solve;
+    const hrs = (r) => +r.work[1].match(/= ([\d.]+) hours/)[1], km = (r) => +r.work[1].match(/= ([\d.]+) km/)[1];
+    // The page shows 3 significant figures: 2.36 h, 9.3 h, 29,000 km and 34,400 km.
+    check('kepler-orbits: Mercury orbiters: MPO 2.36 h, Mio 9.30 h; 58 h and 75 h capture orbits a = 29,000 and 34,400 km',
+      mi === 5 && hrs(T({ body: mi, a: 3429.4e3 })) === 2.36 && hrs(T({ body: mi, a: 8554.4e3 })) === 9.3
+      && km(A({ body: mi, T: 58 * 3600 })) === 29000 && km(A({ body: mi, T: 75 * 3600 })) === 34400); }
 };

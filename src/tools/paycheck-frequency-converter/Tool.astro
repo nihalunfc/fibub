@@ -1,0 +1,112 @@
+---
+// #T1999 Paycheck frequency converter. Maths in src/lib/everyday/paycheck-frequency-converter.ts.
+---
+<div class="tool-ui pfc">
+  <div class="pfc-grid">
+    <label>Amount
+      <input type="text" inputmode="decimal" data-k="amt" value="2000" />
+    </label>
+    <label>You are paid
+      <select data-k="freq">
+        <option value="weekly">Weekly (52 a year)</option>
+        <option value="biweekly" selected>Every two weeks (26 a year)</option>
+        <option value="semimonthly">Twice a month (24 a year)</option>
+        <option value="monthly">Monthly (12 a year)</option>
+        <option value="annual">Per year</option>
+      </select>
+    </label>
+  </div>
+  <div class="pfc-res" aria-live="polite">
+    <p class="pfc-msg" hidden></p>
+    <div class="pfc-ok">
+      <p class="pfc-big"><span class="pfc-annual"></span> <span class="pfc-sub">a year</span></p>
+      <div class="pfc-tbl-wrap"><table class="pfc-tbl">
+        <thead><tr><th>Pay period</th><th>Cheques a year</th><th>Each cheque</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="pfc-cmp"></p>
+    </div>
+  </div>
+
+  <h2 class="pfc-h">Months with three cheques</h2>
+  <div class="pfc-grid">
+    <label>A pay date on your schedule
+      <input type="date" data-k="first" value="2026-01-02" />
+    </label>
+    <label>Schedule
+      <select data-k="step"><option value="14">Every two weeks</option><option value="7">Weekly</option></select>
+    </label>
+  </div>
+  <div class="pfc-res" aria-live="polite">
+    <p class="pfc-cal-msg" hidden></p>
+    <div class="pfc-cal-ok">
+      <p class="pfc-cal-sum"></p>
+      <ul class="pfc-months"></ul>
+    </div>
+    <button type="button" class="btn secondary pfc-copy">Copy result</button>
+  </div>
+  <p class="pfc-warn">Before tax and deductions. A year is counted as exactly 52 weeks, 26 fortnights, 24 half-months and 12 months, as payroll does. Some years have 53 weekly or 27 every-two-weeks pay dates: the calendar above shows how many this year has. Check the official source or your payslip for your employer's rules.</p>
+</div>
+
+<style is:inline>
+  .pfc { display: grid; gap: 14px; margin-bottom: 28px; }
+  .pfc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .pfc input, .pfc select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .pfc input:focus, .pfc select:focus { border-color: var(--accent); outline: none; }
+  .pfc-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .pfc-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .pfc-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .pfc-tbl-wrap { overflow-x: auto; }
+  .pfc-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .pfc-tbl th, .pfc-tbl td { text-align: right; padding: 6px; border-bottom: 1px solid var(--line); }
+  .pfc-tbl th:first-child, .pfc-tbl td:first-child { text-align: left; }
+  .pfc-tbl tr.now td { font-weight: 700; }
+  .pfc-h { font-size: 18px; margin: 6px 0 0; }
+  .pfc-months { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pfc-months li { border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; text-align: center; font-size: 14px; }
+  .pfc-months li.x { border-color: var(--accent); font-weight: 700; }
+  .pfc-cmp, .pfc-cal-sum, .pfc-warn { margin: 0; font-size: 14px; }
+  .pfc-warn { font-size: 13px; color: var(--muted); }
+  .pfc-msg, .pfc-cal-msg { margin: 0; color: var(--warn); }
+  .pfc [hidden] { display: none !important; }
+  .pfc-copy { justify-self: start; }
+  @media (max-width: 480px) { .pfc-grid { grid-template-columns: minmax(0, 1fr); } .pfc-months { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+</style>
+
+<script>
+  import { convert, LABEL, fm, payDates, monthCounts, extraMonths, biweeklyVsSemimonthly, toAnnual, type Freq } from '../../lib/everyday/paycheck-frequency-converter';
+  const root = document.querySelector('.pfc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let text = '';
+  const run = () => {
+    const amt = parseFloat(el('amt').value.replace(/,/g, ''));
+    const msg = q('.pfc-msg'), ok = q('.pfc-ok');
+    const bad = !(amt > 0) ? 'Type an amount above 0.' : amt > 1e9 ? 'That amount looks too big. Check it.' : '';
+    msg.hidden = !bad; ok.hidden = !!bad; msg.textContent = bad;
+    text = '';
+    if (!bad) {
+      const from = el('freq').value as Freq;
+      q('.pfc-annual').textContent = fm(toAnnual(amt, from));
+      q('.pfc-tbl tbody').innerHTML = convert(amt, from).map((r) => `<tr class="${r.freq === from ? 'now' : ''}"><td>${LABEL[r.freq]}</td><td>${r.perYear}</td><td>${fm(r.perCheque)}</td></tr>`).join('');
+      const c = biweeklyVsSemimonthly(toAnnual(amt, from));
+      q('.pfc-cmp').textContent = `Same year, different cheques: ${fm(c.bw)} every two weeks (26 cheques) or ${fm(c.sm)} twice a month (24 cheques), ${fm(c.diff)} more each.`;
+      text = convert(amt, from).map((r) => `${LABEL[r.freq]}: ${fm(r.perCheque)}`).join('\n');
+    }
+    const first = el('first').value, step = +el('step').value as 7 | 14;
+    const dates = payDates(first, step, +first.slice(0, 4));
+    const cm = q('.pfc-cal-msg'), cok = q('.pfc-cal-ok');
+    cm.hidden = dates.length > 0; cok.hidden = dates.length === 0; cm.textContent = 'Pick a pay date.';
+    if (dates.length) {
+      const counts = monthCounts(dates), ex = extraMonths(counts, step), y = first.slice(0, 4);
+      q('.pfc-cal-sum').textContent = `${y} has ${dates.length} pay dates. ${ex.length ? `${step === 14 ? 'Three' : 'Five'} cheques land in ${ex.map((m) => MON[m - 1]).join(' and ')}.` : 'No month gets an extra cheque.'}`;
+      q('.pfc-months').innerHTML = counts.map((n, i) => `<li class="${ex.includes(i + 1) ? 'x' : ''}">${MON[i]}: ${n}</li>`).join('');
+      text += (text ? '\n' : '') + q('.pfc-cal-sum').textContent;
+    }
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.pfc-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

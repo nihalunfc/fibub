@@ -1,0 +1,181 @@
+---
+// #T1353 Forest plot: rows of estimates with intervals, drawn as a journal figure.
+import '../../styles/astro.css';
+const example = `Study\tn\tOR\tLower\tUpper\tWeight
+Younger adults
+Adams 2018\t240\t0.62\t0.38\t1.01\t14.2
+Banerjee 2019\t180\t0.80\t0.45\t1.42\t11.0
+Clarke 2020\t410\t0.55\t0.39\t0.78\t22.5
+Subtotal\t830\t0.63\t0.49\t0.81\t
+Older adults
+Dubois 2017\t150\t0.91\t0.50\t1.66\t9.8
+Evans 2021\t520\t0.70\t0.52\t0.94\t26.1
+Fujita 2022\t300\t0.58\t0.34\t0.99\t16.4
+Subtotal\t970\t0.70\t0.55\t0.89\t
+Overall\t1800\t0.66\t0.55\t0.79\t`;
+---
+<div class="ax fp">
+  <div class="ax-card">
+    <h2>Your rows</h2>
+    <label>One row per study. Columns: a name, an estimate, a lower and upper limit (or an SE instead), and optionally Weight and any text columns such as n or events. A row with only a name is a group heading; a row named Overall, Pooled, Total, Subtotal or starting with * is drawn as a diamond.
+      <textarea class="fp-data" rows="11" spellcheck="false" wrap="off" set:text={example}></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small fp-open">Open a file</button>
+      <input type="file" class="fp-in" hidden />
+      <span class="ax-help fp-limit" style="margin:0"></span>
+    </div>
+    <p class="ax-help">The pooling (meta-analysis) is not done here: calculate it with the <a href="/science/meta-analysis/">meta-analysis tool</a> and paste the pooled row in.</p>
+    <p class="ax-err fp-err" hidden></p>
+    <p class="ax-help fp-warn" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Look</h2>
+    <div class="ax-grid">
+      <label>The values are <select class="fp-mode"><option value="ratio">Ratios (OR, RR, HR): log scale, line at 1</option><option value="logratio">Log ratios (ln OR): shown as ratios</option><option value="diff">Differences (MD, SMD): line at 0</option></select></label>
+      <label>Interval level (used with an SE) <select class="fp-level"><option value="0.95">95%</option><option value="0.9">90%</option><option value="0.99">99%</option></select></label>
+      <label>Axis label <input class="fp-axl" value="Odds ratio (log scale)" /></label>
+      <label>Left of the line <input class="fp-fl" value="Favours treatment" /></label>
+      <label>Right of the line <input class="fp-fr" value="Favours control" /></label>
+      <label>Name column heading <input class="fp-nh" value="Study" /></label>
+      <label>Estimate column heading <input class="fp-eh" value="OR [95% CI]" /></label>
+      <label>Title (optional) <input class="fp-title" /></label>
+      <label>Footnote (optional) <input class="fp-note" value="Heterogeneity: I² = 0% (example numbers)" /></label>
+      <label>Decimals <select class="fp-dec"><option>1</option><option selected>2</option><option>3</option></select></label>
+      <label>Width <select class="fp-w"><option value="120">1.5 column (120 mm)</option><option value="178" selected>Double column (178 mm)</option><option value="240">Slide (240 mm)</option><option value="85">Single column (85 mm)</option></select></label>
+      <label>Text size <select class="fp-fs"><option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option><option>12</option></select></label>
+      <label>Colour <select class="fp-pal"><option value="oi">Blue</option><option value="grey">Black</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="fp-showest" checked /> Show estimate [CI] column</label>
+      <label class="ax-check"><input type="checkbox" class="fp-showw" checked /> Show weight % column</label>
+    </div>
+    <details class="fp-more">
+      <summary>Axis limits</summary>
+      <div class="ax-grid">
+        <label>From <input class="fp-lim" data-k="xMin" inputmode="decimal" placeholder="auto" /></label>
+        <label>To <input class="fp-lim" data-k="xMax" inputmode="decimal" placeholder="auto" /></label>
+      </div>
+      <p class="ax-help">Intervals that run past a limit end in an arrow.</p>
+    </details>
+  </div>
+
+  <div class="ax-card fp-out">
+    <h2>Figure <small class="fp-size"></small></h2>
+    <div class="fp-paper"><canvas class="fp-fig" role="img" aria-label="Preview of the forest plot"></canvas></div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="pdf">PDF</button>
+      <button type="button" class="btn secondary" data-f="300">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="600">PNG 600 dpi</button>
+    </div>
+    <p class="ax-help fp-dlnote">SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.</p>
+    <p class="ax-help fp-sum"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .fp-paper { background: #fff; border: 1px solid var(--line, #ccc); }
+  .fp-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .fp-paper { background: #000; }
+  .fp h2 small { font-weight: 400; font-size: 14px; color: var(--muted, #555); }
+  .fp-more { margin-top: 12px; }
+  .fp-more summary { cursor: pointer; font-weight: 600; }
+  .fp-more .ax-grid { margin-top: 8px; }
+</style>
+
+<script>
+  import { parseForest, drawForest, forestHeight, type FOpts, type Mode } from '../../lib/sci/forest-plot';
+  import { painterPdf } from '../../lib/sci/raincloud-plot-pdf';
+  import { canvasPainter, svgPainter, pngWithDpi } from '../../lib/sci/plot';
+  import { num } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  import { readDataFile, limitText, ACCEPT } from '../../lib/datafile';
+
+  const root = document.querySelector<HTMLElement>('.fp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.fp-err'), canvas = q<HTMLCanvasElement>('.fp-fig');
+  let opts: FOpts | null = null, mm: [number, number] = [178, 80], unit = 8 / 13;
+
+  function draw() {
+    err.hidden = true; q('.fp-warn').hidden = true;
+    const mode = v('.fp-mode') as Mode, level = Number(v('.fp-level'));
+    const p = parseForest(v('.fp-data'), mode, level);
+    if (p.errors.length) { err.textContent = p.errors.slice(0, 3).join(' ') + (p.errors.length > 3 ? ` (and ${p.errors.length - 3} more)` : ''); err.hidden = false; }
+    if (p.notes.length) { const w = q('.fp-warn'); w.textContent = p.notes.slice(0, 3).join(' '); w.hidden = false; }
+    if (!p.rows.some((r) => r.kind !== 'header' && !r.error)) { opts = null; q('.fp-out').hidden = true; return; }
+    if (p.rows.length > 150) { err.textContent = 'That is more than 150 rows: too many for one figure. Split it into subgroups.'; err.hidden = false; opts = null; q('.fp-out').hidden = true; return; }
+    const wmm = Number(v('.fp-w')), fs = Number(v('.fp-fs'));
+    unit = fs / 13;
+    const lim: Partial<FOpts> = {};
+    root.querySelectorAll<HTMLInputElement>('.fp-lim').forEach((el) => { const x = num(el.value); if (el.value.trim() && Number.isFinite(x)) (lim as any)[el.dataset.k!] = x; });
+    opts = {
+      w: ((wmm / 25.4) * 72) / unit, font: 13, rows: p.rows, extraCols: p.extraCols, mode, level, axisLabel: v('.fp-axl').trim(), favLeft: v('.fp-fl').trim(), favRight: v('.fp-fr').trim(),
+      showEst: q<HTMLInputElement>('.fp-showest').checked, showWeight: q<HTMLInputElement>('.fp-showw').checked, decimals: Number(v('.fp-dec')),
+      title: v('.fp-title').trim(), note: v('.fp-note').trim(), nameHeader: v('.fp-nh').trim() || 'Study', estHeader: v('.fp-eh').trim() || 'Estimate [CI]',
+      grey: v('.fp-pal') === 'grey', ink: '#000000', muted: '#555555', bg: '#ffffff', gridColor: '#e6e6e6', ...lim,
+    };
+    const hmm = ((forestHeight(opts) * unit) / 72) * 25.4;
+    mm = [wmm, hmm];
+    q('.fp-out').hidden = false;
+    q('.fp-size').textContent = `${wmm} × ${Math.round(hmm)} mm, ${fs} pt text`;
+    const n = p.rows.filter((r) => r.kind === 'study' && !r.error).length, pooled = p.rows.filter((r) => r.kind === 'pooled' && !r.error).length;
+    q('.fp-sum').textContent = `${n} stud${n === 1 ? 'y' : 'ies'}${pooled ? ` and ${pooled} pooled row${pooled === 1 ? '' : 's'}` : ''} drawn.`;
+    preview();
+  }
+
+  function preview() {
+    if (!opts) return;
+    const red = document.documentElement.classList.contains('red-mode');
+    const cssW = canvas.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / opts.w, h = forestHeight(opts);
+    canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(h * s * dpr);
+    const ctx = canvas.getContext('2d')!;
+    ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    drawForest(canvasPainter(ctx, FAMILY), red ? { ...opts, ink: '#a30000', muted: '#6e0000', bg: '#000000', color: '#a30000' } : opts);
+  }
+
+  async function download(f: string) {
+    if (!opts) return;
+    const o = opts, h = forestHeight(o), [wmm, hmm] = mm;
+    if (f === 'svg') {
+      const P = svgPainter(o.w, h, FAMILY); drawForest(P, o);
+      save(new Blob([P.toString().replace(`width="${o.w}" height="${h}"`, `width="${wmm}mm" height="${+hmm.toFixed(2)}mm"`)], { type: 'image/svg+xml' }), 'forest-plot.svg', 'image/svg+xml');
+    } else if (f === 'pdf') {
+      const { bytes, lost } = await painterPdf(o.w, h, unit, (P) => drawForest(P, o));
+      save(bytes, 'forest-plot.pdf', 'application/pdf');
+      q('.fp-dlnote').textContent = lost.length ? `The PDF font has no ${lost.join(' ')}, so they were replaced. The SVG keeps every character.` : 'PDF saved. SVG and PDF are vector: sharp at any size and editable in Illustrator or Inkscape.';
+    } else {
+      const dpi = Number(f), W = Math.round((wmm / 25.4) * dpi), H = Math.round((hmm / 25.4) * dpi);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; ctx.setTransform(W / o.w, 0, 0, H / h, 0, 0);
+      drawForest(canvasPainter(ctx, FAMILY), o);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (!blob) { err.textContent = 'This browser could not make an image that large. Try 300 dpi or the SVG.'; err.hidden = false; return; }
+      save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi), `forest-plot-${dpi}dpi.png`, 'image/png');
+    }
+  }
+
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(draw, 160); };
+  q('.fp-data').addEventListener('input', later);
+  root.querySelectorAll('.ax-card:nth-child(2) input:not([type=checkbox]), .ax-card:nth-child(2) select').forEach((el) => el.addEventListener('input', later));
+  root.querySelectorAll('.ax-card:nth-child(2) input[type=checkbox]').forEach((el) => el.addEventListener('change', draw));
+  // Switching the kind of value suggests a matching axis label (only while the label is one of the suggestions).
+  const SUG: Record<string, string> = { ratio: 'Odds ratio (log scale)', logratio: 'Odds ratio (log scale)', diff: 'Mean difference' };
+  q('.fp-mode').addEventListener('change', () => { const a = q<HTMLInputElement>('.fp-axl'); if (Object.values(SUG).includes(a.value)) a.value = SUG[v('.fp-mode')]; draw(); });
+  const LIMITS = { maxBytes: 2e6, maxCols: 12, maxRows: 500 };
+  q('.fp-limit').textContent = limitText(LIMITS);
+  const fileIn = q<HTMLInputElement>('.fp-in'); fileIn.accept = ACCEPT;
+  q('.fp-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0]; fileIn.value = ''; if (!f) return;
+    try { const r = await readDataFile(f, LIMITS); q<HTMLTextAreaElement>('.fp-data').value = r.text; draw(); } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+  });
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  let rw = 0;
+  new ResizeObserver(() => { const w = canvas.parentElement!.clientWidth; if (w !== rw) { rw = w; preview(); } }).observe(canvas.parentElement!);
+  document.addEventListener('fibub:theme', preview);
+  new MutationObserver(preview).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  draw();
+</script>

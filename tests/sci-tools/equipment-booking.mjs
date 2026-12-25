@@ -39,4 +39,36 @@ export default async (check) => {
   check('booking: CSV rows with clash column', rows.length === 10 && rows[0].join() === 'Date,Day,Start,End,Hours,Instrument,Title,Notes,Clash' && rows.filter((r) => r[8] === 'Instrument double-booked').length === 2 && rows.some((r) => r[5] === 'qPCR machine' && r[3] === '2026-11-13 09:00' && r[4] === '16'));
   check('booking: JSON backup round trip', JSON.stringify(B.fromJson(B.toJson(ex))) === JSON.stringify(ex));
   check('booking: wrong JSON refused', (() => { try { B.fromJson('[1'); return false; } catch (e) { return e.message.includes('not valid JSON'); } })());
+
+  // ---- Sitanggang, Rosyidi and Laksono (2023), E3S Web of Conf. 465: 02019, CC BY 4.0: the published
+  // operating-room timetable, with each room entered as an instrument.
+  // For src/blog/discoveries/operating-room-schedule-hours-and-surgeon-overlap.md.
+  {
+    const SCHED = [
+      [1, 'OR1', 'P9', 'S1', 4], [1, 'OR2', 'P13', 'S3', 5], [1, 'OR3', 'P3', 'S6', 4],
+      [2, 'OR1', 'P14', 'S4', 4], [2, 'OR2', 'P4', 'S6', 3], [2, 'OR3', 'P1', 'S2', 3],
+      [3, 'OR1', 'P6', 'S2', 2], [3, 'OR2', 'P10', 'S5', 3], [3, 'OR3', 'P2', 'S1', 2],
+      [4, 'OR1', 'P5', 'S2', 2], [4, 'OR2', 'P7', 'S2', 3], [4, 'OR3', 'P12', 'S1', 1],
+      [5, 'OR1', 'P15', 'S3', 2], [5, 'OR2', 'P11', 'S5', 2], [5, 'OR3', 'P8', 'S4', 1],
+    ];
+    const BASE = Date.UTC(2023, 0, 2, 8, 0) / 6e4;
+    const at = (h) => new Date((BASE + h * 60) * 6e4).toISOString().slice(0, 16);
+    const mk = (id, inst, title, s2, e) => ({ id, instrument: inst, title, start: at(s2), end: at(e), repeat: 'none', count: 1, until: '', skip: [], notes: '' });
+    // Reading A: the paper's own "5 hours with 5 slot", so block t begins t-1 hours into the day.
+    const A = SCHED.map((r, i) => mk('a' + i, r[1], `${r[2]} (${r[3]})`, r[0] - 1, r[0] - 1 + r[4]));
+    // Reading B: the blocks run back to back in each room.
+    const cur = {};
+    const Bk = SCHED.map((r, i) => { const s2 = cur[r[1]] ?? 0; cur[r[1]] = s2 + r[4]; return mk('b' + i, r[1], `${r[2]} (${r[3]})`, s2, s2 + r[4]); });
+    const look = (list) => { const occ = B.occurrences(list); return { occ, cl: B.clashes(occ), hours: Object.fromEntries(B.hoursBy(occ)), bad: list.flatMap(B.problems) }; };
+    const VA = look(A), VB = look(Bk);
+    check('booking: all 15 published cases are valid bookings in both readings', VA.bad.length === 0 && VB.bad.length === 0 && VA.occ.length === 15 && VB.occ.length === 15);
+    check('booking: the three rooms carry 14, 16 and 11 hours (41 h in all) in both readings', VA.hours.OR1 === 14 && VA.hours.OR2 === 16 && VA.hours.OR3 === 11 && VB.hours.OR1 === 14 && VB.hours.OR2 === 16 && VB.hours.OR3 === 11);
+    check('booking: one-hour blocks give 23 same-room double-bookings, back-to-back blocks give none', VA.cl.filter((c) => c.kind === 'instrument').length === 23 && VB.cl.filter((c) => c.kind === 'instrument').length === 0);
+    const surg = (list, s2) => look(SCHED.filter((r) => r[3] === s2).map((r) => list.find((b) => b.title.startsWith(r[2] + ' '))));
+    const ids = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
+    check('booking: cases per surgeon are 3, 4, 2, 2, 2, 2 against the paper’s limit of three', ids.map((s2) => SCHED.filter((r) => r[3] === s2).length).join(',') === '3,4,2,2,2,2');
+    const over = ids.map((s2) => surg(Bk, s2).cl.length);
+    check('booking: back to back, only surgeon 2 is in two rooms at once, for one hour', over.join(',') === '0,1,0,0,0,0' && (() => { const c = surg(Bk, 'S2').cl[0]; return c.kind === 'you' && (c.to - c.from) / 60 === 1; })());
+    check('booking: with one-hour blocks every surgeon overlaps, surgeon 2 six times', ids.every((s2) => surg(A, s2).cl.length >= 1) && surg(A, 'S2').cl.length === 6);
+  }
 };

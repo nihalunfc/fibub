@@ -1,0 +1,103 @@
+---
+// #T1273 Unit-safe formula sheet
+import '../../styles/astro.css';
+---
+<div class="ax ufs">
+  <div class="ax-card">
+    <h2>Your formulas</h2>
+    <label>Sheet name <input class="ufs-title" value="Speed, distance and time" /></label>
+    <label>One formula per line, with one = sign (use * for times, ^ for powers, pi, sqrt(), sin() ...)
+      <textarea class="ufs-f" rows="4" spellcheck="false"></textarea>
+    </label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ufs-ex">Load the example</button>
+      <button type="button" class="btn secondary small ufs-open">Open a saved sheet</button>
+      <input type="file" class="ufs-file" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small ufs-save">Save the sheet (JSON)</button>
+    </div>
+    <p class="ax-err ufs-err" hidden></p>
+  </div>
+  <div class="ax-card">
+    <h2>Values and units</h2>
+    <p class="ax-help" style="margin-top:0">Type a number and its unit (km, h, m/s^2, kg*m/s, mph, degC ...). Leave the value empty on the one you want solved, and pick its unit. Each unit is checked, then converted.</p>
+    <div class="ufs-vars"></div>
+  </div>
+  <div class="ufs-out" aria-live="polite"></div>
+  <p class="ax-help">Units are read by the same code as the unit converter and the dimension check is the one in dimensional analysis. A plain number takes unit 1. Temperatures in °C or °F written alone count as absolute temperatures; inside compound units they are differences. Nothing is saved or sent: use "Save the sheet" to keep your work as a file.</p>
+</div>
+
+<style is:inline>
+  .ufs textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width: 100%; box-sizing: border-box; }
+  .ufs-vars { display: grid; gap: 8px; }
+  .ufs-v { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+  .ufs-v b { font-size: 18px; overflow-wrap: anywhere; }
+  .ufs-v input { min-height: 44px; font: inherit; padding: 6px 10px; width: 100%; box-sizing: border-box; min-width: 0; }
+  .ufs-out { display: grid; gap: 10px; }
+  .ufs-r h3 { margin: 0 0 4px; font-family: ui-monospace, Menlo, monospace; font-size: 16px; overflow-wrap: anywhere; }
+  .ufs-r .ax-big { margin: 4px 0; overflow-wrap: anywhere; }
+  .ufs-r ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+  .ufs-r .ufs-bad { color: var(--bad); font-weight: 600; }
+  .ufs-r select { min-height: 44px; font: inherit; }
+</style>
+
+<script>
+  import { solve, sheetVars, formulaVars, EXAMPLE, toJson, fromJson, type VarIn, type Result } from '../../lib/sci/unit-safe-formula-sheet';
+  import { save, fileSafe } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.ufs')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const fBox = q<HTMLTextAreaElement>('.ufs-f'), title = q<HTMLInputElement>('.ufs-title'), varsEl = q('.ufs-vars'), out = q('.ufs-out'), err = q('.ufs-err');
+  let vars: Record<string, VarIn> = {};
+  const targets: Record<number, string> = {};
+  let names = '';
+  const formulas = () => fBox.value.split('\n').map((l) => l.trim()).filter(Boolean);
+
+  const buildVars = () => {
+    const ns = sheetVars(formulas());
+    if (ns.join('|') === names) return;
+    names = ns.join('|'); varsEl.textContent = '';
+    for (const n of ns) {
+      vars[n] ??= { value: '', unit: '' };
+      const row = document.createElement('div'); row.className = 'ufs-v';
+      const b = document.createElement('b'); b.textContent = n;
+      const val = document.createElement('input'); val.inputMode = 'decimal'; val.placeholder = 'value'; val.value = vars[n].value; val.setAttribute('aria-label', `${n} value`);
+      const un = document.createElement('input'); un.placeholder = 'unit'; un.value = vars[n].unit; un.setAttribute('aria-label', `${n} unit`); un.spellcheck = false;
+      val.addEventListener('input', () => { vars[n].value = val.value; render(); }); un.addEventListener('input', () => { vars[n].unit = un.value; render(); });
+      row.append(b, val, un); varsEl.append(row);
+    }
+  };
+  const card = (f: string, i: number, r: Result) => {
+    const c = document.createElement('section'); c.className = 'ax-card ufs-r';
+    const h = document.createElement('h3'); h.textContent = f; c.append(h);
+    let ns: string[] = []; try { ns = formulaVars(f).names; } catch { /* message below */ }
+    if (ns.length) {
+      const sel = document.createElement('select'); sel.setAttribute('aria-label', `Solve for, formula ${i + 1}`);
+      const auto = new Option('Solve for: the empty one', ''); sel.append(auto);
+      for (const n of ns) sel.append(new Option(`Solve for ${n}`, n));
+      sel.value = targets[i] ?? ''; sel.addEventListener('change', () => { targets[i] = sel.value; render(); }); c.append(sel);
+    }
+    const m = document.createElement('p'); m.className = r.ok ? 'ax-big' : 'ufs-bad'; m.textContent = r.message; c.append(m);
+    if (r.others?.length) { const o = document.createElement('p'); o.className = 'ax-help'; o.textContent = `Another answer also fits: ${r.others.map((x) => +x.toPrecision(7)).join(', ')} ${r.unit ?? ''}.`; c.append(o); }
+    if (r.working.length) { const ul = document.createElement('ul'); for (const w of r.working) { const li = document.createElement('li'); li.textContent = w; ul.append(li); } c.append(ul); }
+    return c;
+  };
+  const render = () => {
+    buildVars(); out.textContent = '';
+    const fs = formulas();
+    if (!fs.length) { const p = document.createElement('p'); p.className = 'ax-help'; p.textContent = 'Write a formula above, such as v = d / t.'; out.append(p); return; }
+    fs.forEach((f, i) => out.append(card(f, i, solve(f, vars, targets[i] ?? ''))));
+  };
+  const load = (s: { title: string; formulas: string[]; vars: Record<string, VarIn> }) => {
+    title.value = s.title; fBox.value = s.formulas.join('\n'); vars = structuredClone(s.vars); names = ''; for (const k of Object.keys(targets)) delete targets[+k]; render();
+  };
+  fBox.addEventListener('input', render);
+  q('.ufs-ex').addEventListener('click', () => load(EXAMPLE));
+  q('.ufs-save').addEventListener('click', () => save(new Blob([toJson({ title: title.value, formulas: formulas(), vars })], { type: 'application/json' }), `${fileSafe(title.value)}.json`, 'application/json'));
+  const file = q<HTMLInputElement>('.ufs-file');
+  q('.ufs-open').addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    try { load(fromJson(await f.text())); err.hidden = true; } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+    file.value = '';
+  });
+  load(EXAMPLE);
+</script>

@@ -1,0 +1,153 @@
+---
+// #T1151 Teleprompter: scroll a script smoothly at a speed you set; mirror it for a glass rig.
+---
+<div class="tool-ui tp">
+  <label for="tp-in"><b>Your script</b></label>
+  <textarea id="tp-in" class="tp-in" rows="7" spellcheck="true"></textarea>
+  <div class="tp-opts">
+    <label>Speed <span class="tp-sv"></span><input class="tp-speed" type="range" min="10" max="200" step="5" value="50" /></label>
+    <label>Text size <span class="tp-fv"></span><input class="tp-font" type="range" min="24" max="120" step="2" value="48" /></label>
+    <label>Mirror
+      <select class="tp-mirror"><option value="none">Off</option><option value="h">Left to right (for a glass rig)</option><option value="v">Upside down</option><option value="hv">Both</option></select>
+    </label>
+    <label>Countdown
+      <select class="tp-count"><option value="0">None</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select>
+    </label>
+  </div>
+  <p class="tp-info" aria-live="polite"></p>
+  <div class="tp-run">
+    <div class="tp-stage" tabindex="0" aria-label="Teleprompter text. Space starts and pauses.">
+      <div class="tp-line" aria-hidden="true"></div>
+      <div class="tp-text"></div>
+      <div class="tp-cd" hidden></div>
+    </div>
+    <div class="tp-ctl">
+      <button type="button" class="btn tp-go">Start</button>
+      <button type="button" class="btn secondary tp-top">Back to start</button>
+      <button type="button" class="btn secondary tp-slow" aria-label="Slower">Slower</button>
+      <button type="button" class="btn secondary tp-fast" aria-label="Faster">Faster</button>
+      <button type="button" class="btn secondary tp-full">Full screen</button>
+    </div>
+  </div>
+  <p class="note">Keys: <b>Space</b> start or pause, <b>Up</b> and <b>Down</b> change speed, <b>+</b> and <b>-</b> change text size, <b>M</b> mirror, <b>R</b> back to start, <b>F</b> full screen. On a phone, tap the text to start or pause.</p>
+  <label class="tp-keep"><input type="checkbox" class="tp-save" /> Remember my script on this device</label>
+  <p class="note tp-keep-note" hidden>Saved only in this browser. It is never sent anywhere. <button type="button" class="tp-forget">Clear saved script</button></p>
+  <p class="note">Your script stays on this page and is not uploaded. Nothing is saved unless you tick the box above.</p>
+</div>
+
+<style is:inline>
+  .tp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tp-in { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); box-sizing: border-box; }
+  .tp-opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .tp-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tp-opts select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .tp-opts input[type=range] { width: 100%; min-height: 32px; }
+  .tp-info { margin: 0; font-size: 14px; color: var(--muted); }
+  .tp-run { display: grid; gap: 8px; background: var(--bg); }
+  .tp-stage { position: relative; height: 340px; overflow: hidden; background: #000; color: #fff; border-radius: 10px; outline-offset: 2px; touch-action: manipulation; cursor: pointer; }
+  .tp-text { position: absolute; left: 0; right: 0; top: 0; padding: 0 6%; box-sizing: border-box; font-family: system-ui, Arial, sans-serif; font-weight: 600; line-height: 1.35; white-space: pre-wrap; word-wrap: break-word; will-change: transform; }
+  .tp-line { position: absolute; left: 0; right: 0; top: 35%; height: 2px; background: rgba(255, 255, 255, .35); pointer-events: none; z-index: 1; }
+  .tp-cd { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; background: rgba(0, 0, 0, .7); z-index: 2; }
+  .tp-ctl { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tp-run:fullscreen { padding: 0; grid-template-rows: 1fr auto; height: 100vh; }
+  .tp-run:fullscreen .tp-stage { height: 100%; border-radius: 0; }
+  .tp-run:fullscreen .tp-ctl { padding: 8px; }
+  .tp-run.tp-fake { position: fixed; inset: 0; z-index: 100; grid-template-rows: 1fr auto; }
+  .tp-run.tp-fake .tp-stage { height: 100%; border-radius: 0; }
+  .tp-keep { display: flex; gap: 8px; align-items: center; font-size: 15px; }
+  .tp-forget { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.tp')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const inp = $<HTMLTextAreaElement>('.tp-in'), stage = $('.tp-stage'), text = $('.tp-text'), run = $('.tp-run');
+  const speed = $<HTMLInputElement>('.tp-speed'), font = $<HTMLInputElement>('.tp-font'), mirror = $<HTMLSelectElement>('.tp-mirror'), cd = $('.tp-cd'), go = $('.tp-go');
+  const KEY = 'fibub-teleprompter-v1';
+  const SAMPLE = 'Welcome to the show.\n\nThis is a sample script. Press Start, and the words move up the screen at the speed you choose. Read from the line near the top.\n\nChange the speed and the text size while it runs. Tap the text, or press the space bar, to pause.\n\nWhen you are done, press Back to start.';
+  let pos = 0, playing = false, raf = 0, lastT = 0, timer = 0, pad = 0;
+
+  const words = () => (inp.value.trim().match(/\S+/g) ?? []).length;
+  /** Seconds to scroll `distance` pixels at `pxPerSec`. */
+  const secs = (distance: number, pxPerSec: number) => (pxPerSec > 0 ? distance / pxPerSec : 0);
+  const fmt = (s: number) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const maxPos = () => Math.max(0, text.offsetHeight - stage.clientHeight);
+
+  function transform() {
+    const m = mirror.value, sx = m.includes('h') ? -1 : 1, sy = m.includes('v') ? -1 : 1;
+    text.style.transform = `translateY(${-pos}px)`;
+    stage.style.transform = sx === -1 || sy === -1 ? `scale(${sx}, ${sy})` : '';
+  }
+  function info() {
+    const w = words(), dist = maxPos(), t = secs(dist, Number(speed.value));
+    $('.tp-sv').textContent = `${speed.value} px a second`; $('.tp-fv').textContent = `${font.value} px`;
+    $('.tp-info').textContent = w ? `${w} words. At this speed it takes about ${fmt(t)} to read (${t > 0 ? Math.round((w / t) * 60) : 0} words a minute).` : 'Paste or type a script to begin.';
+  }
+  function layout() {
+    text.textContent = inp.value || ' ';
+    text.style.fontSize = font.value + 'px';
+    pad = Math.round(stage.clientHeight * 0.35);
+    text.style.paddingTop = pad + 'px'; text.style.paddingBottom = Math.round(stage.clientHeight * 0.65) + 'px';
+    pos = Math.min(pos, maxPos()); transform(); info();
+  }
+  function frame(t: number) {
+    if (!playing) return;
+    const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+    pos = Math.min(maxPos(), pos + Number(speed.value) * dt);
+    transform();
+    if (pos >= maxPos()) { stop(); return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function begin() { playing = true; go.textContent = 'Pause'; lastT = performance.now(); raf = requestAnimationFrame(frame); }
+  function stop() { playing = false; cancelAnimationFrame(raf); go.textContent = pos > 0 ? 'Continue' : 'Start'; }
+  function toggle() {
+    if (timer) { clearInterval(timer); timer = 0; cd.hidden = true; go.textContent = 'Start'; return; }
+    if (playing) { stop(); return; }
+    if (pos >= maxPos() && pos > 0) pos = 0;
+    const n = Number($<HTMLSelectElement>('.tp-count').value);
+    if (n > 0 && pos === 0) {
+      let k = n; cd.hidden = false; cd.textContent = String(k); go.textContent = 'Cancel';
+      timer = window.setInterval(() => { k--; if (k <= 0) { clearInterval(timer); timer = 0; cd.hidden = true; begin(); } else cd.textContent = String(k); }, 1000);
+    } else begin();
+  }
+  const bump = (el: HTMLInputElement, d: number) => { el.value = String(Math.min(Number(el.max), Math.max(Number(el.min), Number(el.value) + d))); layout(); };
+  function full() {
+    const d = document as any;
+    if (d.fullscreenElement || run.classList.contains('tp-fake')) { run.classList.remove('tp-fake'); if (d.fullscreenElement) d.exitFullscreen?.(); return; }
+    if (run.requestFullscreen) run.requestFullscreen().catch(() => run.classList.add('tp-fake')); else run.classList.add('tp-fake');
+  }
+  document.addEventListener('fullscreenchange', () => setTimeout(layout, 100));
+
+  inp.addEventListener('input', () => { layout(); persist(); });
+  speed.addEventListener('input', info); font.addEventListener('input', layout); mirror.addEventListener('change', transform);
+  go.addEventListener('click', toggle);
+  $('.tp-top').addEventListener('click', () => { stop(); if (timer) { clearInterval(timer); timer = 0; cd.hidden = true; } pos = 0; go.textContent = 'Start'; transform(); });
+  $('.tp-slow').addEventListener('click', () => bump(speed, -5)); $('.tp-fast').addEventListener('click', () => bump(speed, 5));
+  $('.tp-full').addEventListener('click', full);
+  stage.addEventListener('click', toggle);
+  const onKey = (e: KeyboardEvent) => {
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+    if (e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); bump(speed, 5); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); bump(speed, -5); }
+    else if (e.key === '+' || e.key === '=') bump(font, 4);
+    else if (e.key === '-') bump(font, -4);
+    else if (e.key.toLowerCase() === 'm') { mirror.value = mirror.value === 'none' ? 'h' : 'none'; transform(); }
+    else if (e.key.toLowerCase() === 'r') $('.tp-top').click();
+    else if (e.key.toLowerCase() === 'f') full();
+    else if (e.key === 'Escape' && run.classList.contains('tp-fake')) run.classList.remove('tp-fake');
+  };
+  document.addEventListener('keydown', onKey);
+
+  // Opt-in storage: only when the box is ticked.
+  const save = $<HTMLInputElement>('.tp-save'), keepNote = $('.tp-keep-note');
+  function persist() { if (save.checked) { try { localStorage.setItem(KEY, JSON.stringify({ t: inp.value, s: speed.value, f: font.value, m: mirror.value })); } catch { /* storage full or blocked */ } } }
+  save.addEventListener('change', () => { keepNote.hidden = !save.checked; if (save.checked) persist(); else localStorage.removeItem(KEY); });
+  [speed, font, mirror].forEach((e) => e.addEventListener('change', persist));
+  $('.tp-forget').addEventListener('click', () => { localStorage.removeItem(KEY); save.checked = false; keepNote.hidden = true; });
+  let saved: any = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* ignore */ }
+  if (saved && typeof saved.t === 'string') { inp.value = saved.t; speed.value = saved.s ?? speed.value; font.value = saved.f ?? font.value; mirror.value = saved.m ?? 'none'; save.checked = true; keepNote.hidden = false; }
+  else inp.value = SAMPLE;
+  layout();
+</script>

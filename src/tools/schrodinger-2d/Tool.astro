@@ -1,0 +1,197 @@
+---
+// #T1322 Schrödinger 2D: split-operator FFT solver for the 2D Schrödinger and Gross-Pitaevskii equations, in the browser (Web Worker).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax s2c">
+  <div class="ax-card">
+    <h2>Setup</h2>
+    <div class="ax-grid">
+      <label>Example <select class="s2-pre"></select></label>
+      <label>Grid <select class="s2-n"><option value="64">64 x 64</option><option value="128" selected>128 x 128</option><option value="256">256 x 256 (slow)</option></select></label>
+      <label>Box size L <input class="s2-L" inputmode="decimal" value="24" /></label>
+      <label>Potential <select class="s2-pot"></select></label>
+    </div>
+    <div class="ax-grid s2-pp" style="margin-top:10px"></div>
+    <label class="s2-exw" hidden style="display:block;margin-top:10px">V(x, y, t) = <input class="s2-ex" value="0.5*(x^2+y^2)+3*exp(-((x-2)^2+y^2))" style="width:100%" spellcheck="false" /></label>
+    <p class="ax-help s2-exh" hidden>Use x, y, t, numbers and functions such as sin, cos, exp, sqrt, abs; units are hbar = m = 1. A time-dependent V makes the step slower.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Start state <select class="s2-ik"><option value="gauss">Gaussian packet</option><option value="ground">Ground state (of V and g)</option><option value="eigen">Eigenstate from the list below</option></select></label>
+      <label class="s2-gw">Packet x <input class="s2-x0" inputmode="decimal" value="0" /></label>
+      <label class="s2-gw">Packet y <input class="s2-y0" inputmode="decimal" value="0" /></label>
+      <label class="s2-gw">Width sigma <input class="s2-sg" inputmode="decimal" value="1" /></label>
+      <label class="s2-gw">Momentum px <input class="s2-px" inputmode="decimal" value="0" /></label>
+      <label class="s2-gw">Momentum py <input class="s2-py" inputmode="decimal" value="0" /></label>
+      <label class="s2-ew" hidden>Eigenstate number <input class="s2-ei" inputmode="numeric" value="1" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Interaction g (0 = linear) <input class="s2-g" inputmode="decimal" value="0" /></label>
+      <label>Time step dt <input class="s2-dt" inputmode="decimal" value="0.01" /></label>
+      <label>Screen at x = <input class="s2-sx" inputmode="decimal" value="8" /></label>
+      <label class="ax-check"><input type="checkbox" class="s2-abs" checked /> Absorbing edges</label>
+    </div>
+    <p class="ax-err s2-err" hidden></p>
+    <p class="ax-help s2-desc"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Live simulation</h2>
+    <div class="ax-row"><button type="button" class="btn small s2-play">Pause</button><button type="button" class="btn secondary small s2-reset">Restart</button>
+      <label style="display:inline-flex;gap:6px;align-items:center">Speed <input class="s2-sp" type="range" min="1" max="30" value="3" /></label>
+      <label style="display:inline-flex;gap:6px;align-items:center">Show <select class="s2-mode"><option value="phase">Density, phase as colour</option><option value="density">Density only</option><option value="phaseonly">Phase only</option></select></label>
+      <span class="ax-help s2-status" style="margin:0"></span></div>
+    <div style="margin-top:10px"><canvas class="s2-cv" width="256" height="256" style="width:100%;max-width:560px;display:block;border-radius:8px;image-rendering:pixelated;background:#000" aria-label="Probability density of the wave function; colour is the phase"></canvas></div>
+    <p class="ax-help">Brightness is the probability density |psi|^2, hue is the phase of psi. Grey areas are walls. The box is periodic unless absorbing edges are on.</p>
+    <dl class="ax-facts s2-facts" style="margin-top:12px"></dl>
+    <h3>Norm and energy</h3>
+    <canvas class="ax-fig s2-f1"></canvas>
+    <p class="ax-help s2-f1h">Norm stays 1 unless absorbing edges remove probability. The energy is conserved for a fixed potential, with an interaction energy included when g is not 0.</p>
+    <h3>Position and momentum</h3>
+    <canvas class="ax-fig s2-f2"></canvas>
+    <h3>Detection screen</h3>
+    <canvas class="ax-fig s2-f3"></canvas>
+    <p class="ax-help s2-f3h">Probability that has reached the vertical line at the screen position, added up over time. For a double slit this builds the interference pattern.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small s2-csv">Time series (CSV)</button><button type="button" class="btn secondary small s2-scsv">Screen data (CSV)</button><button type="button" class="btn secondary small s2-png">Wave function (PNG)</button><button type="button" class="btn secondary small s2-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Eigenstates (energy levels)</h2>
+    <p class="ax-help" style="margin-top:0">Finds the lowest levels of the potential on this grid (up to 128 x 128) with a block LOBPCG solver; degenerate levels are separated. Walls above 50 are treated as hard walls. Choose "Eigenstate from the list" as the start state to watch one evolve.</p>
+    <div class="ax-row"><label style="display:inline-flex;gap:6px;align-items:center">Levels <input class="s2-ec" inputmode="numeric" value="10" style="width:64px" /></label><button type="button" class="btn small s2-eig">Find the lowest levels</button><button type="button" class="btn secondary small s2-estop" hidden>Stop</button><span class="ax-help s2-estat" style="margin:0"></span></div>
+    <div class="s2-gal ax-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))"></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .s2c h3 { margin: 18px 0 6px; font-size: 15px; }
+  .s2c .s2-gal figure { margin: 0; font-size: 12px; }
+  .s2c .s2-gal canvas { width: 100%; image-rendering: pixelated; border-radius: 6px; background: #000; display: block; }
+  .s2c .ax-fig { max-width: 100%; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/schrodinger-2d';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.s2c')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+
+  type Pre = { name: string; pot: S.PotKind; over?: Partial<S.PotSpec>; n?: number; L: number; ik?: string; x0?: number; y0?: number; sg?: number; px?: number; py?: number; g?: number; dt?: number; sx?: number; abs?: boolean; speed?: number; text: string };
+  const PRES: Pre[] = [
+    { name: 'Double slit (electron-like packet)', pot: 'slits', L: 24, x0: -9, y0: 0, sg: 1.4, px: 6, py: 0, dt: 0.005, sx: 8, speed: 4, text: 'A packet with momentum 6 (wavelength 1.05) hits a wall with two slits 3 apart. Watch the screen at x = 8 build the interference fringes; the predicted fringe spacing is lambda D / d.' },
+    { name: 'Free packet spreading', pot: 'free', L: 40, x0: 0, y0: 0, sg: 1, text: 'A Gaussian packet of width 1 spreads as sigma(t) = sigma0 sqrt(1 + (t / 2 sigma0^2)^2) in each direction.' },
+    { name: 'Harmonic trap: displaced packet oscillates', pot: 'harmonic', L: 16, x0: 3, y0: 0, sg: 1, dt: 0.01, text: 'A ground-state-sized packet displaced by 3 in a trap of frequency 1 swings back and forth without spreading: <x>(t) = 3 cos t (Ehrenfest).' },
+    { name: 'Tunnelling through a barrier', pot: 'barrier', over: { a: 0, b: 0.6, c: 8, d: 0 }, L: 24, x0: -6, y0: 0, sg: 1.2, px: 3.5, py: 0, sx: 9, text: 'A packet with energy 6 hits a barrier of height 8 and thickness 0.6: part is reflected, part tunnels through.' },
+    { name: 'Double barrier (resonant tunnelling)', pot: 'barrier', over: { a: 0, b: 0.5, c: 14, d: 3 }, L: 24, x0: -7, y0: 0, sg: 1.6, px: 2.4, py: 0, sx: 9, text: 'Two barriers make a resonator: energies near a quasi-bound level pass through far more easily.' },
+    { name: 'Circular well (billiard)', pot: 'well', over: { a: 4, b: 400 }, L: 12, x0: -1, y0: 0, sg: 0.6, px: 5, py: 3, dt: 0.004, abs: false, text: 'A packet bouncing inside a hard circular wall of radius 4; the density builds up whorls as the reflections overlap.' },
+    { name: 'Stadium billiard', pot: 'stadium', over: { a: 3, b: 2.5, c: 400 }, L: 16, x0: -2, y0: 0, sg: 0.6, px: 5, py: 2.2, dt: 0.004, abs: false, text: 'The stadium shape is a standard example of classical chaos; the quantum density shows scars and irregular patterns.' },
+    { name: 'Square lattice', pot: 'lattice', over: { a: 6, b: 2 }, L: 24, x0: 0, y0: 0, sg: 1.2, px: 2, py: 0, abs: false, text: 'A packet in a periodic potential V0 cos^2(pi x / a) cos^2(pi y / a): it breaks up on the lattice (Bragg scattering).' },
+    { name: 'Vortices in a rotating condensate (GPE)', pot: 'rotating', over: { a: 1, b: 0.2, c: 0.8 }, L: 16, ik: 'ground', g: 500, dt: 0.01, abs: false, speed: 6, text: 'Gross-Pitaevskii equation with g = 500: start from the ground state, then stir with an elliptical trap rotating at 0.8 of the trap frequency. Surface ripples grow and quantised vortices (dark dots with a phase winding) enter the cloud.' },
+    { name: 'Square box: packet and eigenstates', pot: 'box', over: { a: 6, b: 5000 }, L: 8, n: 64, x0: -1, y0: 0, sg: 0.5, px: 4, py: 2, dt: 0.004, abs: false, text: 'Hard-wall square box of width 6. Find its levels E = pi^2 (nx^2 + ny^2) / (2 W^2) below, and watch a packet bounce.' },
+    { name: 'Your own V(x, y, t)', pot: 'typed', L: 16, x0: -3, y0: 0, sg: 0.8, px: 1.5, py: 0, abs: false, text: 'Type any V(x, y, t). The default is a harmonic trap with a Gaussian bump.' },
+  ];
+  sel('.s2-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  sel('.s2-pot').replaceChildren(...(Object.keys(S.POT_NAMES) as S.PotKind[]).map((k) => new Option(S.POT_NAMES[k], k)));
+
+  let worker: Worker | null = null, playing = true, initTimer = 0, eigCount = 0, eigN = 0;
+  let ts: number[] = [], norm: number[] = [], en: number[] = [], xs: number[] = [], ys: number[] = [], pxs: number[] = [], pys: number[] = [], screen: Float32Array | null = null, yGrid: number[] = [], last: any = null;
+  let figs: { f1?: Figure & { svg: () => string }; f2?: Figure & { svg: () => string }; f3?: Figure & { svg: () => string } } = {}, report: Section[] = [], copyText = '';
+  const off = document.createElement('canvas');
+
+  const potSpec = (): S.PotSpec => { const s = S.defaultPot(sel('.s2-pot').value as S.PotKind); for (const p of S.POT_PARAMS[s.kind]) { const el = q<HTMLInputElement>(`.s2-pp input[data-id=${p.id}]`); if (el) (s[p.id] as number) = parseFloat(el.value.replace(',', '.')); } s.expr = inp('.s2-ex').value; return s; };
+  const cfg = () => ({ n: Number(sel('.s2-n').value), L: numOf('.s2-L', 24), dt: numOf('.s2-dt', 0.01), g: numOf('.s2-g', 0), absorb: inp('.s2-abs').checked, pot: potSpec(), init: { kind: sel('.s2-ik').value, x0: numOf('.s2-x0', 0), y0: numOf('.s2-y0', 0), sigma: numOf('.s2-sg', 1), px: numOf('.s2-px', 0), py: numOf('.s2-py', 0), index: Math.max(0, Math.round(numOf('.s2-ei', 1)) - 1) }, screenX: numOf('.s2-sx', 8) });
+  function drawParams(vals: Partial<S.PotSpec> = {}) {
+    const kind = sel('.s2-pot').value as S.PotKind, box = q('.s2-pp'); box.replaceChildren();
+    for (const p of S.POT_PARAMS[kind]) { const l = document.createElement('label'), i = document.createElement('input'); i.inputMode = 'decimal'; i.dataset.id = String(p.id); i.value = String((vals[p.id] as number) ?? p.def); i.addEventListener('input', () => { sel('.s2-pre').value = 'own'; restart(); }); l.append(p.label + ' ', i); box.append(l); }
+    q('.s2-exw').hidden = kind !== 'typed'; q('.s2-exh').hidden = kind !== 'typed';
+  }
+  const showInit = () => { const k = sel('.s2-ik').value; root.querySelectorAll<HTMLElement>('.s2-gw').forEach((e) => (e.hidden = k !== 'gauss')); q('.s2-ew').hidden = k !== 'eigen'; };
+  function applyPreset(i: number) {
+    const p = PRES[i]; sel('.s2-pot').value = p.pot; drawParams(p.over ?? {}); sel('.s2-n').value = String(p.n ?? 128); inp('.s2-L').value = String(p.L);
+    sel('.s2-ik').value = p.ik ?? 'gauss'; inp('.s2-x0').value = String(p.x0 ?? 0); inp('.s2-y0').value = String(p.y0 ?? 0); inp('.s2-sg').value = String(p.sg ?? 1); inp('.s2-px').value = String(p.px ?? 0); inp('.s2-py').value = String(p.py ?? 0);
+    inp('.s2-g').value = String(p.g ?? 0); inp('.s2-dt').value = String(p.dt ?? 0.01); inp('.s2-sx').value = String(p.sx ?? 8); inp('.s2-abs').checked = p.abs ?? true; inp('.s2-sp').value = String(p.speed ?? 3);
+    q('.s2-desc').textContent = p.text; showInit(); restart();
+  }
+  function restart() {
+    clearTimeout(initTimer); initTimer = window.setTimeout(() => {
+      worker?.terminate(); worker = new Worker(new URL('../../lib/sci/schrodinger-2d.worker.ts', import.meta.url), { type: 'module' });
+      ts = []; norm = []; en = []; xs = []; ys = []; pxs = []; pys = []; screen = null; q('.s2-err').hidden = true;
+      const c = cfg(); if (!(c.L > 0) || !(c.dt > 0)) { fail('Box size and time step must be above 0.'); return; }
+      if (c.dt > 0.1) { fail('A time step above 0.1 is too coarse for a reliable result. Try 0.01.'); return; }
+      worker.onmessage = (e) => handle(e.data); worker.onerror = () => fail('The solver could not start in this browser.');
+      q('.s2-status').textContent = 'Starting…';
+      worker.postMessage({ type: 'init', cfg: c, play: playing, perFrame: Number(inp('.s2-sp').value), mode: sel('.s2-mode').value });
+    }, 200);
+  }
+  function fail(m: string) { q('.s2-err').textContent = m; q('.s2-err').hidden = false; q('.s2-status').textContent = ''; }
+  function handle(m: any) {
+    if (m.type === 'frame') {
+      last = m; q('.s2-status').textContent = '';
+      const cv = q<HTMLCanvasElement>('.s2-cv'); if (cv.width !== m.n) { cv.width = m.n; cv.height = m.n; off.width = m.n; off.height = m.n; }
+      cv.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(m.img), m.n, m.n), 0, 0);
+      const o = m.obs; ts.push(m.t); norm.push(o.norm); en.push(o.energy); xs.push(o.x); ys.push(o.y); pxs.push(o.px); pys.push(o.py); if (ts.length > 4000) { for (const a of [ts, norm, en, xs, ys, pxs, pys]) a.splice(0, a.length, ...a.filter((_, i) => i % 2 === 0)); }
+      screen = m.screen; yGrid = m.ys; stats(o, m.t);
+    } else if (m.type === 'status') q('.s2-status').textContent = m.text;
+    else if (m.type === 'error') fail(m.message);
+    else if (m.type === 'eigProgress') q('.s2-estat').textContent = `Iteration ${m.it + 1}: lowest level ${fmt(m.E[0], 5)}`;
+    else if (m.type === 'eig') showEig(m);
+  }
+  let lastDraw = 0;
+  function stats(o: any, t: number) {
+    const now = performance.now(); if (now - lastDraw < 120) return; lastDraw = now;
+    const facts: [string, string][] = [['Time', fmt(t, 4)], ['Norm', fmt(o.norm, 6)], ['Energy', fmt(o.energy, 5)], ['Kinetic / potential', `${fmt(o.kinetic, 4)} / ${fmt(o.potential, 4)}`], ['Interaction energy', fmt(o.interaction, 4)], ['<x>, <y>', `${fmt(o.x, 3)}, ${fmt(o.y, 3)}`], ['<px>, <py>', `${fmt(o.px, 3)}, ${fmt(o.py, 3)}`], ['Width sigma x, y', `${fmt(o.sx, 3)}, ${fmt(o.sy, 3)}`]];
+    q('.s2-facts').replaceChildren(...facts.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+    const c = cfg(), sp = c.pot, fr = sp.kind === 'slits' && sp.d > 0 && c.init.px > 0 ? S.fringeSpacing(c.screenX - sp.a, sp.d, c.init.px) : NaN;
+    q('.s2-f3h').textContent = `Probability that has reached the vertical line at x = ${fmt(c.screenX, 3)}, added up over time. For a double slit this builds the interference pattern.${Number.isFinite(fr) ? ` Predicted fringe spacing lambda D / d = ${fmt(fr, 3)}.` : ''}`;
+    figs.f1 = mkFig(() => ({ series: [{ name: 'Norm', x: ts, y: norm, mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: 'Energy', x: ts, y: en, mode: 'line', color: OKABE_ITO[1], width: 1.8 }], xLabel: 'Time', yLabel: 'Norm and energy', legend: 'below', xMin: 0, xMax: Math.max(ts[ts.length - 1], 1e-9) }), 720, 280, 'Norm and energy against time');
+    figs.f2 = mkFig(() => ({ series: [{ name: '<x>', x: ts, y: xs, mode: 'line', color: OKABE_ITO[0], width: 1.8 }, { name: '<y>', x: ts, y: ys, mode: 'line', color: OKABE_ITO[2], width: 1.8 }, { name: '<px>', x: ts, y: pxs, mode: 'line', color: OKABE_ITO[1], dash: [5, 4], width: 1.6 }, { name: '<py>', x: ts, y: pys, mode: 'line', color: OKABE_ITO[3], dash: [5, 4], width: 1.6 }], xLabel: 'Time', yLabel: 'Expectation value', legend: 'below', xMin: 0, xMax: Math.max(ts[ts.length - 1], 1e-9) }), 720, 300, 'Mean position and momentum');
+    const sc = Array.from(screen ?? []), peak = Math.max(...sc, 1e-12);
+    figs.f3 = mkFig(() => ({ series: [{ name: 'Probability at the screen', x: yGrid, y: sc.map((v) => v / peak), mode: 'line', color: OKABE_ITO[4], width: 1.8 }], xLabel: 'y along the screen', yLabel: 'Relative intensity', legend: 'none', yMin: 0 }), 720, 240, 'Time-integrated probability on the detection screen');
+    paint(q<HTMLCanvasElement>('.s2-f1'), figs.f1); paint(q<HTMLCanvasElement>('.s2-f2'), figs.f2); paint(q<HTMLCanvasElement>('.s2-f3'), figs.f3);
+    copyText = ['Schrodinger 2D (fibub.com/science/schrodinger-2d/)', `${S.POT_NAMES[sp.kind]}, grid ${c.n} x ${c.n}, L = ${c.L}, g = ${c.g}`, ...facts.map(([k, v]) => `${k}: ${v}`)].join('\n');
+    report = [{ title: 'State', facts }, ...(figs.f1 ? [{ title: 'Norm and energy', figure: figs.f1 }] : []), ...(figs.f2 ? [{ title: 'Position and momentum', figure: figs.f2 }] : []), ...(figs.f3 ? [{ title: 'Detection screen', figure: figs.f3 }] : [])];
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return { w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); } };
+  }
+
+  // ----- eigenstates -----
+  q('.s2-eig').addEventListener('click', () => {
+    const c = cfg(), count = Math.max(1, Math.min(12, Math.round(numOf('.s2-ec', 10))));
+    if (c.n > 128) { q('.s2-estat').textContent = 'Eigenstates need a grid of 128 x 128 or smaller. Choose a smaller grid.'; return; }
+    q('.s2-eig').hidden = true; q('.s2-estop').hidden = false; q('.s2-estat').textContent = 'Solving…'; eigCount = count;
+    worker?.postMessage({ type: 'eig', cfg: c, count });
+  });
+  q('.s2-estop').addEventListener('click', () => worker?.postMessage({ type: 'stop' }));
+  function showEig(m: any) {
+    q('.s2-eig').hidden = false; q('.s2-estop').hidden = true; eigN = m.n;
+    q('.s2-estat').textContent = `${m.converged ? 'Converged' : 'Stopped'} after ${m.iterations} iterations (residual ${m.residual.toExponential(1)}).`;
+    const gal = q('.s2-gal'); gal.replaceChildren();
+    m.imgs.forEach((buf: ArrayBuffer, i: number) => { const f = document.createElement('figure'), c = document.createElement('canvas'); c.width = m.n; c.height = m.n; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(buf), m.n, m.n), 0, 0); const cap = document.createElement('figcaption'); cap.textContent = `#${i + 1}  E = ${fmt(m.energies[i], 5)}`; f.append(c, cap); gal.append(f); });
+    void eigCount; void eigN;
+  }
+
+  // ----- events -----
+  for (const c of ['.s2-L', '.s2-dt', '.s2-g', '.s2-abs', '.s2-x0', '.s2-y0', '.s2-sg', '.s2-px', '.s2-py', '.s2-ex', '.s2-sx', '.s2-ei']) q(c).addEventListener('input', () => { sel('.s2-pre').value = 'own'; restart(); });
+  for (const c of ['.s2-n', '.s2-ik']) q(c).addEventListener('change', () => { sel('.s2-pre').value = 'own'; showInit(); restart(); });
+  sel('.s2-pot').addEventListener('change', () => { sel('.s2-pre').value = 'own'; drawParams(); restart(); });
+  sel('.s2-pre').addEventListener('change', () => { const v = sel('.s2-pre').value; if (v !== 'own') applyPreset(Number(v)); });
+  sel('.s2-mode').addEventListener('change', () => worker?.postMessage({ type: 'mode', mode: sel('.s2-mode').value }));
+  inp('.s2-sp').addEventListener('input', () => worker?.postMessage({ type: 'speed', n: Number(inp('.s2-sp').value) }));
+  q('.s2-play').addEventListener('click', () => { playing = !playing; q('.s2-play').textContent = playing ? 'Pause' : 'Play'; worker?.postMessage({ type: playing ? 'play' : 'pause' }); });
+  q('.s2-reset').addEventListener('click', () => restart());
+  q('.s2-csv').addEventListener('click', () => save(new Blob([csv([['t', 'norm', 'energy', 'x', 'y', 'px', 'py'], ...ts.map((t, i) => [t, norm[i], en[i], xs[i], ys[i], pxs[i], pys[i]])])], { type: 'text/csv' }), 'schrodinger-2d-series.csv', 'text/csv'));
+  q('.s2-scsv').addEventListener('click', () => { if (screen) save(new Blob([csv([['y', 'intensity'], ...Array.from(screen).map((v, i) => [yGrid[i], v])])], { type: 'text/csv' }), 'schrodinger-2d-screen.csv', 'text/csv'); });
+  q('.s2-png').addEventListener('click', () => { q<HTMLCanvasElement>('.s2-cv').toBlob((b) => b && save(b, 'schrodinger-2d.png', 'image/png')); });
+  q('.s2-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.s2-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Schrödinger 2D', subtitle: copyText.split('\n')[1] ?? '', file: 'schrodinger-2d', sections: report }));
+  void last;
+  applyPreset(0);
+</script>

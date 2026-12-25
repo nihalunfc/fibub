@@ -12,7 +12,7 @@ order: 308
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [tree-viewer, sequence-alignment, sequence-tools, kmer-counter, molecular-clock, dnds-calculator, coalescent-simulator]
+related: [tree-viewer, sequence-alignment, sequence-tools, kmer-counter, molecular-clock, dnds-calculator, coalescent-simulator, multiple-alignment, phylogenetic-ml]
 sources:
   - "Methods: Jukes and Cantor (1969); Kimura (1980); Sokal and Michener (1958) for UPGMA; Saitou and Nei (1987) with Studier and Keppler (1988) for neighbour joining; Fitch (1971) for parsimony scores; Hendy and Penny (1982) for branch and bound. Textbook: Felsenstein, Inferring Phylogenies (2004)."
   - "Code written by fibub. Checked in the tests against an independent Python version of the three distances, Biopython 1.88 (identity distances, neighbour joining tip-to-tip lengths, and its ParsimonyScorer run on all 10,395 unrooted trees of the 8-sequence example to confirm the best score and that it is unique) and SciPy 1.18 average linkage for UPGMA."
@@ -59,6 +59,19 @@ The made-up example has 8 sequences of 80 bases, with a gap in Epsilon and an N 
 - Use a few hundred sites or more for real work: with short alignments many trees are nearly as good, and the parsimony search may report ties.
 - Very distant sequences can make the Jukes-Cantor or Kimura correction undefined (more than about 75 % or so different). The page tells you which pair; check the alignment or use the p-distance.
 - These methods give one tree but no measure of support. For publication, use bootstrapping and model-based methods (maximum likelihood or Bayesian) in dedicated software; this tool is for learning, quick looks and teaching.
+
+## If you already have a distance matrix
+
+This page starts from an alignment: it computes the distances itself, so there is no box for pasting a
+matrix someone else has published. If you have only a published table of pairwise distances, the trees
+it implies are still worth building — neighbour joining and UPGMA need nothing but the matrix — and three
+checks are worth running first, because a matrix of n taxa holds n(n-1)/2 numbers for only 2n-3 branches:
+
+- **Is it a metric?** For every three taxa, the two shorter distances must add to at least the longest.
+- **Do the two methods agree?** Neighbour joining lets each lineage run at its own rate, UPGMA forces one
+  clock. If both find the same groups, the grouping does not depend on that assumption.
+- **Are all the branch lengths positive?** Neighbour joining returns negative lengths on a matrix that no
+  tree can hold, so nine positive branches on six taxa is evidence the matrix is sound.
 
 ## Frequently asked questions
 

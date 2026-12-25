@@ -1,0 +1,146 @@
+---
+// #T1566 Guest list. Counting, CSV and sorting in src/lib/everyday/guest-list.ts. Kept in the browser only if the visitor ticks the box.
+---
+<div class="tool-ui gl">
+  <div class="gl-main">
+    <section class="panel gl-sum" aria-live="polite">
+      <p class="gl-big"></p>
+      <p class="gl-line gl-counts"></p>
+      <p class="gl-line gl-meals"></p>
+      <p class="gl-line gl-diets"></p>
+      <p class="gl-meaning">Each row is one guest plus any plus-ones. Meals and dietary needs count only people who are coming.</p>
+    </section>
+    <section class="panel">
+      <div class="gl-btns">
+        <button type="button" class="gl-add gl-primary">Add a guest</button>
+        <button type="button" class="gl-sort">Sort by household</button>
+        <button type="button" class="gl-sample">Try an example</button>
+      </div>
+      <div class="gl-list"></div>
+      <p class="gl-empty" hidden>No guests yet. Press "Add a guest", import a CSV, or try the example.</p>
+    </section>
+    <section class="panel">
+      <h3>Save, import and print</h3>
+      <div class="gl-btns">
+        <button type="button" class="gl-csv">Download CSV</button>
+        <label class="gl-file">Import a CSV <input type="file" class="gl-pick" accept=".csv,.tsv,.txt,text/csv" hidden /></label>
+        <button type="button" class="gl-print">Print the list</button>
+        <button type="button" class="gl-copy">Copy the counts</button>
+      </div>
+      <p class="gl-note" role="status" aria-live="polite"></p>
+      <p class="gl-line">Import reads columns named Household, Name, RSVP, Plus-ones, Meal, Dietary needs and Notes. Without a header row, it uses that order. Imported guests are added to the list.</p>
+    </section>
+    <section class="panel">
+      <label class="gl-keep"><input type="checkbox" class="gl-keepbox" /> Remember this list on this device</label>
+      <p class="gl-line">Off by default. While it is off, your list lives in this tab only and is gone when you close it. If you tick the box, the list is kept in this browser on this device. It is never sent anywhere.</p>
+      <button type="button" class="gl-clear">Clear the list and forget it</button>
+    </section>
+  </div>
+  <div class="gl-printarea" aria-hidden="true"></div>
+</div>
+
+<style is:inline>
+  .gl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gl .gl-main { display: grid; gap: 14px; }
+  .gl .panel { padding: 16px; }
+  .gl h3 { font-size: 16px; margin: 0 0 10px; }
+  .gl-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
+  .gl-line { margin: 4px 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .gl-sum .gl-line { color: var(--ink); font-size: 15px; }
+  .gl-sum .gl-meaning { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .gl-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .gl button, .gl .gl-file { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gl .gl-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .gl-list { display: grid; gap: 10px; }
+  .gl-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+  .gl-card label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+  .gl-card input, .gl-card select { font: inherit; font-size: 15px; color: var(--ink); padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 40px; }
+  .gl-card input:focus, .gl-card select:focus { border-color: var(--accent); outline: none; }
+  .gl-card .gl-wide { grid-column: 1 / -1; }
+  .gl-card .gl-del { justify-self: start; min-height: 40px; }
+  .gl-keep { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .gl-keep input { width: 20px; height: 20px; }
+  .gl-note { font-size: 14px; margin: 4px 0; min-height: 0; }
+  .gl-note:empty { display: none; }
+  .gl-empty { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .gl-printarea { display: none; }
+  .gl-printarea table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .gl-printarea th, .gl-printarea td { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; }
+  @media print {
+    .gl .gl-main { display: none !important; }
+    .gl .gl-printarea { display: block !important; color: #000; }
+    .gl-printarea h2 { font-size: 16px; margin: 0 0 6px; }
+  }
+</style>
+
+<script>
+  import { blank, summarize, summaryText, toCsv, fromCsv, sortByHousehold, cleanPlus, RSVPS, RSVP_LABEL, type Guest, type Rsvp } from '../../lib/everyday/guest-list';
+  const KEY = 'fibub-guest-list-v1';
+  const root = document.querySelector('.gl') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const keep = q('gl-keepbox') as HTMLInputElement;
+  let list: Guest[] = [], seq = 1;
+  try { const s = localStorage.getItem(KEY); if (s) { list = JSON.parse(s); keep.checked = true; seq = Math.max(0, ...list.map((g) => g.id)) + 1; } } catch { list = []; }
+  const save = () => { try { if (keep.checked) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch { /* storage blocked */ } };
+  const note = (t: string) => { q('gl-note').textContent = t; };
+  const sums = () => {
+    const s = summarize(list);
+    q('gl-big').textContent = list.length ? `${s.headcount} coming` : 'Add your first guest';
+    q('gl-counts').textContent = list.length ? `Maybe ${s.maybe} · Not replied ${s.pending} · Not coming ${s.no} · Invited ${s.invited} in ${s.households} household${s.households === 1 ? '' : 's'}${s.maybe ? ` · Up to ${s.possible} if every maybe comes` : ''}` : 'The counts show here as you type.';
+    q('gl-meals').textContent = s.meals.length ? 'Meals: ' + s.meals.map(([m, n]) => `${m} ${n}`).join(', ') + (s.noMeal ? `, no choice yet ${s.noMeal}` : '') : '';
+    q('gl-diets').textContent = s.diets.length ? 'Dietary needs: ' + s.diets.map(([d, n]) => `${d} ${n}`).join(', ') : '';
+    q('gl-empty').hidden = list.length > 0;
+    return s;
+  };
+  const field = (g: Guest, k: keyof Guest, label: string, wide = false, extra: Record<string, string> = {}) => {
+    const l = document.createElement('label'); if (wide) l.className = 'gl-wide'; l.append(label);
+    const i = document.createElement('input'); i.value = String(g[k]); i.autocomplete = 'off'; Object.entries(extra).forEach(([a, v]) => i.setAttribute(a, v));
+    i.addEventListener('input', () => { (g as any)[k] = k === 'plus' ? cleanPlus(i.value) : i.value; sums(); save(); });
+    l.append(i); return l;
+  };
+  const render = () => {
+    const box = q('gl-list'); box.textContent = '';
+    for (const g of list) {
+      const c = document.createElement('div'); c.className = 'gl-card';
+      c.append(field(g, 'name', 'Guest name'), field(g, 'household', 'Household'));
+      const l = document.createElement('label'); l.append('Reply'); const sel = document.createElement('select');
+      for (const r of RSVPS) { const o = document.createElement('option'); o.value = r; o.textContent = RSVP_LABEL[r]; sel.append(o); }
+      sel.value = g.rsvp; sel.addEventListener('change', () => { g.rsvp = sel.value as Rsvp; sums(); save(); }); l.append(sel); c.append(l);
+      c.append(field(g, 'plus', 'Plus-ones', false, { inputmode: 'numeric' }), field(g, 'meal', 'Meal'), field(g, 'diet', 'Dietary needs'), field(g, 'note', 'Notes', true));
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'gl-del'; d.textContent = 'Remove'; d.addEventListener('click', () => { list = list.filter((x) => x.id !== g.id); render(); save(); }); c.append(d);
+      box.append(c);
+    }
+    sums();
+  };
+  q('gl-add').addEventListener('click', () => { list.push(blank(seq++)); render(); save(); (q('gl-list').lastElementChild?.querySelector('input') as HTMLInputElement | null)?.focus(); });
+  q('gl-sort').addEventListener('click', () => { list = sortByHousehold(list); render(); save(); });
+  q('gl-sample').addEventListener('click', () => {
+    const rows: [string, string, Rsvp, number, string, string][] = [['Patel', 'Asha Patel', 'yes', 1, 'Vegetarian curry', 'vegetarian'], ['Patel', 'Ravi Patel', 'yes', 0, 'Chicken', ''], ['Chen', 'Mei Chen', 'maybe', 1, '', 'nut allergy'], ['Okafor', 'Ada Okafor', 'no', 0, '', ''], ['Smith', 'Tom Smith', 'pending', 0, '', '']];
+    for (const r of rows) list.push({ ...blank(seq++), household: r[0], name: r[1], rsvp: r[2], plus: r[3], meal: r[4], diet: r[5] });
+    render(); save(); note('Example guests added. Remove them any time.');
+  });
+  const download = (text: string, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('gl-csv').addEventListener('click', () => { if (!list.length) { note('Add a guest first.'); return; } download('﻿' + toCsv(list), 'guest-list.csv'); note('CSV downloaded.'); });
+  q('gl-pick').addEventListener('change', async (ev) => {
+    const inp = ev.target as HTMLInputElement; const f = inp.files?.[0]; if (!f) return;
+    if (f.size > 2e6) { note('That file is too big (over 2 MB).'); return; }
+    const r = fromCsv(await f.text(), seq);
+    if (!r.guests.length) { note('No guests found in that file. It needs at least a Name or Household column.'); inp.value = ''; return; }
+    list.push(...r.guests); seq += r.guests.length; render(); save(); inp.value = '';
+    note(`Added ${r.guests.length} guest${r.guests.length === 1 ? '' : 's'}${r.skipped ? `; ${r.skipped} blank row${r.skipped === 1 ? '' : 's'} skipped` : ''}.`);
+  });
+  q('gl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summaryText(summarize(list))); note('Counts copied.'); } catch { note('Copy failed. Select the counts and copy by hand.'); } });
+  q('gl-print').addEventListener('click', () => {
+    if (!list.length) { note('Add a guest first.'); return; }
+    const area = q('gl-printarea'); area.textContent = '';
+    const h = document.createElement('h2'); h.textContent = `Guest list: ${summarize(list).headcount} coming`; area.append(h);
+    const t = document.createElement('table'); const hr = t.createTHead().insertRow();
+    ['Household', 'Name', 'Reply', '+', 'Meal', 'Dietary needs', 'Notes'].forEach((x) => { const th = document.createElement('th'); th.textContent = x; hr.append(th); });
+    const tb = t.createTBody(); for (const g of list) { const r = tb.insertRow(); [g.household, g.name, RSVP_LABEL[g.rsvp], g.plus ? String(g.plus) : '', g.meal, g.diet, g.note].forEach((x) => { r.insertCell().textContent = x; }); }
+    area.append(t); const p = document.createElement('p'); p.textContent = summaryText(summarize(list)).replace(/\n/g, '. '); area.append(p);
+    window.print();
+  });
+  keep.addEventListener('change', () => { save(); note(keep.checked ? 'The list is now kept in this browser on this device.' : 'Not kept any more. The list stays in this tab only.'); });
+  q('gl-clear').addEventListener('click', () => { if (list.length && !confirm('Remove every guest and forget the saved list?')) return; list = []; keep.checked = false; try { localStorage.removeItem(KEY); } catch { /* ignore */ } render(); note('Cleared. Nothing is kept.'); });
+  render();
+</script>

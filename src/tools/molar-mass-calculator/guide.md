@@ -12,7 +12,7 @@ order: 5
 icon: flask
 works: offline
 updated: 2026-11-16
-related: [solution-calculator, equation-balancer, isotope-pattern-calculator, calibration-curve, uncertainty-calculator]
+related: [solution-calculator, equation-balancer, isotope-pattern-calculator, calibration-curve, uncertainty-calculator, isotope-formula-finder]
 sources:
   - "Atomic weights: IUPAC/CIAAW standard atomic weights (abridged values)."
   - "Isotope masses and abundances: the chemical-elements data set by cheminfo (MIT licence), compiled from NIST and IUPAC data."

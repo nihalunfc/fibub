@@ -12,7 +12,7 @@ order: 1705
 icon: pencil
 works: offline
 updated: 2026-11-14
-related: [sign-pdf, compress-file, organise-pdf, redact-pdf, scan-to-pdf, watermark-pdf]
+related: [sign-pdf, compress-file, organise-pdf, redact-pdf, scan-to-pdf, watermark-pdf, pdf-crop, pdf-form-builder]
 sources:
   - "Form fields are read and written with pdf-lib (MIT); page pictures use pdf.js (Apache 2.0). Both run in your browser. No figures or rules."
 flow:

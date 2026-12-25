@@ -1,0 +1,71 @@
+---
+// #T2138 UK maternity pay
+---
+<div class="tool-ui ump">
+  <section class="panel">
+    <h2>Your pay and job</h2>
+    <div class="ump-grid">
+      <label>Average weekly earnings before tax (£) <input data-k="avg" inputmode="decimal" value="600" /></label>
+      <label>Weeks with your employer by the qualifying week <input data-k="weeksEmployed" inputmode="numeric" value="52" /></label>
+    </div>
+    <p class="ump-help">Average weekly earnings: your pay over the 8 weeks up to the qualifying week (the 15th week before the baby is due), divided by 8, before tax. The qualifying week is the 15th week before the due week.</p>
+  </section>
+  <section class="panel">
+    <h2>Rates (change them if the rules change)</h2>
+    <div class="ump-grid">
+      <label>Flat weekly rate (£) <input data-k="flat" inputmode="decimal" value="194.32" /></label>
+      <label>Lower earnings limit (£ a week) <input data-k="lel" inputmode="decimal" value="129" /></label>
+      <label>Weeks of pay (up to 39) <input data-k="weeks" inputmode="numeric" value="39" /></label>
+      <label>Weeks at the higher rate <input data-k="high" inputmode="numeric" value="6" /></label>
+    </div>
+    <p class="ump-help">The higher rate is 90% of your average weekly earnings. Afterwards you get the lower of the flat rate or 90%.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ump-say"></p>
+    <p class="ump-big"></p>
+    <ul class="ump-notes"></ul>
+    <div class="ump-scroll"><table><thead><tr><th>Period</th><th>Weeks</th><th>Per week</th><th>Total</th></tr></thead><tbody class="ump-rows"></tbody></table></div>
+    <p class="ump-actions"><button type="button" class="btn ump-copy">Copy result</button></p>
+  </section>
+  <p class="ump-help">Statutory Maternity Pay figures for 2026 to 2027: GOV.UK (up to 39 weeks, 90% of average weekly earnings for 6 weeks, then £194.32 or 90% if lower; 26 weeks with your employer and average earnings of at least £129 a week). Amounts are before tax and National Insurance. Your employer works out your exact figure and some contracts pay more: check the official source on gov.uk. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ump { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ump .panel { padding: 16px; }
+  .ump h2 { font-size: 17px; margin: 0 0 10px; }
+  .ump-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .ump label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ump input, .ump select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ump-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .ump-say { margin: 0 0 8px; } .ump-say:empty, .ump-notes:empty { display: none; }
+  .ump-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .ump-scroll { overflow-x: auto; }
+  .ump table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .ump th, .ump td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .ump th:first-child, .ump td:first-child { text-align: left; }
+  .ump-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ump-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { smp } from '../../lib/money/uk-maternity-pay';
+
+  const money = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const root = document.querySelector<HTMLElement>('.ump')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const num = (k: string) => { const v = parseFloat((q<HTMLInputElement>('[data-k=' + k + ']').value || '').replace(/,/g, '')); return Number.isFinite(v) ? v : NaN; };
+  let text = '';
+  q('.ump-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.ump-copy').textContent = 'Copied'; setTimeout(() => (q('.ump-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', () => update()); root.addEventListener('change', () => update());
+
+  function update() {
+    const r = smp({ avg: num('avg'), weeksEmployed: num('weeksEmployed'), flat: num('flat'), lel: num('lel'), weeks: num('weeks'), highWeeks: num('high') });
+    q('.ump-say').textContent = r.eligible ? 'You look eligible for Statutory Maternity Pay.' : 'You may not qualify: ' + r.reasons.join(' ');
+    q('.ump-big').textContent = r.eligible ? money(r.total) + ' before tax' : '';
+    q('.ump-notes').innerHTML = r.eligible ? '<li>First ' + r.highWeeks + ' weeks: ' + money(r.first) + ' a week.</li><li>Then ' + r.laterWeeks + ' weeks: ' + money(r.later) + ' a week' + (r.laterIsFlat ? ' (the flat rate, because it is lower than 90% of your pay)' : ' (90% of your pay, because it is lower than the flat rate)') + '.</li>' : '<li>If you do not qualify you may be able to claim Maternity Allowance: check gov.uk.</li>';
+    q('.ump-rows').innerHTML = r.eligible ? r.rows.map((x) => '<tr><td>' + x.label + '</td><td>' + x.weeks + '</td><td>' + money(x.weekly) + '</td><td>' + money(x.sum) + '</td></tr>').join('') : '';
+    text = r.eligible ? 'UK Statutory Maternity Pay: ' + money(r.total) + ' before tax over ' + r.weeks + ' weeks (' + r.highWeeks + ' weeks at ' + money(r.first) + ', then ' + r.laterWeeks + ' at ' + money(r.later) + ').' : 'Not eligible for SMP on these numbers.';
+  }
+  update();
+</script>

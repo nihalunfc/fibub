@@ -1,0 +1,397 @@
+---
+// #T1610 Circle inversion: lines and circles swap, Apollonian gaskets (Descartes), Steiner chains, Pappus chains, Ford circles.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ci">
+  <div class="ax-card">
+    <label>Example
+      <select class="ci-ex" aria-label="Example"></select>
+    </label>
+    <p class="ci-why ax-help"></p>
+    <div class="ci-ctl"></div>
+    <div class="ax-row ci-bar">
+      <div class="ax-seg ci-drag" role="group" aria-label="What dragging moves">
+        <button type="button" data-t="shape" aria-pressed="true">Move the shape</button>
+        <button type="button" data-t="circle" aria-pressed="false">Move the circle</button>
+        <button type="button" data-t="view" aria-pressed="false">Pan</button>
+      </div>
+      <button type="button" class="btn secondary small ci-zin" aria-label="Zoom in">+</button>
+      <button type="button" class="btn secondary small ci-zout" aria-label="Zoom out">−</button>
+      <button type="button" class="btn secondary small ci-fit">Reset view</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="ci-cv" role="img" aria-label="Circles and lines. Drag to move, scroll or pinch to zoom. Tap to read values."></canvas>
+    <p class="ci-hover ax-help" aria-live="polite">Tap or hover on the picture to read a value.</p>
+    <p class="ci-leg ax-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ci-png">PNG</button>
+      <button type="button" class="btn secondary ci-csv">CSV of circles</button>
+    </div>
+  </div>
+
+  <div class="ax-card ci-dcard" hidden>
+    <h2>Descartes' circle theorem</h2>
+    <p class="ax-help">Three circles that all touch each other have curvatures k1, k2, k3 (one over the radius; negative for a circle that holds the others inside). A fourth circle touching all three has curvature k4 = k1 + k2 + k3 ± 2√(k1k2 + k2k3 + k3k1).</p>
+    <div class="ax-grid ci-dgrid">
+      <label>k1<input class="ci-k1" inputmode="decimal" value="-1" /></label>
+      <label>k2<input class="ci-k2" inputmode="decimal" value="2" /></label>
+      <label>k3<input class="ci-k3" inputmode="decimal" value="2" /></label>
+    </div>
+    <p class="ci-dout" aria-live="polite" style="margin:10px 0 0;font-weight:600"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <p class="ci-verdict" aria-live="polite"></p>
+    <dl class="ax-facts ci-facts"></dl>
+    <p class="ax-help ci-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ci-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .ci-ctl { display: grid; gap: 8px; margin-top: 12px; }
+  .ci-ctl:empty { display: none; }
+  .ci-par { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4.4em; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
+  .ci-par input[type=range], .ci-par select { width: 100%; accent-color: var(--accent); }
+  .ci-par output { text-align: right; font-variant-numeric: tabular-nums; }
+  .ci-bar { margin-top: 12px; }
+  .ci-bar .btn.small { min-width: 44px; }
+  .ci-why { margin: 8px 0 0; }
+  .ci-leg { margin: 8px 0 0; }
+  .ci-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .ci-verdict { margin: 0 0 12px; font-weight: 600; }
+  .ci-verdict.good { color: var(--good); }
+  .ci-verdict.warn { color: var(--warn); }
+  .ci-verdict.bad { color: var(--bad); }
+  @media (max-width: 480px) { .ci-par { grid-template-columns: 6.6em minmax(0, 1fr) 3.6em; gap: 8px; font-size: 14px; } }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/circle-inversion';
+  import { sig } from '../../lib/sci/num';
+  import { num } from '../../lib/sci/num';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.ci') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ci-cv'), ctx = cv.getContext('2d')!;
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : '—');
+
+  type Mode = 'inv' | 'gasket' | 'steiner' | 'pappus' | 'ford';
+  type Par = { k: string; label: string; min: number; max: number; step: number; def: number; opts?: string[] };
+  type Ex = { id: string; group: string; label: string; mode: Mode; why: string; broken?: string; params: Par[]; cfg: Record<string, number | string> };
+  const R = (k: string, label: string, min: number, max: number, step: number, def: number): Par => ({ k, label, min, max, step, def });
+  const INVP = [R('ir', 'Inversion radius', 0.4, 2.5, 0.05, 1)];
+  const EX: Ex[] = [
+    { id: 'circle', group: 'Inversion', label: 'A circle becomes a circle', mode: 'inv', params: [...INVP, R('size', 'Circle radius', 0.2, 2, 0.05, 0.7)], cfg: { shape: 'circle', sx: 1.6, sy: 0.3, ox: 0, oy: 0 }, why: 'Inversion sends a point P at distance d from the centre O to the point on the same ray at distance r²/d. A circle that does not pass through O goes to another circle. Drag the circle (or the centre) and watch.' },
+    { id: 'line', group: 'Inversion', label: 'A line becomes a circle through the centre', mode: 'inv', params: [...INVP, R('ang', 'Line direction', 0, 179, 1, 0)], cfg: { shape: 'line', sx: 0.3, sy: 1, ox: 0, oy: 0 }, why: 'A line that misses the centre becomes a circle that passes through the centre. The nearer the line is to O, the bigger the circle. The line x = 1 with r = 1 gives the circle with diameter from O to (1, 0).' },
+    { id: 'thru', group: 'Inversion', label: 'A circle through the centre becomes a line', mode: 'inv', params: [...INVP, R('size', 'Circle radius', 0.2, 2, 0.05, 0.6)], cfg: { shape: 'circle', sx: 0.6, sy: 0, ox: 0, oy: 0 }, why: 'The reverse of the last one: a circle through O goes to a straight line. The point O itself has no image (it goes to "infinity"), which is why the circle turns into an unbounded line.' },
+    { id: 'lineO', group: 'Inversion', label: 'A line through the centre stays put', mode: 'inv', params: [...INVP, R('ang', 'Line direction', 0, 179, 1, 35)], cfg: { shape: 'line', sx: 0, sy: 0, ox: 0, oy: 0 }, why: 'Every point of a line through O is sent along that same line, so the line maps to itself (points inside and outside swap places).' },
+    { id: 'orth', group: 'Inversion', label: 'A circle at right angles to the inversion circle is its own image', mode: 'inv', params: [...INVP, R('size', 'Circle radius', 0.2, 2, 0.05, 0.75)], cfg: { shape: 'circle', sx: 1.25, sy: 0, ox: 0, oy: 0, orth: 1 }, why: 'A circle that cuts the inversion circle at 90° is mapped onto itself (the inside half swaps with the outside half). The circle starts at the right size; if you drag it, it only stays its own image while the angle is 90°.' },
+    { id: 'grid', group: 'Inversion', label: 'A square grid becomes two families of circles', mode: 'inv', params: [...INVP, R('size', 'Spacing', 0.25, 1.5, 0.05, 0.5)], cfg: { shape: 'grid', sx: 0, sy: 0, ox: 0, oy: 0 }, why: 'Lines of the grid cross at 90°. Their images are circles that still cross at 90°: inversion keeps angles (it is conformal) even though it bends straight lines. Lines through the centre stay straight.' },
+    { id: 'square', group: 'Inversion', label: 'A square becomes four circular arcs', mode: 'inv', params: [...INVP, R('size', 'Half-width', 0.2, 2, 0.05, 0.8)], cfg: { shape: 'square', sx: 1.7, sy: 0.4, ox: 0, oy: 0 }, why: 'Each side of the square is a straight segment that misses O, so its image is an arc of a circle through O. The four arcs meet at the images of the corners at 90°, like the corners of the square.' },
+    { id: 'gasket', group: 'Circle packings', label: 'Apollonian gasket (−1, 2, 2, 3)', mode: 'gasket', params: [R('depth', 'Levels', 1, 9, 1, 6)], cfg: { root: 0 }, why: 'Start with three circles that touch. Descartes\' circle theorem gives the radius of the fourth circle that touches all three; fill every gap again and again. With curvatures −1 (the outside circle), 2, 2, 3, every circle in the whole gasket has a whole-number curvature.' },
+    { id: 'gasket2', group: 'Circle packings', label: 'Apollonian gasket (−6, 10, 15, 19)', mode: 'gasket', params: [R('depth', 'Levels', 1, 9, 1, 6)], cfg: { root: 5 }, why: 'A different start, also with whole numbers: every circle that appears has an integer curvature. Tap a circle to read its curvature.' },
+    { id: 'gasketI', group: 'Circle packings', label: 'A gasket inverted in a circle is another gasket', mode: 'gasket', params: [R('depth', 'Levels', 1, 9, 1, 5), R('ir', 'Inversion radius', 0.4, 2.5, 0.05, 1.1)], cfg: { root: 0, image: 1, ox: 1.3, oy: 0.2 }, why: 'Inversion turns circles into circles and keeps tangency, so the image of a gasket is again a gasket. Drag the dashed circle (choose Move the circle) to see the picture bend. Orange is the image.' },
+    { id: 'steiner', group: 'Chains', label: 'Steiner chain that closes (6 circles)', mode: 'steiner', params: [R('n', 'Circles', 3, 14, 1, 6), R('r', 'Inner radius', 0.05, 0.85, 0.01, 0.2), R('d', 'Inner offset', 0, 0.9, 0.0005, 0.6110100926607787), { k: 'spin', label: 'Spin the chain', min: 0, max: 1, step: 1, def: 0, opts: ['Off', 'On'] }], cfg: { snap: 1 }, why: 'Circles that each touch the outer circle, the inner circle and their two neighbours. Steiner\'s porism: if the chain closes up for one starting circle, it closes for every starting circle. Spin it. The offset 0.611 is the one that makes 6 circles close for these radii.' },
+    { id: 'steiner2', group: 'Chains', label: 'Steiner chain: how the offset changes the ring', mode: 'steiner', params: [R('n', 'Circles', 3, 14, 1, 8), R('r', 'Inner radius', 0.05, 0.85, 0.01, 0.3), R('d', 'Inner offset', 0, 0.9, 0.005, 0), { k: 'spin', label: 'Spin the chain', min: 0, max: 1, step: 1, def: 0, opts: ['Off', 'On'] }], cfg: {}, why: 'Start concentric: 8 circles of equal size would need a particular radius ratio. Slide the offset and press "Snap to a closing offset" to find the placements where the chain closes for these radii.' },
+    { id: 'pappus', group: 'Chains', label: 'Pappus chain in an arbelos', mode: 'pappus', params: [R('r', 'Split point', 0.1, 0.9, 0.01, 0.4), R('count', 'Circles', 1, 14, 1, 8), { k: 'view', label: 'Show', min: 0, max: 1, step: 1, def: 0, opts: ['The arbelos', 'After inversion at A'] }], cfg: {}, why: 'Three semicircles on one line (an arbelos) and a chain of circles between the two outer ones. The centre of circle n is exactly n diameters above the line (Pappus, about the year 300). Invert at A and the chain becomes equal circles stacked in a column, which shows why.' },
+    { id: 'ford', group: 'Chains', label: 'Ford circles', mode: 'ford', params: [R('N', 'Largest denominator', 2, 14, 1, 7)], cfg: {}, why: 'Put a circle of diameter 1/q² on top of each fraction p/q. Circles of neighbouring fractions in the Farey list touch; no two ever overlap. Tap a circle to read its fraction.' },
+    { id: 'b-steiner', group: 'Broken', label: 'Broken: a Steiner chain that does not close', mode: 'steiner', params: [R('n', 'Circles', 3, 14, 1, 7), R('r', 'Inner radius', 0.05, 0.85, 0.01, 0.3), R('d', 'Inner offset', 0, 0.9, 0.005, 0.2), { k: 'spin', label: 'Spin the chain', min: 0, max: 1, step: 1, def: 0, opts: ['Off', 'On'] }], cfg: {}, why: 'Seven circles between an outer circle of radius 1 and an inner one of radius 0.3, offset 0.2.', broken: 'The chain only closes when the circles wind round a whole number of times, and for these radii they wind 1.22 times. Circle 7 does not meet circle 1: there is a gap or an overlap. Move the offset or the radius a little, or press "Snap", and it closes.' },
+    { id: 'b-descartes', group: 'Broken', label: 'Broken: Descartes with no fourth circle', mode: 'gasket', params: [], cfg: { root: 0, bad: 1 }, why: 'Curvatures k1 = −1.2 (an outside circle of radius 0.83) and k2 = k3 = 1.2... see the picture.', broken: 'For three mutually touching circles the number under the square root, k1k2 + k2k3 + k3k1, is never negative. Here it is −0.96: there is no real k4, because the two inside circles are too big to fit inside the outer one and touch it, so they overlap instead of touching. The theorem needs a real starting triple.' },
+    { id: 'b-centre', group: 'Broken', label: 'Broken: a shape through the centre', mode: 'inv', params: [...INVP, R('size', 'Half-width', 0.2, 2, 0.05, 0.8)], cfg: { shape: 'square', sx: 0.8, sy: 0, ox: 0, oy: 0 }, why: 'A square whose left side passes through the centre O.', broken: 'The centre has no image (it is sent to infinity), so the side through O comes back as an infinite straight line and the other three sides become circles through O. Any picture of this is cut off; hover on O to see "no image".' },
+  ];
+  EX.find((e) => e.id === 'b-descartes')!.why = 'Three circles that cannot all touch: an outside circle of curvature −1.2 and two inside circles of curvature 1.2.';
+
+  let ex = EX[0], P: Record<string, number> = {};
+  type Sh = { kind: 'circle' | 'line' | 'square' | 'grid'; sx: number; sy: number };
+  let sh: Sh = { kind: 'circle', sx: 0, sy: 0 }, inv = { cx: 0, cy: 0 };
+  let W = 700, H = 480, view = { cx: 0, cy: 0, sc: 100 };
+  let facts: { k: string; v: string; s?: string }[] = [], verdict = { cls: '', text: '' }, note = '';
+  let drag = 'shape';
+  const PAL = { a: '', b: '' };
+  void PAL;
+
+  // ---------- model (what is drawn) ----------
+  type Scene = { circles: { c: C.Circle; style: number; fill?: string; label?: string }[]; lines: { l: C.Line; style: number }[]; polys: { pts: C.P2[]; style: number }[]; dots: { p: C.P2; label?: string }[]; inv?: C.Circle; csv: string[][]; gas?: { list: C.KC[]; gen: number[]; img?: boolean } ; ford?: [number, number][]; chain?: C.Circle[]; pap?: C.Circle[]; clipUpper?: boolean };
+  let S: Scene = { circles: [], lines: [], polys: [], dots: [], csv: [] };
+  const GAS_COLS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  const ramp = (t: number) => { const x = Math.max(0, Math.min(0.9999, t)) * 4, i = Math.floor(x), f = x - i; return `rgb(${[0, 1, 2].map((c) => Math.round(GAS_COLS[i][c] * (1 - f) + GAS_COLS[i + 1][c] * f)).join(',')})`; };
+
+  function build() {
+    facts = []; verdict = { cls: '', text: '' }; note = ''; S = { circles: [], lines: [], polys: [], dots: [], csv: [] };
+    q('.ci-dcard').hidden = ex.mode !== 'gasket';
+    if (ex.mode === 'inv') buildInv(); else if (ex.mode === 'gasket') buildGasket(); else if (ex.mode === 'steiner') buildSteiner(); else if (ex.mode === 'pappus') buildPappus(); else buildFord();
+    q('.ci-csv').toggleAttribute('hidden', ex.mode === 'inv');
+    showWhy(); renderFacts(); draw();
+  }
+  const showWhy = () => { const w = q('.ci-why'); w.replaceChildren(); const a = document.createElement('span'); a.textContent = ex.why; w.append(a); if (ex.broken) { const b = document.createElement('span'); b.style.display = 'block'; b.style.marginTop = '4px'; b.style.color = 'var(--warn)'; b.textContent = 'What goes wrong: ' + ex.broken; w.append(b); } };
+
+  function buildInv() {
+    const o: C.Circle = { cx: inv.cx, cy: inv.cy, r: P.ir ?? 1 }; S.inv = o; S.dots.push({ p: [o.cx, o.cy], label: 'O' });
+    const size = P.size ?? 0.7, th = ((P.ang ?? 0) * Math.PI) / 180;
+    let src: C.Shape | null = null;
+    if (sh.kind === 'circle') src = { kind: 'circle', cx: sh.sx, cy: sh.sy, r: size };
+    else if (sh.kind === 'line') { const nx = -Math.sin(th), ny = Math.cos(th); src = { kind: 'line', nx, ny, d: nx * sh.sx + ny * sh.sy }; }
+    if (src) {
+      const im = C.invertShape(src, o, 1e-6);
+      if (src.kind === 'circle') S.circles.push({ c: src, style: 0 }); else S.lines.push({ l: src, style: 0 });
+      if (im.kind === 'circle') S.circles.push({ c: im, style: 1 }); else S.lines.push({ l: im, style: 1 });
+      const dd = src.kind === 'circle' ? Math.hypot(src.cx - o.cx, src.cy - o.cy) : 0;
+      let kind = '', exp = '';
+      if (src.kind === 'circle') {
+        const pw = dd * dd - src.r * src.r, thru = Math.abs(pw) < 1e-6, orth = Math.abs(pw - o.r * o.r) < 0.02 * o.r * o.r;
+        kind = thru ? 'The circle passes through the centre, so its image is a straight line.' : orth ? 'The circle meets the inversion circle at 90°, so it is (almost exactly) its own image.' : 'The circle misses the centre, so its image is a circle.';
+        verdict = { cls: thru ? 'warn' : 'good', text: kind };
+        facts = [{ k: 'Circle', v: `centre ${fmt(src.cx, 3)}, ${fmt(src.cy, 3)}`, s: `radius ${fmt(src.r, 3)}` }, { k: 'Distance from O to its centre', v: fmt(dd, 4), s: 'power of O: ' + fmt(pw, 4) }];
+        if (im.kind === 'circle') facts.push({ k: 'Image circle', v: `centre ${fmt(im.cx, 3)}, ${fmt(im.cy, 3)}`, s: `radius ${fmt(im.r, 4)}${im.r > 50 ? ' (so big it looks like a line)' : ''}` });
+        else facts.push({ k: 'Image line', v: `distance ${fmt(Math.abs(im.d - (im.nx * o.cx + im.ny * o.cy)), 4)} from O`, s: 'r² / (2 × radius) = ' + fmt((o.r * o.r) / (2 * src.r), 4) });
+        facts.push({ k: 'Rule used', v: 'r² / distance', s: 'new radius = r² × radius / |power|' });
+      } else {
+        const h = src.d - (src.nx * o.cx + src.ny * o.cy), thru = Math.abs(h) < 1e-6;
+        verdict = { cls: thru ? 'good' : 'good', text: thru ? 'The line passes through the centre, so it is its own image.' : 'The line misses the centre, so its image is a circle through the centre.' };
+        facts = [{ k: 'Line', v: `${fmt(src.nx, 3)} x + ${fmt(src.ny, 3)} y = ${fmt(src.d, 3)}`, s: 'distance from O ' + fmt(Math.abs(h), 4) }];
+        if (im.kind === 'circle') facts.push({ k: 'Image circle', v: `radius ${fmt(im.r, 4)}`, s: `r² / (2 × distance) = ${fmt((o.r * o.r) / (2 * Math.abs(h)), 4)}; diameter along the normal` });
+        else facts.push({ k: 'Image', v: 'the same line' });
+      }
+    } else {
+      const polys: C.P2[][] = [];
+      if (sh.kind === 'square') { const a = size, c0 = [sh.sx, sh.sy], corners: C.P2[] = [[c0[0] - a, c0[1] - a], [c0[0] + a, c0[1] - a], [c0[0] + a, c0[1] + a], [c0[0] - a, c0[1] + a]]; for (let i = 0; i < 4; i++) { const p0 = corners[i], p1 = corners[(i + 1) % 4], pts: C.P2[] = []; for (let k = 0; k <= 240; k++) pts.push([p0[0] + ((p1[0] - p0[0]) * k) / 240, p0[1] + ((p1[1] - p0[1]) * k) / 240]); polys.push(pts); }
+        let through = 0; for (let i = 0; i < 4; i++) { const p0 = corners[i], p1 = corners[(i + 1) % 4], ux = p1[0] - p0[0], uy = p1[1] - p0[1], t = ((o.cx - p0[0]) * ux + (o.cy - p0[1]) * uy) / (ux * ux + uy * uy), fx = p0[0] + t * ux - o.cx, fy = p0[1] + t * uy - o.cy; if (t >= -1e-9 && t <= 1 + 1e-9 && Math.hypot(fx, fy) < 1e-6) through++; }
+        S.polys.push(...polys.map((pts) => ({ pts, style: 0 })));
+        for (const pts of polys) { const im: C.P2[] = []; let cur: C.P2[] = []; for (const p of pts) { const r = C.invertPoint(p, o); if (!r || Math.hypot(r[0], r[1]) > 400) { if (cur.length) im.push(...cur, [NaN, NaN]); cur = []; } else cur.push(r); } if (cur.length) im.push(...cur); S.polys.push({ pts: im, style: 1 }); }
+        verdict = through ? { cls: 'warn', text: 'A side of the square passes through the centre O. O has no image, so that side maps to an endless line that runs off the picture.' } : { cls: 'good', text: 'Four straight sides become four circular arcs through the centre O. Their corners keep their 90° angles.' };
+        facts = [{ k: 'Square', v: `centre ${fmt(sh.sx, 3)}, ${fmt(sh.sy, 3)}`, s: `half-width ${fmt(size, 3)}` }, { k: 'Sides through O', v: String(through), s: through ? 'these map to lines' : 'none: all four become arcs' }];
+      } else {
+        const sp = size, L = 30; for (let k = -L; k <= L; k++) { const a = sh.sx + k * sp, b = sh.sy + k * sp; for (const l of [{ kind: 'line', nx: 1, ny: 0, d: a }, { kind: 'line', nx: 0, ny: 1, d: b }] as C.Shape[]) { if (l.kind !== 'line') continue; S.lines.push({ l, style: 0 }); const im = C.invertShape(l, o, 1e-6); if (im.kind === 'circle') S.circles.push({ c: im, style: 1 }); else S.lines.push({ l: im, style: 1 }); } }
+        const through = [0, 1].filter((i) => { const base = i ? sh.sy : sh.sx, c = i ? o.cy : o.cx, m = (c - base) / sp; return Math.abs(m - Math.round(m)) < 1e-6; }).length;
+        verdict = { cls: 'good', text: 'Grid lines cross at 90°; so do their circular images. Inversion keeps angles.' };
+        facts = [{ k: 'Grid spacing', v: fmt(sp, 3) }, { k: 'Lines through O', v: String(through), s: 'they stay straight' }, { k: 'Image', v: 'circles through O', s: 'all circles of one family touch each other at O' }];
+      }
+      if (sh.kind === 'square') note = 'The four arcs were found point by point (240 points per side).';
+    }
+    note = note || 'Inversion in the dashed circle: P goes to P\' on the same ray from O with |OP| × |OP\'| = r².';
+  }
+
+  function buildGasket() {
+    const cfg = ex.cfg;
+    q('.ci-dcard').hidden = false;
+    if (cfg.bad) { badGasket(); return; }
+    const rq = C.GASKET_ROOTS[Number(cfg.root ?? P.root ?? 0)], rt = C.gasketRoot(...rq), depth = P.depth ?? 6;
+    // prune circles smaller than ~0.4 px
+    const g = C.gasket(rt, depth, 0.4 / view.sc);
+    S.gas = { list: g.circles, gen: g.gen };
+    S.csv = [['curvature', 'x', 'y', 'radius', 'level'], ...g.circles.map((c, i) => [fmtN(c.k), fmtN(c.x), fmtN(c.y), fmtN(1 / Math.abs(c.k)), String(g.gen[i])])];
+    const area = g.circles.filter((c) => c.k > 0).reduce((s, c) => s + Math.PI / (c.k * c.k), 0), R0 = 1 / Math.abs(rq[0]), whole = g.circles.every((c) => Math.abs(c.k - Math.round(c.k)) < 1e-6);
+    const sum = rq.reduce((a, b) => a + b, 0), sq = rq.reduce((a, b) => a + b * b, 0);
+    facts = [{ k: 'Circles drawn', v: String(g.circles.length), s: `${depth} levels (new circles per level: 3 × the one before)` }, { k: 'Start curvatures', v: rq.join(', '), s: `2 × (sum of squares) = ${2 * sq}; (sum)² = ${sum * sum}: Descartes holds` }, { k: 'Whole-number curvatures', v: whole ? 'every circle' : 'not all', s: 'the integer gasket property' }, { k: 'Area filled', v: fmt((100 * area) / (Math.PI * R0 * R0), 5) + '%', s: 'of the outer disc; tends to 100%, the leftover has dimension 1.3057' }];
+    verdict = { cls: 'good', text: 'Every new circle touches three others. The curvatures follow k′ = 2(k₁ + k₂ + k₃) − k₄: no square roots needed.' };
+    if (cfg.image) {
+      const o: C.Circle = { cx: inv.cx, cy: inv.cy, r: P.ir ?? 1 }; S.inv = o; S.dots.push({ p: [o.cx, o.cy], label: 'O' });
+      S.gas.img = true;
+    }
+    note = 'Colour shows curvature (dark = big circles, bright = tiny ones). Tap a circle to read it. The leftover points that are never covered form a fractal of dimension about 1.3057 (McMullen, 1998).';
+    if (syncNext) { syncDescartes(rq); syncNext = false; }
+  }
+  const fmtN = (x: number) => String(Math.round(x * 1e9) / 1e9);
+  function badGasket() {
+    const k = [-1.2, 1.2, 1.2], Ro = -1 / k[0], r = 1 / k[1];
+    S.circles.push({ c: { cx: 0, cy: 0, r: Ro }, style: 0 }, { c: { cx: Ro - r, cy: 0, r }, style: 2 }, { c: { cx: -(Ro - r), cy: 0, r }, style: 2 });
+    const d = C.descartes(k[0], k[1], k[2]);
+    verdict = { cls: 'bad', text: 'No real fourth circle: the number under the square root is ' + fmt(d.disc, 3) + ', which is negative.' };
+    facts = [{ k: 'k1k2 + k2k3 + k3k1', v: fmt(d.disc, 3), s: 'must be zero or more' }, { k: 'Inside circles', v: 'overlap', s: 'radius 0.83 each, only 0.33 between their centres' }];
+    note = 'The two red circles were meant to touch each other and the outer circle, but they are too big to do that.';
+    setDescartes('-1.2', '1.2', '1.2');
+  }
+  function setDescartes(a: string, b: string, c: string) { q<HTMLInputElement>('.ci-k1').value = a; q<HTMLInputElement>('.ci-k2').value = b; q<HTMLInputElement>('.ci-k3').value = c; descartesOut(); }
+  const syncDescartes = (rq: number[]) => setDescartes(String(rq[0]), String(rq[1]), String(rq[2]));
+  function descartesOut() {
+    const k = ['.ci-k1', '.ci-k2', '.ci-k3'].map((s) => num(q<HTMLInputElement>(s).value)), out = q('.ci-dout');
+    if (k.some((x) => !Number.isFinite(x))) { out.textContent = 'Type three numbers.'; out.style.color = 'var(--muted)'; return; }
+    const d = C.descartes(k[0], k[1], k[2]);
+    if (!d.k4) { out.textContent = `No real k4: k1k2 + k2k3 + k3k1 = ${fmt(d.disc, 3)} is negative, so no circle can touch all three.`; out.style.color = 'var(--bad)'; return; }
+    const t = (x: number) => (Math.abs(x) < 1e-9 ? '0 (a straight line)' : fmt(x, 6));
+    out.style.color = 'var(--ink)'; out.textContent = Math.abs(d.k4[0] - d.k4[1]) < 1e-9 ? `k4 = ${t(d.k4[0])} (both answers are the same)` : `k4 = ${t(d.k4[0])} or ${t(d.k4[1])}`;
+  }
+
+  let phi = 0, syncNext = true;
+  function buildSteiner() {
+    const n = Math.round(P.n ?? 6), r = P.r ?? 0.2, dmax = 1 - r - 0.001;
+    let d = Math.min(P.d ?? 0, dmax);
+    const ch = C.steinerChain(1, r, d, n, phi), delta = C.nestedDelta(1, r, d);
+    S.circles.push({ c: { cx: 0, cy: 0, r: 1 }, style: 3 }, { c: { cx: d, cy: 0, r }, style: 3 });
+    ch.circles.forEach((c, i) => S.circles.push({ c, style: 4 + (i % 2), label: String(i + 1) }));
+    S.chain = ch.circles; S.csv = [['circle', 'x', 'y', 'radius'], ...ch.circles.map((c, i) => [String(i + 1), fmtN(c.cx), fmtN(c.cy), fmtN(c.r)])];
+    const closeT = ch.closes ? Math.round(ch.wraps) : 0;
+    facts = [{ k: 'Turns made by the chain', v: fmt(ch.wraps, 5), s: ch.closes ? `exactly ${closeT} turn${closeT > 1 ? 's' : ''}: closes` : 'must be a whole number to close' }, { k: 'Inversive distance', v: fmt(delta, 4), s: 'cosh δ = (R² + r² − d²) / (2Rr)' }, { k: 'Needed for closing', v: fmt(2 * Math.atanh(Math.sin(Math.PI / n)), 4) + ' (1 turn)', s: `tanh(δ/2) = sin(π t / n) with t whole` }];
+    const gap = ch.gapTurns * 360;
+    if (ch.closes) verdict = { cls: 'good', text: `The chain closes: ${n} circles go round ${closeT} time${closeT > 1 ? 's' : ''}. Spin it (or move the start) and it still closes: that is Steiner's porism.` };
+    else verdict = { cls: 'bad', text: `The chain does not close: ${n} circles wind ${fmt(ch.wraps, 4)} times round, so the last circle misses the first by ${fmt(Math.abs(gap), 3)}° of the way round (in the picture where the circles are concentric).` };
+    const near = (() => { for (let t = 1; t <= Math.floor((n - 1) / 2) + (n % 2 ? 0 : 0); t++) { const dd = C.closingOffset(1, r, n, t); if (dd !== null && dd <= dmax) return { t, d: dd }; } return null; })();
+    facts.push({ k: 'A closing offset for this radius', v: near ? fmt(near.d, 4) : 'none', s: near ? `closes after ${near.t} turn${near.t > 1 ? 's' : ''}` : 'the inner circle is too big for this many circles' });
+    note = 'Inversion about a limiting point turns the two circles into concentric ones, where a chain of equal circles is easy to draw; inverting back gives this picture.';
+    (S as unknown as { near: unknown }).near = near;
+  }
+  function buildPappus() {
+    const r = P.r ?? 0.4, n = Math.round(P.count ?? 8), after = (P.view ?? 0) === 1;
+    const circles: C.Circle[] = []; for (let k = 0; k < n; k++) circles.push(C.pappusCircle(r, k));
+    S.pap = circles; S.clipUpper = true; S.csv = [['n', 'x', 'y', 'radius'], ...circles.map((c, k) => [String(k), fmtN(c.cx), fmtN(c.cy), fmtN(c.r)])];
+    const A: C.Circle = { cx: 0, cy: 0, r: 1 };
+    if (!after) {
+      S.circles.push({ c: { cx: 0.5, cy: 0, r: 0.5 }, style: 3 }, { c: { cx: r / 2, cy: 0, r: r / 2 }, style: 3 }, { c: { cx: (1 + r) / 2, cy: 0, r: (1 - r) / 2 }, style: 3 });
+      circles.forEach((c, k) => S.circles.push({ c: k === 0 ? c : c, style: 4 + (k % 2), label: String(k) }));
+      S.dots.push({ p: [0, 0], label: 'A' }, { p: [r, 0], label: 'C' }, { p: [1, 0], label: 'B' });
+    } else {
+      S.inv = undefined; S.lines.push({ l: { nx: 1, ny: 0, d: 1 }, style: 3 }, { l: { nx: 1, ny: 0, d: 1 / r }, style: 3 });
+      circles.forEach((c, k) => { const im = C.invertShape({ kind: 'circle', ...c }, A); if (im.kind === 'circle') S.circles.push({ c: im, style: 4 + (k % 2), label: String(k) }); }); S.dots.push({ p: [0, 0], label: 'A' });
+    }
+    const c0 = circles[Math.min(n - 1, 3)], kk = Math.min(n - 1, 3);
+    facts = [{ k: 'Radius of circle n', v: 'r(1 − r) / (2(n²(1 − r)² + r))', s: 'circle 0 sits on the diameter CB' }, { k: `Circle ${kk}`, v: 'radius ' + fmt(c0.r, 5), s: `height of its centre ${fmt(c0.cy, 5)} = ${kk} × diameter ${fmt(2 * c0.r, 5)}` }, { k: 'Circles', v: String(n) }];
+    verdict = { cls: 'good', text: after ? 'After inversion in a circle centred at A, the two big semicircles become two parallel lines and the chain becomes equal circles stacked in a column: the n-th is n diameters up.' : 'Circle n touches both big arcs and its neighbours, and its centre is n of its own diameters above the line.' };
+    note = 'The semicircle on AB has diameter 1; C splits it into AC = r and CB = 1 − r. The chain is Pappus of Alexandria\'s (about 300 AD).';
+  }
+  function buildFord() {
+    const N = Math.round(P.N ?? 7), F = C.farey(N);
+    S.ford = F; F.forEach(([p, qq]) => S.circles.push({ c: C.fordCircle(p, qq), style: 6 + Math.min(qq, 14), label: qq <= 5 ? `${p}/${qq}` : undefined }));
+    S.csv = [['fraction', 'x', 'y', 'radius'], ...F.map(([p, qq]) => [`${p}/${qq}`, fmtN(p / qq), fmtN(1 / (2 * qq * qq)), fmtN(1 / (2 * qq * qq))])];
+    let touching = 0; for (let i = 0; i + 1 < F.length; i++) if (Math.abs(F[i][0] * F[i + 1][1] - F[i][1] * F[i + 1][0]) === 1) touching++;
+    facts = [{ k: 'Fractions in the list', v: String(F.length), s: `Farey sequence of order ${N}` }, { k: 'Neighbouring pairs that touch', v: `${touching} of ${F.length - 1}`, s: 'all of them: |ps − qr| = 1' }, { k: 'Largest circle on 1/2', v: 'radius 1/8', s: 'radius of p/q is 1/(2q²)' }];
+    verdict = { cls: 'good', text: 'Two Ford circles either touch (neighbours in the Farey list) or miss each other; they never overlap.' };
+    note = 'Applying inversion at 0/1 maps the Ford circles to a column of equal circles on a line, the same trick as the Pappus chain.';
+  }
+
+  // ---------- drawing ----------
+  const STY = (pal: Palette): { stroke: string; fill: string; w: number }[] => [
+    { stroke: pal.accent, fill: '', w: 2.2 }, { stroke: pal.accent2, fill: '', w: 2.2 }, { stroke: pal.bad, fill: '', w: 2.4 }, { stroke: pal.ink, fill: '', w: 1.8 },
+    { stroke: pal.accent, fill: pal.accent + '33', w: 1.6 }, { stroke: pal.accent2, fill: pal.accent2 + '33', w: 1.6 },
+    ...Array.from({ length: 16 }, (_, i) => { const col = ramp(i / 14); return { stroke: pal.ink, fill: col, w: 1 }; }),
+  ];
+  function paint(c: CanvasRenderingContext2D, w: number, h: number, pal: Palette, v: typeof view, hi: number | null = null) {
+    c.fillStyle = pal.bg; c.fillRect(0, 0, w, h);
+    const X = (x: number) => w / 2 + (x - v.cx) * v.sc, Y = (y: number) => h / 2 - (y - v.cy) * v.sc, sty = STY(pal);
+    const line = (l: C.Line) => { const ux = -l.ny, uy = l.nx, t = (v.cx * l.nx + v.cy * l.ny), fx = v.cx + l.nx * (l.d - t), fy = v.cy + l.ny * (l.d - t), L = ((w + h) / v.sc) * 1.5; c.beginPath(); c.moveTo(X(fx - ux * L), Y(fy - uy * L)); c.lineTo(X(fx + ux * L), Y(fy + uy * L)); c.stroke(); };
+    const circ = (k: C.Circle, fill: boolean) => { if (k.r * v.sc > 4e5 || k.r * v.sc < 0.15) return; c.beginPath(); c.arc(X(k.cx), Y(k.cy), k.r * v.sc, 0, 2 * Math.PI); if (fill) c.fill(); c.stroke(); };
+    c.lineJoin = 'round';
+    if (S.clipUpper) { c.save(); c.beginPath(); c.rect(0, 0, w, Y(0)); c.clip(); }
+    if (S.gas) {
+      const maxK = S.gas.list.reduce((m, k) => Math.max(m, Math.abs(k.k)), 1), lg = Math.log(maxK + 1);
+      for (const k of S.gas.list) { if (k.k < 0) { c.strokeStyle = pal.ink; c.lineWidth = 2; circ({ cx: k.x, cy: k.y, r: 1 / -k.k }, false); continue; } const r = 1 / k.k; if (r * v.sc < 0.3) continue; c.fillStyle = ramp(Math.log(k.k + 1) / lg); c.strokeStyle = pal.bg; c.lineWidth = Math.min(1.2, Math.max(0.3, r * v.sc * 0.12)); circ({ cx: k.x, cy: k.y, r }, true); }
+      if (S.gas.img && S.inv) { c.strokeStyle = pal.accent2; c.lineWidth = 1.2; for (const k of S.gas.list) { const im = C.invertShape({ kind: 'circle', cx: k.x, cy: k.y, r: 1 / Math.abs(k.k) }, S.inv, 1e-7); if (im.kind === 'circle') circ(im, false); else line(im); } }
+    }
+    for (const s of S.circles) { const st = sty[s.style] ?? sty[0]; c.strokeStyle = st.stroke; c.lineWidth = st.w; c.fillStyle = st.fill || 'rgba(0,0,0,0)'; circ(s.c, !!st.fill); }
+    if (hi !== null && S.circles[hi]) { c.strokeStyle = pal.good; c.lineWidth = 3.5; circ(S.circles[hi].c, false); }
+    for (const l of S.lines) { const st = sty[l.style]; c.strokeStyle = st.stroke; c.lineWidth = l.style === 0 && S.lines.length > 4 ? 1 : st.w; if (S.lines.length > 4) c.globalAlpha = l.style === 0 ? 0.55 : 1; line(l.l); c.globalAlpha = 1; }
+    for (const p of S.polys) { c.strokeStyle = sty[p.style].stroke; c.lineWidth = 2.2; c.beginPath(); let pen = false; for (const pt of p.pts) { if (Number.isNaN(pt[0])) { pen = false; continue; } const x = X(pt[0]), y = Y(pt[1]); if (!pen) { c.moveTo(x, y); pen = true; } else c.lineTo(x, y); } c.stroke(); }
+    if (S.inv) { c.setLineDash([7, 5]); c.strokeStyle = pal.ink; c.lineWidth = 1.6; circ(S.inv, false); c.setLineDash([]); }
+    if (S.clipUpper) { c.restore(); c.strokeStyle = pal.ink; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Y(0)); c.lineTo(w, Y(0)); c.stroke(); }
+    c.font = '13px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const s of S.circles) if (s.label && s.c.r * v.sc > 11) { c.fillStyle = pal.ink; c.fillText(s.label, X(s.c.cx), Y(s.c.cy)); }
+    for (const d of S.dots) { c.fillStyle = pal.ink; c.beginPath(); c.arc(X(d.p[0]), Y(d.p[1]), 3.5, 0, 6.3); c.fill(); if (d.label) { c.textAlign = 'left'; c.fillText(d.label, X(d.p[0]) + 6, Y(d.p[1]) - 9); c.textAlign = 'center'; } }
+  }
+  let hiIdx: number | null = null;
+  function size() { W = Math.min(760, Math.max(280, Math.floor(cv.parentElement!.clientWidth - 32))); H = Math.round(W * (ex.mode === 'ford' ? 0.62 : ex.mode === 'pappus' ? 0.72 : W < 480 ? 0.95 : 0.68)); const r = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(r, 0, 0, r, 0, 0); }
+  function fit() {
+    const m = ex.mode;
+    if (m === 'inv') { const e = Math.max(2.2, (P.ir ?? 1) * 1.6, ex.cfg.shape === 'grid' ? 3 : 0); view = { cx: 0, cy: 0, sc: (0.5 * Math.min(W, H)) / (ex.id === 'b-centre' || ex.id === 'square' ? 2.6 : e) }; }
+    else if (m === 'gasket') view = { cx: ex.cfg.image ? 0.4 : 0, cy: 0, sc: (0.47 * Math.min(W, H)) / (ex.cfg.image ? 1.7 : 1) };
+    else if (m === 'steiner') view = { cx: 0, cy: 0, sc: 0.47 * Math.min(W, H) };
+    else if (m === 'pappus') { if ((P.view ?? 0) === 1) { const r = P.r ?? 0.4, wd = 1 / r + 0.6; view = { cx: (1 + 1 / r) / 2, cy: ((Math.round(P.count ?? 8)) * (1 / r - 1)) / 2, sc: Math.min(W / wd, H / ((Math.round(P.count ?? 8) + 1) * (1 / r - 1))) * 0.95 }; } else view = { cx: 0.5, cy: 0.28, sc: Math.min(W / 1.25, H / 0.65) }; }
+    else view = { cx: 0.5, cy: 0.2, sc: Math.min(W / 1.12, H / 0.52) };
+  }
+  function draw() { size(); paint(ctx, W, H, pagePalette(), view, hiIdx); legend(); }
+  function legend() {
+    const pal = pagePalette(), l = q('.ci-leg'); l.replaceChildren();
+    const add = (col: string, text: string) => { const s = document.createElement('span'); s.style.marginRight = '14px'; const i = document.createElement('i'); i.style.background = col; s.append(i, text); l.append(s); };
+    if (ex.mode === 'inv') { add(pal.accent, 'Your shape'); add(pal.accent2, 'Its image'); add(pal.ink, 'Inversion circle (dashed), centre O'); }
+    else if (ex.mode === 'gasket') { if (ex.cfg.image) add(pal.accent2, 'Image in the dashed circle'); if (ex.cfg.bad) add(pal.bad, 'Circles that cannot touch'); else add('rgb(94,201,98)', 'Colour = curvature'); }
+    else if (ex.mode === 'steiner') { add(pal.accent, 'Odd circles'); add(pal.accent2, 'Even circles'); add(pal.ink, 'Given circles'); }
+    else if (ex.mode === 'pappus') add(pal.accent, 'Chain circles (number = n)');
+    else add(pal.ink, 'Ford circles, colour by denominator');
+  }
+  function renderFacts() {
+    const v = q('.ci-verdict'); v.textContent = verdict.text; v.className = 'ci-verdict ' + verdict.cls;
+    q('.ci-facts').replaceChildren(...facts.map((f) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = f.k; dd.textContent = f.v; if (f.s) { const sm = document.createElement('small'); sm.textContent = f.s; dd.append(sm); } d.append(dt, dd); return d; }));
+    q('.ci-note').textContent = note;
+  }
+
+  // ---------- controls ----------
+  function buildControls() {
+    const box = q('.ci-ctl'); box.replaceChildren(); P = {};
+    for (const p of ex.params) {
+      P[p.k] = p.def; const d = document.createElement('label'); d.className = 'ci-par';
+      if (p.opts) { d.innerHTML = '<span></span><select></select><output></output>'; const s = d.querySelector('select')!; p.opts.forEach((l, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = l; s.append(o); }); s.value = String(p.def); d.querySelector('span')!.textContent = p.label; s.addEventListener('change', () => { P[p.k] = Number(s.value); if (p.k === 'view') fit(); if (p.k === 'spin') spin(); schedule(); }); }
+      else { d.innerHTML = '<span></span><input type="range" /><output></output>'; d.querySelector('span')!.textContent = p.label; const rg = d.querySelector('input')!, out = d.querySelector('output')!; rg.min = String(p.min); rg.max = String(p.max); rg.step = String(p.step); rg.value = String(p.def); rg.setAttribute('aria-label', p.label); out.textContent = String(Math.round(p.def * 1000) / 1000); rg.addEventListener('input', () => { P[p.k] = Number(rg.value); out.textContent = rg.value; schedule(); }); (rg as HTMLInputElement & { _out?: HTMLOutputElement })._out = out as HTMLOutputElement; }
+      box.append(d);
+    }
+    if (ex.mode === 'steiner') { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small ci-snap'; b.textContent = 'Snap to a closing offset'; b.addEventListener('click', snap); box.append(b); }
+    q('.ci-drag').hidden = !(ex.mode === 'inv' || (ex.mode === 'gasket' && !!ex.cfg.image));
+    q('.ci-drag [data-t=shape]').toggleAttribute('hidden', ex.mode !== 'inv');
+    setDrag(ex.mode === 'inv' ? 'shape' : ex.mode === 'gasket' && ex.cfg.image ? 'circle' : 'view');
+  }
+  function setSlider(k: string, v: number) { P[k] = v; const i = [...root.querySelectorAll<HTMLInputElement>('.ci-par input[type=range]')].find((x) => x.getAttribute('aria-label') === ex.params.find((p) => p.k === k)?.label); if (i) { i.value = String(v); const o = i.parentElement!.querySelector('output')!; o.textContent = String(Math.round(v * 1000) / 1000); } }
+  function snap() {
+    const n = Math.round(P.n ?? 6), r = P.r ?? 0.2; for (let t = 1; t <= Math.floor((n - 1) / 2) + 1; t++) { const d = C.closingOffset(1, r, n, t); if (d !== null && d <= 1 - r - 0.001 && 2 * t < n + 0.5) { setSlider('d', d); build(); return; } }
+    verdict = { cls: 'bad', text: 'No offset closes this chain: the inner circle is too big for ' + n + ' circles to fit round it. Make the inner circle smaller.' }; renderFacts();
+  }
+  function setDrag(t: string) { drag = t; root.querySelectorAll<HTMLButtonElement>('.ci-drag button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === t))); }
+  root.querySelectorAll<HTMLButtonElement>('.ci-drag button').forEach((b) => b.addEventListener('click', () => setDrag(b.dataset.t!)));
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(build, 40); };
+  let raf = 0;
+  function spin() { cancelAnimationFrame(raf); if (!(ex.mode === 'steiner' && (P.spin ?? 0) === 1) || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const step = () => { phi += 0.012; build(); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }
+  const sel = q<HTMLSelectElement>('.ci-ex');
+  for (const g of [...new Set(EX.map((e) => e.group))]) { const og = document.createElement('optgroup'); og.label = g; for (const e of EX.filter((x) => x.group === g)) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; og.append(o); } sel.append(og); }
+  function choose(id: string) {
+    cancelAnimationFrame(raf); ex = EX.find((e) => e.id === id) ?? EX[0]; sel.value = ex.id; hiIdx = null; phi = 0; syncNext = true;
+    const c = ex.cfg; sh = { kind: (c.shape as Sh['kind']) ?? 'circle', sx: Number(c.sx ?? 0), sy: Number(c.sy ?? 0) }; inv = { cx: Number(c.ox ?? 0), cy: Number(c.oy ?? 0) };
+    buildControls();
+    if (ex.id === 'orth') { const d = Math.hypot(sh.sx - inv.cx, sh.sy - inv.cy); setSlider('size', Math.round(Math.sqrt(Math.max(0.01, d * d - 1)) * 100) / 100); }
+    size(); fit(); build();
+  }
+  sel.addEventListener('change', () => choose(sel.value));
+  q('.ci-fit').addEventListener('click', () => { fit(); draw(); });
+  const zoom = (f: number, px = W / 2, py = H / 2) => { const wx = (px - W / 2) / view.sc + view.cx, wy = -(py - H / 2) / view.sc + view.cy; view.sc = Math.max(8, Math.min(40000, view.sc * f)); view.cx = wx - (px - W / 2) / view.sc; view.cy = wy + (py - H / 2) / view.sc; if (ex.mode === 'gasket') build(); else draw(); };
+  q('.ci-zin').addEventListener('click', () => zoom(1.5)); q('.ci-zout').addEventListener('click', () => zoom(1 / 1.5));
+  for (const s of ['.ci-k1', '.ci-k2', '.ci-k3']) q(s).addEventListener('input', descartesOut);
+
+  // ---------- pointer: drag, hover, tap, pinch ----------
+  const ptrs = new Map<number, { x: number; y: number }>(); let pinch0 = 0, sc0 = 1, moved = 0;
+  const toWorld = (e: PointerEvent | WheelEvent): { px: number; py: number; x: number; y: number } => { const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) * W) / r.width, py = ((e.clientY - r.top) * H) / r.height; return { px, py, x: (px - W / 2) / view.sc + view.cx, y: -(py - H / 2) / view.sc + view.cy }; };
+  function readout(x: number, y: number) {
+    const h = q('.ci-hover');
+    if (ex.mode === 'inv' && S.inv) { const o = S.inv, p = C.invertPoint([x, y], o), d = Math.hypot(x - o.cx, y - o.cy); h.textContent = !p ? 'This is the centre O: it has no image (it goes to infinity).' : `P = (${fmt(x, 3)}, ${fmt(y, 3)}) goes to P′ = (${fmt(p[0], 3)}, ${fmt(p[1], 3)}). |OP| = ${fmt(d, 3)}, |OP′| = ${fmt(Math.hypot(p[0] - o.cx, p[1] - o.cy), 3)}, product = ${fmt(d * Math.hypot(p[0] - o.cx, p[1] - o.cy), 4)} = r² = ${fmt(o.r * o.r, 4)}.`; hiIdx = null; return; }
+    if (S.gas && !S.gas.img) { let best: C.KC | null = null; for (const k of S.gas.list) if (k.k > 0 && Math.hypot(x - k.x, y - k.y) <= 1 / k.k + 1e-12 && (!best || k.k > best.k)) best = k; if (best) { const i = S.gas.list.indexOf(best); h.textContent = `Circle: curvature ${fmt(best.k, 6)}, radius ${fmt(1 / best.k, 5)}, centre (${fmt(best.x, 4)}, ${fmt(best.y, 4)}), made at level ${S.gas.gen[i]}.`; } else h.textContent = 'Tap on a circle.'; return; }
+    if (S.gas && S.gas.img) { h.textContent = 'Drag the dashed circle (Move the circle) to bend the gasket; orange shows the image.'; return; }
+    let best = -1, bd = Infinity; S.circles.forEach((s, i) => { if (s.style < 4 && ex.mode !== 'pappus') return; const d = Math.hypot(x - s.c.cx, y - s.c.cy); if (d <= s.c.r && s.c.r < bd) { bd = s.c.r; best = i; } });
+    hiIdx = best >= 0 ? best : null;
+    if (best >= 0) { const s = S.circles[best]; h.textContent = ex.mode === 'ford' ? `Ford circle on ${s.label ?? ''}${s.label ? '' : 'a fraction'}: centre (${fmt(s.c.cx, 4)}, ${fmt(s.c.cy, 4)}), radius ${fmt(s.c.r, 4)}.` : `Circle ${s.label ?? ''}: centre (${fmt(s.c.cx, 4)}, ${fmt(s.c.cy, 4)}), radius ${fmt(s.c.r, 4)}.`; if (ex.mode === 'ford') { const idx = S.circles.filter((c) => c.style >= 6).indexOf(s), fr = S.ford![idx]; if (fr) h.textContent = `Ford circle on ${fr[0]}/${fr[1]}: centre (${fmt(fr[0] / fr[1], 4)}, ${fmt(1 / (2 * fr[1] * fr[1]), 4)}), radius ${fmt(1 / (2 * fr[1] * fr[1]), 4)} = 1/(2 × ${fr[1]}²).`; } }
+    else h.textContent = `Point (${fmt(x, 3)}, ${fmt(y, 3)}). Tap a circle to read it.`;
+  }
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); sc0 = view.sc; } const w = toWorld(e); readout(w.x, w.y); if (ex.mode !== 'inv' && ex.mode !== 'gasket') draw(); });
+  cv.addEventListener('pointermove', (e) => {
+    const w = toWorld(e), p = ptrs.get(e.pointerId);
+    if (!p) { readout(w.x, w.y); if (ex.mode === 'steiner' || ex.mode === 'ford' || ex.mode === 'pappus') draw(); return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
+    if (ptrs.size === 2 && pinch0 > 0) { const [a, b] = [...ptrs.values()]; view.sc = Math.max(8, Math.min(40000, (sc0 * Math.hypot(a.x - b.x, a.y - b.y)) / pinch0)); if (ex.mode === 'gasket') build(); else draw(); return; }
+    const k = W / cv.getBoundingClientRect().width, ddx = (dx * k) / view.sc, ddy = (-dy * k) / view.sc;
+    if (drag === 'view') { view.cx -= ddx; view.cy -= ddy; draw(); }
+    else if (drag === 'shape' && ex.mode === 'inv') { sh.sx += ddx; sh.sy += ddy; build(); }
+    else if (drag === 'circle') { inv.cx += ddx; inv.cy += ddy; build(); }
+    readout(w.x, w.y);
+  });
+  const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const w = toWorld(e); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, w.px, w.py); }, { passive: false });
+  cv.addEventListener('pointerleave', () => { if (hiIdx !== null) { hiIdx = null; draw(); } });
+
+  // ---------- downloads ----------
+  q('.ci-png').addEventListener('click', () => { const w = 1200, h = Math.round((1200 * H) / W), c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!; x.fillStyle = LIGHT.bg; x.fillRect(0, 0, w, h + 70); x.fillStyle = LIGHT.ink; x.font = '700 26px system-ui, sans-serif'; x.fillText(ex.label, 24, 38); x.font = '15px system-ui, sans-serif'; x.fillStyle = LIGHT.muted; x.fillText('fibub.com · Circle inversion', 24, 60); x.save(); x.translate(0, 70); paint(x, w, h, LIGHT, { cx: view.cx, cy: view.cy, sc: (view.sc * w) / W }); x.restore(); c.toBlob((b) => { if (b) save(b, `${ex.id}.png`, 'image/png'); }); });
+  q('.ci-csv').addEventListener('click', () => { if (!S.csv.length) return; save(new Blob([S.csv.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), `${ex.id}.csv`, 'text/csv'); });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { const oldW = W; size(); if (oldW !== W) { fit(); build(); } });
+  (window as unknown as { __ci: unknown }).__ci = { get S() { return S; }, get facts() { return facts; }, get view() { return view; }, get ex() { return ex; }, get sh() { return sh; }, setInv: (x: number, y: number) => { inv = { cx: x, cy: y }; build(); } };
+  choose('circle');
+</script>

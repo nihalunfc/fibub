@@ -37,6 +37,26 @@ export default async (check) => {
   check('rays: best focus is inside the paraxial focus with a smaller spot', bf.dz < 0 && bf.dz > -1.1 && bf.rms < s0.rms / 2);
   { const c = spot({ n0: 1, surfaces: parseSurfaces('51.7 5 1.517 6\ninf 95 1 12.5') }, Infinity, 0, 10, z1); check('rays: semi-diameter clips rays', c.lost > 0 && c.lost < c.total); }
   { const t = traceRay({ n0: 1, surfaces: parseSurfaces('10 5 1.5') }, [0, 11, -1], [0, 0, 1], 50); check('rays: a ray outside the sphere reports a miss', !t.ok && t.why === 'misses surface 1'); }
+  // New with the article on the Gullstrand-Le Grand eye table (Rao et al. 2025, Photonics 12: 657,
+  // doi:10.3390/photonics12070657, CC BY 4.0). The paper's Table 1 as four refracting surfaces; the semi-diameters
+  // are OURS, wide enough never to clip. absDiff is an absolute tolerance: the file's near() is relative.
+  const absDiff = (a, b, tol) => Math.abs(a - b) <= tol;
+  const eye = { n0: 1, surfaces: parseSurfaces('7.8 0.5 1.376 6\n6.5 3.16 1.336 6\n12 4.2 1.42 5\n-6 16.7 1.336 12') };
+  const pe = paraxial(eye, Infinity, 3, 0), eyeVtx = lastVertex(eye), zEye = eyeVtx + pe.imageDist;
+  check('rays: eye table focal length 22.7615 mm and power 58.70 D', absDiff(pe.efl, 22.7615, 1e-3) && absDiff(1.336 / (pe.efl / 1000), 58.696, 0.01));
+  check('rays: eye table focuses 0.1388 mm behind the retina it places at 24.56 mm',
+    absDiff(pe.bfl, 16.8388, 1e-3) && absDiff(zEye - (eyeVtx + 16.7), 0.1388, 1e-3) && absDiff(eyeVtx, 7.86, 1e-9));
+  check('rays: eye table retinal scale 0.2957 mm per degree at the printed retina', absDiff(chiefHeight(eye, Infinity, 2, eyeVtx + 16.7) / 2, 0.29573, 1e-4));
+  check('rays: eye table Petzval radius -17.51 mm', absDiff(-1 / (1.336 * pe.petzval), -17.507, 0.01));
+  check('rays: eye table rim aberration -0.313 mm at a 3 mm pupil, -1.339 mm at 6 mm',
+    absDiff(lsa(eye, Infinity, 1.5, zEye), -0.3125, 1e-3) && absDiff(lsa(eye, Infinity, 3, zEye), -1.3390, 1e-3));
+  {
+    const atFocus = spot(eye, Infinity, 0, 1.5, zEye).rms, atRetina = spot(eye, Infinity, 0, 1.5, eyeVtx + 16.7).rms;
+    check('rays: at a 3 mm pupil the printed retina plane beats the paraxial focus (6.2 vs 12.3 µm)',
+      absDiff(atFocus * 1000, 12.32, 0.05) && absDiff(atRetina * 1000, 6.20, 0.05) && atRetina < atFocus);
+    const bfe = bestFocus(eye, Infinity, 0, 1.5, zEye, 1.2);
+    check('rays: eye best focus 0.24 mm inside the paraxial focus, past the printed retina', absDiff(bfe.dz, -0.240, 0.01) && bfe.dz < -0.1388);
+  }
   let msg = ''; try { parseSurfaces('50 5'); } catch (e) { msg = e.message; }
   check('rays: missing index message', msg.includes('refractive index'));
   msg = ''; try { parseSurfaces('abc 5 1.5'); } catch (e) { msg = e.message; }

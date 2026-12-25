@@ -1,0 +1,531 @@
+---
+// #T1775 Molecule sketcher: draw a 2D structure, read its formula and masses, export SMILES, MOL, PNG and SVG.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const ringSvg = (n: number, dbl: boolean) => {
+  const r = 9, pts = Array.from({ length: n }, (_, k) => [12 + r * Math.cos(-Math.PI / 2 + (2 * Math.PI * k) / n), 12 + r * Math.sin(-Math.PI / 2 + (2 * Math.PI * k) / n)]);
+  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + 'Z';
+  let inner = '';
+  if (dbl) for (let k = 0; k < n; k += 2) { const a = pts[k], b = pts[(k + 1) % n], c = [12, 12], f = 0.72; const q = (p: number[]) => [c[0] + (p[0] - c[0]) * f, c[1] + (p[1] - c[1]) * f]; const A = q(a), B = q(b); inner += `M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${B[0].toFixed(1)} ${B[1].toFixed(1)}`; }
+  return `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}${inner}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+};
+const rings = [['benzene', 6, true, 'Benzene ring'], ['cyclohexane', 6, false, 'Cyclohexane ring'], ['cyclopentane', 5, false, 'Cyclopentane ring']] as const;
+const atoms = ['C', 'N', 'O', 'S', 'P', 'F', 'Cl', 'Br', 'I', 'H'];
+---
+<div class="ax ms">
+  <div class="ax-card">
+    <h2>1. Draw</h2>
+    <div class="ms-wrap">
+      <div class="ms-pal" role="toolbar" aria-label="Drawing tools">
+        <div class="ms-grp" role="group" aria-label="Pointer">
+          <button type="button" class="ms-b" data-tool="select" aria-pressed="true" title="Select and move (V). Drag a box to select several." aria-label="Select and move"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 3l12 9-5.2 1 3 6-2.4 1.2-3-6L6 18z" fill="currentColor"/></svg></button>
+          <button type="button" class="ms-b" data-tool="pan" aria-pressed="false" title="Pan the drawing (H). Two fingers also pan and zoom." aria-label="Pan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          <button type="button" class="ms-b" data-tool="erase" aria-pressed="false" title="Erase an atom or a bond (E)" aria-label="Erase"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 16l9-10 7 6-6 7H8zM8 20h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="ms-grp" role="group" aria-label="Bonds">
+          <button type="button" class="ms-b" data-tool="bond1" aria-pressed="false" title="Single bond (1)" aria-label="Single bond"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 19L20 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+          <button type="button" class="ms-b" data-tool="bond2" aria-pressed="false" title="Double bond (2)" aria-label="Double bond"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 16L17 4M7 21L21 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button type="button" class="ms-b" data-tool="bond3" aria-pressed="false" title="Triple bond (3)" aria-label="Triple bond"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 15L15 3M5 19L19 6M9 22L22 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          <button type="button" class="ms-b" data-tool="wedge" aria-pressed="false" title="Wedge bond: points towards you (W)" aria-label="Wedge bond"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 20L18 3L21 8z" fill="currentColor"/></svg></button>
+          <button type="button" class="ms-b" data-tool="hash" aria-pressed="false" title="Hash bond: points away from you (D)" aria-label="Hash bond"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 20L5 19M7 17.5L9 15.2M10.4 14L13 11M13.6 10.6L17 6.7M16.4 7.5L20 3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        </div>
+        <div class="ms-grp" role="group" aria-label="Rings">
+          {rings.map(([id, n, dbl, name]) => <button type="button" class="ms-b" data-tool={'ring:' + id} aria-pressed="false" title={name + ' (tap paper, an atom or a bond)'} aria-label={name} set:html={ringSvg(n, dbl)} />)}
+          <select class="ms-sel ms-ringmore" aria-label="More rings" title="More rings">
+            <option value="">Ring…</option><option value="cyclopropane">Cyclopropane</option><option value="cyclobutane">Cyclobutane</option><option value="cycloheptane">Cycloheptane</option>
+          </select>
+        </div>
+        <div class="ms-grp" role="group" aria-label="Atoms">
+          {atoms.map((a) => <button type="button" class="ms-b ms-at" data-tool={'atom:' + a} aria-pressed="false" title={'Place or change to ' + a} aria-label={'Atom ' + a}>{a}</button>)}
+          <select class="ms-sel ms-atmore" aria-label="More atoms and R groups" title="More atoms and R groups">
+            <option value="">More…</option>
+            <optgroup label="R groups"><option value="*:R">R</option><option value="*:R1">R1</option><option value="*:R2">R2</option><option value="*:R3">R3</option><option value="*:Ar">Ar</option><option value="*:X">X</option></optgroup>
+            <optgroup label="Elements"><option>B</option><option>Si</option><option>Se</option><option>As</option><option>Li</option><option>Na</option><option>K</option><option>Mg</option><option>Ca</option><option>Zn</option><option>Al</option><option>Sn</option></optgroup>
+          </select>
+        </div>
+        <div class="ms-grp" role="group" aria-label="Charge">
+          <button type="button" class="ms-b ms-at" data-tool="charge+" aria-pressed="false" title="Add a positive charge to an atom (+)" aria-label="Plus charge">+</button>
+          <button type="button" class="ms-b ms-at" data-tool="charge-" aria-pressed="false" title="Add a negative charge to an atom (-)" aria-label="Minus charge">&minus;</button>
+        </div>
+      </div>
+      <div class="ms-stage">
+        <div class="ms-act">
+          <button type="button" class="btn secondary small ms-undo" disabled>Undo</button>
+          <button type="button" class="btn secondary small ms-redo" disabled>Redo</button>
+          <button type="button" class="btn secondary small ms-clean" title="Tidy the drawing: bonds at standard angles and lengths, same stereochemistry">Clean up</button>
+          <button type="button" class="btn secondary small ms-fit" title="Zoom to fit">Fit</button>
+          <button type="button" class="btn secondary small ms-zo" aria-label="Zoom out">&minus;</button>
+          <button type="button" class="btn secondary small ms-zi" aria-label="Zoom in">+</button>
+          <button type="button" class="btn secondary small ms-clear">Clear</button>
+        </div>
+        <div class="ms-cv"><canvas class="ms-canvas" tabindex="0" role="img" aria-label="Drawing area for the molecule. Use the tools to draw."></canvas><p class="ms-hint" aria-hidden="true">Pick a bond or a ring, then tap or drag here.</p></div>
+        <p class="ax-help ms-status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="ax-row" style="margin-top:10px">Examples:
+      {['aspirin', 'caffeine', 'ibuprofen', 'alanine', 'cholesterol', 'glucose'].map((e) => <button type="button" class="btn secondary small ms-ex" data-ex={e}>{e === 'ibuprofen' ? 'S-ibuprofen' : e === 'alanine' ? 'L-alanine' : e === 'glucose' ? 'D-glucose' : e[0].toUpperCase() + e.slice(1)}</button>)}
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="ms-col" checked /> Colour the atoms (O, N, S and the halogens)</label>
+    <details class="ms-keys"><summary>Shortcuts and tips</summary>
+      <ul>
+        <li><b>Bond tools:</b> tap an atom to add a bond in a free direction; drag from an atom to choose the direction (it snaps to 30 degrees); drag onto another atom to join them; tap a bond to change it (the single-bond tool cycles single, double, triple).</li>
+        <li><b>Rings:</b> tap empty paper, an atom (a ring grows from it) or a bond (a fused ring).</li>
+        <li><b>Atoms:</b> tap empty paper to place one, tap an atom to change it, drag from an atom to add one with a single bond.</li>
+        <li><b>Keys</b> (click the drawing first): point at an atom and press C N O S P F I H, B for Br, L for Cl, + or - for charge; point at a bond and press 1, 2, 3, W or D. Delete removes the selection. Ctrl+Z undo, Ctrl+Y redo, Ctrl+A select all, Esc deselect.</li>
+        <li><b>Move and zoom:</b> Select tool: drag atoms, or drag a box round several. Two fingers pan and pinch to zoom; on a computer hold Ctrl and scroll, or use the Pan tool or the + and &minus; buttons.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Result</h2>
+    <p class="ax-big ms-formula" aria-live="polite"></p>
+    <dl class="ax-facts ms-facts"></dl>
+    <p class="ax-help ms-note"></p>
+    <p class="ax-err ms-warn" hidden></p>
+    <h3>SMILES</h3>
+    <div class="ms-copyrow"><input class="ms-smiles" type="text" readonly spellcheck="false" aria-label="SMILES of the drawing" /><button type="button" class="btn secondary small ms-cps">Copy</button></div>
+    <p class="ax-help ms-smnote"></p>
+    <h3>MOL file (V2000)</h3>
+    <textarea class="ms-mol" rows="6" readonly spellcheck="false" wrap="off" aria-label="MOL file text"></textarea>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small ms-cpm">Copy MOL</button>
+      <button type="button" class="btn secondary small ms-dlmol">Download .mol</button>
+      <button type="button" class="btn secondary small ms-dlsdf">Download .sdf</button>
+      <button type="button" class="btn secondary small ms-dlpng">Picture (PNG)</button>
+      <button type="button" class="btn secondary small ms-dlsvg">Picture (SVG)</button>
+      <button type="button" class="btn secondary small ms-dlcsv">Properties (CSV)</button>
+    </div>
+    <Downloads label="Report" />
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Import</h2>
+    <label>Paste a SMILES string or the text of a MOL file, then press Draw it. The drawing is replaced (Undo brings it back).
+      <textarea class="ms-in" rows="4" spellcheck="false" wrap="off" placeholder="CC(=O)Oc1ccccc1C(=O)O"></textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn ms-draw">Draw it</button>
+      <button type="button" class="btn secondary ms-open">Open a .mol, .sdf or .smi file</button>
+      <input type="file" class="ms-file" accept=".mol,.sdf,.smi,.smiles,.txt,chemical/x-mdl-molfile" hidden />
+    </div>
+    <p class="ax-err ms-err" hidden></p>
+    <p class="ax-help">Files are read in your browser and never uploaded. A file with several molecules shows the first one.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ms h3 { margin: 18px 0 6px; font-size: 15px; }
+  .ms .ms-wrap { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .ms .ms-pal { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
+  .ms .ms-grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .ms .ms-b { min-width: 40px; height: 40px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; cursor: pointer; font: inherit; font-size: 15px; line-height: 1; touch-action: manipulation; }
+  .ms .ms-b.ms-at { font-weight: 700; min-width: 38px; }
+  .ms .ms-b:hover { border-color: var(--accent); }
+  .ms .ms-b[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .ms .ms-sel { height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; font: inherit; font-size: 14px; padding: 0 6px; width: auto; max-width: 96px; }
+  .ms .ms-stage { min-width: 0; }
+  .ms .ms-act { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .ms .ms-act .btn { min-height: 36px; }
+  .ms .ms-cv { position: relative; border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+  html[data-theme=dark] .ms .ms-cv, html.red-mode .ms .ms-cv { background: var(--bg); }
+  .ms canvas.ms-canvas { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; cursor: crosshair; }
+  .ms canvas.ms-canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+  .ms .ms-cv.pan canvas { cursor: grab; } .ms .ms-cv.sel canvas { cursor: default; }
+  .ms .ms-hint { position: absolute; left: 0; right: 0; top: 46%; margin: 0; text-align: center; color: var(--muted); font-size: 14px; pointer-events: none; }
+  .ms .ms-status { min-height: 1.4em; }
+  .ms .ms-keys { margin-top: 12px; } .ms .ms-keys summary { cursor: pointer; font-weight: 600; }
+  .ms .ms-keys ul { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } .ms .ms-keys li { margin: 4px 0; }
+  .ms .ms-copyrow { display: flex; gap: 8px; align-items: center; }
+  .ms .ms-smiles { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .ms textarea.ms-mol, .ms textarea.ms-in { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .ms .ms-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+  .ms .ms-big sub { font-size: 0.7em; }
+  .ms .ms-stage { order: 1; } .ms .ms-pal { order: 2; }
+  @media (min-width: 900px) {
+    .ms .ms-stage { order: 2; } .ms .ms-pal { order: 1; }
+    .ms .ms-wrap { grid-template-columns: 196px minmax(0, 1fr); align-items: start; }
+    .ms .ms-pal { flex-direction: column; gap: 8px; }
+    .ms .ms-grp { gap: 4px; }
+  }
+</style>
+
+<script>
+  import { describe, fromSmiles, parseSmiles, toSmiles, toMol, parseMol, firstMolBlock, cleanUp, layout, applyTags, addRing, freeDirection, removeAtoms, cloneMol, emptyMol, environment, chiralTags, EXAMPLES, SketchError, isRgroup, type Mol } from '../../lib/sci/molecule-sketcher';
+  import { drawMol, fitView, toWorld, toScreen, type View, type DrawOpts } from '../../lib/sci/molecule-sketcher-draw';
+  import { canvasPainter, svgPainter } from '../../lib/sci/plot';
+  import { hill } from '../../lib/sci/chem';
+  import { csv } from '../../lib/sci/num';
+  import { save, pagePalette, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ms')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.ms-canvas'), cvBox = q('.ms-cv'), ctx = cv.getContext('2d')!;
+  const status = q('.ms-status');
+
+  let mol: Mol = emptyMol();
+  let tool = 'select';
+  let view: View = { s: 44, ox: 0, oy: 0 };
+  let W = 300, H = 320, dpr = 1;
+  const undo: string[] = [], redo: string[] = [];
+  const snap = (m: Mol) => JSON.stringify(m);
+  let sel = new Set<number>(), hover: { atom?: number; bond?: number } = {};
+  let ghost: NonNullable<DrawOpts['ghost']> | null = null;
+  let marquee: { x0: number; y0: number; x1: number; y1: number } | null = null;
+  let colour = true, dirty = false, lastTouch = false;
+
+  // ---------------------------------------------------------------- drawing
+  function paintNow() {
+    dirty = false;
+    const pal = pagePalette();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    drawMol(canvasPainter(ctx), mol, view, pal, { sel, hoverAtom: hover.atom, hoverBond: hover.bond, colour, ghost });
+    if (marquee) { ctx.save(); ctx.strokeStyle = pal.accent; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.strokeRect(marquee.x0, marquee.y0, marquee.x1 - marquee.x0, marquee.y1 - marquee.y0); ctx.restore(); }
+  }
+  const redraw = () => { if (!dirty) { dirty = true; requestAnimationFrame(paintNow); } };
+  function resize() {
+    const w = Math.max(240, Math.floor(cvBox.clientWidth)), h = Math.max(320, Math.min(520, Math.round(w * (w < 500 ? 0.95 : 0.62))));
+    const d = window.devicePixelRatio || 1;
+    if (w === W && h === H && d === dpr && cv.width) return;
+    const keepCx = (W / 2 - view.ox) / view.s, keepCy = (H / 2 - view.oy) / view.s;
+    W = w; H = h; dpr = d; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
+    view.ox = W / 2 - keepCx * view.s; view.oy = H / 2 - keepCy * view.s; redraw();
+  }
+  const fit = () => { view = fitView(mol, W, H, 34, 56); redraw(); };
+  new ResizeObserver(resize).observe(cvBox);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+
+  // ---------------------------------------------------------------- history and outputs
+  function setMol(m: Mol, record = true) {
+    if (record) { undo.push(snap(mol)); if (undo.length > 150) undo.shift(); redo.length = 0; }
+    mol = m; sel = new Set([...sel].filter((i) => i < mol.atoms.length)); hover = {}; outputs(); redraw(); buttons();
+  }
+  function buttons() { q<HTMLButtonElement>('.ms-undo').disabled = !undo.length; q<HTMLButtonElement>('.ms-redo').disabled = !redo.length; q('.ms-hint').hidden = mol.atoms.length > 0; }
+  function doUndo() { if (!undo.length) return; redo.push(snap(mol)); mol = JSON.parse(undo.pop()!); sel = new Set(); outputs(); redraw(); buttons(); }
+  function doRedo() { if (!redo.length) return; undo.push(snap(mol)); mol = JSON.parse(redo.pop()!); sel = new Set(); outputs(); redraw(); buttons(); }
+
+  let info = describe(mol), smiles = '', molText = '';
+  const f4 = (v: number) => (Number.isFinite(v) ? v.toFixed(4) : '–');
+  const pretty = () => { const base = info.formula.counts.size ? hill(info.formula, true) : ''; return base + (info.rGroups ? (base ? ' + ' : '') + `${info.rGroups} R` : ''); };
+  function outputs() {
+    info = describe(mol);
+    const empty = !mol.atoms.length;
+    q('.ms-formula').textContent = empty ? 'Nothing drawn yet' : pretty() || '–';
+    const tags = chiralTags(mol).length, facts = q('.ms-facts'); facts.replaceChildren();
+    const add = (k: string, v: string, sub = '') => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (sub) { const s = document.createElement('small'); s.textContent = sub; dd.append(s); } d.append(dt, dd); facts.append(d); };
+    if (!empty) {
+      add('Molecular weight', info.mw ? `${info.mw.toFixed(3)}` : '–', 'g/mol, from average atomic weights');
+      add('Exact mass', info.mono ? f4(info.mono) : '–', 'most abundant isotopes, as in mass spec');
+      add('Heavy atoms', String(info.heavy), `${info.atoms} atoms with hydrogens`);
+      add('Rings', String(info.rings), '');
+      add('Net charge', info.charge ? (info.charge > 0 ? '+' : '−') + Math.abs(info.charge) : '0', '');
+      add('Stereo centres', String(tags), tags ? 'from your wedges and hashes' : 'none marked');
+    }
+    q('.ms-note').textContent = empty ? 'Draw something, or load an example, to see its formula and masses.' : info.rGroups ? 'R groups, Ar and X are left out of the masses: the numbers are for the drawn part only.' : 'Hydrogens are filled in from the usual valences, so an atom with too few bonds gets extra H.';
+    const warn = q('.ms-warn'); warn.hidden = !info.problems.length; warn.textContent = info.problems.slice(0, 3).join(' ') + (info.problems.length > 3 ? ` (${info.problems.length - 3} more)` : '');
+    try { smiles = toSmiles(mol); } catch { smiles = ''; }
+    q<HTMLInputElement>('.ms-smiles').value = smiles;
+    q('.ms-smnote').textContent = empty ? '' : smiles.includes('*') ? 'Stars (*) stand for R groups. Wedges and hashes become @ and @@; double-bond cis/trans (/ and \\) is not written.' : 'Wedges and hashes become @ and @@ for the stereo centres you marked. Double-bond cis/trans (/ and \\) is not written.';
+    molText = empty ? '' : toMol(mol, smiles.slice(0, 60) || 'fibub sketch'); q<HTMLTextAreaElement>('.ms-mol').value = molText;
+    csvText = empty ? '' : csv([['Formula', 'Molecular weight g/mol', 'Exact mass', 'Heavy atoms', 'Rings', 'Net charge', 'SMILES'], [info.text, info.mw ? info.mw.toFixed(4) : '', info.mono ? info.mono.toFixed(5) : '', String(info.heavy), String(info.rings), String(info.charge), smiles]]);
+  }
+  let csvText = '';
+  const flash = (el: HTMLElement, t: string) => { const o = el.textContent; el.textContent = t; setTimeout(() => (el.textContent = o), 1400); };
+  const say = (t: string) => { status.textContent = t; };
+
+  // ---------------------------------------------------------------- hit testing and geometry
+  const ptr = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function hitTest(px: number, py: number, touch: boolean, skip = -1): { atom?: number; bond?: number } {
+    const S = mol.atoms.map((a) => toScreen(view, a.x, a.y));
+    const ra = touch ? 24 : Math.max(13, view.s * 0.3);
+    let best = -1, bd = ra;
+    S.forEach(([x, y], i) => { if (i === skip) return; const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) return { atom: best };
+    const rb = touch ? 16 : Math.max(8, view.s * 0.16);
+    let bb = -1; bd = rb;
+    mol.bonds.forEach((b, k) => {
+      const [ax, ay] = S[b.a], [bx, by] = S[b.b], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)), d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d < bd) { bd = d; bb = k; }
+    });
+    return bb >= 0 ? { bond: bb } : {};
+  }
+  const snapAng = (dx: number, dy: number) => Math.round(Math.atan2(dy, dx) / (Math.PI / 6)) * (Math.PI / 6);
+  const atomTool = () => (tool.startsWith('atom:') ? tool.slice(5) : 'C');
+  function newAtom(x: number, y: number, el = atomTool()) { return el.startsWith('*:') ? { el: '*', x, y, charge: 0, label: el.slice(2) } : { el, x, y, charge: 0 }; }
+  const toolOrder = () => (tool === 'bond2' ? 2 : tool === 'bond3' ? 3 : 1) as 1 | 2 | 3;
+  const toolStereo = () => (tool === 'wedge' ? 1 : tool === 'hash' ? 6 : 0) as 0 | 1 | 6;
+  const isBondTool = () => /^(bond[123]|wedge|hash)$/.test(tool);
+
+  /** Add (or change) a bond from atom a to the point (tx, ty): an existing atom there is joined, otherwise a new atom is made. */
+  function bondTo(m: Mol, a: number, tx: number, ty: number, target?: number): Mol {
+    const out = cloneMol(m); let j = target ?? -1;
+    if (j < 0) { const near = out.atoms.findIndex((o, i) => i !== a && Math.hypot(o.x - tx, o.y - ty) < 0.3); j = near; }
+    if (j < 0) { out.atoms.push(newAtom(tx, ty, isBondTool() ? 'C' : atomTool())); j = out.atoms.length - 1; }
+    if (j === a) return out;
+    const e = out.bonds.findIndex((b) => (b.a === a && b.b === j) || (b.a === j && b.b === a));
+    const order = isBondTool() ? toolOrder() : 1, stereo = isBondTool() ? toolStereo() : 0;
+    if (e >= 0) { const b = out.bonds[e]; b.order = stereo ? 1 : order; b.stereo = stereo as 0 | 1 | 6; if (stereo && b.a !== a) { b.b = b.a; b.a = a; } }
+    else out.bonds.push({ a, b: j, order: stereo ? 1 : order, stereo: stereo as 0 | 1 | 6 });
+    return out;
+  }
+  function tapBond(k: number, px: number, py: number) {
+    const out = cloneMol(mol), b = out.bonds[k];
+    if (tool === 'bond1') { if (b.stereo) { b.stereo = 0; b.order = 1; } else b.order = (b.order % 3) + 1 as 1 | 2 | 3; }
+    else if (tool === 'bond2') { b.order = 2; b.stereo = 0; }
+    else if (tool === 'bond3') { b.order = 3; b.stereo = 0; }
+    else {
+      const st = toolStereo(), A = toScreen(view, mol.atoms[b.a].x, mol.atoms[b.a].y), B = toScreen(view, mol.atoms[b.b].x, mol.atoms[b.b].y);
+      const nearA = Math.hypot(px - A[0], py - A[1]) <= Math.hypot(px - B[0], py - B[1]);
+      if (b.stereo === st) { const t = b.a; b.a = b.b; b.b = t; }
+      else { b.order = 1; b.stereo = st; if (!nearA) { const t = b.a; b.a = b.b; b.b = t; } }
+    }
+    setMol(out);
+  }
+  function setElement(i: number, sym: string) {
+    const out = cloneMol(mol), a = out.atoms[i];
+    if (sym.startsWith('*:')) { a.el = '*'; a.label = sym.slice(2); } else { a.el = sym === 'R' ? '*' : sym; a.label = sym === 'R' ? 'R' : undefined; }
+    if (a.el === '*') a.iso = undefined;
+    setMol(out);
+  }
+  function setCharge(i: number, d: number) { const out = cloneMol(mol); out.atoms[i].charge = Math.max(-3, Math.min(3, out.atoms[i].charge + d)); setMol(out); }
+  function erase(h: { atom?: number; bond?: number }) {
+    if (h.atom !== undefined) setMol(removeAtoms(mol, new Set([h.atom])));
+    else if (h.bond !== undefined) { const out = cloneMol(mol); out.bonds.splice(h.bond, 1); setMol(out); }
+  }
+
+  // ---------------------------------------------------------------- pointer handling
+  type Gesture = { kind: 'bond' | 'move' | 'marquee' | 'pan' | 'erase' | 'pinch' | 'tap'; x0: number; y0: number; hit: { atom?: number; bond?: number }; moved: boolean; before?: string; orig?: { x: number; y: number }[]; ox0?: number; oy0?: number; erased?: boolean };
+  const pts = new Map<number, [number, number]>();
+  let g: Gesture | null = null, pinch: { d0: number; s0: number; wx: number; wy: number } | null = null;
+  let spaceDown = false;
+
+  cv.addEventListener('pointerdown', (e) => {
+    cv.focus({ preventScroll: true });
+    const [px, py] = ptr(e); lastTouch = e.pointerType === 'touch';
+    pts.set(e.pointerId, [px, py]);
+    try { cv.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (pts.size === 2) {
+      if (g?.before && g.kind === 'move') mol = JSON.parse(g.before);
+      g = { kind: 'pinch', x0: 0, y0: 0, hit: {}, moved: true }; ghost = null; marquee = null;
+      const [a, b] = [...pts.values()], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, [wx, wy] = toWorld(view, mx, my);
+      pinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s0: view.s, wx, wy }; redraw(); return;
+    }
+    if (pts.size > 2) return;
+    e.preventDefault();
+    const h = hitTest(px, py, lastTouch);
+    if (e.button === 1 || tool === 'pan' || spaceDown) { g = { kind: 'pan', x0: px, y0: py, hit: {}, moved: false, ox0: view.ox, oy0: view.oy }; return; }
+    if (tool === 'select') {
+      if (h.atom !== undefined) {
+        if (e.shiftKey || e.ctrlKey || e.metaKey) { sel.has(h.atom) ? sel.delete(h.atom) : sel.add(h.atom); } else if (!sel.has(h.atom)) sel = new Set([h.atom]);
+        g = { kind: 'move', x0: px, y0: py, hit: h, moved: false, orig: mol.atoms.map((a) => ({ x: a.x, y: a.y })), before: snap(mol) };
+      } else if (h.bond !== undefined) {
+        const b = mol.bonds[h.bond]; sel = new Set([b.a, b.b]);
+        g = { kind: 'move', x0: px, y0: py, hit: h, moved: false, orig: mol.atoms.map((a) => ({ x: a.x, y: a.y })), before: snap(mol) };
+      } else { if (!(e.shiftKey || e.ctrlKey || e.metaKey)) sel = new Set(); g = { kind: 'marquee', x0: px, y0: py, hit: h, moved: false }; }
+      redraw(); return;
+    }
+    if (tool === 'erase') { g = { kind: 'erase', x0: px, y0: py, hit: h, moved: false, before: snap(mol) }; if (h.atom !== undefined || h.bond !== undefined) { erase(h); g.erased = true; } return; }
+    g = { kind: isBondTool() || tool.startsWith('atom:') ? 'bond' : 'tap', x0: px, y0: py, hit: h, moved: false };
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    const [px, py] = ptr(e);
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, [px, py]);
+    if (g?.kind === 'pinch' && pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      view.s = Math.max(12, Math.min(140, pinch.s0 * d / pinch.d0)); view.ox = mx - pinch.wx * view.s; view.oy = my - pinch.wy * view.s; redraw(); return;
+    }
+    if (!g) {
+      if (e.pointerType === 'mouse') { const h = hitTest(px, py, false); if (h.atom !== hover.atom || h.bond !== hover.bond) { hover = h; redraw(); } }
+      return;
+    }
+    const moved = Math.hypot(px - g.x0, py - g.y0) > 5;
+    if (moved) g.moved = true;
+    if (g.kind === 'pan') { view.ox = (g.ox0 ?? 0) + px - g.x0; view.oy = (g.oy0 ?? 0) + py - g.y0; redraw(); return; }
+    if (g.kind === 'marquee') { marquee = { x0: Math.min(g.x0, px), y0: Math.min(g.y0, py), x1: Math.max(g.x0, px), y1: Math.max(g.y0, py) }; redraw(); return; }
+    if (g.kind === 'move' && g.moved && g.orig) {
+      const dx = (px - g.x0) / view.s, dy = (py - g.y0) / view.s;
+      mol.atoms.forEach((a, i) => { if (sel.has(i)) { a.x = g!.orig![i].x + dx; a.y = g!.orig![i].y + dy; } });
+      redraw(); return;
+    }
+    if (g.kind === 'erase') { const h = hitTest(px, py, lastTouch); if (g.moved && (h.atom !== undefined || h.bond !== undefined)) { erase(h); g.erased = true; } return; }
+    if (g.kind === 'bond' && g.moved) {
+      const start = g.hit.atom !== undefined ? mol.atoms[g.hit.atom] : null;
+      const [wx, wy] = toWorld(view, g.x0, g.y0), sx = start ? start.x : wx, sy = start ? start.y : wy;
+      const [cx, cy] = toWorld(view, px, py), ang = snapAng(cx - sx, cy - sy);
+      const over = hitTest(px, py, lastTouch, g.hit.atom ?? -1);
+      if (over.atom !== undefined) ghost = { x0: sx, y0: sy, x1: mol.atoms[over.atom].x, y1: mol.atoms[over.atom].y };
+      else ghost = { x0: sx, y0: sy, x1: sx + Math.cos(ang), y1: sy + Math.sin(ang), newAtom: true };
+      redraw();
+    }
+  });
+
+  function finish(e: PointerEvent) {
+    const [px, py] = ptr(e); pts.delete(e.pointerId);
+    if (g?.kind === 'pinch') { if (pts.size < 2) { g = null; pinch = null; } return; }
+    const gg = g; g = null; ghost = null; marquee = null;
+    if (!gg) return;
+    if (e.type === 'pointercancel') { if (gg.kind === 'move' && gg.before) mol = JSON.parse(gg.before); redraw(); return; }
+    if (gg.kind === 'marquee') {
+      const x0 = Math.min(gg.x0, px), x1 = Math.max(gg.x0, px), y0 = Math.min(gg.y0, py), y1 = Math.max(gg.y0, py);
+      if (gg.moved) mol.atoms.forEach((a, i) => { const [sx, sy] = toScreen(view, a.x, a.y); if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) sel.add(i); });
+      redraw(); return;
+    }
+    if (gg.kind === 'move') {
+      if (gg.moved && gg.before) { undo.push(gg.before); redo.length = 0; outputs(); buttons(); }
+      redraw(); return;
+    }
+    if (gg.kind === 'erase') { if (gg.erased) { /* each erase already recorded */ } return; }
+    if (gg.kind === 'pan') { redraw(); return; }
+    const tapped = !gg.moved;
+    if (gg.kind === 'bond') {
+      if (gg.hit.atom !== undefined) {
+        const a = mol.atoms[gg.hit.atom];
+        if (tapped) {
+          if (tool.startsWith('atom:') && !isBondTool()) { setElement(gg.hit.atom, atomTool()); return; }
+          const d = freeDirection(mol, gg.hit.atom); setMol(bondTo(mol, gg.hit.atom, a.x + Math.cos(d), a.y + Math.sin(d)));
+        } else {
+          const [cx, cy] = toWorld(view, px, py), ang = snapAng(cx - a.x, cy - a.y), over = hitTest(px, py, lastTouch, gg.hit.atom);
+          if (over.atom !== undefined) setMol(bondTo(mol, gg.hit.atom, 0, 0, over.atom)); else setMol(bondTo(mol, gg.hit.atom, a.x + Math.cos(ang), a.y + Math.sin(ang)));
+        }
+      } else if (gg.hit.bond !== undefined && tapped && isBondTool()) tapBond(gg.hit.bond, px, py);
+      else if (gg.hit.bond !== undefined && tapped) { /* atom tool on a bond: nothing */ }
+      else {
+        const [wx, wy] = toWorld(view, gg.x0, gg.y0), out = cloneMol(mol);
+        if (tool.startsWith('atom:') && !isBondTool()) { if (tapped) { out.atoms.push(newAtom(wx, wy)); setMol(out); } return; }
+        const [ex, ey] = toWorld(view, px, py), ang = tapped ? -Math.PI / 6 : snapAng(ex - wx, ey - wy);
+        out.atoms.push(newAtom(wx, wy, 'C')); setMol(bondTo(out, out.atoms.length - 1, wx + Math.cos(ang), wy + Math.sin(ang)));
+      }
+      return;
+    }
+    // tap tools: rings and charges
+    if (!tapped) return;
+    if (tool.startsWith('ring:')) {
+      const kind = tool.slice(5), [wx, wy] = toWorld(view, px, py);
+      const target = gg.hit.atom !== undefined ? { atom: gg.hit.atom } : gg.hit.bond !== undefined ? { bond: gg.hit.bond } : { x: wx, y: wy };
+      setMol(addRing(mol, kind, target)); return;
+    }
+    if (tool === 'charge+' || tool === 'charge-') { if (gg.hit.atom !== undefined) setCharge(gg.hit.atom, tool === 'charge+' ? 1 : -1); else say('Tap an atom to change its charge.'); }
+  }
+  cv.addEventListener('pointerup', finish); cv.addEventListener('pointercancel', finish);
+  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !g) { hover = {}; redraw(); } });
+  cv.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault();
+    const [px, py] = ptr(e as unknown as PointerEvent), [wx, wy] = toWorld(view, px, py), f = Math.exp(-e.deltaY * 0.01);
+    view.s = Math.max(12, Math.min(140, view.s * f)); view.ox = px - wx * view.s; view.oy = py - wy * view.s; redraw();
+  }, { passive: false });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---------------------------------------------------------------- keyboard
+  const SYM: Record<string, string> = { c: 'C', n: 'N', o: 'O', s: 'S', p: 'P', f: 'F', i: 'I', h: 'H', b: 'Br', l: 'Cl' };
+  function target(): { atom?: number; bond?: number } {
+    if (hover.atom !== undefined || hover.bond !== undefined) return hover;
+    if (sel.size === 1) return { atom: [...sel][0] };
+    return {};
+  }
+  cv.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
+  cv.addEventListener('keydown', (e) => {
+    const k = e.key, mod = e.ctrlKey || e.metaKey;
+    if (k === ' ') { spaceDown = true; e.preventDefault(); return; }
+    if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+    if (mod && (k === 'y' || k === 'Y')) { e.preventDefault(); doRedo(); return; }
+    if (mod && (k === 'a' || k === 'A')) { e.preventDefault(); sel = new Set(mol.atoms.map((_, i) => i)); redraw(); return; }
+    if (mod) return;
+    if (k === 'Escape') { sel = new Set(); setTool('select'); redraw(); return; }
+    if (k === 'Delete' || k === 'Backspace') {
+      e.preventDefault();
+      if (sel.size > 1 || (sel.size === 1)) setMol(removeAtoms(mol, sel));
+      else if (hover.atom !== undefined || hover.bond !== undefined) erase(hover);
+      return;
+    }
+    const t = target(), key = k.length === 1 ? k.toLowerCase() : k;
+    if (t.atom !== undefined) {
+      if (SYM[key] && !e.shiftKey) { e.preventDefault(); setElement(t.atom, SYM[key]); return; }
+      if (key === '+' || key === '=') { e.preventDefault(); setCharge(t.atom, 1); return; }
+      if (key === '-' || key === '_') { e.preventDefault(); setCharge(t.atom, -1); return; }
+    }
+    if (t.bond !== undefined && (key === '1' || key === '2' || key === '3' || key === 'w' || key === 'd')) {
+      e.preventDefault(); const out = cloneMol(mol), b = out.bonds[t.bond];
+      if (key === 'w' || key === 'd') { const st = key === 'w' ? 1 : 6; b.order = 1; b.stereo = b.stereo === st ? 0 : st; } else { b.order = Number(key) as 1 | 2 | 3; b.stereo = 0; }
+      setMol(out); return;
+    }
+    if (SYM[key] && !e.shiftKey && t.atom === undefined) { setTool('atom:' + SYM[key]); return; }
+    if (key === '1') setTool('bond1'); else if (key === '2') setTool('bond2'); else if (key === '3') setTool('bond3');
+    else if (key === 'w') setTool('wedge'); else if (key === 'd') setTool('hash'); else if (key === 'e') setTool('erase'); else if (key === 'v') setTool('select'); else if (k === 'B' && e.shiftKey) setTool('atom:B');
+  });
+
+  // ---------------------------------------------------------------- toolbar
+  const tips: Record<string, string> = {
+    select: 'Select: tap an atom or bond, drag to move, drag on empty paper to select several.', pan: 'Pan: drag the drawing.', erase: 'Erase: tap or drag over atoms and bonds.',
+    bond1: 'Single bond: tap an atom, or drag from it. Tap a bond to cycle single, double, triple.', bond2: 'Double bond: tap an atom or a bond, or drag.', bond3: 'Triple bond: tap an atom or a bond, or drag.',
+    wedge: 'Wedge: starts at the stereo centre and points towards you. Tap a bond to set it; tap again to flip it.', hash: 'Hash: starts at the stereo centre and points away from you.',
+    'charge+': 'Tap an atom to add a positive charge.', 'charge-': 'Tap an atom to add a negative charge.',
+  };
+  const buttonsAll = [...root.querySelectorAll<HTMLButtonElement>('.ms-b')];
+  function setTool(t: string) {
+    tool = t; buttonsAll.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tool === t)));
+    q<HTMLSelectElement>('.ms-ringmore').value = ''; q<HTMLSelectElement>('.ms-atmore').value = '';
+    cvBox.classList.toggle('pan', t === 'pan'); cvBox.classList.toggle('sel', t === 'select');
+    say(tips[t] ?? (t.startsWith('ring:') ? 'Ring: tap empty paper, an atom or a bond.' : t.startsWith('atom:') ? `${t.slice(5)}: tap empty paper to place, tap an atom to change it, drag from an atom to add one.` : ''));
+    q('.ms-hint').textContent = t.startsWith('ring:') ? 'Tap here to place a ring.' : t === 'select' || t === 'pan' || t === 'erase' ? 'Nothing here yet. Pick a bond or a ring.' : 'Tap or drag here to start.';
+  }
+  buttonsAll.forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool!)));
+  q<HTMLSelectElement>('.ms-ringmore').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v) { setTool('ring:' + v); (e.target as HTMLSelectElement).value = v; } });
+  q<HTMLSelectElement>('.ms-atmore').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v) { setTool('atom:' + v); (e.target as HTMLSelectElement).value = v; } });
+  q('.ms-undo').addEventListener('click', doUndo); q('.ms-redo').addEventListener('click', doRedo);
+  q('.ms-clean').addEventListener('click', () => { if (!mol.atoms.length) return; setMol(cleanUp(mol)); fit(); });
+  q('.ms-fit').addEventListener('click', fit);
+  const zoom = (f: number) => { const wx = (W / 2 - view.ox) / view.s, wy = (H / 2 - view.oy) / view.s; view.s = Math.max(12, Math.min(140, view.s * f)); view.ox = W / 2 - wx * view.s; view.oy = H / 2 - wy * view.s; redraw(); };
+  q('.ms-zi').addEventListener('click', () => zoom(1.25)); q('.ms-zo').addEventListener('click', () => zoom(0.8));
+  q('.ms-clear').addEventListener('click', () => { if (mol.atoms.length) { setMol(emptyMol()); sel = new Set(); } });
+  q<HTMLInputElement>('.ms-col').addEventListener('change', (e) => { colour = (e.target as HTMLInputElement).checked; redraw(); });
+
+  // ---------------------------------------------------------------- import, examples, export
+  function loadText(t: string) {
+    const err = q('.ms-err'); err.hidden = true;
+    try {
+      const text = t.trim();
+      if (!text) throw new SketchError('Paste a SMILES string or a MOL file first.');
+      let m: Mol, warn: string[] = [];
+      if (/V2000|V3000/.test(text) || (/\n/.test(text) && /M {2}END/.test(text))) { m = parseMol(firstMolBlock(text).replace(/^\s*\n/, '')); const tags = chiralTags(m); void tags; }
+      else { const r = fromSmiles(text.split(/\n/)[0]); m = r.mol; warn = r.warnings; }
+      if (!m.atoms.length) throw new SketchError('That file has no atoms.');
+      if (m.atoms.length > 400) throw new SketchError('That molecule has more than 400 atoms, which is too many for this sketcher.');
+      setMol(m); sel = new Set(); fit();
+      if (warn.length) { err.textContent = warn.join(' '); err.hidden = false; }
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+  }
+  q('.ms-draw').addEventListener('click', () => loadText(q<HTMLTextAreaElement>('.ms-in').value));
+  q('.ms-open').addEventListener('click', () => q<HTMLInputElement>('.ms-file').click());
+  q<HTMLInputElement>('.ms-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const t = await f.text(); q<HTMLTextAreaElement>('.ms-in').value = t.slice(0, 20000); loadText(t.split('$$$$')[0]); (e.target as HTMLInputElement).value = '';
+  });
+  root.querySelectorAll<HTMLButtonElement>('.ms-ex').forEach((b) => b.addEventListener('click', () => { const ex = EXAMPLES.find((x) => x.id === b.dataset.ex)!; q<HTMLTextAreaElement>('.ms-in').value = ex.smiles; loadText(ex.smiles); }));
+  const copy = async (b: HTMLElement, t: string) => { try { await navigator.clipboard.writeText(t); flash(b, 'Copied'); } catch { flash(b, 'Copy failed'); } };
+  q('.ms-cps').addEventListener('click', (e) => { if (smiles) copy(e.currentTarget as HTMLElement, smiles); });
+  q('.ms-cpm').addEventListener('click', (e) => { if (molText) copy(e.currentTarget as HTMLElement, molText); });
+  const fname = () => (info.text ? info.text.replace(/[^A-Za-z0-9]+/g, '') : 'molecule') || 'molecule';
+  q('.ms-dlmol').addEventListener('click', () => { if (molText) save(new TextEncoder().encode(molText), fname() + '.mol', 'chemical/x-mdl-molfile'); });
+  q('.ms-dlsdf').addEventListener('click', () => { if (molText) save(new TextEncoder().encode(molText + '$$$$\n'), fname() + '.sdf', 'chemical/x-mdl-sdfile'); });
+  q('.ms-dlcsv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'molecule-properties.csv', 'text/csv'); });
+  const figW = 640, figH = 420;
+  const figDraw = (P: ReturnType<typeof canvasPainter>, w: number, h: number, pal: Palette) => drawMol(P, mol, fitView(mol, w, h, 30, 60), pal, { colour });
+  q('.ms-dlsvg').addEventListener('click', () => { if (!mol.atoms.length) return; const S = svgPainter(figW, figH); S.poly([[0, 0], [figW, 0], [figW, figH], [0, figH]], '#ffffff', null); figDraw(S as never, figW, figH, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), fname() + '.svg', 'image/svg+xml'); });
+  q('.ms-dlpng').addEventListener('click', () => {
+    if (!mol.atoms.length) return;
+    const c = document.createElement('canvas'), k = 2; c.width = figW * k; c.height = figH * k; const x = c.getContext('2d')!; x.scale(k, k); x.fillStyle = '#fff'; x.fillRect(0, 0, figW, figH);
+    figDraw(canvasPainter(x), figW, figH, LIGHT); c.toBlob((b) => { if (b) save(b, fname() + '.png', 'image/png'); }, 'image/png');
+  });
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [{ title: 'Molecule', text: [`Formula ${info.text}`, `Molecular weight ${info.mw.toFixed(3)} g/mol, exact mass ${info.mono.toFixed(4)}`, `SMILES ${smiles}`], figure: { w: figW, h: figH, alt: 'Drawn structure', draw: (c: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => figDraw(canvasPainter(c), w, h, pal) } }];
+    return { title: 'Molecule sketch', subtitle: info.text, file: 'molecule-sketch', sections };
+  });
+
+  // ---------------------------------------------------------------- start
+  setTool('select');
+  resize();
+  { const ex = EXAMPLES[0]; q<HTMLTextAreaElement>('.ms-in').value = ex.smiles; mol = fromSmiles(ex.smiles).mol; outputs(); fit(); buttons(); }
+  void layout; void applyTags; void isRgroup; void environment; void parseSmiles;
+  (window as unknown as { __ms?: unknown }).__ms = { get mol() { return mol; }, get view() { return view; }, get smiles() { return smiles; } };
+</script>

@@ -1,0 +1,90 @@
+---
+// #T1202 Swim pace
+---
+<div class="tool-ui sw">
+  <label class="sw-unit">Pool units <select data-k="u"><option value="m">metres</option><option value="y">yards</option></select></label>
+  <section class="panel">
+    <h3>1. Pace from a swim</h3>
+    <div class="sw-row">
+      <label>Distance swum (<span class="sw-u">m</span>) <input data-k="d" inputmode="decimal" value="1500" /></label>
+      <label>Time (h:mm:ss or mm:ss) <input data-k="t" value="30:00" /></label>
+    </div>
+    <p class="sw-out sw-pace" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>2. Critical swim speed (CSS) from a 400 and a 200 test</h3>
+    <div class="sw-row">
+      <label>400 <span class="sw-u">m</span> time <input data-k="t4" value="6:00" /></label>
+      <label>200 <span class="sw-u">m</span> time <input data-k="t2" value="2:50" /></label>
+    </div>
+    <p class="sw-out sw-css" aria-live="polite"></p>
+    <p class="sw-small">Swim the 400 first, rest 10 to 15 minutes, then the 200, both as fast as you can pace evenly.</p>
+  </section>
+  <section class="panel">
+    <h3>3. SWOLF</h3>
+    <div class="sw-row">
+      <label>Strokes in one length <input data-k="st" inputmode="numeric" value="18" /></label>
+      <label>Seconds for that length <input data-k="sl" inputmode="decimal" value="32" /></label>
+    </div>
+    <p class="sw-out sw-swolf" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>4. Interval set</h3>
+    <div class="sw-row">
+      <label>Reps <input data-k="r" inputmode="numeric" value="10" /></label>
+      <label>Each rep (<span class="sw-u">m</span>) <input data-k="rd" inputmode="decimal" value="100" /></label>
+      <label>Pace per 100 (mm:ss) <input data-k="rp" value="1:35" /></label>
+      <label>Rest between (seconds) <input data-k="rr" inputmode="numeric" value="15" /></label>
+    </div>
+    <p class="sw-btnrow"><button type="button" class="sw-usecss">Use my CSS pace</button></p>
+    <p class="sw-out sw-int" aria-live="polite"></p>
+  </section>
+  <div class="sw-btns"><button type="button" class="sw-copy">Copy all results</button></div>
+  <p class="sw-fine">Critical swim speed: Wakayoshi K et al. (1992), Int J Sports Med 13(5): 367–371. SWOLF: strokes plus seconds for one length, as used by coaches. Checked 2026-12-05. Estimates only; ask a coach before a hard test. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sw .panel { padding: 16px; }
+  .sw h3 { font-size: 16px; margin: 0 0 10px; }
+  .sw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .sw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sw input, .sw select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sw input:focus, .sw select:focus { border-color: var(--accent); outline: none; }
+  .sw-unit { max-width: 260px; }
+  .sw-out { font-weight: 700; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .sw-small, .sw-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .sw button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sw-btnrow { margin: 10px 0 0; }
+</style>
+
+<script>
+  import { YD, paceP100, css, swolf, parseTime, fmt } from '../../lib/everyday/swim';
+  const root = document.querySelector('.sw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let cssPace = NaN;
+  const calc = () => {
+    const yd = el('u').value === 'y', u = yd ? 'yd' : 'm', other = yd ? 'm' : 'yd';
+    const conv = (p: number) => fmt(yd ? p / YD : p * YD);
+    root.querySelectorAll('.sw-u').forEach((s) => (s.textContent = u));
+    const d = Number(el('d').value), t = parseTime(el('t').value);
+    q('sw-pace').textContent = !(d > 0) ? 'Type a distance more than 0.' : !(t > 0) ? 'Type a time like 30:00 (more than 0).'
+      : (() => { const p = paceP100(d, t); return `${fmt(p)} per 100 ${u} (${fmt(p / 2)} per 50) · about ${conv(p)} per 100 ${other} · ${n(d / t, 2)} ${u}/s`; })();
+    const t4 = parseTime(el('t4').value), t2 = parseTime(el('t2').value);
+    const c = css(t4, t2); cssPace = c > 0 ? 100 / c : NaN;
+    q('sw-css').textContent = !(t4 > 0) || !(t2 > 0) ? 'Type both times, like 6:00 and 2:50.' : !(c > 0) ? 'The 400 time must be longer than the 200 time.'
+      : `CSS pace ${fmt(cssPace)} per 100 ${u} (about ${conv(cssPace)} per 100 ${other}) · ${n(c, 3)} ${u}/s. Check: the 400 averages ${fmt(paceP100(400, t4))}, the 200 ${fmt(paceP100(200, t2))} per 100.`;
+    const st = Number(el('st').value), sl = Number(el('sl').value);
+    q('sw-swolf').textContent = !(st > 0) || !(sl > 0) ? 'Type strokes and seconds for one length (both more than 0).' : `SWOLF ${n(swolf(st, sl), 1)} (${n(st, 0)} strokes + ${n(sl, 1)} s). Lower is more efficient for the same pace.`;
+    const r = Number(el('r').value), rd = Number(el('rd').value), rp = parseTime(el('rp').value), rr = Number(el('rr').value);
+    q('sw-int').textContent = !(r >= 1) || !(rd > 0) || !(rp > 0) || !(rr >= 0) ? 'Type reps, distance, a pace like 1:35, and rest (0 or more).'
+      : (() => { const swim = (rp * rd) / 100; const send = swim + rr; return `Each rep ${fmt(swim, true)} · leave every ${fmt(send, true)} (send-off) · set ${n(r * rd, 0)} ${u} in ${fmt(r * send - rr)}`; })();
+  };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  q('sw-usecss').addEventListener('click', () => { if (cssPace > 0) { el('rp').value = fmt(cssPace); calc(); } });
+  q('sw-copy').addEventListener('click', () => navigator.clipboard?.writeText(['sw-pace', 'sw-css', 'sw-swolf', 'sw-int'].map((c) => q(c).textContent).join('\n')));
+  calc();
+</script>

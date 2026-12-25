@@ -36,4 +36,15 @@ export default async (check) => {
   check('circuit: unknown part is reported', e2.startsWith('Line 1') && e2.includes('R, C, L, V or I'));
   { const f = C.dcOp(C.parseNetlist('V1 in 0 5\nC1 in a 1u\nC2 a 0 1u\nR1 in 0 1k')); check('circuit: capacitor-only node gets a GMIN leak', near(f.v.a, 0, 1e-9) && f.notes[0].includes('a')); }
   { const s = C.transient(C.parseNetlist('I1 0 a PULSE(0 1m 0 1n 1n 1 2)\nC1 a 0 1u\nR1 a 0 1meg'), 1e-5, 1e-3); check('circuit: current into a capacitor ramps (I/C)', near(s.v.a[100] - s.v.a[50], 0.5, 1e-3)); }
+  // New with the transient-circuits article: RL and RC steps of a published example (20 V, 50 ohm, 5 mH, 10 uF) against
+  // E(1 - exp(-t/tau)), and the overshoot of a series RLC (5 mH, 10 uF) against exp(-pi zeta / sqrt(1 - zeta^2)).
+  {
+    const stp = 'V1 in 0 PULSE(0 20 0 1n 1n 1 2)\n';
+    const a = C.transient(C.parseNetlist(`${stp}R1 in out 50\nL1 out 0 5m\n`), 1e-7, 1e-3, 'trap');
+    check('circuit: RL step current after one tau = 0.4(1 - 1/e) = 0.25285 A', near(a.i.L1[1000], 0.4 * (1 - Math.exp(-1)), 1e-4));
+    const b = C.transient(C.parseNetlist(`${stp}R1 in out 50\nC1 out 0 10u\n`), 1e-6, 5e-3, 'trap');
+    check('circuit: RC step after 5 tau = 19.865 V', near(b.v.out[2500], 20 * (1 - Math.exp(-5)), 5e-3));
+    const c = C.transient(C.parseNetlist(`${stp}R1 in a 12.5\nL1 a b 5m\nC1 b 0 10u\n`), 1e-6, 6e-3, 'trap'), z = 12.5 / 2 * Math.sqrt(10e-6 / 5e-3);
+    check('circuit: series RLC (12.5 ohm) overshoot 40.07 % = exp(-pi zeta / sqrt(1 - zeta^2))', near((Math.max(...c.v.b) - 20) / 20, Math.exp(-Math.PI * z / Math.sqrt(1 - z * z)), 2e-4));
+  }
 };

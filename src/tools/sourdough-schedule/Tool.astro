@@ -1,0 +1,79 @@
+---
+// #T1621 Sourdough schedule
+---
+<div class="tool-ui sd">
+  <section class="panel">
+    <h2>1. Feeding the starter</h2>
+    <div class="sd-grid">
+      <label>Fed starter you want (g)<input class="sd-total" type="number" inputmode="decimal" min="0" step="any" value="110" /></label>
+      <label>Feeding ratio (starter : flour : water)
+        <select class="sd-ratio"><option value="1:1:1">1:1:1 (fast, 4 to 6 h)</option><option value="1:2:2">1:2:2 (6 to 8 h)</option><option value="1:5:5" selected>1:5:5 (slow, 10 to 12 h)</option></select></label>
+    </div>
+    <p class="sd-feed" aria-live="polite"></p>
+    <p class="sd-fine">The ratio is by weight. A bigger flour and water share means a slower, gentler rise, so the starter peaks later. Times here are for a kitchen at 24 C.</p>
+  </section>
+  <section class="panel">
+    <h2>2. Timeline from your bake time</h2>
+    <div class="sd-grid">
+      <label>Loaf goes in the oven<input class="sd-bake" type="datetime-local" /></label>
+      <label>Kitchen temperature (C)<input class="sd-temp" type="number" inputmode="decimal" min="5" max="40" step="any" value="24" /></label>
+      <label>Final proof<select class="sd-cold"><option value="0">Room temperature</option><option value="1" selected>Cold, in the fridge</option></select></label>
+      <label>Fridge hours<input class="sd-coldh" type="number" inputmode="decimal" min="4" max="48" step="any" value="12" /></label>
+      <label class="sd-chk"><input class="sd-aut" type="checkbox" checked /> Rest flour and water 1 hour first (autolyse)</label>
+    </div>
+    <p class="sd-say" aria-live="polite"></p>
+    <ol class="sd-steps"></ol>
+    <p class="sd-fine"><b>Rule of thumb:</b> every 8 C warmer makes the starter and dough rise about twice as fast, and every 8 C cooler about twice as slow. So 30 C is about 0.6 times the time at 24 C, and 18 C about 1.7 times. Flour, starter strength and hydration also change it. Watch the dough (it should grow about 50 to 75 percent and feel airy), not just the clock. The fridge time is not scaled.</p>
+    <div class="sd-row"><button type="button" class="sd-copy">Copy result</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .sd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sd .panel { padding: 16px; }
+  .sd h2 { font-size: 18px; margin: 0 0 10px; }
+  .sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .sd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sd label.sd-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); grid-column: 1 / -1; }
+  .sd input:not([type=checkbox]), .sd select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sd input:focus, .sd select:focus { border-color: var(--accent); outline: none; }
+  .sd button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); font-weight: 600; cursor: pointer; }
+  .sd-feed { margin: 10px 0 0; font-size: 17px; font-weight: 600; }
+  .sd-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .sd-say { margin: 10px 0 0; font-size: 15px; }
+  .sd-say.bad, .sd-feed.bad { color: var(--bad, #b42318); }
+  .sd-steps { margin: 8px 0; padding-left: 22px; font-size: 15px; }
+  .sd-steps li { padding: 5px 0; }
+  .sd-steps small { display: block; color: var(--muted); font-size: 13px; }
+  .sd-row { display: flex; gap: 8px; margin-top: 12px; }
+</style>
+
+<script>
+  import { feed, plan, RATIOS, type RatioId } from '../../lib/sourdough-schedule';
+  const root = document.querySelector('.sd') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const total = q<HTMLInputElement>('.sd-total'), ratio = q<HTMLSelectElement>('.sd-ratio'), bake = q<HTMLInputElement>('.sd-bake'), temp = q<HTMLInputElement>('.sd-temp');
+  const cold = q<HTMLSelectElement>('.sd-cold'), coldh = q<HTMLInputElement>('.sd-coldh'), aut = q<HTMLInputElement>('.sd-aut');
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const d0 = new Date(); d0.setDate(d0.getDate() + 2); d0.setHours(10, 0, 0, 0);
+  bake.value = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}T10:00`;
+  const when = (t: number) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  const g = (n: number) => `${n.toLocaleString('en-US', { maximumFractionDigits: 1 })} g`;
+  let text = '';
+  const calc = () => {
+    const f = feed(Number(total.value), ratio.value as RatioId), fe = q('.sd-feed');
+    fe.classList.toggle('bad', !f.ok); text = '';
+    if (f.ok) { const [s, fl, w] = RATIOS[ratio.value as RatioId]; fe.textContent = `Mix ${g(f.starter)} starter + ${g(f.flour)} flour + ${g(f.water)} water = ${g(Number(total.value))} (${s}:${fl}:${w}, ${f.parts} parts).`; text = fe.textContent + '\n'; } else fe.textContent = f.msg;
+    cold.value === '1' ? coldh.removeAttribute('disabled') : coldh.setAttribute('disabled', '');
+    const p = plan({ bake: bake.value ? new Date(bake.value).getTime() : NaN, temp: temp.value === '' ? NaN : Number(temp.value), ratio: ratio.value as RatioId, cold: cold.value === '1', coldH: Number(coldh.value), autolyse: aut.checked });
+    const say = q('.sd-say'), ol = q('.sd-steps');
+    say.classList.toggle('bad', !p.ok);
+    if (!p.ok) { say.textContent = p.msg; ol.innerHTML = ''; return; }
+    say.textContent = `At ${temp.value} C the times are about ${p.factor.toFixed(2)} times those at 24 C (rule of thumb).`;
+    ol.innerHTML = p.steps.map((s) => `<li data-id="${s.id}" data-at="${s.at}"><b>${when(s.at)}</b>: ${s.label}<small>${s.note}</small></li>`).join('');
+    text += p.steps.map((s) => `${when(s.at)}: ${s.label}. ${s.note}`).join('\n') + '\nTimes are a rule of thumb: judge the dough by look and feel.';
+  };
+  q('.sd-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.sd-copy').textContent = 'Copied'; setTimeout(() => (q('.sd-copy').textContent = 'Copy result'), 1500); } catch {} });
+  root.querySelectorAll('input, select').forEach((el) => { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  calc();
+</script>

@@ -1,0 +1,107 @@
+---
+// #T2006 Diaper calculator
+---
+<div class="tool-ui dc">
+  <section class="panel">
+    <div class="dc-grid">
+      <label>Baby's age now (months) <input data-k="age" inputmode="decimal" value="0" /></label>
+      <label>Potty-trained at (months) <input data-k="potty" inputmode="decimal" value="30" /></label>
+      <label>Pack size (diapers) <input data-k="pack" inputmode="decimal" value="60" /></label>
+      <label>Price of one pack <input data-k="price" inputmode="decimal" value="14" /></label>
+    </div>
+    <p class="dc-help">Prices are in whatever money you use. Change the pack size and price to match what you buy.</p>
+  </section>
+  <section class="panel">
+    <p class="dc-now" aria-live="polite"></p>
+    <p class="dc-sum"></p>
+    <div class="dc-tw"><table class="dc-tbl"><thead><tr><th>Size</th><th>Months</th><th>Diapers</th><th>Packs</th><th>Cost</th></tr></thead><tbody></tbody></table></div>
+    <p class="dc-tot"></p>
+    <button type="button" class="dc-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Which size by weight?</h3>
+    <div class="dc-grid">
+      <label>Baby's weight <input data-k="wt" inputmode="decimal" value="" placeholder="optional" /></label>
+      <label>Unit <select data-k="unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+    </div>
+    <p class="dc-wsize" aria-live="polite"></p>
+  </section>
+  <details class="panel">
+    <summary>Change the numbers</summary>
+    <div class="dc-grid">
+      <label>Changes per day vs the chart (%) <input data-k="scale" inputmode="decimal" value="100" /></label>
+      <label>Cloth diapers bought <input data-k="stash" inputmode="decimal" value="24" /></label>
+      <label>Price of one cloth diaper <input data-k="each" inputmode="decimal" value="15" /></label>
+      <label>Diapers per wash load <input data-k="load" inputmode="decimal" value="24" /></label>
+      <label>Cost of one wash load <input data-k="lcost" inputmode="decimal" value="1.5" /></label>
+    </div>
+    <p class="dc-help">100% uses the chart's changes a day. Type 120 if your baby needs 20% more.</p>
+  </details>
+  <section class="panel"><h3>Cloth or disposable?</h3><p class="dc-cloth"></p></section>
+  <p class="dc-fine">This is an estimate, not medical advice. Changes per day and weight ranges follow Pampers' public size chart; other brands differ, so check the pack. Babies vary: change a wet or dirty diaper when needed.</p>
+</div>
+
+<style is:inline>
+  .dc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dc .panel { padding: 16px; }
+  .dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .dc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dc input, .dc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .dc-help, .dc-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .dc-now { font-weight: 700; font-size: 18px; margin: 0 0 6px; }
+  .dc-tw { overflow-x: auto; }
+  .dc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dc-tbl th, .dc-tbl td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+  .dc h3 { margin: 0 0 8px; font-size: 16px; }
+  .dc-tot { font-weight: 600; }
+  .dc-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { plan, sizeAtAge, sizesForWeight, cloth, LB_PER_KG } from '../../lib/everyday/diaper-calculator';
+  const root = document.querySelector('.dc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (k: string) => { const v = el(k).value.trim(); return v === '' ? NaN : Number(v); };
+  const money = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en', { maximumFractionDigits: 2 });
+  let text = '';
+  const draw = () => {
+    const age = n('age'), potty = n('potty'), pack = n('pack'), price = n('price'), scale = n('scale') / 100;
+    const tb = q('dc-tbl').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    for (const c of ['dc-sum', 'dc-tot', 'dc-cloth']) q(c).textContent = '';
+    text = '';
+    if (!(age >= 0) || age > 59) { q('dc-now').textContent = 'Type the age in months, from 0 to 59.'; }
+    else if (!(potty > age) || potty > 60) { q('dc-now').textContent = 'Potty-trained age must be above the baby\'s age now, up to 60 months.'; }
+    else if (!(pack > 0) || !(price >= 0) || !(scale > 0)) { q('dc-now').textContent = 'Pack size and the changes-per-day percentage must be more than 0; price can be 0 or more.'; }
+    else {
+      const b = sizeAtAge(age);
+      q('dc-now').textContent = `${b.size}: about ${Math.round(b.perDay * scale * 10) / 10} diapers a day`;
+      const full = plan(age, potty, potty, scale, pack, price);
+      for (const r of full.rows) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${r.size}</td><td>${Math.round(r.months * 10) / 10}</td><td>${r.diapers.toLocaleString('en')}</td><td>${r.packs}</td><td>${money(r.cost)}</td>`; tb.append(tr); }
+      const y1 = plan(age, 12, potty, scale, pack, price), y2 = plan(age, 24, potty, scale, pack, price);
+      const lines: string[] = [];
+      if (age < 12) lines.push(`To age 1: ${y1.diapers.toLocaleString('en')} diapers, ${y1.packs} packs, ${money(y1.cost)}`);
+      if (age < 24) lines.push(`To age 2: ${y2.diapers.toLocaleString('en')} diapers, ${y2.packs} packs, ${money(y2.cost)}`);
+      q('dc-sum').textContent = lines.join('. ') + (lines.length ? '.' : '');
+      q('dc-tot').textContent = `Until potty-trained at ${potty} months: ${full.diapers.toLocaleString('en')} diapers, ${full.packs} packs, ${money(full.cost)}.`;
+      const stash = n('stash'), each = n('each'), load = n('load'), lcost = n('lcost');
+      if (stash >= 0 && each >= 0 && load > 0 && lcost >= 0) {
+        const c = cloth(full.diapers, stash, each, load, lcost);
+        const diff = full.cost - c;
+        q('dc-cloth').textContent = `Cloth: ${money(c)} (${money(stash * each)} for ${stash} diapers plus ${Math.ceil(full.diapers / load)} wash loads). Disposable: ${money(full.cost)}. ${diff > 0 ? `Cloth is about ${money(diff)} cheaper` : diff < 0 ? `Disposable is about ${money(-diff)} cheaper` : 'About the same'} over the same time, before drying, extra water and your time.`;
+      } else q('dc-cloth').textContent = 'Fill in the cloth numbers under "Change the numbers" (loads must be more than 0).';
+      text = `${q('dc-now').textContent}. ${lines.join('. ')} ${q('dc-tot').textContent}`;
+    }
+    const w = n('wt');
+    if (el('wt').value.trim() === '') q('dc-wsize').textContent = 'Type a weight to see which sizes fit.';
+    else if (!(w > 0) || w > 60) q('dc-wsize').textContent = 'Type a weight above 0 (up to 60).';
+    else {
+      const lb = el('unit').value === 'kg' ? w * LB_PER_KG : w;
+      const s = sizesForWeight(lb);
+      q('dc-wsize').textContent = s.length ? `${Math.round(lb * 10) / 10} lb fits ${s.join(' or ')}. If two sizes fit, try the smaller and go up if it leaks or leaves red marks.` : 'That weight is outside the sizes in the chart. Check the pack.';
+    }
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', draw));
+  q('dc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('dc-copy').textContent = 'Copied'; setTimeout(() => (q('dc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

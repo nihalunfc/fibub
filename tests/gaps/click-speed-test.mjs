@@ -1,0 +1,18 @@
+import { eq, ok, near } from './_h.mjs';
+import * as L from '../../src/lib/gaps/click-speed-test.ts';
+near(L.cps(50, 10), 5, 0.001, '50 clicks in 10 s = 5 CPS');
+near(L.cps(7, 1), 7, 0.001, '7 in 1 s');
+near(L.cps(100, 60), 1.67, 0.001, '100 in 60 s = 1.67');
+eq(L.cps(5, 0), 0, 'zero seconds is 0');
+eq(L.DURATIONS, [1, 5, 10, 30, 60], 'durations');
+let r = L.updateBest({}, 10, 5.5);
+ok(r.isBest && r.best[10] === 5.5, 'first score is best');
+r = L.updateBest(r.best, 10, 4);
+ok(!r.isBest && r.best[10] === 5.5, 'lower score is not best');
+r = L.updateBest(r.best, 5, 4);
+ok(r.isBest && r.best[5] === 4 && r.best[10] === 5.5, 'separate best per duration');
+ok(L.countsAsSpace({ code: 'Space', isTrusted: true, repeat: false }), 'space counts');
+ok(!L.countsAsSpace({ code: 'Space', isTrusted: true, repeat: true }), 'repeat ignored');
+ok(!L.countsAsSpace({ code: 'Space', isTrusted: false }), 'untrusted ignored');
+ok(!L.countsAsSpace({ code: 'KeyA', key: 'a', isTrusted: true }), 'other keys ignored');
+eq(L.rating(6), 'Quick', 'rating 6');

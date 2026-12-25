@@ -1,0 +1,276 @@
+---
+// #T1671 Continuation solver: bifurcation diagrams of equilibria by pseudo-arclength continuation, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const examples = [['cusp', 'Cusp normal form (S-curve)'], ['cstr', 'Exothermic reactor (CSTR)'], ['brusselator', 'Brusselator (Hopf)'], ['allee', 'Predator-prey with an Allee effect'], ['lorenz', 'Lorenz system (pitchfork and Hopf)'], ['own', 'My own system']];
+---
+<div class="ax cnc">
+  <div class="ax-card">
+    <h2>System</h2>
+    <label>Example <select class="cn-pre">{examples.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+    <p class="ax-help cn-note"></p>
+    <label style="margin-top:8px">Equations, one per line, as x' = ... (1 to 4 variables) <textarea class="cn-eq" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+    <div class="ax-grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">
+      <label>Parameters and their values <input class="cn-par" type="text" spellcheck="false" autocomplete="off" /></label>
+      <label>Starting state (near an equilibrium) <input class="cn-st" type="text" spellcheck="false" autocomplete="off" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Continue in parameter <select class="cn-ip"></select></label>
+      <label>From <input class="cn-lo" type="number" step="any" /></label>
+      <label>To <input class="cn-hi" type="number" step="any" /></label>
+      <label>Vertical axis <select class="cn-var"></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="cn-bp" checked /> Follow the other branches that leave branch points</label></div>
+    <p class="ax-help">Write functions as in a formula box: exp, ln, sin, cos, sqrt, abs, powers with ^. The starting state is corrected to an exact equilibrium first (Newton), then the branch is followed both ways along the parameter, round turning points. Parameters may be written in the equations as plain names, with their values in the box.</p>
+    <p class="ax-err cn-err" hidden></p>
+  </div>
+
+  <div class="ax-card cn-out">
+    <h2>Bifurcation diagram</h2>
+    <p class="ax-big cn-big"></p>
+    <canvas class="ax-fig cn-f1"></canvas>
+    <div class="ax-legend"><span><i style="background:#0072B2"></i>stable (solid)</span><span><i style="background:#D55E00"></i>unstable (dashed)</span><span>fold (square)</span><span>Hopf (diamond)</span><span>branch point (triangle)</span></div>
+    <label style="margin-top:10px">Inspect a point on the main branch <input class="cn-sl" type="range" min="0" max="0" value="0" /></label>
+    <dl class="ax-facts cn-insp" style="margin-top:8px"></dl>
+    <h3>Special points</h3>
+    <div class="ax-scroll"><table class="cn-tab"></table></div>
+    <p class="ax-help">Fold (limit point): a real eigenvalue crosses zero and the branch turns back, so stable and unstable states meet and annihilate. Branch point: two branches cross (pitchfork or transcritical). Hopf: a pair of eigenvalues crosses the imaginary axis; the first Lyapunov coefficient l1 (Kuznetsov's convention, unit-length eigenvector) is negative for a supercritical Hopf, where a stable oscillation is born, and positive for a subcritical one, where an unstable oscillation exists on the stable side.</p>
+  </div>
+
+  <div class="ax-card cn-out2">
+    <h2>Two-parameter continuation</h2>
+    <p class="ax-help" style="margin-top:0">Follow a fold or a Hopf point as a second parameter varies: this draws the curve that bounds the regions of different behaviour. Cusp (CP), Bogdanov-Takens (BT) and generalised Hopf (GH) points are marked where they occur.</p>
+    <div class="ax-grid">
+      <label>Start from <select class="cn-from"></select></label>
+      <label>Second parameter <select class="cn-p2"></select></label>
+      <label>Its range, from <input class="cn-p2lo" type="number" step="any" /></label>
+      <label>to <input class="cn-p2hi" type="number" step="any" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small cn-go">Continue this point in two parameters</button>
+      <button type="button" class="btn secondary small cn-clear">Clear curves</button>
+    </div>
+    <p class="ax-err cn-err2" hidden></p>
+    <canvas class="ax-fig cn-f2" style="margin-top:10px"></canvas>
+    <div class="ax-legend cn-leg2"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small cn-copy">Copy special points</button>
+      <button type="button" class="btn secondary small cn-csv1">Branch (CSV)</button>
+      <button type="button" class="btn secondary small cn-csv2">Special points (CSV)</button>
+      <button type="button" class="btn secondary small cn-csv3">Curves (CSV)</button>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <span class="ax-help" style="margin:0">Figures as SVG:</span>
+      <button type="button" class="btn secondary small cn-svg" data-i="0">Diagram</button>
+      <button type="button" class="btn secondary small cn-svg" data-i="1">Two-parameter</button>
+    </div>
+    <p class="ax-help">Next steps: simulate the system at a chosen parameter in the <a href="/science/ode-solver/">ODE solver</a>, compare a fold with the <a href="/science/catastrophe-theory/">catastrophe theory</a> cusp, or explore the chaos beyond a Hopf point in the <a href="/science/chaos-explorer/">chaos explorer</a>. Continuation follows equilibria only; periodic orbits are not computed here.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { EXAMPLES, parseSystem, continueEquilibria, continueFold, continueHopf, type System, type Branch, type Curve, type Special } from '../../lib/sci/continuation-solver';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cnc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const cplx = (z: { re: number; im: number }) => (Math.abs(z.im) < 1e-9 ? sig(z.re, 4) : `${sig(z.re, 3)} ${z.im < 0 ? '−' : '+'} ${sig(Math.abs(z.im), 3)}i`);
+
+  type State = { sys: System; branch: Branch; ip: number; pvals: number[]; lo: number; hi: number; all: { points: Branch['points']; main: boolean }[] };
+  let S: State | null = null, curves: { curve: Curve; label: string; i1: number; i2: number }[] = [], figs: Figure[] = [], charts: Chart[] = [], report: Section[] = [], timer = 0;
+  let specials: Special[] = [];
+  const showErr = (m: string) => { q('.cn-err').textContent = m; q('.cn-err').hidden = !m; };
+  const fail = (m: string) => { showErr(m); q('.cn-out').hidden = true; q('.cn-out2').hidden = true; S = null; report = []; };
+
+  function loadExample(id: string) {
+    const e = EXAMPLES.find((k) => k.id === id); if (!e) return;
+    q<HTMLTextAreaElement>('.cn-eq').value = e.eqs; inp('.cn-par').value = e.params; inp('.cn-st').value = e.start;
+    inp('.cn-lo').value = String(e.pmin); inp('.cn-hi').value = String(e.pmax);
+    q('.cn-note').textContent = e.note;
+    sel('.cn-ip').dataset.want = e.pi; sel('.cn-p2').dataset.want = e.p2 ?? '';
+    inp('.cn-p2lo').value = String(e.p2min ?? 0); inp('.cn-p2hi').value = String(e.p2max ?? 1);
+    curves = [];
+  }
+  function fillSelects(sys: System) {
+    const keepIp = sel('.cn-ip').dataset.want || sel('.cn-ip').value, keep2 = sel('.cn-p2').dataset.want || sel('.cn-p2').value, keepV = sel('.cn-var').value;
+    sel('.cn-ip').replaceChildren(...sys.params.map((p) => new Option(p, p))); sel('.cn-p2').replaceChildren(...sys.params.map((p) => new Option(p, p)));
+    sel('.cn-var').replaceChildren(...sys.vars.map((v) => new Option(v, v)), ...(sys.n > 1 ? [new Option('norm of the state', '|x|')] : []));
+    sel('.cn-ip').value = sys.params.includes(keepIp) ? keepIp : sys.params[0];
+    sel('.cn-p2').value = sys.params.includes(keep2) && keep2 !== sel('.cn-ip').value ? keep2 : (sys.params.find((p) => p !== sel('.cn-ip').value) ?? sys.params[0]);
+    sel('.cn-var').value = [...sel('.cn-var').options].some((o) => o.value === keepV) ? keepV : sys.vars[0];
+    delete sel('.cn-ip').dataset.want; delete sel('.cn-p2').dataset.want;
+  }
+  function parseStart(sys: System): number[] | string {
+    const got: Record<string, number> = {};
+    for (const part of inp('.cn-st').value.split(/[,;]/)) {
+      if (!part.trim()) continue;
+      const m = /^\s*([A-Za-z_Ͱ-Ͽ][\wͰ-Ͽ]*)\s*=\s*(.+)$/.exec(part), v = m ? Number(m[2].replace('−', '-')) : NaN;
+      if (!m || !Number.isFinite(v)) return `Write the starting state as name = value, for example x = 1, y = 0 (not "${part.trim()}").`;
+      if (!sys.vars.includes(m[1])) return `"${m[1]}" is not a variable of this system (${sys.vars.join(', ')}).`;
+      got[m[1]] = v;
+    }
+    return sys.vars.map((v) => got[v] ?? 0);
+  }
+  const schedule = () => { clearTimeout(timer); q('.cn-big').textContent = 'Working…'; timer = window.setTimeout(run, 150); };
+
+  function run() {
+    let sys: System;
+    try { sys = parseSystem(q<HTMLTextAreaElement>('.cn-eq').value, inp('.cn-par').value); } catch (e) { return fail((e as Error).message); }
+    fillSelects(sys);
+    const x0 = parseStart(sys); if (typeof x0 === 'string') return fail(x0);
+    const ip = sys.params.indexOf(sel('.cn-ip').value), lo = Number(inp('.cn-lo').value), hi = Number(inp('.cn-hi').value);
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi || inp('.cn-lo').value === '' || inp('.cn-hi').value === '') return fail('Give the range of the parameter as two different numbers (From and To).');
+    showErr('');
+    let branch: Branch;
+    try { branch = continueEquilibria(sys, x0, sys.pvals, { index: ip, pmin: lo, pmax: hi, followBranchPoints: inp('.cn-bp').checked }); } catch (e) { return fail((e as Error).message); }
+    const all = [{ points: branch.points, main: true }, ...(branch.extra ?? []).map((b) => ({ points: b.points, main: false }))];
+    specials = branch.specials;
+    S = { sys, branch, ip, pvals: sys.pvals, lo: Math.min(lo, hi), hi: Math.max(lo, hi), all };
+    if (branch.points.length < 2) return fail('The branch has fewer than two points in this range: widen the range or move the starting state.');
+    const sl = inp('.cn-sl'); sl.max = String(branch.points.length - 1); sl.value = String(Math.floor(branch.points.findIndex((p) => Math.abs(p.p - sys.pvals[ip]) < 1e-9 * (1 + Math.abs(p.p)))) >= 0 ? branch.points.findIndex((p) => Math.abs(p.p - sys.pvals[ip]) < 1e-9 * (1 + Math.abs(p.p))) : 0);
+    q('.cn-out').hidden = false; q('.cn-out2').hidden = false;
+    fillFrom();
+    if (!curves.length) autoCurve();
+    draw();
+  }
+
+  function pointVal(x: number[], v: string, sys: System) { return v === '|x|' ? Math.hypot(...x) : x[sys.vars.indexOf(v)]; }
+  const TYPE: Record<string, string> = { LP: 'Fold (LP)', H: 'Hopf (H)', BP: 'Branch point (BP)' };
+
+  function fillFrom() {
+    const cands = specials.map((s, i) => ({ s, i })).filter(({ s }) => s.type === 'LP' || s.type === 'H');
+    const prev = sel('.cn-from').value;
+    sel('.cn-from').replaceChildren(...cands.map(({ s, i }) => new Option(`${TYPE[s.type]} at ${S!.sys.params[S!.ip]} = ${sig(s.p, 5)}`, String(i))));
+    if (cands.length) sel('.cn-from').value = cands.some(({ i }) => String(i) === prev) ? prev : String(cands[0].i);
+    (q<HTMLButtonElement>('.cn-go')).disabled = !cands.length;
+  }
+  function autoCurve() {
+    const e = EXAMPLES.find((k) => k.id === sel('.cn-pre').value); if (!e || !e.p2) return;
+    const lps = specials.map((s, i) => ({ s, i })).filter(({ s }) => s.type === 'LP' || s.type === 'H');
+    if (!lps.length) return;
+    const pick = lps.find(({ s }) => s.type === 'LP') ?? lps[0];
+    sel('.cn-from').value = String(pick.i); runCurve(true);
+  }
+
+  function runCurve(auto = false) {
+    if (!S) return;
+    const sp = specials[+sel('.cn-from').value]; if (!sp) return;
+    const sys = S.sys, i1 = S.ip, i2 = sys.params.indexOf(sel('.cn-p2').value);
+    const e2 = q('.cn-err2'); e2.hidden = true;
+    if (i2 === i1 || i2 < 0) { e2.textContent = 'Choose a second parameter that is different from the first.'; e2.hidden = false; return; }
+    const a = Number(inp('.cn-p2lo').value), b = Number(inp('.cn-p2hi').value);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) { e2.textContent = 'Give the range of the second parameter as two different numbers.'; e2.hidden = false; return; }
+    const p = S.pvals.slice(); p[i1] = sp.p;
+    const opt = { i1, i2, p1min: S.lo - (S.hi - S.lo) * 0.5, p1max: S.hi + (S.hi - S.lo) * 0.5, p2min: Math.min(a, b), p2max: Math.max(a, b) };
+    try {
+      const cv = sp.type === 'LP' ? continueFold(sys, sp.x, p, opt) : continueHopf(sys, sp.x, p, opt);
+      if (cv.points.length < 3) throw new Error('The curve left the ranges at once: widen the second parameter range.');
+      curves.push({ curve: cv, label: `${sp.type === 'LP' ? 'fold' : 'Hopf'} curve from ${sys.params[i1]} = ${sig(sp.p, 4)}`, i1, i2 }); draw();
+    } catch (e) { if (!auto) { e2.textContent = (e as Error).message; e2.hidden = false; } }
+  }
+
+  function segments(points: Branch['points'], f: (p: Branch['points'][number]) => number, firstNames: { st: boolean; un: boolean }): Series[] {
+    const out: Series[] = []; let cur: { x: number[]; y: number[]; st: boolean } | null = null;
+    for (let i = 0; i < points.length; i++) {
+      const pt = points[i], st = pt.stable;
+      if (!cur || cur.st !== st) { const prev: { x: number[]; y: number[] } | null = cur; cur = { x: [], y: [], st }; if (prev && prev.x.length) { cur.x.push(prev.x[prev.x.length - 1]); cur.y.push(prev.y[prev.y.length - 1]); } out.push(cur as unknown as Series); }
+      cur.x.push(pt.p); cur.y.push(f(pt));
+    }
+    return out.map((s) => { const c = s as unknown as { x: number[]; y: number[]; st: boolean }; const name = c.st ? (firstNames.st ? '' : (firstNames.st = true, 'stable')) : (firstNames.un ? '' : (firstNames.un = true, 'unstable')); return { name, x: c.x, y: c.y, mode: 'line' as const, width: 2, color: c.st ? OKABE_ITO[0] : OKABE_ITO[1], dash: c.st ? undefined : [6, 4] }; });
+  }
+
+  function draw() {
+    if (!S) return;
+    const { sys, branch, ip, all } = S, vname = sel('.cn-var').value, pn = sys.params[ip];
+    const nSp = { LP: specials.filter((s) => s.type === 'LP').length, H: specials.filter((s) => s.type === 'H').length, BP: specials.filter((s) => s.type === 'BP').length };
+    q('.cn-big').textContent = `${nSp.LP} fold${nSp.LP === 1 ? '' : 's'}, ${nSp.H} Hopf point${nSp.H === 1 ? '' : 's'}, ${nSp.BP} branch point${nSp.BP === 1 ? '' : 's'}`;
+    const names = { st: false, un: false };
+    const series: Series[] = [];
+    all.forEach((b) => series.push(...segments(b.points, (pt) => pointVal(pt.x, vname, sys), names)));
+    const mk = (type: string, marker: Series['marker'], color: string, label: string): Series | null => { const l = specials.filter((s) => s.type === type); return l.length ? { name: '', x: l.map((s) => s.p), y: l.map((s) => pointVal(s.x, vname, sys)), mode: 'points', marker, size: 6, color } : (void label, null); };
+    for (const m of [mk('LP', 'square', '#CC79A7', 'fold'), mk('H', 'diamond', '#009E73', 'Hopf'), mk('BP', 'triangle', '#E69F00', 'branch')]) if (m) series.push(m);
+    const k = +inp('.cn-sl').value, cur = branch.points[Math.min(k, branch.points.length - 1)];
+    series.push({ name: '', x: [cur.p], y: [pointVal(cur.x, vname, sys)], mode: 'points', marker: 'open-circle', size: 7, color: '#000000' });
+    const ch: Chart = { w: 380, h: 300, xLabel: pn, yLabel: vname === '|x|' ? 'norm of the state' : vname, legend: 'none', series, xMin: S.lo, xMax: S.hi };
+    // inspect
+    q('.cn-insp').replaceChildren(
+      fact(pn, sig(cur.p, 6)), fact('State', cur.x.map((v, i) => `${sys.vars[i]} = ${sig(v, 5)}`).join(', ')),
+      fact('Stability', cur.stable ? 'stable' : `unstable (${cur.unstable} eigenvalue${cur.unstable === 1 ? '' : 's'} with positive real part)`),
+      fact('Eigenvalues', cur.eig.map(cplx).join(';  '), 'of the Jacobian at this point'),
+    );
+    // table
+    const head = ['Type', pn, 'State', 'Details'], rows: string[][] = specials.map((s) => {
+      let d = '';
+      if (s.type === 'LP') d = 'turning point: a stable and an unstable state meet';
+      else if (s.type === 'BP') d = 'branches cross (pitchfork or transcritical)';
+      else d = `ω = ${sig(s.omega ?? NaN, 5)} (period ${sig((2 * Math.PI) / (s.omega || NaN), 4)})${s.l1 !== undefined ? `; l1 = ${sig(s.l1, 3)}: ${s.l1 < 0 ? 'supercritical (a stable cycle is born)' : 'subcritical (an unstable cycle on the stable side)'}` : ''}`;
+      return [TYPE[s.type], sig(s.p, 8), s.x.map((v, i) => `${sys.vars[i]} = ${sig(v, 5)}`).join(', '), d];
+    });
+    const tab = q<HTMLTableElement>('.cn-tab'); tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j === 1) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    if (!rows.length) { const tr = tab.tBodies[0].insertRow(); const td = tr.insertCell(); td.colSpan = 4; td.textContent = 'No fold, Hopf or branch point in this range.'; }
+    rows.forEach((r) => { const tr = tab.tBodies[0].insertRow(); r.forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; if (j === 1) td.className = 'r'; if (j === 3) td.style.whiteSpace = 'normal'; else td.style.whiteSpace = 'nowrap'; }); });
+    // two-parameter figure
+    const cs: Series[] = [], leg: string[] = []; let cn = 0;
+    const col = { fold: OKABE_ITO[0], hopf: OKABE_ITO[1] };
+    let xl = pn, yl = sys.params[ip === 0 ? 1 : 0];
+    curves.forEach((c, ci) => {
+      xl = sys.params[c.i1]; yl = sys.params[c.i2];
+      cs.push({ name: ci === 0 || !curves.slice(0, ci).some((o) => o.curve.kind === c.curve.kind) ? (c.curve.kind === 'fold' ? 'fold curve' : 'Hopf curve') : '', x: c.curve.points.map((p) => p.p1), y: c.curve.points.map((p) => p.p2), mode: 'line', width: 2, color: col[c.curve.kind], dash: c.curve.kind === 'hopf' ? [6, 4] : undefined });
+      for (const [t, mkr, colr] of [['CP', 'triangle', '#CC79A7'], ['BT', 'square', '#E69F00'], ['GH', 'diamond', '#009E73']] as const) {
+        const l = c.curve.specials.filter((s) => s.type === t);
+        if (l.length) { cs.push({ name: curves.slice(0, ci).some((o) => o.curve.specials.some((s) => s.type === t)) ? '' : ({ CP: 'cusp (CP)', BT: 'Bogdanov-Takens (BT)', GH: 'generalised Hopf (GH)' } as Record<string, string>)[t], x: l.map((s) => s.p1), y: l.map((s) => s.p2), mode: 'points', marker: mkr, size: 6, color: colr }); cn += l.length; }
+      }
+      leg.push(`${c.label}: ${c.curve.points.length} points`);
+    });
+    const ch2: Chart = { w: 380, h: 300, xLabel: xl, yLabel: yl, legend: 'below', series: cs.length ? cs : [{ name: '', x: [], y: [], mode: 'line' }] };
+    q('.cn-leg2').replaceChildren(...leg.map((t) => { const s = document.createElement('span'); s.textContent = t; return s; }));
+    charts = [ch, ch2];
+    figs = [chartFigure(ch, `Bifurcation diagram: ${vname} against ${pn}, stable branches solid and unstable dashed`), chartFigure(ch2, 'Two-parameter continuation of fold and Hopf curves')];
+    paint(q<HTMLCanvasElement>('.cn-f1'), figs[0]); paint(q<HTMLCanvasElement>('.cn-f2'), figs[1]);
+    q('.cn-f2').hidden = !curves.length; q('.cn-leg2').hidden = !curves.length;
+    report = [
+      { title: 'Bifurcation diagram', text: [q('.cn-big').textContent!, `System: ${sys.text.replace(/\n/g, '; ')}`], table: { head, rows, align: ['l', 'r', 'l', 'l'] }, figure: figs[0] },
+      ...(curves.length ? [{ title: 'Two-parameter continuation', text: leg.concat(cn ? [`${cn} codimension-2 point${cn === 1 ? '' : 's'} marked`] : []), figure: figs[1] }] : []),
+    ];
+  }
+
+  // ---- wiring
+  const toOwn = () => { if (sel('.cn-pre').value !== 'own') { sel('.cn-pre').value = 'own'; q('.cn-note').textContent = ''; } };
+  sel('.cn-pre').addEventListener('change', () => { const id = sel('.cn-pre').value; if (id !== 'own') { loadExample(id); } else q('.cn-note').textContent = 'Type your equations and parameters.'; schedule(); });
+  ['.cn-eq', '.cn-par', '.cn-st'].forEach((c) => q(c).addEventListener('input', () => { toOwn(); curves = []; schedule(); }));
+  sel('.cn-ip').addEventListener('change', () => { curves = []; schedule(); });
+  ['.cn-lo', '.cn-hi'].forEach((c) => q(c).addEventListener('input', () => { curves = []; schedule(); }));
+  inp('.cn-bp').addEventListener('change', schedule);
+  sel('.cn-var').addEventListener('change', draw);
+  inp('.cn-sl').addEventListener('input', draw);
+  q('.cn-go').addEventListener('click', () => runCurve(false));
+  q('.cn-clear').addEventListener('click', () => { curves = []; draw(); });
+  q('.cn-copy').addEventListener('click', async () => { if (!S) return; const t = [q('.cn-big').textContent, ...[...q('.cn-tab').querySelectorAll('tbody tr')].map((r) => [...r.children].map((c) => c.textContent).join('\t'))].join('\n'); try { await navigator.clipboard.writeText(t); q('.cn-copy').textContent = 'Copied'; setTimeout(() => { q('.cn-copy').textContent = 'Copy special points'; }, 1500); } catch { /* no clipboard */ } });
+  q('.cn-csv1').addEventListener('click', () => { if (!S) return; const { sys, ip, all } = S; save(new Blob([csv([['branch', sys.params[ip], ...sys.vars, 'stable', 'unstable_eigenvalues', 'eigenvalues'], ...all.flatMap((b, bi) => b.points.map((pt) => [bi, pt.p, ...pt.x, pt.stable ? 1 : 0, pt.unstable, pt.eig.map(cplx).join(' ')]))])], { type: 'text/csv' }), 'continuation-branch.csv', 'text/csv'); });
+  q('.cn-csv2').addEventListener('click', () => { if (!S) return; const { sys, ip } = S; save(new Blob([csv([['type', sys.params[ip], ...sys.vars, 'omega', 'l1'], ...specials.map((s) => [s.type, s.p, ...s.x, s.omega ?? '', s.l1 ?? ''])])], { type: 'text/csv' }), 'continuation-special-points.csv', 'text/csv'); });
+  q('.cn-csv3').addEventListener('click', () => { if (!S || !curves.length) return; save(new Blob([csv([['curve', 'p1', 'p2', 'omega'], ...curves.flatMap((c, i) => c.curve.points.map((p) => [`${i + 1} ${c.curve.kind}`, p.p1, p.p2, p.omega ?? '']))])], { type: 'text/csv' }), 'continuation-curves.csv', 'text/csv'); });
+  root.querySelectorAll<HTMLElement>('.cn-svg').forEach((b) => b.addEventListener('click', () => {
+    const c = charts[+b.dataset.i!]; if (!c) return;
+    const P = svgPainter(c.w, c.h); drawChart(P, { ...c, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO });
+    save(new Blob([P.toString()], { type: 'image/svg+xml' }), `continuation-${['diagram', 'two-parameter'][+b.dataset.i!]}.svg`, 'image/svg+xml');
+  }));
+  document.addEventListener('fibub:theme', () => { if (figs.length && S) { paint(q<HTMLCanvasElement>('.cn-f1'), figs[0]); paint(q<HTMLCanvasElement>('.cn-f2'), figs[1]); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Continuation solver', subtitle: q('.cn-big').textContent ?? '', file: 'continuation-solver', sections: report }));
+
+  sel('.cn-pre').value = 'cusp'; loadExample('cusp'); run();
+</script>
+
+<style is:inline>
+  .cnc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .cnc .cn-big { font-size: clamp(18px, 4.6vw, 22px); }
+  .cnc a { color: var(--accent); }
+  .cnc input[type=range] { width: 100%; }
+  .cnc .cn-eq { width: 100%; box-sizing: border-box; }
+</style>

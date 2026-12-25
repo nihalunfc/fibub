@@ -1,0 +1,90 @@
+---
+// #T2160 UK dividend tax 2026-27: allowance and rates on top of other income.
+---
+<div class="tool-ui dvt">
+  <div class="dvt-grid">
+    <label>Other taxable income a year (£): pay, profit, pensions <input data-k="other" inputmode="decimal" /></label>
+    <label>Dividends you receive a year (£) <input data-k="div" inputmode="decimal" /></label>
+  </div>
+  <details><summary>Change the allowance and rates (2026-27 values)</summary>
+    <div class="dvt-grid">
+      <label>Dividend allowance (£) <input data-k="al" inputmode="decimal" /></label>
+      <label>Basic rate (%) <input data-k="rb" inputmode="decimal" /></label>
+      <label>Higher rate (%) <input data-k="rh" inputmode="decimal" /></label>
+      <label>Additional rate (%) <input data-k="ra" inputmode="decimal" /></label>
+      <label>Personal allowance (£) <input data-k="pa" inputmode="decimal" /></label>
+      <label>Basic band size (£) <input data-k="bl" inputmode="decimal" /></label>
+    </div>
+    <p class="dvt-fine">Dividend rates are the same across the UK. The personal allowance shrinks by 1 for every 2 earned over £100,000, and the additional rate starts at £125,140 of income. Check the official source (GOV.UK).</p>
+  </details>
+  <p class="note bad dvt-err" role="alert" hidden></p>
+  <section class="dvt-res">
+    <p class="dvt-say" aria-live="polite"></p>
+    <div class="dvt-cards">
+      <div><span>Dividend tax</span><b class="dvt-tax"></b></div>
+      <div><span>Dividends after tax</span><b class="dvt-net"></b></div>
+      <div><span>Share paid</span><b class="dvt-eff"></b></div>
+      <div><span>Tax on your next £100</span><b class="dvt-marg"></b></div>
+    </div>
+    <details open><summary>Show the working</summary><ol class="dvt-steps"></ol></details>
+    <button type="button" class="btn secondary dvt-copy">Copy result</button>
+  </section>
+  <p class="dvt-fine">Dividend tax only, on income you report yourself; it does not work out your pay, National Insurance, savings interest or dividends inside an ISA or pension (those are tax-free). Scottish taxpayers use the same dividend rates. Not tax advice; check the official source.</p>
+</div>
+
+<style is:inline>
+  .dvt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dvt > *, .dvt-res > * { min-width: 0; }
+  .dvt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .dvt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dvt input, .dvt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dvt input:focus, .dvt select:focus { border-color: var(--accent); outline: none; }
+  .dvt summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .dvt details .dvt-grid { margin-top: 10px; }
+  .dvt-res { display: grid; gap: 12px; }
+  .dvt-say { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .dvt-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .dvt-cards div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .dvt-cards span { font-size: 13px; color: var(--muted); }
+  .dvt-cards b { font-size: clamp(18px, 3.6vw, 26px); overflow-wrap: anywhere; }
+  .dvt-steps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  .dvt-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  .dvt .btn { justify-self: start; }
+</style>
+
+<script>
+  import { divTax, DIV_RATES } from '../../lib/money/uk-dividend-tax';
+  import { num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.dvt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const R = DIV_RATES;
+  const def: Record<string, string> = { other: '50,000', div: '10,000', al: String(R.allowance), rb: String(R.basic * 100), rh: String(R.higher * 100), ra: String(R.additional * 100), pa: String(R.pa), bl: String(R.basicLimit) };
+  Object.keys(def).forEach((k) => (f(k).value = def[k]));
+  const val = (k: string) => (f(k).value.trim() === '' ? 0 : num(f(k).value));
+  const $ = (v: number) => '£' + v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pc = (v: number) => (Math.round(v * 10000) / 100) + '%';
+  let text = '';
+  function run() {
+    const bl = val('bl');
+    const rates = { pa: val('pa'), taperAt: R.taperAt, allowance: val('al'), basicLimit: bl, higherLimit: R.higherLimit - R.basicLimit + bl, basic: val('rb') / 100, higher: val('rh') / 100, additional: val('ra') / 100 };
+    const r = divTax({ other: val('other'), dividends: val('div') }, rates);
+    q('.dvt-err').textContent = r.error; q('.dvt-err').hidden = !r.error; q('.dvt-res').hidden = !!r.error;
+    if (r.error) return;
+    q('.dvt-tax').textContent = $(r.tax); q('.dvt-net').textContent = $(r.net); q('.dvt-eff').textContent = pc(r.effective);
+    q('.dvt-marg').textContent = $(r.marginal * 100);
+    q('.dvt-say').textContent = r.tax === 0 ? 'No dividend tax: your dividends are covered by the personal allowance and the dividend allowance.' : `You would pay about ${$(r.tax)} tax on ${$(val('div'))} of dividends, ${pc(r.effective)} of them.`;
+    const steps = [
+      `Personal allowance ${$(r.pa)} (it shrinks above £100,000 of total income). Other income over it: ${$(r.otherTaxable)}.`,
+      `Dividends over any allowance left: ${$(r.divTaxable)}. They sit on top of your other income.`,
+      `Dividend allowance: the first ${$(r.allowanceUsed)} of dividends is taxed at 0%.`,
+      `In the basic band ${$(r.inBasic)}, higher band ${$(r.inHigher)}, additional band ${$(r.inAdditional)} (before the allowance).`,
+      `Tax = ${$(r.taxBasic)} basic + ${$(r.taxHigher)} higher + ${$(r.taxAdditional)} additional = ${$(r.tax)}.`,
+    ];
+    q('.dvt-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    text = q('.dvt-say').textContent + '\n' + steps.join('\n');
+  }
+  q('.dvt-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.dvt-copy').textContent = 'Copied'; setTimeout(() => (q('.dvt-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', run);
+  run();
+</script>

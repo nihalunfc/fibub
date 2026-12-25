@@ -1,0 +1,196 @@
+---
+// #T1962 LZ compression: step through LZ77, LZ78 and LZW, compare sizes with entropy, and measure similarity by compression.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax lz">
+  <div class="ax-card">
+    <label>Ready-made example <select class="lz-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help lz-exnote"></p>
+    <label style="display:block;margin-top:10px">Your text (up to 3,000 characters)
+      <textarea class="lz-in" rows="3" spellcheck="false" maxlength="3000" style="width:100%"></textarea></label>
+    <p class="ax-err lz-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="Method"><button type="button" class="lz-m" data-m="77" aria-pressed="true">LZ77</button><button type="button" class="lz-m" data-m="78" aria-pressed="false">LZ78</button><button type="button" class="lz-m" data-m="w" aria-pressed="false">LZW</button></div>
+      <label class="lz-winl">Window <select class="lz-win" aria-label="LZ77 window size"><option value="16">16 bytes</option><option value="64">64 bytes</option><option value="256">256 bytes</option><option value="4096" selected>4,096 bytes</option></select></label>
+    </div>
+    <p class="ax-help lz-what"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row">
+      <button type="button" class="btn secondary small lz-prev" aria-label="Previous step">&#9664;</button>
+      <button type="button" class="btn small lz-play">Play</button>
+      <button type="button" class="btn secondary small lz-next" aria-label="Next step">&#9654;</button>
+      <button type="button" class="btn secondary small lz-end">Show all</button>
+    </div>
+    <label style="display:block;margin-top:8px">Step <input class="lz-step" type="range" min="0" max="0" value="0" aria-label="Step" style="width:100%" /></label>
+    <pre class="lz-text" aria-label="The text with the current step marked"></pre>
+    <p class="lz-note" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="lz-tbl"></table></div>
+    <p class="ax-help lz-cap" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>How small did it get?</h2>
+    <div class="lz-bars"></div>
+    <p class="lz-say" aria-live="polite"></p>
+    <p class="ax-help">Sizes count bits: LZ77 spends 1 + 8 bits on a literal and 1 + log₂(window) + 8 bits on a copy; LZ78 spends log₂(entries so far) + 8 bits a token; LZW spends 9 bits a code, then 10 and more as the table grows. They are teaching sizes, not file formats. The "order-0 entropy" bar is the best a code could do knowing only how often each character occurs, ignoring order.</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary lz-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Compression as a similarity measure</h2>
+    <p class="ax-help">Two texts that share a lot compress better together than apart. The normalised compression distance is (C(AB) − min(C(A), C(B))) / max(C(A), C(B)), with C the LZ77 size above: near 0 means very alike, near 1 means unrelated. Short texts are noisy, so use a few hundred characters.</p>
+    <label>Pair <select class="lz-pair" aria-label="Pair of texts"></select></label>
+    <label style="display:block;margin-top:8px">Text A <textarea class="lz-a" rows="2" spellcheck="false" maxlength="2000" style="width:100%"></textarea></label>
+    <label style="display:block;margin-top:8px">Text B <textarea class="lz-b" rows="2" spellcheck="false" maxlength="2000" style="width:100%"></textarea></label>
+    <p class="lz-ncd" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Why random data cannot shrink</h2>
+    <p class="ax-help">There are 2<sup>n</sup> files of n bits but only 2<sup>n</sup> − 1 files that are shorter, so no lossless method can shrink every file. Counting the shorter targets shows how few can shrink a lot:</p>
+    <div class="ax-scroll"><table class="lz-count"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .lz-in, .lz-a, .lz-b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .lz-winl { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+  .lz-m { min-height: 40px; }
+  .lz-text { margin: 10px 0 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow-y: auto; }
+  .lz-text i { font-style: normal; }
+  .lz-text .d { color: var(--muted); }
+  .lz-text .c { background: var(--accent); color: var(--accent-ink); border-radius: 2px; }
+  .lz-text .s { outline: 2px dashed var(--accent2, #c26a00); outline-offset: -1px; }
+  .lz-note, .lz-say, .lz-ncd { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .lz-tbl td, .lz-tbl th, .lz-count td, .lz-count th { white-space: nowrap; text-align: right; padding: 3px 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .lz-tbl td:last-child, .lz-tbl th:last-child { text-align: left; }
+  .lz-tbl tr.cur td { background: var(--accent); color: var(--accent-ink); }
+  .lz-bar { display: grid; grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr) 6.5em; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .lz-bar b { display: block; height: 16px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+  .lz-bar b.over { background: var(--bad, #b3261e); }
+  .lz-bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  import * as Z from '../../lib/sci/lz-compression';
+  import { pagePalette, save, LIGHT } from '../../lib/report';
+
+  const root = document.querySelector('.lz') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = q<HTMLTextAreaElement>('.lz-in'), win = q<HTMLSelectElement>('.lz-win'), stepIn = q<HTMLInputElement>('.lz-step'), A = q<HTMLTextAreaElement>('.lz-a'), B = q<HTMLTextAreaElement>('.lz-b');
+  const fmt = (n: number) => Math.round(n).toLocaleString('en');
+  let method: '77' | '78' | 'w' = '77', bytes = new Uint8Array(0), toks: any[] = [], step = 0, timer = 0, sz: Z.Sizes | null = null, defl: number | null | undefined, gen = 0;
+  const showCh = (c: number) => (c === 10 ? '↵' : c === 32 ? '␣' : c < 32 || c > 126 ? '·' : String.fromCharCode(c));
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const phrase = (b: Uint8Array) => esc([...b].map(showCh).join(''));
+  const spans = (pos: number, len: number) => [...bytes].map((c, i) => `<i class="${i < pos ? 'd' : i < pos + len ? 'c' : ''}">${esc(showCh(c))}</i>`).join('');
+
+  function compute() {
+    stop();
+    let text = inp.value; const err = q('.lz-err');
+    if (!text.length) { err.textContent = 'Type or paste some text to compress.'; err.hidden = false; } else err.hidden = true;
+    bytes = Z.enc(text).slice(0, 8000);
+    const w = +win.value; q('.lz-winl').toggleAttribute('hidden', method !== '77');
+    toks = method === '77' ? Z.lz77(bytes, w).tokens : method === '78' ? Z.lz78(bytes).tokens : Z.lzw(bytes).tokens;
+    sz = Z.sizes(bytes, w); defl = undefined;
+    step = Math.max(0, toks.length - 1); stepIn.max = String(Math.max(0, toks.length - 1)); stepIn.value = String(step);
+    q('.lz-what').textContent = method === '77' ? 'LZ77 keeps a sliding window of recent text. At each point it looks for the longest earlier match (at least 3 bytes, copies may overlap themselves) and writes (go back d, copy l), or a plain literal if nothing matches.'
+      : method === '78' ? 'LZ78 builds a dictionary of phrases. Each token is (a known phrase, the next character); the phrase plus that character becomes the next dictionary entry.'
+      : 'LZW starts with all single bytes as codes 0 to 255. Each code stands for the longest known phrase; the phrase plus the next character is added to the table, so nothing but codes is sent.';
+    bars(); table(); draw(); pair();
+    const my = ++gen; Z.deflateSize(bytes).then((v) => { if (my === gen) { defl = v; bars(); } });
+  }
+  function draw() {
+    const t = toks[step], total = toks.length, el = q('.lz-text'), note = q('.lz-note');
+    if (!total) { el.innerHTML = ''; note.textContent = 'Nothing to compress yet.'; stepIn.value = '0'; return; }
+    let src = '';
+    el.innerHTML = spans(t.pos, t.len);
+    const kids = el.children;
+    if (method === '77' && t.d !== undefined) for (let i = t.pos - t.d; i < t.pos - t.d + t.l; i++) if (kids[i] && i < t.pos) (kids[i] as HTMLElement).classList.add('s');
+    if (method === '77') note.textContent = t.lit !== undefined ? `Token ${step + 1} of ${total}: no earlier match of 3 or more bytes, so write the literal "${showCh(t.lit)}" (9 bits).` : `Token ${step + 1} of ${total}: go back ${t.d}, copy ${t.l}: "${phrase(bytes.slice(t.pos, t.pos + t.len))}" (the dashed bytes) costs ${1 + Math.ceil(Math.log2(+win.value)) + 8} bits instead of ${8 * t.l}.${t.d < t.l ? ' The copy overlaps itself, so it repeats the last ' + t.d + ' byte(s).' : ''}`;
+    else if (method === '78') { const known = t.idx === 0 ? 'the empty phrase' : `entry ${t.idx} "${phrase(bytes.slice(t.pos, t.pos + t.len - (t.ch >= 0 ? 1 : 0)))}"`; note.textContent = t.ch >= 0 ? `Token ${step + 1} of ${total}: longest known phrase is ${known}; the next character is "${showCh(t.ch)}". Add entry ${t.entry} = "${phrase(bytes.slice(t.pos, t.pos + t.len))}".` : `Token ${step + 1} of ${total}: the text ends inside a known phrase (${known}); nothing new to add.`; }
+    else note.textContent = `Token ${step + 1} of ${total}: longest phrase in the table is "${phrase(bytes.slice(t.pos, t.pos + t.len))}", written as code ${t.code} (${t.width} bits).${t.entry >= 0 ? ` Add entry ${t.entry} = "${phrase(t.str)}".` : ' The text ends here.'}`;
+    void src; stepIn.value = String(step); table();
+  }
+  function table() {
+    const tb = q('.lz-tbl'), cap = q('.lz-cap'); if (!toks.length) { tb.innerHTML = ''; cap.hidden = true; return; }
+    const from = Math.max(0, step - 199), rows: string[] = [];
+    const head = method === '77' ? '<tr><th>#</th><th>token</th><th>text</th></tr>' : method === '78' ? '<tr><th>#</th><th>(entry, char)</th><th>new entry</th></tr>' : '<tr><th>#</th><th>code</th><th>new entry</th></tr>';
+    for (let i = from; i <= step; i++) {
+      const t = toks[i], c = i === step ? ' class="cur"' : '';
+      if (method === '77') rows.push(`<tr${c}><td>${i + 1}</td><td>${t.lit !== undefined ? 'literal' : `(${t.d}, ${t.l})`}</td><td>${phrase(bytes.slice(t.pos, t.pos + t.len))}</td></tr>`);
+      else if (method === '78') rows.push(`<tr${c}><td>${i + 1}</td><td>(${t.idx}, ${t.ch >= 0 ? esc(showCh(t.ch)) : 'end'})</td><td>${t.entry >= 0 ? t.entry + ' = ' + phrase(bytes.slice(t.pos, t.pos + t.len)) : ''}</td></tr>`);
+      else rows.push(`<tr${c}><td>${i + 1}</td><td>${t.code}</td><td>${t.entry >= 0 ? t.entry + ' = ' + phrase(t.str) : ''}</td></tr>`);
+    }
+    tb.innerHTML = head + rows.join(''); cap.hidden = from === 0; cap.textContent = `Showing the latest 200 of ${toks.length} tokens up to the current step.`;
+  }
+  function bars() {
+    const el = q('.lz-bars'), say = q('.lz-say');
+    if (!sz || !sz.n) { el.innerHTML = ''; say.textContent = ''; return; }
+    const rows: [string, number][] = [['Original (8 bits each)', sz.originalBits], ['Order-0 entropy limit', sz.entropyBits], ['LZ77', sz.lz77], ['LZ78', sz.lz78], ['LZW', sz.lzw]];
+    if (defl) rows.push(['DEFLATE (real, with Huffman)', defl * 8]);
+    const max = Math.max(...rows.map((r) => r[1]));
+    el.innerHTML = rows.map(([n, v]) => `<div class="lz-bar"><span>${n}</span><b class="${v > sz!.originalBits * 1.0005 ? 'over' : ''}" style="width:${Math.max(0.5, (100 * v) / max)}%"></b><span>${fmt(v / 8)} B<br>${(100 * v / sz!.originalBits).toFixed(0)}%</span></div>`).join('');
+    const best = rows.slice(2, 5).reduce((a, b) => (b[1] < a[1] ? b : a));
+    say.textContent = best[1] > sz.originalBits ? `Every method made this ${fmt(sz.n)}-byte input bigger: the saved repeats do not pay for the extra bits that describe them. Entropy per character is ${sz.h0.toFixed(2)} bits against 8 stored.` : `Best here: ${best[0]} at ${(100 * best[1] / sz.originalBits).toFixed(0)}% of the original. Order-0 entropy is ${sz.h0.toFixed(2)} bits per character, a limit of ${(100 * sz.entropyBits / sz.originalBits).toFixed(0)}% for a code that ignores order.${sz.lz77 < sz.entropyBits ? ' LZ77 beat it because repeats are order, which entropy per character cannot see.' : ''}`;
+  }
+  function pair() {
+    const a = Z.enc(A.value), b = Z.enc(B.value), out = q('.lz-ncd');
+    if (a.length < 20 || b.length < 20) { out.textContent = 'Enter at least 20 characters in each box.'; return; }
+    const d = Z.ncd(a, b);
+    out.textContent = `Distance = ${d.toFixed(3)}. ${d < 0.35 ? 'Very alike: they compress much better together.' : d < 0.7 ? 'Some shared material.' : 'Hardly anything in common.'} (C(A) = ${Z.lz77(a, 8192).bits} bits, C(B) = ${Z.lz77(b, 8192).bits}, C(AB) = ${Z.lz77(Uint8Array.from([...a, ...b]), 8192).bits}.)`;
+  }
+  function stop() { if (timer) clearInterval(timer); timer = 0; q('.lz-play').textContent = 'Play'; }
+  q('.lz-play').addEventListener('click', () => { if (timer) { stop(); return; } if (!toks.length) return; if (step >= toks.length - 1) step = 0; q('.lz-play').textContent = 'Pause'; draw(); timer = window.setInterval(() => { step = Math.min(toks.length - 1, step + 1); draw(); if (step >= toks.length - 1) stop(); }, 600); });
+  q('.lz-prev').addEventListener('click', () => { stop(); step = Math.max(0, step - 1); draw(); });
+  q('.lz-next').addEventListener('click', () => { stop(); step = Math.min(Math.max(0, toks.length - 1), step + 1); draw(); });
+  q('.lz-end').addEventListener('click', () => { stop(); step = Math.max(0, toks.length - 1); draw(); });
+  stepIn.addEventListener('input', () => { stop(); step = +stepIn.value; draw(); });
+  root.querySelectorAll<HTMLButtonElement>('.lz-m').forEach((b) => b.addEventListener('click', () => { method = b.dataset.m as any; root.querySelectorAll('.lz-m').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); compute(); }));
+  inp.addEventListener('input', compute); win.addEventListener('change', compute); A.addEventListener('input', pair); B.addEventListener('input', pair);
+  q('.lz-png').addEventListener('click', () => {
+    if (!sz) return; const rows: [string, number][] = [['Original', sz.originalBits], ['Entropy limit', sz.entropyBits], ['LZ77', sz.lz77], ['LZ78', sz.lz78], ['LZW', sz.lzw]]; if (defl) rows.push(['DEFLATE', defl * 8]);
+    const c = document.createElement('canvas'); c.width = 900; c.height = 140 + rows.length * 56; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, c.height);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`LZ compression of ${fmt(sz.n)} bytes`, 16, 40); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', 790, 40);
+    const max = Math.max(...rows.map((r) => r[1])); rows.forEach(([n, v], i) => { const y = 80 + i * 56; x.fillStyle = '#0a0a0a'; x.font = '18px system-ui, sans-serif'; x.fillText(n, 16, y + 22); x.fillStyle = v > sz!.originalBits * 1.0005 ? '#b3261e' : LIGHT.accent; x.fillRect(190, y, Math.max(2, (480 * v) / max), 30); x.fillStyle = '#0a0a0a'; x.fillText(`${fmt(v / 8)} B (${(100 * v / sz!.originalBits).toFixed(0)}%)`, 190 + Math.max(2, (480 * v) / max) + 10, y + 22); });
+    c.toBlob((b) => { if (b) save(b, 'lz-compression.png', 'image/png'); });
+  });
+  // ---------- counting argument ----------
+  { const t = q('.lz-count'); const rows = [8, 16, 32].map((n) => `<tr><td>${n}</td><td>${(2 ** n).toLocaleString('en')}</td><td>${(2 ** n - 1).toLocaleString('en')}</td><td>${(100 * Z.shrinkFraction(n, 1)).toFixed(1)}%</td><td>${(100 * Z.shrinkFraction(n, 8)).toFixed(n === 8 ? 1 : 3)}%</td></tr>`);
+    t.innerHTML = `<tr><th>bits n</th><th>files of n bits</th><th>shorter files</th><th>can shrink ≥ 1 bit (at most)</th><th>can shrink ≥ 8 bits (at most)</th></tr>${rows.join('')}`; }
+  // ---------- examples ----------
+  const lorem = 'the cat sat on the mat. the cat sat on the hat. the dog sat on the log. the cat and the dog sat on the mat and the log. ';
+  const ex = (text: string, m: '77' | '78' | 'w', w = '4096', stepTo: 'end' | number = 'end') => () => { inp.value = text; win.value = w; method = m; root.querySelectorAll('.lz-m').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === m))); compute(); if (stepTo !== 'end') { step = Math.min(stepTo, Math.max(0, toks.length - 1)); draw(); } };
+  const rt = Z.randomText(300, 'abcdefghijklmnopqrstuvwxyz', 21), dna = Z.randomText(400, 'ACGT', 5), junk = Z.randomText(400, '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~', 8), r100 = Z.randomText(100, 'abcdefghijklmnopqrstuvwxyz', 3);
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'abracadabra abracadabra: LZ77', note: 'Step through the copies. The second half is nearly one long copy from 12 bytes back.', go: ex('abracadabra abracadabra', '77', '4096', 0) },
+    { name: 'TOBEORNOTTOBEORTOBEORNOT: LZW', note: 'The textbook LZW example: codes 84 79 66 69 79 82 78 79 84 256 258 260 265 259 261 263. Sixteen 9-bit codes replace 24 bytes.', go: ex('TOBEORNOTTOBEORTOBEORNOT', 'w', '4096', 0) },
+    { name: 'ABBCBCABABCAABCAAB: LZ78', note: 'The textbook LZ78 example: (0,A) (0,B) (2,C) (3,A) (2,A) (4,A) (6,B). Watch the dictionary grow one phrase at a time.', go: ex('ABBCBCABABCAABCAAB', '78', '4096', 0) },
+    { name: 'A repeated sentence: huge saving', note: 'The same sentence six times: after the first copy, each repeat is one 21-bit copy token.', go: ex('Compression finds repeats. '.repeat(6), '77') },
+    { name: 'One long run: an overlapping copy', note: 'One literal then a single copy of 99 bytes from 1 byte back. A copy may read bytes it is still writing, which is how runs cost almost nothing.', go: ex('a'.repeat(100), '77') },
+    { name: 'English-like text with repeated words', note: 'Repeated words and phrases compress, but less than exact repeats; entropy per character is about 4 bits.', go: ex(lorem, '77') },
+    { name: 'DNA letters: entropy says 2 bits, LZ cannot see it', note: 'Random A, C, G, T has entropy 2 bits per letter, so a code that knows the four letters could store it in 25%. LZ methods only find repeats, and a random sequence has few: LZW reaches about 44%, LZ77 about 73%.', go: ex(dna, '77') },
+    { name: 'The window matters', note: 'A random 100-letter string written twice. A 256-byte window finds the second copy; a 64-byte window cannot see back far enough.', go: ex(r100 + r100, '77', '64') },
+    { name: 'Broken: tiny input grows', note: 'Three letters become 27 bits, bigger than the 24 they started with: each token carries bookkeeping bits and there is nothing to reuse.', go: ex('hi!', '77') },
+    { name: 'Broken: random letters barely compress', note: 'No repeats to find, so LZ spends extra bits describing nothing. Random data is incompressible: the entropy line sits at 59% only because 26 letters do not need 8 bits each.', go: ex(rt, '77') },
+    { name: 'Broken: random symbols look like compressed data', note: 'Compressed files look random, so compressing them again gains nothing, and the counting argument at the bottom shows why no method can shrink all files.', go: ex(junk, 'w') },
+  ];
+  const sel = q<HTMLSelectElement>('.lz-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.lz-exnote').textContent = e.note; e.go(); });
+  // ---------- similarity pairs ----------
+  const fox = 'The quick brown fox jumps over the lazy dog while the sun sets slowly behind the hills. ', fox2 = 'The quick brown fox leaps over the lazy cat while the sun rises slowly above the hills. ';
+  const PAIRS: [string, string, string][] = [
+    ['Almost the same sentence', fox.repeat(3), fox2.repeat(3)],
+    ['The same text twice', fox.repeat(3), fox.repeat(3)],
+    ['Two unrelated random texts', Z.randomText(260, 'abcdefghijklmnopqrstuvwxyz ', 31), Z.randomText(260, 'abcdefghijklmnopqrstuvwxyz ', 32)],
+    ['English against random letters', fox.repeat(3), Z.randomText(260, 'abcdefghijklmnopqrstuvwxyz ', 33)],
+    ['Broken: very short texts (too noisy)', 'the cat sat on the mat', 'the dog sat on the log'],
+  ];
+  const ps = q<HTMLSelectElement>('.lz-pair'); PAIRS.forEach((p, i) => ps.add(new Option(p[0], String(i))));
+  ps.addEventListener('change', () => { const p = PAIRS[+ps.value]; A.value = p[1]; B.value = p[2]; pair(); });
+  A.value = PAIRS[0][1]; B.value = PAIRS[0][2];
+  q('.lz-exnote').textContent = EX[0].note; EX[0].go();
+  (window as any).__lz = { get sz() { return sz; }, get toks() { return toks; } };
+</script>

@@ -1,0 +1,288 @@
+---
+// #T1625 Roulette curves: spirograph, cycloids, roses, Lissajous figures, harmonograph and typed parametric curves.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rc">
+  <div class="ax-card">
+    <label class="rc-fl">Example
+      <select class="rc-ex" aria-label="Example"></select>
+    </label>
+    <p class="ax-help rc-exn" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg rc-modes" role="group" aria-label="Curve type"></div>
+    </div>
+    <div class="rc-kind ax-row" hidden style="margin-top:10px">
+      <div class="ax-seg rc-kindseg" role="group" aria-label="Where the small circle rolls"><button type="button" data-kind="hypo" aria-pressed="true">Inside the ring</button><button type="button" data-kind="epi" aria-pressed="false">Outside the ring</button></div>
+    </div>
+    <div class="ax-grid rc-fields" style="margin-top:12px"></div>
+    <p class="ax-err rc-err" hidden></p>
+    <p class="ax-help rc-fhelp"></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="rc-eq"></p>
+    <canvas class="rc-cv" role="img" aria-label="The curve"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small rc-play">Animate</button>
+      <button type="button" class="btn secondary small rc-all">Show all</button>
+      <label class="rc-sp">Speed <select class="rc-speed"><option value="0.3">Slow</option><option value="1" selected>Medium</option><option value="3">Fast</option></select></label>
+    </div>
+    <p class="ax-help">Animate draws the curve as the small circle rolls (grey) with the pen (dot). Tap the picture to read the point.</p>
+    <p class="rc-trace" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary rc-png">PNG</button>
+      <button type="button" class="btn secondary rc-svg">SVG</button>
+    </div>
+  </div>
+
+  <div class="ax-card rc-out">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts rc-facts"></dl>
+    <p class="rc-why ax-help"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .rc-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .rc-eq { margin: 0 0 10px; font-size: 16px; font-family: ui-serif, Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+  .rc-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: crosshair; background: var(--bg); }
+  .rc-sp { display: inline-flex; flex-direction: row !important; gap: 8px; align-items: center; }
+  .rc-sp select { width: auto; }
+  .rc-trace { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .rc-modes button { padding: 8px 10px; }
+  .rc-fields label { font-weight: 600; }
+  .rc-fields small { font-weight: 400; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/roulette-curves';
+  import { parse, compile, variables } from '../../lib/sci/expr';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  type Field = { k: string; label: string; def: string; hint?: string };
+  type ModeId = 'spiro' | 'cycloid' | 'rose' | 'lissajous' | 'harmonograph' | 'typed';
+  const MODES: { id: ModeId; name: string; fields: Field[]; help: string }[] = [
+    { id: 'spiro', name: 'Spirograph', help: 'A wheel with r teeth rolls round a ring of R teeth. The pen sits d × r from the wheel centre (d = 1 is the rim, so the curve has sharp cusps). The numbers can be formulas, like 100*sqrt(2).', fields: [
+      { k: 'R', label: 'Ring teeth R', def: '96' }, { k: 'r', label: 'Wheel teeth r', def: '30' }, { k: 'd', label: 'Pen offset d (× r)', def: '0.7' }] },
+    { id: 'cycloid', name: 'Cycloid', help: 'A wheel of radius r rolls along a line. d = 1 puts the pen on the rim (the cycloid, with cusps); d < 1 is inside the wheel (smooth waves); d > 1 is a pen on a flange outside the wheel (loops).', fields: [
+      { k: 'r', label: 'Wheel radius r', def: '1' }, { k: 'd', label: 'Pen offset d (× r)', def: '1' }, { k: 'n', label: 'Turns of the wheel', def: '3' }] },
+    { id: 'rose', name: 'Rose', help: 'r = cos(kθ). Whole k gives k petals when k is odd and 2k when it is even; k = p/q in lowest terms closes after q or 2q half-turns. An irrational k never closes.', fields: [{ k: 'k', label: 'Petal number k', def: '5/3' }] },
+    { id: 'lissajous', name: 'Lissajous', help: 'x = sin(a t + φ), y = sin(b t). Two signals at frequencies a and b: a ratio of whole numbers closes into a knot, an irrational ratio never does.', fields: [
+      { k: 'a', label: 'Frequency a', def: '3' }, { k: 'b', label: 'Frequency b', def: '2' }, { k: 'ph', label: 'Phase φ (degrees)', def: '45' }] },
+    { id: 'harmonograph', name: 'Harmonograph', help: 'Two pendulums move the pen left-right and two move it up-down; friction makes it spiral in. Each frequency is in cycles per unit time; a tiny detuning makes the pattern slowly turn.', fields: [
+      { k: 'f1', label: 'x pendulum 1 freq', def: '2' }, { k: 'f2', label: 'x pendulum 2 freq', def: '3' }, { k: 'f3', label: 'y pendulum 1 freq', def: '3.003' }, { k: 'f4', label: 'y pendulum 2 freq', def: '2' },
+      { k: 'p1', label: 'Phase 1 (degrees)', def: '0' }, { k: 'p2', label: 'Phase 2 (degrees)', def: '90' }, { k: 'p3', label: 'Phase 3 (degrees)', def: '0' }, { k: 'p4', label: 'Phase 4 (degrees)', def: '180' },
+      { k: 'dm', label: 'Damping', def: '0.02' }, { k: 'T', label: 'Time to run', def: '120' }] },
+    { id: 'typed', name: 'Typed', help: 'Your own roulette: type x(t) and y(t). You can use t, three constants a, b, c, and functions such as sin, cos, exp, sqrt, pi.', fields: [
+      { k: 'x', label: 'x(t) =', def: '(a-b)*cos(t) + c*cos((a-b)/b*t)' }, { k: 'y', label: 'y(t) =', def: '(a-b)*sin(t) - c*sin((a-b)/b*t)' },
+      { k: 'a', label: 'a', def: '5' }, { k: 'b', label: 'b', def: '3' }, { k: 'c', label: 'c', def: '4' }, { k: 't0', label: 't from', def: '0' }, { k: 't1', label: 't to', def: '6*pi' }] },
+  ];
+  type Ex = { name: string; mode: ModeId; kind?: 'hypo' | 'epi'; v: Record<string, string>; broken?: string; note: string };
+  const EX: Ex[] = [
+    { name: 'Classic spirograph (96 / 30 teeth)', mode: 'spiro', kind: 'hypo', v: { R: '96', r: '30', d: '0.7' }, note: '96 and 30 share the factor 6, so there are 96/6 = 16 petals and the pen is home after 30/6 = 5 laps.' },
+    { name: 'Astroid (R = 4r, pen on the rim)', mode: 'spiro', kind: 'hypo', v: { R: '4', r: '1', d: '1' }, note: 'Four sharp cusps. Its edge is x^(2/3) + y^(2/3) = 4^(2/3) and its length is 6R = 24.' },
+    { name: 'Deltoid (R = 3r, pen on the rim)', mode: 'spiro', kind: 'hypo', v: { R: '3', r: '1', d: '1' }, note: 'Three cusps: a curved triangle.' },
+    { name: 'Cardioid (outside, R = r)', mode: 'spiro', kind: 'epi', v: { R: '1', r: '1', d: '1' }, note: 'A wheel rolling round an equal wheel makes the heart shape: area 6πr², length 16r.' },
+    { name: 'Nephroid (outside, R = 2r)', mode: 'spiro', kind: 'epi', v: { R: '2', r: '1', d: '1' }, note: 'The bright curve of light inside a coffee cup is close to this.' },
+    { name: 'Cycloid (pen on the rim)', mode: 'cycloid', v: { r: '1', d: '1', n: '3' }, note: 'Arch length is 8r and the area under one arch is 3πr², three times the wheel. It is also the curve of quickest descent.' },
+    { name: 'Prolate trochoid (loops)', mode: 'cycloid', v: { r: '1', d: '1.8', n: '4' }, note: 'A pen outside the wheel moves backwards at the bottom of each turn and ties a loop, like a train wheel flange.' },
+    { name: 'Rose with 5 petals', mode: 'rose', v: { k: '5' }, note: 'Odd whole k gives k petals; the curve is complete after half a turn.' },
+    { name: 'Rose k = 5/3', mode: 'rose', v: { k: '5/3' }, note: 'Both 5 and 3 are odd, so there are 5 petals, but they overlap and it takes 3 half-turns to finish.' },
+    { name: 'Lissajous 3 : 2', mode: 'lissajous', v: { a: '3', b: '2', ph: '45' }, note: 'A closed knot with 2·3·2 − 3 − 2 = 7 crossings.' },
+    { name: 'Harmonograph', mode: 'harmonograph', v: { f1: '2', f2: '3', f3: '3.003', f4: '2', p1: '0', p2: '90', p3: '0', p4: '180', dm: '0.02', T: '120' }, note: 'Friction shrinks the swing, so the pen spirals in. The 0.003 detuning slowly rotates the pattern.' },
+    { name: 'Typed: your own hypotrochoid', mode: 'typed', v: { x: '(a-b)*cos(t) + c*cos((a-b)/b*t)', y: '(a-b)*sin(t) - c*sin((a-b)/b*t)', a: '5', b: '3', c: '4', t0: '0', t1: '6*pi' }, note: 'The same curve as the spirograph with R = a, r = b and pen distance c, written out by hand.' },
+    { name: 'BROKEN: ring and wheel ratio is irrational', mode: 'spiro', kind: 'hypo', v: { R: '100*sqrt(2)', r: '30', d: '0.7' }, broken: 'R/r = 4.714... is not a ratio of whole numbers, so the pen never returns to its starting point: it keeps laying new loops and slowly fills a ring. The gap to the start never reaches zero.', note: '' },
+    { name: 'BROKEN: rose with irrational k', mode: 'rose', v: { k: 'sqrt(2)' }, broken: 'k = √2 is not p/q, so the rose never closes. After more and more turns the petals fill the whole disc.', note: '' },
+    { name: 'BROKEN: nearly equal gears, 97 / 96 teeth', mode: 'spiro', kind: 'hypo', v: { R: '97', r: '96', d: '0.9' }, broken: 'The curve closes only after 96 laps because 97 and 96 share no factor. A real toy would take hours; here the picture is a thick band of 97 overlapping lobes.', note: '' },
+  ];
+
+  const root = document.querySelector('.rc') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.rc-cv'), fieldsEl = q<HTMLElement>('.rc-fields'), errEl = q<HTMLElement>('.rc-err');
+  const exSel = q<HTMLSelectElement>('.rc-ex');
+  let mode: ModeId = 'spiro', kind: 'hypo' | 'epi' = 'hypo';
+  const vals: Record<string, string> = {};
+  let pts: C.P[] = [], tEnd = 1, f: (t: number) => C.P = () => [0, 0], draw: { c?: C.P; pen?: C.P; R?: number; r?: number; spin?: number; base?: boolean; rr?: number } = {};
+  let progress = 1, playing = false, raf = 0, last = 0, view = { cx: 0, cy: 0, h: 1 }, probe: C.P | null = null, title = '', eqText = '';
+  let rollAt: ((t: number) => { c: C.P; pen: C.P; rad: number; spin: number; line?: boolean }) | null = null;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  exSel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  q('.rc-modes').innerHTML = MODES.map((m) => `<button type="button" data-mode="${m.id}" aria-pressed="false">${m.name}</button>`).join('');
+
+  function num(s: string, what: string): number {
+    const src = (s ?? '').trim(); if (!src) throw new Error(`${what} is empty: type a number.`);
+    let node; try { node = parse(src.replace(/,/g, '.')); } catch (e) { throw new Error(`${what}: ${(e as Error).message}`); }
+    if (variables(node).length) throw new Error(`${what} should be a plain number or formula without letters.`);
+    const v = compile(node, [])([]); if (!Number.isFinite(v)) throw new Error(`${what} does not give a number.`); return v;
+  }
+  function renderFields() {
+    const M = MODES.find((m) => m.id === mode)!;
+    fieldsEl.innerHTML = M.fields.map((fl) => `<label>${fl.label}<input data-k="${fl.k}" inputmode="${fl.k === 'x' || fl.k === 'y' || fl.k === 'k' ? 'text' : 'decimal'}" spellcheck="false" autocomplete="off" value="${(vals[fl.k] ?? fl.def).replace(/"/g, '&quot;')}" /></label>`).join('');
+    if (mode === 'typed') fieldsEl.querySelectorAll('label').forEach((l, i) => { if (i < 2) (l as HTMLElement).style.gridColumn = '1 / -1'; });
+    q('.rc-fhelp').textContent = M.help; (q('.rc-kind') as HTMLElement).hidden = mode !== 'spiro';
+    root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    root.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  }
+  const get = (k: string, what: string) => num(vals[k] ?? MODES.find((m) => m.id === mode)!.fields.find((x) => x.k === k)!.def, what);
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+
+  function build() {
+    errEl.hidden = true; let facts = '', why = ''; rollAt = null;
+    try {
+      if (mode === 'spiro') {
+        const R = get('R', 'Ring teeth'), r = get('r', 'Wheel teeth'), d = get('d', 'Pen offset');
+        if (R <= 0 || r <= 0) throw new Error('Both tooth counts must be above zero.');
+        if (kind === 'hypo' && r >= R) throw new Error('Inside the ring the wheel must be smaller than the ring (r below R). Try r < R, or switch to "Outside the ring".');
+        if (Math.max(R, r) > 5000) throw new Error('Please keep R and r at 5000 or less.');
+        const dd = d * r, cl = C.spiroClosure(R, r), k = Math.abs(kind === 'hypo' ? (R - r) / r : (R + r) / r);
+        const turns = cl.closes ? Math.min(cl.q, 400) : 40, T = C.TAU * turns;
+        f = (t) => C.spiro(kind, R, r, dd, t); tEnd = T;
+        const n = Math.min(120000, Math.ceil(turns * (40 * k + 200)));
+        pts = C.sample(f, 0, T, n);
+        rollAt = (t) => { const o = C.rolling(kind, R, r, dd, t); return { c: o.c, pen: o.pen, rad: r, spin: o.spin }; };
+        const ring: C.P[] = []; for (let i = 0; i <= 120; i++) ring.push([R * Math.cos((C.TAU * i) / 120), R * Math.sin((C.TAU * i) / 120)]); draw = { base: true, R };
+        title = `${kind === 'hypo' ? 'Hypotrochoid' : 'Epitrochoid'}, R = ${sig(R, 5)}, r = ${sig(r, 5)}, d = ${sig(d, 4)} r`;
+        eqText = kind === 'hypo' ? `x = (R−r) cos t + d cos((R−r)t/r),  y = (R−r) sin t − d sin((R−r)t/r)` : `x = (R+r) cos t − d cos((R+r)t/r),  y = (R+r) sin t − d sin((R+r)t/r)`;
+        const int = Number.isInteger(R) && Number.isInteger(r), tl = int ? C.teethLobes(R, r) : null;
+        if (cl.closes) {
+          facts += fact('Closes?', 'Yes', `R / r = ${cl.p}/${cl.q} in lowest terms`);
+          facts += fact(Math.abs(d - 1) < 1e-9 ? 'Cusps' : 'Petals (lobes)', String(cl.lobes), tl ? `R ÷ gcd(R, r) = ${R} ÷ ${tl.g}` : '');
+          facts += fact('Laps to close', String(cl.q), tl ? `r ÷ gcd = ${r} ÷ ${tl.g}` : 'turns of the guide circle');
+          if (cl.q > 400) why = 'This curve needs more than 400 laps to close, so only the first 400 are drawn.';
+        } else {
+          const g = C.returnGap(f, 0.5, T, 30000);
+          facts += fact('Closes?', 'Never', 'R / r is not a ratio of small whole numbers');
+          facts += fact('Closest return to the start', sig(g.gap, 3), `within the first ${turns} laps (the ring has radius ${sig(R, 4)})`);
+          why = 'After each lap the pen lands a little further round, so the loops never line up. Drawn here: 40 laps.';
+        }
+        facts += fact('Pen', Math.abs(d - 1) < 1e-9 ? 'on the rim' : d < 1 ? 'inside the wheel' : 'outside the wheel', 'd = ' + sig(d, 4) + ' × r');
+      } else if (mode === 'cycloid') {
+        const r = get('r', 'Wheel radius'), d = get('d', 'Pen offset'), n = get('n', 'Turns');
+        if (r <= 0) throw new Error('The wheel radius must be above zero.'); if (n <= 0 || n > 40) throw new Error('Turns must be between 0 and 40.'); if (d < 0) throw new Error('The pen offset cannot be negative.');
+        const dd = d * r; f = (t) => C.trochoid(r, dd, t); tEnd = C.TAU * n; pts = C.sample(f, 0, tEnd, Math.min(100000, Math.ceil(n * 600)));
+        draw = { base: false }; rollAt = (t) => ({ c: [r * t, r], pen: f(t), rad: r, spin: -t, line: true });
+        title = `Trochoid, r = ${sig(r, 4)}, d = ${sig(d, 4)} r`; eqText = 'x = r t − d sin t,  y = r − d cos t   (the wheel rolls along y = 0)';
+        facts += fact('Kind', C.trochoidKind(r, d)); facts += fact('Wheel turns drawn', String(n));
+        if (Math.abs(d - 1) < 1e-9) { facts += fact('One arch: length', sig(C.cycloidArch.length(r), 5), '8 r'); facts += fact('One arch: area under it', sig(C.cycloidArch.area(r), 5), '3 π r²'); facts += fact('Cusps', String(Math.ceil(n)), 'a stop where the pen touches the road'); }
+        else facts += fact('One lap of the pen', sig(C.TAU * r, 5), 'distance the wheel centre moves per turn: 2 π r');
+        why = d > 1 ? 'The pen is further out than the rim, so at the bottom it moves backwards: that is the loop.' : d < 1 ? 'The pen is inside the wheel and never moves backwards, so there are no cusps.' : 'The pen on the rim is at rest, relative to the road, at each touch-down: that is the cusp.';
+      } else if (mode === 'rose') {
+        const k = get('k', 'k'); if (k === 0) throw new Error('k = 0 is just a dot on the right: try 2, 3, 5/3 …');
+        const info = C.roseInfo(k), T = info.closes ? Math.min(info.period, 400 * Math.PI) : 60 * Math.PI;
+        f = (t) => C.rose(k, t); tEnd = T; pts = C.sample(f, 0, T, Math.min(120000, Math.ceil((T / Math.PI) * 400 + 2000))); draw = { base: false }; rollAt = null;
+        title = `Rose r = cos(${sig(k, 5)} θ)`; eqText = `r = cos(kθ),  k = ${sig(k, 6)}   (x = r cos θ, y = r sin θ)`;
+        if (info.closes) { const fr = C.rationalise(Math.abs(k))!; facts += fact('Closes?', 'Yes', `k = ${fr.p}/${fr.q}`); facts += fact('Petals', String(info.petals)); facts += fact('Period of θ', sig(info.period / Math.PI, 5) + ' π', 'half-turns: ' + sig(info.period / Math.PI, 5)); if (Number.isInteger(k)) facts += fact('Area enclosed', sig(Math.abs(k) % 2 === 1 ? Math.PI / 4 : Math.PI / 2, 6), Math.abs(k) % 2 === 1 ? 'π/4 for odd k' : 'π/2 for even k'); }
+        else { facts += fact('Closes?', 'Never', 'k is not a ratio of small whole numbers'); why = 'New petals keep landing between the old ones. Drawn here: 30 full turns.'; }
+      } else if (mode === 'lissajous') {
+        const a = get('a', 'Frequency a'), b = get('b', 'Frequency b'), ph = (get('ph', 'Phase') * Math.PI) / 180;
+        if (a <= 0 || b <= 0) throw new Error('Both frequencies must be above zero.');
+        const info = C.lissajousInfo(a, b), T = info.closes ? Math.min(info.period, 2000) : 200;
+        f = (t) => C.lissajous(a, b, ph, t); tEnd = T; pts = C.sample(f, 0, T, Math.min(100000, Math.ceil(T * 60 * Math.max(a, b)))); draw = { base: false }; rollAt = null;
+        title = `Lissajous ${sig(a, 4)} : ${sig(b, 4)}, phase ${sig(get('ph', 'Phase'), 4)}°`; eqText = 'x = sin(a t + φ),  y = sin(b t)';
+        if (info.closes) { facts += fact('Closes?', 'Yes', `a : b = ${info.a} : ${info.b}`); facts += fact('Period', sig(info.period, 5), 'in t'); const sing = Math.abs(Math.sin(ph * info.b)) < 1e-9 && info.b > 0; facts += fact('Crossings', sing ? 'fewer (the curve folds back on itself)' : String(info.crossings), sing ? 'this phase makes a degenerate, folded curve' : `2·${info.a}·${info.b} − ${info.a} − ${info.b} for a generic phase`); if (sing) why = 'At this phase the curve retraces itself, so it looks simpler than the generic one. Change the phase a little to open it up.'; }
+        else { facts += fact('Closes?', 'Never', 'a / b is not a ratio of small whole numbers'); why = 'The two signals never line up again, so the curve slowly fills the whole square. Drawn here: t up to 200.'; }
+      } else if (mode === 'harmonograph') {
+        const g = (k: string, w: string) => get(k, w), f1 = g('f1', 'x freq 1'), f2 = g('f2', 'x freq 2'), f3 = g('f3', 'y freq 1'), f4 = g('f4', 'y freq 2'), dm = g('dm', 'Damping'), T = g('T', 'Time');
+        const P = (k: string) => (g(k, 'Phase') * Math.PI) / 180;
+        if (dm < 0) throw new Error('Damping cannot be negative.'); if (T <= 0 || T > 2000) throw new Error('Time to run must be between 0 and 2000.');
+        const X = [{ a: 1, f: C.TAU * f1, ph: P('p1'), d: dm }, { a: 1, f: C.TAU * f2, ph: P('p2'), d: dm }], Y = [{ a: 1, f: C.TAU * f3, ph: P('p3'), d: dm }, { a: 1, f: C.TAU * f4, ph: P('p4'), d: dm }];
+        f = (t) => C.harmonograph(X, Y, t); tEnd = T; pts = C.sample(f, 0, T, Math.min(150000, Math.ceil(T * 40 * Math.max(f1, f2, f3, f4, 1)))); draw = { base: false }; rollAt = null;
+        title = 'Harmonograph'; eqText = 'x = Σ sin(2π f t + φ) e^(−d t) over two pendulums, and the same for y';
+        const half = dm > 0 ? Math.LN2 / dm : Infinity;
+        facts += fact('Swing halves every', isFinite(half) ? sig(half, 4) : 'never', 'time units (ln 2 ÷ damping)'); facts += fact('Left at the end', sig(Math.exp(-dm * T) * 100, 3) + ' %', 'of the starting swing');
+        const ratio = C.rationalise(f1 / f3, 50, 1e-6); facts += fact('x : y tuning', ratio ? `${ratio.p} : ${ratio.q}` : 'not a simple ratio', 'a detuned pair makes the pattern drift');
+        if (dm === 0) why = 'With no damping the pen never slows: a simple ratio would close, a detuned one draws a filled band.';
+      } else {
+        const xs = (vals.x ?? MODES[5].fields[0].def), ys = (vals.y ?? MODES[5].fields[1].def);
+        const cx = compileXY(xs, 'x(t)'), cy = compileXY(ys, 'y(t)'); const a = get('a', 'a'), b = get('b', 'b'), c = get('c', 'c'), t0 = get('t0', 't from'), t1 = get('t1', 't to');
+        if (!(t1 > t0)) throw new Error('"t to" must be larger than "t from".'); if (t1 - t0 > 2000 * Math.PI) throw new Error('That range of t is too long: use at most 2000 π.');
+        f = (t) => [cx([t, a, b, c]), cy([t, a, b, c])]; tEnd = t1 - t0; const f0 = f; f = (t) => f0(t0 + t); pts = C.sample(f, 0, tEnd, 6000); draw = { base: false }; rollAt = null;
+        const fin = pts.filter((p) => Number.isFinite(p[0])).length; if (fin < 2) throw new Error('This formula gives no real numbers on that range, so nothing can be drawn.');
+        title = `Typed curve: x = ${xs}, y = ${ys}`; eqText = `x(t) = ${xs}\ny(t) = ${ys}`;
+        facts += fact('Points drawn', String(fin) + ' of ' + pts.length); const gp = C.returnGap(f, tEnd * 0.01, tEnd, 20000); facts += fact('Distance from the end back to the start', sig(Math.hypot(...[pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]].map((v) => (Number.isFinite(v) ? v : 0))), 3)); facts += fact('Closest return to the start', sig(gp.gap, 3), 'a closed curve reaches 0');
+        if (fin < pts.length) why = 'Parts of the curve are left out where the formula is not a real number (for example the square root of a negative).';
+      }
+    } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; pts = []; q('.rc-facts').innerHTML = ''; paint(); return; }
+    q('.rc-facts').innerHTML = facts; q('.rc-why').textContent = why;
+    const eq = q('.rc-eq'); eq.textContent = eqText; (eq as HTMLElement).style.whiteSpace = 'pre-line';
+    setView(); progress = playing ? 0 : 1; paint();
+  }
+  function compileXY(src: string, what: string): (v: ArrayLike<number>) => number {
+    if (!src.trim()) throw new Error(`${what} is empty.`);
+    let node; try { node = parse(src.replace(/,/g, '.')); } catch (e) { throw new Error(`${what}: ${(e as Error).message}`); }
+    const bad = variables(node).filter((v) => !['t', 'a', 'b', 'c'].includes(v)); if (bad.length) throw new Error(`${what} uses "${bad[0]}", but only t, a, b and c are known.`);
+    return compile(node, ['t', 'a', 'b', 'c']);
+  }
+  function setView() {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of pts) { if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) continue; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    if (draw.base && draw.R) { x0 = Math.min(x0, -draw.R); x1 = Math.max(x1, draw.R); y0 = Math.min(y0, -draw.R); y1 = Math.max(y1, draw.R); }
+    if (!Number.isFinite(x0)) { view = { cx: 0, cy: 0, h: 1 }; return; }
+    view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, h: Math.max(x1 - x0, y1 - y0, 1e-9) / 2 * 1.1 };
+  }
+  function paintInto(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, anim: boolean) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const s = w / (2 * view.h), X = (x: number) => w / 2 + (x - view.cx) * s, Y = (y: number) => h / 2 - (y - view.cy) * s;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (draw.base && draw.R) { ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(0), Y(0), draw.R * s, 0, 7); ctx.stroke(); }
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), h); ctx.stroke();
+    const n = Math.max(1, Math.floor((pts.length - 1) * progress));
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = pts.length > 20000 ? 0.9 : 1.6; ctx.beginPath(); let pen = false;
+    for (let i = 0; i <= n && i < pts.length; i++) { const p = pts[i]; if (!Number.isFinite(p[0]) || !Number.isFinite(p[1])) { pen = false; continue; } if (pen) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); pen = true; }
+    ctx.stroke();
+    if (anim && rollAt && progress < 1) {
+      const o = rollAt(tEnd * progress);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(X(o.c[0]), Y(o.c[1]), o.rad * s, 0, 7); ctx.moveTo(X(o.c[0]), Y(o.c[1])); ctx.lineTo(X(o.pen[0]), Y(o.pen[1])); ctx.stroke();
+      ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(o.pen[0]), Y(o.pen[1]), 4.5, 0, 7); ctx.fill();
+    } else if (anim && progress < 1 && pts[n] && Number.isFinite(pts[n][0])) { ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(pts[n][0]), Y(pts[n][1]), 4.5, 0, 7); ctx.fill(); }
+    if (anim && probe) { ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(probe[0]), Y(probe[1]), 3.5, 0, 7); ctx.fill(); }
+  }
+  function paint() {
+    const w = Math.max(240, Math.round(cv.clientWidth || 360)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr); const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    paintInto(ctx, w, w, pagePalette(), true);
+    cv.setAttribute('aria-label', title + (pts.length ? '' : ' (nothing to draw)'));
+  }
+  const speed = () => Number(q<HTMLSelectElement>('.rc-speed').value);
+  function tick(now: number) {
+    if (!playing) return; const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    progress = Math.min(1, progress + (dt * speed()) / 10); paint();
+    if (progress >= 1) { playing = false; q('.rc-play').textContent = 'Animate'; return; } raf = requestAnimationFrame(tick);
+  }
+  function play() { if (playing) { playing = false; cancelAnimationFrame(raf); q('.rc-play').textContent = 'Animate'; return; } if (progress >= 1) progress = 0; playing = true; q('.rc-play').textContent = 'Pause'; last = performance.now(); raf = requestAnimationFrame(tick); }
+  q('.rc-play').addEventListener('click', play);
+  q('.rc-all').addEventListener('click', () => { playing = false; cancelAnimationFrame(raf); q('.rc-play').textContent = 'Animate'; progress = 1; paint(); });
+
+  function loadEx(i: number) {
+    const e = EX[i]; mode = e.mode; if (e.kind) kind = e.kind; for (const k of Object.keys(vals)) delete vals[k]; Object.assign(vals, e.v);
+    q('.rc-exn').textContent = e.broken ? 'Why it breaks: ' + e.broken : e.note; renderFields(); build();
+  }
+  exSel.addEventListener('change', () => loadEx(Number(exSel.value)));
+  root.addEventListener('click', (ev) => {
+    const t = (ev.target as HTMLElement).closest('[data-mode],[data-kind]') as HTMLElement | null; if (!t) return;
+    if (t.dataset.mode) { mode = t.dataset.mode as ModeId; for (const k of Object.keys(vals)) delete vals[k]; q('.rc-exn').textContent = ''; } else if (t.dataset.kind) kind = t.dataset.kind as 'hypo' | 'epi';
+    renderFields(); build();
+  });
+  fieldsEl.addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (t.dataset.k) { vals[t.dataset.k] = t.value; build(); } });
+  cv.addEventListener('pointerdown', (e) => {
+    if (!pts.length) return; const r = cv.getBoundingClientRect(), s = r.width / (2 * view.h), x = view.cx + (e.clientX - r.left - r.width / 2) / s, y = view.cy - (e.clientY - r.top - r.height / 2) / s;
+    let best = Infinity, bp: C.P | null = null; for (let i = 0; i < pts.length; i += Math.max(1, Math.floor(pts.length / 20000))) { const p = pts[i]; if (!Number.isFinite(p[0])) continue; const d = Math.hypot(p[0] - x, p[1] - y); if (d < best) { best = d; bp = p; } }
+    probe = bp; q('.rc-trace').textContent = bp ? `Nearest point on the curve: (${sig(bp[0], 5)}, ${sig(bp[1], 5)})` : ''; paint();
+  });
+  new ResizeObserver(() => paint()).observe(cv);
+  window.addEventListener('pointerup', () => { /* keep probe */ });
+
+  function figure(ctx: CanvasRenderingContext2D, W: number, pal: Palette) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W + 80); ctx.save(); ctx.translate(0, 80); const pr = progress; progress = 1; paintInto(ctx, W, W, pal, false); progress = pr; ctx.restore();
+    ctx.fillStyle = pal.ink; ctx.font = '600 28px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(title.length > 60 ? title.slice(0, 57) + '…' : title, 24, 40); ctx.textAlign = 'right'; ctx.font = '22px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.fillText('fibub.com', W - 24, 40); }
+  q('.rc-png').addEventListener('click', () => { if (!pts.length) return; const W = 1200, c = document.createElement('canvas'); c.width = W; c.height = W + 80; figure(c.getContext('2d')!, W, LIGHT); c.toBlob((b) => { if (b) save(b, `roulette-${mode}.png`, 'image/png'); }); });
+  q('.rc-svg').addEventListener('click', () => {
+    if (!pts.length) return; const W = 800, s = W / (2 * view.h), tx = (p: C.P): C.P => [W / 2 + (p[0] - view.cx) * s, W / 2 - (p[1] - view.cy) * s];
+    const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;'), ring = draw.base && draw.R ? `<circle cx="${W / 2 - view.cx * s}" cy="${W / 2 + view.cy * s}" r="${(draw.R * s).toFixed(2)}" fill="none" stroke="#bbb" stroke-width="1.5"/>` : '';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W + 70}" width="${W}" height="${W + 70}"><rect width="100%" height="100%" fill="#fff"/><text x="20" y="38" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="600" fill="#000">${esc(title)}</text><text x="${W - 20}" y="38" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#555">fibub.com</text><g transform="translate(0 70)">${ring}<path d="${C.svgPath(pts.length > 30000 ? pts.filter((_, i) => i % Math.ceil(pts.length / 30000) === 0) : pts, tx)}" fill="none" stroke="#1f5fae" stroke-width="1.4" stroke-linejoin="round"/></g></svg>`;
+    save(new Blob([svg], { type: 'image/svg+xml' }), `roulette-${mode}.svg`, 'image/svg+xml');
+  });
+  loadEx(0);
+</script>

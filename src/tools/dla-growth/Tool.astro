@@ -1,0 +1,171 @@
+---
+// #T1600 Fractal growth: diffusion-limited aggregation, Eden growth and the dielectric breakdown model, with fractal dimension.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax dg">
+  <div class="ax-card">
+    <label>Try an example
+      <select class="dg-ex" aria-label="Example"></select>
+    </label>
+    <div class="ax-grid dg-ctl">
+      <label>Model
+        <select class="dg-model"><option value="dla">Diffusion-limited aggregation (random walkers)</option><option value="eden">Eden growth (any edge site, equal chance)</option><option value="dbm">Dielectric breakdown (field to the power eta)</option></select>
+      </label>
+      <label>Particles to grow <span class="dg-nv"></span><input class="dg-n" type="range" min="100" max="8000" step="100" value="3000" /></label>
+      <label class="dg-l-stick">Sticking chance <span class="dg-sv"></span><input class="dg-stick" type="range" min="0.05" max="1" step="0.05" value="1" /></label>
+      <label class="dg-l-hits">Hits needed to stick <span class="dg-hv"></span><input class="dg-hits" type="range" min="1" max="10" step="1" value="1" /></label>
+      <label class="dg-l-eta">Eta, how strongly the field pulls <span class="dg-ev"></span><input class="dg-eta" type="range" min="0" max="4" step="0.1" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small dg-run">Grow</button>
+      <button type="button" class="btn secondary small dg-reset">Start again</button>
+    </div>
+    <p class="ax-err dg-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="dg-note"></p>
+    <canvas class="dg-cv" role="img" aria-label="The growing cluster"></canvas>
+    <div class="ax-legend"><span><i class="dg-sw0"></i>first particles (centre)</span><span><i class="dg-sw1"></i>last particles (tips)</span></div>
+    <p class="dg-trace" aria-live="polite"></p>
+    <dl class="ax-facts dg-facts"></dl>
+    <p class="ax-help dg-help"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary dg-png">PNG</button>
+      <button type="button" class="btn secondary dg-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Fractal dimension</h2>
+    <p class="ax-help" style="margin-top:0">A solid disc has 2 as its dimension, a line has 1. Branched clusters fall in between. Two standard ways to measure it: count the particles inside circles of growing radius (mass-radius), and count the boxes that hold at least one particle (box counting). The slope on a log-log chart is the dimension.</p>
+    <canvas class="dg-ch1 ax-fig" role="img" aria-label="Mass inside radius r, log-log"></canvas>
+    <canvas class="dg-ch2 ax-fig" role="img" aria-label="Boxes holding particles, log-log" style="margin-top:10px"></canvas>
+    <p class="dg-fit" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .dg label { font-weight: 600; }
+  .dg-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .dg-note { margin: 0 0 12px; font-size: 15px; }
+  .dg-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); image-rendering: pixelated; cursor: crosshair; touch-action: manipulation; }
+  .dg-sw0 { background: #00204d; border: 1px solid var(--line); }
+  .dg-sw1 { background: #fee838; border: 1px solid var(--line); }
+  .dg-trace { margin: 8px 0 0; min-height: 1.4em; font-size: 15px; }
+  .dg-facts { margin-top: 12px; }
+  .dg-fit { margin: 8px 0 0; font-size: 15px; }
+</style>
+
+<script>
+  import { Cluster, Eden, Dbm, dlaStep, massRadius, boxCount, anisotropy, rng, slope } from '../../lib/sci/dla-growth';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Model = 'dla' | 'eden' | 'dbm';
+  type Ex = { id: string; label: string; model: Model; n: number; stick?: number; hits?: number; eta?: number; note: string };
+  const EX: Ex[] = [
+    { id: 'dla3', label: 'DLA, 3000 particles', model: 'dla', n: 3000, note: 'Random walkers set off far away and stick the first time they touch the cluster. Tips catch walkers before they reach the fjords between branches, so the arms get longer and the gaps stay empty: a fractal with dimension about 1.7.' },
+    { id: 'dla8', label: 'DLA, 8000 particles', model: 'dla', n: 8000, note: 'A bigger cluster shows more of the same branching at every scale. This takes a few seconds on a phone. The measured dimension settles near 1.7 (Witten and Sander found 1.71).' },
+    { id: 'sticky', label: 'DLA with a low sticking chance (denser)', model: 'dla', n: 3000, stick: 0.1, note: 'Here a walker that touches the cluster sticks only 1 time in 10, so it can wander into the gaps first. The branches are fatter and the cluster is denser, with a higher measured dimension at small scales.' },
+    { id: 'noise', label: 'Broken: noise reduction shows the lattice (4 arms)', model: 'dla', n: 3000, hits: 8, note: 'Broken on purpose. A site only joins after 8 walkers have touched it, which smooths out the randomness. What is left is the square lattice itself: the cluster grows four arms along the axes (anisotropy number near 0.8), not the round shape of the continuum model. Real DLA in a plane has no preferred direction; this one does, because its grid does.' },
+    { id: 'tiny', label: 'Broken: only 150 particles (dimension unreliable)', model: 'dla', n: 200, note: 'Broken on purpose. A fractal dimension needs a wide range of scales. With a couple of hundred particles the cluster spans one decade of radius at best, so the fitted slope can be anything from 1.3 to 2. Try again and see it change.' },
+    { id: 'eden', label: 'Eden growth (compact blob)', model: 'eden', n: 6000, note: 'Pick any empty site next to the cluster at random and fill it. Nothing favours the tips, so the cluster stays a rough blob with dimension 2 and a fuzzy edge. Compare with DLA to see what the screening of the fjords does.' },
+    { id: 'dbm0', label: 'Dielectric breakdown, eta = 0 (same as Eden)', model: 'dbm', n: 900, eta: 0, note: 'The dielectric breakdown model solves Laplace\'s equation for a field that is 0 on the cluster and 1 far away, then grows a site with chance proportional to (field)^eta. With eta = 0 the field is ignored and this is the Eden model again.' },
+    { id: 'dbm1', label: 'Dielectric breakdown, eta = 1 (same as DLA)', model: 'dbm', n: 900, eta: 1, note: 'With eta = 1 the chance is proportional to the field itself, which is exactly the chance that a random walker lands there first. So this is DLA without any walkers: same shape, dimension about 1.7. It is also how lightning, Lichtenberg figures and viscous fingers (Saffman-Taylor) look.' },
+    { id: 'dbm2', label: 'Dielectric breakdown, eta = 2 (sparser)', model: 'dbm', n: 700, eta: 2, note: 'Squaring the field favours the tips even more. The cluster is thinner and more like a few straight bolts, with a dimension around 1.4. It reaches the boundary sooner.' },
+    { id: 'dbm4', label: 'Broken: large eta makes a needle', model: 'dbm', n: 700, eta: 4, note: 'Broken on purpose. At eta = 4 almost all the growth goes to the single sharpest tip, so the cluster is a nearly straight spike (dimension near 1) that hits the outer boundary after a few hundred sites. The model stops there: the boundary at radius 58 is fixed at field 1, so it is no longer an isolated cluster.' },
+  ];
+  const q = <T extends Element>(s: string) => document.querySelector<T>(`.dg ${s}`)!;
+  const sel = q<HTMLSelectElement>('.dg-ex'); EX.forEach((e) => sel.add(new Option(e.label, e.id)));
+  const cv = q<HTMLCanvasElement>('.dg-cv'), ch1 = q<HTMLCanvasElement>('.dg-ch1'), ch2 = q<HTMLCanvasElement>('.dg-ch2');
+  const modelSel = q<HTMLSelectElement>('.dg-model'), nIn = q<HTMLInputElement>('.dg-n'), stIn = q<HTMLInputElement>('.dg-stick'), hiIn = q<HTMLInputElement>('.dg-hits'), etaIn = q<HTMLInputElement>('.dg-eta');
+  const ramp = (t: number) => { // cividis-like ramp, dark blue to yellow
+    const st = [[0, 32, 77], [87, 92, 110], [165, 156, 116], [254, 232, 56]]; const x = Math.min(0.9999, Math.max(0, t)) * 3, i = Math.floor(x), f = x - i;
+    return st[i].map((v, k) => Math.round(v + (st[i + 1][k] - v) * f));
+  };
+  let model: Model = 'dla', cl = new Cluster(10), eden: Eden | null = null, dbm: Dbm | null = null;
+  let rand = rng(1), seed = 1, running = false, finished = false, target = 3000, lastDraw = 0, lastStats = 0, ex = EX[0];
+  let md: { r: number[]; n: number[]; dim: number } | null = null, bx: { s: number[]; n: number[]; dim: number } | null = null, aniso = 0;
+
+  function setErr(m: string) { const e = q<HTMLElement>('.dg-err'); e.textContent = m; e.hidden = !m; }
+  function layout() {
+    q('.dg-l-stick').hidden = model !== 'dla'; q('.dg-l-hits').hidden = model !== 'dla'; q('.dg-l-eta').hidden = model !== 'dbm';
+    nIn.max = model === 'dla' ? '8000' : model === 'eden' ? '20000' : '1500'; nIn.step = model === 'dbm' ? '50' : '100'; nIn.min = model === 'dbm' ? '50' : '100';
+    q<HTMLElement>('.dg-nv').textContent = nIn.value; q<HTMLElement>('.dg-sv').textContent = stIn.value; q<HTMLElement>('.dg-hv').textContent = hiIn.value; q<HTMLElement>('.dg-ev').textContent = etaIn.value;
+  }
+  function reset() {
+    model = modelSel.value as Model; target = Number(nIn.value); running = false; finished = false; setErr(''); q('.dg-run').textContent = 'Grow'; rand = rng(++seed);
+    eden = null; dbm = null;
+    if (model === 'dla') cl = new Cluster(Math.min(160, Math.max(40, Math.round(1.1 * Math.pow(target, 0.62) + 24)))); else if (model === 'eden') { eden = new Eden(Math.max(40, Math.round(Math.sqrt(target / 2.2) + 14))); cl = eden.cl; } else { dbm = new Dbm(60, Number(etaIn.value)); cl = dbm.cl; }
+    md = null; bx = null; aniso = 0; layout(); draw(true); stats();
+  }
+  function frame() {
+    if (!running) return; const t0 = performance.now();
+    while (performance.now() - t0 < 14) {
+      if (cl.count >= target) { finished = true; break; }
+      let ok = true;
+      if (model === 'dla') ok = dlaStep(cl, rand, { stick: Number(stIn.value), hitsNeeded: Number(hiIn.value) }); else if (model === 'eden') ok = eden!.step(rand); else ok = dbm!.step(rand);
+      if (!ok) { finished = true; setErr(model === 'dbm' ? `The cluster reached the outer boundary after ${cl.count} sites, so growth stops here (the boundary is part of the model).` : 'The cluster reached the edge of its lattice, so growth stops here.'); break; }
+    }
+    const now = performance.now(); if (now - lastDraw > 40 || finished) { lastDraw = now; draw(); }
+    if (now - lastStats > 600 || finished) { lastStats = now; stats(); }
+    if (finished) { running = false; q('.dg-run').textContent = 'Grow'; stats(); return; }
+    requestAnimationFrame(frame);
+  }
+  function draw(clear = false) {
+    const s = cl.side, c = document.createElement('canvas'); c.width = s; c.height = s; const g = c.getContext('2d')!; const im = g.createImageData(s, s);
+    const style = getComputedStyle(document.documentElement); void style;
+    const dark = document.documentElement.dataset.theme === 'dark' || document.documentElement.classList.contains('red-mode');
+    const bg = dark ? [10, 10, 10] : [255, 255, 255];
+    for (let i = 0; i < s * s; i++) { const o = i * 4; if (cl.grid[i]) { const col = ramp(cl.order[i] / Math.max(1, target)); im.data[o] = col[0]; im.data[o + 1] = col[1]; im.data[o + 2] = col[2]; } else { im.data[o] = bg[0]; im.data[o + 1] = bg[1]; im.data[o + 2] = bg[2]; } im.data[o + 3] = 255; }
+    g.putImageData(im, 0, 0);
+    const side = Math.max(240, Math.round(cv.clientWidth || 360)); const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(side * dpr); cv.height = cv.width;
+    const x = cv.getContext('2d')!; x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, cv.width, cv.height); void clear;
+  }
+  const fmtN = (n: number) => n.toLocaleString('en-US').replace(/,/g, ' ');
+  function stats() {
+    const n = cl.count; q('.dg-help').textContent = 'Tap the picture to read the distance of a particle from the seed and when it joined.';
+    if (n >= 30) { md = massRadius(cl.xs, cl.ys, n, 0, 0, 3, 0.7); bx = boxCount(cl.xs, cl.ys, n, 4, 4); aniso = anisotropy(cl.xs, cl.ys, n); } else { md = null; bx = null; }
+    const dm = md && md.r.length >= 4 ? md.dim : NaN, db = bx && bx.s.filter((v) => v >= 4).length >= 2 ? bx.dim : NaN;
+    q('.dg-facts').innerHTML = [['Particles', fmtN(n), `of ${fmtN(target)} asked for`], ['Radius', cl.rmax.toFixed(0) + ' sites', ''], ['Mass-radius dimension', Number.isFinite(dm) ? dm.toFixed(2) : 'too few particles', 'DLA about 1.71'], ['Box-counting dimension', Number.isFinite(db) ? db.toFixed(2) : 'too few particles', 'usually a little lower'], ['Four-fold anisotropy', aniso.toFixed(2), '0 is round; near 1 is a cross'], ['Share of the disc filled', n > 3 ? `${Math.round(100 * n / (Math.PI * Math.max(1, cl.rmax) ** 2))}%` : '-', 'falls as the cluster grows']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`).join('');
+    charts();
+  }
+  function charts() {
+    if (!md || md.r.length < 3 || !bx || bx.s.length < 3) { const f = chartFigure({ series: [{ name: 'x', x: [1, 10], y: [1, 10], mode: 'points', color: '#999' }], xLog: true, yLog: true }, 'Not enough particles yet'); paint(ch1, f); paint(ch2, f); q('.dg-fit').textContent = 'Grow the cluster to see the dimension.'; return; }
+    const lx = md.r.map(Math.log), ly = md.n.map(Math.log); const d = slope(lx, ly); const mx = lx.reduce((a, b) => a + b) / lx.length, my = ly.reduce((a, b) => a + b) / ly.length; const f1 = (r: number) => Math.exp(my + d * (Math.log(r) - mx));
+    const r0 = md.r[0], r1 = md.r[md.r.length - 1];
+    paint(ch1, chartFigure({ series: [{ name: 'particles inside radius r', x: md.r, y: md.n, mode: 'both', marker: 'circle', size: 3 }, { name: `fit: slope ${d.toFixed(2)}`, x: [r0, r1], y: [f1(r0), f1(r1)], mode: 'line', dash: [6, 4], width: 2 }, { name: 'solid disc: slope 2', x: [r0, r1], y: [md.n[0], md.n[0] * (r1 / r0) ** 2], mode: 'line', dash: [2, 3], width: 1.5 }], xLog: true, yLog: true, xLabel: 'radius r (sites)', yLabel: 'particles N(r)', legend: 'below', w: 520, h: 380, font: 15 }, `Mass inside radius r on a log-log chart, slope ${d.toFixed(2)}`));
+    const S = bx.s, N = bx.n; const kk = S.map((v, i) => i).filter((i) => S[i] >= 4); const bd = kk.length >= 2 ? bx.dim : NaN; const s0 = S[kk[0] ?? 0], s1 = S[S.length - 1];
+    const ref = (s: number) => N[kk[0] ?? 0] * Math.exp(bd * Math.log(s0 / s)); const ser = [{ name: 'boxes of side s that hold a particle', x: S, y: N, mode: 'both' as const, marker: 'circle' as const, size: 3 }];
+    if (Number.isFinite(bd)) ser.push({ name: `fit over s of 4 or more: slope ${(-bd).toFixed(2)}`, x: [s0, s1], y: [ref(s0), ref(s1)], mode: 'line' as any, dash: [6, 4] as any, width: 2 } as any);
+    paint(ch2, chartFigure({ series: ser, xLog: true, yLog: true, xLabel: 'box side s (sites)', yLabel: 'boxes N(s)', legend: 'below', w: 520, h: 380, font: 15 }, 'Box counting on a log-log chart'));
+    q('.dg-fit').textContent = `Mass-radius slope ${d.toFixed(2)}. Box counting gives ${Number.isFinite(bd) ? bd.toFixed(2) : 'too few scales'}. Both are noisy for a few thousand particles; careful studies use hundreds of thousands and many clusters.`;
+  }
+
+  function apply(id: string) {
+    ex = EX.find((e) => e.id === id)!; modelSel.value = ex.model; nIn.max = '20000'; nIn.value = String(ex.n); stIn.value = String(ex.stick ?? 1); hiIn.value = String(ex.hits ?? 1); etaIn.value = String(ex.eta ?? 1);
+    q('.dg-note').textContent = ex.note; reset(); running = true; q('.dg-run').textContent = 'Pause'; requestAnimationFrame(frame);
+  }
+  sel.addEventListener('change', () => apply(sel.value));
+  q('.dg-run').addEventListener('click', () => { if (finished) return; running = !running; q('.dg-run').textContent = running ? 'Pause' : 'Grow'; if (running) requestAnimationFrame(frame); });
+  q('.dg-reset').addEventListener('click', () => { reset(); });
+  for (const el of [modelSel, nIn, stIn, hiIn, etaIn]) el.addEventListener('input', () => { if (el === modelSel) { const m = modelSel.value; q('.dg-note').textContent = m === 'dla' ? EX[0].note : m === 'eden' ? EX.find((e) => e.id === 'eden')!.note : EX.find((e) => e.id === 'dbm1')!.note; } reset(); });
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(), s = cl.side; const x = Math.floor(((e.clientX - r.left) / r.width) * s) - cl.half, y = Math.floor(((e.clientY - r.top) / r.height) * s) - cl.half;
+    if (Math.abs(x) > cl.half || Math.abs(y) > cl.half) return; const i = cl.idx(x, y);
+    q('.dg-trace').textContent = cl.grid[i] ? `Particle number ${cl.order[i] + 1} of ${cl.count}, ${Math.hypot(x, y).toFixed(1)} sites from the seed.` : `Empty site at distance ${Math.hypot(x, y).toFixed(1)} from the seed.`;
+  });
+  q('.dg-png').addEventListener('click', () => {
+    const s = cl.side, sc = Math.max(2, Math.floor(900 / s)); const c = document.createElement('canvas'); c.width = Math.max(700, s * sc); c.height = s * sc + 70; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < cl.count; i++) { const col = ramp(i / Math.max(1, target)); g.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; g.fillRect((cl.xs[i] + cl.half) * sc, 70 + (cl.ys[i] + cl.half) * sc, sc, sc); }
+    g.fillStyle = '#000'; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`${ex.label}: ${cl.count} particles   (fibub.com)`.slice(0, 78), 12, 34); c.toBlob((b) => { if (b) save(b, 'fractal-growth.png', 'image/png'); });
+  });
+  q('.dg-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['order', 'x', 'y']]; for (let i = 0; i < cl.count; i++) rows.push([i + 1, cl.xs[i], cl.ys[i]]); save(new Blob([csv(rows)], { type: 'text/csv' }), 'fractal-growth.csv', 'text/csv'); });
+  void sig;
+  new ResizeObserver(() => draw()).observe(cv);
+  new MutationObserver(() => { draw(); charts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  apply('dla3');
+</script>

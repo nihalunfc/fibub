@@ -1,0 +1,127 @@
+---
+// #T1875 Ratio calculator
+---
+<div class="tool-ui rat">
+  <section class="panel">
+    <label>What do you want to do?
+      <select data-k="mode">
+        <option value="solve">Find the missing number: A : B = C : ?</option>
+        <option value="simplify">Simplify a ratio</option>
+        <option value="scale">Scale a ratio from one known part</option>
+        <option value="split">Split an amount in a ratio</option>
+      </select>
+    </label>
+
+    <div class="rat-m" data-m="solve">
+      <p class="rat-hint">Fill in three boxes and leave the one you want empty.</p>
+      <div class="rat-prop">
+        <input type="text" data-k="pa" inputmode="decimal" aria-label="A" value="2" /><span>:</span><input type="text" data-k="pb" inputmode="decimal" aria-label="B" value="3" /><span>=</span><input type="text" data-k="pc" inputmode="decimal" aria-label="C" value="10" /><span>:</span><input type="text" data-k="pd" inputmode="decimal" aria-label="D" placeholder="?" />
+      </div>
+    </div>
+
+    <div class="rat-m" data-m="simplify">
+      <label>Ratio <input type="text" data-k="sr" value="12:18:30" autocomplete="off" /></label>
+      <p class="rat-hint">Use colons, commas or spaces. Decimals are fine.</p>
+    </div>
+
+    <div class="rat-m" data-m="scale">
+      <label>Ratio <input type="text" data-k="cr" value="2:3" autocomplete="off" /></label>
+      <div class="rat-two">
+        <label>Which part you know <select data-k="cw"></select></label>
+        <label>It equals <input type="text" data-k="cv" inputmode="decimal" value="10" /></label>
+      </div>
+    </div>
+
+    <div class="rat-m" data-m="split">
+      <div class="rat-two">
+        <label>Ratio <input type="text" data-k="tr" value="2:3" autocomplete="off" /></label>
+        <label>Total amount <input type="text" data-k="tt" inputmode="decimal" value="100" /></label>
+      </div>
+      <label class="rat-dp">Show shares to <select data-k="td"><option value="0">whole numbers</option><option value="2" selected>2 decimals</option><option value="3">3 decimals</option></select></label>
+    </div>
+
+    <p class="rat-err" aria-live="polite"></p>
+    <div aria-live="polite"><p class="rat-big"></p><ul class="rat-forms"></ul></div>
+    <details open class="rat-steps"><summary>Show the working</summary><ol class="rat-ol"></ol></details>
+    <button type="button" class="rat-copy">Copy result</button>
+  </section>
+</div>
+
+<style is:inline>
+  .rat { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rat .panel { padding: 16px; }
+  .rat label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rat input, .rat select { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .rat input:focus, .rat select:focus { border-color: var(--accent); outline: none; }
+  .rat-m { margin-top: 12px; display: none; }
+  .rat-m.on { display: block; }
+  .rat-prop { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: 6px; align-items: center; text-align: center; font-size: 20px; }
+  .rat-prop input { padding: 10px 4px; text-align: center; }
+  .rat-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+  .rat-dp { margin-top: 8px; max-width: 220px; }
+  .rat-hint { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .rat-err { color: var(--bad, #b3261e); font-size: 14px; margin: 8px 0; }
+  .rat-big { font-size: 26px; font-weight: 700; margin: 10px 0; overflow-wrap: anywhere; }
+  .rat-forms { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rat-forms li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 14px; overflow-wrap: anywhere; }
+  .rat-steps { margin: 10px 0; }
+  .rat-steps summary { cursor: pointer; font-size: 14px; }
+  .rat-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .rat-ol li { margin: 4px 0; }
+  .rat button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { parseRatio, simplify, solveProportion, split, scaleTo, fmt } from '../../lib/everyday/ratio-calculator';
+  const root = document.querySelector('.rat') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const num = (id: string): number | undefined | null => { const t = k(id).value.trim().replace(',', '.'); if (!t) return undefined; const v = Number(t); return Number.isFinite(v) ? v : null; };
+  let copyText = '';
+  function out(big: string, chips: string[], steps: string[], copy: string) {
+    q('.rat-err').textContent = ''; q('.rat-big').textContent = big; copyText = copy;
+    const ul = q('.rat-forms'); ul.innerHTML = ''; chips.forEach((c) => { const li = document.createElement('li'); li.textContent = c; ul.append(li); });
+    const ol = q('.rat-ol'); ol.innerHTML = ''; steps.forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.append(li); });
+  }
+  const fail = (m: string) => { q('.rat-err').textContent = m; q('.rat-big').textContent = ''; q('.rat-forms').innerHTML = ''; q('.rat-ol').innerHTML = ''; copyText = ''; };
+  function fillParts() {
+    const p = parseRatio(k('cr').value); const sel = k('cw') as unknown as HTMLSelectElement; const n = typeof p === 'string' ? 0 : p.length;
+    if (sel.options.length !== n) { const keep = sel.value; sel.innerHTML = ''; for (let i = 0; i < n; i++) { const o = document.createElement('option'); o.value = String(i); o.textContent = `Part ${i + 1}` + (typeof p !== 'string' ? ` (${fmt(p[i])})` : ''); sel.append(o); } if (keep && Number(keep) < n) sel.value = keep; }
+    else if (typeof p !== 'string') Array.from(sel.options).forEach((o, i) => (o.textContent = `Part ${i + 1} (${fmt(p[i])})`));
+  }
+  function run() {
+    const mode = k('mode').value;
+    root.querySelectorAll('.rat-m').forEach((m) => m.classList.toggle('on', (m as HTMLElement).dataset.m === mode));
+    if (mode === 'solve') {
+      const v = ['pa', 'pb', 'pc', 'pd'].map(num); if (v.includes(null)) return fail('One of the boxes is not a number.');
+      const r = solveProportion(...(v as (number | undefined)[]) as [number?, number?, number?, number?]);
+      if ('error' in r) return fail(r.error);
+      const s = v.map((x) => (x === undefined ? fmt(r.value) : fmt(x as number)));
+      out(`${s[0]} : ${s[1]} = ${s[2]} : ${s[3]}`, [`Missing number: ${fmt(r.value)}`], r.steps, `${s[0]} : ${s[1]} = ${s[2]} : ${s[3]}`);
+    } else if (mode === 'simplify') {
+      const p = parseRatio(k('sr').value); if (typeof p === 'string') return fail(p);
+      const r = simplify(p); if ('error' in r) return fail(r.error);
+      const chips: string[] = [];
+      if (r.firstOne.length) chips.push(`First part as 1: ${r.firstOne.map((x) => fmt(x, 4)).join(' : ')}`);
+      if (r.lastOne.length && p.length === 2) chips.push(`Second part as 1: ${r.lastOne.map((x) => fmt(x, 4)).join(' : ')}`);
+      const tot = p.reduce((a, b) => a + b, 0); chips.push(`Shares of the whole: ${p.map((x) => fmt((x / tot) * 100, 2) + '%').join(', ')}`);
+      out(`${p.map((x) => fmt(x)).join(' : ')} = ${r.simple.join(' : ')}`, chips, r.steps, `${p.map((x) => fmt(x)).join(' : ')} simplified is ${r.simple.join(' : ')}`);
+    } else if (mode === 'scale') {
+      fillParts(); const p = parseRatio(k('cr').value); if (typeof p === 'string') return fail(p);
+      const v = num('cv'); if (v === undefined || v === null) return fail('Type the value of the part you know.');
+      const r = scaleTo(p, Number(k('cw').value) || 0, v); if ('error' in r) return fail(r.error);
+      out(`${p.map((x) => fmt(x)).join(' : ')} scales to ${r.out.map((x) => fmt(x)).join(' : ')}`, [`Scale factor ${fmt(r.factor)}`, `Total of the parts ${fmt(r.out.reduce((a, b) => a + b, 0))}`], r.steps, `${p.map((x) => fmt(x)).join(' : ')} scaled is ${r.out.map((x) => fmt(x)).join(' : ')}`);
+    } else {
+      const p = parseRatio(k('tr').value); if (typeof p === 'string') return fail(p);
+      const t = num('tt'); if (t === undefined || t === null) return fail('Type the total amount to split.');
+      const dp = Number(k('td').value), r = split(p, t, dp); if ('error' in r) return fail(r.error);
+      const chips = r.rounded.map((x, i) => `Share ${i + 1}: ${x.toFixed(dp)} (${fmt(r.percents[i], 2)}%)`);
+      const off = Math.abs(r.sumRounded - t) > 0.5 * 10 ** -dp;
+      if (off) chips.push(`Rounded shares add to ${r.sumRounded.toFixed(dp)}, not ${fmt(t)}: give the spare to the biggest share.`);
+      out(`${fmt(t)} split ${p.map((x) => fmt(x)).join(' : ')} = ${r.rounded.map((x) => x.toFixed(dp)).join(' + ')}`, chips, r.steps, `${fmt(t)} split ${p.map((x) => fmt(x)).join(':')} gives ${r.rounded.map((x) => x.toFixed(dp)).join(', ')}`);
+    }
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.rat-copy').addEventListener('click', async (e) => { if (!copyText) return; await navigator.clipboard?.writeText(copyText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  run();
+</script>

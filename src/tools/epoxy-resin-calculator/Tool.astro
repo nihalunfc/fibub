@@ -1,0 +1,135 @@
+---
+// #T1793 Epoxy resin calculator
+---
+<div class="tool-ui erc">
+  <section class="panel">
+    <h3>What are you pouring?</h3>
+    <div class="erc-row">
+      <label>Shape
+        <select data-k="shape">
+          <option value="rect">Table top, tray or board (rectangle)</option>
+          <option value="round">Round piece (coaster, disc)</option>
+          <option value="river">River table channel (average width)</option>
+          <option value="custom">Mould (type its volume)</option>
+        </select>
+      </label>
+      <label>Measure in
+        <select data-k="unit"><option value="cm">Centimetres</option><option value="mm">Millimetres</option><option value="in">Inches</option></select>
+      </label>
+      <label class="erc-a"><span class="erc-al">Length</span> <input data-k="a" inputmode="decimal" value="120" /></label>
+      <label class="erc-b"><span class="erc-bl">Width</span> <input data-k="b" inputmode="decimal" value="60" /></label>
+      <label class="erc-d"><span>Depth (thickness of resin)</span> <input data-k="depth" inputmode="decimal" value="0.5" /></label>
+      <label class="erc-c">Mould volume (ml) <input data-k="custom" inputmode="decimal" value="250" /></label>
+      <label>How many pieces <input data-k="qty" inputmode="numeric" value="1" /></label>
+      <label>Extra for spills and the cup (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Mix ratio from the label</h3>
+    <div class="erc-row">
+      <label>Ratio is by
+        <select data-k="by"><option value="volume">Volume (cups and marks)</option><option value="weight">Weight (scale)</option></select>
+      </label>
+      <label>Part A (resin) <input data-k="ra" inputmode="decimal" value="1" /></label>
+      <label>Part B (hardener) <input data-k="rb" inputmode="decimal" value="1" /></label>
+    </div>
+    <details class="erc-more">
+      <summary>More options: densities and pour depth</summary>
+      <div class="erc-row">
+        <label>Part A density (g per ml) <input data-k="da" inputmode="decimal" value="1.1" /></label>
+        <label>Part B density (g per ml) <input data-k="db" inputmode="decimal" value="1.0" /></label>
+        <label>Deepest single pour the maker allows (mm) <input data-k="max" inputmode="decimal" value="6" /></label>
+      </div>
+      <p class="erc-small">Densities are examples; the data sheet gives the real ones. The pour depth is in millimetres (many thin-pour resins say about 6 mm or a quarter inch, deep-pour resins allow more).</p>
+    </details>
+  </section>
+  <section class="panel erc-res" aria-live="polite">
+    <p class="erc-big erc-need"></p>
+    <p class="erc-parts"></p>
+    <p class="erc-wt"></p>
+    <p class="erc-lay"></p>
+    <p class="erc-say"></p>
+  </section>
+  <div class="erc-btns"><button type="button" class="erc-copy">Copy result</button><button type="button" class="erc-reset">Reset</button><span class="erc-ok" aria-live="polite"></span></div>
+  <p class="erc-fine"><strong>Cure note:</strong> resin cures best in a warm, dry room (the data sheet gives the range), kept level and covered from dust. Measure and stir exactly as the label says, scrape the sides, and expect a full cure to take days, not hours. Cure times and ratios are the maker's: always check the data sheet. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .erc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .erc .panel { padding: 16px; }
+  .erc h3 { font-size: 16px; margin: 0 0 10px; }
+  .erc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .erc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .erc input, .erc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .erc input:focus, .erc select:focus { border-color: var(--accent); outline: none; }
+  .erc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .erc-big { font-size: 24px; font-weight: 700; }
+  .erc-say, .erc-small, .erc-fine { color: var(--muted); font-size: 13px; }
+  .erc-small { margin: 10px 0 0; } .erc-fine { margin: 0; }
+  .erc-more { margin-top: 12px; } .erc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .erc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .erc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .erc .erc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .erc-ok { font-size: 13px; color: var(--muted); }
+  .erc .hide { display: none; }
+</style>
+
+<script>
+  import { pieceMl, mix, layers, MM, FLOZ_ML, OZ_G } from '../../lib/everyday/epoxy-resin-calculator';
+  import type { Shape } from '../../lib/everyday/epoxy-resin-calculator';
+  const root = document.querySelector('.erc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+
+  const labels = () => {
+    const s = el('shape').value as Shape;
+    out('erc-al').textContent = s === 'round' ? 'Diameter' : s === 'river' ? 'Channel length' : 'Length';
+    out('erc-bl').textContent = s === 'river' ? 'Average channel width' : 'Width';
+    root.querySelector('.erc-b')!.classList.toggle('hide', s === 'round' || s === 'custom');
+    root.querySelector('.erc-a')!.classList.toggle('hide', s === 'custom');
+    root.querySelector('.erc-c')!.classList.toggle('hide', s !== 'custom');
+    root.querySelector('.erc-d')!.classList.toggle('hide', s === 'custom');
+  };
+
+  const calc = () => {
+    const say = (m: string) => { for (const c of ['erc-need', 'erc-parts', 'erc-wt', 'erc-lay']) out(c).textContent = ''; out('erc-say').textContent = m; copyText = ''; };
+    const unit = el('unit').value as keyof typeof MM, shape = el('shape').value as Shape;
+    const qty = num(el('qty').value);
+    if (!(qty >= 1) || qty > 1000) return say('How many pieces: type a whole number from 1 to 1000.');
+    const one = pieceMl({ shape, a: num(el('a').value), b: num(el('b').value), depth: num(el('depth').value), unit, customMl: num(el('custom').value), qty });
+    if (!Number.isFinite(one)) return say('Type every size as a number more than 0.');
+    const total = one * Math.round(qty);
+    const m = mix({ ml: total, wastePct: num(el('waste').value), ratioA: num(el('ra').value), ratioB: num(el('rb').value), by: el('by').value as 'volume' | 'weight', densA: num(el('da').value), densB: num(el('db').value) });
+    if (!m) return say('Check the ratio, the densities and the extra percent: each must be a number (the ratio and densities more than 0, the extra 0 or more).');
+    out('erc-need').textContent = `Mix about ${n(m.needMl, 0)} ml (${n(m.needMl / FLOZ_ML, 1)} fl oz) of resin`;
+    out('erc-parts').textContent = `Part A ${n(m.aMl, 0)} ml + Part B ${n(m.bMl, 0)} ml`;
+    out('erc-wt').textContent = `By weight: Part A ${n(m.aG, 0)} g (${n(m.aG / OZ_G, 1)} oz) + Part B ${n(m.bG, 0)} g (${n(m.bG / OZ_G, 1)} oz) = ${n(m.totalG, 0)} g`;
+    let lay = '';
+    if (shape !== 'custom') {
+      const L = layers(num(el('depth').value) * MM[unit], num(el('max').value));
+      lay = L > 1 ? `Depth needs ${L} pours if the maker allows ${n(num(el('max').value), 1)} mm at a time: about ${n(m.needMl / L, 0)} ml per pour. Let each layer reach its gel stage before the next (see the data sheet).` : '';
+    }
+    out('erc-lay').textContent = lay;
+    out('erc-say').textContent = `${n(one, 0)} ml for one piece${qty > 1 ? `, ${n(total, 0)} ml for ${n(qty, 0)}` : ''}, plus ${n(num(el('waste').value), 0)}% extra. Ratio ${n(num(el('ra').value), 2)}:${n(num(el('rb').value), 2)} by ${el('by').value}.`;
+    copyText = `Epoxy: mix ${n(m.needMl, 0)} ml. Part A ${n(m.aMl, 0)} ml (${n(m.aG, 0)} g), Part B ${n(m.bMl, 0)} ml (${n(m.bG, 0)} g). Ratio ${n(num(el('ra').value), 2)}:${n(num(el('rb').value), 2)} by ${el('by').value}.`;
+  };
+
+  for (const k of ['a', 'b', 'depth', 'custom', 'qty', 'waste', 'ra', 'rb', 'da', 'db', 'max']) el(k).addEventListener('input', calc);
+  for (const k of ['by']) el(k).addEventListener('change', calc);
+  el('shape').addEventListener('change', () => { labels(); calc(); });
+  el('unit').addEventListener('change', calc);
+  (root.querySelector('.erc-copy') as HTMLElement).addEventListener('click', async () => {
+    const ok = out('erc-ok');
+    if (!copyText) { ok.textContent = 'Nothing to copy yet.'; return; }
+    try { await navigator.clipboard.writeText(copyText); ok.textContent = 'Copied.'; } catch { ok.textContent = 'Could not copy; select the text instead.'; }
+  });
+  (root.querySelector('.erc-reset') as HTMLElement).addEventListener('click', () => {
+    const d: Record<string, string> = { shape: 'rect', unit: 'cm', a: '120', b: '60', depth: '0.5', custom: '250', qty: '1', waste: '10', by: 'volume', ra: '1', rb: '1', da: '1.1', db: '1.0', max: '6' };
+    for (const k in d) el(k).value = d[k];
+    labels(); calc();
+  });
+  labels(); calc();
+</script>

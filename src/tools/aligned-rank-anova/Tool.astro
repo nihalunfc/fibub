@@ -1,0 +1,225 @@
+---
+// #T1701 Aligned rank transform ANOVA (the jobs people open ARTool for).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ar">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Long format: one row per measurement, with a column for each factor and one for the response (numbers). A header row of names comes first.
+      <textarea class="ar-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ar-data" maxCols={40} maxRows={100000} />
+    <div class="ax-row" style="margin-top:8px">Examples: <button type="button" class="btn secondary small ar-ex" data-ex="u">Two factors, uneven groups</button> <button type="button" class="btn secondary small ar-ex" data-ex="m">Repeated measures</button></div>
+    <p class="ax-err ar-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Design</h2>
+    <div class="ax-grid">
+      <label>Response (numbers) <select class="ar-y"></select></label>
+      <label>Factor 1 <select class="ar-f1"></select></label>
+      <label>Factor 2 <select class="ar-f2"></select></label>
+      <label>Factor 3 <select class="ar-f3"></select></label>
+      <label>Repeated-measures factor <select class="ar-w"></select></label>
+      <label class="ar-srow">Subject column <select class="ar-s"></select></label>
+    </div>
+    <p class="ax-help">Pick up to 3 factors. If one of them is measured repeatedly on the same people, choose it as the repeated-measures factor and name the column that identifies each subject. Repeated measures need balanced data.</p>
+  </div>
+
+  <div class="ax-card ar-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big ar-big"></p>
+    <p class="ar-say"></p>
+    <h3>ANOVA on the aligned ranks</h3>
+    <div class="ax-scroll"><table class="ar-tab"><thead></thead><tbody></tbody></table></div>
+    <p class="ax-help ar-notes"></p>
+    <h3>Interaction plot (means of the raw response, ± 1 SE)</h3>
+    <canvas class="ax-fig ar-fig" role="img" aria-label="Interaction plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ar-svg">Plot as SVG</button></div>
+    <h3 class="ar-ch">Post-hoc contrasts (ART-C, Holm-adjusted)</h3>
+    <div class="ar-con"></div>
+    <details class="ar-cells"><summary>Group sizes, means and medians</summary><div class="ax-scroll"><table class="ar-ct"><thead></thead><tbody></tbody></table></div></details>
+    <details class="ar-work"><summary>Show the method</summary><div class="ar-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ar-copy">Copy result</button>
+      <button type="button" class="btn secondary small ar-csv">Download CSV</button>
+      <button type="button" class="btn secondary small ar-rk">Download ranks (CSV)</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ar h3 { margin: 16px 0 6px; font-size: 15px; }
+  .ar .ar-say { margin: 8px 0 0; }
+  .ar canvas.ax-fig { max-width: 720px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .ar canvas.ax-fig, html.red-mode .ar canvas.ax-fig { background: transparent; }
+  .ar details { margin-top: 12px; }
+  .ar summary { cursor: pointer; padding: 4px 0; }
+  .ar .ar-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ar .ar-con p { margin: 10px 0 4px; font-weight: 600; }
+  .ar td.sig { font-weight: 700; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as A from '../../lib/sci/aligned-rank-anova';
+  import { niceTicks, niceRange, OKABE_ITO, svgPainter, canvasPainter, type Painter } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ar')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const U = 'interface	expertise	time_s\nMenu	Novice	0.452\nMenu	Novice	0.862\nMenu	Novice	1.287\nMenu	Novice	1.977\nMenu	Novice	1.068\nMenu	Novice	0.718\nMenu	Novice	0.624\nMenu	Intermediate	2.584\nMenu	Intermediate	4.397\nMenu	Intermediate	1.942\nMenu	Intermediate	0.787\nMenu	Intermediate	0.928\nMenu	Intermediate	4.306\nMenu	Intermediate	1.862\nMenu	Intermediate	0.583\nMenu	Expert	2.018\nMenu	Expert	2.78\nMenu	Expert	3.026\nMenu	Expert	2.643\nMenu	Expert	5.652\nVoice	Novice	2.143\nVoice	Novice	1.563\nVoice	Novice	2.846\nVoice	Novice	3.662\nVoice	Novice	0.83\nVoice	Novice	1.908\nVoice	Intermediate	3.307\nVoice	Intermediate	1.693\nVoice	Intermediate	3.715\nVoice	Intermediate	3.587\nVoice	Intermediate	3.057\nVoice	Intermediate	1.957\nVoice	Intermediate	2.893\nVoice	Intermediate	1.906\nVoice	Expert	9.844\nVoice	Expert	25.403\nVoice	Expert	11.409\nVoice	Expert	44.799\nVoice	Expert	34.122\nVoice	Expert	6.695\nVoice	Expert	26.135\nVoice	Expert	11.461', M = 'group	person	week	score\nControl	s0_0	Week 0	1.049\nControl	s0_0	Week 1	1.229\nControl	s0_0	Week 2	0.857\nControl	s0_1	Week 0	2.016\nControl	s0_1	Week 1	1.588\nControl	s0_1	Week 2	4.571\nControl	s0_2	Week 0	1.465\nControl	s0_2	Week 1	0.931\nControl	s0_2	Week 2	1.904\nControl	s0_3	Week 0	0.748\nControl	s0_3	Week 1	0.996\nControl	s0_3	Week 2	2.584\nControl	s0_4	Week 0	2.199\nControl	s0_4	Week 1	1.949\nControl	s0_4	Week 2	2.94\nControl	s0_5	Week 0	0.8\nControl	s0_5	Week 1	1.36\nControl	s0_5	Week 2	1.473\nTraining	s1_0	Week 0	5.708\nTraining	s1_0	Week 1	5.964\nTraining	s1_0	Week 2	28.178\nTraining	s1_1	Week 0	1.122\nTraining	s1_1	Week 1	5.216\nTraining	s1_1	Week 2	12.38\nTraining	s1_2	Week 0	1.965\nTraining	s1_2	Week 1	4.187\nTraining	s1_2	Week 2	9.982\nTraining	s1_3	Week 0	8.941\nTraining	s1_3	Week 1	6.799\nTraining	s1_3	Week 2	12.886\nTraining	s1_4	Week 0	3.874\nTraining	s1_4	Week 1	10.144\nTraining	s1_4	Week 2	28.815\nTraining	s1_5	Week 0	2.867\nTraining	s1_5	Week 1	4.943\nTraining	s1_5	Week 2	6.637';
+  const EX: Record<string, { text: string; y: string; f: string[]; w?: string; s?: string }> = {
+    u: { text: U, y: 'time_s', f: ['interface', 'expertise'] },
+    m: { text: M, y: 'score', f: ['group', 'week'], w: 'week', s: 'person' },
+  };
+  const box = q<HTMLTextAreaElement>('.ar-data');
+  box.value = U;
+  let yBack: number[] = [], fBack: string[][] = [];
+  let tableKey = '', table: A.Tbl | null = null, running = 0;
+  let report: Section[] = [], copyText = '', csvText = '', rankCsv = '', plotDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null;
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pv = (p: number) => (!Number.isFinite(p) ? '–' : p < 0.001 ? '< 0.001' : sig(p, 2));
+  const NONE = '-1';
+
+  function fill(t: A.Tbl, preset?: { y: string; f: string[]; w?: string; s?: string }) {
+    const key = t.headers.join('|'); if (key === tableKey && !preset) return; tableKey = key;
+    const opt = (sel: string, withNone: boolean) => { const s = q<HTMLSelectElement>(sel); s.replaceChildren(); if (withNone) { const o = document.createElement('option'); o.value = NONE; o.textContent = '(none)'; s.append(o); } t.headers.forEach((h, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = h; s.append(o); }); };
+    opt('.ar-y', false); opt('.ar-f1', false); opt('.ar-f2', true); opt('.ar-f3', true); opt('.ar-s', true);
+    const ix = (n: string) => t.headers.indexOf(n);
+    let y = preset ? ix(preset.y) : -1, fs: number[] = preset ? preset.f.map(ix) : [];
+    if (!preset) {
+      const nums = t.headers.map((_, i) => i).filter((i) => t.numeric[i]);
+      const distinct = (i: number) => new Set(t.rows.map((r) => r[i])).size;
+      const sCol = t.headers.findIndex((h) => /^(subj|subject|id|participant|person|pid)/i.test(h));
+      y = nums.length ? nums[nums.length - 1] : 0;
+      fs = t.headers.map((_, i) => i).filter((i) => i !== y && i !== sCol && (!t.numeric[i] || distinct(i) <= 6) && distinct(i) <= 12).slice(0, 3);
+      if (!fs.length) fs = [t.headers.map((_, i) => i).find((i) => i !== y) ?? 0];
+    }
+    q<HTMLSelectElement>('.ar-y').value = String(y); q<HTMLSelectElement>('.ar-f1').value = String(fs[0] ?? 0);
+    q<HTMLSelectElement>('.ar-f2').value = String(fs[1] ?? NONE); q<HTMLSelectElement>('.ar-f3').value = String(fs[2] ?? NONE);
+    q<HTMLSelectElement>('.ar-s').value = preset?.s ? String(ix(preset.s)) : NONE;
+    fillW(preset?.w);
+  }
+  function fillW(name?: string) {
+    const t = table!, w = q<HTMLSelectElement>('.ar-w'), cur = w.value; w.replaceChildren();
+    const o0 = document.createElement('option'); o0.value = NONE; o0.textContent = '(none: all between subjects)'; w.append(o0);
+    for (const c of ['.ar-f1', '.ar-f2', '.ar-f3']) { const v = val(c); if (v !== NONE && ![...w.options].some((o) => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = t.headers[Number(v)]; w.append(o); } }
+    w.value = name ? String(t.headers.indexOf(name)) : [...w.options].some((o) => o.value === cur) ? cur : NONE;
+    q('.ar-srow').hidden = w.value === NONE;
+  }
+
+  function fillTable(tbl: HTMLElement, headers: string[], rows: string[][], cls?: (r: number, c: number) => string) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); headers.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; if (i) c.className = 'r'; hr.append(c); });
+    rows.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; c.className = (i ? 'r ' : '') + (cls?.(ri, i) ?? ''); }); });
+  }
+
+  function plot(res: A.Art, names: string[], withinIdx: number) {
+    const k = names.length, xf = withinIdx >= 0 ? withinIdx : 0, others = names.map((_, i) => i).filter((i) => i !== xf);
+    const xl = res.levels[xf];
+    const lines = others.length ? others.reduce<string[][]>((acc, i) => acc.flatMap((p) => res.levels[i].map((l) => [...p, l])), [[]]) : [[]];
+    const data = lines.map((ln) => xl.map((x) => { const cs = res.cells.filter((c) => c.levels[xf] === x && others.every((o, j) => c.levels[o] === ln[j])); const N = cs.reduce((s, c) => s + c.n, 0); if (!N) return null; const mean = cs.reduce((s, c) => s + c.mean * c.n, 0) / N; const se = cs.length === 1 ? cs[0].se : NaN; return { mean, se }; }));
+    const all = data.flat().filter(Boolean) as { mean: number; se: number }[];
+    let lo = Math.min(...all.map((d) => d.mean - (Number.isFinite(d.se) ? d.se : 0))), hi = Math.max(...all.map((d) => d.mean + (Number.isFinite(d.se) ? d.se : 0)));
+    [lo, hi] = niceRange(lo, hi); const ticks = niceTicks(lo, hi, 5);
+    const W = 720, H = 360, ylab = '';
+    const draw = (P: Painter, w: number, h: number, pal: Palette) => {
+      const L = 62, R = lines.length > 1 ? 150 : 24, Tp = 16, B = 56, pw = w - L - R, ph = h - Tp - B;
+      const px = (i: number) => L + pw * (xl.length === 1 ? 0.5 : 0.08 + (0.84 * i) / (xl.length - 1)), py = (v: number) => Tp + ph * (1 - (v - lo) / (hi - lo));
+      for (const t of ticks) { P.line([[L, py(t)], [L + pw, py(t)]], pal.grid, 1); P.text(L - 6, py(t), String(+t.toPrecision(6)), 12, pal.muted, 'end', 'middle'); }
+      P.line([[L, Tp], [L, Tp + ph]], pal.ink, 1.2); P.line([[L, Tp + ph], [L + pw, Tp + ph]], pal.ink, 1.2);
+      xl.forEach((x, i) => { P.line([[px(i), Tp + ph], [px(i), Tp + ph + 4]], pal.ink, 1); P.text(px(i), Tp + ph + 8, x.length > 16 ? x.slice(0, 15) + '…' : x, 12, pal.ink, 'middle', 'top'); });
+      P.text(L + pw / 2, h - 6, names[xf], 13, pal.ink, 'middle', 'bottom', 0, true); P.text(14, Tp + ph / 2, ylab || (q('.ar-y') as HTMLSelectElement).selectedOptions[0]?.textContent || 'response', 13, pal.ink, 'middle', 'middle', -90, true);
+      const cols = pal.bg === '#ffffff' ? OKABE_ITO : pal.red ? ['#a30000', '#c00000', '#7a0000'] : ['#56B4E9', '#E69F00', '#5fd1a5', '#CC79A7', '#F0E442', '#0072B2', '#D55E00', '#cccccc'];
+      data.forEach((d, li) => {
+        const col = cols[li % cols.length], pts: [number, number][] = [];
+        d.forEach((v, i) => { if (!v) return; pts.push([px(i), py(v.mean)]); if (Number.isFinite(v.se) && v.se > 0) { P.line([[px(i), py(v.mean - v.se)], [px(i), py(v.mean + v.se)]], col, 1.4); P.line([[px(i) - 4, py(v.mean - v.se)], [px(i) + 4, py(v.mean - v.se)]], col, 1.4); P.line([[px(i) - 4, py(v.mean + v.se)], [px(i) + 4, py(v.mean + v.se)]], col, 1.4); } });
+        if (pts.length > 1) P.line(pts, col, 2.2, li % 2 ? [6, 4] : undefined);
+        pts.forEach(([x, y]) => P.circle(x, y, 4.5, col, col));
+      });
+      if (lines.length > 1) { const title = others.map((i) => names[i]).join(' × '); P.text(L + pw + 14, Tp + 6, title, 12, pal.ink, 'start', 'top', 0, true); lines.forEach((ln, li) => { const y = Tp + 28 + li * 20, col = cols[li % cols.length]; P.line([[L + pw + 14, y], [L + pw + 34, y]], col, 2.2, li % 2 ? [6, 4] : undefined); P.circle(L + pw + 24, y, 3.5, col, col); P.text(L + pw + 40, y, ln.join(' × ').slice(0, 16), 12, pal.ink, 'start', 'middle'); }); }
+    };
+    void k; return { W, H, draw };
+  }
+
+  function calc() {
+    const err = q('.ar-err'); err.hidden = true;
+    try {
+      table = A.readLong(box.value); fill(table);
+      const y = Number(val('.ar-y')), fs = ['.ar-f1', '.ar-f2', '.ar-f3'].map((c) => Number(val(c))).filter((v) => v >= 0);
+      if (new Set(fs).size < fs.length) throw new Error('Pick different columns for the factors.');
+      if (fs.includes(y)) throw new Error('The response cannot also be a factor.');
+      if (!table.numeric[y]) throw new Error(`The response "${table.headers[y]}" has text in it. Pick a column of numbers.`);
+      fillW();
+      const w = Number(val('.ar-w')), sc = Number(val('.ar-s'));
+      if (w >= 0 && !fs.includes(w)) throw new Error('The repeated-measures factor must be one of the chosen factors.');
+      if (w >= 0 && sc < 0) throw new Error('Choose the Subject column that identifies each person (or sample) measured repeatedly.');
+      if (w >= 0 && fs.includes(sc)) throw new Error('The Subject column cannot also be a factor.');
+      const d = A.extract(table, y, fs, w >= 0 ? sc : -1);
+      if (d.y.length < 6) throw new Error(`Only ${d.y.length} complete rows. Use more.`);
+      q('.ar-out').hidden = false; q('.ar-big').textContent = 'Working…';
+      const token = ++running;
+      setTimeout(() => {
+        if (token !== running) return;
+        try {
+          const names = fs.map((i) => table!.headers[i]); yBack = d.y; fBack = d.factors;
+          const res = A.artAnova({ y: d.y, factors: d.factors, names, within: w >= 0 ? fs.indexOf(w) : undefined, subject: w >= 0 ? d.subject : undefined });
+          show(res, names, w >= 0 ? fs.indexOf(w) : -1, d.dropped, table!.headers[y]);
+        } catch (e) { fail((e as Error).message); }
+      }, 20);
+    } catch (e) { fail((e as Error).message); }
+  }
+  function fail(msg: string) { running++; const e = q('.ar-err'); e.textContent = msg; e.hidden = false; q('.ar-out').hidden = true; report = []; plotDraw = null; }
+
+  function show(res: A.Art, names: string[], within: number, dropped: number, yName: string) {
+    const sigRows = res.rows.filter((r) => r.p < 0.05);
+    q('.ar-big').textContent = sigRows.length ? `Significant at 0.05: ${sigRows.map((r) => `${r.term} (F = ${f3(r.F)}, p ${pv(r.p)})`).join('; ')}` : 'No effect is significant at 0.05';
+    q('.ar-say').textContent = `${res.n} rows${dropped ? ` (${dropped} left out for missing values)` : ''}, ${res.balanced ? 'balanced' : 'unbalanced'} design. Each effect was tested on its own aligned and ranked copy of ${yName}, so the p-values do not assume a normal distribution.`;
+    const head = ['Effect', 'df', 'df error', 'F', 'p', 'partial η²', 'Error term', 'Alignment check'];
+    const rows = res.rows.map((r) => { const ok = res.balanced ? Math.abs(r.sumAligned) < 1e-6 * res.n && r.maxOtherF < 1e-6 : r.maxOtherF < 1e-6; return [r.term, String(r.df1), String(r.df2), f3(r.F), pv(r.p), f3(r.etaP), r.error, ok ? 'passed' : 'check']; });
+    fillTable(q('.ar-tab'), head, rows, (ri, ci) => (ci === 4 && res.rows[ri].p < 0.05 ? 'sig' : ''));
+    q('.ar-tab').querySelectorAll('td:nth-child(7), td:nth-child(8)').forEach((c) => c.classList.remove('r'));
+    q('.ar-notes').textContent = ['Alignment check: after aligning, the values should add to 0 and an ANOVA on them (before ranking) should find nothing in the other effects (F ≈ 0). "check" on an unbalanced design is usual for the sum, so only the F test is used there.', ...res.notes].join(' ');
+    const d = plot(res, names, within); plotDraw = d.draw;
+    const fig = { w: d.W, h: d.H, alt: `Interaction plot of the mean ${yName}`, draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => d.draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.ar-fig'), fig);
+    const conBox = q('.ar-con'); conBox.replaceChildren(); const conRows: string[][] = [];
+    const ch = ['Pair', 'Difference in mean rank', 'SE', 't', 'df', 'p', 'p (Holm)'];
+    const tabs = Object.entries(res.contrasts);
+    q('.ar-ch').hidden = !tabs.length;
+    for (const [f, list] of tabs) {
+      const h = document.createElement('p'); h.textContent = f; const wrap = document.createElement('div'); wrap.className = 'ax-scroll'; const t = document.createElement('table'); t.innerHTML = '<thead></thead><tbody></tbody>'; wrap.append(t); conBox.append(h, wrap);
+      const rr = list.map((c) => [`${c.level1} − ${c.level2}`, f3(c.diff), f3(c.se), f3(c.t), String(c.df), pv(c.p), pv(c.pHolm)]); fillTable(t, ch, rr, (ri, ci) => (ci === 6 && list[ri].pHolm < 0.05 ? 'sig' : '')); rr.forEach((r) => conRows.push([f, ...r]));
+    }
+    if (res.mixed) { q('.ar-ch').hidden = false; const p = document.createElement('p'); p.style.fontWeight = '400'; p.textContent = 'Post-hoc contrasts are given for designs without a repeated-measures factor.'; conBox.append(p); }
+    const ct = q('.ar-ct'), chd = [...names, 'n', 'Mean', 'Median', 'SD'], crow = res.cells.map((c) => [...c.levels, String(c.n), f3(c.mean), f3(c.median), f3(c.sd)]);
+    fillTable(ct, chd, crow); ct.querySelectorAll('td, th').forEach((c, i) => { if ((i % chd.length) < names.length) c.classList.remove('r'); });
+    q('.ar-workbody').replaceChildren(...[
+      'ART (Wobbrock et al. 2011): fit the full factorial model with sum-to-zero contrasts, and keep the residuals. For one effect, add back only that effect’s estimated part: aligned = residual + estimated effect. Rank the aligned values (ties share the average rank) and run the full-factorial ANOVA on the ranks. Read only the row of that effect. Repeat for every effect.',
+      'Sums of squares are Type III (each term adjusted for all the others), so uneven group sizes are handled. For balanced data this equals the usual ANOVA on the ranks.',
+      res.mixed ? 'Repeated measures: effects between subjects are tested against subjects within groups; effects that involve the repeated factor are tested against the subject × repeated-factor residual. This is the classical split-plot ANOVA on the aligned ranks, valid for balanced data (it assumes sphericity; no correction is applied). A mixed model, as ARTool fits for unbalanced data, is out of scope.' : 'Post-hoc: for each main effect, the aligned ranks of that effect are used, the marginal mean rank of each level is averaged over the other factors with equal weights, and each pair is tested with the model’s pooled error (t test), then Holm-adjusted (Elkin et al. 2021, ART-C).',
+      'Partial η² = SS(effect) / (SS(effect) + SS(error)), on the ranks.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    copyText = [q('.ar-big').textContent, '', head.join('\t'), ...rows.map((r) => r.join('\t')), ...conRows.map((r) => r.join('\t'))].join('\n');
+    csvText = csv([head, ...rows, [], ['Factor', ...ch], ...conRows, [], chd, ...crow]);
+    rankCsv = csv([[yName, ...names, ...res.rows.map((r) => 'rank: ' + r.term)], ...Array.from({ length: res.n }, (_, i) => [yBack[i], ...fBack.map((f) => f[i]), ...res.rows.map((r) => res.ranks[r.term][i])])]);
+    report = [{ title: 'Aligned rank ANOVA', text: [q('.ar-big').textContent!, q('.ar-say').textContent!] }, { title: 'ANOVA on the aligned ranks', table: { head, rows, align: ['l', 'r', 'r', 'r', 'r', 'r', 'l', 'l'] } }, { title: 'Interaction plot', figure: fig }, ...(conRows.length ? [{ title: 'Post-hoc contrasts (ART-C, Holm)', table: { head: ['Factor', ...ch], rows: conRows, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } }] : []), { title: 'Group statistics', table: { head: chd, rows: crow, align: chd.map((_, i) => (i < names.length ? 'l' : 'r')) as ('l' | 'r')[] } }] as Section[];
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.ar-ex').forEach((b) => b.addEventListener('click', () => { const e = EX[b.dataset.ex!]; box.value = e.text; table = A.readLong(e.text); tableKey = ''; fill(table, e); calc(); }));
+  let tmr = 0;
+  box.addEventListener('input', () => { tableKey = ''; });
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 400); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.ar-f1, .ar-f2, .ar-f3') && table) fillW(); calc(); });
+  new MutationObserver(() => { if (!q('.ar-out').hidden && report.length) calc(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.ar-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.ar-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'aligned-rank-anova.csv', 'text/csv'); });
+  q('.ar-rk').addEventListener('click', () => { if (rankCsv) save(new TextEncoder().encode(rankCsv), 'aligned-ranks.csv', 'text/csv'); });
+  q('.ar-svg').addEventListener('click', () => { if (plotDraw) { const w = 720, h = 360, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); plotDraw(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'interaction-plot.svg', 'image/svg+xml'); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Aligned rank ANOVA', subtitle: q('.ar-big').textContent ?? '', file: 'aligned-rank-anova', sections: report }));
+  table = A.readLong(U); fill(table, EX.u); calc();
+</script>

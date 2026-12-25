@@ -60,7 +60,7 @@ export default {
   'c9m-seq-race': {
     title: 'adding versus doubling',
     make(r) {
-      const p = pick(r, 50, 300, 50);
+      const p = choose(r, [5, 10, 20, 25, 50, 100, 150, 200, 300, 500, 1000, 2000]);
       let day = 1; while (2 ** (day - 1) <= p * day) day++;
       return { p, q: `<p>Plan A gives ₹${p} on day 1 and ₹${p} more each day (₹${p}, ₹${2 * p}, ₹${3 * p}, ...). Plan B gives ₹1 on day 1 and doubles every day (₹1, ₹2, ₹4, ...). On which day is Plan B first <b>more</b> than Plan A?</p>`, answer: day, unit: '', tol: 0, abs: 0.5,
         hint: 'Compare ₹p × n with ₹2^(n − 1) day by day.',

@@ -8,3 +8,5 @@ tests/out-*/
 node_modules
 # Made by scripts/changelog.mjs on every build; never committed (parallel PRs kept conflicting on it).
 src/data/changelog.json
+# Tool scripts bundled by esbuild before each build (scripts/tool-js.mjs)
+.tooljs/

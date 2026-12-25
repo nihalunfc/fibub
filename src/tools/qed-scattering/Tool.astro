@@ -1,0 +1,202 @@
+---
+// #T1751 QED scattering: textbook tree-level cross sections of quantum electrodynamics (e+e- to mu+mu-, Bhabha, Moller, Compton, Mott, pair annihilation).
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax qs">
+  <div class="ax-card">
+    <h2>Process</h2>
+    <div class="ax-grid">
+      <label>Process <select class="qs-proc">
+        <option value="mumu">e⁺e⁻ → μ⁺μ⁻ (or any fermion pair)</option>
+        <option value="bhabha">Bhabha: e⁺e⁻ → e⁺e⁻</option>
+        <option value="moller">Møller: e⁻e⁻ → e⁻e⁻</option>
+        <option value="compton">Compton: γ e⁻ → γ e⁻ (Klein-Nishina)</option>
+        <option value="mott">Mott: e⁻ on a point nucleus</option>
+        <option value="annih">Pair annihilation: e⁺e⁻ → γγ</option>
+      </select></label>
+      <label>Example <select class="qs-pre"></select></label>
+      <label><span class="qs-elab">Energy</span> <input class="qs-e" inputmode="decimal" /></label>
+      <label class="qs-fmode">Final fermion <select class="qs-f"><option value="mu">Muon</option><option value="tau">Tau</option><option value="custom">Your own</option></select></label>
+      <label class="qs-fcustom">Mass (GeV) <input class="qs-mf" inputmode="decimal" /></label>
+      <label class="qs-fcustom">Charge (in units of e) <input class="qs-q" inputmode="decimal" /></label>
+      <label class="qs-fcustom">Colours (3 for a quark) <input class="qs-nc" inputmode="decimal" /></label>
+      <label class="qs-zrow">Nuclear charge Z <input class="qs-z" inputmode="numeric" /></label>
+      <label class="qs-cmrow">Largest |cos θ| for the total <input class="qs-cm" inputmode="decimal" /></label>
+      <label class="qs-throw">Smallest angle for the total (degrees) <input class="qs-th" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help qs-help"></p>
+    <p class="ax-err qs-err" hidden></p>
+  </div>
+
+  <div class="ax-card qs-res">
+    <h2>Result</h2>
+    <p class="ax-big qs-big"></p>
+    <dl class="ax-facts qs-facts"></dl>
+    <p class="ax-help qs-note"></p>
+    <p class="ax-help qs-warn" hidden style="color:var(--warn,#8a5300)"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Angular distribution</h2>
+    <label class="ax-check"><input type="checkbox" class="qs-log" /> Logarithmic vertical axis</label>
+    <canvas class="ax-fig qs-f1" style="margin-top:8px"></canvas>
+    <p class="ax-help qs-f1help"></p>
+    <h2 style="margin-top:16px">Total cross section against energy</h2>
+    <canvas class="ax-fig qs-f2"></canvas>
+    <p class="ax-help qs-f2help">The dot is the energy you chose.</p>
+    <div class="ax-scroll"><table class="qs-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small qs-copy">Copy result</button><button type="button" class="btn secondary small qs-csv">Download angular distribution (CSV)</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>The formula</h2>
+    <p class="ax-help qs-formula" style="font-size:15px"></p>
+  </div>
+</div>
+
+<script>
+  import * as Q from '../../lib/sci/qed-scattering';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.qs')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type P = Q.Proc;
+  const UNIT: Record<P, [string, number]> = { mumu: ['GeV', 1], bhabha: ['GeV', 1], moller: ['GeV', 1], compton: ['keV', 1e-6], mott: ['MeV', 1e-3], annih: ['keV', 1e-6] };
+  const ELAB: Record<P, string> = { mumu: 'Collision energy √s', bhabha: 'Collision energy √s', moller: 'Collision energy √s', compton: 'Photon energy', mott: 'Electron kinetic energy', annih: 'Positron kinetic energy (electron at rest)' };
+  const HELP: Record<P, string> = {
+    mumu: 'An electron and a positron meet head-on and make a pair of heavier charged particles through one virtual photon. √s is the total energy in the centre-of-mass frame. The Z boson is left out, so keep √s below about 60 GeV.',
+    bhabha: 'An electron and a positron scatter off each other, through a photon exchanged between them (t-channel) and through a photon they briefly turn into (s-channel). Electron masses are ignored: √s must be well above 1 MeV. Angles are in the centre-of-mass frame.',
+    moller: 'Two electrons scatter off each other through photon exchange, with the exchange of identical particles included. Electron mass is ignored (√s well above 1 MeV). Angles are in the centre-of-mass frame.',
+    compton: 'A photon hits an electron at rest. The formula of Klein and Nishina, for unpolarised light, holds at every energy until other particles can be made. Angles are in the lab frame.',
+    mott: 'An electron of the energy you give scatters off a heavy, point-like nucleus of charge Z that does not recoil. Like Rutherford scattering but with the electron\'s speed and spin included. Angles are in the lab frame.',
+    annih: 'A positron hits an electron at rest and both turn into two photons. The cross section is Dirac\'s 1930 result, the first calculation of this process.' };
+  const PRESETS: { id: string; proc: P; name: string; e: number; extra?: Partial<{ f: string; z: number; cm: number; th: number }> }[] = [
+    { id: 'mm10', proc: 'mumu', name: 'Muon pairs at 10 GeV', e: 10 }, { id: 'mm34', proc: 'mumu', name: 'Muon pairs at 34 GeV (PETRA)', e: 34 }, { id: 'tt10', proc: 'mumu', name: 'Tau pairs at 10 GeV', e: 10, extra: { f: 'tau' } }, { id: 'mmthr', proc: 'mumu', name: 'Muon pairs just above threshold', e: 0.22 },
+    { id: 'bh10', proc: 'bhabha', name: 'Bhabha at 10 GeV', e: 10 }, { id: 'bh1', proc: 'bhabha', name: 'Bhabha at 1 GeV', e: 1 },
+    { id: 'mo10', proc: 'moller', name: 'Møller at 10 GeV', e: 10 }, { id: 'mo1', proc: 'moller', name: 'Møller at 1 GeV', e: 1 },
+    { id: 'th', proc: 'compton', name: 'Thomson limit (10 keV X-rays)', e: 10 }, { id: 'cs', proc: 'compton', name: 'Caesium-137 gamma ray (662 keV)', e: 662 }, { id: 'co', proc: 'compton', name: 'Cobalt-60 gamma ray (1.25 MeV)', e: 1250 }, { id: 'c10', proc: 'compton', name: '10 MeV photons', e: 10000 },
+    { id: 'au10', proc: 'mott', name: '10 MeV electrons on gold', e: 10, extra: { z: 79 } }, { id: 'au01', proc: 'mott', name: '0.1 MeV electrons on gold', e: 0.1, extra: { z: 79 } }, { id: 'c1', proc: 'mott', name: '1 MeV electrons on carbon', e: 1, extra: { z: 6 } },
+    { id: 'an0', proc: 'annih', name: 'Positrons almost at rest (10 eV)', e: 0.01 }, { id: 'an511', proc: 'annih', name: 'Positron of 511 keV', e: 511 }, { id: 'an5', proc: 'annih', name: 'Positron of 5 MeV', e: 5000 },
+  ];
+  const fill = (s: HTMLSelectElement, items: [string, string][]) => { s.replaceChildren(...items.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; })); };
+  const err = (m: string) => { q('.qs-err').textContent = m; q('.qs-err').hidden = !m; return !!m; };
+  const BARN = ['b', 'mb', 'µb', 'nb', 'pb', 'fb', 'ab'];
+  const xs = (g: number) => { // GeV^-2 to a readable cross section
+    if (!(g > 0)) return '0'; let b = g * Q.GEV2_TO_BARN, i = 0; while (b < 1 && i < BARN.length - 1) { b *= 1000; i++; } return `${sig(b, 4)} ${BARN[i]}`;
+  };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const CW = () => Math.max(300, Math.min(720, root.clientWidth - 40));
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', csvText = '';
+  let proc: P = 'mumu';
+
+  const FORMULA: Record<P, string> = {
+    mumu: 'dσ/dΩ = N_c Q² α² β / (4s) · [1 + cos²θ + (1 − β²) sin²θ],  σ = N_c Q² (4πα²/3s) · β (3 − β²) / 2,  with β = √(1 − 4m²/s). For massless final particles σ = 4πα²/(3s) = 86.8 nb / s[GeV²].',
+    bhabha: 'dσ/dΩ = α²/(2s) · [ u² (1/s + 1/t)² + (t/s)² + (s/t)² ],  t = −s(1 − cosθ)/2,  u = −s(1 + cosθ)/2. The t-channel term makes it infinite at θ = 0, so totals need an angle cut.',
+    moller: 'dσ/dΩ = α²/(2s) · [ (s² + u²)/t² + 2s²/(tu) + (s² + t²)/u² ]. The three terms are photon exchange in each of the two ways and their interference.',
+    compton: 'dσ/dΩ = (α²/2m²) (ω′/ω)² [ ω′/ω + ω/ω′ − sin²θ ],  ω′/ω = 1 / (1 + (ω/m)(1 − cosθ)). At low energy this becomes the Thomson result (r_e²/2)(1 + cos²θ).',
+    mott: 'dσ/dΩ = (Zα)² [1 − β² sin²(θ/2)] / (4 p² β² sin⁴(θ/2)): the Rutherford formula times 1 − β² sin²(θ/2). Above an angle θ_min the total is closed-form: π(Zα)²/(p²β²) · [1/x − 1 − β² ln(1/x)] with x = sin²(θ_min/2).',
+    annih: 'In the centre-of-mass frame with A₁,₂ = E²(1 ∓ β cosθ): |M|² = 2e⁴ [A₂/A₁ + A₁/A₂ + 2m²(1/A₁ + 1/A₂) − m⁴(1/A₁ + 1/A₂)²], dσ/dΩ = |M|² / (64π² s β). Total (Dirac, positron Lorentz factor γ in the rest frame of the electron): π r_e²/(γ+1) · [ (γ² + 4γ + 1)/(γ² − 1) · ln(γ + √(γ² − 1)) − (γ + 3)/√(γ² − 1) ].' };
+
+  function readParams(): Q.Params | null {
+    const e = num(inp('.qs-e').value) * UNIT[proc][1];
+    if (!(e > 0)) { err('Enter an energy above 0.'); return null; }
+    const p: Q.Params = { ...Q.DEFAULTS, E: e };
+    if (proc === 'mumu') {
+      const f = sel('.qs-f').value;
+      if (f === 'mu') { p.mf = Q.M_MU; p.Q = 1; p.Nc = 1; } else if (f === 'tau') { p.mf = Q.M_TAU; p.Q = 1; p.Nc = 1; }
+      else { p.mf = num(inp('.qs-mf').value); p.Q = num(inp('.qs-q').value); p.Nc = num(inp('.qs-nc').value); if (!(p.mf >= 0 && p.mf < 1000)) { err('Mass: a number from 0 to 1000 GeV.'); return null; } if (!Number.isFinite(p.Q)) { err('Charge: a number such as 1 or 0.667.'); return null; } if (!(p.Nc >= 1 && p.Nc <= 10)) { err('Colours: from 1 to 10.'); return null; } }
+      if (!(e > 2 * p.mf)) { err(`Below threshold: √s must be above ${sig(2 * p.mf, 4)} GeV (twice the mass) to make the pair.`); return null; }
+    }
+    if (proc === 'bhabha' || proc === 'moller') { if (e < 0.003) { err('Electron mass is ignored in this formula: choose √s of at least a few MeV (0.003 GeV).'); return null; } p.cmax = num(inp('.qs-cm').value); if (!(p.cmax > 0 && p.cmax < 1)) { err('Largest |cos θ|: a number above 0 and below 1 (for example 0.9).'); return null; } }
+    if (proc === 'mott') { p.Z = num(inp('.qs-z').value); p.thetaMin = num(inp('.qs-th').value); if (!(p.Z >= 1 && p.Z <= 120)) { err('Nuclear charge Z: from 1 to 120.'); return null; } if (!(p.thetaMin > 0 && p.thetaMin < 180)) { err('Smallest angle: between 0 and 180 degrees.'); return null; } }
+    if (proc === 'annih' && !(e > 0)) { err('Enter an energy above 0.'); return null; }
+    err(''); return p;
+  }
+
+  function compute() {
+    const p = readParams(); if (!p) return;
+    const r = Q.evaluate(proc, p), [uname, uf] = UNIT[proc];
+    const isTheta = r.x === 'theta';
+    q('.qs-big').textContent = r.total > 0 && Number.isFinite(r.total) ? `Total cross section ${xs(r.total)}` : 'No cross section at this energy';
+    const eTxt = `${sig(p.E / uf, 5)} ${uname}`;
+    const facts: [string, string, string][] = [['Process', r.name, ''], ['Energy', eTxt, ELAB[proc]]];
+    r.kinematics.forEach((k) => facts.push([k.split(' = ')[0] ?? k, k.includes(' = ') ? k.slice(k.indexOf(' = ') + 3) : '', '']));
+    facts.push(['Total', `${xs(r.total)} (${sig(r.total, 5)} GeV⁻²)`, r.totalNote]);
+    if (proc === 'mumu') facts.push(['Ratio to the point cross section 4πα²/3s', sig(r.total / ((4 * Math.PI * Q.ALPHA ** 2) / (3 * p.E * p.E) * p.Nc * p.Q * p.Q), 5), '1 far above threshold; smaller near threshold']);
+    if (proc === 'compton') facts.push(['Ratio to Thomson', sig(r.total / Q.thomson, 5), 'how much quantum effects shrink the cross section']);
+    if (proc === 'annih') facts.push(['σ × speed ÷ (π r_e² c)', sig(r.total * Math.sqrt(Math.max(0, 1 - 1 / Q.gammaFromT(p.E) ** 2)) / (Math.PI * Q.RE_GEV ** 2), 4), 'tends to 1 for slow positrons']);
+    if (proc === 'mott') { const b = Q.mottMomentum(p.E) / (p.E + Q.M_E); facts.push(['Mott ÷ Rutherford at 90°', sig(1 - b * b * 0.5, 4), 'spin and speed lower the backward scattering']); }
+    q('.qs-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    q('.qs-note').textContent = r.peakNote + ' ' + r.unitsNote + '.';
+    q('.qs-warn').textContent = r.valid; q('.qs-warn').hidden = !r.valid;
+    q('.qs-formula').textContent = FORMULA[proc];
+    q('.qs-help').textContent = HELP[proc];
+
+    // angular distribution
+    const N = 241, x: number[] = [], y: number[] = [], ang: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const th = 0.001 + ((Math.PI - 0.002) * i) / (N - 1), c = Math.cos(th);
+      ang.push(th * 180 / Math.PI); x.push(isTheta ? th * 180 / Math.PI : c); y.push(r.diff(c));
+    }
+    const log = inp('.qs-log').checked;
+    const series: any[] = [{ name: r.name, x, y, mode: 'line', color: OKABE_ITO[0], width: 2 }];
+    if (proc === 'mott') series.push({ name: 'Rutherford (no spin or speed correction)', x, y: ang.map((a) => Q.rutherfordDiff(p.E, a * Math.PI / 180, p.Z)), mode: 'line', color: OKABE_ITO[1], dash: [5, 3], width: 1.6 });
+    if (proc === 'compton') series.push({ name: 'Thomson (low-energy limit)', x, y: x.map((c) => (Q.RE_GEV ** 2 / 2) * (1 + c * c)), mode: 'line', color: OKABE_ITO[1], dash: [5, 3], width: 1.6 });
+    const f1 = chartFigure({ w: CW(), h: CW() < 500 ? 260 : 320, xLabel: isTheta ? 'scattering angle θ (degrees)' : 'cos θ', yLabel: 'dσ/dΩ (GeV⁻² per steradian)', yLog: log, series: log ? series.map((s) => ({ ...s, y: s.y.map((v: number) => (v > 0 ? v : NaN)) })) : series, legend: series.length > 1 ? 'below' : 'none' }, `Angular distribution of ${r.name}`);
+    q('.qs-f1help').textContent = 'Vertical axis in GeV⁻² per steradian (1 GeV⁻² = 0.3894 mb). ' + (isTheta ? 'Horizontal axis is the angle in degrees.' : 'cos θ = 1 is straight ahead.');
+    paint(q<HTMLCanvasElement>('.qs-f1'), f1);
+
+    // energy scan
+    const es: number[] = [], ts: number[] = [], lo = proc === 'mumu' ? Math.max(p.E / 30, 2 * p.mf * 1.005) : proc === 'bhabha' || proc === 'moller' ? Math.max(p.E / 30, 0.003) : p.E / 30, hi = proc === 'mumu' || proc === 'bhabha' || proc === 'moller' ? Math.min(p.E * 30, 60) : p.E * 30;
+    const a = Math.log(Math.min(lo, p.E)), b = Math.log(Math.max(hi, p.E));
+    for (let i = 0; i < 80; i++) { const E = Math.exp(a + ((b - a) * i) / 79), v = Q.evaluate(proc, { ...p, E }).total; if (v > 0 && Number.isFinite(v)) { es.push(E / uf); ts.push(v * Q.GEV2_TO_BARN * 1e9); } }
+    const here = r.total * Q.GEV2_TO_BARN * 1e9;
+    const f2 = chartFigure({ w: CW(), h: CW() < 500 ? 250 : 300, xLabel: `energy (${uname})`, yLabel: 'total cross section (nb)', xLog: true, yLog: true, series: [{ name: 'total', x: es, y: ts, mode: 'line', color: OKABE_ITO[0], width: 2 }, ...(here > 0 ? [{ name: 'your energy', x: [p.E / uf], y: [here], mode: 'points' as const, marker: 'circle' as const, size: 6, color: OKABE_ITO[1] }] : [])], legend: 'none' }, `Total cross section of ${r.name} against energy`);
+    paint(q<HTMLCanvasElement>('.qs-f2'), f2); figs = [f1, f2];
+
+    // table every 30 degrees
+    const rows: string[][] = []; for (let d = 0; d <= 180; d += 30) { const th = Math.max(0.05, Math.min(179.95, d)), c = Math.cos(th * Math.PI / 180); rows.push([`${d}°`, sig(c, 4), sig(r.diff(c), 5), xs(r.diff(c)) + ' / sr']); }
+    const tb = q<HTMLTableElement>('.qs-tab'); tb.innerHTML = '<thead><tr><th>Angle θ</th><th class="r">cos θ</th><th class="r">dσ/dΩ (GeV⁻²/sr)</th><th class="r">dσ/dΩ</th></tr></thead><tbody></tbody>';
+    rows.forEach((rw) => { const tr = tb.tBodies[0].insertRow(); rw.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); });
+    if (proc === 'bhabha' || proc === 'moller' || proc === 'mott') tb.tBodies[0].rows[0].cells[0].textContent = '0° (shown at 0.05°)';
+    copyText = [`${r.name}, ${ELAB[proc]} = ${eTxt}`, ...facts.slice(2).map((f) => `${f[0]}: ${f[1]}`), r.valid].filter(Boolean).join('\n');
+    csvText = csv([['theta_deg', 'cos_theta', 'dsigma_dOmega_GeV-2_per_sr', 'dsigma_dOmega_nb_per_sr'], ...ang.map((t, i) => [t, Math.cos(t * Math.PI / 180), y[i], y[i] * Q.GEV2_TO_NB])]);
+    report = [{ title: 'Process', facts: [['Process', r.name], [ELAB[proc], eTxt], ...r.kinematics.map((k) => [k.split(' = ')[0], k.split(' = ').slice(1).join(' = ')] as [string, string]), ['Total cross section', `${xs(r.total)} (${sig(r.total, 5)} GeV⁻²)`]], note: r.totalNote + ' ' + r.valid }, { title: 'Angular distribution', figure: f1 }, { title: 'Total cross section against energy', figure: f2 }, { title: 'Formula', text: [FORMULA[proc]] }, { title: 'Values', table: { head: ['Angle', 'cos θ', 'dσ/dΩ (GeV⁻²/sr)'], rows: rows.map((rw) => rw.slice(0, 3)), align: ['l', 'r', 'r'] } }];
+  }
+
+  const setUi = () => {
+    q('.qs-elab').textContent = `${ELAB[proc]} (${UNIT[proc][0]})`;
+    q('.qs-fmode').hidden = proc !== 'mumu'; const custom = proc === 'mumu' && sel('.qs-f').value === 'custom'; root.querySelectorAll<HTMLElement>('.qs-fcustom').forEach((e) => { e.hidden = !custom; });
+    q('.qs-zrow').hidden = proc !== 'mott'; q('.qs-throw').hidden = proc !== 'mott'; q('.qs-cmrow').hidden = !(proc === 'bhabha' || proc === 'moller');
+    fill(sel('.qs-pre'), PRESETS.filter((x) => x.proc === proc).map((x) => [x.id, x.name]));
+  };
+  const loadPreset = (id: string) => {
+    const pr = PRESETS.find((x) => x.id === id)!; inp('.qs-e').value = String(pr.e);
+    if (pr.proc === 'mumu') sel('.qs-f').value = pr.extra?.f ?? 'mu'; if (pr.extra?.z) inp('.qs-z').value = String(pr.extra.z);
+    setUi(); sel('.qs-pre').value = id; compute();
+  };
+  sel('.qs-proc').addEventListener('change', () => { proc = sel('.qs-proc').value as P; setUi(); loadPreset(PRESETS.find((x) => x.proc === proc)!.id); inp('.qs-log').checked = proc === 'bhabha' || proc === 'moller' || proc === 'mott'; compute(); });
+  sel('.qs-pre').addEventListener('change', () => loadPreset(sel('.qs-pre').value));
+  sel('.qs-f').addEventListener('change', () => { setUi(); compute(); });
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 200); };
+  ['.qs-e', '.qs-mf', '.qs-q', '.qs-nc', '.qs-z', '.qs-cm', '.qs-th'].forEach((c) => inp(c).addEventListener('input', later));
+  inp('.qs-log').addEventListener('change', compute);
+  q('.qs-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'qed-scattering-angular.csv', 'text/csv'));
+  q('.qs-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.qs-copy').textContent = 'Copied'; } catch { q('.qs-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.qs-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.qs-f1', '.qs-f2'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
+  window.addEventListener('resize', () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); });
+  wireDownloads(q('.dl'), () => ({ title: 'QED scattering', subtitle: copyText.split('\n')[0] ?? '', file: 'qed-scattering', sections: report }));
+  inp('.qs-mf').value = '1.5'; inp('.qs-q').value = '0.6667'; inp('.qs-nc').value = '3'; inp('.qs-z').value = '79'; inp('.qs-cm').value = '0.9'; inp('.qs-th').value = '5';
+  setUi(); loadPreset('mm10');
+</script>
+
+<style is:inline>
+  .qs .qs-big { margin: 0 0 12px; }
+  .qs .qs-facts { margin-bottom: 12px; }
+  .qs table td, .qs table th { white-space: nowrap; }
+</style>

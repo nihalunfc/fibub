@@ -1,0 +1,73 @@
+---
+// #T2149 Backpack weight
+---
+<div class="tool-ui bw">
+  <div class="bw-row">
+    <label>Pack for <select data-k="kind"><option value="school">School bag</option><option value="childhike">Child on a hike</option><option value="adulthike">Adult on a hike</option></select></label>
+    <label>Weights in <select data-k="u"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+    <label>Body weight <input data-k="body" inputmode="decimal" value="30" /></label>
+    <label>Limit from % <input data-k="lo" inputmode="decimal" value="10" /></label>
+    <label>Limit up to % <input data-k="hi" inputmode="decimal" value="15" /></label>
+  </div>
+  <p class="bw-note"></p>
+  <section class="panel">
+    <h3>What is in the pack</h3>
+    <div class="bw-row">
+      <label>Base weight (bag, books or gear) <input data-k="base" inputmode="decimal" value="3.5" /></label>
+      <label>Food <input data-k="food" inputmode="decimal" value="0.3" /></label>
+      <label>Water (weight; 1 litre is 1 kg) <input data-k="water" inputmode="decimal" value="0.5" /></label>
+      <label>Fuel and other use-up items <input data-k="fuel" inputmode="decimal" value="0" /></label>
+    </div>
+  </section>
+  <p class="bw-big" aria-live="polite"></p>
+  <ul class="bw-out"></ul>
+  <div class="bw-btns"><button type="button" class="bw-copy">Copy result</button><span class="bw-ok" aria-live="polite"></span></div>
+  <p class="bw-fine">Base weight here means the pack and everything in it except food, water and fuel, which get used up on the way. These percentages are guidance, not a safe-or-unsafe line: a child with back pain, or anyone carrying for hours, should carry less. Ask a doctor or physiotherapist about pain. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bw .panel { padding: 16px; }
+  .bw h3 { font-size: 16px; margin: 0 0 10px; }
+  .bw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bw input, .bw select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bw input:focus, .bw select:focus { border-color: var(--accent); outline: none; }
+  .bw-note, .bw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bw-big { font-weight: 700; font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+  .bw-out { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  .bw-btns { display: flex; align-items: center; gap: 10px; }
+  .bw button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { pack, KINDS, LB, type Kind } from '../../lib/everyday/backpack-weight';
+  const root = document.querySelector('.bw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const calc = (e?: Event) => {
+    const t = e?.target as HTMLElement | null;
+    if (t?.getAttribute('data-k') === 'kind') { const k = KINDS[el('kind').value as Kind]; el('lo').value = String(k.lo); el('hi').value = String(k.hi); }
+    const kind = KINDS[el('kind').value as Kind];
+    q('bw-note').textContent = kind.note;
+    const lb = el('u').value === 'lb', f = lb ? LB : 1, u = lb ? 'lb' : 'kg';
+    const water = num(el('water').value) * f; // water entered as weight in the chosen unit
+    const r = pack({ bodyKg: num(el('body').value) * f, baseKg: num(el('base').value) * f, foodKg: num(el('food').value) * f, waterL: water, fuelKg: num(el('fuel').value) * f, lo: num(el('lo').value), hi: num(el('hi').value) });
+    const out = q('bw-out'); out.innerHTML = '';
+    if (!r.ok) { q('bw-big').textContent = r.msg; text = ''; return; }
+    const c = (kg: number) => n(kg / f, 1) + ' ' + u;
+    const lines: string[] = [];
+    const add = (s: string) => { const li = document.createElement('li'); li.textContent = s; out.appendChild(li); lines.push(s); };
+    q('bw-big').textContent = `Pack ${c(r.total)} = ${n(r.pct, 1)}% of body weight`; lines.unshift(q('bw-big').textContent!);
+    add(`Your range of ${n(num(el('lo').value), 0)} to ${n(num(el('hi').value), 0)}% is ${c(r.loKg)} to ${c(r.hiKg)}.`);
+    add(r.status === 'within' ? 'You are at or under the low end of the range.' : r.status === 'inside' ? `Inside the range. To reach the low end, cut ${c(r.cutToLo)}.` : `Over the range. Cut ${c(r.cutToHi)} to reach the top, or ${c(r.cutToLo)} for the low end.`);
+    add(`Base weight ${c(num(el('base').value) * f)} (${n(r.basePct, 1)}% of body weight). Food, water and fuel add ${c(r.consumables)} (${n(r.consumablesPct, 0)}% of the pack), and get lighter as you go.`);
+    text = lines.join('\n');
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  q('bw-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('bw-ok').textContent = 'Copied'; } catch { q('bw-ok').textContent = 'Could not copy'; } });
+  calc();
+</script>

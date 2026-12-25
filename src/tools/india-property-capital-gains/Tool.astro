@@ -1,0 +1,101 @@
+---
+// #T2161 India property gains: LTCG 12.5% without indexation vs 20% with indexation, STCG, Section 54 and 54EC.
+---
+<div class="tool-ui ipg">
+  <div class="ipg-grid">
+    <label>Date bought <input type="date" data-k="bd" /></label>
+    <label>Date sold <input type="date" data-k="sd" /></label>
+    <label>Price bought for (₹) <input data-k="bp" inputmode="decimal" /></label>
+    <label>Price sold for (₹) <input data-k="sp" inputmode="decimal" /></label>
+    <label>Improvements you paid for (₹) <input data-k="imp" inputmode="decimal" /></label>
+    <label>Brokerage and selling costs (₹) <input data-k="sc" inputmode="decimal" /></label>
+  </div>
+  <details><summary>Indexation numbers (only for property bought before 23 July 2024)</summary>
+    <div class="ipg-grid">
+      <label>Index of the year you bought <input data-k="cb" inputmode="decimal" /></label>
+      <label>Index of the year you improved <input data-k="ci" inputmode="decimal" /></label>
+      <label>Index of the year you sold <input data-k="cs" inputmode="decimal" /></label>
+    </div>
+    <p class="ipg-fine">Type the Cost Inflation Index for each financial year from the official Income Tax Department notification (check the official source). The numbers filled in are only an example. Individuals and HUFs can choose 20% with indexation for property bought before 23 July 2024; the tool shows both and picks the lower tax.</p>
+  </details>
+  <details><summary>Rates, savings and other options</summary>
+    <div class="ipg-grid">
+      <label>Long-term rate, no indexation (%) <input data-k="r1" inputmode="decimal" /></label>
+      <label>Long-term rate, with indexation (%) <input data-k="r2" inputmode="decimal" /></label>
+      <label>Short-term rate: your slab rate (%) <input data-k="slab" inputmode="decimal" /></label>
+      <label>Surcharge on the tax (%) <input data-k="sur" inputmode="decimal" /></label>
+      <label>Stamp duty value (₹), if known <input data-k="sv" inputmode="decimal" /></label>
+      <label>Put into a new house, Section 54 (₹) <input data-k="s54" inputmode="decimal" /></label>
+      <label>Put into 54EC bonds (₹) <input data-k="s54ec" inputmode="decimal" /></label>
+    </div>
+    <p class="ipg-fine">Section 54 and 54EC only help long-term gains, and have conditions (time limits, a cap of ₹50 lakh for 54EC bonds). If the stamp duty value is more than 110% of the price you got, that value is used for the sale price (Section 50C). Check the official source.</p>
+  </details>
+  <p class="note bad ipg-err" role="alert" hidden></p>
+  <section class="ipg-res">
+    <p class="ipg-say" aria-live="polite"></p>
+    <div class="ipg-cards">
+      <div><span>Capital gains tax</span><b class="ipg-tax"></b></div>
+      <div><span>Taxable gain</span><b class="ipg-gain"></b></div>
+      <div><span>Held for</span><b class="ipg-held"></b></div>
+      <div><span>Money left after tax</span><b class="ipg-net"></b></div>
+    </div>
+    <details open><summary>Show the working</summary><ol class="ipg-steps"></ol></details>
+    <button type="button" class="btn secondary ipg-copy">Copy result</button>
+  </section>
+  <p class="ipg-fine">An estimate for a resident individual selling a house, flat or plot. It does not cover land bought before 1 April 2001, inherited or gifted property (the original owner's dates and cost may count), joint ownership or the old rules for sales before 23 July 2024. Not tax advice; check the official source.</p>
+</div>
+
+<style is:inline>
+  .ipg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ipg > *, .ipg-res > * { min-width: 0; }
+  .ipg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .ipg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ipg input, .ipg select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ipg input:focus, .ipg select:focus { border-color: var(--accent); outline: none; }
+  .ipg summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .ipg details .ipg-grid { margin-top: 10px; }
+  .ipg-res { display: grid; gap: 12px; }
+  .ipg-say { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .ipg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .ipg-cards div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .ipg-cards span { font-size: 13px; color: var(--muted); }
+  .ipg-cards b { font-size: clamp(18px, 3.6vw, 26px); overflow-wrap: anywhere; }
+  .ipg-steps { margin: 8px 0 0; padding-left: 20px; font-size: 14px; }
+  .ipg-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  .ipg .btn { justify-self: start; }
+</style>
+
+<script>
+  import { indiaGains, monthsBetween, INDIA_RATES } from '../../lib/money/india-property-capital-gains';
+  import { num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.ipg')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const def: Record<string, string> = { bd: '2015-05-10', sd: '2025-01-15', bp: '50,00,000', sp: '1,50,00,000', imp: '0', sc: '1,00,000', cb: '254', ci: '254', cs: '363', r1: '12.5', r2: '20', slab: '30', sur: '0', sv: '', s54: '0', s54ec: '0' };
+  Object.keys(def).forEach((k) => (f(k).value = def[k]));
+  const val = (k: string) => (f(k).value.trim() === '' ? 0 : num(f(k).value));
+  const $ = (v: number) => '₹' + Math.round(v).toLocaleString('en-IN');
+  let text = '';
+  function run() {
+    const rates = { ...INDIA_RATES, ltcg: val('r1') / 100, ltcgIndexed: val('r2') / 100 };
+    const r = indiaGains({ buyDate: f('bd').value, sellDate: f('sd').value, salePrice: val('sp'), stampValue: val('sv'), buyPrice: val('bp'), improvements: val('imp'), sellCosts: val('sc'), ciiBuy: val('cb'), ciiImp: val('ci'), ciiSell: val('cs'), slabPct: val('slab'), surchargePct: val('sur'), reinvestHouse: val('s54'), reinvest54ec: val('s54ec') }, rates);
+    q('.ipg-err').textContent = r.error; q('.ipg-err').hidden = !r.error; q('.ipg-res').hidden = !!r.error;
+    if (r.error) return;
+    q('.ipg-tax').textContent = $(r.tax); q('.ipg-gain').textContent = $(r.taxable);
+    q('.ipg-held').textContent = Math.floor(r.months / 12) + ' y ' + (r.months % 12) + ' m'; q('.ipg-net').textContent = $(r.netProceeds);
+    const how = r.best === 'short' ? 'short-term (held 24 months or less), taxed at your slab rate' : r.best === 'indexed' ? 'long-term with indexation (the lower tax)' : 'long-term without indexation';
+    q('.ipg-say').textContent = r.taxable === 0 ? 'No capital gains tax on these figures: no taxable gain after costs and any savings.' : `About ${$(r.tax)} tax on a taxable gain of ${$(r.taxable)}, ${how}, at ${Math.round(r.rate * 1000) / 10}%.`;
+    const steps = [
+      `Held ${r.months} months: ${r.longTerm ? 'more than 24 months, so long-term' : 'not more than 24 months, so short-term'}.`,
+      `Sale price used ${$(r.consideration)} minus selling costs, minus cost ${$(val('bp') + val('imp'))} = gain ${$(r.gainPlain)} (no indexation).`,
+      r.canIndex ? `With indexation: cost grows to ${$(r.indexedCost)}, gain ${$(r.gainIndexed)}. Tax: ${$(r.plainTax)} at the no-indexation rate or ${$(r.indexedTax)} with indexation.` : (r.longTerm ? 'Indexation is not available: it is only for property bought before 23 July 2024 and sold on or after it.' : 'Indexation applies only to long-term gains.'),
+      `Savings under Section 54: ${$(r.exempt54)}; 54EC: ${$(r.exempt54ec)}. Taxable gain ${$(r.taxable)}.`,
+      `Tax ${$(r.taxable)} x ${Math.round(r.rate * 1000) / 10}% = ${$(r.taxBeforeCess)}; surcharge ${$(r.surcharge)}; 4% cess ${$(r.cess)}; total ${$(r.tax)}.`,
+    ];
+    q('.ipg-steps').innerHTML = steps.map((s) => `<li>${s}</li>`).join('');
+    text = q('.ipg-say').textContent + '\n' + steps.join('\n');
+  }
+  q('.ipg-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.ipg-copy').textContent = 'Copied'; setTimeout(() => (q('.ipg-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+</script>

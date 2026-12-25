@@ -49,6 +49,7 @@ Before you model the bands, the [[altermagnet-checker]] confirms that a crystal 
 - Set **ta = tb**. The sublattices become alike apart from their spins, a translation can now swap them, and the splitting vanishes: a plain antiferromagnet.
 - Set **J = 0**. No magnetism, no splitting.
 - In the one-band model, switch from **d-wave** to **g-wave**: the nodes (lines of zero splitting) double from two to four.
+- **If the bands chart looks flat, that is the answer, not a bug.** The d-wave form sin kx sin ky is exactly zero whenever kx or ky is zero, which is every leg of the usual Y-Γ-X-M-Γ path, so a d-wave altermagnet shows no splitting anywhere along it and is largest out at the diagonals. The g-wave form vanishes on the diagonals as well. Use the splitting map, not the band path, to see how big the effect is; it is also why a published band structure along high-symmetry lines can miss the splitting completely.
 - Raise **μ** to see the Fermi contours grow and change shape.
 
 ## Worked example

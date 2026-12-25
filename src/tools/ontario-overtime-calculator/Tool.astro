@@ -1,0 +1,93 @@
+---
+// #T1184 Ontario overtime and minimum wage checker, plus the federal minimum wage.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your pay and hours</h2>
+    <div class="mc-grid">
+      <label>Kind of job <select data-k="kind"><option value="general">General</option><option value="student">Student (under 18)</option><option value="homeworker">Homeworker</option></select></label>
+      <label>Hourly pay ($) <input data-k="rate" inputmode="decimal" value="20" /></label>
+      <label>Overtime pays (times the rate) <input data-k="mult" inputmode="decimal" value="1.5" /></label>
+      <label>Weeks to check <select data-k="n"><option value="1" selected>1 week</option><option value="2">2 weeks</option><option value="3">3 weeks</option><option value="4">4 weeks</option></select></label>
+      <label>Hours worked, week 1 <input data-k="w1" inputmode="decimal" value="50" /></label>
+      <label data-w="2" hidden>Hours worked, week 2 <input data-k="w2" inputmode="decimal" value="38" /></label>
+      <label data-w="3" hidden>Hours worked, week 3 <input data-k="w3" inputmode="decimal" value="44" /></label>
+      <label data-w="4" hidden>Hours worked, week 4 <input data-k="w4" inputmode="decimal" value="40" /></label>
+      <label class="chk"><input type="checkbox" data-k="avg" /> I have a written averaging agreement</label>
+      <label>Gross pay on your pay stub for these weeks (optional) <input data-k="paid" inputmode="decimal" placeholder="e.g. 1,000" /></label>
+    </div>
+    <p class="mc-hint">Overtime in Ontario is hours over 44 in a week, paid at 1.5 times your regular rate. With a written averaging agreement, 2 to 4 weeks are added up and overtime is only what is over 44 hours a week on average. Use pay before tax and leave out vacation pay and bonuses.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Rates checked 2026-12-05 on ontario.ca and canada.ca (see the guide). Some jobs are exempt from overtime or have another rule, and a contract can pay more. This is not legal advice: check the official source or the Employment Standards office. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt } from '../../lib/money/calcpage.ts';
+  import { ontarioPay, belowMinimum, ON_MIN, FED_MIN, type MinKind } from '../../lib/money/ontario-pay.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('CAD');
+  mount(root, (v) => {
+    const n = Number(v.s('n')) || 1;
+    root.querySelectorAll<HTMLElement>('[data-w]').forEach((e) => { e.hidden = Number(e.dataset.w) > n; });
+    const kind = v.s('kind') as MinKind, rate = v.n('rate');
+    const weeks = Array.from({ length: n }, (_, i) => v.n('w' + (i + 1)));
+    const mins = `Ontario minimum wage from 1 October 2026: general ${$(ON_MIN.general.now)}, student ${$(ON_MIN.student.now)}, homeworker ${$(ON_MIN.homeworker.now)}. Federal minimum wage (federally regulated jobs): ${$(FED_MIN)} from 1 April 2026.`;
+    if (rate <= 0) return { line: 'Type your hourly pay above to check overtime and the minimum wage.', notes: [mins] };
+    if (weeks.some((w) => w < 0 || w > 168)) return { line: 'A week has 168 hours. Check the hours you typed.', notes: [mins] };
+    const mult = v.n('mult') >= 1 ? v.n('mult') : 1.5;
+    const r = ontarioPay({ rate, weeks, averaging: v.b('avg') && n > 1, mult, paid: v.blank('paid') ? undefined : v.n('paid') });
+    const m = belowMinimum(rate, kind);
+    const f = belowMinimum(rate, kind, true);
+    const warn = m.below ? `Your pay of ${$(rate)} an hour is under the Ontario minimum of ${$(m.min)} for this kind of job (${$(m.gap)} short).` : undefined;
+    const notes = [mins];
+    if (!m.below && f.below) notes.push(`This rate is under the federal minimum of ${$(FED_MIN)}, which applies only if your employer is federally regulated (banks, airlines, interprovincial trucking and similar).`);
+    if (v.b('avg') && n === 1) notes.push('Averaging needs 2 to 4 weeks. Pick more weeks to use it.');
+    if (r.short !== null) notes.push(r.short > 0.5 ? `Your stub is ${$(r.short)} lower than the expected ${$(r.expected)}. Ask your employer to explain, and keep your stubs. You can also ask the Ministry of Labour.` : r.short < -0.5 ? `Your stub is ${$(-r.short)} above the expected ${$(r.expected)}, which is fine if it includes bonuses or higher pay.` : 'Your stub matches the expected pay.');
+    return {
+      line: `${r.total} hours: ${r.regular} regular and ${r.ot} overtime. Expected gross pay is ${$(r.expected)}${v.b('avg') && n > 1 ? ' (averaged)' : ''}.`,
+      warn,
+      stats: [['Regular hours', String(r.regular)], ['Overtime hours', String(r.ot)], ['Overtime rate', $(r.otRate) + ' an hour'], ['Expected gross pay', $(r.expected), 'good'], ...(r.short !== null ? [['Stub difference', $(-r.short)] as [string, string, string?]] : [])],
+      work: [['Regular: ' + r.regular + ' h x ' + $(rate), $(r.regularPay)], ['Overtime: ' + r.ot + ' h x ' + $(r.otRate), $(r.otPay)], ['Expected gross', $(r.expected)], ...(r.paid !== null ? [['On your stub', $(r.paid)] as [string, string]] : [])],
+      notes,
+      copy: `Ontario pay check: ${r.total} h at ${$(rate)}, ${r.ot} h overtime at ${$(r.otRate)}, expected gross ${$(r.expected)}${r.paid !== null ? ', stub ' + $(r.paid) : ''}.`,
+      csv: [['Item', 'Hours', 'Rate', 'Pay'], ['Regular', String(r.regular), String(rate), String(r.regularPay)], ['Overtime', String(r.ot), String(r.otRate), String(r.otPay)]], csvName: 'ontario-pay-check.csv',
+    };
+  });
+</script>

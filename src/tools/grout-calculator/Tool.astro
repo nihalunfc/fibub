@@ -1,0 +1,108 @@
+---
+// #T1219 Grout and caulk calculator
+---
+<div class="tool-ui grc">
+  <section class="panel">
+    <div class="grc-row">
+      <label>Units<select data-k="units"><option value="us">US (feet, inches, pounds)</option><option value="m">Metric (metres, mm, kg)</option></select></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Tile grout</h3>
+    <div class="grc-row">
+      <label><span class="grc-a">Area to tile (sq ft)</span><input data-k="area" inputmode="decimal" value="100" /></label>
+      <label><span class="grc-tu">Tile length (in)</span><input data-k="tl" inputmode="decimal" value="12" /></label>
+      <label><span class="grc-tu">Tile width (in)</span><input data-k="tw" inputmode="decimal" value="12" /></label>
+      <label><span class="grc-ju">Joint width (in)</span><input data-k="jw" inputmode="decimal" value="0.125" /></label>
+      <label><span class="grc-ju">Joint depth (in, usually the tile thickness)</span><input data-k="jd" inputmode="decimal" value="0.375" /></label>
+      <label>Mixed grout density (kg per litre)<input data-k="den" inputmode="decimal" value="1.6" /></label>
+      <label>Waste (%)<input data-k="gw" inputmode="decimal" value="10" /></label>
+      <label><span class="grc-bu">Bag size (lb)</span><input data-k="bag" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="grc-out grc-g" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Caulk or sealant</h3>
+    <div class="grc-row">
+      <label><span class="grc-lu">Total joint length (ft)</span><input data-k="cl" inputmode="decimal" value="20" /></label>
+      <label>Bead width (mm)<input data-k="cwid" inputmode="decimal" value="6" /></label>
+      <label>Bead depth (mm)<input data-k="cd" inputmode="decimal" value="6" /></label>
+      <label>Cartridge size<select data-k="cart"><option value="300">300 mL (10 fl oz, common)</option><option value="310">310 mL (European)</option><option value="600">600 mL (sausage)</option><option value="830">830 mL (28 fl oz)</option></select></label>
+      <label>Waste (%)<input data-k="cwaste" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="grc-out grc-c" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Spray foam</h3>
+    <div class="grc-row">
+      <label><span class="grc-a2">Area to foam (sq ft)</span><input data-k="farea" inputmode="decimal" value="200" /></label>
+      <label><span class="grc-fu">Foam thickness (in)</span><input data-k="fth" inputmode="decimal" value="2" /></label>
+      <label>Board feet in one kit<input data-k="kit" inputmode="decimal" value="600" /></label>
+    </div>
+    <p class="grc-out grc-f" aria-live="polite"></p>
+  </section>
+  <div class="grc-btns"><button type="button" class="grc-copy">Copy result</button><button type="button" class="grc-reset">Reset</button></div>
+  <p class="grc-fine">Formulas are simple geometry: grout volume per area = joint width x depth x (tile length + width) / (length x width); a board foot is 1 sq ft of foam 1 in thick. Density, bag size, cartridge sizes and foam kit coverage are typical or example values (checked 2026-12-05); your product label wins: follow the product label and check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .grc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .grc .panel { padding: 16px; }
+  .grc h3 { font-size: 16px; margin: 0 0 10px; }
+  .grc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .grc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .grc input, .grc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .grc input:focus, .grc select:focus { border-color: var(--accent); outline: none; }
+  .grc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .grc button.grc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .grc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .grc-out { margin: 12px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+  .grc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { groutLitres, groutBags, caulk, boardFeet, LB, IN, FT } from '../../lib/everyday/grout-calculator';
+  const root = document.querySelector('.grc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const SQFT_MM2 = FT * FT;
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const calc = () => {
+    const us = el('units').value === 'us', v = (k: string) => num(el(k).value);
+    // Grout
+    const areaMm2 = v('area') * (us ? SQFT_MM2 : 1e6), tl = v('tl') * (us ? IN : 10), tw = v('tw') * (us ? IN : 10), jw = v('jw') * (us ? IN : 1), jd = v('jd') * (us ? IN : 1), den = v('den'), gw = v('gw'), bag = v('bag') * (us ? LB : 1);
+    let g = '';
+    if (![areaMm2, tl, tw, jw, jd, den, gw, bag].every(Number.isFinite) || !(areaMm2 > 0 && tl > 0 && tw > 0 && jw > 0 && jd > 0 && den > 0 && bag > 0) || gw < 0) g = 'Type an area, tile size, joint width and depth, density and bag size, all above 0.';
+    else if (jw > Math.min(tl, tw) / 2 || areaMm2 > 1e9) g = 'Those sizes look wrong (a joint wider than half a tile, or an area over 1,000 m²). Check the numbers.';
+    else { const L = groutLitres(areaMm2, tl, tw, jw, jd), r = groutBags(L, den, gw, bag); g = `Grout: ${n(L, 2)} litres of mixed grout. About ${us ? n(r.kg / LB, 1) + ' lb' : n(r.kg, 2) + ' kg'} with ${n(gw, 0)}% waste = ${r.bags} bag${r.bags === 1 ? '' : 's'} of ${us ? n(v('bag'), 1) + ' lb' : n(v('bag'), 1) + ' kg'}.`; }
+    set('grc-g', g);
+    // Caulk
+    const cl = v('cl') * (us ? FT : 1000), cw = v('cwid'), cd = v('cd'), cm = v('cart'), cx = v('cwaste');
+    let c = '';
+    if (![cl, cw, cd, cx].every(Number.isFinite) || !(cl > 0 && cw > 0 && cd > 0) || cx < 0) c = 'Type a joint length, bead width and depth above 0.';
+    else { const r = caulk(cl, cw, cd, cm, cx); c = `Caulk: ${n(r.ml, 0)} mL for the bead (${n(r.withWaste, 0)} mL with ${n(cx, 0)}% waste) = ${r.cartridges} cartridge${r.cartridges === 1 ? '' : 's'}. One ${n(cm, 0)} mL cartridge fills about ${us ? n(r.perCartridgeM * 1000 / FT, 0) + ' ft' : n(r.perCartridgeM, 1) + ' m'} of this joint.`; }
+    set('grc-c', c);
+    // Spray foam
+    const fa = v('farea') * (us ? 1 : 10.7639), ft = v('fth') * (us ? 1 : 1 / 25.4), kit = v('kit');
+    let f = '';
+    if (![fa, ft, kit].every(Number.isFinite) || !(fa > 0 && ft > 0 && kit > 0)) f = 'Type an area, thickness and kit size above 0.';
+    else { const bf = boardFeet(fa, ft); f = `Spray foam: ${n(bf, 0)} board feet (${n(fa, 0)} sq ft × ${n(ft, 2)} in) = ${Math.ceil(bf / kit - 1e-9)} kit${Math.ceil(bf / kit - 1e-9) === 1 ? '' : 's'} of ${n(kit, 0)} board feet. Foam expands as it cures and kits are rated at their own thickness, so read the label.`; }
+    set('grc-f', f);
+  };
+  const labels = () => {
+    const us = el('units').value === 'us';
+    const t = (c: string, s: string) => root.querySelectorAll('.' + c).forEach((x) => (x.textContent = s));
+    t('grc-a', `Area to tile (${us ? 'sq ft' : 'm²'})`); t('grc-a2', `Area to foam (${us ? 'sq ft' : 'm²'})`);
+    root.querySelectorAll('.grc-tu').forEach((x, i) => (x.textContent = `Tile ${i ? 'width' : 'length'} (${us ? 'in' : 'cm'})`));
+    root.querySelectorAll('.grc-ju').forEach((x, i) => (x.textContent = i ? `Joint depth (${us ? 'in' : 'mm'}, usually the tile thickness)` : `Joint width (${us ? 'in' : 'mm'})`));
+    t('grc-bu', `Bag size (${us ? 'lb' : 'kg'})`); t('grc-lu', `Total joint length (${us ? 'ft' : 'm'})`); t('grc-fu', `Foam thickness (${us ? 'in' : 'mm'})`);
+  };
+  const DEF: Record<string, Record<string, string>> = { us: { area: '100', tl: '12', tw: '12', jw: '0.125', jd: '0.375', bag: '10', cl: '20', farea: '200', fth: '2' }, m: { area: '9', tl: '30', tw: '30', jw: '3', jd: '10', bag: '5', cl: '6', farea: '20', fth: '50' } };
+  el('units').addEventListener('change', () => { for (const [k, x] of Object.entries(DEF[el('units').value])) el(k).value = x; labels(); calc(); });
+  root.addEventListener('input', calc);
+  (root.querySelector('.grc-reset') as HTMLElement).addEventListener('click', () => { el('units').value = 'us'; for (const [k, x] of Object.entries({ ...DEF.us, den: '1.6', gw: '10', cwid: '6', cd: '6', cart: '300', cwaste: '10', kit: '600' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.grc-copy') as HTMLElement).addEventListener('click', async (e) => { const t = ['grc-g', 'grc-c', 'grc-f'].map((c) => out(c).textContent).join('\n'); try { await navigator.clipboard.writeText(t); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  labels(); calc();
+</script>

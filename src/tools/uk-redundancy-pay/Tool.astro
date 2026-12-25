@@ -1,0 +1,64 @@
+---
+// #T2140 UK redundancy pay
+---
+<div class="tool-ui urp">
+  <section class="panel">
+    <h2>About you</h2>
+    <div class="urp-grid">
+      <label>Your age on the last day <input data-k="age" inputmode="numeric" value="45" /></label>
+      <label>Full years with this employer <input data-k="years" inputmode="numeric" value="10" /></label>
+      <label>Gross weekly pay (£) <input data-k="weekly" inputmode="decimal" value="900" /></label>
+      <label>Weekly pay cap (£) <input data-k="cap" inputmode="decimal" value="751" /></label>
+    </div>
+    <p class="urp-help">Weekly pay is capped. Only the last 20 years count. Half a week's pay for each year under 22, one week for ages 22 to 40, one and a half weeks for 41 and over. You need 2 years' service.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="urp-say"></p>
+    <p class="urp-big"></p>
+    <ul class="urp-notes"></ul>
+    <div class="urp-scroll"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody class="urp-rows"></tbody></table></div>
+    <p class="urp-actions"><button type="button" class="btn urp-copy">Copy result</button></p>
+  </section>
+  <p class="urp-help">Statutory redundancy pay: GOV.UK (weekly pay capped at £751 and total at £22,530 for redundancies on or after 6 April 2026; 2 years needed; up to 20 years count; notice 1 week for 1 month to under 2 years, then 1 week a year up to 12). Your contract may pay more: check the official source on gov.uk. Not legal advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .urp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .urp .panel { padding: 16px; }
+  .urp h2 { font-size: 17px; margin: 0 0 10px; }
+  .urp-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .urp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .urp input, .urp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .urp-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .urp-say { margin: 0 0 8px; } .urp-say:empty, .urp-notes:empty { display: none; }
+  .urp-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .urp-scroll { overflow-x: auto; }
+  .urp table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .urp th, .urp td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .urp th:first-child, .urp td:first-child { text-align: left; }
+  .urp-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .urp-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { redundancy } from '../../lib/money/uk-redundancy-pay';
+
+  const money = (n: number) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const root = document.querySelector<HTMLElement>('.urp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const num = (k: string) => { const v = parseFloat((q<HTMLInputElement>('[data-k=' + k + ']').value || '').replace(/,/g, '')); return Number.isFinite(v) ? v : NaN; };
+  let text = '';
+  q('.urp-copy').addEventListener('click', () => { navigator.clipboard?.writeText(text); q('.urp-copy').textContent = 'Copied'; setTimeout(() => (q('.urp-copy').textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', () => update()); root.addEventListener('change', () => update());
+
+  function update() {
+    const r = redundancy({ age: num('age'), years: num('years'), weekly: num('weekly'), cap: num('cap') });
+    const ok = num('weekly') > 0 && num('age') > 0;
+    q('.urp-say').textContent = !ok ? 'Enter your age and weekly pay.' : r.qualifies ? 'You have the 2 years needed for statutory redundancy pay.' : 'Statutory redundancy pay needs 2 years of service, so nothing is due on these numbers.';
+    q('.urp-big').textContent = ok && r.qualifies ? money(r.total) : '';
+    q('.urp-notes').innerHTML = ok ? '<li>Minimum notice from your employer: ' + r.notice + ' week' + (r.notice === 1 ? '' : 's') + '.</li>' + (r.capped ? '<li>Your pay is above the cap, so ' + money(r.used) + ' a week is used.</li>' : '') : '';
+    q('.urp-rows').innerHTML = ok && r.qualifies ? [['Years counted', String(r.counted)], ['Years under 22 (half a week)', String(r.bands.under22)], ['Years aged 22 to 40 (1 week)', String(r.bands.mid)], ['Years aged 41+ (1.5 weeks)', String(r.bands.over41)], ['Weeks of pay', String(r.weeks)], ['Weekly pay used', money(r.used)], ['Total', money(r.total)]].map((x) => '<tr><td>' + x[0] + '</td><td>' + x[1] + '</td></tr>').join('') : '';
+    text = ok && r.qualifies ? 'UK statutory redundancy pay: ' + money(r.total) + ' (' + r.weeks + ' weeks at ' + money(r.used) + ').' : '';
+  }
+  update();
+</script>

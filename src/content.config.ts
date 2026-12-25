@@ -8,7 +8,7 @@ import { ICON_NAMES } from './lib/icons';
 //   Tool.astro - the tool itself (markup + script). It must run entirely in the browser.
 const tools = defineCollection({
   // FIBUB_ONLY=a,b builds just those tools (quick checks while building; never for a real deploy).
-  loader: glob({ pattern: process.env.FIBUB_ONLY ? `{${process.env.FIBUB_ONLY},${process.env.FIBUB_ONLY}}/guide.md` : '*/guide.md', base: './src/tools', generateId: ({ entry }) => entry.split('/')[0] }),
+  loader: glob({ pattern: process.env.FIBUB_ONLY ? `{${process.env.FIBUB_ONLY},${process.env.FIBUB_ONLY}}/guide.md` : '*/guide.md', base: './src/tools', generateId: ({ entry }) => entry.split('/')[0], retainBody: false }),
   schema: z.object({
     name: z.string(),
     shelf: z.enum(SHELF_IDS),
@@ -50,13 +50,16 @@ const tools = defineCollection({
 // example), howto (a task people search for, done with fibub tools), together (several tools in one job), kids (for school students, per chapter or subject)
 // discoveries (new research, in our own words, and how to check it with fibub tools), life (evergreen,
 // step-by-step guides for students and workers in one country, such as applying for EI in Canada, checked
-// against official sources and linked to the tools that help) and nobel (numbered series on the research
+// against official sources and linked to the tools that help), canada (Canada by the numbers: data stories from
+// official statistics, bylined to their author; made from ArticlePipeline02 by scripts/import-canada.mjs) and nobel (numbered series on the research
 // behind each year's science Nobel Prizes; the series and their order are in src/data/nobel.ts).
 // Links: tool names link themselves on first mention, [[tool-id]] links a tool, and
 // [[blog:<kind>/<slug>]] (or [[blog:<kind>/<slug>|words]]) links another article (src/lib/autolink.mjs).
-export const BLOG_KINDS = ['guides', 'howto', 'life', 'together', 'kids', 'discoveries', 'nobel'] as const;
+// The subjects a Canada by the numbers article can have (its `topic`, also the Subject filter on its list).
+export const CANADA_TOPICS = ['Prices and cost of living', 'Housing', 'Jobs and wages', 'Population', 'Economy', 'Power BI, SQL and Excel', 'Data careers in Canada'] as const;
+export const BLOG_KINDS = ['guides', 'howto', 'life', 'together', 'kids', 'discoveries', 'canada', 'nobel'] as const;
 const blog = defineCollection({
-  loader: glob({ pattern: '*/*.md', base: './src/blog' }),
+  loader: glob({ pattern: '*/*.md', base: './src/blog', retainBody: false }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),          // one or two sentences for cards and the meta description
@@ -74,6 +77,9 @@ const blog = defineCollection({
     level: z.string().optional(),
     // Life guides: the country the rules are for, e.g. "Canada" (shown under the title).
     country: z.string().optional(),
+    // Canada by the numbers: the subject, and what the thumbnail (public/og/blog/canada-<slug>.png) shows.
+    topic: z.enum(CANADA_TOPICS).optional(),
+    imageAlt: z.string().optional(),
     // Discoveries: the paper, credited in full. Our own words only: no copied tables or figures.
     paper: z.object({
       title: z.string(), authors: z.string(), journal: z.string(), year: z.number().int(),
@@ -87,7 +93,7 @@ const blog = defineCollection({
 // Long text courses (src/courses/<course>/<slug>.md, listed in order in src/courses/<course>/syllabus.ts):
 // one page per lesson at /learn/courses/<course>/<slug>/. `quiz` is the "Check yourself" box at the end.
 const lessons = defineCollection({
-  loader: glob({ pattern: '*/*.md', base: './src/courses' }),
+  loader: glob({ pattern: '*/*.md', base: './src/courses', retainBody: false }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),          // one or two sentences for the lesson list and the meta description

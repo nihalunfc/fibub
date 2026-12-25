@@ -1,0 +1,113 @@
+---
+// #T1723 Event ticket maker
+import { SIZES } from '../../lib/everyday/event-ticket-maker';
+---
+<div class="tool-ui etm">
+  <section class="panel">
+    <div class="etm-grid">
+      <label>Event name <input data-k="event" maxlength="60" value="Spring Concert" /></label>
+      <label>Ticket type <input data-k="kind" maxlength="40" value="ADMIT ONE" /></label>
+      <label>Date and time <input data-k="when" maxlength="60" value="Sat 14 March, 7 pm" /></label>
+      <label>Place <input data-k="where" maxlength="60" value="Town Hall, Main Street" /></label>
+      <label>Small print (optional) <input data-k="note" maxlength="90" value="No refunds. Keep this ticket." /></label>
+      <label>Text on the stub (optional) <input data-k="stubText" maxlength="30" value="Spring Concert" /></label>
+    </div>
+    <div class="etm-grid">
+      <label>First number <input data-k="start" type="number" inputmode="numeric" min="0" value="1" /></label>
+      <label>How many tickets <input data-k="count" type="number" inputmode="numeric" min="1" max="1000" value="25" /></label>
+      <label>Digits (zeros in front) <input data-k="digits" type="number" inputmode="numeric" min="1" max="8" value="3" /></label>
+      <label>Letters before the number (optional) <input data-k="prefix" maxlength="6" value="" /></label>
+      <label>Ticket size <select data-k="size">{SIZES.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+      <label class="etm-cw" hidden>Width (mm) <input data-k="cw" inputmode="decimal" value="150" /></label>
+      <label class="etm-ch" hidden>Height (mm) <input data-k="ch" inputmode="decimal" value="55" /></label>
+      <label>Stub width (mm) <input data-k="stub" inputmode="decimal" value="35" /></label>
+      <label>Stub on the <select data-k="side"><option value="right">right</option><option value="left">left</option></select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label>Colour <input data-k="accent" type="color" value="#1f5fae" /></label>
+      <label>Font <select data-k="font"><option value="sans">Sans-serif</option><option value="serif">Serif</option></select></label>
+    </div>
+    <fieldset class="etm-opts"><legend>Look</legend>
+      <label><input type="checkbox" data-k="cut" checked /> Light cut lines around each ticket</label>
+    </fieldset>
+    <p class="etm-fine">For admission and coat-check tickets. It does not make prize-draw tickets.</p>
+  </section>
+  <section class="etm-res" aria-live="polite">
+    <p class="etm-msg" hidden></p>
+    <p class="etm-line"></p>
+    <div class="etm-preview"></div>
+    <div class="etm-actions"><button type="button" class="btn etm-pdf">Download PDF</button> <button type="button" class="btn secondary etm-print">Print</button></div>
+    <p class="etm-warn" hidden></p>
+    <p class="etm-fine">Print on card at 100% (Actual size) and cut along the lines. Tear along the dashed line to keep the stub. Numbers are printed on both parts. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .etm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .etm > *, .etm-res > * { min-width: 0; }
+  .etm .panel { padding: 16px; display: grid; gap: 12px; }
+  .etm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .etm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .etm input:not([type=color]):not([type=checkbox]), .etm select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-height: 44px; }
+  .etm input[type=color] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .etm-opts { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; }
+  .etm-opts label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 36px; }
+  .etm-opts input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .etm-res { display: grid; gap: 12px; }
+  .etm-msg, .etm-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .etm-line, .etm-fine { margin: 0; font-size: 14px; color: var(--muted); }
+  .etm-preview { background: #fff; border: 1px solid var(--line); border-radius: 6px; display: grid; justify-content: center; max-width: 420px; width: 100%; justify-self: center; overflow: hidden; }
+  .etm-t { border: 1px dashed #bbb; color: #111; display: flex; font-family: Helvetica, Arial, sans-serif; container-type: inline-size; overflow: hidden; }
+  .etm-t.serif { font-family: 'Times New Roman', serif; }
+  .etm-t.l { flex-direction: row-reverse; }
+  .etm-m { flex: 1 1 0; min-width: 0; padding: 3cqw; border-top: 2cqw solid var(--etc, #1f5fae); position: relative; display: flex; flex-direction: column; gap: .6cqw; }
+  .etm-s { border-left: 1px dashed #666; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .etm-t.l .etm-s { border-left: 0; border-right: 1px dashed #666; }
+  .etm-s span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 5cqw; white-space: nowrap; }
+  .etm-e { font-weight: 700; font-size: 7cqw; line-height: 1.1; overflow-wrap: anywhere; }
+  .etm-k { font-weight: 700; font-size: 3.6cqw; color: var(--etc, #1f5fae); }
+  .etm-d { font-size: 3cqw; }
+  .etm-n { margin-top: auto; align-self: flex-end; font-weight: 700; font-size: 5cqw; }
+  .etm .btn { min-height: 44px; }
+  @media print { .etm .panel, .etm-actions, .etm-fine, .etm-line, .etm-msg { display: none !important; } .etm-preview { border: none; max-width: none; } }
+</style>
+
+<script>
+  import { SIZES, numbers, autoDigits, grid, pageCount, ticketsPdf, MAX_TICKETS, type Opts, type PaperId } from '../../lib/everyday/event-ticket-maker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.etm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const dims = () => { const s = SIZES.find((x) => x.id === f('size').value)!; return s.id === 'custom' ? { w: parseFloat(f('cw').value), h: parseFloat(f('ch').value) } : { w: s.w, h: s.h }; };
+  const opts = (): Opts => ({ ...dims(), paper: f('paper').value as PaperId, stub: parseFloat(f('stub').value), stubSide: f('side').value as 'left', accent: f('accent').value, font: f('font').value as 'sans', cut: f('cut').checked, event: f('event').value, kind: f('kind').value, when: f('when').value, where: f('where').value, note: f('note').value, prefix: f('prefix').value, digits: +f('digits').value, stubText: f('stubText').value });
+  const nums = () => numbers(Math.floor(+f('start').value), Math.floor(+f('count').value), +f('digits').value, f('prefix').value);
+  const mk = (cls: string, text = '') => { const d = document.createElement('div'); d.className = cls; if (text) d.textContent = text; return d; };
+  function run() {
+    const custom = f('size').value === 'custom'; q('.etm-cw').hidden = !custom; q('.etm-ch').hidden = !custom;
+    const o = opts(), msg = q('.etm-msg'), pv = q('.etm-preview'); msg.hidden = true; pv.replaceChildren(); q('.etm-line').textContent = '';
+    const count = Math.floor(+f('count').value), start = Math.floor(+f('start').value);
+    if (!(count >= 1) || !(start >= 0)) { msg.textContent = 'Type a first number of 0 or more and at least 1 ticket.'; msg.hidden = false; return; }
+    if (count > MAX_TICKETS) { msg.textContent = `The most is ${MAX_TICKETS} tickets in one file. Make two files.`; msg.hidden = false; return; }
+    const g = grid(o.w, o.h, o.paper, o.stub);
+    if ('error' in g) { msg.textContent = g.error; msg.hidden = false; return; }
+    const ns = nums(), pages = pageCount(ns.length, g.per), need = autoDigits(start, count);
+    q('.etm-line').textContent = `${ns.length} ticket${ns.length > 1 ? 's' : ''}, ${ns[0]} to ${ns[ns.length - 1]}, ${g.per} per page (${g.cols} x ${g.rows}), so ${pages} page${pages > 1 ? 's' : ''}.${o.digits < need ? ` Tip: use ${need} digits so every number is the same length.` : ''}`;
+    pv.style.gridTemplateColumns = `repeat(${g.cols}, ${100 / g.cols}%)`; pv.style.aspectRatio = `${g.pw} / ${g.ph}`; pv.style.alignContent = 'center';
+    ns.slice(0, g.per).forEach((no) => {
+      const t = mk('etm-t' + (o.font === 'serif' ? ' serif' : '') + (o.stubSide === 'left' ? ' l' : '')); t.style.aspectRatio = `${o.w} / ${o.h}`; t.style.setProperty('--etc', o.accent);
+      if (!o.cut) t.style.border = '1px solid transparent';
+      const m = mk('etm-m'); if (o.event.trim()) m.append(mk('etm-e', o.event)); if (o.kind.trim()) m.append(mk('etm-k', o.kind)); if (o.when.trim()) m.append(mk('etm-d', o.when)); if (o.where.trim()) m.append(mk('etm-d', o.where)); if (o.note.trim()) m.append(mk('etm-d', o.note));
+      m.append(mk('etm-n', 'No. ' + no));
+      const s = mk('etm-s'); s.style.flex = `0 0 ${(o.stub / o.w) * 100}%`; const sp = document.createElement('span'); sp.textContent = o.stubText.trim() ? `${no}  ${o.stubText.trim()}` : no; s.append(sp);
+      t.append(m, s); pv.append(t);
+    });
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.etm-pdf').addEventListener('click', async () => {
+    const o = opts(), ns = nums(), g = grid(o.w, o.h, o.paper, o.stub); if ('error' in g || !ns.length) return;
+    const { bytes, lost } = await ticketsPdf(ns, o);
+    const w = q('.etm-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    save(bytes, 'event-tickets.pdf', 'application/pdf');
+  });
+  q('.etm-print').addEventListener('click', () => window.print());
+  run();
+</script>

@@ -1,0 +1,203 @@
+---
+// #T2037 Reionization: ionised-fraction histories, Thomson optical depth, Madau-Haardt-Rees ionisation equation, Stromgren spheres, global 21-cm signal.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax rei">
+  <div class="ax-card">
+    <h2>Universe and ionisation history</h2>
+    <div class="ax-grid">
+      <label>Example <select class="re-pre"></select></label>
+      <label>History model <select class="re-model"><option value="tanh">tanh in (1+z)^1.5 (as in CAMB)</option><option value="asym">tanh with an early and a late width</option><option value="mhr">Madau-Haardt-Rees from star formation</option></select></label>
+      <label>h (H0 = 100 h km/s/Mpc) <input class="re-h" inputmode="decimal" /></label>
+      <label>Ω_m <input class="re-om" inputmode="decimal" /></label>
+      <label>Ω_b h² <input class="re-ob" inputmode="decimal" /></label>
+      <label>Helium mass fraction Y <input class="re-y" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid re-g-tanh" style="margin-top:8px">
+      <label>Midpoint redshift z_re <input class="re-zre" inputmode="decimal" /></label>
+      <label>Width Δz (early side) <input class="re-dz" inputmode="decimal" /></label>
+      <label class="re-late">Width Δz (late side) <input class="re-dzl" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid re-g-mhr" style="margin-top:8px">
+      <label>Clumping factor C <input class="re-c" inputmode="decimal" /></label>
+      <label>Escape fraction f_esc <input class="re-fesc" inputmode="decimal" /></label>
+      <label>Photons per stellar baryon <input class="re-nion" inputmode="decimal" /></label>
+      <label>Gas temperature (K) <input class="re-t" inputmode="decimal" /></label>
+      <label>Star formation × (1 = Madau-Dickinson fit) <input class="re-sc" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help re-note"></p>
+    <h3>Global 21-cm signal</h3>
+    <div class="ax-grid">
+      <label>Lyα coupling centre z <input class="re-za" inputmode="decimal" /></label>
+      <label>Lyα coupling width Δz <input class="re-dza" inputmode="decimal" /></label>
+      <label>Lyα coupling at saturation (x_α) <input class="re-xa" inputmode="decimal" /></label>
+      <label>Heating centre z <input class="re-zh" inputmode="decimal" /></label>
+      <label>Heating width Δz <input class="re-dzh" inputmode="decimal" /></label>
+      <label>Gas heated by (K) <input class="re-hk" inputmode="decimal" /></label>
+      <label>Gas decouples from CMB at z <input class="re-zd" inputmode="decimal" /></label>
+      <label>Redshift range <input class="re-zr" value="5 60" /></label>
+    </div>
+    <h3>Stromgren sphere</h3>
+    <div class="ax-grid">
+      <label>Ionising photons per second <input class="re-nd" inputmode="decimal" /></label>
+      <label>Redshift <input class="re-sz" inputmode="decimal" /></label>
+      <label>Clumping C <input class="re-sc2" inputmode="decimal" /></label>
+      <label>Gas temperature (K) <input class="re-st" inputmode="decimal" /></label>
+      <label>Source on for (Myr) <input class="re-stime" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-err re-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small re-run">Calculate</button></div>
+    <h3>Find the midpoint redshift for an optical depth</h3>
+    <div class="ax-grid" style="max-width:420px"><label>Target τ (Planck 2018: 0.0544) <input class="re-tt" inputmode="decimal" value="0.0544" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small re-find">Find z_re (tanh model)</button><span class="ax-help re-findmsg" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card re-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big re-big"></p>
+    <dl class="ax-facts re-facts"></dl>
+    <h3>Ionised fraction</h3><canvas class="ax-fig re-f1"></canvas>
+    <p class="ax-help">Free electrons per hydrogen nucleus x_e (it reaches about 1.08 because helium gives up an electron too; its second electron comes off near z = 3.5). Dashed line: the redshift where hydrogen is half ionised.</p>
+    <h3>Optical depth to the CMB</h3><canvas class="ax-fig re-f2"></canvas>
+    <p class="ax-help">τ(z) adds up the scattering of CMB photons on free electrons between us and redshift z. The value at the right is what the CMB's large-angle polarisation measures.</p>
+    <h3>Global 21-cm signal</h3><canvas class="ax-fig re-f3"></canvas>
+    <p class="ax-help re-cinfo"></p>
+    <h3>Temperatures</h3><canvas class="ax-fig re-f4"></canvas>
+    <p class="ax-help">T_S is pulled between the CMB temperature T_γ and the gas temperature T_K by collisions and Lyα photons. The signal is an absorption (negative) when T_S is below T_γ and an emission when it is above.</p>
+    <h3>Stromgren sphere</h3>
+    <p class="re-sg"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small re-copy">Copy result</button><button type="button" class="btn secondary small re-csv">Download data (CSV)</button><select class="re-fig" aria-label="Figure to save"><option value="1">x_e(z)</option><option value="2">tau(z)</option><option value="3">21-cm signal</option><option value="4">Temperatures</option></select><button type="button" class="btn secondary small re-png">PNG</button><button type="button" class="btn secondary small re-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as R from '../../lib/sci/reionization';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rei')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  let figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '';
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  type Pre = { id: string; name: string; note: string; model: string; zre: number; dz: number; dzl: number; C: number; fesc: number; nion: number; T: number; sc: number; za: number; dza: number; xa: number; zh: number; dzh: number; hk: number; zd: number };
+  const base = { model: 'tanh', zre: 7.67, dz: 0.5, dzl: 0.5, C: 3, fesc: 0.2, nion: 4000, T: 2e4, sc: 1, za: 20, dza: 2, xa: 1000, zh: 14, dzh: 2, hk: 300, zd: 150 };
+  const PRE: Pre[] = [
+    { id: 'planck', name: 'Planck 2018: tanh, z_re = 7.67', note: 'The Planck 2018 best fit (tau = 0.054) with the CAMB tanh history; cosmology from the same release. The 21-cm numbers are an illustrative standard signal, not a fit.', ...base },
+    { id: 'late', name: 'Late and sharp', note: 'Reionization finishing at z about 6 with a narrow transition, as the late Lyman-alpha forest suggests.', ...base, zre: 6.5, dz: 0.3 },
+    { id: 'early', name: 'Early and extended (two widths)', note: 'A long tail at high redshift (wide early side) with a quick finish, to see how much optical depth an extended start adds.', ...base, model: 'asym', zre: 7.0, dz: 2.5, dzl: 0.4 },
+    { id: 'mhr', name: 'From star formation (Madau-Haardt-Rees)', note: 'Ionised fraction from the ionisation equation with the Madau and Dickinson 2014 star formation rate density, clumping 3, escape fraction 0.2 and 4000 photons per stellar baryon. These are round illustrative numbers.', ...base, model: 'mhr' },
+    { id: 'cold', name: '21-cm: no heating (cold IGM)', note: 'The Lyα coupling switches on but the gas is never heated, so the absorption trough is deep and ends only when reionization removes the neutral gas.', ...base, hk: 0 },
+    { id: 'hot', name: '21-cm: early strong heating', note: 'Heating at z = 18 raises T_K above the CMB, so the absorption is shallow and there is an emission bump before reionization.', ...base, zh: 18, hk: 2000 },
+  ];
+  PRE.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.re-pre').append(o); });
+  const set = (c: string, v: number | string) => { inp(c).value = String(v); };
+  function setPreset(id: string) {
+    const p = PRE.find((x) => x.id === id)!; sel('.re-model').value = p.model;
+    set('.re-h', R.PLANCK18.h); set('.re-om', R.PLANCK18.Om); set('.re-ob', R.PLANCK18.Obh2); set('.re-y', R.PLANCK18.Y);
+    set('.re-zre', p.zre); set('.re-dz', p.dz); set('.re-dzl', p.dzl); set('.re-c', p.C); set('.re-fesc', p.fesc); set('.re-nion', p.nion); set('.re-t', p.T); set('.re-sc', p.sc);
+    set('.re-za', p.za); set('.re-dza', p.dza); set('.re-xa', p.xa); set('.re-zh', p.zh); set('.re-dzh', p.dzh); set('.re-hk', p.hk); set('.re-zd', p.zd);
+    set('.re-nd', '1e57'); set('.re-sz', 7); set('.re-sc2', 1); set('.re-st', 2e4); set('.re-stime', 10);
+    q('.re-note').textContent = p.note; vis();
+  }
+  function vis() { const m = sel('.re-model').value; q('.re-g-tanh').hidden = m === 'mhr'; q('.re-g-mhr').hidden = m !== 'mhr'; q('.re-late').hidden = m !== 'asym'; }
+  const val = (c: string) => num(inp(c).value);
+  function read() {
+    const cosmo: R.Cosmology = { h: val('.re-h'), Om: val('.re-om'), Obh2: val('.re-ob'), Y: val('.re-y') };
+    const bad = [cosmo.h, cosmo.Om, cosmo.Obh2, cosmo.Y].some((x) => !Number.isFinite(x)) ? 'The cosmology fields must be numbers.' : R.validateCosmology(cosmo); if (bad) return bad;
+    const model = sel('.re-model').value as 'tanh' | 'asym' | 'mhr';
+    const zre = val('.re-zre'), dz = val('.re-dz'), dzl = model === 'asym' ? val('.re-dzl') : dz;
+    if (model !== 'mhr') { if (!(zre >= 1 && zre <= 30)) return 'The midpoint redshift should be between 1 and 30.'; if (!(dz > 0.01 && dz <= 10) || !(dzl > 0.01 && dzl <= 10)) return 'The width Δz should be between 0.01 and 10.'; }
+    const mp: R.MhrParams = { C: val('.re-c'), fesc: val('.re-fesc'), Nion: val('.re-nion'), T: val('.re-t'), sfrdScale: val('.re-sc'), zstart: 30 };
+    if (model === 'mhr') { if (!(mp.C >= 1 && mp.C <= 100)) return 'The clumping factor should be between 1 and 100.'; if (!(mp.fesc > 0 && mp.fesc <= 1)) return 'The escape fraction should be above 0 and at most 1.'; if (!(mp.Nion > 0 && mp.Nion <= 1e5)) return 'Photons per stellar baryon should be above 0 (about 4000).'; if (!(mp.T >= 100 && mp.T <= 1e6)) return 'The gas temperature should be between 100 K and 10^6 K.'; if (!(mp.sfrdScale >= 0 && mp.sfrdScale <= 1000)) return 'The star formation scale should be between 0 and 1000.'; }
+    const q21: R.Cm21 = { zAlpha: val('.re-za'), dzAlpha: val('.re-dza'), xAlphaMax: val('.re-xa'), zHeat: val('.re-zh'), dzHeat: val('.re-dzh'), heatK: val('.re-hk'), zDecouple: val('.re-zd') };
+    if (!(q21.dzAlpha > 0.05 && q21.dzHeat > 0.05)) return 'The coupling and heating widths should be above 0.05.';
+    if (!(q21.xAlphaMax >= 0 && q21.heatK >= 0 && q21.zDecouple > 20 && q21.zDecouple < 1000)) return 'Check the 21-cm numbers: coupling and heating 0 or more, decoupling redshift between 20 and 1000.';
+    if (![q21.zAlpha, q21.zHeat].every((x) => Number.isFinite(x))) return 'The coupling and heating redshifts must be numbers.';
+    const zr = inp('.re-zr').value.split(/[\s,;]+/).filter(Boolean).map(num); if (zr.length !== 2 || !(zr[0] >= 0.5 && zr[1] > zr[0] + 1 && zr[1] <= 300)) return 'Type the redshift range as two numbers, for example "5 60".';
+    const sg = { ndot: val('.re-nd'), z: val('.re-sz'), C: val('.re-sc2'), T: val('.re-st'), tYr: val('.re-stime') * 1e6 };
+    if (!(sg.ndot > 0) || !(sg.z >= 0 && sg.z <= 40) || !(sg.C >= 1) || !(sg.T >= 100) || !(sg.tYr >= 0)) return 'Stromgren sphere: photons per second above 0, redshift 0 to 40, clumping 1 or more, temperature 100 K or more, and a time of 0 or more.';
+    return { cosmo, model, zre, dz, dzl, mp, q21, zr, sg };
+  }
+  const fail = (m: string) => { q('.re-err').textContent = m; q('.re-err').hidden = false; };
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000', '#600000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const Pt = svgPainter(w, h); drawChart(Pt, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return Pt.toString(); },
+    };
+  }
+
+  function run() {
+    q('.re-err').hidden = true; const r = read(); if (typeof r === 'string') return fail(r);
+    const c = r.cosmo, f = R.fHe(c);
+    let xe: (z: number) => number, zHalf: number | null;
+    if (r.model === 'mhr') {
+      const m = R.mhr(c, r.mp); zHalf = m.zHalf;
+      const he = (z: number) => (f / 2) * (1 + Math.tanh((3.5 - z) / 0.5));
+      xe = (z) => { if (z >= 30) return 0; const x = (30 - z) / 0.05, i = Math.min(m.Q.length - 2, Math.max(0, Math.floor(x))), t = x - i; return (m.Q[i] * (1 - t) + m.Q[i + 1] * t) * (1 + f) + he(z); };
+      if (m.zEnd === null) { q('.re-note').textContent = 'With these numbers the universe is never fully ionised: the stars cannot keep up with recombinations. Try more photons, a higher escape fraction or lower clumping.'; }
+    } else {
+      const hs: R.History = { kind: r.model === 'asym' ? 'asym' : 'tanh', zre: r.zre, dz: r.dz, dzLate: r.dzl }; xe = (z) => R.xeHistory(c, hs, z); zHalf = r.zre;
+    }
+    const zs = Array.from({ length: 160 }, (_, i) => (i * 40) / 159), xs = zs.map(xe), taus = R.tauCurve(c, xe, zs);
+    const tau = R.tauOf(c, xe, 40);
+    const sig21 = R.signal21(c, r.q21, xe, r.zr[0], r.zr[1], 320), ex = R.extrema(sig21);
+    const sg = R.stromgren(c, r.sg);
+    q('.re-out').hidden = false;
+    q('.re-big').textContent = `Optical depth τ = ${fmt(tau, 3)}${zHalf !== null ? `; hydrogen is half ionised at z = ${fmt(zHalf, 3)}` : ''}. Planck 2018 measured τ = 0.0544 ± 0.0073: this is ${fmt(Math.abs(tau - 0.0544) / 0.0073, 2)} σ away.`;
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const zend = xs.findIndex((x, i) => i > 0 && zs[i] < 20 && x >= 0.99 * (1 + f) && false);
+    void zend;
+    const t6 = R.tauOf(c, xe, 6), z99 = (() => { for (let z = 20; z >= 0; z -= 0.05) if (R.qHII(c, xe(z)) >= 0.99) return z; return null; })();
+    q('.re-facts').replaceChildren(
+      fact('Optical depth τ', fmt(tau, 4), 'to z = 40 (nothing ionised above that in these models)'),
+      fact('Share of τ from z > 6', `${fmt((100 * (tau - t6)) / tau, 3)} %`, 'what the late Lyα forest cannot see'),
+      fact('Hydrogen 99 % ionised at', z99 === null ? 'never' : `z = ${fmt(z99, 3)}`, 'redshift where the neutral fraction drops below 1 %'),
+      fact('Comoving hydrogen density today', `${fmt(R.nH0(c) * 1e7, 4)} × 10⁻⁷ cm⁻³`, 'from Ω_b h² and Y'),
+      fact('Absorption trough', `${fmt(ex.depth, 4)} mK at z = ${fmt(ex.zAbs, 3)} (${fmt(ex.nuAbs, 3)} MHz)`, 'deepest point of the global signal'),
+      fact('Emission peak after it', `${fmt(ex.peak, 3)} mK at z = ${fmt(ex.zEm, 3)} (${fmt(ex.nuEm, 3)} MHz)`, 'highest value at lower redshift than the trough'),
+    );
+    const f1 = mkFig(() => ({ xLabel: 'redshift z', yLabel: 'free electrons per hydrogen x_e', legend: 'none', series: [{ name: 'x_e', x: zs, y: xs, mode: 'line' }], marks: zHalf !== null ? [{ kind: 'vline', at: zHalf, color: '#999999', dash: [2, 3], label: `z=${fmt(zHalf, 3)}` }] : [], xMin: 0, xMax: 20 }), 720, 300, 'Ionised fraction against redshift');
+    const f2 = mkFig(() => ({ xLabel: 'redshift z', yLabel: 'optical depth τ(z)', legend: 'none', series: [{ name: 'τ', x: zs, y: taus, mode: 'line' }], marks: [{ kind: 'hline', at: 0.0544, color: '#999999', dash: [5, 4], label: 'Planck 0.0544' }] }), 720, 300, 'Optical depth against redshift');
+    const f3 = mkFig(() => ({ xLabel: 'observed frequency (MHz)', yLabel: 'δT_b (mK)', legend: 'none', series: [{ name: 'δT_b', x: sig21.nu, y: sig21.dTb, mode: 'line' }], marks: [{ kind: 'hline', at: 0, color: '#999999', dash: [2, 3] }] }), 720, 320, 'Global 21-cm brightness temperature against frequency');
+    const f4 = mkFig(() => ({ xLabel: 'observed frequency (MHz)', yLabel: 'temperature (K)', yLog: true, legend: 'below', series: [{ name: 'CMB T_γ', x: sig21.nu, y: sig21.Tg, mode: 'line' }, { name: 'gas T_K', x: sig21.nu, y: sig21.Tk, mode: 'line' }, { name: 'spin T_S', x: sig21.nu, y: sig21.Ts, mode: 'line', dash: [5, 4] }] }), 720, 300, 'Spin, gas and CMB temperatures against frequency');
+    figs = [f1, f2, f3, f4]; (['.re-f1', '.re-f2', '.re-f3', '.re-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    q('.re-cinfo').textContent = `Brightness of the 21-cm line against the CMB, at the frequency 1420.4 MHz / (1 + z). Negative: absorption, T_S < T_γ. The trough here is ${fmt(ex.depth, 4)} mK near ${fmt(ex.nuAbs, 3)} MHz; the signal goes to zero as reionization removes the neutral hydrogen.`;
+    q('.re-sg').textContent = `A source making ${fmt(r.sg.ndot, 3)} ionising photons per second at z = ${fmt(r.sg.z, 3)} (gas density ${fmt(sg.nH, 3)} cm⁻³, recombination coefficient ${fmt(sg.alpha * 1e13, 3)} × 10⁻¹³ cm³/s, recombination time ${fmt(sg.trecYr / 1e6, 4)} Myr) has a Stromgren radius of ${fmt(sg.Rkpc, 4)} proper kpc (${fmt(sg.comovingMpc, 3)} comoving Mpc). After ${fmt(r.sg.tYr / 1e6, 3)} Myr the ionisation front has reached ${fmt(sg.RtKpc, 4)} kpc (${fmt(sg.RtComovingMpc, 3)} comoving Mpc). This is the static, hydrogen-only estimate that ignores the Hubble flow.`;
+    const rows: (string | number)[][] = [['z', 'x_e', 'tau_cumulative']]; zs.forEach((z, i) => rows.push([z, xs[i], taus[i]]));
+    rows.push([]); rows.push(['z_21cm', 'nu_MHz', 'dTb_mK', 'T_S_K', 'T_K_K', 'T_cmb_K', 'x_alpha', 'x_c']); sig21.z.forEach((z, i) => rows.push([z, sig21.nu[i], sig21.dTb[i], sig21.Ts[i], sig21.Tk[i], sig21.Tg[i], sig21.xa[i], sig21.xc[i]]));
+    csvText = csv(rows);
+    copyText = `${q('.re-big').textContent}\nGlobal 21-cm: trough ${sig(ex.depth, 4)} mK at z = ${sig(ex.zAbs, 3)} (${sig(ex.nuAbs, 3)} MHz); peak ${sig(ex.peak, 3)} mK at z = ${sig(ex.zEm, 3)}.\n${q('.re-sg').textContent}`;
+    report = [{ title: 'Result', text: [q('.re-big').textContent!, copyText.split('\n').slice(1).join(' ')] }, { title: 'Ionised fraction', figure: f1 }, { title: 'Optical depth', figure: f2 }, { title: 'Global 21-cm signal', figure: f3 }, { title: 'Temperatures', figure: f4 }];
+  }
+  function find() {
+    q('.re-err').hidden = true; const r = read(); if (typeof r === 'string') return fail(r);
+    const t = num(inp('.re-tt').value); if (!(t > 0)) { q('.re-findmsg').textContent = 'Type an optical depth above 0, for example 0.0544.'; return; }
+    const z = R.zreForTau(r.cosmo, t, r.dz); if (z === null) { q('.re-findmsg').textContent = 'No midpoint between z = 2 and 30 gives that optical depth. Try a value between about 0.02 and 0.2.'; return; }
+    sel('.re-model').value = 'tanh'; vis(); set('.re-zre', +z.toFixed(4)); sel('.re-pre').value = ''; q('.re-findmsg').textContent = `τ = ${sig(t, 4)} needs z_re = ${sig(z, 4)} (width ${sig(r.dz, 3)}).`; run();
+  }
+  sel('.re-pre').addEventListener('change', () => { setPreset(sel('.re-pre').value); q('.re-findmsg').textContent = ''; run(); });
+  sel('.re-model').addEventListener('change', () => { vis(); run(); });
+  root.querySelectorAll('input, select').forEach((e) => e.addEventListener('input', () => { if (e !== sel('.re-pre')) sel('.re-pre').value = ''; }));
+  q('.re-run').addEventListener('click', run); q('.re-find').addEventListener('click', find);
+  q('.re-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'reionization.csv', 'text/csv'));
+  q('.re-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.re-copy').textContent = 'Copied'; } catch { q('.re-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.re-copy').textContent = 'Copy result'; }, 1500); });
+  q('.re-svg').addEventListener('click', () => { const f = figs[Number(sel('.re-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'reionization.svg', 'image/svg+xml'); });
+  q('.re-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.re-f1', '.re-f2', '.re-f3', '.re-f4'][Number(sel('.re-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'reionization.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.re-out').hidden) (['.re-f1', '.re-f2', '.re-f3', '.re-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); });
+  setPreset('planck'); sel('.re-pre').value = 'planck'; run();
+  wireDownloads(q('.dl'), () => ({ title: 'Reionization', subtitle: q('.re-big').textContent ?? '', file: 'reionization', sections: report }));
+</script>
+
+<style is:inline>
+  .rei h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rei .re-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .rei .re-fig { width: auto; padding: 6px 8px; }
+  .rei [hidden] { display: none !important; }
+</style>

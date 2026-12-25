@@ -1,0 +1,53 @@
+---
+// #T2252 List widget: a to do list and a to buy list (and any list you add), tick off, kept only in
+// this browser. Shared by the tool page and /widgets/list/. The script is src/lib/widgets/list.ts.
+import WidgetStyle from './WidgetStyle.astro';
+interface Props { page?: boolean }
+const { page = false } = Astro.props;
+---
+<WidgetStyle />
+<div class="tool-ui wg ls" data-page={page ? '1' : undefined}>
+  <div class="ls-tabs" role="tablist" aria-label="Lists"></div>
+  <form class="ls-add" autocomplete="off">
+    <input class="ls-in" placeholder="Add an item" aria-label="New item" maxlength="200" enterkeyhint="done" />
+    <button type="submit" class="wg-btn main">Add</button>
+  </form>
+  <p class="wg-muted ls-tip">Tip: type "2 milk" to add a quantity. Paste several lines to add them all.</p>
+  <ul class="ls-items" aria-live="polite"></ul>
+  <p class="wg-muted ls-empty">Nothing here yet.</p>
+  <div class="wg-row">
+    <button type="button" class="wg-btn ls-clear">Remove ticked</button>
+    <button type="button" class="wg-btn ls-copy">Copy as text</button>
+    <button type="button" class="wg-btn ls-edit-btn" aria-expanded="false">Lists</button>
+    <slot />
+  </div>
+  <section class="wg-edit ls-edit" hidden>
+    <h3>Your lists</h3>
+    <ul class="ls-lists"></ul>
+    <form class="ls-new wg-row" autocomplete="off"><input class="ls-new-in" placeholder="New list, like Pharmacy" aria-label="New list name" maxlength="30" style="flex:1" /><button type="submit" class="wg-btn">Add list</button></form>
+  </section>
+  <div class="wg-keep ls-keepbar">
+    <span class="ls-keep-say"></span>
+    <div class="wg-row"><button type="button" class="wg-btn main ls-keep">Keep on this device</button> <button type="button" class="wg-btn ls-forget">Forget everything</button></div>
+  </div>
+  <p class="wg-muted wg-msg ls-msg" aria-live="polite"></p>
+</div>
+<style is:inline>
+  .ls-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .ls-tabs button { flex: none; font: inherit; font-size: 15px; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ls-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  .ls-tabs small { opacity: .75; margin-left: 4px; }
+  .ls-add { display: flex; gap: 8px; }
+  .ls-add input { flex: 1; }
+  .ls-tip { margin: -4px 0 0; }
+  .ls-items, .ls-lists { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .ls-items li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 6px 4px 10px; min-height: 44px; }
+  .ls-items label { flex: 1; display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-size: 16px !important; min-width: 0; cursor: pointer; }
+  .ls-items label span { overflow-wrap: anywhere; }
+  .ls-items input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .ls-items li.done span { text-decoration: line-through; color: var(--muted); }
+  .ls-items b { font-variant-numeric: tabular-nums; }
+  .ls-lists li { display: flex; align-items: center; gap: 6px; }
+  .ls-lists li span { flex: 1; }
+  .ls-empty[hidden] { display: none; }
+</style>

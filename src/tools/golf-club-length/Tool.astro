@@ -1,0 +1,74 @@
+---
+// #T2013 Golf club length
+---
+<div class="tool-ui gl">
+  <section class="panel">
+    <div class="gl-grid">
+      <label>Player <select data-k="p"><option value="men">Man</option><option value="women">Woman</option><option value="junior">Junior</option></select></label>
+      <label>Height <input data-k="h" inputmode="decimal" value="70" /></label>
+      <label>Height unit <select data-k="hu"><option value="in">inches</option><option value="cm">cm</option></select></label>
+      <label class="gl-w">Wrist-to-floor <input data-k="w" inputmode="decimal" value="34" /></label>
+      <label class="gl-w">Wrist-to-floor unit <select data-k="wu"><option value="in">inches</option><option value="cm">cm</option></select></label>
+    </div>
+    <p class="gl-help">Wrist-to-floor: stand straight in flat shoes with arms hanging relaxed, and measure from the crease of the wrist (where the hand meets the arm) to the floor. A friend measures best. Juniors only need a height.</p>
+  </section>
+  <section class="panel">
+    <p class="gl-big" aria-live="polite"></p>
+    <p class="gl-why"></p>
+    <div class="gl-tw"><table class="gl-tbl"><thead><tr><th>Club</th><th class="gl-std">Standard</th><th>Fitted</th></tr></thead><tbody></tbody></table></div>
+    <button type="button" class="gl-copy">Copy result</button>
+  </section>
+  <p class="gl-fine">The change comes from the standard height and wrist-to-floor fitting chart (GolfLink, checked 2026-12-08). Standard lengths are typical, and makers differ: check the official source for your own clubs. A club fitter also checks lie angle, shaft and grip, and may suggest something different. Put the change on every club; putters are often fitted by posture instead.</p>
+</div>
+
+<style is:inline>
+  .gl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gl .panel { padding: 16px; }
+  .gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .gl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gl input, .gl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gl-help, .gl-fine, .gl-why { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .gl-big { font-size: 20px; font-weight: 700; margin: 0; }
+  .gl-tw { overflow-x: auto; margin-top: 10px; }
+  .gl-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .gl-tbl th, .gl-tbl td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+  .gl-copy { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+  .gl [hidden] { display: none; }
+</style>
+
+<script>
+  import { adjust, fitted, junior, fmt, CM_PER_IN } from '../../lib/everyday/golf-club-length';
+  const root = document.querySelector('.gl') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const tb = root.querySelector('.gl-tbl tbody') as HTMLElement;
+  let text = '';
+  const draw = () => {
+    const p = el('p').value as 'men' | 'women' | 'junior';
+    const isJ = p === 'junior';
+    root.querySelectorAll('.gl-w').forEach((e) => ((e as HTMLElement).hidden = isJ));
+    q('gl-std').hidden = isJ;
+    const h = Number(el('h').value) * (el('hu').value === 'cm' ? 1 / CM_PER_IN : 1);
+    const w = Number(el('w').value) * (el('wu').value === 'cm' ? 1 / CM_PER_IN : 1);
+    tb.innerHTML = ''; q('gl-why').textContent = ''; text = '';
+    if (!(h >= 30 && h <= 90) || el('h').value.trim() === '') { q('gl-big').textContent = 'Type a height between 30 and 90 inches (76 to 229 cm).'; return; }
+    if (isJ) {
+      if (h > 66) { q('gl-big').textContent = 'Junior lengths are for heights up to 66 inches (168 cm). Pick Man or Woman.'; return; }
+      q('gl-big').textContent = `Junior at ${fmt(h)} in: about a ${fmt(junior(h)[3].fitted)} in 7-iron`;
+      q('gl-why').textContent = 'A rule of thumb: adult club proportions scaled to height. Junior sets are made in steps, so pick the maker\'s size nearest to these, and check the maker\'s height chart.';
+      for (const c of junior(h)) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${c.name}</td><td>${fmt(c.fitted)} in (${fmt(c.fitted * CM_PER_IN)} cm)</td>`; tb.append(tr); }
+      text = `Junior ${fmt(h)} in: ` + junior(h).map((c) => `${c.name} ${fmt(c.fitted)} in`).join(', ');
+      // Table has two columns in junior mode
+      return;
+    }
+    if (!(w >= 20 && w <= 45) || el('w').value.trim() === '') { q('gl-big').textContent = 'Type a wrist-to-floor measure between 20 and 45 inches (51 to 114 cm).'; return; }
+    const a = adjust(p, h, w);
+    q('gl-big').textContent = a === 0 ? 'Standard length' : `${a > 0 ? 'Add' : 'Cut'} ${fmt(Math.abs(a))} in (${fmt(Math.abs(a) * CM_PER_IN)} cm) ${a > 0 ? 'to' : 'from'} standard`;
+    q('gl-why').textContent = `For a ${p === 'men' ? 'man' : 'woman'} ${fmt(h)} in tall with a wrist-to-floor of ${fmt(w)} in, the chart gives ${a > 0 ? '+' : ''}${fmt(a)} in. The chart reads whole inches, so ${fmt(w)} counts as ${Math.round(w)}.`;
+    for (const c of fitted(p, a)) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${c.name}</td><td>${fmt(c.standard)} in</td><td>${fmt(c.fitted)} in (${fmt(c.fitted * CM_PER_IN)} cm)</td>`; tb.append(tr); }
+    text = `${q('gl-big').textContent}. ` + fitted(p, a).map((c) => `${c.name} ${fmt(c.fitted)} in`).join(', ');
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', draw));
+  q('gl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('gl-copy').textContent = 'Copied'; setTimeout(() => (q('gl-copy').textContent = 'Copy result'), 1500); } catch {} });
+  draw();
+</script>

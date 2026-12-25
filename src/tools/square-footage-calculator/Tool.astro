@@ -1,0 +1,102 @@
+---
+// #T1423 Square Footage. Maths in src/lib/gaps/square-footage-calculator.ts.
+---
+<div class="tool-ui sfc">
+  <section class="panel">
+    <p class="sfc-hint">Add one row for each room or piece of land. Choose the shape, type the sizes, and the rows are added up. Use "Take away" for a cut-out such as a stairwell.</p>
+    <div class="sfc-rows"></div>
+    <div class="sfc-btns"><button type="button" class="sfc-add">Add a row</button></div>
+  </section>
+  <section class="panel sfc-res" aria-live="polite">
+    <p class="sfc-big sfc-main"></p>
+    <div class="sfc-scroll"><table class="sfc-tbl"><tbody class="sfc-units"></tbody></table></div>
+    <p class="sfc-hint">Cent and guntha are Indian land units. 1 cent = 1/100 acre = 435.6 sq ft. 1 guntha = 1/40 acre = 1,089 sq ft (33 ft x 33 ft). Use of the cent and the guntha differs by state: check the official source (your state's land records) for legal areas.</p>
+    <div class="sfc-btns"><button type="button" class="sfc-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Cost</h3>
+    <div class="sfc-r">
+      <label>Price <input data-k="price" inputmode="decimal" value="" placeholder="e.g. 4.50" /></label>
+      <label>per
+        <select data-k="punit"><option value="sqft">sq ft</option><option value="m2">m²</option><option value="sqyd">sq yd</option><option value="acre">acre</option><option value="ha">hectare</option><option value="cent">cent</option><option value="guntha">guntha</option></select>
+      </label>
+      <label>Add extra for waste (%) <input data-k="waste" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="sfc-line sfc-cost" aria-live="polite"></p>
+  </section>
+  <p class="sfc-fine">Areas are worked from the sizes you type. For floors and walls add extra for cuts and waste (often 5 to 10%). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sfc .panel { padding: 16px; }
+  .sfc h3 { font-size: 16px; margin: 0 0 10px; }
+  .sfc-rows { display: grid; gap: 10px; }
+  .sfc-rowbox { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+  .sfc-r { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+  .sfc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .sfc input, .sfc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sfc input:focus, .sfc select:focus { border-color: var(--accent); outline: none; }
+  .sfc-hint, .sfc-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .sfc-fine { margin: 0; }
+  .sfc-big { font-size: 22px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .sfc-line { margin: 10px 0 0; font-size: 14px; }
+  .sfc-scroll { overflow-x: auto; }
+  .sfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sfc-tbl th, .sfc-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .sfc-ra { font-size: 13px; color: var(--muted); margin: 0; }
+  .sfc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sfc-btns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import * as A from '../../lib/gaps/square-footage-calculator';
+  const root = document.querySelector('.sfc') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const host = q('sfc-rows');
+  const f = (x: number, d = 2) => x.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  let text = '';
+  const rowHtml = (shape: A.Shape, vals: string[]) => `<div class="sfc-rowbox"><div class="sfc-r">
+    <label>Shape<select data-c="shape">${Object.entries(A.SHAPES).map(([k, s]) => `<option value="${k}"${k === shape ? ' selected' : ''}>${s.label}</option>`).join('')}</select></label>
+    <label>Units<select data-c="unit">${Object.entries(A.LEN).map(([k, u]) => `<option value="${k}">${u.label}</option>`).join('')}</select></label>
+    <label>Add or take away<select data-c="sign"><option value="1">Add</option><option value="-1">Take away</option></select></label></div>
+    <div class="sfc-r sfc-dims">${dims(shape, vals)}</div><p class="sfc-ra"></p><button type="button" class="sfc-del">Remove row</button></div>`;
+  const dims = (shape: A.Shape, vals: string[]) => A.SHAPES[shape].fields.map((l, i) => `<label>${l}<input data-d="${i}" inputmode="decimal" value="${vals[i] ?? ''}" /></label>`).join('');
+  const add = (shape: A.Shape, vals: string[], unit = 'ft') => { const d = document.createElement('div'); d.innerHTML = rowHtml(shape, vals); const box = d.firstElementChild as HTMLElement; (box.querySelector('[data-c=unit]') as HTMLSelectElement).value = unit; host.appendChild(box); };
+  const calc = () => {
+    const boxes = [...host.querySelectorAll<HTMLElement>('.sfc-rowbox')], rows: A.Row[] = []; let bad = false;
+    boxes.forEach((b) => {
+      const shape = (b.querySelector('[data-c=shape]') as HTMLSelectElement).value as A.Shape, unit = (b.querySelector('[data-c=unit]') as HTMLSelectElement).value;
+      const sign = Number((b.querySelector('[data-c=sign]') as HTMLSelectElement).value) as 1 | -1;
+      const v = [...b.querySelectorAll<HTMLInputElement>('[data-d]')].map((i) => (i.value.trim() === '' ? NaN : Number(i.value.replace(',', '.'))));
+      const ra = b.querySelector('.sfc-ra') as HTMLElement;
+      if (v.some((x) => !Number.isFinite(x) || x < 0)) { ra.textContent = 'Fill in every size (0 or more).'; return; }
+      const m2 = A.shapeArea(shape, v, unit); ra.textContent = `${f(A.inUnit(m2, 'sqft'))} sq ft`;
+      rows.push({ shape, unit, v, sign });
+    });
+    const t = A.total(rows);
+    if (!rows.length) { q('sfc-main').textContent = 'Fill in the sizes above.'; q('sfc-units').innerHTML = ''; q('sfc-cost').textContent = ''; text = ''; return; }
+    q('sfc-main').textContent = `Total ${f(A.inUnit(t, 'sqft'))} sq ft`;
+    q('sfc-units').innerHTML = Object.entries(A.AREA_UNITS).map(([k, u]) => `<tr><th scope="row">${u.label}</th><td>${f(A.inUnit(t, k), k === 'acre' || k === 'ha' ? 4 : 2)}</td></tr>`).join('');
+    text = `${q('sfc-main').textContent}\n` + Object.entries(A.AREA_UNITS).map(([k, u]) => `${f(A.inUnit(t, k), k === 'acre' || k === 'ha' ? 4 : 2)} ${u.label}`).join(', ');
+    const price = Number(el('price').value.replace(',', '.')), waste = Math.max(0, Number(el('waste').value) || 0);
+    if (el('price').value.trim() && Number.isFinite(price) && price >= 0) {
+      const u = el('punit').value, a = A.inUnit(t, u) * (1 + waste / 100);
+      q('sfc-cost').textContent = `${f(a)} ${A.AREA_UNITS[u].label}${waste ? ` (with ${waste}% extra)` : ''} x ${f(price)} = ${f(a * price)}`;
+      text += `\n${q('sfc-cost').textContent}`;
+    } else q('sfc-cost').textContent = 'Type a price to see the cost.';
+  };
+  host.addEventListener('change', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.dataset.c === 'shape') { const box = t.closest('.sfc-rowbox')!, shape = (t as HTMLSelectElement).value as A.Shape; (box.querySelector('.sfc-dims') as HTMLElement).innerHTML = dims(shape, []); }
+    calc();
+  });
+  host.addEventListener('input', calc);
+  host.addEventListener('click', (ev) => { const t = ev.target as HTMLElement; if (t.classList.contains('sfc-del')) { if (host.children.length > 1) t.closest('.sfc-rowbox')!.remove(); calc(); } });
+  q('sfc-add').addEventListener('click', () => { add('rect', []); calc(); });
+  ['price', 'punit', 'waste'].forEach((k) => el(k).addEventListener('input', calc));
+  q('sfc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  add('rect', ['12', '10']);
+  calc();
+</script>

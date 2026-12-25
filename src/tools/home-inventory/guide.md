@@ -12,7 +12,7 @@ order: 2111
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [underinsurance-check, insurance-terms, should-i-insure]
+related: [underinsurance-check, insurance-terms, should-i-insure, home-inventory-list]
 sources:
   - "Replacement cost (what it costs to buy the item new today) and actual cash value (replacement cost less wear, here a straight-line estimate over the life you type) are the two ways home contents policies commonly pay. Which one yours uses is in the policy wording: check it and the official source, checked 2026-11-10."
 flow:

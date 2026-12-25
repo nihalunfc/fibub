@@ -12,7 +12,7 @@ order: 1778
 icon: calendar
 works: offline
 updated: 2026-11-16
-related: [canada-income-tax, uk-income-tax, india-income-tax, us-paycheck]
+related: [canada-income-tax, uk-income-tax, india-income-tax, us-paycheck, schengen-calculator]
 sources:
   - "IRS, Substantial presence test: 31 days this year and current + 1/3 prior + 1/6 the year before >= 183 (irs.gov, checked 2026-11-10). gov.uk, Tax on foreign income, Residence: UK tax year 6 April to 5 April, 183-day automatic test, 16 and 46 day overseas tests (checked 2026-11-10). Income Tax Department of India, Residence in India chart: 182 days, or 60 days plus 365 days in the 4 earlier years (checked 2026-11-10). Income-tax Act, 2025, section 6 (tax years from 1 April 2026): 6(2)(a) 182 days; 6(2)(b) 60 days plus 365 days in the 4 earlier years; 6(3) and 6(4) replace 60 with 182 for a citizen leaving for a job abroad and for a citizen or person of Indian origin on a visit; 6(5) makes it 120 days when income other than foreign income is over Rs 15 lakh; 6(7) deemed resident citizen; 6(13) not ordinarily resident (Income Tax Department e-filing portal, Non-resident FAQs, and the Act; checked 2026-11-16; estimate, not legal or tax advice). Canada: the 183-day sojourner rule is from the CRA residency pages, which could not be opened when this was written, so check the official source."
 flow:

@@ -1,0 +1,219 @@
+---
+// #T1367 Elliptic curves: invariants, group law, point counting, torsion, heights, a_p, toy ECDH. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { EC_PRESETS as PRESETS } from '../../lib/sci/elliptic-curves';
+---
+<div class="ax ecc">
+  <div class="ax-card">
+    <h2>The curve</h2>
+    <label>Example
+      <select class="ec-preset">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select>
+    </label>
+    <p class="ax-help ec-eq" style="font-size:16px;color:var(--ink);margin-top:8px">y² + a₁xy + a₃y = x³ + a₂x² + a₄x + a₆</p>
+    <div class="ax-grid" style="margin-top:6px">
+      <label>a₁ <input class="ec-a" data-i="0" type="text" inputmode="numeric" value="0" /></label>
+      <label>a₂ <input class="ec-a" data-i="1" type="text" inputmode="numeric" value="0" /></label>
+      <label>a₃ <input class="ec-a" data-i="2" type="text" inputmode="numeric" value="1" /></label>
+      <label>a₄ <input class="ec-a" data-i="3" type="text" inputmode="numeric" value="-1" /></label>
+      <label>a₆ <input class="ec-a" data-i="4" type="text" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ax-help">Whole numbers. For a short form y² = x³ + ax + b, leave a₁, a₂, a₃ at 0.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Work over
+        <select class="ec-field"><option value="Q">Rationals Q</option><option value="p">Finite field F_p (p prime)</option></select>
+      </label>
+      <label class="ec-pwrap" hidden>Prime p <input class="ec-p" type="text" inputmode="numeric" value="101" /></label>
+      <label>Point P <input class="ec-P" type="text" spellcheck="false" placeholder="(0, 0)" /></label>
+      <label>Point Q <input class="ec-Q" type="text" spellcheck="false" placeholder="(1, 0)" /></label>
+      <label>Multiple k·P <input class="ec-k" type="text" inputmode="numeric" value="5" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ec-go">Compute</button><button type="button" class="btn secondary small ec-stop" hidden>Stop</button><span class="ax-help ec-status" role="status"></span></div>
+    <p class="ax-err ec-err" hidden></p>
+  </div>
+
+  <div class="ec-out" hidden>
+    <div class="ax-card"><h2>Invariants</h2>
+      <dl class="ax-facts ec-facts"></dl>
+      <ul class="ec-notes"></ul>
+      <div class="ax-row"><button type="button" class="btn secondary small ec-copy">Copy summary</button><button type="button" class="btn secondary small ec-csv">Download a_p table (CSV)</button></div>
+    </div>
+    <div class="ax-card"><h2>Group law</h2><p class="ax-help ec-lawnote"></p><div class="ax-scroll"><table class="ec-law"><tbody></tbody></table></div>
+      <canvas class="ax-fig ec-fig" width="720" height="480" role="img" aria-label="The curve and the chord construction of P + Q"></canvas>
+      <div class="ax-row"><button type="button" class="btn secondary small ec-png">Download figure (PNG)</button></div>
+      <details class="ec-multwrap"><summary>Multiples of P</summary><div class="ax-scroll"><table class="ec-mult"><tbody></tbody></table></div></details>
+    </div>
+    <div class="ax-card ec-fpcard" hidden><h2>Points over F_p</h2><dl class="ax-facts ec-pfacts"></dl><p class="ax-help ec-hasse"></p><div class="ax-scroll"><table class="ec-pts"><thead><tr><th>Point</th><th class="r">Order</th></tr></thead><tbody></tbody></table></div></div>
+    <div class="ax-card ec-torcard" hidden><h2>Torsion subgroup over Q</h2><p class="ec-tor"></p><div class="ax-scroll"><table class="ec-tortab"><thead><tr><th>Point</th><th class="r">Order</th></tr></thead><tbody></tbody></table></div><p class="ax-help ec-torred"></p></div>
+    <div class="ax-card ec-qcard" hidden><h2>Rational points and heights</h2>
+      <p class="ax-help">Naive height h(x) = log of the larger of |numerator| and |denominator| of x. The canonical height ĥ(P) = lim 4⁻ⁿ·h(x(2ⁿP)) is zero exactly for torsion points. Points found: all x = a/d² with small a and d.</p>
+      <div class="ax-scroll"><table class="ec-ht"><thead><tr><th>Point</th><th class="r">Naive h(x)</th><th class="r">Canonical ĥ (estimate)</th></tr></thead><tbody></tbody></table></div>
+      <p class="ec-foundnote ax-help"></p><div class="ec-found" style="overflow-wrap:anywhere;font:14px/1.6 ui-monospace,Menlo,monospace"></div>
+    </div>
+    <div class="ax-card ec-apcard" hidden><h2>a_p table and partial L-series product</h2>
+      <p class="ax-help">a_p = p + 1 − #E(F_p) at good primes (0 or ±1 at bad ones). The partial Euler product of N_p/p over good primes up to X tends to grow like (log X)^r for a curve of rank r (Birch and Swinnerton-Dyer's observation), which gives a rough hint of the rank. It is evidence only, not a proof.</p>
+      <canvas class="ax-fig ec-apfig" width="720" height="360" role="img" aria-label="Partial product of Np over p against X"></canvas>
+      <div class="ax-scroll"><table class="ec-ap"><thead><tr><th>p</th><th class="r">a_p</th><th>reduction</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Elliptic-curve cryptography demo (ECDH)</h2>
+    <p class="ax-help">Two people agree on a secret point over F_p on a short curve over F_p. Use small numbers here: an attacker can then undo it with baby-step giant-step, which is exactly why real curves use primes of about 256 bits.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Curve y² = x³ + a₄x + a₆: a₄ <input class="ed-a4" type="text" inputmode="numeric" value="2" /></label>
+      <label>a₆ <input class="ed-a6" type="text" inputmode="numeric" value="2" /></label>
+      <label>Prime p <input class="ed-p" type="text" inputmode="numeric" value="17" /></label>
+      <label>Base point G x <input class="ed-gx" type="text" inputmode="numeric" value="5" /></label>
+      <label>Base point G y <input class="ed-gy" type="text" inputmode="numeric" value="1" /></label>
+      <label>Alice's secret a <input class="ed-da" type="text" inputmode="numeric" value="3" /></label>
+      <label>Bob's secret b <input class="ed-db" type="text" inputmode="numeric" value="7" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ed-go">Run the exchange</button></div>
+    <p class="ax-err ed-err" hidden></p>
+    <dl class="ax-facts ed-out" hidden></dl>
+    <p class="ax-help ed-note"></p>
+  </div>
+</div>
+
+<script>
+  import { wireDownloads, save, paint, pagePalette, type Section, type Figure, type Palette } from '../../lib/report';
+  import { chartFigure, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { EC_PRESETS as PRESETS, type EcOutput } from '../../lib/sci/elliptic-curves';
+
+  const root = document.querySelector<HTMLElement>('.ecc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  let worker: Worker | null = null, reqId = 0, last: EcOutput | null = null, fig1: Figure | null = null, fig2: Figure | null = null, timer = 0;
+  const kinds = new Map<number, string>();
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  const startWorker = () => { worker = new Worker(new URL('../../lib/sci/elliptic-curves-worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = onMsg; worker.onerror = () => { busy(false); fail('The calculator stopped unexpectedly. Try smaller numbers.'); startWorker(); }; };
+  function busy(on: boolean) { q('.ec-stop').hidden = !on; q('.ec-status').textContent = on ? 'Working…' : ''; }
+  function fail(m: string) { const e = q('.ec-err'); e.textContent = m; e.hidden = false; q('.ec-out').hidden = true; last = null; }
+  const aVals = () => [...root.querySelectorAll<HTMLInputElement>('.ec-a')].map((i) => i.value);
+  function run() {
+    clearTimeout(timer); q('.ec-err').hidden = true; if (!worker) startWorker(); busy(true);
+    const id = ++reqId; kinds.set(id, 'curve');
+    worker!.postMessage({ id, kind: 'curve', input: { a: aVals(), field: inp('.ec-field').value, p: inp('.ec-p').value, P: inp('.ec-P').value, Q: inp('.ec-Q').value, k: inp('.ec-k').value, amax: 400, pmax: 200 } });
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 700); q('.ec-status').textContent = 'Typing…'; };
+  function onMsg(e: MessageEvent<any>) {
+    const m = e.data; if (m.id !== reqId && m.kind === 'curve') return;
+    if (m.kind === 'ecdh') { renderEcdh(m); return; }
+    busy(false); if (!m.ok) return fail(m.error); last = m.out; render(last!);
+  }
+  const rows = (tb: HTMLElement, data: string[][]) => { tb.innerHTML = data.map((r) => `<tr>${r.map((c, i) => `<td class="${i > 0 && /^[-\d.]+$/.test(c) ? 'r' : ''}">${esc(c)}</td>`).join('')}</tr>`).join(''); };
+  const f6 = (v: number) => (Number.isFinite(v) ? (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(6)) : 'too large');
+
+  function render(o: EcOutput) {
+    q('.ec-out').hidden = false;
+    q('.ec-eq').textContent = o.equation;
+    const facts: [string, string][] = [['Discriminant Δ', o.disc], ['Δ factored', o.discFactor], ['j-invariant', o.j], ['c₄', o.c4], ['c₆', o.c6]];
+    if (o.mode === 'Q') facts.push(['Conductor', o.conductor], ['Minimal model', o.minimal.eq]);
+    q('.ec-facts').innerHTML = facts.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd style="font-size:15px">${esc(b)}</dd></div>`).join('');
+    const notes: string[] = [`Isomorphic over Q to the short form ${o.shortModel}.`];
+    if (o.mode === 'Q') { notes.push(...o.minimal.steps); if (o.reduction.length) notes.push('Bad primes: ' + o.reduction.map((r) => `${r.p} (${r.type})`).join(', ') + '.'); notes.push(o.conductorNote); }
+    q('.ec-notes').replaceChildren(...notes.filter(Boolean).map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    const pal = pagePalette();
+    q('.ec-fpcard').hidden = o.mode !== 'p'; for (const c of ['.ec-torcard', '.ec-qcard', '.ec-apcard']) q(c).hidden = o.mode !== 'Q';
+    if (o.mode === 'Q' && o.q) {
+      const Q = o.q;
+      rows(q('.ec-law tbody'), Q.points.map((p) => [p.name, p.text]));
+      q('.ec-lawnote').textContent = Q.points.length ? Q.sumNote : 'Enter points P and Q to add them.';
+      rows(q('.ec-mult tbody'), Q.multiples.map((m) => [`${m.k}·P`, m.point]));
+      q('.ec-multwrap').hidden = !Q.multiples.length;
+      if (Q.torsion) { q('.ec-tor').textContent = `Torsion subgroup: ${Q.torsion.structure}, order ${Q.torsion.order}. (${Q.torsion.note}) Reduction check: the order divides ${Q.torsion.bound} = gcd of #E(F_p) over the good primes ${Q.torsion.reduction.map((r) => r.p).join(', ')}.`; rows(q('.ec-tortab tbody'), [['O (the point at infinity)', '1'], ...Q.torsion.points.map((p) => [p.text, String(p.order)])]); q('.ec-torred').textContent = ''; }
+      else { q('.ec-tor').textContent = Q.torsionNote; rows(q('.ec-tortab tbody'), []); }
+      rows(q('.ec-ht tbody'), Q.heights.map((h) => [h.name, f6(h.naive), f6(h.canonical)]));
+      q('.ec-foundnote').textContent = `${Q.found.length} rational point${Q.found.length === 1 ? '' : 's'} found with small height (sorted by height). Only points found, not a rank: rank bounds by 2-descent are not computed here.`;
+      q('.ec-found').textContent = Q.found.slice(0, 40).map((f) => f.text).join('   ');
+      rows(q('.ec-ap tbody'), Q.ap.map((r) => [String(r.p), String(r.ap), r.kind]));
+      fig1 = Q.plot ? realFig(o) : null; fig2 = Q.bsd.length > 3 ? bsdFig(o) : null;
+      q('.ec-apcard').hidden = !fig2;
+    } else if (o.f) {
+      const F = o.f;
+      rows(q('.ec-law tbody'), F.scalar.map((p) => [p.name, p.text]));
+      q('.ec-lawnote').textContent = 'The same chord-and-tangent formulas, with every number taken modulo p.';
+      q('.ec-multwrap').hidden = true;
+      q('.ec-pfacts').innerHTML = [['Points #E(F_p)', F.count], ['Trace a_p', F.trace], ['Group', F.group]].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd style="font-size:15px">${esc(b)}</dd></div>`).join('');
+      q('.ec-hasse').textContent = `Hasse's bound: ${F.hasse} (${F.hasseOk ? 'satisfied' : 'VIOLATED'}). Counted by ${F.method}.${F.groupExact ? '' : ' The group shape was found from random points, so it is very likely, not certain.'}`;
+      rows(q('.ec-pts tbody'), F.points.map((p) => [p.text, p.order]));
+      fig1 = F.grid ? gridFig(o) : null; fig2 = null;
+    }
+    const c = q<HTMLCanvasElement>('.ec-fig'); c.hidden = !fig1; if (fig1) paint(c, fig1, pal);
+    if (fig2) paint(q<HTMLCanvasElement>('.ec-apfig'), fig2, pal);
+  }
+
+  function realFig(o: EcOutput): Figure {
+    const p = o.q!.plot!;
+    const series: Chart['series'] = p.branches.map((b, i) => ({ name: i === 0 ? 'curve' : 'curve (2nd component)', x: b.map((v) => v[0]), y: b.map((v) => v[1]), mode: 'line', color: OKABE_ITO[0], width: 2 }));
+    if (p.chord.length) series.push({ name: 'line through P and Q', x: p.chord.map((v) => v[0]), y: p.chord.map((v) => v[1]), mode: 'line', color: OKABE_ITO[1], width: 1.5, dash: [5, 4] });
+    p.pts.forEach((m, i) => series.push({ name: m.name, x: [m.x], y: [m.y], mode: 'points', marker: i === 3 ? 'open-circle' : 'circle', color: [OKABE_ITO[2], OKABE_ITO[3], OKABE_ITO[4], OKABE_ITO[5]][i % 4], size: 6, labels: [m.name] }));
+    return chartFigure({ title: o.equation, xLabel: 'x', yLabel: 'y', series, legend: 'none', xMin: p.xmin, xMax: p.xmax, yMin: undefined, w: 720, h: 480 }, 'The real points of the curve with the chord construction');
+  }
+  function bsdFig(o: EcOutput): Figure {
+    const b = o.q!.bsd; return chartFigure({ title: 'Partial product of N_p / p over good primes up to X', xLabel: 'X', yLabel: 'product', series: [{ name: 'Π N_p/p', x: b.map((v) => v.p), y: b.map((v) => v.value), mode: 'line', color: OKABE_ITO[0], width: 2 }], legend: 'none', xLog: true, yLog: b.every((v) => v.value > 0), w: 720, h: 360 }, 'The BSD partial product');
+  }
+  function gridFig(o: EcOutput): Figure {
+    const g = o.f!.grid!;
+    return { w: 600, h: 600, alt: `The points of the curve over F_${g.p} drawn on a ${g.p} by ${g.p} grid`, draw: (ctx, W, H, pal: Palette) => {
+      const pad = 36, n = g.p, cell = (Math.min(W, H) - 2 * pad) / n;
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      const step = n <= 30 ? 1 : n <= 100 ? 5 : 10;
+      for (let i = 0; i <= n; i += step) { ctx.beginPath(); ctx.moveTo(pad + i * cell, pad); ctx.lineTo(pad + i * cell, pad + n * cell); ctx.moveTo(pad, pad + i * cell); ctx.lineTo(pad + n * cell, pad + i * cell); ctx.stroke(); }
+      ctx.strokeStyle = pal.ink; ctx.strokeRect(pad, pad, n * cell, n * cell);
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (let i = 0; i < n; i += step) { ctx.fillText(String(i), pad + (i + 0.5) * cell, pad + n * cell + 16); ctx.textAlign = 'right'; ctx.fillText(String(i), pad - 6, pad + n * cell - (i + 0.5) * cell + 4); ctx.textAlign = 'center'; }
+      const r = Math.max(2, Math.min(7, cell * 0.35));
+      ctx.fillStyle = pal.accent; for (const [x, y] of g.pts) { ctx.beginPath(); ctx.arc(pad + (x + 0.5) * cell, pad + n * cell - (y + 0.5) * cell, r, 0, Math.PI * 2); ctx.fill(); }
+      const cols = [pal.accent2, pal.good, pal.bad]; g.marks.forEach((m, i) => { ctx.strokeStyle = cols[i % 3]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(pad + (m.x + 0.5) * cell, pad + n * cell - (m.y + 0.5) * cell, r + 4, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = cols[i % 3]; ctx.textAlign = 'left'; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillText(m.name, pad + (m.x + 0.5) * cell + r + 6, pad + n * cell - (m.y + 0.5) * cell - r - 2); });
+      ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(`y² + … over F_${g.p}: ${g.pts.length} affine points (plus O)`, pad, 18);
+    } };
+  }
+
+  const copy = async (s: string, b: HTMLElement) => { try { await navigator.clipboard.writeText(s); } catch { const t = document.createElement('textarea'); t.value = s; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+  q('.ec-copy').addEventListener('click', (e) => { if (!last) return; const o = last; copy([o.equation, `discriminant ${o.disc} = ${o.discFactor}`, `j = ${o.j}`, o.mode === 'Q' ? `conductor ${o.conductor}` : `#E(F_${o.f!.p}) = ${o.f!.count}, group ${o.f!.group}`, o.q?.torsion ? `torsion ${o.q.torsion.structure}` : ''].filter(Boolean).join('\n'), e.currentTarget as HTMLElement); });
+  q('.ec-csv').addEventListener('click', () => { if (!last?.q) { return; } save(new Blob([['p,a_p,reduction', ...last.q.ap.map((r) => `${r.p},${r.ap},${r.kind}`)].join('\n') + '\n'], { type: 'text/csv' }), 'elliptic-curve-ap.csv', 'text/csv'); });
+  q('.ec-png').addEventListener('click', async () => { const c = q<HTMLCanvasElement>('.ec-fig'); if (c.hidden) return; c.toBlob((b) => b && save(b, 'elliptic-curve.png', 'image/png')); });
+
+  function load(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    root.querySelectorAll<HTMLInputElement>('.ec-a').forEach((i, k) => { i.value = String(p.a[k]); });
+    inp('.ec-P').value = p.P; inp('.ec-Q').value = p.Q; inp('.ec-field').value = p.p ? 'p' : 'Q'; if (p.p) inp('.ec-p').value = String(p.p);
+    q('.ec-pwrap').hidden = !p.p; run();
+  }
+  q('.ec-preset').addEventListener('change', () => load(inp('.ec-preset').value));
+  q('.ec-field').addEventListener('change', () => { q('.ec-pwrap').hidden = inp('.ec-field').value !== 'p'; run(); });
+  root.querySelectorAll('.ec-a, .ec-p, .ec-P, .ec-Q, .ec-k').forEach((el) => el.addEventListener('input', later));
+  q('.ec-go').addEventListener('click', run);
+  q('.ec-stop').addEventListener('click', () => { worker?.terminate(); worker = null; reqId++; busy(false); fail('Stopped. Try a smaller prime or smaller coefficients.'); });
+
+  function renderEcdh(m: any) {
+    const err = q('.ed-err'), out = q('.ed-out'); if (!m.ok) { err.textContent = m.error; err.hidden = false; out.hidden = true; return; }
+    err.hidden = true; out.hidden = false; const o = m.out;
+    out.innerHTML = [["Order of G", o.order], ["Alice sends A = a·G", o.A], ["Bob sends B = b·G", o.B], ["Alice computes a·B", o.SA], ["Bob computes b·A", o.SB], ["Same secret?", o.same ? 'Yes' : 'No'], ['Attacker (BSGS) finds a', o.found ?? 'not found']].map(([a, b]) => `<div><dt>${esc(a)}</dt><dd style="font-size:15px">${esc(String(b))}</dd></div>`).join('');
+    q('.ed-note').textContent = `Both reach the same point without ever sending a or b. Recovering a from A took ${o.baby} baby steps and ${o.giant} giant steps; for a 256-bit group that would take about 2^128 steps.`;
+  }
+  q('.ed-go').addEventListener('click', () => { if (!worker) startWorker(); const id = ++reqId; reqId = id; worker!.postMessage({ id, kind: 'ecdh', input: { a: ['0', '0', '0', inp('.ed-a4').value, inp('.ed-a6').value], p: inp('.ed-p').value, gx: inp('.ed-gx').value, gy: inp('.ed-gy').value, da: inp('.ed-da').value, db: inp('.ed-db').value } }); });
+
+  wireDownloads(q('.dl'), () => {
+    const sections: Section[] = [], o = last;
+    if (o) {
+      sections.push({ title: 'Curve', text: [o.equation], facts: [['Discriminant', o.disc], ['j-invariant', o.j], ['Conductor', o.conductor]].filter((f) => o.mode === 'Q' || f[0] !== 'Conductor') as [string, string][] });
+      if (fig1) sections.push({ title: 'Figure', figure: fig1 });
+      if (o.q) { sections.push({ title: 'Group law', table: { head: ['', 'Value'], rows: o.q.points.map((p) => [p.name, p.text]) } }); if (o.q.torsion) sections.push({ title: 'Torsion', text: [`${o.q.torsion.structure}, order ${o.q.torsion.order}`] }); }
+      if (o.f) sections.push({ title: 'Points over F_p', facts: [['#E(F_p)', o.f.count], ['Group', o.f.group]], note: o.f.hasse });
+    }
+    return { title: 'Elliptic curve', subtitle: o ? o.equation : '', file: 'elliptic-curves', sections };
+  });
+  inp('.ec-preset').value = '37a'; load('37a');
+</script>
+
+<style is:inline>
+  .ecc .ec-out { display: grid; gap: 14px; }
+  .ecc .ec-notes { margin: 8px 0 10px; padding-left: 20px; font-size: 15px; }
+  .ecc canvas.ax-fig { margin: 10px 0; max-width: 720px; }
+  .ecc details { margin-top: 8px; } .ecc summary { cursor: pointer; font-weight: 600; }
+  .ecc td { overflow-wrap: anywhere; }
+</style>

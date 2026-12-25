@@ -12,7 +12,7 @@ order: 2037
 icon: calendar
 works: offline
 updated: 2026-11-16
-related: [due-date-calculator, sleep-calculator, water-intake]
+related: [due-date-calculator, sleep-calculator, water-intake, period-tracker]
 sources:
   - "NHS, Periods and fertility in the menstrual cycle: ovulation is usually 10 to 16 days before the next period; sperm can live up to 7 days (checked 2026-11-10)."
   - "Wilcox A.J., Weinberg C.R., Baird D.D. (1995), Timing of sexual intercourse in relation to ovulation, New England Journal of Medicine 333: the fertile window is the 6 days ending on ovulation day (checked 2026-11-10)."

@@ -1,0 +1,215 @@
+---
+// #T1645 Charge deconvolution: charge-state series and neutral mass from an electrospray spectrum.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax cd">
+  <div class="ax-card">
+    <h2>Your spectrum</h2>
+    <label>Peaks or profile: m/z and intensity, one pair per line <textarea class="cd-in" rows="6" spellcheck="false" wrap="off" placeholder="1696.156 120&#10;1599.909 310&#10;1511.052 540"></textarea></label>
+    <DataFile target=".cd-in" maxCols={2} maxRows={200000} />
+    <div class="ax-row cd-ex" style="margin-top:8px">
+      <span class="ax-help" style="margin:0">Try</span>
+      <button type="button" class="btn secondary small" data-ex="one">A protein, z 10 to 25</button>
+      <button type="button" class="btn secondary small" data-ex="two">Two proteins mixed</button>
+      <button type="button" class="btn secondary small" data-ex="profile">The same as a profile</button>
+      <button type="button" class="btn secondary small" data-ex="hr">Isotope envelopes</button>
+    </div>
+    <p class="ax-help">Paste a centroided peak list or a profile straight from your software (two columns, any separator). A profile with over 400 points is turned into peaks first. The examples are made up, not measurements.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Ion type <select data-k="ion"><option value="1.007276" selected>Positive, protons (+1.007276 per charge)</option><option value="-1.007276">Negative, protons removed (-1.007276)</option><option value="22.989218">Positive, sodium (+22.989218)</option><option value="custom">My own mass per charge</option></select></label>
+      <label>Mass added per charge (u) <input data-k="h" inputmode="decimal" value="1.007276" /></label>
+      <label>Lowest charge <input data-k="zmin" inputmode="numeric" value="3" /></label>
+      <label>Highest charge <input data-k="zmax" inputmode="numeric" value="60" /></label>
+      <label>Tolerance on m/z (ppm) <input data-k="tol" inputmode="decimal" value="100" /></label>
+      <label>Fewest peaks in a series <input data-k="minp" inputmode="numeric" value="4" /></label>
+      <label>Ignore peaks below (% of tallest) <input data-k="minpct" inputmode="decimal" value="1" /></label>
+      <label>Expected mass (optional, u) <input data-k="exp" inputmode="decimal" placeholder="for the ppm error" /></label>
+    </div>
+    <p class="ax-help">The tolerance is how far a peak may sit from where a charge state should be: about 20 for an Orbitrap, 50 to 100 for a time-of-flight, 300 or more for a quadrupole or an ion trap. Too tight misses peaks; too loose lets noise in.</p>
+    <p class="ax-err cd-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card cd-out">
+    <h2>Result</h2>
+    <p class="ax-big cd-big" aria-live="polite"></p>
+    <p class="ax-help cd-sub"></p>
+    <canvas class="ax-fig cd-fig1" role="img"></canvas>
+    <div class="ax-scroll"><table class="cd-stab"></table></div>
+    <label style="margin-top:8px" class="cd-wl">Charge states of <select class="cd-which" aria-label="Series to show"></select></label>
+    <div class="ax-scroll"><table class="cd-mtab"></table></div>
+    <p class="ax-help">Each row is one peak read as one charge state: mass = z x (m/z - H). The ppm column is how far that mass is from the series average; a good series stays within a few ppm for high-resolution data. The mass of the series is the intensity-weighted average.</p>
+  </div>
+
+  <div class="ax-card cd-out">
+    <h2>Zero-charge spectrum</h2>
+    <p class="ax-help">Every peak is moved to the mass it would have at each charge from the lowest to the highest, and the heights are added. True masses collect many contributions; false ones only a few. A resolving power sets how wide each peak is drawn.</p>
+    <div class="ax-grid">
+      <label>Mass from (u) <input data-k="m0" inputmode="decimal" placeholder="auto" /></label>
+      <label>to (u) <input data-k="m1" inputmode="decimal" placeholder="auto" /></label>
+      <label>Resolving power of the peaks <input data-k="res" inputmode="decimal" value="5000" /></label>
+      <label>Label masses above (% of tallest) <input data-k="lab" inputmode="decimal" value="15" /></label>
+    </div>
+    <canvas class="ax-fig cd-fig2" role="img" style="margin-top:10px"></canvas>
+    <div class="ax-scroll"><table class="cd-dtab"></table></div>
+  </div>
+
+  <div class="ax-card cd-out">
+    <h2>Charge from isotope spacing (high-resolution data)</h2>
+    <p class="ax-help">When the isotope peaks are resolved, neighbours are about 1.00235 / z apart in m/z, so the charge can be read straight off the spacing, without needing a whole series. Each envelope below is a run of at least three peaks.</p>
+    <div class="ax-grid">
+      <label>Isotope spacing (u) <select data-k="sp"><option value="1.00235" selected>1.00235 (peptides and proteins)</option><option value="1.003355">1.003355 (13C only)</option></select></label>
+      <label>Highest charge to try <input data-k="ezmax" inputmode="numeric" value="30" /></label>
+    </div>
+    <div class="ax-scroll"><table class="cd-etab"></table></div>
+    <p class="ax-help cd-enote"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small cd-copy">Copy result</button>
+      <button type="button" class="btn secondary small cd-csv1">Charge states (CSV)</button>
+      <button type="button" class="btn secondary small cd-csv2">Zero-charge spectrum (CSV)</button>
+    </div>
+    <p class="ax-help cd-copied" aria-live="polite"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as C from '../../lib/sci/charge-deconvolution';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const K = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+  const val = (k: string) => num(K(k).value);
+  let peaks: C.MzPeak[] = [], raw: C.MzPeak[] = [], res: C.Series[] = [], dec: { m: number[]; y: number[] } | null = null, dpk: { mass: number; i: number }[] = [], envs: C.Envelope[] = [];
+  let f1: Figure | null = null, f2: Figure | null = null, resultText = '';
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+  const err = (m: string) => { q('.cd-err').textContent = m; q('.cd-err').hidden = !m; };
+  const show = (h: boolean) => root.querySelectorAll<HTMLElement>('.cd-out').forEach((x) => (x.hidden = h));
+  const fmt = (v: number, d = 3) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const head = (t: HTMLTableElement, h: string[]) => { t.replaceChildren(); const r = t.createTHead().insertRow(); h.forEach((x) => { const th = document.createElement('th'); th.textContent = x; r.append(th); }); return t.createTBody(); };
+  const row = (b: HTMLTableSectionElement, cells: string[], bold = false) => { const tr = b.insertRow(); cells.forEach((c, i) => { const td = tr.insertCell(); td.textContent = c; if (i) td.style.textAlign = 'right'; if (bold) td.style.fontWeight = '600'; }); };
+
+  function run() {
+    const lines = q<HTMLTextAreaElement>('.cd-in').value;
+    raw = C.parsePairs(lines); err('');
+    if (!lines.trim()) { show(true); return; }
+    if (raw.length < 4) { err('Need at least 4 peaks: m/z and intensity, one pair per line.'); show(true); return; }
+    if (raw.length > 400000) { err('That is over 400,000 points; cut it down to the region you need.'); show(true); return; }
+    const h = val('h'), zmin = Math.round(val('zmin')), zmax = Math.round(val('zmax')), tol = val('tol');
+    if (!Number.isFinite(h) || h === 0) { err('Enter the mass added per charge, for example 1.007276 for a proton.'); show(true); return; }
+    if (!(zmin >= 1) || !(zmax >= zmin) || zmax > 500) { err('Charges must run from 1 or more up to at most 500, lowest first.'); show(true); return; }
+    if (!(tol > 0) || tol > 100000) { err('Enter a tolerance in ppm above 0, for example 100.'); show(true); return; }
+    const prof = C.looksLikeProfile(raw);
+    peaks = prof ? C.pickProfile(raw, 0.01) : raw;
+    if (peaks.length < 4) { err('Fewer than 4 peaks were found. Check the two columns are m/z then intensity.'); show(true); return; }
+    show(false);
+    const o = { zMin: zmin, zMax: zmax, tolPpm: tol, h, minPeaks: Math.max(3, Math.round(val('minp')) || 4), minPct: Math.max(0, val('minpct') || 0) };
+    const r = C.findSeries(peaks, o); res = r.series;
+    const exp = val('exp');
+    const best = res[0];
+    q('.cd-big').textContent = best ? `Neutral mass ${fmt(best.mass, 3)} u` : 'No charge-state series found';
+    q('.cd-sub').textContent = (prof ? `Profile data: ${raw.length.toLocaleString()} points turned into ${peaks.length} peaks. ` : `${peaks.length} peaks. `) + (best
+      ? `${best.matches.length} charge states (z = ${best.zLow} to ${best.zHigh}), scatter ${sig(best.sdPpm, 3)} ppm (${sig(best.sd, 3)} u), explains ${Math.round(best.explained * 100)} % of the signal.${Number.isFinite(exp) && exp > 0 ? ` Against the expected ${fmt(exp, 3)} u: ${sig(((best.mass - exp) / exp) * 1e6, 3)} ppm.` : ''}${res.length > 1 ? ` ${res.length - 1} more series below.` : ''}`
+      : 'Try a wider tolerance, a lower peak threshold, a lower "fewest peaks", or check the ion type.');
+    const sb = head(q<HTMLTableElement>('.cd-stab'), ['#', 'Neutral mass (u)', '± (u)', 'Scatter (ppm)', 'Charges', 'Peaks', 'Signal explained', 'Error (ppm)']);
+    res.forEach((s, i) => row(sb, [String(i + 1), fmt(s.mass, 3), sig(s.sd, 2), sig(s.sdPpm, 2), `${s.zLow} to ${s.zHigh}`, String(s.matches.length), `${Math.round(s.explained * 100)} %`, Number.isFinite(exp) && exp > 0 ? sig(((s.mass - exp) / exp) * 1e6, 3) : '–']));
+    if (!res.length) { const tr = sb.insertRow(); const td = tr.insertCell(); td.colSpan = 8; td.textContent = 'No series.'; }
+    const w = q<HTMLSelectElement>('.cd-which'), keep = w.value; w.replaceChildren(...res.map((s, i) => { const o2 = document.createElement('option'); o2.value = String(i); o2.textContent = `Series ${i + 1}: ${fmt(s.mass, 2)} u`; return o2; })); if (keep && Number(keep) < res.length) w.value = keep;
+    (q('.cd-wl') as HTMLElement).hidden = res.length < 2;
+    matchTable(); draw1(); deconv(); envelopes();
+    resultText = best ? `Charge deconvolution: ${res.map((s, i) => `series ${i + 1}: ${fmt(s.mass, 3)} u (z ${s.zLow}-${s.zHigh}, ${s.matches.length} peaks, scatter ${sig(s.sdPpm, 3)} ppm)`).join('; ')}.` : 'Charge deconvolution: no series found.';
+  }
+
+  function matchTable() {
+    const s = res[Number(q<HTMLSelectElement>('.cd-which').value) || 0], tb = head(q<HTMLTableElement>('.cd-mtab'), ['z', 'm/z', 'Intensity', 'Mass (u)', 'ppm from average']);
+    if (!s) { q('.cd-mtab').hidden = true; return; } q('.cd-mtab').hidden = false;
+    s.matches.forEach((m) => row(tb, [String(m.z), fmt(m.mz, 4), sig(m.i, 4), fmt(m.mass, 3), sig(m.ppm, 3)]));
+  }
+
+  function draw1() {
+    const sx: number[] = [], sy: number[] = [];
+    const prof = C.looksLikeProfile(raw), src = prof ? raw : peaks;
+    let max = 0; for (const p of src) max = Math.max(max, p.i);
+    const series: any[] = [];
+    if (prof) { const st = Math.max(1, Math.floor(src.length / 4000)); for (let k = 0; k < src.length; k += st) { sx.push(src[k].mz); sy.push(src[k].i / max * 100); } series.push({ name: 'Spectrum', x: sx, y: sy, mode: 'line', width: 1, color: '#555555' }); }
+    else { for (const p of src) { sx.push(p.mz, p.mz, p.mz); sy.push(0, p.i / max * 100, 0); } series.push({ name: 'Peaks', x: sx, y: sy, mode: 'line', width: 1.2, color: '#777777' }); }
+    res.slice(0, 6).forEach((s, i) => series.push({ name: `Series ${i + 1}: ${fmt(s.mass, 1)} u`, x: s.matches.map((m) => m.mz), y: s.matches.map((m) => m.i / max * 100), mode: 'points', marker: 'circle', size: 3.5, color: COL[i], labels: s.matches.map((m) => `${m.z}+`) }));
+    const lo = Math.min(...src.map((p) => p.mz)), hi = Math.max(...src.map((p) => p.mz));
+    f1 = chartFigure({ h: 300, xLabel: 'm/z', yLabel: 'Relative intensity (%)', xMin: lo - (hi - lo) * 0.02, xMax: hi + (hi - lo) * 0.07, yMin: 0, yMax: 118, series, legend: res.length > 1 ? 'below' : 'none' }, 'Mass spectrum with charge states labelled');
+    paint(q<HTMLCanvasElement>('.cd-fig1'), f1);
+  }
+
+  function deconv() {
+    const zmin = Math.round(val('zmin')), zmax = Math.round(val('zmax')), h = val('h'), R = Math.max(100, val('res') || 5000);
+    let m0 = val('m0'), m1 = val('m1');
+    if (!Number.isFinite(m0) || !Number.isFinite(m1) || m1 <= m0) {
+      if (res.length) { const a = Math.min(...res.map((s) => s.mass)), b = Math.max(...res.map((s) => s.mass)); m0 = Math.max(0, a * 0.85); m1 = b * 1.15; }
+      else { const mzs = peaks.map((p) => p.mz); m0 = Math.max(0, zmin * (Math.min(...mzs) - h)); m1 = Math.min(zmax * (Math.max(...mzs) - h), m0 * 4 + 1000); }
+    }
+    const mid = (m0 + m1) / 2, step = Math.max(0.01, mid / R / 6, (m1 - m0) / 100000);
+    dec = C.deconvolve(peaks, { zMin: zmin, zMax: zmax, h, mMin: m0, mMax: m1, step, resolving: R });
+    const mx = Math.max(...dec.y) || 1;
+    const ys = dec.y.map((v) => (v / mx) * 100);
+    dpk = C.pickMasses(dec.m, ys, Math.max(0.01, (val('lab') || 15) / 100));
+    const st = Math.max(1, Math.floor(dec.m.length / 4000)), x: number[] = [], y: number[] = [];
+    for (let k = 0; k < dec.m.length; k += st) { let b = k; for (let j = k; j < Math.min(dec.m.length, k + st); j++) if (ys[j] > ys[b]) b = j; x.push(dec.m[b]); y.push(ys[b]); }
+    const labels = dpk.map((p) => fmt(p.mass, 1));
+    f2 = chartFigure({ h: 280, xLabel: 'Neutral mass (u)', yLabel: 'Relative intensity (%)', xMin: m0, xMax: m1, yMin: 0, yMax: 118, legend: 'none', series: [{ name: 'Zero-charge spectrum', x, y, mode: 'line', width: 1.3, color: '#000000' }, { name: 'Masses', x: dpk.map((p) => p.mass), y: dpk.map((p) => p.i), mode: 'points', marker: 'none', labels }] }, 'Deconvolved zero-charge mass spectrum');
+    paint(q<HTMLCanvasElement>('.cd-fig2'), f2);
+    const tb = head(q<HTMLTableElement>('.cd-dtab'), ['Mass (u)', 'Height (% of tallest)', 'Matches a series']);
+    dpk.slice().sort((a, b) => b.i - a.i).slice(0, 30).forEach((p) => { const s = res.findIndex((r2) => Math.abs(r2.mass - p.mass) / p.mass < 3e-4); row(tb, [fmt(p.mass, 2), sig(p.i, 3), s >= 0 ? `series ${s + 1}` : 'no (check: could be a harmonic or noise)']); });
+    if (!dpk.length) { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 3; td.textContent = 'No peaks above the label threshold in this range.'; }
+  }
+
+  function envelopes() {
+    const zmax = Math.max(1, Math.round(val('ezmax')) || 30);
+    envs = C.findEnvelopes(peaks, { zMax: zmax, h: val('h'), spacing: val('sp') });
+    const tb = head(q<HTMLTableElement>('.cd-etab'), ['z', 'z from spacing', 'Peaks', 'Centre m/z', 'Mass of the centre (u)', 'Mass of lowest peak (u)']);
+    envs.slice(0, 40).forEach((e) => row(tb, [String(e.z), sig(e.zFit, 4), String(e.peaks.length), fmt(e.mz, 4), fmt(e.mass, 3), fmt(e.lowMass, 3)]));
+    if (!envs.length) { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.textContent = 'No isotope envelopes found: the peaks here are not resolved isotopes (normal for proteins on a low-resolution instrument).'; }
+    q('.cd-enote').textContent = envs.length ? 'The lowest observed peak is not always the monoisotopic one for large molecules; the centre is the intensity-weighted middle of the envelope.' : '';
+  }
+
+  const EX: Record<string, () => string> = {
+    one: () => C.syntheticPeaks(16951.49, { zLow: 10, zHigh: 25, centre: 17, jitterPpm: 15 }).map((p) => `${p.mz.toFixed(4)} ${p.i.toFixed(1)}`).join('\n'),
+    two: () => [...C.syntheticPeaks(12359.0, { zLow: 9, zHigh: 20, centre: 13, jitterPpm: 15, seed: 3 }), ...C.syntheticPeaks(16951.49, { zLow: 10, zHigh: 25, centre: 17, jitterPpm: 15, seed: 5, scale: 600 })].sort((a, b) => a.mz - b.mz).map((p) => `${p.mz.toFixed(4)} ${p.i.toFixed(1)}`).join('\n'),
+    profile: () => C.toProfile(C.syntheticPeaks(16951.49, { zLow: 10, zHigh: 25, centre: 17, jitterPpm: 15 }), 20000, 0.04, 650, 1750).map((p) => `${p.mz.toFixed(3)} ${p.i.toFixed(2)}`).join('\n'),
+    hr: () => { const env = (m0: number, z: number, I: number) => [1, 2.1, 2.6, 2.0, 1.1, 0.5, 0.2].map((f, k) => ({ mz: (m0 + k * 1.00235) / z + C.PROTON, i: I * f })); return [...env(8000.5, 8, 500), ...env(8000.5, 7, 300), ...env(5000.3, 5, 200)].sort((a, b) => a.mz - b.mz).map((p) => `${p.mz.toFixed(5)} ${p.i.toFixed(1)}`).join('\n'); },
+  };
+  root.querySelectorAll<HTMLButtonElement>('.cd-ex button').forEach((b) => b.addEventListener('click', () => {
+    q<HTMLTextAreaElement>('.cd-in').value = EX[b.dataset.ex!](); if (b.dataset.ex === 'hr') { K('minp').value = '3'; K('zmin').value = '1'; K('zmax').value = '12'; K('tol').value = '50'; K('res').value = '20000'; } else { K('minp').value = '4'; K('zmin').value = '3'; K('zmax').value = '60'; K('tol').value = '100'; K('res').value = '5000'; }
+    K('m0').value = ''; K('m1').value = ''; run();
+  }));
+  K('ion').addEventListener('change', () => { const v = K('ion').value; if (v !== 'custom') K('h').value = v; run(); });
+  let t = 0; const later = () => { clearTimeout(t); t = window.setTimeout(run, 250); };
+  q('.cd-in').addEventListener('input', later); q('.cd-in').addEventListener('change', later);
+  root.querySelectorAll('input[data-k]').forEach((el) => el.addEventListener('input', later));
+  K('sp').addEventListener('change', run);
+  q('.cd-which').addEventListener('change', matchTable);
+  q('.cd-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(resultText); q('.cd-copied').textContent = 'Copied.'; } catch { q('.cd-copied').textContent = 'Copying is blocked here; select the result text instead.'; } });
+  q('.cd-csv1').addEventListener('click', () => save(new Blob([csv([['series', 'z', 'mz', 'intensity', 'mass', 'ppm_from_average'], ...res.flatMap((s, i) => s.matches.map((m) => [i + 1, m.z, m.mz.toFixed(5), m.i, m.mass.toFixed(4), m.ppm.toFixed(2)]))])], { type: 'text/csv' }), 'charge-states.csv', 'text/csv'));
+  q('.cd-csv2').addEventListener('click', () => { if (dec) save(new Blob([csv([['mass', 'intensity'], ...dec.m.map((m, k) => [m.toFixed(4), +dec!.y[k].toPrecision(6)])])], { type: 'text/csv' }), 'zero-charge-spectrum.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (f1) paint(q<HTMLCanvasElement>('.cd-fig1'), f1); if (f2) paint(q<HTMLCanvasElement>('.cd-fig2'), f2); });
+
+  wireDownloads(q('.dl'), () => ({
+    title: 'Charge deconvolution', subtitle: res[0] ? `Neutral mass ${fmt(res[0].mass, 3)} u` : '', file: 'charge-deconvolution',
+    sections: res.length && f1 && f2 ? [
+      { title: 'Spectrum with charge states', figure: f1 },
+      { title: 'Series found', table: { head: ['#', 'Mass (u)', 'Scatter (ppm)', 'z range', 'Peaks'], rows: res.map((s, i) => [String(i + 1), fmt(s.mass, 3), sig(s.sdPpm, 2), `${s.zLow}-${s.zHigh}`, String(s.matches.length)]), align: ['r', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } },
+      { title: 'Zero-charge spectrum', figure: f2 },
+      { title: 'Charge states of series 1', table: { head: ['z', 'm/z', 'Mass (u)', 'ppm'], rows: res[0].matches.map((m) => [String(m.z), fmt(m.mz, 4), fmt(m.mass, 3), sig(m.ppm, 3)]), align: ['r', 'r', 'r', 'r'] as ('l' | 'r')[] } },
+    ] : [],
+  }));
+  show(true);
+  q<HTMLButtonElement>('.cd-ex button').click();
+</script>
+
+<style is:inline>
+  .cd .cd-fig1, .cd .cd-fig2 { width: 100%; height: auto; display: block; }
+  .cd .cd-stab td, .cd .cd-stab th, .cd .cd-mtab td, .cd .cd-mtab th, .cd .cd-dtab td, .cd .cd-dtab th, .cd .cd-etab td, .cd .cd-etab th { white-space: nowrap; }
+  .cd textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+</style>

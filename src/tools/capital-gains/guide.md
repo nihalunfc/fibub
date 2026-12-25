@@ -12,7 +12,7 @@ order: 1756
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [return-calculator, canada-income-tax, uk-income-tax, india-income-tax]
+related: [return-calculator, canada-income-tax, uk-income-tax, india-income-tax, india-property-capital-gains]
 sources:
   - "Average cost (adjusted cost base) and FIFO matching of sales to purchases. Canada's capital gains inclusion rate is 50% at the time of writing, see canada.ca (Line 12700, capital gains), and is editable here; check the official source. The yearly tax-free amount and tax rate are blank by default because they differ by country and year; type the figures from your tax authority and check the official source. Checked by hand: buy 100 at 10 and 100 at 20, sell 100 at 25 gives a gain of 1,000 by average cost and 1,500 by FIFO."
 flow:

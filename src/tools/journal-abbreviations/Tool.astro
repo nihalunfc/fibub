@@ -1,0 +1,167 @@
+---
+// #T1710 Journal abbreviator: ISO 4 journal title abbreviations for one title or a whole .bib / reference list.
+// Rules and tables: src/lib/sci/journal-abbreviations*.ts (checked in tests/research2/journal-abbreviations.mjs).
+import '../../styles/astro.css';
+---
+<div class="ax jab">
+  <div class="ax-seg jab-mode" role="group" aria-label="What to convert">
+    <button type="button" data-m="one" aria-pressed="true">One title</button>
+    <button type="button" data-m="bulk" aria-pressed="false">Many (BibTeX or list)</button>
+    <button type="button" data-m="find" aria-pressed="false">Find a journal</button>
+  </div>
+
+  <div class="ax-card jab-p" data-p="one">
+    <label>Journal title or abbreviation <input class="jab-in" value="Journal of the American Chemical Society" autocomplete="off" spellcheck="false" /></label>
+    <div class="ax-row jab-ex" style="margin-top:8px"><span class="ax-help" style="margin:0">Try</span></div>
+    <div class="jab-out" aria-live="polite">
+      <dl class="ax-facts jab-facts"></dl>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small jab-copy" data-w="iso">Copy with dots</button><button type="button" class="btn secondary small jab-copy" data-w="nlm">Copy NLM form</button><span class="ax-help jab-msg" style="margin:0" role="status"></span></div>
+      <h2 style="margin-top:16px">How each word was handled</h2>
+      <div class="ax-scroll"><table class="jab-steps"></table></div>
+    </div>
+  </div>
+
+  <div class="ax-card jab-p" data-p="bulk" hidden>
+    <label>Paste a .bib file or a list of titles (one per line) or a reference list <textarea class="jab-bulk" rows="12" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:8px"><label class="btn secondary small jab-openlab">Open a .bib or text file<input type="file" class="jab-file visually-hidden" accept=".bib,.txt,.tex,.md,text/plain" /></label></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Direction <select class="jab-dir"><option value="abbreviate">Abbreviate full titles</option><option value="expand">Expand known abbreviations</option></select></label>
+      <label>Style <select class="jab-style"><option value="iso">ISO 4 with dots (J. Chem. Phys.)</option><option value="nodots">No dots (J Chem Phys)</option><option value="nlm">NLM / MEDLINE (known journals use their NLM form)</option></select></label>
+    </div>
+    <p class="ax-help">For BibTeX only the journal fields change; every other character stays exactly as you typed it. Unknown journals are written by the ISO 4 rules and worth a quick check.</p>
+    <p class="ax-big jab-sum" aria-live="polite" style="font-size:18px"></p>
+    <h2>Changes</h2>
+    <div class="ax-scroll"><table class="jab-diff"></table></div>
+    <label style="margin-top:12px">Result <textarea class="jab-res" rows="12" readonly spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small jab-dl">Download result</button><button type="button" class="btn secondary small jab-cp">Copy result</button><span class="ax-help jab-bmsg" style="margin:0" role="status"></span></div>
+  </div>
+
+  <div class="ax-card jab-p" data-p="find" hidden>
+    <label>Search the built-in table <input class="jab-q" placeholder="e.g. phys rev, lancet, nat commun" autocomplete="off" /></label>
+    <p class="ax-help jab-count"></p>
+    <div class="ax-scroll"><table class="jab-list"></table></div>
+  </div>
+  <p class="note">The word table covers common words in science journal titles. It is not the official list: for rare words check the ISSN LTWA, and for citations follow the journal's own instructions. Everything runs on your device; nothing you type or open is uploaded.</p>
+</div>
+
+<style is:inline>
+  .jab { display: grid; gap: 14px; }
+  .jab input[type=text], .jab .jab-in, .jab .jab-q { width: 100%; box-sizing: border-box; }
+  .jab textarea { width: 100%; box-sizing: border-box; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; margin-top: 4px; }
+  .jab table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .jab th, .jab td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .jab del { background: rgba(179, 38, 30, .15); text-decoration: none; padding: 0 2px; border-radius: 3px; }
+  .jab ins { background: rgba(20, 108, 52, .18); text-decoration: none; padding: 0 2px; border-radius: 3px; font-weight: 600; }
+  .jab .jab-facts { margin-top: 14px; }
+  .jab .jab-facts dd { font-size: 17px; }
+  .jab label.btn { position: relative; overflow: hidden; }
+  .jab .visually-hidden { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .jab [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { abbreviate, abbreviateTitle, convertBulk, expandAbbreviation, lookup, KNOWN, WORD_COUNT } from '../../lib/sci/journal-abbreviations';
+  import { save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.jab')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cell = (r: HTMLTableRowElement, t: string) => { const td = r.insertCell(); td.textContent = t; return td; };
+  const head = (tb: HTMLTableElement, cols: string[]) => { const r = tb.createTHead().insertRow(); cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c; r.append(th); }); };
+
+  // ----- one title
+  const fact = (k: string, v: string) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; };
+  let last = { iso: '', nlm: '' };
+  function one() {
+    const t = q<HTMLInputElement>('.jab-in').value.trim();
+    const facts = q('.jab-facts'), tb = q<HTMLTableElement>('.jab-steps'); tb.replaceChildren();
+    if (!t) { facts.replaceChildren(fact('Result', 'Type a journal title, for example Journal of Applied Physics.')); last = { iso: '', nlm: '' }; return; }
+    const full = expandAbbreviation(t);
+    if (full) {
+      const k = lookup(t)!; last = { iso: k.iso, nlm: k.nlm };
+      facts.replaceChildren(fact('Full title', full), fact('ISO 4 (with dots)', k.iso), fact('NLM / MEDLINE', k.nlm), fact('Source', 'Known journal table'));
+      return;
+    }
+    const iso = abbreviateTitle(t, 'iso'), nlm = abbreviateTitle(t, 'nlm'), nd = abbreviate(t, { dots: false });
+    last = { iso: iso.text, nlm: nlm.text };
+    facts.replaceChildren(fact('ISO 4 (with dots)', iso.text), fact('Without dots', nd.text), fact('NLM / MEDLINE', nlm.text), fact('Source', iso.known ? 'Known journal table' : iso.whole ? 'One word: kept whole' : 'ISO 4 rules and the word table'));
+    head(tb, ['Word', 'Becomes', 'Why']); const bd = tb.createTBody();
+    for (const s of abbreviate(t).steps) { const r = bd.insertRow(); cell(r, s.word); cell(r, s.out || '(dropped)'); cell(r, s.why); }
+  }
+  q('.jab-in').addEventListener('input', one);
+  const ex = q('.jab-ex');
+  for (const e of ['Proceedings of the National Academy of Sciences of the United States of America', 'Physical Review Letters', 'IEEE Transactions on Pattern Analysis and Machine Intelligence', 'Nature', 'Zeitschrift für Physik', 'Phys. Rev. Lett.']) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = e.length > 30 ? e.slice(0, 28) + '...' : e; b.title = e; b.addEventListener('click', () => { q<HTMLInputElement>('.jab-in').value = e; one(); }); ex.append(b);
+  }
+  root.querySelectorAll<HTMLButtonElement>('.jab-copy').forEach((b) => b.addEventListener('click', async () => {
+    const t = b.dataset.w === 'nlm' ? last.nlm : last.iso; if (!t) return;
+    try { await navigator.clipboard.writeText(t); q('.jab-msg').textContent = 'Copied ' + t; } catch { q('.jab-msg').textContent = 'Could not copy. Select the text and copy it.'; }
+  }));
+
+  // ----- bulk
+  const EXAMPLE = `@article{smith2020,
+  author  = {Smith, Jane and Lee, Kim},
+  title   = {A study of catalysts},
+  journal = {Journal of the American Chemical Society},
+  year    = {2020},
+  volume  = {142},
+  pages   = {1--10}
+}
+
+@article{wong2019,
+  author  = {Wong, Li},
+  title   = {Quantum gases},
+  journal = {Physical Review Letters},
+  year    = {2019}
+}
+
+@article{ito2021,
+  author  = {Ito, Sam},
+  title   = {Sparse models},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  year    = {2021}
+}
+
+@article{ray2018,
+  author  = {Ray, Ann},
+  title   = {Marine fungi},
+  journal = {Journal of Marine Mycological Studies},
+  year    = {2018}
+}
+`;
+  const bulk = q<HTMLTextAreaElement>('.jab-bulk'), res = q<HTMLTextAreaElement>('.jab-res');
+  let kind: 'bib' | 'text' = 'bib';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function runBulk() {
+    const tb = q<HTMLTableElement>('.jab-diff'); tb.replaceChildren();
+    if (!bulk.value.trim()) { res.value = ''; q('.jab-sum').textContent = 'Paste a .bib file or a list of journal titles above.'; return; }
+    const r = convertBulk(bulk.value, { direction: q<HTMLSelectElement>('.jab-dir').value as 'abbreviate', mode: q<HTMLSelectElement>('.jab-style').value as 'iso' });
+    kind = r.kind; res.value = r.out;
+    q('.jab-sum').textContent = `${r.changes.length} ${r.kind === 'bib' ? 'journal field' : 'line'}${r.changes.length === 1 ? '' : 's'} changed, ${r.kept} left as they were${r.unknown.length ? `, ${new Set(r.unknown).size} not recognised` : ''}.`;
+    if (r.changes.length) {
+      head(tb, [r.kind === 'bib' ? 'Entry' : 'Where', 'Before', 'After', 'How']); const bd = tb.createTBody();
+      for (const c of r.changes.slice(0, 500)) { const row = bd.insertRow(); cell(row, c.where); const b = row.insertCell(); b.innerHTML = `<del>${esc(c.from)}</del>`; const a = row.insertCell(); a.innerHTML = `<ins>${esc(c.to)}</ins>`; cell(row, c.why); }
+    }
+  }
+  bulk.value = EXAMPLE;
+  bulk.addEventListener('input', runBulk); q('.jab-dir').addEventListener('change', runBulk); q('.jab-style').addEventListener('change', runBulk);
+  q<HTMLInputElement>('.jab-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; bulk.value = (await f.text()).slice(0, 5_000_000); runBulk(); });
+  q('.jab-dl').addEventListener('click', () => { if (!res.value) return; save(new Blob([res.value], { type: 'text/plain' }), kind === 'bib' ? 'journals-converted.bib' : 'journals-converted.txt', 'text/plain'); });
+  q('.jab-cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(res.value); q('.jab-bmsg').textContent = 'Copied.'; } catch { q('.jab-bmsg').textContent = 'Could not copy. Select the text and copy it.'; } });
+
+  // ----- find
+  function find() {
+    const s = q<HTMLInputElement>('.jab-q').value.trim().toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ');
+    const hits = KNOWN.filter((k) => !s || (k.title + ' ' + k.iso + ' ' + k.nlm).toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').includes(s));
+    q('.jab-count').textContent = `${hits.length} of ${KNOWN.length} known journals${hits.length > 60 ? ' (first 60 shown)' : ''}. The word table has ${WORD_COUNT} abbreviated words.`;
+    const tb = q<HTMLTableElement>('.jab-list'); tb.replaceChildren(); head(tb, ['Title', 'ISO 4', 'NLM']); const bd = tb.createTBody();
+    for (const k of hits.slice(0, 60)) { const r = bd.insertRow(); cell(r, k.title); cell(r, k.iso); cell(r, k.nlm); }
+  }
+  q('.jab-q').addEventListener('input', find);
+
+  // ----- modes
+  root.querySelectorAll<HTMLButtonElement>('.jab-mode button').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll<HTMLButtonElement>('.jab-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    root.querySelectorAll<HTMLElement>('.jab-p').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.m));
+  }));
+  one(); runBulk(); find();
+</script>

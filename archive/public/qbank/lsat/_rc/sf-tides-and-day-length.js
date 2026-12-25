@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, structure and function): how the Moon slows the Earth's spin. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p1111');
+export default {
+  group: 'p1111',
+  passage: { title: 'Passage: the lengthening day', passage: `<p>Anyone who has watched the sea retreat from a beach and return hours later has seen the effect of the Moon’s pull. Its gravity draws the ocean toward it, raising a bulge in the water on the side of the Earth that faces the Moon. Because the Earth turns faster than the Moon circles it, the bulge is not exactly beneath the Moon but is carried slightly ahead of it by the planet’s rotation, and the oceans, crossing continents and shallow seas, lose energy to friction. This has two consequences that physicists have worked out from the laws of motion. The Earth’s rotation slows, so that the day grows longer, and the Moon, which gains the energy that the Earth loses, drifts outward, away from the planet. The Moon is measured to recede at a few centimetres a year, about as fast as a fingernail grows.</p>
+<p>Such a slow change would seem impossible to test, but the past has left a record. Some corals deposit a thin band of skeleton each day, and their growth also varies with the seasons, so that a fossil coral can show how many daily bands lie in a year. Researchers who counted the bands in fossil corals from some four hundred million years ago reported that a year then contained noticeably more days than the three hundred and sixty-five of today, a figure of around four hundred. If the year was no longer then than now, it follows that each day was shorter, and by about the amount that the slowing of the Earth would require. Similar patterns have been found in other fossils and in layered rocks that record the rhythm of ancient tides.</p>
+<p>The counts should be treated with care. Bands are sometimes unclear, a coral may skip a day in poor conditions, and the first reports were based on a small number of specimens, so that later workers have disputed some of the numbers. The rate of slowing has not been constant either. It depends on the shape of the oceans, which changes as continents drift, and calculations suggest that the present rate is unusually high, because the Atlantic Ocean’s size now sets it close to resonance with the tides. If the present rate had held throughout the past, the Moon would have been so near the Earth some billion and a half years ago that the story would be impossible.</p>
+<p>The record thus fits the mechanism but does not by itself prove the details. What it shows is that two independent lines of evidence, a theory derived from gravity and a count of bands in fossils, point to the same conclusion: that the day has been lengthening, and that the Moon is a participant in the changes that the Earth undergoes, and not only a spectator.</p>` },
+  items: [
+    it('lsat-rcs-9071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['explain how tides are thought to slow the Earth’s rotation and describe the fossil evidence and its limits', 'argue that the Moon has no effect on the Earth', 'describe how corals are collected', 'prove that the day has never changed', 'tell the history of the study of the Moon'],
+      '<p>P1 the mechanism; P2 the fossil evidence; P3 cautions; P4 the conclusion. {A}. The passage says the Moon does affect the Earth ({B}).</p>'),
+    it('lsat-rcs-9072', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['present evidence from fossils that bears on the slowing of the Earth’s rotation', 'describe the tidal bulge', 'warn of problems with the fossil counts', 'explain how continents drift', 'argue that corals cannot count days'],
+      '<p>It reports the counts of daily bands in fossil corals. {A}. The warnings come in paragraph 3 ({C}).</p>'),
+    it('lsat-rcs-9073', 3, 'function of a sentence', 'The author compares the Moon’s recession to “about as fast as a fingernail grows” primarily to',
+      ['convey how small the yearly change is', 'argue that the Moon will soon leave', 'suggest that fingernails and the Moon are related', 'show that the effect is large', 'support the claim that tides are rare'],
+      '<p>The comparison gives the rate a familiar scale and leads to the question of how such a slow change could be tested. {A}.</p>'),
+    it('lsat-rcs-9074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['qualify the fossil evidence by noting uncertainties in the counts and in the rate of slowing', 'introduce the mechanism of tidal friction', 'prove that the fossil counts are wrong', 'show that the Moon was once nearer', 'argue against the theory derived from gravity'],
+      '<p>It lists problems with unclear bands and few specimens and says that the rate has varied. {A}. It does not say the counts are wrong, only that they should be treated with care ({C}).</p>'),
+    it('lsat-rcs-9075', 4, 'function of a sentence', 'The author mentions that the present rate of slowing is unusually high primarily to',
+      ['explain why simply extending the present rate back in time would give an impossible past', 'prove that the Atlantic is the largest ocean', 'argue that the Earth is spinning faster', 'show that corals grow faster today', 'suggest that the Moon is approaching'],
+      '<p>The sentence is followed by "if the present rate had held throughout the past, the Moon would have been so near ... that the story would be impossible". {A}.</p>'),
+    it('lsat-rcs-9076', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A mechanism is explained, evidence for it is presented, the evidence is qualified, and a measured conclusion is drawn.', 'A hypothesis is stated and then refuted.', 'Two theories are compared and one is chosen.', 'Fossil finds are listed in order of age with no comment.', 'A problem is raised and left unresolved.'],
+      '<p>P1 mechanism; P2 fossil evidence; P3 qualifications; P4 conclusion. {A}.</p>'),
+    it('lsat-rcs-9077', 5, 'function of a sentence', 'The final sentence, which says that the Moon is “a participant in the changes that the Earth undergoes, and not only a spectator”, functions primarily to',
+      ['draw a general point from the agreement of two lines of evidence about the Earth and the Moon', 'introduce a new line of evidence', 'withdraw the earlier claims of the passage', 'accuse earlier researchers of error', 'describe the tides on a beach'],
+      '<p>It follows the statement that theory and fossils point to the same conclusion and states what that conclusion means. {A}. The author does not withdraw any claim ({C}).</p>'),
+  ],
+};

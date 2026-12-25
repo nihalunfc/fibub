@@ -1,0 +1,34 @@
+// LSAT RC passage (natural science): how termite mounds manage air. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p10');
+export default {
+  group: 'p10',
+  passage: { title: 'Passage: the breathing mound', passage: `<p>In the dry grasslands of southern Africa, colonies of fungus-growing termites build mounds that rise several metres above the ground. For decades such structures were presented in textbooks as examples of natural air conditioning. According to the popular account, the mound is a kind of chimney: warm air from the nest at the centre rises through a central shaft, escapes at the top, and is replaced by cool air drawn in through small openings at the base. The termites, on this view, maintain a steady temperature for the fungus they cultivate, which grows only within a narrow range.</p>
+<p>The account is attractive, but careful measurement has shown it to be incomplete. When researchers inserted sensors into mounds and measured the airflow over several days, they found that the air did not move steadily in one direction. Instead it moved in and out of the mound in a daily cycle, flowing one way in the cool of the morning and the opposite way in the heat of the afternoon. During each reversal the air within the mound mixed with fresh air from outside. The mound’s outer walls proved to be porous, with a network of fine channels through which gases could pass in either direction, so that the structure behaved less like a chimney than like a lung.</p>
+<p>The purpose of this circulation appears to be less the control of temperature than the removal of carbon dioxide. A colony of a million termites and the fungus they cultivate release large amounts of the gas, and in a sealed chamber its concentration would soon become harmful. The measurements showed that the concentration in the nest remained low only so long as the cycle of daily airflow continued. The cooling effect may be a side benefit, and in fact the temperature inside the mound was found to rise and fall with the seasons more than the chimney model would predict.</p>
+<p>Two further findings point to the importance of the structure. When portions of the outer wall were experimentally sealed with plaster, the gas concentration in the nest rose, and the termites responded within days by opening new channels. This suggests that the animals monitor conditions and repair the walls as needed. Second, the mounds are not built to a single plan. Their shape varies with the soil and climate, and some are tall and thin while others are broad, though all appear to preserve the same internal conditions. The termites seem to follow not a blueprint but simple local rules, such as adding material where the air is stale, and from these emerge structures whose function no individual insect could understand.</p>
+<p>The termite mound is thus a useful warning against explanations that are too neat. The chimney account is easy to remember and is not wholly wrong, since heat does drive some of the flow. But the real mechanism is subtler, and it was discovered only because someone was willing to measure the airflow rather than assume it.</p>` },
+  items: [
+    it('lsat-rdi-801', 2, 'detail', 'According to the passage, the popular account describes the mound as',
+      ['a chimney in which warm air rises through a central shaft and cool air enters at the base', 'a sealed chamber with no airflow', 'a pump driven by the termites’ legs', 'a lung with porous outer walls', 'a heater that raises the temperature of the soil'],
+      '<p>Paragraph 1. {A}. {D} is the author’s later description of the measured behaviour.</p>'),
+    it('lsat-rdi-802', 2, 'detail', 'According to the passage, the airflow in the mound',
+      ['reverses direction in a daily cycle', 'moves steadily upward at all hours', 'stops during the heat of the day', 'flows only through the central shaft', 'moves only at night'],
+      '<p>Paragraph 2: "flowing one way in the cool of the morning and the opposite way in the heat of the afternoon". {A}.</p>'),
+    it('lsat-rdi-803', 3, 'inference', 'The passage most strongly suggests that the removal of carbon dioxide is',
+      ['more important to the colony than the control of temperature', 'impossible without a central shaft', 'unnecessary for the fungus', 'a function the popular account explained correctly', 'less important than keeping the mound dry'],
+      '<p>Paragraph 3: the purpose appears to be "less the control of temperature than the removal of carbon dioxide". {A}. {D} is wrong because the popular account stressed temperature.</p>'),
+    it('lsat-rdi-804', 3, 'inference', 'The experiment in which parts of the wall were sealed with plaster most strongly supports which one of the following?',
+      ['The termites respond to changes in the conditions inside the mound.', 'Termites cannot build new channels.', 'Plaster is harmful to the fungus.', 'Carbon dioxide has no effect on the colony.', 'The mound requires a central shaft to function.'],
+      '<p>Gas rose after sealing, and the termites opened new channels within days. {A}.</p>'),
+    it('lsat-rdi-805', 4, 'inference', 'Which one of the following is most strongly supported by the passage?',
+      ['The termites build mounds of different shapes that nevertheless maintain similar internal conditions.', 'Each termite understands the plan of the mound.', 'All mounds in the same region have the same shape.', 'Temperature inside the mound is always constant.', 'Termites build mounds only in sandy soil.'],
+      '<p>Paragraph 4: shape varies "though all appear to preserve the same internal conditions". {A}. {D} contradicts paragraph 3, where temperature varies with the seasons.</p>', 'Assuming the temperature is constant because the fungus needs a narrow range.'),
+    it('lsat-rdi-806', 4, 'inference', 'It can be inferred from the passage that the chimney account is',
+      ['partly right, since heat does drive some of the flow', 'entirely wrong', 'proved correct by the measurements', 'unrelated to temperature', 'based on measurements of daily airflow'],
+      '<p>The last paragraph says it "is not wholly wrong, since heat does drive some of the flow". {A}. The account was assumed, not measured ({E} is wrong).</p>'),
+    it('lsat-rdi-807', 5, 'inference', 'The author’s statement that the termites follow "simple local rules" most strongly suggests that',
+      ['a complex structure can arise without any individual insect understanding its function', 'termites communicate by writing', 'the mounds are all identical', 'termites cannot adapt to soil differences', 'a central plan is essential for the mound to work'],
+      '<p>"From these emerge structures whose function no individual insect could understand." {A}. {C} contradicts the variation in shape.</p>'),
+  ],
+};

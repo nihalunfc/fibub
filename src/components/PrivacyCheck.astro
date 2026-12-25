@@ -1,0 +1,44 @@
+---
+// "Check it yourself" under the picture at the top of every tool page. It proves the "Nothing is
+// uploaded" line instead of asking to be believed: a live list of every web address this page has
+// asked for since it opened (read from the browser's own record, performance.getEntriesByType),
+// and a Wi-Fi-off test that says so when the device goes offline. Nothing is sent or kept; the
+// script only reads what the browser already knows. Logic in src/scripts/proof.ts.
+interface Props { works: 'offline' | 'online' }
+const { works } = Astro.props;
+---
+<details class="proof" data-works={works}>
+  <summary>Don't take our word for it: check it yourself</summary>
+  <div class="proof-body">
+    {works === 'offline' ? (
+      <p><b>The Wi-Fi-off test.</b> Use the tool once, so its parts are on your device. Then turn off Wi-Fi or switch on airplane mode and use it again. It keeps working, because your files and numbers are worked on here, on your device, and never sent anywhere.</p>
+    ) : (
+      <p><b>This tool needs the internet</b> for public data (such as maps or daily rates). It downloads that data; it never sends what you type or the files you choose.</p>
+    )}
+    <p class="proof-net" role="status" aria-live="polite"><span class="proof-dot"></span><span class="proof-state">You are online.</span></p>
+    <p><b>Everything this page has asked the internet for</b>, read live from your browser's own record:</p>
+    <ul class="proof-list"><li class="proof-wait"></li></ul>
+    <p class="proof-foot">Want to see it with your own eyes? On a computer, press <kbd>F12</kbd>, open the <b>Network</b> tab and use the tool: nothing you choose or type goes out. <a href="/privacy/#check">More ways to check</a>.</p>
+  </div>
+</details>
+
+<script>
+  import '../scripts/proof';
+</script>
+
+<style>
+  .proof { max-width: 720px; margin: -12px 0 20px; font-size: 14px; }
+  .proof summary { cursor: pointer; color: var(--good); font-weight: 600; width: fit-content; padding: 2px 0; }
+  .proof-body { margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .proof-body p { margin: 0 0 10px; }
+  .proof-net { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .proof-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+  .proof-net.on .proof-dot { background: var(--warn); }
+  .proof-net.off { color: var(--good); }
+  .proof-net.off .proof-dot { background: var(--good); }
+  .proof-list { margin: 0 0 10px; padding-left: 20px; }
+  .proof-list li { margin: 2px 0; overflow-wrap: anywhere; }
+  .proof-wait:empty::after { content: "Checking…"; color: var(--muted); }
+  .proof-list .other { color: var(--warn); }
+  .proof-foot { color: var(--muted); margin-bottom: 0 !important; }
+</style>

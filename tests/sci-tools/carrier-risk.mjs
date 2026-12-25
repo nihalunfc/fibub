@@ -26,4 +26,9 @@ export default async (check) => {
   check('carrier: bad probabilities', bad('3/2').includes('more than 1') && bad('1/0').includes('cannot be 0') && bad('abc').includes('not a probability') && bad('150%').includes('more than 1') && bad('-0.2').includes('not a probability'));
   check('carrier: impossible evidence is caught', (() => { try { C.onePerson(C.ONE, { testNegative: true, detection: C.ONE }, false); return false; } catch (e) { return e.message.includes('cannot all be true'); } })());
   check('carrier: fraction maths', C.q(2, 4).toString() === '1/2' && C.q(1, 3).add(C.q(1, 6)).toString() === '1/2' && C.q(-1, -2).toString() === '1/2' && C.HALF.pow(10).toString() === '1/1024' && C.pct(C.q(1, 9)) === '11.1 %' && C.pct(C.q(1, 5784)) === '0.0173 %');
+  // New with the Peru exome carrier article (Abarca Barriga et al. 2026): GJB2 carriers 7 of 178.
+  { const pr = C.q(7, 178), neg = C.onePerson(P('7/178'), { testNegative: true, detection: P('90 %') }, false).posterior[0];
+    check('carrier: prior 7/178 with a 90 % negative test is exactly 7/1717', neg.toString() === '7/1717');
+    check('carrier: two carriers at 7/178 give a child risk of exactly 49/126736 (1 in 2,586)', C.offspringAR(pr, pr).childAffected.toString() === '49/126736' && C.oneIn(C.offspringAR(pr, pr).childAffected) === '1 in 2,586');
+    check('carrier: one negative partner at 90 % gives 49/1222504', C.offspringAR(neg, pr).childAffected.toString() === '49/1222504'); }
 };

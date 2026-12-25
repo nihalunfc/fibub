@@ -1,0 +1,153 @@
+---
+// #T1172 Sinking funds
+---
+<div class="tool-ui sf">
+  <section class="panel" aria-live="polite">
+    <p class="q-big sf-big"></p>
+    <p class="q-say sf-say"></p>
+    <progress class="sf-all" max="100" value="0" style="width:100%"></progress>
+  </section>
+  <section class="panel">
+    <h3>Add a goal</h3>
+    <div class="q-row">
+      <label>What is it for <input data-k="name" maxlength="60" placeholder="e.g. Car insurance" /></label>
+      <label>Amount needed <input data-k="target" inputmode="decimal" placeholder="e.g. 1200" /></label>
+      <label>Saved so far <input data-k="saved" inputmode="decimal" value="0" /></label>
+      <label>Due date <input data-k="due" type="date" /></label>
+      <label>Started saving (optional) <input data-k="start" type="date" /></label>
+    </div>
+    <div class="q-btns" style="margin-top:10px"><button type="button" class="q-main sf-add">Add the goal</button></div>
+    <p class="q-say sf-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Your goals <span class="q-small sf-count"></span></h3>
+    <p class="q-small sf-ex"></p>
+    <div class="sf-list"></div>
+  </section>
+  <section class="panel">
+    <label class="q-ck"><input type="checkbox" class="sf-remember" /> Remember my goals on this device</label>
+    <p class="q-small">Off by default. When ticked, your goals are kept in this browser only (never sent anywhere). Clear removes them.</p>
+    <div class="q-btns"><button type="button" class="q-main sf-copy">Copy summary</button><button type="button" class="sf-csv">Download goals (CSV)</button><button type="button" class="sf-clear">Clear saved goals</button><button type="button" class="sf-empty">Empty the list</button></div>
+  </section>
+  <p class="q-fine">Months left count a part month as a whole one (due in 2 months and 10 days = 3). "Behind" compares what you have saved with an even build-up from your start date to the due date. Money amounts can be in any currency. Nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .sf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sf .panel { padding: 16px; }
+  .sf h3 { font-size: 16px; margin: 0 0 10px; }
+  .sf .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .sf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sf input, .sf select, .sf textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sf input:focus, .sf select:focus, .sf textarea:focus { border-color: var(--accent); outline: none; }
+  .sf .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sf button, .sf .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sf button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .sf .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .sf .q-say, .sf .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .sf .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .sf p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sf .q-wrap { overflow-x: auto; }
+  .sf table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sf th, .sf td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .sf tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .sf details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .sf .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .sf .q-ck input { width: auto; }
+
+.sf .sf-item { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sf .sf-item progress { width: 100%; }
+.sf .sf-item .q-btns button { min-height: 40px; padding: 6px 12px; }
+.sf .sf-late { font-weight: 700; }
+</style>
+
+<script>
+  import { fmt, num, copyText, downloadCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.sf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const KEY = 'fibub-sinking-v1';
+  type G = { name: string; target: number; saved: number; due: string; start: string };
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return d.getMonth() === +m[2] - 1 ? d : null; };
+  const midnight = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const plusDays = (n: number) => { const d = midnight(); d.setDate(d.getDate() + n); return iso(d); };
+  // whole months from a to b, a part month counts as one
+  const monthsBetween = (a: Date, b: Date) => { if (b <= a) return 0; const m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + (b.getDate() > a.getDate() ? 1 : 0); return Math.max(1, m); };
+  const examples = (): G[] => [
+    { name: 'Car insurance', target: 1200, saved: 300, due: plusDays(90), start: plusDays(-90) },
+    { name: 'Holiday gifts', target: 600, saved: 50, due: plusDays(60), start: plusDays(-30) },
+    { name: 'Car repairs', target: 800, saved: 800, due: plusDays(150), start: '' },
+  ];
+  let gs: G[] = []; let isExample = false; let copy = '';
+  const remember = q('sf-remember') as HTMLInputElement;
+  const save = () => { if (remember.checked) { try { localStorage.setItem(KEY, JSON.stringify(gs)); } catch { /* blocked */ } } };
+  try { const raw = localStorage.getItem(KEY); if (raw) { gs = (JSON.parse(raw) as G[]).filter((x) => x && typeof x.name === 'string' && Number.isFinite(x.target) && Number.isFinite(x.saved)); remember.checked = true; } } catch { /* ignore */ }
+  if (!gs.length && !remember.checked) { gs = examples(); isExample = true; }
+  const calc = (g: G) => {
+    const today = midnight(), due = parse(g.due), start = parse(g.start) ?? today;
+    const remaining = Math.max(0, g.target - g.saved);
+    const done = remaining <= 0.005;
+    if (!due) return { done, remaining, left: 0, monthly: 0, orig: 0, behind: 0, overdue: false, nodate: true };
+    const overdue = due <= today && !done;
+    const left = monthsBetween(today, due), total = monthsBetween(start, due);
+    const monthly = done || overdue ? 0 : remaining / left;
+    const orig = total > 0 ? g.target / total : 0;
+    let behind = 0;
+    if (!done && !overdue && g.start && start < today && due > start) { const frac = Math.min(1, (today.getTime() - start.getTime()) / (due.getTime() - start.getTime())); behind = Math.max(0, g.target * frac - g.saved); }
+    return { done, remaining, left, monthly, orig, behind, overdue, nodate: false };
+  };
+  const line = (g: G) => {
+    const c = calc(g);
+    if (c.done) return 'Fully funded.';
+    if (c.nodate) return `${fmt(c.remaining)} still needed. Add a due date to see the monthly amount.`;
+    if (c.overdue) return `The due date has passed: ${fmt(c.remaining)} still needed now.`;
+    let s = `Put aside ${fmt(c.monthly)} a month for ${c.left} month${c.left === 1 ? '' : 's'} (due ${g.due}).`;
+    if (c.behind > 0.005) s += ` You are ${fmt(c.behind)} behind an even build-up; the original plan was ${fmt(c.orig)} a month, so catching up adds ${fmt(Math.max(0, c.monthly - c.orig))} a month.`;
+    return s;
+  };
+  const render = () => {
+    q('sf-ex').textContent = isExample ? 'These are examples. Change them, or press "Empty the list" and add your own.' : '';
+    q('sf-count').textContent = gs.length ? `(${gs.length})` : '';
+    const list = q('sf-list'); list.innerHTML = '';
+    if (!gs.length) list.innerHTML = '<p class="q-say">No goals yet. Add one above.</p>';
+    let tm = 0, tt = 0, ts = 0, late = 0, lateN = 0;
+    gs.forEach((g, i) => {
+      const c = calc(g); tm += c.monthly; tt += g.target; ts += Math.min(g.saved, g.target);
+      if (c.overdue) { late += c.remaining; lateN++; }
+      const d = document.createElement('div'); d.className = 'sf-item';
+      const h = document.createElement('div'); const b = document.createElement('b'); b.textContent = g.name; h.append(b, document.createTextNode(` · ${fmt(g.saved)} of ${fmt(g.target)}`));
+      const pr = document.createElement('progress'); pr.max = 100; pr.value = Math.min(100, g.target > 0 ? g.saved / g.target * 100 : 0);
+      const p = document.createElement('p'); p.className = 'q-say' + (c.overdue || c.behind > 0.005 ? ' sf-late' : ''); p.textContent = line(g);
+      const lab = document.createElement('label'); lab.textContent = 'Saved so far'; const inp = document.createElement('input'); inp.inputMode = 'decimal'; inp.value = String(g.saved); inp.setAttribute('aria-label', `Saved so far for ${g.name}`);
+      inp.addEventListener('change', () => { const v = num(inp.value); if (Number.isFinite(v) && v >= 0) { g.saved = v; save(); } render(); });
+      lab.append(inp);
+      const bt = document.createElement('div'); bt.className = 'q-btns'; const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.setAttribute('aria-label', `Remove ${g.name}`); rm.addEventListener('click', () => { gs.splice(i, 1); save(); render(); }); bt.append(rm);
+      d.append(h, pr, p, lab, bt); list.append(d);
+    });
+    q('sf-big').textContent = gs.length ? `${fmt(tm)} a month for all goals` : 'No goals yet';
+    q('sf-say').textContent = gs.length ? `Saved ${fmt(ts)} of ${fmt(tt)} (${tt > 0 ? Math.round(ts / tt * 100) : 0}%).` + (lateN ? ` ${lateN} goal${lateN === 1 ? ' is' : 's are'} past the due date, needing ${fmt(late)} now.` : '') : 'Add a goal below to see the monthly amount.';
+    (q('sf-all') as HTMLProgressElement).value = tt > 0 ? ts / tt * 100 : 0;
+    copy = `${q('sf-big').textContent}. ${q('sf-say').textContent} ` + gs.map((g) => `${g.name}: ${line(g)}`).join(' ');
+  };
+  const msg = (m: string) => { q('sf-msg').textContent = m; };
+  q('sf-add').addEventListener('click', () => {
+    const name = el('name').value.trim(), target = num(el('target').value), saved = el('saved').value.trim() === '' ? 0 : num(el('saved').value), due = el('due').value, start = el('start').value;
+    if (!name) return msg('Type what the goal is for.');
+    if (!Number.isFinite(target) || target <= 0 || target > 1e12) return msg('Type the amount needed (more than 0).');
+    if (!Number.isFinite(saved) || saved < 0) return msg('Saved so far must be 0 or more.');
+    if (!due || !parse(due)) return msg('Pick a due date.');
+    if (start && !parse(start)) return msg('Pick a valid start date, or leave it empty.');
+    if (isExample) { gs = []; isExample = false; }
+    gs.push({ name, target, saved, due, start }); el('name').value = ''; el('target').value = ''; el('saved').value = '0'; msg(`Added ${name}.`); save(); render();
+  });
+  q('sf-empty').addEventListener('click', () => { gs = []; isExample = false; save(); render(); });
+  q('sf-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } remember.checked = false; msg('Saved goals cleared from this device.'); });
+  remember.addEventListener('change', () => { if (remember.checked) save(); else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } } });
+  q('sf-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('sf-csv').addEventListener('click', () => { if (!gs.length) return msg('Nothing to download yet.'); downloadCsv('sinking-funds.csv', [['Goal', 'Amount needed', 'Saved', 'Started', 'Due', 'Months left', 'Monthly amount', 'Note'], ...gs.map((g) => { const c = calc(g); return [g.name, g.target.toFixed(2), g.saved.toFixed(2), g.start, g.due, c.left, c.monthly.toFixed(2), line(g)]; })]); });
+  render();
+
+</script>

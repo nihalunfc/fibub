@@ -1,7 +1,7 @@
 // #986 pathway ODE builder: simulations checked against scipy.integrate.solve_ivp (DOP853, rtol 1e-12) and the fit
 // against scipy.optimize.curve_fit on made-up noisy data generated from known rate constants.
 import { parseModel, simulate, fitModel, odeText, rates } from '../../src/lib/sci/sbode.ts';
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const m = parseModel('S -> I : MM(Vmax1, Km1)\nI -> P : k2\nP -> : k3\nVmax1 = 1\nKm1 = 2\nk2 = 0.5\nk3 = 0.1\nS = 10');
   check('ODE: parses 3 reactions, species S, I, P, 4 parameters', m.reactions.length === 3 && m.species.join() === 'S,I,P' && m.paramNames.join() === 'Vmax1,Km1,k2,k3' && m.init.I === 0);
@@ -25,4 +25,69 @@ export default async (check) => {
   check(`ODE fit: Vmax1 ${fr[0].toFixed(5)}, k2 ${fr[1].toFixed(5)} (curve_fit)`, near(f.values[0], fr[0], 1e-5) && near(f.values[1], fr[1], 1e-5) && f.converged);
   check(`ODE fit: standard errors ${se[0].toFixed(4)}, ${se[1].toFixed(4)} (curve_fit, within 1 %)`, Math.abs(f.se[0] / se[0] - 1) < 0.01 && Math.abs(f.se[1] / se[1] - 1) < 0.01);
   check(`ODE fit: SSE ${0.05360760352631318.toFixed(5)} (curve_fit)`, near(f.sse, 0.05360760352631318, 1e-6) && f.r2 > 0.99 && f.n === 20);
+
+  // --- New with the article src/blog/discoveries/acetic-acid-fermentation-three-kinetic-models-resimulated.md
+  // (2026-12-08). A Monod growth law is Michaelis-Menten in the substrate TIMES the biomass, which is not one of the
+  // tool's four rate laws; it is the quasi-steady state of this two-step mass-action mechanism, with mu_max = Y*k3
+  // and Ks = k3/k1. Targets below are closed forms in Y, mu_max, Ks and D, never printed decimals.
+  const Y = 0.0085, AL = 0.794, MUM = 0.057, KS = 0.215, D = 0.05215, S0 = 44.5;
+  const k3 = MUM / Y, k1 = k3 / KS;
+  const mech = (dil) => [
+    'B + S -> C : k1', `C -> ${(1 + Y).toFixed(6)} B + ${AL.toFixed(6)} P : k3`,
+    ...(dil ? ['B -> : Dil', 'C -> : Dil', 'S -> : Dil', 'P -> : Dil', '-> S : Feed'] : []),
+    `k1 = ${k1}`, `k3 = ${k3}`, ...(dil ? [`Dil = ${dil}`, `Feed = ${dil * S0}`] : []),
+  ].join('\n');
+  const mm = parseModel(mech(0));
+  const ix = Object.fromEntries(mm.species.map((x, i) => [x, i]));
+  // Quasi-steady state of C: C = k1*B*S/k3, so the specific growth rate of B + C is Y*k3*S/(Ks + S).
+  for (const S of [44.5, 2.31, 0.215]) {
+    const B = 1, C = (k1 * B * S) / k3, y = mm.species.map((x) => (x === 'B' ? B : x === 'C' ? C : x === 'S' ? S : 0));
+    const v = rates(mm, y, mm.params)[1]; // the turnover reaction
+    h.rel(`ODE: the mechanism's growth rate is the Monod law at S = ${S}`, (Y * v) / (B + C), (MUM * S) / (KS + S), 2e-12);
+  }
+  // Stoichiometry: the yields are fixed by the reaction line, so they come back exactly whatever the end time.
+  const bt = [0, 7, 20], bb = simulate(mm, mm.params, bt, mm.species.map((x) => ({ B: 0.17, S: 44.5, P: 41.3 })[x] ?? 0));
+  const Xof = (r) => r[ix.B] + r[ix.C], Sof = (r) => r[ix.S] + r[ix.C], Pof = (r) => r[ix.P];
+  for (const j of [1, 2]) {
+    h.rel(`ODE: biomass yield comes back as Y at t = ${bt[j]} h`, (Xof(bb[j]) - Xof(bb[0])) / (Sof(bb[0]) - Sof(bb[j])), Y, 1e-7);
+    h.rel(`ODE: product yield comes back as alpha at t = ${bt[j]} h`, (Pof(bb[j]) - Pof(bb[0])) / (Sof(bb[0]) - Sof(bb[j])), AL, 1e-7);
+  }
+  // Chemostat: the free substrate settles where mu(S) = D, i.e. S* = Ks*D/(mu_max - D), and the biomass at Y(S0 - S*).
+  const cm = parseModel(mech(D));
+  const ic = Object.fromEntries(cm.species.map((x, i) => [x, i]));
+  const cc = simulate(cm, cm.params, [0, 800], cm.species.map((x) => ({ B: 0.529, S: 2.31, P: 74.8 })[x] ?? 0));
+  h.rel('ODE: chemostat free substrate settles at Ks*D/(mu_max - D), within 1 %', cc[1][ic.S], (KS * D) / (MUM - D), 1e-2);
+  h.rel('ODE: chemostat biomass settles at Y*(S0 - total substrate left)', cc[1][ic.B] + cc[1][ic.C], Y * (S0 - cc[1][ic.S] - cc[1][ic.C]), 1e-6);
+  // Washout: above the largest growth rate the feed can support, mu_max*S0/(Ks + S0), the culture is swept out.
+  const muFeed = (MUM * S0) / (KS + S0);
+  const wash = parseModel(mech(muFeed * 8));
+  const iw = Object.fromEntries(wash.species.map((x, i) => [x, i]));
+  const ww = simulate(wash, wash.params, [0, 60], wash.species.map((x) => ({ B: 0.529, S: 2.31, P: 74.8 })[x] ?? 0));
+  check('ODE: well above mu_max*S0/(Ks + S0) the culture washes out', ww[1][iw.B] + ww[1][iw.C] < 1e-6);
+  h.rel('ODE: and the substrate returns to the feed concentration', ww[1][iw.S], S0, 1e-4);
+  check('ODE: just below that rate it does not wash out', (() => {
+    const n2 = parseModel(mech(muFeed * 0.9)), i2 = Object.fromEntries(n2.species.map((x, i) => [x, i]));
+    const r2 = simulate(n2, n2.params, [0, 120], n2.species.map((x) => ({ B: 0.529, S: 2.31, P: 74.8 })[x] ?? 0));
+    return r2[1][i2.B] + r2[1][i2.C] > 0.01;
+  })());
+  // The refusal is a result: a saturation constant far below the substrate needs a binding rate the explicit
+  // integrator cannot take, and the tool says so rather than returning a wrong answer.
+  check('ODE: a very small Ks makes the mechanism too stiff and the tool says so', (() => {
+    const tiny = ['B + S -> C : k1', 'C -> 1.0085 B + 0.794 P : k3', `k1 = ${k3 / 0.005}`, `k3 = ${k3}`].join('\n');
+    const t = parseModel(tiny);
+    try { simulate(t, t.params, [0, 20], t.species.map((x) => ({ B: 0.17, S: 44.5, P: 41.3 })[x] ?? 0)); return false; }
+    catch (e) { return /too many steps/.test(e.message); }
+  })());
+  // Non-competitive product inhibition: binding product to both cell forms with one constant multiplies the rate by
+  // K_P/(K_P + P), which is the Monod-Yerusalimsky factor.
+  const KP = 35.357, k6 = 1;
+  const my = parseModel(['B + S -> C : k1', 'C -> 1.0085 B + 0.794 P : k3', 'B + P -> BP : k6', 'BP -> B + P : k7',
+    'C + P -> CP : k6', 'CP -> C + P : k7', `k1 = ${k1}`, `k3 = ${k3}`, `k6 = ${k6}`, `k7 = ${k6 * KP}`].join('\n'));
+  const jx = Object.fromEntries(my.species.map((x, i) => [x, i]));
+  for (const [S, P] of [[44.5, 41.3], [2.31, 74.8]]) {
+    const B = 1, C = (k1 * B * S) / k3, y = my.species.map((x) => (x === 'B' ? B : x === 'C' ? C : x === 'S' ? S : x === 'P' ? P : x === 'BP' ? (B * P) / KP : x === 'CP' ? (C * P) / KP : 0));
+    const cells = ['B', 'C', 'BP', 'CP'].reduce((a, x) => a + y[jx[x]], 0);
+    h.rel(`ODE: product inhibition multiplies the Monod rate by KP/(KP + P) at S = ${S}`,
+      (Y * rates(my, y, my.params)[1]) / cells, ((MUM * S) / (KS + S)) * (KP / (KP + P)), 2e-12);
+  }
 };

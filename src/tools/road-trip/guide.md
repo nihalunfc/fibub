@@ -12,7 +12,7 @@ order: 1807
 icon: compass
 works: offline
 updated: 2026-11-16
-related: [fuel-cost, trip-splitter, vehicle-routing]
+related: [fuel-cost, trip-splitter, vehicle-routing, packing-list-maker, driving-test-practice]
 sources:
   - "Driving time = distance / average speed for each leg. A break is added after every full block of driving hours (none at the very end). Fuel = distance x economy; conversions: 1 mile = 1.609344 km, 1 US gallon = 3.785411784 L, 1 UK gallon = 4.54609 L. Drawings are fibub's own."
 flow:

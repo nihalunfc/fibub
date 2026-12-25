@@ -1,0 +1,159 @@
+---
+// #T1612 Quote maker. Sums in src/lib/docs/quote-maker.ts (reuses the invoice maker's), downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+import { CURRENCY_LIST } from '../../lib/docs/invoice';
+---
+<div class="tool-ui qm">
+  <form class="qm-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="qm-card"><legend>From (you)</legend>
+      <label>Business name <input type="text" data-k="seller.name" /></label>
+      <label>Address <textarea rows="2" data-k="seller.addr"></textarea></label>
+      <label>Email or phone <input type="text" data-k="seller.contact" /></label>
+    </fieldset>
+    <fieldset class="qm-card"><legend>Prepared for</legend>
+      <label>Client name <input type="text" data-k="client.name" /></label>
+      <label>Address <textarea rows="2" data-k="client.addr"></textarea></label>
+      <label>Email or phone <input type="text" data-k="client.contact" /></label>
+    </fieldset>
+    <fieldset class="qm-card"><legend>Quote</legend>
+      <label>Job (what the work is) <input type="text" data-k="job" placeholder="Bathroom tiling" /></label>
+      <div class="qm-grid">
+        <label>Quote number <input type="text" data-k="number" /></label>
+        <label>Date <input type="date" data-k="date" /></label>
+        <label>Valid for (days) <input type="text" inputmode="numeric" data-k="validDays" /></label>
+        <label>Deposit % to start <input type="text" inputmode="decimal" data-k="depositPct" placeholder="0" /></label>
+        <label>Currency <select data-k="cur">{CURRENCY_LIST.map((c) => <option value={c.code}>{c.name}</option>)}</select></label>
+        <label>Tax name <input type="text" data-k="taxName" /></label>
+        <label>Tax rate % <input type="text" inputmode="decimal" data-k="taxRate" placeholder="0" /></label>
+        <label>Discount % <input type="text" inputmode="decimal" data-k="disc" placeholder="0" /></label>
+      </div>
+      <button type="button" class="qm-link qm-next">Use the next quote number</button>
+    </fieldset>
+    <fieldset class="qm-card"><legend>Labour</legend>
+      <div class="qm-items" data-list="labour"></div>
+      <button type="button" class="btn secondary qm-add" data-add="labour">Add labour</button>
+    </fieldset>
+    <fieldset class="qm-card"><legend>Materials</legend>
+      <div class="qm-items" data-list="materials"></div>
+      <button type="button" class="btn secondary qm-add" data-add="materials">Add material</button>
+    </fieldset>
+    <fieldset class="qm-card"><legend>Terms and notes</legend>
+      <label><textarea rows="3" data-k="notes" aria-label="Terms and notes"></textarea></label>
+    </fieldset>
+  </form>
+
+  <section class="qm-res" aria-live="polite">
+    <p class="qm-say"></p>
+    <div class="qm-paper"><div class="qm-doc"></div></div>
+    <p class="qm-total"></p>
+    <div class="qm-actions"><button type="button" class="btn secondary qm-copy">Copy summary</button><button type="button" class="btn secondary qm-print">Print</button></div>
+    <Downloads label="Download" class="qm-dl" />
+    <p class="qm-hint">Made in your browser; nothing is uploaded or kept. Tax is worked out on labour and materials after discount; the deposit is a share of the total. Type the rate yourself and check it with the official source for your country.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .qm { display: grid; gap: 16px; margin-bottom: 32px; }
+  .qm-form { display: grid; gap: 10px; min-width: 0; }
+  .qm-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .qm-card legend { font-weight: 700; padding: 0 6px; }
+  .qm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .qm input[type=text], .qm input[type=date], .qm textarea, .qm select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .qm input:focus, .qm textarea:focus, .qm select:focus { border-color: var(--accent); outline: none; }
+  .qm-grid, .qm-item-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .qm-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; }
+  .qm-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .qm-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  .qm-res { display: grid; gap: 10px; min-width: 0; }
+  .qm-say { margin: 0; color: var(--warn); font-size: 14px; }
+  .qm-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .qm-doc { padding: 5cqw; font: 2.6cqw/1.4 Helvetica, Arial, sans-serif; }
+  .qm-doc h3 { margin: 0 0 2cqw; font-size: 5cqw; text-align: right; }
+  .qm-doc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 2cqw; }
+  .qm-doc .k { font-size: 2.2cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; }
+  .qm-doc .m { white-space: pre-line; overflow-wrap: anywhere; }
+  .qm-doc table { width: 100%; border-collapse: collapse; margin-top: 3cqw; }
+  .qm-doc th, .qm-doc td { padding: 1cqw; border-bottom: 1px solid #ccd0d9; text-align: right; overflow-wrap: anywhere; }
+  .qm-doc th { background: #f0f2f6; }
+  .qm-doc th:first-child, .qm-doc td:first-child, .qm-doc th:nth-child(2), .qm-doc td:nth-child(2) { text-align: left; }
+  .qm-doc .tot { margin: 2cqw 0 0 auto; width: 60%; }
+  .qm-doc .tot div { display: flex; justify-content: space-between; gap: 2cqw; padding: .4cqw 0; }
+  .qm-doc .tot .g { font-weight: 700; border-top: 1px solid #121826; margin-top: 1cqw; padding-top: 1cqw; }
+  .qm-total { margin: 0; font-size: 20px; font-weight: 700; }
+  .qm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qm-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 900px) { .qm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .qm-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .qm-grid, .qm-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .qm-paper, .qm-paper * { visibility: visible !important; } .qm-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { emptyQuote, nextQuoteNumber, quoteSections, quoteTotals } from '../../lib/docs/quote-maker';
+  import { emptyItem, fmt } from '../../lib/docs/invoice';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.qm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V = emptyQuote();
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const get = (p: string): any => p.split('.').reduce((o: any, k) => o[k], V);
+  const set = (p: string, v: any) => { const a = p.split('.'); const l = a.pop()!; a.reduce((o: any, k) => o[k], V)[l] = v; };
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = get(el.dataset.k!); });
+  type L = 'labour' | 'materials';
+  const LAB: Record<L, string[]> = { labour: ['Hours', 'Rate per hour'], materials: ['Quantity', 'Unit price'] };
+  const items = () => (['labour', 'materials'] as L[]).forEach((k) => {
+    q(`.qm-items[data-list="${k}"]`).innerHTML = V[k].map((it, i) => `<div class="qm-item" data-i="${i}" data-l="${k}">
+      <div class="qm-item-h"><span>${k === 'labour' ? 'Labour' : 'Material'} ${i + 1}</span>${V[k].length > 1 ? `<button type="button" class="qm-link" data-del="${i}" data-l="${k}">Remove</button>` : ''}</div>
+      <label>Description <input type="text" data-f="desc" value="${esc(it.desc)}" /></label>
+      <div class="qm-item-g"><label>${LAB[k][0]} <input type="text" inputmode="decimal" data-f="qty" value="${esc(it.qty)}" /></label>
+      <label>${LAB[k][1]} <input type="text" inputmode="decimal" data-f="rate" value="${esc(it.rate)}" /></label></div></div>`).join('');
+  });
+  const party = (p: { name: string; addr: string; contact?: string }) => `<div class="m"><b>${esc(p.name || '-')}</b>\n${esc(p.addr)}${p.contact ? `\n${esc(p.contact)}` : ''}</div>`;
+  const render = () => {
+    const t = quoteTotals(V), f = (c: number) => fmt(c, V.cur);
+    const anyLine = t.lines.length > 0;
+    q('.qm-say').textContent = anyLine ? '' : 'Add at least one labour or material line with a price to see the total.';
+    if ([...V.labour, ...V.materials].some((i) => parseFloat(i.qty) < 0 || parseFloat(i.rate) < 0)) q('.qm-say').textContent = 'Quantities, hours and prices should not be negative.';
+    const row = (l: { desc: string; qty: number; rate: number; amount: number }, label: string) => `<tr><td>${label}</td><td>${esc(l.desc || '-')}</td><td>${+l.qty.toFixed(4)}</td><td>${f(Math.round(l.rate * 100))}</td><td>${f(l.amount)}</td></tr>`;
+    const nl = t.labourLines;
+    q('.qm-doc').innerHTML = `<h3>QUOTATION</h3>
+      <div class="m"><b>No. ${esc(V.number || '-')}</b> · ${esc(V.date)}${t.validUntil ? ` · valid until ${esc(t.validUntil)}` : ''}</div>
+      ${V.job.trim() ? `<div class="m"><b>Job:</b> ${esc(V.job)}</div>` : ''}
+      <div class="two"><div><div class="k">FROM</div>${party(V.seller)}</div><div><div class="k">PREPARED FOR</div>${party(V.client)}</div></div>
+      <table><thead><tr><th>Type</th><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+      ${t.lines.map((l, i) => row(l, i < nl ? 'Labour' : 'Materials')).join('')}</tbody></table>
+      <div class="tot"><div><span>Labour</span><span>${f(t.labourSub)}</span></div><div><span>Materials</span><span>${f(t.materialsSub)}</span></div>
+      ${t.discount ? `<div><span>Discount</span><span>-${f(t.discount)}</span></div>` : ''}
+      ${t.taxes.map((x) => `<div><span>${esc(x.label)}</span><span>${f(x.cents)}</span></div>`).join('')}
+      <div class="g"><span>Total</span><span>${f(t.total)}</span></div>
+      ${t.deposit ? `<div><span>Deposit to start</span><span>${f(t.deposit)}</span></div><div><span>Balance after deposit</span><span>${f(t.balance)}</span></div>` : ''}</div>
+      ${V.notes.trim() ? `<div class="k" style="margin-top:3cqw">TERMS AND NOTES</div><div class="m">${esc(V.notes)}</div>` : ''}`;
+    q('.qm-total').textContent = anyLine ? `Total ${f(t.total)}${t.deposit ? ` · deposit ${f(t.deposit)}` : ''}` : 'Total 0';
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) set(el.dataset.k, el.value);
+    else if (el.dataset.f) { const it = el.closest('[data-i]') as HTMLElement; (V as any)[it.dataset.l!][+it.dataset.i!][el.dataset.f] = el.value; }
+    render();
+  });
+  root.addEventListener('change', (e) => { const el = e.target as HTMLInputElement; if (el.dataset.k) { set(el.dataset.k, el.value); render(); } });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.del) { (V as any)[b.dataset.l!].splice(+b.dataset.del, 1); items(); render(); }
+    if (b.classList.contains('qm-next')) { V.number = nextQuoteNumber(V.number); bind(); render(); }
+  });
+  root.querySelectorAll<HTMLElement>('.qm-add').forEach((b) => b.addEventListener('click', () => { (V as any)[b.dataset.add!].push(emptyItem()); items(); render(); }));
+  q('.qm-print').addEventListener('click', () => window.print());
+  q('.qm-copy').addEventListener('click', async (e) => {
+    const { sections } = quoteSections(V);
+    const text = sections.map((s) => [s.title, ...(s.text ?? []), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.table?.rows ?? []).map((r) => r.join(' | '))].join('\n')).join('\n\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+  wireDownloads(q('.qm-dl'), () => {
+    const r = quoteSections(V);
+    return { title: 'Quotation', subtitle: r.subtitle, sections: quoteTotals(V).lines.length ? r.sections : [], file: fileSafe(`quote-${V.number}`) };
+  });
+  bind(); items(); render();
+</script>

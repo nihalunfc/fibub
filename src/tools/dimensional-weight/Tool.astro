@@ -1,0 +1,104 @@
+---
+// #T1428 Dimensional weight. Maths in src/lib/gaps/dimensional-weight.ts.
+---
+<div class="tool-ui dw">
+  <section class="panel">
+    <div class="dw-row">
+      <label>Box size in
+        <select class="dw-dim"><option value="cm">centimetres (cm)</option><option value="in">inches (in)</option></select>
+      </label>
+      <label>Weight in
+        <select class="dw-wt"><option value="kg">kilograms (kg)</option><option value="lb">pounds (lb)</option></select>
+      </label>
+      <label>Common divisors (examples)
+        <select class="dw-pre"></select>
+      </label>
+      <label><span class="dw-dl">Divisor</span> <input class="dw-div" inputmode="decimal" /></label>
+      <label>Round each box up to
+        <select class="dw-step"><option value="0">no rounding</option><option value="0.5">next 0.5</option><option value="1">next whole number</option></select>
+      </label>
+    </div>
+    <p class="dw-help">The divisor is set by your carrier and can change, and these are only common examples. Check your carrier's current rules before you ship. You can type your own divisor.</p>
+  </section>
+  <section class="panel">
+    <div class="dw-scroll"><table class="dw-tbl">
+      <thead><tr><th>Length</th><th>Width</th><th>Height</th><th>Actual weight</th><th>Boxes</th><th>Volumetric</th><th>Chargeable</th></tr></thead>
+      <tbody class="dw-body"></tbody>
+    </table></div>
+    <div class="dw-btns"><button type="button" class="dw-add">Add a box</button><button type="button" class="dw-copy">Copy results</button></div>
+    <p class="dw-big dw-total" aria-live="polite"></p>
+    <p class="dw-help dw-note"></p>
+  </section>
+  <p class="dw-fine">Volumetric weight = length x width x height / divisor. The carrier charges the larger of that and the actual weight. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dw .panel { padding: 16px; display: grid; gap: 10px; }
+  .dw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .dw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dw input, .dw select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dw input:focus, .dw select:focus { border-color: var(--accent); outline: none; }
+  .dw-help, .dw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .dw-big { font-size: 20px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .dw-scroll { overflow-x: auto; }
+  .dw-tbl { border-collapse: collapse; font-size: 14px; min-width: 620px; width: 100%; }
+  .dw-tbl th { text-align: left; padding: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .dw-tbl td { padding: 3px; }
+  .dw-tbl td input { min-width: 60px; }
+  .dw-o { white-space: nowrap; padding: 0 6px; }
+  .dw button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dw-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { DIVISORS, charge, totals, type Box, type Opts, type Result } from '../../lib/gaps/dimensional-weight';
+  const root = document.querySelector('.dw') as HTMLElement;
+  const q = <T extends HTMLElement>(c: string) => root.querySelector('.' + c) as T;
+  const body = q('dw-body');
+  const pre = q<HTMLSelectElement>('dw-pre'), div = q<HTMLInputElement>('dw-div');
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const f = (x: number) => (+x.toFixed(2)).toString();
+  let divUnit: 'cm3kg' | 'in3lb' = 'cm3kg';
+  let text = '';
+  pre.innerHTML = DIVISORS.map((d) => `<option value="${d.id}">${d.label}</option>`).join('') + '<option value="custom">My own divisor</option>';
+  const usePreset = () => {
+    const d = DIVISORS.find((x) => x.id === pre.value);
+    if (d) { div.value = String(d.value); divUnit = d.unit; }
+    q('dw-dl').textContent = divUnit === 'cm3kg' ? 'Divisor (cm³ per kg)' : 'Divisor (in³ per lb)';
+  };
+
+  const addRow = (l: string, w: string, h: string, kg: string, n: string) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = ['l', 'w', 'h', 'weight', 'qty'].map((k) => `<td><input data-f="${k}" inputmode="decimal" aria-label="${k}" /></td>`).join('') + '<td class="dw-o dw-v"></td><td class="dw-o dw-c"></td><td><button type="button" class="dw-x" aria-label="Remove this box">x</button></td>';
+    [l, w, h, kg, n].forEach((v, i) => ((tr.querySelectorAll('input')[i] as HTMLInputElement).value = v));
+    body.appendChild(tr);
+  };
+
+  const calc = () => {
+    const wt = q<HTMLSelectElement>('dw-wt').value as 'kg' | 'lb', dim = q<HTMLSelectElement>('dw-dim').value as 'cm' | 'in';
+    const o: Opts = { dimUnit: dim, wtUnit: wt, divisor: num(div.value), divUnit, step: Number(q<HTMLSelectElement>('dw-step').value) };
+    const results: (Result | null)[] = [];
+    const lines: string[] = [];
+    body.querySelectorAll('tr').forEach((tr, i) => {
+      const g = (k: string) => num((tr.querySelector(`[data-f=${k}]`) as HTMLInputElement).value);
+      const b: Box = { l: g('l'), w: g('w'), h: g('h'), weight: g('weight'), qty: g('qty') };
+      const r = charge(b, o);
+      results.push(r);
+      (tr.querySelector('.dw-v') as HTMLElement).textContent = r ? `${f(r.volumetric)} ${wt}` : '-';
+      (tr.querySelector('.dw-c') as HTMLElement).textContent = r ? `${f(r.chargeable)} ${wt}${r.volumeCharged ? ' (size)' : ' (weight)'}` : '-';
+      if (r) lines.push(`Box ${i + 1}: ${b.l} x ${b.w} x ${b.h} ${dim}, actual ${f(r.actual)} ${wt}, volumetric ${f(r.volumetric)} ${wt}, chargeable ${f(r.chargeable)} ${wt} x ${r.qty}`);
+    });
+    const t = totals(results);
+    const alt = wt === 'kg' ? `${f(t.chargeable / 0.45359237)} lb` : `${f(t.chargeable * 0.45359237)} kg`;
+    q('dw-total').textContent = t.pieces ? `Chargeable total: ${f(t.chargeable)} ${wt} (${alt})` : 'Fill in length, width, height and weight for at least one box.';
+    q('dw-note').textContent = t.pieces ? '"(size)" means the box is charged by its size, "(weight)" by its real weight.' : '';
+    text = t.pieces ? [...lines, `Total chargeable: ${f(t.chargeable)} ${wt}`, `Divisor: ${div.value} ${divUnit === 'cm3kg' ? 'cm3/kg' : 'in3/lb'} (check your carrier)`].join('\n') : '';
+  };
+  root.addEventListener('input', (e) => { if (e.target === pre) usePreset(); else if (e.target === div) pre.value = DIVISORS.find((d) => d.value === num(div.value) && d.unit === divUnit)?.id || 'custom'; calc(); });
+  body.addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('dw-x') && body.children.length > 1) { t.closest('tr')!.remove(); calc(); } });
+  q('dw-add').addEventListener('click', () => { addRow('', '', '', '', '1'); calc(); });
+  q('dw-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  usePreset(); addRow('50', '40', '30', '8', '1');
+  calc();
+</script>

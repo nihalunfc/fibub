@@ -12,7 +12,7 @@ order: 8
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [survival-analysis, sample-size, reliability-analysis, method-validation, plot-maker, calibration-curve]
+related: [survival-analysis, sample-size, reliability-analysis, method-validation, plot-maker, calibration-curve, species-distribution]
 sources:
   - "Formulas: Hanley and McNeil (1982) Radiology 143:29 (AUC as the Mann-Whitney statistic); DeLong, DeLong and Clarke-Pearson (1988) Biometrics 44:837 (variance and paired test); Sun and Xu (2014) IEEE Signal Processing Letters 21:1389 (fast mid-rank form); Youden (1950) Cancer 3:32."
   - "Example data: made up for this page."

@@ -1,0 +1,113 @@
+---
+// #T1565 Certificate decoder. Reading and fingerprints in src/lib/net/certificate-decoder.ts; the sample is the public test certificate in tests/fixtures/.
+---
+<div class="tool-ui cd">
+  <section class="panel">
+    <label class="cd-lab" for="cd-in">Paste a certificate or request (PEM text)</label>
+    <textarea id="cd-in" class="cd-in" rows="8" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"></textarea>
+    <div class="cd-btns">
+      <button type="button" class="cd-sample">Try a sample</button>
+      <label class="cd-file">Open a file <input type="file" class="cd-pick" accept=".pem,.crt,.cer,.csr,.der,.txt" hidden /></label>
+      <button type="button" class="cd-clear">Clear</button>
+    </div>
+    <p class="cd-fine">The text is read in this page only. Nothing is uploaded. Never paste a private key: you only ever need the public certificate.</p>
+  </section>
+  <p class="cd-msg" role="status" aria-live="polite"></p>
+  <div class="cd-out" aria-live="polite"></div>
+  <div class="cd-btns cd-act" hidden>
+    <button type="button" class="cd-copy">Copy summary</button>
+    <button type="button" class="cd-dl">Download summary (.txt)</button>
+  </div>
+</div>
+
+<style is:inline>
+  .cd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cd .panel { padding: 16px; }
+  .cd-lab { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .cd textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+  .cd textarea:focus { border-color: var(--accent); outline: none; }
+  .cd-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .cd button, .cd .cd-file { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cd .cd-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .cd-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .cd-msg { margin: 0; font-size: 15px; color: #a11; }
+  .cd-msg:empty { display: none; }
+  html[data-theme=dark] .cd-msg { color: #ff9b9b; }
+  .cd-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+  .cd-card h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+  .cd-stat { font-size: 17px; font-weight: 700; margin: 0; }
+  .cd-stat.ok { color: #0a6b2f; } .cd-stat.soon { color: #8a4b00; } .cd-stat.expired, .cd-stat.notyet { color: #a11; }
+  html[data-theme=dark] .cd-stat.ok { color: #7be3a0; } html[data-theme=dark] .cd-stat.soon { color: #ffcf8a; } html[data-theme=dark] .cd-stat.expired, html[data-theme=dark] .cd-stat.notyet { color: #ff9b9b; }
+  .cd dl { margin: 0; display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr); gap: 6px 12px; font-size: 14px; }
+  .cd dt { color: var(--muted); }
+  .cd dd { margin: 0; overflow-wrap: anywhere; word-break: break-word; }
+  .cd dd.mono { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .cd ul { margin: 0; padding-left: 18px; }
+  .cd-meaning { margin: 0; font-size: 14px; color: var(--muted); }
+  @media (max-width: 480px) { .cd dl { grid-template-columns: 1fr; gap: 2px; } .cd dd { margin-bottom: 8px; } }
+</style>
+
+<script>
+  import { pemBlocks, decodeDer, validityText, PRIVATE_KEY_RE, type Decoded } from '../../lib/net/certificate-decoder';
+  import samplePem from '../../../tests/fixtures/certificate-decoder-sample.pem?raw';
+  const root = document.querySelector('.cd') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const input = q('cd-in') as HTMLTextAreaElement, msg = q('cd-msg'), out = q('cd-out'), act = q('cd-act');
+  let summary = '', refused = false;
+  const fmtDate = (d: Date) => d.toISOString().replace('T', ' ').replace(/:\d\d\.\d+Z$/, ' UTC');
+  const cardText = (d: Decoded, i: number) => {
+    const L: string[] = [`${d.kind === 'request' ? 'Certificate request' : 'Certificate'} ${i + 1}`, `Subject: ${d.subjectText || '(empty)'}`];
+    if (d.kind === 'certificate') { L.push(`Issuer: ${d.issuerText}${d.selfSigned ? ' (self-signed)' : ''}`, `Valid from: ${fmtDate(d.notBefore!)}`, `Valid to: ${fmtDate(d.notAfter!)}`, `Status: ${validityText(d).text}`, `Serial number: ${d.serial}`); }
+    L.push(`Public key: ${d.key.type}, ${d.key.size}${d.key.detail ? ' (' + d.key.detail + ')' : ''}`, `Signature: ${d.sigAlg}`);
+    if (d.names.length) L.push('Names: ' + d.names.map((n) => `${n.type} ${n.value}`).join(', '));
+    L.push(`SHA-1 fingerprint: ${d.sha1}`, `SHA-256 fingerprint: ${d.sha256}`);
+    return L.join('\n');
+  };
+  const dl = (parent: HTMLElement, k: string, v: string | string[], mono = false) => {
+    const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); if (mono) dd.className = 'mono';
+    if (Array.isArray(v)) { const ul = document.createElement('ul'); for (const x of v) { const li = document.createElement('li'); li.textContent = x; ul.append(li); } dd.append(ul); } else dd.textContent = v;
+    parent.append(dt, dd);
+  };
+  const render = (d: Decoded, i: number) => {
+    const card = document.createElement('div'); card.className = 'cd-card';
+    const h = document.createElement('h3'); const cn = d.subject.find((x) => x.key === 'CN')?.value; h.textContent = (d.kind === 'request' ? 'Request: ' : '') + (cn || d.subjectText || 'Certificate ' + (i + 1)); card.append(h);
+    if (d.kind === 'certificate') { const v = validityText(d); const p = document.createElement('p'); p.className = 'cd-stat ' + v.state; p.textContent = v.text; card.append(p); const m = document.createElement('p'); m.className = 'cd-meaning'; m.textContent = d.selfSigned ? 'Self-signed: it vouches for itself, so browsers will not trust it unless you add it yourself.' : 'Issued by another authority (see Issuer).'; card.append(m); }
+    else { const m = document.createElement('p'); m.className = 'cd-meaning'; m.textContent = 'A certificate request (CSR): the public key and names you send to a certificate authority to get a certificate.'; card.append(m); }
+    const l = document.createElement('dl');
+    dl(l, 'Subject', d.subjectText || '(empty)');
+    if (d.kind === 'certificate') { dl(l, 'Issuer', d.issuerText); dl(l, 'Valid from', fmtDate(d.notBefore!)); dl(l, 'Valid to', fmtDate(d.notAfter!)); dl(l, 'Serial number', d.serial.replace(/(..)(?!$)/g, '$1:'), true); dl(l, 'Version', 'v' + d.version); }
+    dl(l, 'Names (SAN)', d.names.length ? d.names.map((n) => `${n.type}: ${n.value}`) : 'None listed');
+    dl(l, 'Public key', `${d.key.type}, ${d.key.size}${d.key.detail ? ' (' + d.key.detail + ')' : ''}`);
+    dl(l, 'Signature', d.sigAlg);
+    for (const e of d.extensions) if (e.oid !== '2.5.29.17' && e.lines.length) dl(l, e.name + (e.critical ? ' (critical)' : ''), e.lines.length > 1 ? e.lines : e.lines[0], /identifier/i.test(e.name));
+    dl(l, 'SHA-1', d.sha1, true); dl(l, 'SHA-256', d.sha256, true); dl(l, 'Size', d.bytes + ' bytes (DER)');
+    card.append(l); return card;
+  };
+  const decodeText = async (text: string) => {
+    out.textContent = ''; act.hidden = true; summary = '';
+    if (!text.trim()) { if (!refused) msg.textContent = ''; return; }
+    refused = false; msg.textContent = '';
+    if (PRIVATE_KEY_RE.test(text)) { msg.textContent = 'That is a private key. Do not paste it anywhere. Clear the box and paste the public certificate (BEGIN CERTIFICATE) instead.'; input.value = ''; refused = true; return; }
+    try {
+      const blocks = pemBlocks(text).filter((b) => /CERTIFICATE|REQUEST/.test(b.label));
+      if (!blocks.length) { msg.textContent = 'No certificate found. Paste the text that starts with -----BEGIN CERTIFICATE----- (or BEGIN CERTIFICATE REQUEST).'; return; }
+      const list: string[] = [];
+      for (let i = 0; i < blocks.length; i++) { const d = await decodeDer(blocks[i].der); out.append(render(d, i)); list.push(cardText(d, i)); }
+      summary = list.join('\n\n'); act.hidden = false;
+    } catch (e) { out.textContent = ''; msg.textContent = (e as Error).message || 'Could not read that. Check you copied the whole block.'; }
+  };
+  input.addEventListener('input', () => decodeText(input.value));
+  q('cd-sample').addEventListener('click', () => { input.value = samplePem; decodeText(samplePem); });
+  q('cd-clear').addEventListener('click', () => { input.value = ''; refused = false; decodeText(''); });
+  q('cd-pick').addEventListener('change', async (ev) => {
+    const f = (ev.target as HTMLInputElement).files?.[0]; if (!f) return;
+    if (f.size > 1e6) { msg.textContent = 'That file is too big for a certificate (over 1 MB).'; return; }
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const asText = new TextDecoder('latin1').decode(buf);
+    if (/-----BEGIN /.test(asText)) { input.value = asText; decodeText(asText); return; }
+    let s = ''; for (const x of buf) s += String.fromCharCode(x);
+    const pem = `-----BEGIN CERTIFICATE-----\n${btoa(s)}\n-----END CERTIFICATE-----`; input.value = pem; decodeText(pem);
+  });
+  q('cd-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  q('cd-dl').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([summary + '\n'], { type: 'text/plain' })); a.download = 'certificate-summary.txt'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+</script>

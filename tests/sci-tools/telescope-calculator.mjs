@@ -26,4 +26,7 @@ export default async (check) => {
   // Sky-limited depth goes as the diameter: 1.25 log10 of the light-grasp ratio.
   const gain = 1.25 * Math.log10(scope(1000, 8250).grasp / scope(150, 1238).grasp);
   check('optics: 150 mm to 1 m is 2.06 magnitudes of sky-limited depth', near(gain, 2.0598, 0.002));
+  // Gemini North, 8.1 m (article on the Pa 30 knots, doi:10.3847/1538-4357/ae9cb2): 0.5" seeing is about 29 times its Rayleigh limit.
+  const gem = scope(8100, 129600);
+  check('optics: an 8.1 m mirror resolves 0.0143" (Dawes) and 0.0170" (Rayleigh)', near(gem.dawes, 0.01432, 0.00001) && near(gem.rayleigh, 0.01704, 0.00001) && near(0.5 / gem.rayleigh, 29.3, 0.1));
 };

@@ -1,0 +1,90 @@
+---
+// #T1405 Fund Fees. Maths in src/lib/gaps/fund-fee-impact.ts.
+---
+<div class="tool-ui ffi">
+  <section class="panel">
+    <div class="ffi-row">
+      <label>Money you start with <input data-k="start" inputmode="decimal" value="10000" /></label>
+      <label>You add each month <input data-k="monthly" inputmode="decimal" value="200" /></label>
+      <label>Yearly return before fees % <input data-k="gross" inputmode="decimal" value="7" /></label>
+      <label>Years <input data-k="years" inputmode="numeric" value="30" /></label>
+      <label>Fund A yearly fee % <input data-k="feeA" inputmode="decimal" value="1" /></label>
+      <label>Fund B yearly fee % <input data-k="feeB" inputmode="decimal" value="0.2" /></label>
+    </div>
+    <p class="ffi-help">The fee is taken from the balance a little each month (the yearly fee divided by 12). The return is the same for both funds, so the whole gap comes from the fee. Returns are not promised: real markets go up and down.</p>
+  </section>
+  <section class="panel ffi-res" aria-live="polite">
+    <p class="ffi-big ffi-main"></p>
+    <p class="ffi-line ffi-l1"></p>
+    <p class="ffi-line ffi-l2"></p>
+    <p class="ffi-line ffi-l3"></p>
+    <div class="ffi-btns"><button type="button" class="ffi-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Balance over the years</h3>
+    <canvas class="ffi-cv" width="640" height="320" role="img" aria-label="Line chart of the balance in fund A and fund B over the years"></canvas>
+    <p class="ffi-key"><span class="ffi-a">Fund A</span> <span class="ffi-b">Fund B</span> <span class="ffi-c">Total you put in</span></p>
+  </section>
+  <p class="ffi-fine">Check the real fee in a fund's own documents (the ongoing charges or expense ratio). Taxes and trading costs are not included. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ffi { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ffi .panel { padding: 16px; }
+  .ffi h3 { font-size: 16px; margin: 0 0 10px; }
+  .ffi-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ffi label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ffi input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ffi input:focus { border-color: var(--accent); outline: none; }
+  .ffi-help, .ffi-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ffi-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ffi-big { font-size: 24px; font-weight: 700; }
+  .ffi button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ffi-btns { margin-top: 10px; }
+  .ffi-cv { width: 100%; height: auto; max-width: 100%; display: block; }
+  .ffi-key { font-size: 13px; color: var(--muted); margin: 8px 0 0; display: flex; gap: 14px; flex-wrap: wrap; }
+  .ffi-a::before, .ffi-b::before, .ffi-c::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: #c2410c; }
+  .ffi-b::before { background: #1d4ed8; }
+  .ffi-c::before { background: #6b7280; height: 2px; }
+</style>
+
+<script>
+  import { compare } from '../../lib/gaps/fund-fee-impact';
+  const root = document.querySelector('.ffi') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const cv = root.querySelector('.ffi-cv') as HTMLCanvasElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let summary = '';
+  const draw = (A: number[], B: number[], put: number[]) => {
+    const ctx = cv.getContext('2d')!, W = cv.width, H = cv.height, L = 70, R = 12, T = 12, Bt = 28;
+    const css = getComputedStyle(root);
+    const ink = css.getPropertyValue('--ink').trim() || '#000', line = css.getPropertyValue('--line').trim() || '#ccc';
+    ctx.clearRect(0, 0, W, H); ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = ink; ctx.strokeStyle = line;
+    const max = Math.max(...A, ...B, ...put) * 1.05 || 1, N = A.length - 1;
+    const x = (i: number) => L + ((W - L - R) * i) / Math.max(N, 1), y = (v: number) => H - Bt - ((H - T - Bt) * v) / max;
+    for (let k = 0; k <= 4; k++) { const v = (max * k) / 4; ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(W - R, y(v)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(v >= 1e6 ? n(v / 1e6, 1) + 'M' : n(v / 1e3) + 'k', L - 6, y(v) + 4); }
+    ctx.textAlign = 'center'; const stepY = Math.max(1, Math.ceil(N / 6));
+    for (let i = 0; i <= N; i += stepY) ctx.fillText(String(i), x(i), H - 8);
+    const path = (d: number[], col: string, w: number) => { ctx.beginPath(); d.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)))); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+    path(put, '#6b7280', 1.5); path(A, '#c2410c', 2.5); path(B, '#1d4ed8', 2.5); ctx.lineWidth = 1;
+  };
+  const calc = () => {
+    const a = { start: num(el('start').value), monthly: num(el('monthly').value || '0'), gross: num(el('gross').value), years: num(el('years').value), feeA: num(el('feeA').value), feeB: num(el('feeB').value) };
+    const r = compare(a);
+    if (!r) { out('ffi-main').textContent = 'Check the numbers: whole years from 1 to 80, amounts of 0 or more, fees of 0 or more.'; ['ffi-l1', 'ffi-l2', 'ffi-l3'].forEach((c) => (out(c).textContent = '')); summary = ''; cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height); return; }
+    const lo = r.gap >= 0;
+    out('ffi-main').textContent = `${lo ? 'Fund B' : 'Fund A'} ends ${n(Math.abs(r.gap))} ahead`;
+    out('ffi-l1').textContent = `After ${a.years} years: Fund A ${n(r.endA)}, Fund B ${n(r.endB)}. You put in ${n(r.A.contributed)}.`;
+    out('ffi-l2').textContent = `Fees paid over the years: Fund A ${n(r.A.fees)}, Fund B ${n(r.B.fees)}.`;
+    const put = r.A.balances.map((_, i) => a.start + a.monthly * 12 * i);
+    out('ffi-l3').textContent = `With no fee at all you would have ${n(r.none.balances[a.years])}. Fund A's fee takes ${n(((r.none.balances[a.years] - r.endA) / r.none.balances[a.years]) * 100, 1)}% of that.`;
+    draw(r.A.balances, r.B.balances, put);
+    summary = [`Fund A (${a.feeA}% fee): ${n(r.endA)}`, `Fund B (${a.feeB}% fee): ${n(r.endB)}`, `Gap ${n(r.gap)}`, `Fees paid A ${n(r.A.fees)}, B ${n(r.B.fees)}`].join('\n');
+  };
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
+  out('ffi-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  new MutationObserver(calc).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  calc();
+</script>

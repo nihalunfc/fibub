@@ -14,7 +14,7 @@ Da=me=lo.
 give.IMP=1SG.DAT=3SG.M.ACC
 'Give it to me.'`;
 
-export default async (check) => {
+export default async (check, h) => {
   const PAIRS = [['Çocuk-lar', 'child-PL'], ['git-ti', 'go'], ['Da=me=lo', 'give.IMP=1SG.DAT=3SG.M.ACC'], ['a-b', 'x=y'], ['b<um>ili', '<AV>buy'], ['b<um>ili', 'buy'], ['ka~kain', 'PL~eat'], ['ka-kain', 'PL~eat'], ['ev-ler-imiz-de', 'house-PL-1PL.POSS-LOC'], ['ev-ler-imiz-de', 'house-PL-1PL.POSS'], ['word', 'gloss.with.dots'], ['a=b-c', 'x=y-z'], ['a=b-c', 'x-y=z'], ['Ø-run', '3SG-run'], ['walk:PST', 'walk:PST']];
   const PY = [true, false, true, false, true, false, true, false, true, false, true, true, false, true, true];
   check('igt: 15 alignment verdicts match Python', PAIRS.every(([s, g], i) => (I.checkWord(s, g) === '') === PY[i]));
@@ -41,4 +41,37 @@ export default async (check) => {
   check('igt: LaTeX escapes ~ < > _ %', I.toGb4e(I.parseExamples('ka~kain b<um>ili\nPL~eat <AV>buy_it\n50%', false).examples).includes('ka\\textasciitilde{}kain b\\textless{}um\\textgreater{}ili'));
   const html = I.toHtml(examples);
   check('igt: HTML escapes and small caps', html.includes('child-<span style="font-variant:small-caps;text-transform:lowercase">PL</span>') && I.toHtml(I.parseExamples('<b>\nx\n', false).examples).includes('&lt;b&gt;'));
+
+  // New with the article mandarin-lai-glossed-examples-alignment (Rong, Sultan and Taha 2025, Open Linguistics
+  // 11(1): 20250062, CC BY 4.0): twelve of the paper's numbered examples, typed in as printed (three lines each,
+  // judgement marks attached to the first word, which is our choice). Seven line up and five do not.
+  { const EX = [
+      ['1', 'Wo lai huida zhege wenti.', 'I lai1 answer this question.'],
+      ['2', 'Lisi mai-le yidaner mi lai.', 'Lisi buy-PFV some rice lai2.'],
+      ['3', 'Ta jing xia xin lai2.', 'He quiet down heart lai2'],
+      ['4', 'Ta chang qi ge lai2', 'He sings rise song lai2'],
+      ['5', 'Ni lai1 shuo ji ju lai3.', 'You lai1 say a few words lai3'],
+      ['6', '*Ta jing-xia xin ba.', 'He calm-down heart SFP'],
+      ['7', 'Ni lai1 shuo ji ju ba.', 'You lai1 say a few words SFP'],
+      ['8', '?Ta jing-xia xin.', 'He calm-down heart'],
+      ['15', 'Ta lai1 chi fan lai3', 'he lai1 eat rice lai3'],
+      ['17', 'wo keyi lai1 chuli zhe-jian shi', 'I can non-spatial lai1 handle this-CL matter'],
+      ['19', 'Ta lai zhao-guo ni', 'he spatial lai1 seek-EXP you'],
+      ['38', 'Wo lai Beijing kan ni', 'I spatial lai1 Beijing see you'],
+    ];
+    const run = (gloss) => I.parseExamples(EX.map(([n, o, g]) => `# (${n})\n${o}\n${gloss(g)}\n'x'`).join('\n\n'), false);
+    const asPrinted = run((g) => g);
+    const okNums = EX.filter((_, i) => !asPrinted.examples[i].problems.length).map(([n]) => n).join(' ');
+    const badNums = EX.filter((_, i) => asPrinted.examples[i].problems.length).map(([n]) => n).join(' ');
+    check('igt: 12 published Mandarin examples parse, 7 line up and 5 do not', asPrinted.errors.length === 0 && asPrinted.examples.length === 12
+      && okNums === '1 2 3 4 6 8 15' && badNums === '5 7 17 19 38');
+    const firstBad = (k) => asPrinted.examples[EX.findIndex(([n]) => n === k)].words.findIndex((w) => w.problem) + 1;
+    check('igt: the gloss shift starts at word 3 in examples 17 and 19', firstBad('17') === 3 && firstBad('19') === 3);
+    const dotted = run((g) => g.split('a few words').join('a.few words').split('non-spatial lai1').join('non-spatial.lai1').split('spatial lai1').join('spatial.lai1'));
+    const left = dotted.examples.flatMap((e) => e.problems);
+    check('igt: three dots leave exactly one complaint, the hyphen inside "non-spatial"', left.length === 1 && /"non-spatial\.lai1" has 2/.test(left[0]));
+    const fully = run((g) => g.split('a few words').join('a.few words').split('non-spatial lai1').join('non.spatial.lai1').split('spatial lai1').join('spatial.lai1'));
+    check('igt: dotting that too leaves all twelve clean', fully.examples.every((e) => !e.problems.length));
+    h.near('igt: ten of the twelve gloss lines carry an object-language form', EX.filter(([, , g]) => /\blai[123]\b/.test(g)).length, 10, 0);
+    check('igt: SFP, EXP and PER are not in the common label list, PFV and CL are', !I.COMMON.SFP && !I.COMMON.EXP && !I.COMMON.PER && I.COMMON.PFV === 'perfective' && I.COMMON.CL === 'classifier'); }
 };

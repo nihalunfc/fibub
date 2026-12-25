@@ -1,0 +1,88 @@
+---
+// #T1427 OEE calculator. Maths in src/lib/gaps/oee-calculator.ts.
+---
+<div class="tool-ui oc">
+  <section class="panel">
+    <h3>Overall equipment effectiveness (OEE)</h3>
+    <div class="oc-row">
+      <label>Planned production time (minutes) <input data-k="planned" inputmode="decimal" value="480" /></label>
+      <label>Downtime (minutes) <input data-k="downtime" inputmode="decimal" value="60" /></label>
+      <label>Ideal cycle time (seconds per piece) <input data-k="cycle" inputmode="decimal" value="30" /></label>
+      <label>Total pieces made <input data-k="total" inputmode="decimal" value="700" /></label>
+      <label>Good pieces <input data-k="good" inputmode="decimal" value="665" /></label>
+    </div>
+    <p class="oc-help">Planned time is the time the machine was meant to run. Downtime is every stop in it (breakdowns, changeovers, waiting). Ideal cycle time is the fastest time per piece the machine can sustain. Good pieces are the ones that pass first time.</p>
+    <p class="oc-big oc-main" aria-live="polite"></p>
+    <p class="oc-line oc-parts"></p>
+    <p class="oc-line oc-ref"></p>
+    <p class="oc-warn"></p>
+    <h4>Where the time went (the six big losses)</h4>
+    <div class="oc-scroll"><table class="oc-tbl"><thead><tr><th>Group</th><th>Big losses</th><th>Minutes</th></tr></thead><tbody class="oc-loss"></tbody></table></div>
+    <p class="oc-line oc-worst"></p>
+    <div class="oc-btns"><button type="button" class="oc-copy">Copy results</button></div>
+  </section>
+  <section class="panel">
+    <h3>MTBF, MTTR and availability</h3>
+    <div class="oc-row">
+      <label>Run time (hours) <input data-k="run" inputmode="decimal" value="720" /></label>
+      <label>Number of failures <input data-k="fails" inputmode="decimal" value="4" /></label>
+      <label>Total repair time (hours) <input data-k="repair" inputmode="decimal" value="20" /></label>
+    </div>
+    <p class="oc-help">MTBF is the average run time between failures. MTTR is the average time to repair one. Availability = MTBF / (MTBF + MTTR).</p>
+    <p class="oc-big oc-rel" aria-live="polite"></p>
+  </section>
+  <p class="oc-fine">OEE = availability x performance x quality. The 85% world-class level comes from Seiichi Nakajima's work on total productive maintenance (TPM) and is used as a reference, not a rule for every plant. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .oc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .oc .panel { padding: 16px; display: grid; gap: 10px; }
+  .oc h3, .oc h4 { font-size: 16px; margin: 0; }
+  .oc h4 { font-size: 14px; margin-top: 6px; }
+  .oc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .oc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .oc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .oc input:focus { border-color: var(--accent); outline: none; }
+  .oc-help, .oc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .oc-big { font-size: 22px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .oc-line { margin: 0; overflow-wrap: anywhere; }
+  .oc-warn { margin: 0; color: #b00020; font-size: 14px; }
+  .oc-scroll { overflow-x: auto; }
+  .oc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .oc-tbl th, .oc-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .oc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .oc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { oee, reliability, verdict, biggestLoss } from '../../lib/gaps/oee-calculator';
+  const root = document.querySelector('.oc') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const v = (k: string) => { const s = (root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value.trim(); return s === '' ? NaN : Number(s.replace(/,/g, '')); };
+  const pc = (x: number) => (Math.round(x * 1000) / 10).toString() + '%';
+  const m = (x: number) => (+x.toFixed(1)).toString();
+  let text = '';
+  const calc = () => {
+    const r = oee({ planned: v('planned'), downtime: v('downtime'), cycleSec: v('cycle'), total: v('total'), good: v('good') });
+    if (!r) { q('oc-main').textContent = 'Fill in every box with numbers (planned time and cycle time above 0).'; ['oc-parts', 'oc-ref', 'oc-warn', 'oc-worst'].forEach((c) => (q(c).textContent = '')); q('oc-loss').innerHTML = ''; text = ''; }
+    else {
+      q('oc-main').textContent = `OEE ${pc(r.oee)}`;
+      q('oc-parts').textContent = `Availability ${pc(r.availability)} x Performance ${pc(r.performance)} x Quality ${pc(r.quality)}`;
+      q('oc-ref').textContent = verdict(r.oee) + ' (Reference: 85%.)';
+      q('oc-warn').textContent = r.warn.join(' ');
+      q('oc-loss').innerHTML = [
+        ['Availability', 'Breakdowns; setup and adjustments', r.downtimeMin],
+        ['Performance', 'Small stops and idling; reduced speed', r.speedLossMin],
+        ['Quality', 'Start-up rejects; production rejects', r.qualityLossMin],
+        ['Fully productive', 'Making good pieces at ideal speed', r.productiveMin],
+      ].map((x) => `<tr><td>${x[0]}</td><td>${x[1]}</td><td>${m(x[2] as number)}</td></tr>`).join('');
+      q('oc-worst').textContent = `Biggest loss: ${biggestLoss(r)}.`;
+      text = `OEE ${pc(r.oee)} = availability ${pc(r.availability)} x performance ${pc(r.performance)} x quality ${pc(r.quality)}\nBiggest loss: ${biggestLoss(r)}`;
+    }
+    const rel = reliability(v('run'), v('fails'), v('repair'));
+    q('oc-rel').textContent = rel ? `MTBF ${m(rel.mtbf)} h, MTTR ${m(rel.mttr)} h, availability ${pc(rel.availability)}` : 'Fill in run time, failures (at least 1) and repair time.';
+  };
+  root.addEventListener('input', calc);
+  q('oc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy results'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

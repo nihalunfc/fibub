@@ -1,0 +1,75 @@
+---
+// #T1847 Cat age calculator
+---
+<div class="tool-ui cac">
+  <section class="panel">
+    <div class="cac-row">
+      <label>Years <input data-k="y" inputmode="numeric" value="5" /></label>
+      <label>Extra months <input data-k="m" inputmode="numeric" value="0" /></label>
+      <label>Where does the cat live?
+        <select data-k="out"><option value="in">Indoors</option><option value="out">Outdoors or both</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="cac-big cac-human"></p>
+    <p class="cac-stage"></p>
+    <p class="cac-note"></p>
+    <p class="cac-work"></p>
+    <p class="cac-out-note"></p>
+    <button type="button" class="cac-copy">Copy result</button>
+  </section>
+  <details class="panel"><summary>The chart</summary>
+    <table class="cac-tbl"><thead><tr><th>Cat age</th><th>Human years</th><th>Stage</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="cac-fine">An estimate, not veterinary advice. Chart: 1 year = 15, 2 years = 24, then 4 per year. Stages follow the AAHA/AAFP 2021 feline life stage guidelines (check the official source). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cac { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cac .panel { padding: 16px; }
+  .cac-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .cac label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cac input, .cac select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cac input:focus, .cac select:focus { border-color: var(--accent); outline: none; }
+  .cac p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cac-big { font-size: 26px; font-weight: 700; }
+  .cac-note, .cac-work, .cac-out-note, .cac-fine { color: var(--muted); font-size: 14px; }
+  .cac button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; }
+  .cac-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cac-tbl th, .cac-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .cac-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+</style>
+
+<script>
+  import { humanYears, stageOf, toMonths, outdoorNote } from '../../lib/everyday/cat-age-calculator';
+  const root = document.querySelector('.cac') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s));
+  const age = (m: number) => (m < 12 ? `${m} month${m === 1 ? '' : 's'}` : `${m / 12} year${m === 12 ? '' : 's'}`);
+  const rows = [1, 3, 6, 12, 24, 48, 72, 96, 120, 144, 180, 240];
+  const tb = root.querySelector('.cac-tbl tbody') as HTMLElement;
+  rows.forEach((m) => { const tr = document.createElement('tr'); tr.dataset.m = String(m); for (const c of [age(m), n(humanYears(m), 0), stageOf(m).name]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); });
+  let summary = '';
+  const calc = () => {
+    const y = num(el('y').value), m = num(el('m').value), mo = toMonths(y, m);
+    const clear = (t: string) => { for (const c of ['cac-human', 'cac-stage', 'cac-work', 'cac-out-note']) q(c).textContent = ''; q('cac-note').textContent = t; summary = ''; };
+    root.querySelectorAll('.cac-tbl tbody tr').forEach((r) => r.classList.remove('now'));
+    if (!Number.isFinite(mo) || y < 0 || m < 0) return clear('Type the cat\'s age: years and months as plain numbers, not below 0.');
+    if (mo === 0) return clear('A newborn is 0 months: type at least 1 month.');
+    if (mo > 360) return clear('That is over 30 years. Please check the age: the oldest cats on record lived to about 38.');
+    const h = humanYears(mo), st = stageOf(mo);
+    q('cac-human').textContent = `About ${n(h, 0)} human years`;
+    q('cac-stage').textContent = `Life stage: ${st.name}`;
+    q('cac-note').textContent = st.note;
+    q('cac-work').textContent = mo >= 24 ? `Working: 24 + ${n((mo - 24) / 12, 2)} years x 4 = ${n(h, 1)}.` : 'Working: under 2 years, read between the chart points (6 months = 10, 1 year = 15, 2 years = 24).';
+    q('cac-out-note').textContent = outdoorNote(el('out').value === 'out');
+    summary = `A cat aged ${age(mo)} is about ${n(h, 0)} in human years (${st.name}).`;
+    let best: HTMLElement | null = null; root.querySelectorAll<HTMLElement>('.cac-tbl tbody tr').forEach((r) => { if (Number(r.dataset.m) <= mo) best = r; }); best?.classList.add('now');
+  };
+  root.addEventListener('input', calc);
+  q('cac-copy').addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  calc();
+</script>

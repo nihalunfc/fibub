@@ -1,0 +1,91 @@
+---
+// #T1997 Baby milestones
+import { STAGES } from '../../lib/everyday/baby-milestones';
+---
+<div class="tool-ui bms">
+  <section class="panel">
+    <div class="bms-row">
+      <label>Child's age: years <input data-k="y" inputmode="numeric" value="0" /></label>
+      <label>and months <input data-k="m" inputmode="numeric" value="9" /></label>
+      <label>Show the list for <select data-k="stage">{STAGES.map((s) => <option value={String(s.months)}>{s.label}</option>)}</select></label>
+    </div>
+    <p class="bms-sum" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <p class="bms-hint">Tick what your child does most of the time. The lists show things most children (75% or more) can do by this age, so a missing tick is a question to ask, not a verdict.</p>
+    <div class="bms-list"></div>
+    <p class="bms-prog" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <label class="bms-ck"><input type="checkbox" data-k="keep" /> Keep my ticks on this device</label>
+    <p class="bms-small">Off by default. When ticked, your ticks stay in this browser only (never sent anywhere) so they are here next visit. Press Clear to remove them.</p>
+    <div class="bms-btns"><button type="button" class="bms-print">Print for the check-up</button><button type="button" class="bms-copy">Copy things to ask</button><button type="button" class="bms-clear">Clear ticks</button></div>
+    <p class="bms-ask"></p>
+  </section>
+  <div class="bms-act" role="note"><strong>Not a diagnosis. Talk to your doctor.</strong> Talk with your child's doctor if your child is not doing one or more of these things, has lost a skill they had, or you have any other worry. Ask about a developmental screening at the regular check-ups. You do not need to wait for a visit to ask. In the US you can also find your state's free early-intervention programme (cdc.gov/FindEI); elsewhere ask your doctor or health visitor.</div>
+  <p class="bms-fine">Milestones are written in fibub's own words from the CDC's "Learn the Signs. Act Early." lists (2022 update, made with the American Academy of Pediatrics), read on 2026-12-08. Children develop at different speeds, and premature babies may need a corrected age. Check the official source (cdc.gov/ActEarly).</p>
+</div>
+
+<style is:inline>
+  .bms { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bms .panel { padding: 16px; }
+  .bms-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bms label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bms .bms-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bms input, .bms select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .bms input[type="checkbox"] { width: 22px; height: 22px; min-height: 0; flex: none; }
+  .bms-sum { font-weight: 600; margin: 10px 0 0; }
+  .bms-hint, .bms-small, .bms-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .bms-list h3 { font-size: 15px; margin: 14px 0 4px; }
+  .bms-list label.bms-it { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 15px; padding: 8px 0; min-height: 44px; border-bottom: 1px solid var(--line); }
+  .bms-prog { font-weight: 600; margin: 12px 0 0; }
+  .bms-act { border: 2px solid var(--accent); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .bms-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bms-btns button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bms-ask { white-space: pre-line; font-size: 14px; margin: 10px 0 0; }
+  @media print { .bms .bms-btns, .bms .bms-ck, .bms .bms-small, .bms-row { display: none; } }
+</style>
+
+<script>
+  import { STAGES, CATS, itemId, stageFor, monthsFrom, progress, type Cat } from '../../lib/everyday/baby-milestones';
+  const root = document.querySelector('.bms') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const KEY = 'fibub-baby-milestones-v1';
+  let done = new Set<string>();
+  try { const s = localStorage.getItem(KEY); if (s) { done = new Set(JSON.parse(s)); el('keep').checked = true; } } catch {}
+  const save = () => { try { if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify([...done])); else localStorage.removeItem(KEY); } catch {} };
+  const stage = () => STAGES.find((s) => s.months === +el('stage').value)!;
+  const age = () => monthsFrom(+el('y').value, +el('m').value);
+  const draw = () => {
+    const a = age(), s = stage();
+    const st = stageFor(a);
+    q('bms-sum').textContent = !Number.isFinite(a) || a > 71 ? 'Type an age from birth to 5 years 11 months (the lists run from 2 months to 5 years).' : a < 2 ? 'Under 2 months: the first list is for 2 months. Ask your doctor about this age.' : `Age ${a} months: the nearest list reached is ${st!.label}.`;
+    const box = q('bms-list'); box.innerHTML = '';
+    for (const c of Object.keys(CATS) as Cat[]) {
+      const h = document.createElement('h3'); h.textContent = CATS[c]; box.append(h);
+      s.items[c].forEach((txt, i) => {
+        const id = itemId(s.months, c, i), l = document.createElement('label'); l.className = 'bms-it';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = done.has(id);
+        cb.addEventListener('change', () => { cb.checked ? done.add(id) : done.delete(id); save(); stats(); });
+        l.append(cb, document.createTextNode(txt)); box.append(l);
+      });
+    }
+    stats();
+  };
+  const stats = () => {
+    const s = stage(), p = progress(s, done);
+    q('bms-prog').textContent = `${s.label}: ${p.done} of ${p.of} ticked.` + (p.left ? ` ${p.left} to ask about or watch for.` : ' All ticked.');
+    const open: string[] = [];
+    for (const c of Object.keys(CATS) as Cat[]) s.items[c].forEach((t, i) => { if (!done.has(itemId(s.months, c, i))) open.push('- ' + t); });
+    q('bms-ask').textContent = open.length ? `Not yet ticked at ${s.label} (ask the doctor):\n` + open.join('\n') : 'Everything on this list is ticked.';
+  };
+  const auto = () => { const st = stageFor(age()) ?? STAGES[0]; el('stage').value = String(st.months); draw(); };
+  for (const k of ['y', 'm']) el(k).addEventListener('input', auto);
+  el('stage').addEventListener('change', draw);
+  el('keep').addEventListener('change', save);
+  q('bms-print').addEventListener('click', () => window.print());
+  q('bms-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(q('bms-ask').textContent || ''); q('bms-copy').textContent = 'Copied'; setTimeout(() => (q('bms-copy').textContent = 'Copy things to ask'), 1500); } catch {} });
+  q('bms-clear').addEventListener('click', () => { done = new Set(); try { localStorage.removeItem(KEY); } catch {} draw(); });
+  auto();
+</script>

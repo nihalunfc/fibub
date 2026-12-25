@@ -1,0 +1,108 @@
+---
+// #T1431 Signal scaling
+import { SIGNALS } from '../../lib/gaps/signal-scaling';
+---
+<div class="tool-ui ss">
+  <section class="panel">
+    <h3>Loop signal and engineering value</h3>
+    <p class="ss-small">Type in either box and the other one updates. The range is the two values the transmitter was set to for its low and high end.</p>
+    <div class="ss-row">
+      <label>Signal type <select data-l="sig">{SIGNALS.map((s) => <option value={s.id}>{s.name}</option>)}</select></label>
+      <label>Range low (at the signal's low end) <input data-l="lo" type="number" inputmode="decimal" step="any" value="0" /></label>
+      <label>Range high (at the signal's high end) <input data-l="hi" type="number" inputmode="decimal" step="any" value="200" /></label>
+      <label>Unit name <input data-l="unit" value="psi" maxlength="12" spellcheck="false" /></label>
+      <label><span data-l="siglabel">Signal (mA)</span> <input data-l="s" type="number" inputmode="decimal" step="any" value="12" /></label>
+      <label><span data-l="englabel">Value (psi)</span> <input data-l="e" type="number" inputmode="decimal" step="any" /></label>
+    </div>
+    <p class="ss-out" data-l="out" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Thermocouple</h3>
+    <p class="ss-small">Voltage and temperature from the NIST ITS-90 tables. Cold junction is the temperature at the meter's terminals; leave it at 0 for the raw table value.</p>
+    <div class="ss-row">
+      <label>Type <select data-t="type"><option value="K">K</option><option value="J">J</option><option value="T">T</option></select></label>
+      <label>Cold junction (degrees C) <input data-t="ref" type="number" inputmode="decimal" step="any" value="0" /></label>
+      <label>Hot junction (degrees C) <input data-t="c" type="number" inputmode="decimal" step="any" value="100" /></label>
+      <label>Voltage read (mV) <input data-t="mv" type="number" inputmode="decimal" step="any" /></label>
+    </div>
+    <p class="ss-out" data-t="out" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>RTD (Pt100 and Pt1000)</h3>
+    <p class="ss-small">Platinum sensors using the Callendar-Van Dusen equation of IEC 60751 (alpha 0.00385), from -200 to 850 degrees C.</p>
+    <div class="ss-row">
+      <label>Sensor <select data-r="r0"><option value="100">Pt100</option><option value="1000">Pt1000</option></select></label>
+      <label>Temperature (degrees C) <input data-r="c" type="number" inputmode="decimal" step="any" value="100" /></label>
+      <label>Resistance (ohms) <input data-r="ohm" type="number" inputmode="decimal" step="any" /></label>
+    </div>
+    <p class="ss-out" data-r="out" aria-live="polite"></p>
+  </section>
+  <p class="ss-fine">Thermocouple polynomials: NIST Monograph 175 (ITS-90), checked 2026-12-07; temperature from voltage is solved from the same polynomials. RTD: IEC 60751. Loop fault bands: NAMUR NE43. Check the official source for your instrument. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ss { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ss .panel { padding: 16px; }
+  .ss h3 { font-size: 16px; margin: 0 0 10px; }
+  .ss-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ss label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; align-content: start; }
+  .ss input, .ss select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ss input:focus, .ss select:focus { border-color: var(--accent); outline: none; }
+  .ss-out { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; min-height: 1.4em; }
+  .ss-small, .ss-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+</style>
+
+<script>
+  import { SIGNALS, signalToEng, engToSignal, percentOfSpan, loopStatus, tcMv, tcTemp, tcRange, tcMeasured, tcHot, rtdOhms, rtdTemp } from '../../lib/gaps/signal-scaling';
+  const root = document.querySelector('.ss') as HTMLElement;
+  const q = (a: string, k: string) => root.querySelector(`[data-${a}="${k}"]`) as HTMLInputElement;
+  const n = (a: string, k: string) => { const v = q(a, k).value.trim(); return v === '' ? NaN : Number(v); };
+  const r = (x: number, d = 4) => String(+x.toFixed(d));
+  const setv = (a: string, k: string, x: number, d = 4) => { q(a, k).value = Number.isFinite(x) ? r(x, d) : ''; };
+
+  // Loop
+  const sigInfo = () => SIGNALS.find((s) => s.id === q('l', 'sig').value)!;
+  const loop = (from: 's' | 'e') => {
+    const s = sigInfo(), lo = n('l', 'lo'), hi = n('l', 'hi'), unit = q('l', 'unit').value.trim();
+    (root.querySelector('[data-l="siglabel"]') as HTMLElement).textContent = `Signal (${s.unit})`;
+    (root.querySelector('[data-l="englabel"]') as HTMLElement).textContent = `Value${unit ? ' (' + unit + ')' : ''}`;
+    const out = root.querySelector('[data-l="out"]') as HTMLElement;
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo === hi) { out.textContent = 'Type a range low and a range high that are different.'; return; }
+    if (from === 's') { const sv = n('l', 's'); setv('l', 'e', Number.isFinite(sv) ? signalToEng(sv, s.min, s.max, lo, hi) : NaN); }
+    else { const ev = n('l', 'e'); setv('l', 's', Number.isFinite(ev) ? engToSignal(ev, s.min, s.max, lo, hi) : NaN); }
+    const sv = n('l', 's'), ev = n('l', 'e');
+    if (!Number.isFinite(sv)) { out.textContent = ''; return; }
+    out.textContent = `${r(sv)} ${s.unit} is ${r(ev)} ${unit} (${r(percentOfSpan(sv, s.min, s.max), 2)}% of span).` + (s.id === '4-20mA' ? ' ' + loopStatus(sv) + '.' : '');
+  };
+  root.querySelectorAll('[data-l="sig"],[data-l="lo"],[data-l="hi"],[data-l="unit"]').forEach((e) => e.addEventListener('input', () => loop('s')));
+  q('l', 's').addEventListener('input', () => loop('s'));
+  q('l', 'e').addEventListener('input', () => loop('e'));
+
+  // Thermocouple
+  const tc = (from: 'c' | 'mv') => {
+    const type = q('t', 'type').value, ref = n('t', 'ref') || 0, out = root.querySelector('[data-t="out"]') as HTMLElement;
+    const [lo, hi] = tcRange(type);
+    if (from === 'c') { const c = n('t', 'c'); setv('t', 'mv', Number.isFinite(c) ? tcMeasured(type, c, ref) : NaN); }
+    else { const mv = n('t', 'mv'); setv('t', 'c', Number.isFinite(mv) ? tcHot(type, mv, ref) : NaN, 2); }
+    const c = n('t', 'c'), mv = n('t', 'mv');
+    out.textContent = Number.isFinite(c) && Number.isFinite(mv) ? `Type ${type}: ${r(c, 2)} degrees C reads ${r(mv)} mV with the cold junction at ${r(ref, 2)} degrees C.`
+      : `Out of range. Type ${type} is valid from ${lo} to ${hi} degrees C.`;
+  };
+  root.querySelectorAll('[data-t="type"],[data-t="ref"]').forEach((e) => e.addEventListener('input', () => tc('c')));
+  q('t', 'c').addEventListener('input', () => tc('c'));
+  q('t', 'mv').addEventListener('input', () => tc('mv'));
+
+  // RTD
+  const rtd = (from: 'c' | 'ohm') => {
+    const r0 = n('r', 'r0'), out = root.querySelector('[data-r="out"]') as HTMLElement;
+    if (from === 'c') { const c = n('r', 'c'); setv('r', 'ohm', Number.isFinite(c) && c >= -200 && c <= 850 ? rtdOhms(r0, c) : NaN, 3); }
+    else { const o = n('r', 'ohm'); setv('r', 'c', Number.isFinite(o) ? rtdTemp(r0, o) : NaN, 2); }
+    const c = n('r', 'c'), o = n('r', 'ohm');
+    out.textContent = Number.isFinite(c) && Number.isFinite(o) ? `${r0 === 100 ? 'Pt100' : 'Pt1000'}: ${r(c, 2)} degrees C is ${r(o, 3)} ohms.` : 'Out of range. Valid from -200 to 850 degrees C.';
+  };
+  q('r', 'r0').addEventListener('input', () => rtd('c'));
+  q('r', 'c').addEventListener('input', () => rtd('c'));
+  q('r', 'ohm').addEventListener('input', () => rtd('ohm'));
+
+  loop('s'); tc('c'); rtd('c');
+</script>

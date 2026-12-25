@@ -1,0 +1,16 @@
+---
+// #T2252 Lists widget. The widget itself is shared with the installable page /widgets/list/.
+import ListUI from '../../components/widgets/ListUI.astro';
+---
+<ListUI>
+  <a class="wg-btn main" href="/widgets/list/">Put it on your home screen</a>
+</ListUI>
+
+<style is:inline>
+  .wg a.wg-btn { display: inline-flex; align-items: center; text-decoration: none; }
+</style>
+
+<script>
+  import { mountList } from '../../lib/widgets/list';
+  mountList(document.querySelector<HTMLElement>('.ls')!);
+</script>

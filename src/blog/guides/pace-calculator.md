@@ -35,7 +35,7 @@ T₁ and D₁ are a time and distance you have run. D₂ is the race you want to
 3. For a standard race, press **5 km**, **10 km**, **Half marathon** or **Marathon** to fill in the distance.
 4. Read the answer, and the line under it with pace in both units and speed in km/h and mph.
 5. Scroll to **Splits** for the table of even splits, one row per km or mile, matching your distance unit.
-6. In **Race time predictor**, read the predicted time and pace for 1 mile, 5 km, 10 km, half and full marathon. Change **Fatigue exponent k** to try a different fade. **Reset** brings back the example.
+6. In **Race time predictions**, read the predicted time and pace for 1 mile, 5 km, 10 km, half and full marathon. Change **Fatigue exponent k** to try a different fade. **Reset** brings back the example.
 
 ## A worked example
 

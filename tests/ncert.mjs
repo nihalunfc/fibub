@@ -29,6 +29,16 @@ for (const [id, pr] of Object.entries(PROBLEMS)) {
     ok(`problem ${id} has question, hint and solution`, [p.q, p.hint, p.solution].every((s) => typeof s === 'string' && s.length > 10 && !/undefined|NaN/.test(s)));
     if (pr.verify) near(`problem ${id} independent answer`, p.answer, pr.verify(p));
   }
+  // 60 seeded runs: the independent answer must agree every time, and the answer must not be the same number on every run.
+  let s = 12345 + id.length;
+  const seeded = () => { s = (s * 48271) % 2147483647; return (s - 1) / 2147483646; };
+  const answers = new Set();
+  for (let i = 0; i < 60; i++) {
+    let p; try { p = pr.make(seeded); } catch { continue; }
+    answers.add(+(+p.answer).toPrecision(6));
+    if (pr.verify) near(`problem ${id} independent answer (seeded run ${i})`, p.answer, pr.verify(p));
+  }
+  ok(`problem ${id} gives different answers on different runs (got only ${[...answers]})`, answers.size > 1);
 }
 
 // Which tools are live (src/tools/<id>/guide.md: status: live).

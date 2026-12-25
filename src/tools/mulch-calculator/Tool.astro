@@ -1,0 +1,134 @@
+---
+// #T1211 Mulch calculator
+---
+<div class="tool-ui ml">
+  <section class="panel">
+    <h3>Your beds</h3>
+    <div class="ml-row">
+      <label>Units <select data-k="u"><option value="m">Metric (m, cm)</option><option value="i">Imperial (ft, in)</option></select></label>
+      <label>Material <select data-k="mat"><option value="0.30">Bark mulch (0.30 t/m³)</option><option value="0.60">Compost (0.60 t/m³)</option><option value="1.20">Topsoil (1.20 t/m³)</option><option value="1.50">Gravel (1.50 t/m³)</option><option value="1.60">Sand (1.60 t/m³)</option><option value="x">Custom density</option></select></label>
+      <label>Custom density (t/m³) <input data-k="dens" inputmode="decimal" value="1" /></label>
+    </div>
+    <ul class="ml-beds" aria-label="Beds"></ul>
+    <button type="button" class="ml-add">Add a bed</button>
+    <div class="ml-row">
+      <label><span class="ml-dl">Depth (cm)</span> <input data-k="d" inputmode="decimal" value="5" /></label>
+      <label>Extra for settling (%) <input data-k="extra" inputmode="decimal" value="5" /></label>
+      <label>Bag size <select data-k="bag"><option value="56.634">2 cu ft (56.6 L)</option><option value="28.317">1 cu ft (28.3 L)</option><option value="84.951">3 cu ft (85 L)</option><option value="40">40 L</option><option value="50" selected>50 L</option></select></label>
+    </div>
+    <details class="ml-more"><summary>Prices (any currency)</summary>
+      <div class="ml-row">
+        <label>Price per bag <input data-k="pb" inputmode="decimal" /></label>
+        <label>Bulk price per m³ <input data-k="pm" inputmode="decimal" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel ml-res" aria-live="polite">
+    <p class="ml-big ml-vol"></p>
+    <p class="ml-vol2"></p>
+    <p class="ml-bags"></p>
+    <p class="ml-wt"></p>
+    <p class="ml-cost"></p>
+    <p class="ml-work"></p>
+    <p class="ml-say"></p>
+  </section>
+  <div class="ml-btns"><button type="button" class="ml-copy">Copy result</button> <button type="button" class="ml-csv">Download CSV</button> <button type="button" class="ml-reset">Reset</button></div>
+  <p class="ml-fine">Geometry is standard; densities are rounded typical supplier figures (see the guide), checked 2026-12-05; ask your supplier and check the official source of your local extension service for depths. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ml { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ml .panel { padding: 16px; }
+  .ml h3 { font-size: 16px; margin: 0 0 10px; }
+  .ml-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin: 12px 0; }
+  .ml-beds { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+  .ml-beds li { display: grid; grid-template-columns: 1fr 1fr 1fr 44px; gap: 6px; align-items: end; }
+  .ml-beds li select { grid-column: 1 / -1; }
+  .ml label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .ml input, .ml select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ml input:focus, .ml select:focus { border-color: var(--accent); outline: none; }
+  .ml-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .ml-big { font-size: 24px; font-weight: 700; }
+  .ml-say, .ml-work { color: var(--muted); font-size: 14px; }
+  .ml button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ml-beds button { padding: 0; min-width: 44px; }
+  .ml-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ml-more summary { cursor: pointer; font-size: 14px; }
+  .ml-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.ml') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const list = root.querySelector('.ml-beds') as HTMLElement;
+  const FT = 0.3048, IN = 0.0254, YD3 = 0.764555, FT3 = 0.0283168;
+  let text = '', csv = '';
+  const imp = () => el('u').value === 'i';
+  const addBed = (shape: string, a: string, b: string) => {
+    const li = document.createElement('li');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Shape');
+    [['r', 'Rectangle'], ['c', 'Circle'], ['t', 'Triangle']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }); sel.value = shape;
+    const mk = (cls: string, v: string) => { const l = document.createElement('label'); const s = document.createElement('span'); const i = document.createElement('input'); i.inputMode = 'decimal'; i.className = cls; i.value = v; i.addEventListener('input', calc); l.append(s, i); return l; };
+    const la = mk('ml-a', a), lb = mk('ml-b', b);
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove this bed'); rm.addEventListener('click', () => { li.remove(); relabel(); calc(); });
+    sel.addEventListener('change', () => { relabel(); calc(); });
+    const spacer = document.createElement('span');
+    li.append(sel, la, lb, rm); list.append(li); relabel();
+  };
+  const relabel = () => {
+    const u = imp() ? 'ft' : 'm';
+    root.querySelector('.ml-dl')!.textContent = `Depth (${imp() ? 'in' : 'cm'})`;
+    [...list.children].forEach((li, i) => {
+      const s = (li.querySelector('select') as HTMLSelectElement).value;
+      const sp = li.querySelectorAll('span'); const lb = li.querySelectorAll('label')[1] as HTMLElement;
+      sp[0].textContent = `Bed ${i + 1} ${s === 'c' ? 'diameter' : s === 't' ? 'base' : 'length'} (${u})`;
+      sp[1].textContent = `${s === 't' ? 'Height' : 'Width'} (${u})`;
+      lb.style.visibility = s === 'c' ? 'hidden' : 'visible';
+    });
+  };
+  const calc = () => {
+    const I = imp(), lf = I ? FT : 1;
+    const beds = [...list.children].map((li) => ({ s: (li.querySelector('select') as HTMLSelectElement).value, a: num((li.querySelector('.ml-a') as HTMLInputElement).value) * lf, b: num((li.querySelector('.ml-b') as HTMLInputElement).value) * lf }));
+    const names = ['ml-vol', 'ml-vol2', 'ml-bags', 'ml-wt', 'ml-cost', 'ml-work'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('ml-say').textContent = m; text = csv = ''; };
+    if (!beds.length) return bad('Add at least one bed.');
+    if (beds.some((b) => !(b.a > 0) || (b.s !== 'c' && !(b.b > 0)))) return bad('Each bed needs sizes more than 0.');
+    if (beds.some((b) => b.a > 10000 || b.b > 10000)) return bad('A size is too large. Check the units.');
+    const d = num(el('d').value) * (I ? IN : 0.01), ex = num(el('extra').value), bag = +el('bag').value;
+    if (!(d > 0) || d > 3) return bad('Type a depth more than 0 (and under 3 m).');
+    if (!(ex >= 0) || ex > 100) return bad('Extra for settling must be between 0 and 100%.');
+    const dens = el('mat').value === 'x' ? num(el('dens').value) : +el('mat').value;
+    if (!(dens > 0)) return bad('Type a custom density more than 0.');
+    const areas = beds.map((b) => (b.s === 'r' ? b.a * b.b : b.s === 'c' ? Math.PI * (b.a / 2) ** 2 : (b.a * b.b) / 2));
+    const area = areas.reduce((x, y) => x + y, 0), v0 = area * d, v = v0 * (1 + ex / 100);
+    const bags = Math.ceil(v * 1000 / bag - 1e-9), t = v * dens;
+    out('ml-vol').textContent = `${n(v * 1000 / 1000, 3)} m³ (${n(v / YD3, 3)} cubic yards)`;
+    out('ml-vol2').textContent = `${n(v / FT3, 1)} cubic feet · ${n(v * 1000, 0)} litres · area ${n(I ? area / (FT * FT) : area, 2)} ${I ? 'sq ft' : 'm²'}`;
+    out('ml-bags').textContent = `Bags: ${bags} (each ${n(bag, 1)} L)`;
+    out('ml-wt').textContent = `Weight: about ${n(t, 2)} tonnes (${n(t * 1000 / 907.185, 2)} US tons) at ${n(dens, 2)} t/m³.`;
+    const pb = num(el('pb').value), pm = num(el('pm').value);
+    const cb = pb > 0 ? bags * pb : NaN, cm = pm > 0 ? v * pm : NaN;
+    out('ml-cost').textContent = [Number.isFinite(cb) ? `In bags: ${n(cb, 2)}` : '', Number.isFinite(cm) ? `Bulk: ${n(cm, 2)}` : '', Number.isFinite(cb) && Number.isFinite(cm) ? (cb < cm ? 'Bags are cheaper.' : cm < cb ? 'Bulk is cheaper.' : '') : ''].filter(Boolean).join(' · ');
+    out('ml-work').textContent = `Working: area ${n(area, 2)} m² × depth ${n(d * 100, 1)} cm = ${n(v0, 3)} m³, plus ${n(ex, 0)}% = ${n(v, 3)} m³.`;
+    out('ml-say').textContent = el('mat').value === '0.30' && d < 0.03 ? 'Mulch under 3 cm deep will not hold back weeds well; 5 to 8 cm is usual. Keep it off plant stems.' : 'Densities are rough: moisture changes the weight. Ask your supplier.';
+    text = [out('ml-vol'), out('ml-vol2'), out('ml-bags'), out('ml-wt')].map((x) => x.textContent).join('\n');
+    csv = 'Bed,Shape,Area m2\n' + beds.map((b, i) => `${i + 1},${b.s === 'r' ? 'rectangle' : b.s === 'c' ? 'circle' : 'triangle'},${areas[i].toFixed(3)}`).join('\n') + `\n\nDepth m,${d.toFixed(4)}\nVolume m3 (with extra),${v.toFixed(3)}\nBags,${bags}\nWeight tonnes,${t.toFixed(3)}\n`;
+  };
+  el('u').addEventListener('change', () => {
+    const I = imp();
+    const dv = num(el('d').value); if (Number.isFinite(dv)) el('d').value = String(+(I ? dv / 2.54 : dv * 2.54).toFixed(2));
+    list.querySelectorAll('.ml-a,.ml-b').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+(I ? v / FT : v * FT).toFixed(2)); });
+    relabel(); calc();
+  });
+  for (const k of ['mat', 'bag']) el(k).addEventListener('change', calc);
+  for (const k of ['dens', 'd', 'extra', 'pb', 'pm']) el(k).addEventListener('input', calc);
+  root.querySelector('.ml-add')!.addEventListener('click', () => { addBed('r', '3', '1'); calc(); });
+  out('ml-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('ml-copy').textContent = 'Copied'; setTimeout(() => (out('ml-copy').textContent = 'Copy result'), 1500); } catch { out('ml-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('ml-csv').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'mulch.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { el('u').value = 'm'; el('mat').value = '0.30'; el('dens').value = '1'; el('d').value = '5'; el('extra').value = '5'; el('bag').value = '50'; el('pb').value = ''; el('pm').value = ''; list.innerHTML = ''; addBed('r', '4', '2'); addBed('c', '2', ''); relabel(); calc(); };
+  out('ml-reset').addEventListener('click', reset);
+  reset();
+</script>

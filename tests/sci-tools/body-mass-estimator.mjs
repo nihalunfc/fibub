@@ -22,6 +22,19 @@ export default async (check) => {
   check('allometry: typed equation, base 10 and base e', near(fromEquation(-2, 2.5, 100), 10 ** 3, 1e-12) && near(fromEquation(1, 3, Math.E ** 2, 'e', 1.1), Math.exp(7) * 1.1, 1e-12));
   { const fo = readRows(EXAMPLE_FOSSILS, 1), sp = readRows('Fossil A 160\nBig one 2.5', 1); check('allometry: fossil rows, names with spaces', fo.names.join() === 'Fossil A,Fossil B,Fossil C' && fo.cols[0].join() === '160,65,410' && sp.names.join() === 'Fossil A,Big one' && sp.cols[0].join() === '160,2.5'); }
   { const b = readRows('X,M\n10,5\n20\n-3,4\n30,40', 2); check('allometry: bad rows reported, unnamed rows numbered', b.errors.length === 2 && b.errors[1].includes('above zero') && b.names.join() === 'Specimen 1,Specimen 2'); }
+  // The Tyrannosaurus rex growth paper's Table 4 (PeerJ 14: e20469, CC BY 4.0): twelve femoral circumference (mm)
+  // and body mass (kg) pairs that were produced by one undisclosed equation, so the fit recovers it.
+  {
+    const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const tc = [312.5, 197.3, 399.4, 291.7, 166.1, 393.1, 332, 292.5, 369.7, 321.5, 261.8, 395.4];
+    const tm = [1541.4, 434.5, 3029.5, 1274.9, 270.4, 2898.4, 1821.1, 1284.5, 2447.6, 1666.7, 946.7, 2945.5];
+    const t = fitAllometry(tc, tm);
+    check('allometry: T. rex Table 4 recovers log10 M = -3.681589 + 2.753451 log10 C', abs(t.a, -3.681589, 5e-7) && abs(t.b, 2.753451, 5e-7) && t.r2 > 0.9999999 && t.seePct < 0.02 && t.pe < 0.02);
+    check('allometry: the recovered equation gives 1923.7 kg at 338.7 mm (0.09 % from the paper)', abs(fromEquation(t.a, t.b, 338.7), 1923.7, 0.05));
+    // Inverting it: the paper's 26.9 kg needs 71.84 mm, so a circumference printed as 71.8 cm would be 15,227 kg.
+    const inv = (m) => 10 ** ((Math.log10(m) - t.a) / t.b);
+    check('allometry: 26.9 kg inverts to 71.84 mm, and 718 mm gives 15,227 kg', abs(inv(26.9), 71.84, 0.005) && abs(fromEquation(t.a, t.b, 718), 15227, 1));
+  }
   // An exact power law gives SEE 0, smearing 1 and b exactly.
   { const g = fitAllometry([1, 2, 4, 8], [3, 3 * 2 ** 1.5, 3 * 4 ** 1.5, 3 * 8 ** 1.5]); check('allometry: exact power law M = 3 X^1.5', near(g.b, 1.5, 1e-12) && near(10 ** g.a, 3, 1e-12) && g.see < 1e-12 && near(g.smear, 1, 1e-12)); }
 };

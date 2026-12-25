@@ -1,0 +1,216 @@
+---
+// #T1941 Kinetic Monte Carlo: residence-time (BKL) algorithm for crystal growth, adatom diffusion and island nucleation.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax kmc">
+  <div class="ax-card">
+    <h2>Growth model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="km-pre"></select></label>
+      <label>Lattice side L <select class="km-L"><option>32</option><option selected>64</option><option>128</option></select></label>
+      <label>Attempt frequency ν (1/s) <input class="km-nu" inputmode="decimal" value="1e13" /></label>
+      <label>Hop barrier E<sub>d</sub> (eV) <input class="km-Ed" inputmode="decimal" value="0.5" /></label>
+      <label>Bond energy E<sub>b</sub> (eV) <input class="km-Eb" inputmode="decimal" value="0.6" /></label>
+      <label>Step-edge barrier E<sub>s</sub> (eV) <input class="km-Es" inputmode="decimal" value="0" /></label>
+      <label>Temperature T (K) <input class="km-T" inputmode="decimal" value="240" /></label>
+      <label>Flux F (monolayers/s) <input class="km-F" inputmode="decimal" value="0.01" /></label>
+      <label>Deposit up to (monolayers) <input class="km-th" inputmode="decimal" value="0.3" /></label>
+      <label>Random seed <input class="km-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help km-note"></p>
+    <p class="ax-help km-derived"></p>
+    <p class="ax-err km-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small km-run">Run</button><button type="button" class="btn secondary small km-stop" hidden>Stop</button><progress class="km-prog" max="100" value="0"></progress><span class="ax-help km-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card km-out">
+    <h2>Result</h2>
+    <p class="ax-big km-big" aria-live="polite"></p>
+    <div class="km-pair"><div><canvas class="km-surf" width="64" height="64" role="img" aria-label="Surface height map"></canvas><p class="ax-help">Height map: white is the bare substrate, darker is higher. Periodic edges.</p></div><div class="km-facts"></div></div>
+    <h3>Island and monomer density against coverage</h3><canvas class="ax-fig km-f1"></canvas>
+    <p class="ax-help">Islands are 4-connected clusters in the first layer. The density rises, peaks and falls again once islands merge (coalescence); the peak value is the "saturation" island density used in scaling laws.</p>
+    <h3>Roughness and layer coverage</h3><canvas class="ax-fig km-f2"></canvas>
+    <p class="ax-help">Roughness W is the root-mean-square height. In layer-by-layer growth it oscillates with period one monolayer; with a step-edge barrier it grows steadily (3D, mounded growth). Dashed lines: coverage of layers 1 to 3.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small km-copy">Copy result</button><button type="button" class="btn secondary small km-csv">Download history (CSV)</button><button type="button" class="btn secondary small km-img">Surface PNG</button><select class="km-fig" aria-label="Figure to save"><option value="1">Island density</option><option value="2">Roughness</option><option value="3">Scaling scan</option></select><button type="button" class="btn secondary small km-png">PNG</button><button type="button" class="btn secondary small km-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Scaling scan: island density against D/F</h2>
+    <p class="ax-help">Repeats the run to a fixed coverage over a range of one setting and fits the saturation island density. For irreversible nucleation (a dimer is stable) theory gives N ∝ (D/F)<sup>−1/3</sup>. Scanning the temperature gives the hop barrier from an Arrhenius plot.</p>
+    <div class="ax-grid">
+      <label>Scan <select class="km-sv"><option value="F">Flux F</option><option value="T">Temperature T</option></select></label>
+      <label>From <input class="km-s0" inputmode="decimal" value="0.1" /></label>
+      <label>To <input class="km-s1" inputmode="decimal" value="0.0001" /></label>
+      <label>Points <input class="km-sn" inputmode="numeric" value="5" /></label>
+      <label>Runs per point <input class="km-sr" inputmode="numeric" value="3" /></label>
+      <label>Measure at coverage <input class="km-sth" inputmode="decimal" value="0.1" /></label>
+    </div>
+    <p class="ax-err km-serr" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small km-srun">Run scan</button><button type="button" class="btn secondary small km-sstop" hidden>Stop</button><span class="ax-help km-sstatus" style="margin:0" aria-live="polite"></span></div>
+    <div class="km-sres" hidden><p class="ax-big km-sbig"></p><canvas class="ax-fig km-f3"></canvas><div class="ax-scroll"><table class="km-stab"></table></div><p class="ax-help km-sfit"></p><div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small km-scsv">Download the scan (CSV)</button></div></div>
+  </div>
+</div>
+
+<script>
+  import { Kmc, validate, arrhenius, diffusion, venablesExponent, linfit, KB_EV, type Params } from '../../lib/sci/kinetic-monte-carlo';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig as sig0, fmtExp, csv } from '../../lib/sci/num';
+  const sig = (v: number, n = 4) => (Number.isFinite(v) && Math.abs(v) >= 1e4 ? fmtExp(v, n) : sig0(v, n));
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.kmc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pre = { id: string; name: string; L: number; Ed: number; Eb: number; Es: number; T: number; F: number; th: number; note: string };
+  const PRESETS: Pre[] = [
+    { id: 'sub', name: 'Submonolayer islands (irreversible)', L: 64, Ed: 0.5, Eb: 0.6, Es: 0, T: 240, F: 0.01, th: 0.3, note: 'Adatoms hop until they meet; a pair is stable at this temperature, so every collision starts or feeds an island. Generic energies, not a specific material.' },
+    { id: 'lbl', name: 'Layer-by-layer growth', L: 64, Ed: 0.5, Eb: 0.25, Es: 0, T: 300, F: 0.1, th: 4, note: 'Adatoms are mobile enough to find island edges before a second layer nucleates: the surface smooths each time a layer fills, and the roughness oscillates once per monolayer.' },
+    { id: 'rough', name: '3D mound growth (step-edge barrier)', L: 64, Ed: 0.5, Eb: 0.25, Es: 0.2, T: 300, F: 0.1, th: 3, note: 'Atoms on top of an island cannot hop down over its edge easily (Ehrlich-Schwoebel barrier), so they nucleate the next layer on top: mounds form and the roughness keeps growing.' },
+    { id: 'rev', name: 'Reversible islands (weak bonds)', L: 64, Ed: 0.5, Eb: 0.12, Es: 0, T: 300, F: 0.1, th: 1.5, note: 'The bond is only a few kT, so small clusters fall apart again; island nucleation needs bigger critical clusters and is much rarer.' },
+  ];
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.km-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  type H = { th: number[]; t: number[]; N: number[]; mono: number[]; W: number[]; f1: number[]; f2: number[]; f3: number[]; step: number[]; size: number[] };
+  const blank = (): H => ({ th: [], t: [], N: [], mono: [], W: [], f1: [], f2: [], f3: [], step: [], size: [] });
+  let sim: Kmc | null = null, hist = blank(), running = false, raf = 0, thEnd = 0.3, nextTh = 0, par: Params, figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', scanCsv = '', scanFig: (Figure & { svg: () => string }) | null = null, lastPlot = 0, scanning = false;
+
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.km-L').value = String(p.L); inp('.km-Ed').value = String(p.Ed); inp('.km-Eb').value = String(p.Eb); inp('.km-Es').value = String(p.Es); inp('.km-T').value = String(p.T); inp('.km-F').value = String(p.F); inp('.km-th').value = String(p.th); q('.km-note').textContent = p.note; derived();
+  }
+  function read(): { p: Params; th: number } | string {
+    const p: Params = { L: Number(sel('.km-L').value), nu: num(inp('.km-nu').value), Ed: num(inp('.km-Ed').value), Eb: num(inp('.km-Eb').value), Es: num(inp('.km-Es').value), T: num(inp('.km-T').value), F: num(inp('.km-F').value), seed: Math.round(num(inp('.km-seed').value)) };
+    if ([p.nu, p.Ed, p.Eb, p.Es, p.T, p.F, p.seed].some((v) => !Number.isFinite(v))) return 'Every box needs a number.';
+    const th = num(inp('.km-th').value); if (!(th > 0) || th > 30) return 'Deposit up to a coverage between 0 and 30 monolayers.';
+    if (!(p.F > 0)) return 'The flux must be above 0 for a growth run.';
+    const bad = validate(p); return bad ?? { p, th };
+  }
+  function derived() {
+    const r = read(); const el = q('.km-derived');
+    if (typeof r === 'string') { el.textContent = ''; return; }
+    const D = diffusion(r.p), kT = KB_EV * r.p.T;
+    el.textContent = `Hop rate of a free atom D = ${sig(D, 3)} per second per direction; D/F = ${sig(D / r.p.F, 3)}. Breaking one bond slows a hop by exp(−E_b/kT) = ${sig(Math.exp(-r.p.Eb / kT), 3)} (E_b/kT = ${fmt(r.p.Eb / kT, 3)}). Step-edge factor exp(−E_s/kT) = ${sig(Math.exp(-r.p.Es / kT), 3)}.`;
+  }
+  const fail = (m: string, id = '.km-err') => { q(id).textContent = m; q(id).hidden = false; };
+  const busy = (on: boolean) => { q('.km-run').hidden = on; q('.km-stop').hidden = !on; };
+  function snapshot() {
+    const k = sim!; hist.th.push(k.coverage()); hist.t.push(k.t); const isl = k.islands(); hist.N.push(isl.length / k.N); hist.size.push(isl.length ? isl.reduce((a, b) => a + b) / isl.length : 0); hist.mono.push(k.monomers() / k.N); hist.W.push(k.roughness());
+    const lf = k.layerFractions(3); hist.f1.push(lf[0]); hist.f2.push(lf[1]); hist.f3.push(lf[2]); hist.step.push(k.stepDensity());
+  }
+  function start() {
+    cancelAnimationFrame(raf); running = false; q('.km-err').hidden = true; const r = read(); if (typeof r === 'string') { fail(r); busy(false); return; }
+    par = r.p; thEnd = r.th; try { sim = new Kmc(r.p); } catch (e) { fail((e as Error).message); return; }
+    hist = blank(); nextTh = 0.01; snapshot(); running = true; busy(true); drawSurf(); loop();
+  }
+  function loop() {
+    if (!running || !sim) return; const k = sim, t0 = performance.now(); let ev = 0;
+    while (performance.now() - t0 < 12 && k.coverage() < thEnd - 1e-12) {
+      k.run(2000, Math.min(thEnd, nextTh)); ev += 2000; if (k.coverage() >= nextTh - 1e-12) { snapshot(); nextTh += Math.max(0.005, thEnd / 400); }
+    }
+    q<HTMLProgressElement>('.km-prog').value = (100 * k.coverage()) / thEnd; drawSurf();
+    if (k.coverage() >= thEnd - 1e-12) { if (hist.th[hist.th.length - 1] < k.coverage() - 1e-9) snapshot(); running = false; busy(false); q('.km-status').textContent = `Done: ${fmt(k.coverage(), 4)} ML in ${fmt(k.t, 4)} s of simulated time, ${k.hops.toLocaleString('en')} hops.`; showAll(); return; }
+    q('.km-status').textContent = `${fmt(k.coverage(), 3)} of ${fmt(thEnd, 3)} ML`;
+    if (performance.now() - lastPlot > 400) { lastPlot = performance.now(); showAll(); }
+    raf = requestAnimationFrame(loop);
+  }
+  function drawSurf() {
+    if (!sim) return; const L = sim.L, cv = q<HTMLCanvasElement>('.km-surf'); if (cv.width !== L) { cv.width = L; cv.height = L; }
+    const ctx = cv.getContext('2d')!, img = ctx.createImageData(L, L); let mx = 1; for (const v of sim.h) if (v > mx) mx = v;
+    for (let i = 0; i < L * L; i++) { const w = Math.min(1, sim.h[i] / Math.max(mx, 1)); const g = Math.round(255 - w * 235), b = Math.round(255 - w * 100); img.data[4 * i] = g; img.data[4 * i + 1] = Math.round(g + (b - g) * 0.35); img.data[4 * i + 2] = b; img.data[4 * i + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  function showAll() {
+    if (!sim || hist.th.length < 2) return; const k = sim, n = hist.th.length, last = n - 1;
+    let pk = 0; for (let i = 0; i < n; i++) if (hist.N[i] > hist.N[pk]) pk = i;
+    q('.km-big').textContent = `At ${fmt(k.coverage(), 3)} ML: ${hist.N[last] ? `${fmt(hist.N[last] * 1e3, 3)} islands per 1000 sites (mean ${fmt(hist.size[last], 3)} atoms)` : 'no islands yet'}, roughness W = ${fmt(hist.W[last], 3)}`;
+    const D = diffusion(par);
+    const rows: [string, string][] = [['Island density now', `${fmt(hist.N[last], 4)} per site`], ['Peak island density', `${fmt(hist.N[pk], 4)} at ${fmt(hist.th[pk], 3)} ML`], ['Free atoms (monomers) now', `${fmt(hist.mono[last], 3)} per site`], ['Roughness W', fmt(hist.W[last], 4)], ['Layer 1, 2, 3 coverage', `${hist.f1[last].toFixed(3)}, ${hist.f2[last].toFixed(3)}, ${hist.f3[last].toFixed(3)}`], ['Step-edge density', fmt(hist.step[last], 3)], ['D = free-atom hop rate', `${sig(D, 3)} /s`], ['D/F', sig(D / par.F, 3)], ['Simulated time', `${fmt(k.t, 4)} s`], ['Hops / deposition events', `${k.hops.toLocaleString('en')} / ${k.deposited.toLocaleString('en')}`]];
+    q('.km-facts').innerHTML = ''; const dl = document.createElement('dl'); dl.className = 'km-dl'; rows.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); }); q('.km-facts').append(dl);
+    const pos = hist.N.map((v, i) => i).filter((i) => hist.N[i] > 0), posm = hist.mono.map((v, i) => i).filter((i) => hist.mono[i] > 0);
+    const f1 = mkFig(() => ({ xLabel: 'coverage (monolayers)', yLabel: 'per site', yLog: true, legend: 'below', series: [{ name: 'island density', x: pos.map((i) => hist.th[i]), y: pos.map((i) => hist.N[i]), mode: 'line' }, { name: 'free atoms', x: posm.map((i) => hist.th[i]), y: posm.map((i) => hist.mono[i]), mode: 'line' }] }), 720, 300, 'Island density against coverage');
+    const f2 = mkFig(() => ({ xLabel: 'coverage (monolayers)', yLabel: 'roughness W and layer coverage', legend: 'below', series: [{ name: 'roughness W', x: hist.th, y: hist.W, mode: 'line', width: 2.2 }, { name: 'layer 1', x: hist.th, y: hist.f1, mode: 'line', dash: [5, 4], width: 1.3 }, { name: 'layer 2', x: hist.th, y: hist.f2, mode: 'line', dash: [5, 4], width: 1.3 }, { name: 'layer 3', x: hist.th, y: hist.f3, mode: 'line', dash: [5, 4], width: 1.3 }] }), 720, 300, 'Roughness and layer coverage against coverage');
+    figs = [f1, f2]; if (scanFig) figs.push(scanFig); paint(q('.km-f1'), f1); paint(q('.km-f2'), f2);
+    csvText = csv([['coverage_ML', 'time_s', 'island_density', 'mean_island_size', 'monomer_density', 'roughness', 'layer1', 'layer2', 'layer3', 'step_density'], ...hist.th.map((t, i) => [t, hist.t[i], hist.N[i], hist.size[i], hist.mono[i], hist.W[i], hist.f1[i], hist.f2[i], hist.f3[i], hist.step[i]])]);
+    copyText = `${q('.km-big').textContent}. L = ${par.L}, ν = ${par.nu}, E_d = ${par.Ed} eV, E_b = ${par.Eb} eV, E_s = ${par.Es} eV, T = ${par.T} K, F = ${par.F} ML/s, D/F = ${sig(D / par.F, 3)}.`;
+    report = [{ title: 'Result', text: [q('.km-big').textContent!, q('.km-derived').textContent!], facts: rows }, { title: 'Island density', figure: f1 }, { title: 'Roughness and layers', figure: f2 }];
+  }
+  // ---- scaling scan
+  async function scan() {
+    q('.km-serr').hidden = true; const r = read(); if (typeof r === 'string') return fail(r, '.km-serr');
+    const sv = sel('.km-sv').value as 'F' | 'T', a = num(inp('.km-s0').value), b = num(inp('.km-s1').value), np = Math.round(num(inp('.km-sn').value)), reps = Math.round(num(inp('.km-sr').value)), th = num(inp('.km-sth').value);
+    if (!(a > 0) || !(b > 0) || a === b) return fail('Give two different values above 0 for From and To.', '.km-serr');
+    if (!(np >= 3 && np <= 12) || !(reps >= 1 && reps <= 10)) return fail('Use 3 to 12 points and 1 to 10 runs per point.', '.km-serr');
+    if (!(th >= 0.02 && th <= 1)) return fail('Measure at a coverage between 0.02 and 1 monolayer.', '.km-serr');
+    const vals = Array.from({ length: np }, (_, i) => a * Math.pow(b / a, i / (np - 1)));
+    for (const v of vals) { const p = { ...r.p, [sv]: v } as Params; const bad = validate(p); if (bad) return fail(`${sv} = ${sig(v, 3)}: ${bad}`, '.km-serr'); }
+    scanning = true; q('.km-srun').hidden = true; q('.km-sstop').hidden = false; const rows: { v: number; DF: number; N: number; err: number; invkT: number }[] = []; let stop = false; q('.km-sstop').onclick = () => { stop = true; };
+    for (let i = 0; i < vals.length && !stop; i++) {
+      const p = { ...r.p, [sv]: vals[i] } as Params, Ns: number[] = [];
+      for (let j = 0; j < reps && !stop; j++) {
+        q('.km-sstatus').textContent = `${sv} = ${sig(vals[i], 3)} (${i + 1} of ${np}), run ${j + 1} of ${reps}`; await new Promise((res) => setTimeout(res, 0));
+        const k = new Kmc({ ...p, seed: r.p.seed + 101 * j + 7 * i }); k.run(3e8, th); Ns.push(k.islands().length / k.N);
+      }
+      if (!Ns.length) break; const m = Ns.reduce((x, y) => x + y) / Ns.length, sd = Ns.length > 1 ? Math.sqrt(Ns.reduce((x, y) => x + (y - m) ** 2, 0) / (Ns.length - 1) / Ns.length) : 0;
+      rows.push({ v: vals[i], DF: diffusion(p) / p.F, N: m, err: sd, invkT: 1 / (KB_EV * p.T) });
+    }
+    scanning = false; q('.km-srun').hidden = false; q('.km-sstop').hidden = true; q('.km-sstatus').textContent = stop ? 'Stopped.' : 'Done.';
+    const good = rows.filter((x) => x.N > 0); if (good.length < 3) return fail('Not enough points with islands to fit: raise the coverage or the temperature range.', '.km-serr');
+    q('.km-sres').hidden = false; const chi = venablesExponent(1);
+    const fitDF = linfit(good.map((x) => Math.log(x.DF)), good.map((x) => Math.log(x.N)))!;
+    let fig: Figure & { svg: () => string }, txt: string, big: string;
+    if (sv === 'F') {
+      big = `N ∝ (D/F)^${fitDF.slope.toFixed(3)} ± ${fmt(fitDF.err, 2)}   (theory for i = 1: −1/3 = −0.333)`;
+      txt = `Fit of ln N against ln(D/F) over ${good.length} points, ${reps} runs each at ${th} ML on a ${r.p.L} × ${r.p.L} lattice. The exponent is −i/(i+2) with i the largest unstable cluster size: −1/3 for i = 1, −1/2 for i = 2. Weak bonds (small E_b/kT) give a larger i.`;
+      fig = mkFig(() => ({ xLog: true, yLog: true, xLabel: 'D / F', yLabel: `island density N at ${th} ML`, legend: 'below', series: [{ name: 'KMC (mean of runs)', x: good.map((x) => x.DF), y: good.map((x) => x.N), yErr: good.map((x) => x.err), mode: 'points', size: 4 }, { name: `fit, slope ${fitDF.slope.toFixed(3)}`, x: [good[0].DF, good[good.length - 1].DF], y: [good[0].DF, good[good.length - 1].DF].map((d) => Math.exp(fitDF.intercept + fitDF.slope * Math.log(d))), mode: 'line' }, { name: 'theory slope −1/3', x: [good[0].DF, good[good.length - 1].DF], y: [good[0].DF, good[good.length - 1].DF].map((d) => Math.exp(Math.log(good[0].N) + (-chi) * Math.log(d / good[0].DF))), mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }] }), 720, 320, 'Island density against D over F');
+    } else {
+      const fit = linfit(good.map((x) => x.invkT), good.map((x) => Math.log(x.N)))!, Eest = fit.slope / chi;
+      big = `slope of ln N against 1/kT = ${fmt(fit.slope, 4)} eV⁻¹, so E_d ≈ ${fmt(Eest, 3)} eV (input ${r.p.Ed} eV)`;
+      txt = `Arrhenius plot: with N ∝ (D/F)^(−1/3) and D = ν exp(−E_d/kT), ln N rises linearly with 1/kT with slope E_d/3. E_d estimated as 3 × slope, assuming irreversible nucleation (i = 1); where bonds are weak the estimate is low because i > 1 (E_d(i) = i/(i+2)-corrected: use slope × (i+2)/i).`;
+      fig = mkFig(() => ({ xLabel: '1 / kT (1/eV)', yLabel: `ln N at ${th} ML`, legend: 'below', series: [{ name: 'KMC', x: good.map((x) => x.invkT), y: good.map((x) => Math.log(x.N)), mode: 'points', size: 4 }, { name: 'fit', x: [good[0].invkT, good[good.length - 1].invkT], y: [good[0].invkT, good[good.length - 1].invkT].map((v) => fit.intercept + fit.slope * v), mode: 'line' }] }), 720, 320, 'Arrhenius plot of island density');
+    }
+    q('.km-sbig').textContent = big; q('.km-sfit').textContent = txt; scanFig = fig; figs[2] = fig; paint(q('.km-f3'), fig);
+    const tab = q<HTMLTableElement>('.km-stab'); tab.innerHTML = `<thead><tr><th>${sv}</th><th class="r">D/F</th><th class="r">N (per site)</th><th class="r">± (s.e.m.)</th></tr></thead><tbody></tbody>`;
+    for (const x of rows) { const tr = tab.tBodies[0].insertRow(); [sig(x.v, 3), sig(x.DF, 3), sig(x.N, 4), sig(x.err, 2)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); }
+    scanCsv = csv([[sv, 'D_over_F', 'island_density', 'sem'], ...rows.map((x) => [x.v, x.DF, x.N, x.err])]);
+    report.push({ title: 'Scaling scan', text: [big, txt], figure: fig });
+  }
+  sel('.km-pre').addEventListener('change', () => { setPreset(sel('.km-pre').value); start(); });
+  ['.km-nu', '.km-Ed', '.km-Eb', '.km-Es', '.km-T', '.km-F', '.km-th'].forEach((c) => q(c).addEventListener('input', derived));
+  q('.km-run').addEventListener('click', start);
+  q('.km-stop').addEventListener('click', () => { running = false; cancelAnimationFrame(raf); busy(false); showAll(); q('.km-status').textContent = 'Stopped.'; });
+  q('.km-srun').addEventListener('click', () => { if (!scanning) void scan(); });
+  q('.km-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'kinetic-monte-carlo.csv', 'text/csv'));
+  q('.km-scsv').addEventListener('click', () => save(new Blob([scanCsv], { type: 'text/csv' }), 'kmc-scaling-scan.csv', 'text/csv'));
+  q('.km-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.km-copy').textContent = 'Copied'; } catch { q('.km-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.km-copy').textContent = 'Copy result'; }, 1500); });
+  q('.km-svg').addEventListener('click', () => { const f = figs[Number(sel('.km-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'kmc-figure.svg', 'image/svg+xml'); });
+  q('.km-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.km-f1', '.km-f2', '.km-f3'][Number(sel('.km-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'kmc-figure.png', 'image/png'); }); });
+  q('.km-img').addEventListener('click', () => { q<HTMLCanvasElement>('.km-surf').toBlob((b) => { if (b) save(b, 'kmc-surface.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs[0]) paint(q('.km-f1'), figs[0]); if (figs[1]) paint(q('.km-f2'), figs[1]); if (scanFig) paint(q('.km-f3'), scanFig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Kinetic Monte Carlo', subtitle: q('.km-big').textContent ?? '', file: 'kinetic-monte-carlo', sections: report }));
+  setPreset('sub'); start();
+</script>
+
+<style is:inline>
+  .kmc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .kmc .km-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .kmc .km-prog { width: 120px; accent-color: var(--accent); }
+  .kmc .km-pair { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 16px; align-items: start; }
+  .kmc .km-surf { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--line, #ccc); image-rendering: pixelated; }
+  .kmc .km-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .kmc .km-dl dt { color: var(--muted); } .kmc .km-dl dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .kmc .km-fig { width: auto; padding: 6px 8px; }
+  .kmc .km-stab td, .kmc .km-stab th { white-space: nowrap; padding-right: 12px; }
+  .kmc [hidden] { display: none !important; }
+  @media (max-width: 640px) { .kmc .km-pair { grid-template-columns: 1fr; } }
+</style>

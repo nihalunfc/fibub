@@ -1,0 +1,182 @@
+---
+// #T1471 Bike gears. Maths in src/lib/gaps/bike-gear-calculator.ts.
+---
+<div class="tool-ui bg">
+  <section class="panel">
+    <h3>Wheel and cranks</h3>
+    <div class="bg-row">
+      <label>Wheel and tyre
+        <select class="bg-wheel"></select>
+      </label>
+      <label>Rim size, ISO (mm) <input class="bg-iso" inputmode="numeric" value="622" /></label>
+      <label>Tyre width (mm) <input class="bg-tyre" inputmode="numeric" value="25" /></label>
+      <label>Crank length (mm) <input class="bg-crank" inputmode="decimal" value="172.5" /></label>
+      <label>Cadences for the speed table (rpm) <input class="bg-rpm" value="70, 80, 90, 100" /></label>
+      <label>Flag gears closer than (%) <input class="bg-near" inputmode="decimal" value="3" /></label>
+    </div>
+    <p class="bg-help">ISO (ETRTO) is the number printed on the tyre side, such as 25-622. Width is added twice to the rim size to get the wheel height. Pumped-up tyres roll a little shorter than this, so speeds are close, not exact. Crank length only changes the gain ratio.</p>
+  </section>
+
+  <section class="panel">
+    <h3>Setup A</h3>
+    <div class="bg-row">
+      <label>Chainrings preset <select class="bg-rp" data-s="a"></select></label>
+      <label>Chainrings (teeth) <input class="bg-rings" data-s="a" value="50, 34" /></label>
+      <label>Cassette preset <select class="bg-cp" data-s="a"></select></label>
+      <label>Cassette (teeth) <input class="bg-cogs" data-s="a" value="11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28" /></label>
+    </div>
+    <label class="bg-chk"><input type="checkbox" class="bg-cmp" /> Compare with a second setup</label>
+    <div class="bg-b" hidden>
+      <h3>Setup B</h3>
+      <div class="bg-row">
+        <label>Chainrings preset <select class="bg-rp" data-s="b"></select></label>
+        <label>Chainrings (teeth) <input class="bg-rings" data-s="b" value="42" /></label>
+        <label>Cassette preset <select class="bg-cp" data-s="b"></select></label>
+        <label>Cassette (teeth) <input class="bg-cogs" data-s="b" value="10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 50" /></label>
+      </div>
+    </div>
+    <p class="bg-help">Type tooth counts separated by commas or spaces, or pick a preset to fill the box. You can edit it afterwards.</p>
+    <p class="bg-err" role="alert"></p>
+  </section>
+
+  <section class="panel bg-res" aria-live="polite">
+    <h3>Summary</h3>
+    <div class="bg-sum"></div>
+  </section>
+
+  <section class="panel">
+    <h3>Every gear on one line</h3>
+    <canvas class="bg-cv" width="680" height="300" role="img" aria-label="Gear ratios plotted from easy to hard, one row per chainring. Dots from different rows that sit close together overlap."></canvas>
+    <p class="bg-help">Each dot is one gear (ratio, easy on the left). A row is one chainring. Dots from different rows that nearly line up are overlaps: two gears that feel the same. Orange rings mark gears flagged as overlaps.</p>
+  </section>
+
+  <section class="panel">
+    <h3>Gear table</h3>
+    <div class="bg-which"><label>Show <select class="bg-show"><option value="a">Setup A</option><option value="b">Setup B</option></select></label></div>
+    <div class="bg-scroll"><table class="bg-tbl"><thead></thead><tbody></tbody></table></div>
+    <p class="bg-help">Gear inches is the diameter of the old high-wheel bike that would give the same gearing. Development is how far you roll in one pedal turn. Gain ratio (Sheldon Brown) also counts the crank length: how far the bike moves for each unit your foot moves. Step is the jump up from the next easier gear.</p>
+    <button type="button" class="bg-copy">Copy table (CSV)</button>
+  </section>
+  <p class="bg-fine">Gears use the formulas ratio = chainring ÷ cog, gear inches = ratio × wheel diameter in inches, development = ratio × wheel circumference. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bg .panel { padding: 16px; display: grid; gap: 10px; }
+  .bg h3 { font-size: 16px; margin: 0; }
+  .bg p { margin: 0; }
+  .bg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bg .bg-chk { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .bg .bg-chk input { width: auto; }
+  .bg input, .bg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bg input:focus, .bg select:focus { border-color: var(--accent); outline: none; }
+  .bg-help, .bg-fine { color: var(--muted); font-size: 13px; }
+  .bg-err { color: var(--bad, #b00020); font-size: 14px; }
+  .bg-sum { display: grid; gap: 8px; }
+  .bg-sum p { overflow-wrap: anywhere; }
+  .bg-cv { width: 100%; height: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .bg button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .bg-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; }
+  .bg-tbl { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+  .bg-tbl th, .bg-tbl td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .bg-tbl th:first-child, .bg-tbl td:first-child { text-align: left; }
+  .bg-tbl tr.near td { background: var(--accent-soft); }
+</style>
+
+<script>
+  import { WHEELS, CASSETTES, CHAINRINGS, parseTeeth, gears, summarise, circumferenceM, rollDiameterMm, kmhToMph, type Gear } from '../../lib/gaps/bike-gear-calculator';
+  const root = document.querySelector('.bg') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => $(c) as HTMLInputElement;
+  const sel = (c: string) => $(c) as unknown as HTMLSelectElement;
+  const all = (c: string) => [...root.querySelectorAll<HTMLInputElement>('.' + c)];
+  const f = (v: number, d = 1) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const css = (n: string, d: string) => getComputedStyle(root).getPropertyValue(n).trim() || d;
+
+  sel('bg-wheel').innerHTML = WHEELS.map((w) => `<option value="${w.id}">${w.name}</option>`).join('') + '<option value="custom">Custom (type below)</option>';
+  root.querySelectorAll<HTMLSelectElement>('.bg-rp').forEach((s) => (s.innerHTML = '<option value="">Type my own</option>' + CHAINRINGS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')));
+  root.querySelectorAll<HTMLSelectElement>('.bg-cp').forEach((s) => (s.innerHTML = '<option value="">Type my own</option>' + CASSETTES.map((c) => `<option value="${c.id}">${c.name}</option>`).join('')));
+  (root.querySelector('.bg-rp[data-s="a"]') as HTMLSelectElement).value = 'compact';
+  (root.querySelector('.bg-cp[data-s="a"]') as HTMLSelectElement).value = 'road-11-28';
+  (root.querySelector('.bg-rp[data-s="b"]') as HTMLSelectElement).value = 'one40';
+  (root.querySelector('.bg-cp[data-s="b"]') as HTMLSelectElement).value = 'mtb-10-50';
+  (root.querySelector('.bg-rings[data-s="b"]') as HTMLInputElement).value = '40';
+
+  const setup = (s: string) => ({ rings: parseTeeth((root.querySelector(`.bg-rings[data-s="${s}"]`) as HTMLInputElement).value), cogs: parseTeeth((root.querySelector(`.bg-cogs[data-s="${s}"]`) as HTMLInputElement).value) });
+  let listA: Gear[] = [], listB: Gear[] = [], rpms: number[] = [];
+
+  const drawChart = (rows: { label: string; list: Gear[]; col: string }[]) => {
+    const cv = $('bg-cv') as unknown as HTMLCanvasElement, ctx = cv.getContext('2d')!;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (!rows.length) return;
+    const ink = css('--ink', '#111'), muted = css('--muted', '#666'), line = css('--line', '#ddd');
+    const L = 74, R = 14, T = 12, B = 30, W = cv.width, H = cv.height;
+    const rat = rows.flatMap((r) => r.list.map((g) => g.ratio));
+    const lo = Math.log(Math.min(...rat) * 0.95), hi = Math.log(Math.max(...rat) * 1.05);
+    const x = (r: number) => L + ((Math.log(r) - lo) / (hi - lo)) * (W - L - R);
+    const rowH = Math.min(34, (H - T - B) / rows.length);
+    ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = muted; ctx.strokeStyle = line;
+    const ticks = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6].filter((t) => Math.log(t) > lo && Math.log(t) < hi);
+    ticks.forEach((t) => { ctx.beginPath(); ctx.moveTo(x(t), T); ctx.lineTo(x(t), H - B); ctx.stroke(); ctx.fillText(String(t), x(t), H - B + 14); });
+    ctx.fillText('gear ratio (chainring ÷ cog)', (L + W - R) / 2, H - 4);
+    rows.forEach((r, i) => {
+      const yy = T + rowH * i + rowH / 2;
+      ctx.textAlign = 'right'; ctx.fillStyle = ink; ctx.fillText(r.label, L - 8, yy + 4);
+      ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke();
+      r.list.forEach((g) => {
+        ctx.beginPath(); ctx.arc(x(g.ratio), yy, 5, 0, 7); ctx.fillStyle = r.col; ctx.fill();
+        if (g.near) { ctx.beginPath(); ctx.arc(x(g.ratio), yy, 8, 0, 7); ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+      });
+    });
+  };
+
+  const sumHtml = (name: string, g: Gear[], rings: number[], cogs: number[]) => {
+    const s = summarise(g);
+    return `<p><strong>${name}:</strong> ${rings.join('/')} with ${cogs.length} cogs (${Math.min(...cogs)}-${Math.max(...cogs)}). ${s.count} gears, ${s.distinct} different ratios. Easiest ${s.low.ring}×${s.low.cog} (${f(s.low.inches)} gear inches), hardest ${s.high.ring}×${s.high.cog} (${f(s.high.inches)}). Range ${f(s.rangePct, 0)}%. Biggest jump ${f(s.biggestStep)}%. ${s.overlaps} gears overlap another ring within the limit.</p>`;
+  };
+
+  const calc = () => {
+    const err = $('bg-err');
+    const w = { iso: Number(inp('bg-iso').value), tyre: Number(inp('bg-tyre').value) };
+    const crank = Number(inp('bg-crank').value), near = Number(inp('bg-near').value) || 0;
+    rpms = inp('bg-rpm').value.split(/[\s,;]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0).slice(0, 8);
+    const A = setup('a'), cmp = (inp('bg-cmp') as HTMLInputElement).checked, B = cmp ? setup('b') : null;
+    const bad = !(w.iso > 100 && w.iso < 800) ? 'Rim size (ISO) should be 100 to 800 mm, for example 622.' : !(w.tyre > 10 && w.tyre < 120) ? 'Tyre width should be 10 to 120 mm.' : !(crank > 50 && crank < 300) ? 'Crank length should be 50 to 300 mm, for example 172.5.' : !rpms.length ? 'Type at least one cadence, like 90.' : !A.rings || !A.cogs ? 'Setup A: type tooth counts as whole numbers from 5 to 120.' : cmp && (!B!.rings || !B!.cogs) ? 'Setup B: type tooth counts as whole numbers from 5 to 120.' : '';
+    err.textContent = bad;
+    if (bad) { $('bg-sum').innerHTML = ''; drawChart([]); return; }
+    listA = gears(A.rings!, A.cogs!, w, crank, rpms, near);
+    listB = B ? gears(B.rings!, B.cogs!, w, crank, rpms, near) : [];
+    $('bg-sum').innerHTML = `<p>Wheel: ${rollDiameterMm(w)} mm tall, ${f(circumferenceM(w) * 1000, 0)} mm round.</p>` + sumHtml('Setup A', listA, A.rings!, A.cogs!) + (B ? sumHtml('Setup B', listB, B.rings!, B.cogs!) : '');
+    ($('bg-show').closest('.bg-which') as HTMLElement).hidden = !cmp;
+    const colours = ['#2563eb', '#16a34a', '#9333ea'];
+    const rows = [...A.rings!].sort((a, b) => b - a).map((r, i) => ({ label: `A ${r}T`, list: listA.filter((g) => g.ring === r), col: colours[i % 3] }));
+    if (B) [...B.rings!].sort((a, b) => b - a).forEach((r, i) => rows.push({ label: `B ${r}T`, list: listB.filter((g) => g.ring === r), col: '#dc2626' }));
+    drawChart(rows);
+    table();
+  };
+  const table = () => {
+    const showB = sel('bg-show').value === 'b' && (inp('bg-cmp') as HTMLInputElement).checked;
+    const list = showB ? listB : listA;
+    const th = `<tr><th>Gear</th><th>Ratio</th><th>Gear in</th><th>Dev (m)</th><th>Gain</th><th>Step %</th>${rpms.map((r) => `<th>${r} rpm km/h</th><th>mph</th>`).join('')}</tr>`;
+    ($('bg-tbl').querySelector('thead') as HTMLElement).innerHTML = th;
+    ($('bg-tbl').querySelector('tbody') as HTMLElement).innerHTML = list.map((g) => `<tr class="${g.near ? 'near' : ''}"><td>${g.ring}×${g.cog}</td><td>${f(g.ratio, 2)}</td><td>${f(g.inches)}</td><td>${f(g.metres, 2)}</td><td>${f(g.gain, 2)}</td><td>${g.step === undefined ? '' : f(g.step)}</td>${g.speeds.map((v) => `<td>${f(v)}</td><td>${f(kmhToMph(v))}</td>`).join('')}</tr>`).join('');
+  };
+  sel('bg-show').addEventListener('input', table);
+
+  // presets
+  sel('bg-wheel').addEventListener('input', () => { const w = WHEELS.find((x) => x.id === sel('bg-wheel').value); if (w) { inp('bg-iso').value = String(w.iso); inp('bg-tyre').value = String(w.tyre); } calc(); });
+  [inp('bg-iso'), inp('bg-tyre')].forEach((i) => i.addEventListener('input', () => { sel('bg-wheel').value = WHEELS.find((w) => String(w.iso) === inp('bg-iso').value && String(w.tyre) === inp('bg-tyre').value)?.id ?? 'custom'; }));
+  root.querySelectorAll<HTMLSelectElement>('.bg-rp').forEach((s) => s.addEventListener('input', () => { const c = CHAINRINGS.find((x) => x.id === s.value); if (c) (root.querySelector(`.bg-rings[data-s="${s.dataset.s}"]`) as HTMLInputElement).value = c.rings.join(', '); calc(); }));
+  root.querySelectorAll<HTMLSelectElement>('.bg-cp').forEach((s) => s.addEventListener('input', () => { const c = CASSETTES.find((x) => x.id === s.value); if (c) (root.querySelector(`.bg-cogs[data-s="${s.dataset.s}"]`) as HTMLInputElement).value = c.cogs.join(', '); calc(); }));
+  all('bg-rings').forEach((i) => i.addEventListener('input', () => ((root.querySelector(`.bg-rp[data-s="${i.dataset.s}"]`) as HTMLSelectElement).value = '')));
+  all('bg-cogs').forEach((i) => i.addEventListener('input', () => ((root.querySelector(`.bg-cp[data-s="${i.dataset.s}"]`) as HTMLSelectElement).value = '')));
+  inp('bg-cmp').addEventListener('change', () => { ($('bg-b') as HTMLElement).hidden = !(inp('bg-cmp') as HTMLInputElement).checked; calc(); });
+  root.addEventListener('input', (ev) => { if ((ev.target as HTMLElement).matches('.bg-rp, .bg-cp, .bg-wheel, .bg-show')) return; calc(); });
+  $('bg-copy').addEventListener('click', async (ev) => {
+    const b = ev.target as HTMLElement;
+    const rows = [...$('bg-tbl').querySelectorAll('tr')].map((tr) => [...tr.children].map((c) => (c.textContent || '').replace(/,/g, '')).join(','));
+    try { await navigator.clipboard.writeText(rows.join('\n')); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy table (CSV)'), 1500); } catch { b.textContent = 'Copy failed'; }
+  });
+  calc();
+</script>

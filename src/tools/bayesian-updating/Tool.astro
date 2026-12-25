@@ -1,0 +1,327 @@
+---
+// #T1953 Bayesian updating: prior x likelihood = posterior, one data point at a time.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bu">
+  <div class="ax-card">
+    <div class="ax-seg bu-mode" role="group" aria-label="What are you estimating">
+      <button type="button" data-m="coin" aria-pressed="true">Coin chance</button>
+      <button type="button" data-m="normal" aria-pressed="false">Average (normal)</button>
+      <button type="button" data-m="poisson" aria-pressed="false">Event rate</button>
+      <button type="button" data-m="disease" aria-pressed="false">Disease test</button>
+    </div>
+    <label class="bu-ex">Example
+      <select class="bu-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help bu-exn"></p>
+  </div>
+
+  <div class="ax-card bu-priors">
+    <h2>What you believe before the data</h2>
+    <div class="bu-person" data-p="A"></div>
+    <label class="ax-check"><input type="checkbox" class="bu-two" /> Add a second person with a different prior</label>
+    <div class="bu-person" data-p="B" hidden></div>
+    <div class="bu-sl bu-extra">
+      <label class="bu-sigl" hidden>Spread of each measurement σ (known) <output class="bu-o-sigma"></output><input class="bu-sigma" type="range" min="0.5" max="6" step="0.1" value="2" /></label>
+      <label class="bu-truthl">Hidden truth for the random data <output class="bu-o-truth"></output><input class="bu-truth" type="range" min="0" max="1" step="0.01" value="0.3" /></label>
+    </div>
+  </div>
+
+  <div class="ax-card bu-datacard">
+    <h2>Data</h2>
+    <div class="ax-row bu-btns">
+      <span class="bu-d bu-d-coin"><button type="button" class="btn small bu-h">Heads</button> <button type="button" class="btn small bu-t">Tails</button></span>
+      <span class="bu-d bu-d-normal" hidden><label class="bu-inl">Measurement <input class="bu-x" inputmode="decimal" value="3" size="5" /></label> <button type="button" class="btn small bu-addx">Add</button></span>
+      <span class="bu-d bu-d-poisson" hidden><label class="bu-inl">Count <input class="bu-cnt" inputmode="numeric" value="4" size="4" /></label> <button type="button" class="btn small bu-addc">Add</button></span>
+      <button type="button" class="btn secondary small bu-r1">+1 random</button>
+      <button type="button" class="btn secondary small bu-r10">+10 random</button>
+      <button type="button" class="btn secondary small bu-play">Play</button>
+      <button type="button" class="btn secondary small bu-undo">Undo</button>
+      <button type="button" class="btn secondary small bu-clear">Clear data</button>
+    </div>
+    <p class="bu-sum" aria-live="polite"></p>
+    <p class="ax-err bu-err" hidden></p>
+  </div>
+
+  <div class="ax-card bu-discard" hidden>
+    <h2>The test</h2>
+    <div class="bu-sl">
+      <label>People who have it before testing (prevalence) <output class="bu-o-prev"></output><input class="bu-prev" type="range" min="0" max="0.5" step="0.001" value="0.01" /></label>
+      <label>Catches the disease when present (sensitivity) <output class="bu-o-sens"></output><input class="bu-sens" type="range" min="0.5" max="1" step="0.005" value="0.9" /></label>
+      <label>Clears you when healthy (specificity) <output class="bu-o-spec"></output><input class="bu-spec" type="range" min="0.5" max="1" step="0.005" value="0.9" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small bu-pos">Test positive</button> <button type="button" class="btn small bu-neg">Test negative</button> <button type="button" class="btn secondary small bu-dundo">Undo</button> <button type="button" class="btn secondary small bu-dclear">Clear</button></div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="bu-cv" role="img" aria-label="Prior, likelihood and posterior curves"></canvas>
+    <p class="bu-leg"></p>
+    <p class="bu-msg" aria-live="polite" hidden></p>
+    <p class="bu-trace" aria-live="polite">Tap or move over the chart to read values.</p>
+    <p class="ax-help bu-hint"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bu-png">PNG</button> <button type="button" class="btn secondary bu-copy">Copy numbers</button></div>
+  </div>
+
+  <div class="ax-card bu-rescard">
+    <h2>The numbers</h2>
+    <div class="ax-scroll"><table class="bu-tab"></table></div>
+    <p class="ax-help bu-resnote"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .bu { --bu-0: #0072B2; --bu-1: #D55E00; --bu-2: #009E73; }
+  html[data-theme=dark] .bu { --bu-0: #56B4E9; --bu-1: #E69F00; --bu-2: #4fd1a0; }
+  .bu-mode { margin-bottom: 10px; }
+  .bu-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .bu-person { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .bu-person[hidden], .bu-d[hidden], .bu-sigl[hidden], .bu-truthl[hidden] { display: none; }
+  .bu-person h3 { margin: 0; font-size: 15px; }
+  .bu-sub { display: grid; gap: 8px; }
+  .bu-sub[hidden] { display: none; }
+  .bu-sl { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .bu-sl label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .bu-sl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .bu-sl output { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bu-extra { margin-top: 10px; }
+  .bu-inl { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+  .bu-inl input { width: 5.5em; }
+  .bu-sum { margin: 8px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bu-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .bu-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 14px; }
+  .bu-leg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+  .bu-msg { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .bu-msg[hidden] { display: none; }
+  .bu-trace { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bu-tab td, .bu-tab th { white-space: nowrap; }
+  .bu-tab td:first-child { white-space: normal; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/bayesian-updating';
+  import { pagePalette, save } from '../../lib/report';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.bu') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = (s: string) => Array.from(root.querySelectorAll(s)) as HTMLElement[];
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  type Mode = 'coin' | 'normal' | 'poisson' | 'disease';
+  const PRE: Record<string, [string, string, number, number, boolean?][]> = {
+    coin: [['flat', 'Flat: Beta(1, 1)', 1, 1], ['jeffreys', 'Jeffreys: Beta(½, ½)', 0.5, 0.5], ['wrong', 'Strong and wrong: Beta(40, 10)', 40, 10], ['haldane', 'Improper: Beta(0, 0)', 0, 0], ['custom', 'Custom', 1, 1]],
+    normal: [['vague', 'Vague: N(0, 10²)', 0, 10], ['weak', 'Weak: N(0, 2²)', 0, 2], ['wrong', 'Strong and wrong: N(−4, 0.5²)', -4, 0.5], ['flat', 'Flat (improper)', 0, 10, true], ['custom', 'Custom', 0, 2]],
+    poisson: [['weak', 'Weak: Gamma(1, 1)', 1, 1], ['vague', 'Vague: Gamma(0.5, 0.1)', 0.5, 0.1], ['wrong', 'Strong and wrong: Gamma(40, 4)', 40, 4], ['haldane', 'Improper: Gamma(0, 0)', 0, 0], ['custom', 'Custom', 2, 1]],
+  };
+  const SL: Record<string, [string, string, number, number, number][]> = { // key, label, min, max, step
+    coin: [['a', 'Prior heads (a)', 0, 60, 0.5], ['b', 'Prior tails (b)', 0, 60, 0.5]],
+    normal: [['mu', 'Prior average μ₀', -10, 10, 0.1], ['tau', 'Prior spread τ₀', 0.2, 10, 0.1]],
+    poisson: [['a', 'Shape α', 0, 60, 0.5], ['b', 'Rate β', 0, 20, 0.1]],
+  };
+  for (const P of ['A', 'B']) {
+    const el = q(`.bu-person[data-p=${P}]`), isB = P === 'B';
+    el.innerHTML = `<h3>${isB ? 'Person B' : 'Person A'}</h3>` + (['coin', 'normal', 'poisson'] as const).map((m) => `<div class="bu-sub" data-m="${m}"${m === 'coin' ? '' : ' hidden'}><label>Prior<select class="bu-pre" data-p="${P}" data-m="${m}">${PRE[m].map((x) => `<option value="${x[0]}"${isB && x[0] === 'wrong' ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label><div class="bu-sl">${SL[m].map((s) => `<label>${s[1]} <output></output><input type="range" class="bu-pv" data-p="${P}" data-m="${m}" data-k="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" /></label>`).join('')}</div>${m === 'coin' && !isB ? '<div class="bu-sl"><label>Rule out heads chances above <output></output><input type="range" class="bu-cap" min="0.1" max="1" step="0.01" value="1" /></label></div>' : ''}</div>`).join('');
+  }
+  const EX = [
+    { id: 'flat', name: 'Coin: flat prior, 7 heads in 10', mode: 'coin', note: 'Start knowing nothing (flat), see 7 heads and 3 tails: the posterior is Beta(8, 4). Press Heads or Tails and watch the curve sharpen.', pre: ['flat', 'flat'], data: 'HHTHHHTTHH', truth: 0.7 },
+    { id: 'jeff', name: 'Coin: Jeffreys prior', mode: 'coin', note: 'The Jeffreys prior Beta(½, ½) leans a little towards the extremes. With a few flips the three priors give slightly different answers; with hundreds they agree.', pre: ['jeffreys', 'flat'], data: 'HHTHHHTTHH', truth: 0.7 },
+    { id: 'wrong', name: 'Coin: strong prior that is wrong', note: 'Person A is sure the coin is about 80% heads (Beta(40, 10)). The coin is really 30% heads. The data drag the belief back, but slowly: strong priors need a lot of evidence.', mode: 'coin', pre: ['wrong', 'flat'], rand: 30, truth: 0.3 },
+    { id: 'two', name: 'Two people, different priors, same data', note: 'A starts flat, B is strongly (wrongly) sure of 80% heads. Press +10 random a few times and watch the two posteriors move together. The gap between their means is shown in the table.', mode: 'coin', pre: ['flat', 'wrong'], two: true, rand: 3, truth: 0.3 },
+    { id: 'normal', name: 'Average: normal with known σ', note: 'Prior N(0, 2²), each measurement has spread σ = 2, the true average is 3. After 4 measurements averaging 3 the posterior is N(2.4, 0.894²): the prior pulls it a little towards 0.', mode: 'normal', pre: ['weak', 'wrong'], data: '3, 2.5, 4, 2.5', truth: 3, sigma: 2 },
+    { id: 'poisson', name: 'Event rate: Poisson with a Gamma prior', note: 'Counts per hour of 2, 3 and 4 with prior Gamma(2, 1): the posterior is Gamma(11, 4), mean 2.75 per hour.', mode: 'poisson', pre: ['custom', 'wrong'], ab: [2, 1], data: '2, 3, 4', truth: 4 },
+    { id: 'disease', name: 'Disease test: one positive result', note: 'Only 1 person in 100 has the disease; the test is right 90% of the time either way. One positive test lifts the chance from 1% to only 8.3%, because most positives come from the many healthy people. A second positive lifts it to 45%.', mode: 'disease', dp: [0.01, 0.9, 0.9], res: 'P' },
+    { id: 'disease2', name: 'Disease test: a rare disease and a very good test', note: 'Prevalence 1 in 1,000 and a 99% accurate test: a positive result still means only about 9% chance. The prior matters.', mode: 'disease', dp: [0.001, 0.99, 0.99], res: 'P' },
+    { id: 'cromwell', name: 'Broken: a prior that rules out the truth', broken: true, note: 'The prior says the heads chance cannot be above 0.5 (zero density there). The coin gives 19 heads in 20 flips, yet the posterior is jammed against 0.5 with zero mass above it. Probability 0 can never be updated (Cromwell\'s rule): use 0.001, not 0.', mode: 'coin', pre: ['flat', 'flat'], cap: 0.5, data: 'HHHHHHHHHHHHHHHHHHHT', truth: 0.9 },
+    { id: 'improper', name: 'Broken: improper prior and no data', broken: true, note: 'Beta(0, 0) has infinite area, so it is not a probability distribution. With no data there is no posterior at all. It becomes proper only after you have seen at least one head and one tail.', mode: 'coin', pre: ['haldane', 'flat'], data: '', truth: 0.3 },
+    { id: 'zeroprev', name: 'Broken: prevalence exactly 0', broken: true, note: 'If you are certain nobody has the disease (prevalence 0), three positive tests in a row still leave the posterior at exactly 0. Evidence cannot move a belief held with certainty.', mode: 'disease', dp: [0, 0.99, 0.99], res: 'PPP' },
+  ] as { id: string; name: string; mode: Mode; note: string; pre?: string[]; data?: string; rand?: number; truth?: number; two?: boolean; cap?: number; sigma?: number; ab?: number[]; dp?: number[]; res?: string; broken?: boolean }[];
+  q('.bu-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let mode: Mode = 'coin'; const D = { coin: [] as number[], normal: [] as number[], poisson: [] as number[], disease: [] as boolean[] };
+  const smp = B.sampler(5); let playing = 0;
+  const sub = (P: string, m: string) => q(`.bu-person[data-p=${P}] .bu-sub[data-m=${m}]`);
+  const pv = (P: string, m: string, k: string) => Number(q<HTMLInputElement>(`.bu-pv[data-p=${P}][data-m=${m}][data-k=${k}]`).value);
+  const preSel = (P: string, m: string) => q<HTMLSelectElement>(`.bu-pre[data-p=${P}][data-m=${m}]`);
+  const flatFlag = (P: string) => PRE.normal.find((x) => x[0] === preSel(P, 'normal').value)?.[4] === true;
+  function setPrior(P: string, m: string, name: string, a?: number, b?: number) {
+    const row = PRE[m].find((x) => x[0] === name)!; preSel(P, m).value = name; const [ka, kb] = SL[m].map((s) => s[0]);
+    q<HTMLInputElement>(`.bu-pv[data-p=${P}][data-m=${m}][data-k=${ka}]`).value = String(a ?? row[2]); q<HTMLInputElement>(`.bu-pv[data-p=${P}][data-m=${m}][data-k=${kb}]`).value = String(b ?? row[3]);
+  }
+  for (const P of ['A', 'B']) for (const m of ['coin', 'normal', 'poisson']) setPrior(P, m, P === 'B' ? 'wrong' : PRE[m][0][0]);
+  const f = (v: number) => (Math.abs(v) < 1e-300 ? '0' : sig(v, 4));
+  const outs = () => { qa('.bu-pv, .bu-cap').forEach((el) => { const o = el.parentElement!.querySelector('output'); if (o) o.textContent = String(Math.round(Number((el as HTMLInputElement).value) * 1000) / 1000); });
+    q('.bu-o-sigma').textContent = inp('.bu-sigma').value; q('.bu-o-truth').textContent = inp('.bu-truth').value;
+    q('.bu-o-prev').textContent = (Number(inp('.bu-prev').value) * 100).toFixed(1) + '%'; q('.bu-o-sens').textContent = (Number(inp('.bu-sens').value) * 100).toFixed(1) + '%'; q('.bu-o-spec').textContent = (Number(inp('.bu-spec').value) * 100).toFixed(1) + '%'; };
+
+  // ---------- models ----------
+  type Bundle = { label: string; prior: B.Dist | null; post: B.Dist | null; msg: string; cred: [number, number] | null; predict: string; line: string };
+  const XS = Array.from({ length: 2001 }, (_, i) => i / 2000);
+  function bundle(P: string): Bundle {
+    const label = P === 'A' ? 'Person A' : 'Person B';
+    if (mode === 'coin') {
+      const a = pv(P, 'coin', 'a'), b = pv(P, 'coin', 'b'), cap = P === 'A' ? Number(inp('.bu-cap').value) : 1, n = D.coin.length, k = D.coin.reduce((s, v) => s + v, 0);
+      if (cap < 1) {
+        const pr = (x: number) => (x <= cap ? (a > 0 && b > 0 ? B.betaDist(a, b).pdf(Math.min(Math.max(x, 1e-6), 1 - 1e-6)) : 1) : 0);
+        const prior = B.gridPosterior(XS, pr, () => 0), post = B.gridPosterior(XS, pr, B.coinLoglik(k, n));
+        if (!prior || !post) return { label, prior: null, post: null, msg: 'This prior has no area left.', cred: null, predict: '', line: '' };
+        const dp = B.distFromGrid(XS, post), dpri = B.distFromGrid(XS, prior), mass = XS.reduce((s, x, i) => s + (x > cap ? post[i] : 0), 0);
+        return { label, prior: dpri, post: dp, cred: B.equalTailed(dp), msg: n ? `The prior gives zero density above ${cap}, so the posterior has zero probability there (${mass === 0 ? 'exactly 0' : mass.toExponential(1)}) no matter how many heads you add. A belief of probability 0 can never be updated.` : '', predict: sig(dp.mean, 4), line: `truncated prior, ${n} flips` };
+      }
+      const po = B.coinPosterior(a, b, k, n), prior = a > 0 && b > 0 ? B.betaDist(a, b) : null;
+      return { label, prior, post: po.dist, msg: (prior ? '' : 'The prior Beta(0, 0) is improper (infinite area), so it has no curve. ') + po.improper, cred: po.dist ? B.equalTailed(po.dist) : null, predict: po.params ? sig(B.coinPredictive(po.params.a, po.params.b), 4) : '', line: po.params ? `Beta(${f(po.params.a)}, ${f(po.params.b)})` : '' };
+    }
+    if (mode === 'normal') {
+      const sg = Number(inp('.bu-sigma').value), flat = flatFlag(P), mu0 = pv(P, 'normal', 'mu'), tau0 = flat ? Infinity : pv(P, 'normal', 'tau'), n = D.normal.length, sum = D.normal.reduce((s, v) => s + v, 0);
+      const po = B.normalPosterior(mu0, tau0, sg, n, sum), pd = po.params ? B.normalPredictive(po.params.mu, po.params.tau, sg) : null;
+      return { label, prior: flat ? null : B.normalDist(mu0, tau0), post: po.dist, msg: po.improper || (flat ? 'The flat prior is improper (a constant over the whole line), so it has no curve; the posterior is just the likelihood.' : ''), cred: po.dist ? B.equalTailed(po.dist) : null, predict: pd ? `N(${f(pd.mean)}, sd ${f(pd.sd)})` : '', line: po.params ? `Normal(${f(po.params.mu)}, sd ${f(po.params.tau)})` : '' };
+    }
+    const al = pv(P, 'poisson', 'a'), be = pv(P, 'poisson', 'b'), n = D.poisson.length, sum = D.poisson.reduce((s, v) => s + v, 0), po = B.poissonPosterior(al, be, n, sum);
+    return { label, prior: al > 0 && be > 0 ? B.gammaDist(al, be) : null, post: po.dist, msg: (al > 0 && be > 0 ? '' : 'The prior Gamma(0, 0) is improper, so it has no curve. ') + po.improper, cred: po.dist ? B.equalTailed(po.dist) : null, predict: po.params ? `mean ${f(po.params.alpha / po.params.beta)}, P(0) = ${f(B.poissonPredictivePmf(0, po.params.alpha, po.params.beta))}` : '', line: po.params ? `Gamma(${f(po.params.alpha)}, rate ${f(po.params.beta)})` : '' };
+  }
+  function likelihood(): B.Dist | null {
+    if (mode === 'coin') { const n = D.coin.length; return n ? B.betaDist(D.coin.reduce((s, v) => s + v, 0) + 1, n - D.coin.reduce((s, v) => s + v, 0) + 1) : null; }
+    if (mode === 'normal') { const n = D.normal.length; return n ? B.normalDist(D.normal.reduce((s, v) => s + v, 0) / n, Number(inp('.bu-sigma').value) / Math.sqrt(n)) : null; }
+    const n = D.poisson.length; return n ? B.gammaDist(D.poisson.reduce((s, v) => s + v, 0) + 1, n) : null;
+  }
+  function confidence(): [number, number] | null {
+    if (mode === 'coin') return B.clopperPearson(D.coin.reduce((s, v) => s + v, 0), D.coin.length);
+    if (mode === 'normal') return B.normalCI(D.normal.length, D.normal.reduce((s, v) => s + v, 0), Number(inp('.bu-sigma').value));
+    return B.garwood(D.poisson.length, D.poisson.reduce((s, v) => s + v, 0));
+  }
+
+  // ---------- drawing ----------
+  const cv = q<HTMLCanvasElement>('.bu-cv'); let bundles: Bundle[] = [], lik: B.Dist | null = null, dom: [number, number] = [0, 1], ymax = 1, plot = { L: 40, R: 8, T: 8, B: 30, W: 300, H: 240 }, cn: [number, number] | null = null;
+  const cols = () => { const p = pagePalette(); return [p.accent, p.accent2, p.good]; };
+  function update() {
+    outs(); q('.bu-err').toggleAttribute('hidden', true);
+    const two = inp('.bu-two').checked; q('.bu-person[data-p=B]').toggleAttribute('hidden', !two || mode === 'disease');
+    qa('.bu-person .bu-sub').forEach((s) => s.toggleAttribute('hidden', s.dataset.m !== mode));
+    qa('.bu-d').forEach((s) => s.toggleAttribute('hidden', !s.classList.contains('bu-d-' + mode)));
+    q('.bu-sigl').toggleAttribute('hidden', mode !== 'normal'); q('.bu-truthl').toggleAttribute('hidden', false);
+    const tr = inp('.bu-truth'); if (mode === 'coin') { tr.min = '0'; tr.max = '1'; tr.step = '0.01'; } else if (mode === 'normal') { tr.min = '-8'; tr.max = '10'; tr.step = '0.1'; } else { tr.min = '0.2'; tr.max = '20'; tr.step = '0.1'; }
+    q('.bu-o-truth').textContent = tr.value;
+    if (mode === 'disease') { drawDisease(); return; }
+    bundles = [bundle('A'), ...(two ? [bundle('B')] : [])]; lik = likelihood(); cn = confidence();
+    const dists = [...bundles.flatMap((b) => [b.prior, b.post]), lik].filter(Boolean) as B.Dist[];
+    if (mode === 'coin') dom = [0, 1]; else if (dists.length) { let lo = Infinity, hi = -Infinity; for (const d of dists) { lo = Math.min(lo, B.quantile(d, 0.0005)); hi = Math.max(hi, B.quantile(d, 0.9995)); } if (mode === 'poisson') lo = 0; const pad = (hi - lo) * 0.04; dom = [mode === 'poisson' ? 0 : lo - pad, hi + pad]; } else dom = mode === 'normal' ? [-8, 8] : [0, 10];
+    const msgs = bundles.map((b, i) => (b.msg ? (bundles.length > 1 ? b.label + ': ' : '') + b.msg : '')).filter(Boolean);
+    const m = q('.bu-msg'); m.textContent = msgs.join(' '); m.toggleAttribute('hidden', !msgs.length);
+    const n = D[mode].length; const v = D[mode] as number[];
+    q('.bu-sum').textContent = mode === 'coin' ? `${n} flip${n === 1 ? '' : 's'}: ${v.reduce((s, x) => s + x, 0)} heads, ${n - v.reduce((s, x) => s + x, 0)} tails.${n && n <= 40 ? '  ' + v.map((x) => (x ? 'H' : 'T')).join('') : ''}` : n ? `${n} value${n === 1 ? '' : 's'}, sum ${f(v.reduce((s, x) => s + x, 0))}, mean ${f(v.reduce((s, x) => s + x, 0) / n)}: ${v.slice(-12).join(', ')}${n > 12 ? ' …' : ''}` : 'No data yet.';
+    q('.bu-hint').textContent = 'Dashed: prior. Grey: likelihood, rescaled so its area is 1 (it is what the data alone say). Solid: posterior. Shaded: 95% credible interval of the first person. The two bars at the bottom compare the credible interval (colour) with the classical confidence interval (grey).';
+    draw(); table();
+  }
+  function curve(d: B.Dist, N = 400) { const a = dom[0], b = dom[1], pts: [number, number][] = []; for (let i = 0; i <= N; i++) { let x = a + ((b - a) * i) / N; if (mode === 'coin') x = Math.min(1 - 1e-4, Math.max(1e-4, x)); pts.push([x, d.pdf(x)]); } return pts; }
+  function draw() {
+    const pal = pagePalette(), C = cols(), W = Math.max(260, Math.min(760, (cv.parentElement!.clientWidth || 340) - 34)), H = Math.round(Math.min(340, W * 0.72)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); plot = { L: 40, R: 10, T: 10, B: 34, W, H };
+    const posts = bundles.map((b) => b.post).filter(Boolean) as B.Dist[]; let top = 0;
+    const all = [...posts, lik, ...bundles.map((b) => b.prior)].filter(Boolean) as B.Dist[];
+    if (all.length === 0) { ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Nothing to draw yet', W / 2, H / 2); return; }
+    const peak = (d: B.Dist) => Math.max(...curve(d, 200).map((p) => p[1]).filter(Number.isFinite));
+    const pp = posts.length ? Math.max(...posts.map(peak)) : 0, lp = lik ? peak(lik) : 0; top = Math.max(pp, lp); const pr = bundles.map((b) => b.prior).filter(Boolean) as B.Dist[]; const prp = pr.length ? Math.max(...pr.map(peak)) : 0;
+    ymax = (top > 0 ? Math.max(top, Math.min(prp, top * 2.5)) : Math.min(prp, 8)) * 1.1 || 1;
+    const px = (x: number) => plot.L + ((x - dom[0]) / (dom[1] - dom[0])) * (W - plot.L - plot.R), py = (y: number) => plot.T + (1 - y / ymax) * (H - plot.T - plot.B);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(0, ymax, 4); for (const v of yt) { if (v > ymax) continue; ctx.beginPath(); ctx.moveTo(plot.L, py(v)); ctx.lineTo(W - plot.R, py(v)); ctx.stroke(); ctx.fillText(tickLabel(v, yt[1] - yt[0]), plot.L - 5, py(v)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xt = niceTicks(dom[0], dom[1], 6); for (const v of xt) if (v >= dom[0] && v <= dom[1]) { ctx.fillText(tickLabel(v, xt[1] - xt[0]), px(v), H - plot.B + 5); }
+    ctx.fillText(mode === 'coin' ? 'heads chance' : mode === 'normal' ? 'average μ' : 'rate per interval', (plot.L + W) / 2, H - 14);
+    ctx.save(); ctx.beginPath(); ctx.rect(plot.L, plot.T, W - plot.L - plot.R, H - plot.T - plot.B); ctx.clip();
+    const line = (d: B.Dist, col: string, w: number, dash: number[] = []) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); let first = true; for (const [x, y] of curve(d)) { if (!Number.isFinite(y)) continue; first ? ctx.moveTo(px(x), py(y)) : ctx.lineTo(px(x), py(y)); first = false; } ctx.stroke(); ctx.setLineDash([]); };
+    const pc = [pal.accent, pal.accent2];
+    if (lik) line(lik, pal.muted, 2.2);
+    bundles.forEach((b, i) => { if (b.prior) line(b.prior, pc[i], 1.8, [6, 4]); });
+    bundles.forEach((b, i) => { if (b.post) { if (i === 0 && b.cred) { ctx.fillStyle = pc[0]; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.moveTo(px(b.cred[0]), py(0)); for (const [x, y] of curve(b.post, 600)) if (x >= b.cred[0] && x <= b.cred[1]) ctx.lineTo(px(x), py(Math.min(y, ymax * 3))); ctx.lineTo(px(b.cred[1]), py(0)); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; } line(b.post, pc[i], 3.2); } });
+    ctx.restore();
+    // interval bars
+    const bar = (iv: [number, number] | null, y: number, col: string) => { if (!iv) return; const a = Math.max(plot.L, px(iv[0])), b = Math.min(W - plot.R, px(iv[1])); ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke(); };
+    bar(bundles[0].cred, H - plot.B - 6, pc[0]); bar(cn, H - plot.B - 14, pal.ink);
+    q('.bu-leg').replaceChildren(...[[pal.muted, 'Likelihood (rescaled)'], ...bundles.flatMap((b, i) => [[pc[i], (bundles.length > 1 ? b.label + ' ' : '') + 'prior (dashed) and posterior']])].map(([c, t]) => { const s = document.createElement('span'); s.innerHTML = '<i></i>'; (s.firstChild as HTMLElement).style.background = c; s.append(t); return s; }));
+    void C;
+  }
+  function table() {
+    const rows: string[][] = [], two = bundles.length > 1, h = ['', bundles[0].label, ...(two ? [bundles[1].label] : [])];
+    const ci = (b: Bundle) => (b.cred ? `${f(b.cred[0])} to ${f(b.cred[1])}` : 'none');
+    rows.push(['Posterior', ...bundles.map((b) => b.line || 'none')]);
+    rows.push(['Posterior mean', ...bundles.map((b) => (b.post ? f(b.post.mean) : 'none'))]);
+    rows.push(['Posterior spread (sd)', ...bundles.map((b) => (b.post ? f(b.post.sd) : 'none'))]);
+    rows.push(['95% credible interval', ...bundles.map(ci)]);
+    rows.push([mode === 'coin' ? '95% confidence interval (exact)' : mode === 'normal' ? '95% confidence interval' : '95% confidence interval (exact)', cn ? `${f(cn[0])} to ${f(cn[1])}` : 'needs data', ...(two ? ['same data, same interval'] : [])]);
+    rows.push([mode === 'coin' ? 'Chance the next flip is heads' : 'Prediction for the next value', ...bundles.map((b) => b.predict || 'none')]);
+    if (two && bundles[0].post && bundles[1].post) rows.push(['Gap between the two posterior means', f(Math.abs(bundles[0].post.mean - bundles[1].post.mean)), '']);
+    q('.bu-tab').innerHTML = `<tr>${h.map((x) => `<th>${x}</th>`).join('')}</tr>` + rows.map((r) => `<tr>${r.map((x) => `<td>${x}</td>`).join('')}</tr>`).join('');
+    q('.bu-resnote').textContent = 'A credible interval says: given this prior and these data, the value lies in this range with 95% probability. A confidence interval says: a method like this one catches the true value in 95% of repeated experiments. With a flat prior the two nearly agree; with a strong prior they do not.';
+  }
+  // disease
+  function drawDisease() {
+    const prev = Number(inp('.bu-prev').value), se = Number(inp('.bu-sens').value), sp = Number(inp('.bu-spec').value), res = D.disease;
+    const probs = [prev]; for (let i = 1; i <= res.length; i++) probs.push(B.diseaseUpdate(prev, se, sp, res.slice(0, i)));
+    q('.bu-msg').toggleAttribute('hidden', !(prev === 0 || sp === 1 && res.some((r) => r === false && false)));
+    if (prev === 0) { q('.bu-msg').textContent = 'The prior is exactly 0, so no result can ever change it (Cromwell\'s rule). Real priors should be small but never exactly 0 or 1.'; q('.bu-msg').toggleAttribute('hidden', false); }
+    const last = probs[probs.length - 1], N = 10000, ill = Math.round(N * prev), tp = Math.round(ill * se), fp = Math.round((N - ill) * (1 - sp));
+    const lrp = se / (1 - sp), lrn = (1 - se) / sp;
+    q('.bu-sum').textContent = `Results so far: ${res.length ? res.map((r) => (r ? '+' : '−')).join(' ') : 'none'}. Chance you have the disease: ${(last * 100).toFixed(2)}%.`;
+    q('.bu-hint').textContent = `Out of ${N.toLocaleString()} people, about ${ill.toLocaleString()} have it and ${tp.toLocaleString()} of them test positive; of the ${(N - ill).toLocaleString()} healthy people ${fp.toLocaleString()} also test positive. So a first positive is a true positive only ${tp + fp ? ((100 * tp) / (tp + fp)).toFixed(1) : '0'}% of the time. In odds: prior odds × ${Number.isFinite(lrp) ? sig(lrp, 4) : 'infinite'} for each positive, × ${sig(lrn, 3)} for each negative.`;
+    const pal = pagePalette(), W = Math.max(260, Math.min(760, (cv.parentElement!.clientWidth || 340) - 34)), H = 250, dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    plot = { L: 44, R: 10, T: 16, B: 34, W, H }; const k = probs.length, bw = Math.min(46, (W - 54) / k - 6);
+    ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid;
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) { const y = plot.T + (1 - v) * (H - plot.T - plot.B); ctx.beginPath(); ctx.moveTo(plot.L, y); ctx.lineTo(W - plot.R, y); ctx.stroke(); ctx.fillText(Math.round(v * 100) + '%', plot.L - 5, y); }
+    probs.forEach((p, i) => { const cx = plot.L + 6 + (i + 0.5) * ((W - plot.L - 12) / k), y = plot.T + (1 - p) * (H - plot.T - plot.B); ctx.fillStyle = i === 0 ? pal.muted : res[i - 1] ? pal.bad : pal.good; ctx.fillRect(cx - bw / 2, y, bw, H - plot.B - y); ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(p < 0.1 ? (p * 100).toFixed(1) + '%' : Math.round(p * 100) + '%', cx, y - 2); ctx.textBaseline = 'top'; ctx.fillStyle = pal.muted; ctx.fillText(i === 0 ? 'before' : res[i - 1] ? '+' : '−', cx, H - plot.B + 6); });
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('chance of disease after each test result', (plot.L + W) / 2, H - 14);
+    q('.bu-leg').textContent = ''; q('.bu-tab').innerHTML = `<tr><th>Step</th><th class="r">Chance</th></tr>` + probs.map((p, i) => `<tr><td>${i === 0 ? 'Before any test (prevalence)' : 'After result ' + i + ' (' + (res[i - 1] ? 'positive' : 'negative') + ')'}</td><td class="r">${(p * 100).toFixed(3)}%</td></tr>`).join('');
+    q('.bu-resnote').textContent = 'Bayes\' rule: posterior odds = prior odds × likelihood ratio. A positive test multiplies the odds by sensitivity ÷ (1 − specificity).'; bundles = []; cn = null;
+  }
+
+  // ---------- data entry ----------
+  function numTruth() { return Number(inp('.bu-truth').value); }
+  function addRandom(n: number) { for (let i = 0; i < n; i++) { if (mode === 'coin') D.coin.push(smp.bern(numTruth())); else if (mode === 'normal') D.normal.push(Math.round(smp.normal(numTruth(), Number(inp('.bu-sigma').value)) * 100) / 100); else if (mode === 'poisson') D.poisson.push(smp.poisson(numTruth())); } update(); }
+  const err = (t: string) => { const e = q('.bu-err'); e.textContent = t; e.hidden = false; };
+  q('.bu-h').addEventListener('click', () => { D.coin.push(1); update(); }); q('.bu-t').addEventListener('click', () => { D.coin.push(0); update(); });
+  q('.bu-addx').addEventListener('click', () => { const v = Number(inp('.bu-x').value.replace(',', '.')); if (!inp('.bu-x').value.trim() || !Number.isFinite(v)) { err('Type a number for the measurement.'); return; } D.normal.push(v); update(); });
+  q('.bu-addc').addEventListener('click', () => { const v = Number(inp('.bu-cnt').value); if (!Number.isInteger(v) || v < 0 || v > 1e6) { err('A count is a whole number, 0 or more.'); return; } D.poisson.push(v); update(); });
+  q('.bu-r1').addEventListener('click', () => addRandom(1)); q('.bu-r10').addEventListener('click', () => addRandom(10));
+  q('.bu-undo').addEventListener('click', () => { (D[mode as 'coin'] as number[]).pop(); update(); });
+  q('.bu-clear').addEventListener('click', () => { (D[mode as 'coin'] as number[]).length = 0; update(); });
+  q('.bu-play').addEventListener('click', () => { if (playing) { clearInterval(playing); playing = 0; q('.bu-play').textContent = 'Play'; return; } q('.bu-play').textContent = 'Pause'; playing = window.setInterval(() => { addRandom(1); if (D[mode as 'coin'].length >= 300) { clearInterval(playing); playing = 0; q('.bu-play').textContent = 'Play'; } }, 220); });
+  q('.bu-pos').addEventListener('click', () => { D.disease.push(true); update(); }); q('.bu-neg').addEventListener('click', () => { D.disease.push(false); update(); });
+  q('.bu-dundo').addEventListener('click', () => { D.disease.pop(); update(); }); q('.bu-dclear').addEventListener('click', () => { D.disease.length = 0; update(); });
+  for (const k of ['prev', 'sens', 'spec']) q('.bu-' + k).addEventListener('input', update);
+  for (const k of ['sigma', 'truth']) q('.bu-' + k).addEventListener('input', update);
+  q('.bu-cap').addEventListener('input', update); q('.bu-two').addEventListener('change', update);
+  qa('.bu-pv').forEach((el) => el.addEventListener('input', () => { preSel(el.dataset.p!, el.dataset.m!).value = 'custom'; update(); }));
+  qa('.bu-pre').forEach((el) => el.addEventListener('change', () => { setPrior(el.dataset.p!, el.dataset.m!, (el as HTMLSelectElement).value); if ((el as HTMLSelectElement).value === 'custom') { /* keep sliders */ } update(); }));
+  function setMode(m: Mode) {
+    mode = m; if (playing) { clearInterval(playing); playing = 0; q('.bu-play').textContent = 'Play'; }
+    qa('.bu-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    const dis = m === 'disease'; q('.bu-priors').hidden = dis; q('.bu-datacard').hidden = dis; q('.bu-discard').hidden = !dis;
+    const tr = inp('.bu-truth'); tr.value = m === 'coin' ? '0.3' : m === 'normal' ? '3' : '4';
+    qa('.bu-d').forEach((s) => s.toggleAttribute('hidden', !s.classList.contains('bu-d-' + m)));
+    q('.bu-hint').textContent = ''; update();
+  }
+  qa('.bu-mode button').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.m as Mode); }));
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!; q('.bu-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note;
+    D.coin.length = D.normal.length = D.poisson.length = D.disease.length = 0; setMode(e.mode); inp('.bu-two').checked = !!e.two; inp('.bu-cap').value = String(e.cap ?? 1);
+    if (e.mode === 'disease') { inp('.bu-prev').value = String(e.dp![0]); inp('.bu-sens').value = String(e.dp![1]); inp('.bu-spec').value = String(e.dp![2]); for (const c of e.res ?? '') D.disease.push(c === 'P'); update(); return; }
+    if (e.truth != null) inp('.bu-truth').value = String(e.truth); if (e.sigma) inp('.bu-sigma').value = String(e.sigma);
+    ['A', 'B'].forEach((P, i) => { if (e.pre) setPrior(P, e.mode, e.pre[i] ?? 'flat', ...(i === 0 && e.ab ? [e.ab[0], e.ab[1]] as [number, number] : [])); });
+    if (e.mode === 'normal' && e.id === 'normal') { setPrior('A', 'normal', 'weak', 0, 2); }
+    if (e.data != null) { if (e.mode === 'coin') for (const c of e.data) D.coin.push(c === 'H' ? 1 : 0); else for (const t of e.data.split(',').map((s) => s.trim()).filter(Boolean)) (D[e.mode] as number[]).push(Number(t)); }
+    if (e.rand) addRandom(e.rand); else update();
+  }
+  q('.bu-exs').addEventListener('change', (ev) => applyExample((ev.target as HTMLSelectElement).value));
+  // ---------- reading values, downloads ----------
+  function trace(ev: PointerEvent) {
+    if (mode === 'disease' || !bundles.length) return; const r = cv.getBoundingClientRect(), fx = ((ev.clientX - r.left) / r.width) * plot.W; if (fx < plot.L || fx > plot.W - plot.R) return;
+    const x = dom[0] + ((fx - plot.L) / (plot.W - plot.L - plot.R)) * (dom[1] - dom[0]), x2 = mode === 'coin' ? Math.min(1 - 1e-4, Math.max(1e-4, x)) : x, t = [`x = ${f(x)}`];
+    if (lik) t.push(`likelihood ${f(lik.pdf(x2))}`); bundles.forEach((b) => { if (b.prior) t.push(`${b.label} prior ${f(b.prior.pdf(x2))}`); if (b.post) t.push(`${b.label} posterior ${f(b.post.pdf(x2))}`); }); q('.bu-trace').textContent = t.join('   ');
+  }
+  cv.addEventListener('pointermove', trace); cv.addEventListener('pointerdown', trace);
+  q('.bu-png').addEventListener('click', () => cv.toBlob((b) => { if (b) save(b, 'bayesian-updating.png', 'image/png'); }));
+  q('.bu-copy').addEventListener('click', () => { const t = Array.from(root.querySelectorAll('.bu-tab tr')).map((r) => Array.from(r.children).map((c) => c.textContent).join('\t')).join('\n'); navigator.clipboard?.writeText(t); q('.bu-copy').textContent = 'Copied'; setTimeout(() => (q('.bu-copy').textContent = 'Copy numbers'), 1200); });
+  new MutationObserver(() => update()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => update());
+  applyExample('flat');
+</script>

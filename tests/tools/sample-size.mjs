@@ -20,4 +20,15 @@ export default async ({ page, check, BASE }) => {
   check((await big()) === '± 4.99 %', `sample size: survey margin for 385 (${await big()})`);
   await page.selectOption(R + '.ss-k', 'prop'); await page.selectOption(R + '.ss-find', 'effect'); await page.waitForTimeout(400);
   check((await page.textContent(R + '.ss-err')).includes('means only'), 'sample size: effect search needs means');
+  await page.selectOption(R + '.ss-find', 'n');
+  await page.selectOption(R + '.ss-k', 'anova'); await page.waitForTimeout(400);
+  check((await big()) === '180 in total', `power: ANOVA f=0.25, 4 groups gives 180 (G*Power 180) (${await big()})`);
+  await page.selectOption(R + '.ss-k', 'regression'); await page.waitForTimeout(400);
+  check((await big()) === '92 in total', `power: regression f2=0.15, 5 predictors gives 92 (G*Power 92) (${await big()})`);
+  await page.selectOption(R + '.ss-k', 'chisq'); await page.waitForTimeout(400);
+  check((await big()) === '88 in total', `power: chi-square w=0.3, df 1 gives 88 (pwr 87.2) (${await big()})`);
+  await page.selectOption(R + '.ss-k', 'corr'); await page.waitForTimeout(400);
+  check((await big()) === '85 pairs', `power: correlation r=0.3 gives 85 (pwr 84.07) (${await big()})`);
+  await page.fill(R + '.ss-ef', '1.5'); await page.waitForTimeout(400);
+  check(!(await page.isHidden(R + '.ss-err')), 'power: r of 1.5 is refused');
 };

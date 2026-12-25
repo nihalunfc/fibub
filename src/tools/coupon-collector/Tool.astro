@@ -1,0 +1,297 @@
+---
+// #T1958 Coupon collector: packs needed to finish a set, the whole distribution, rarities, swapping, a budget planner.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cc">
+  <div class="ax-card">
+    <div class="ax-row cc-top"><label class="cc-w">Start from an example <select class="cc-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help cc-why"></p>
+    <div class="ax-grid cc-grid">
+      <label class="cc-nl">Different items in the set <input class="cc-n" inputmode="numeric" value="100" /></label>
+      <label>Stickers per pack <input class="cc-k" inputmode="numeric" value="5" /></label>
+      <label>Friends who swap (1 = just you) <input class="cc-m" inputmode="numeric" value="1" /></label>
+      <label>Chances <select class="cc-rar"><option value="eq">All items equally likely</option><option value="typed">Typed rarities</option></select></label>
+    </div>
+    <label class="cc-wl" hidden>Rarities, one number per item (any separator). A bigger number means more common. "99*1" means 99 items of weight 1.<textarea class="cc-wt" rows="2" spellcheck="false">9*1, 1*0.0909</textarea></label>
+    <label class="ax-check cc-dl"><input type="checkbox" class="cc-dist" checked /> The stickers in one pack are all different</label>
+    <p class="ax-err cc-err" role="alert" hidden></p>
+    <div class="ax-grid cc-grid cc-plan">
+      <label>Price of one pack (any currency) <input class="cc-price" inputmode="decimal" value="1" /></label>
+      <label>Your budget <input class="cc-budget" inputmode="decimal" value="150" /></label>
+      <label>Albums to simulate <select class="cc-runs"><option value="500">500</option><option value="2000" selected>2,000</option><option value="10000">10,000</option></select></label>
+      <div class="cc-btns"><button type="button" class="btn secondary small cc-again">Simulate again</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How many packs?</h2>
+    <p class="cc-verdict" aria-live="polite"></p>
+    <dl class="ax-facts cc-facts"></dl>
+    <canvas class="cc-cv" role="img" aria-label="Histogram of how many packs it took to finish the album, with the average marked" width="640" height="360"></canvas>
+    <p class="cc-read" aria-live="polite">Tap a bar to read it.</p>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>simulated albums</span><span class="cc-lx"><i class="cc-lc" style="background:var(--accent2, #c26a00)"></i>exact chances</span><span>solid line: average</span><span>dashed lines: median, 90%, 99%</span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Chance of finishing within your budget</h2>
+    <p class="cc-bud" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="cc-qt"><thead><tr><th>Sure enough</th><th class="r">Packs</th><th class="r">Stickers</th><th class="r">Cost</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">"Sure enough" is the chance that you are finished. The 50% row is the median: half of all albums need more. The last rows are what it costs to be nearly certain.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>One album, pack by pack</h2>
+    <p class="ax-help">The line climbs fast and then crawls: every new sticker is harder to find than the last. The dashed curve is the average path.</p>
+    <canvas class="cc-run" role="img" aria-label="Items collected against packs bought for one simulated album" width="640" height="340"></canvas>
+    <div class="ax-row"><button type="button" class="btn secondary small cc-one">Another album</button></div>
+    <h3 class="cc-h3 cc-sh">Where the packs go</h3>
+    <p class="ax-help cc-stagehelp"></p>
+    <canvas class="cc-stage" role="img" aria-label="Expected draws spent on each new item" width="640" height="300"></canvas>
+    <dl class="ax-facts cc-last"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Swapping with friends</h2>
+    <p class="ax-help">If friends swap every double perfectly, a group of m needs m copies of every item between them. Each person buys fewer stickers than alone (with m = 2 this is the "double dixie cup" problem). Drawing is one sticker at a time here.</p>
+    <div class="ax-scroll"><table class="cc-sw"><thead><tr><th class="r">Friends</th><th class="r">Stickers in total</th><th class="r">Each person buys</th><th class="r">Saving</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cc-png">PNG</button><button type="button" class="btn secondary cc-csv">CSV of the distribution</button><button type="button" class="btn secondary cc-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .cc-top { align-items: end; margin-top: 4px; }
+  .cc-w { flex: 1 1 260px; max-width: 520px; }
+  .cc-grid { margin-top: 10px; align-items: end; }
+  .cc-wl, .cc-dl { margin-top: 10px; max-width: 520px; display: block; }
+  .cc-wl textarea { margin-top: 4px; }
+  .cc-btns { display: flex; align-items: end; }
+  .cc-cv, .cc-run, .cc-stage { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .cc-cv { cursor: crosshair; }
+  .cc-read { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .cc-verdict, .cc-bud { margin: 0 0 12px; font-size: 15px; }
+  .cc-h3 { font-size: 16px; margin: 18px 0 0; }
+  .cc-qt td, .cc-qt th, .cc-sw td, .cc-sw th { padding: 6px 6px; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/coupon-collector';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const int = (v: number) => Math.round(v).toLocaleString('en-US');
+
+  type Ex = { id: string; name: string; n: number; k: number; m: number; typed?: string; distinct?: boolean; price?: number; budget?: number; why?: string; broken?: boolean };
+  const zipf = Array.from({ length: 30 }, (_, i) => f(1 / (i + 1), 3)).join(', ');
+  const EX: Ex[] = [
+    { id: 'die', name: 'A die: see every face', n: 6, k: 1, m: 1, price: 1, budget: 20, why: 'Six faces, one roll at a time: n H_n = 6 × 2.45 = 14.7 rolls on average.' },
+    { id: 'album', name: 'Sticker album: 100 stickers, packs of 5', n: 100, k: 5, m: 1, price: 1, budget: 150, why: 'Packs of 5 different stickers. The first stickers are easy; the last few take most of the packs.' },
+    { id: 'big', name: 'Big album: 660 stickers, packs of 5', n: 660, k: 5, m: 1, price: 1, budget: 1100, why: 'About 930 packs on average with no swapping at all.' },
+    { id: 'cards', name: 'Trading cards: 150 kinds, one per pack', n: 150, k: 1, m: 1, price: 1, budget: 800, why: 'Single cards: n H_n is about 835 packs.' },
+    { id: 'birthday', name: 'Birthdays: people until all 365 days appear', n: 365, k: 1, m: 1, price: 1, budget: 2400, why: 'You need about 2,365 people before every day of the year is somebody\'s birthday (ignoring 29 February).' },
+    { id: 'swap4', name: 'Swap with 3 friends (4 of you)', n: 100, k: 5, m: 4, price: 1, budget: 400, why: 'Four people each want a full album and swap every double. Packs here are drawn one sticker at a time, 5 to a pack.', distinct: false },
+    { id: 'dixie', name: 'Double dixie cup: each die face twice', n: 6, k: 1, m: 2, price: 1, budget: 30, why: 'Two friends who swap perfectly need each face twice between them: 24.13 rolls, not 29.4 (twice 14.7).' },
+    { id: 'zipf', name: 'Rarities fall off like 1/rank (30 items)', n: 30, k: 1, m: 1, typed: zipf, price: 1, budget: 400, why: 'Item 30 is 30 times rarer than item 1, so it sets the pace: a few rare items dominate.' },
+    { id: 'rare', name: 'Broken: one item at 1% among 9 common ones', n: 10, k: 1, m: 1, typed: '9*1, 1*0.0909', price: 1, budget: 100, broken: true, why: 'Broken for the average: one item shows up in 1 draw in 100, so you wait about 100 draws for it alone; the other nine are done long before. Fair odds would finish in 29.' },
+    { id: 'tail', name: 'Broken: the average misleads (100 items)', n: 100, k: 1, m: 1, price: 1, budget: 519, broken: true, why: 'Broken for the average: the mean is 519 packs, but with that budget you finish only about 58% of the time, and the right tail runs past 900.' },
+    { id: 'one', name: 'Edge: a set of just one item', n: 1, k: 1, m: 1, price: 1, budget: 1, why: 'One item: the first draw finishes it. n H_n = 1.' },
+  ];
+  const exSel = $<HTMLSelectElement>('.cc-ex');
+  exSel.innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  // ---------- model ----------
+  type Model = { N: number; weights: number[]; k: number; m: number; uniform: boolean; distinct: boolean; exact: { cdf: number[]; mean: number; sd: number } | null; drawsMean: number; drawsSd: number; packsMean: number; sim: Int32Array; simSorted: Int32Array; runs: number; capped: boolean; note: string };
+  let M: Model | null = null, seed = 1, runSeed = 11, bins = { lo: 0, w: 1, count: 1, sim: [] as number[], ex: [] as number[], total: 0 }, sel = -1, trace: { packs: number[]; got: number[] } | null = null;
+  const err = (s: string) => { const e = $('.cc-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  void reduce;
+
+  function packsFromDraws(cdf: number[], k: number) { const out: number[] = []; for (let M = 0; k * M < cdf.length || (out.length && out[out.length - 1] < 1 - 1e-12); M++) { out.push(k * M < cdf.length ? cdf[k * M] : 1); if (out.length > cdf.length + 5) break; } return out; }
+  function momentsCdf(cdf: number[]) { let mean = 0, m2 = 0; for (let i = 0; i < cdf.length; i++) { const s = 1 - cdf[i]; mean += s; m2 += (2 * i + 1) * s; } return { mean, sd: Math.sqrt(Math.max(0, m2 - mean * mean)) }; }
+
+  function build(): boolean {
+    const n = Number(inp('.cc-n').value.replace(/,/g, '')), k = Number(inp('.cc-k').value), m = Number(inp('.cc-m').value);
+    const typed = $<HTMLSelectElement>('.cc-rar').value === 'typed';
+    ($('.cc-wl') as HTMLElement).hidden = !typed; $('.cc-nl').toggleAttribute('hidden', false);
+    inp('.cc-n').disabled = typed;
+    let weights: number[];
+    if (typed) { const r = C.parseWeights($<HTMLTextAreaElement>('.cc-wt').value, 1000); if ('error' in r) { err(r.error); return false; } weights = r.w; inp('.cc-n').value = String(weights.length); }
+    else { if (!Number.isInteger(n) || n < 1) { err('The set needs a whole number of items, 1 or more (for example 100).'); return false; } if (n > 1000) { err('Up to 1,000 items, please.'); return false; } weights = Array(n).fill(1); }
+    const N = weights.length;
+    if (!Number.isInteger(k) || k < 1) { err('Stickers per pack must be a whole number, 1 or more.'); return false; }
+    if (k > 100) { err('Up to 100 stickers per pack, please.'); return false; }
+    if (!Number.isInteger(m) || m < 1 || m > 20) { err('Friends who swap: a whole number from 1 to 20 (1 means you alone).'); return false; }
+    const uniform = !typed, wantDistinct = (inp('.cc-dist') as HTMLInputElement).checked;
+    const distinctOk = uniform && m === 1;
+    inp('.cc-dist').disabled = !distinctOk; ($('.cc-dl') as HTMLElement).style.opacity = distinctOk ? '1' : '0.55';
+    if (distinctOk && wantDistinct && k > N) { err(`A pack of ${k} different stickers needs at least ${k} items in the set. Untick "all different" or lower the pack size.`); return false; }
+    err('');
+    const distinct = distinctOk && wantDistinct;
+    const runs = Number(($('.cc-runs') as HTMLSelectElement).value);
+    let exact: Model['exact'] = null, drawsMean = NaN, drawsSd = NaN, note = '';
+    if (uniform && m === 1) {
+      if (distinct) { const e = C.exactPacks(N, k); exact = { cdf: e.cdf, mean: e.mean, sd: e.sd }; drawsMean = e.mean * k; if (e.capped) { exact = null; note = 'The exact table was too big to finish, so the numbers below come from simulation.'; } }
+      else { const e = C.exactPacks(N, 1); if (!e.capped) { const pc = packsFromDraws(e.cdf, k), mo = momentsCdf(pc); exact = { cdf: pc, mean: mo.mean, sd: mo.sd }; drawsMean = e.mean; drawsSd = e.sd; } }
+      if (uniform && !Number.isFinite(drawsSd) && exact && distinct) drawsSd = NaN;
+      if (!distinct) { drawsMean = C.expectedEqual(N); drawsSd = Math.sqrt(C.varianceEqual(N)); }
+    } else if (N <= 1000) { const mo = C.momentsWeighted(weights, m); drawsMean = mo.mean; drawsSd = mo.sd; }
+    const expDraws = Number.isFinite(drawsMean) ? drawsMean : N * Math.log(N + 1) * 1.6 + 50;
+    let rr = runs, capped = false; if (rr * expDraws > 2.5e7) { rr = Math.max(200, Math.floor(2.5e7 / expDraws)); capped = rr < runs; }
+    const sim = C.simulate(weights, k, m, rr, seed, distinct);
+    const simSorted = Int32Array.from(sim.packs).sort();
+    let sm = 0; for (const v of sim.packs) sm += v; sm /= sim.packs.length;
+    M = { N, weights, k, m, uniform, distinct, exact, drawsMean, drawsSd, packsMean: exact ? exact.mean : k === 1 && Number.isFinite(drawsMean) ? drawsMean : sm, sim: sim.packs, simSorted, runs: rr, capped, note };
+    return true;
+  }
+
+  // ---------- reading the model ----------
+  const cdfAt = (P: number) => (!M ? 0 : M.exact ? (P < 0 ? 0 : P >= M.exact.cdf.length ? 1 : M.exact.cdf[P]) : C.empiricalCdf(M.simSorted, P));
+  const quant = (q: number) => (!M ? 0 : M.exact ? C.quantileCdf(M.exact.cdf, q) : C.quantileSorted(M.simSorted, q));
+  const sdSim = () => { const s = M!.sim; let mu = 0; for (const v of s) mu += v; mu /= s.length; let q = 0; for (const v of s) q += (v - mu) ** 2; return Math.sqrt(q / s.length); };
+
+  function facts() {
+    if (!M) return; const m = M, exactTxt = m.exact || (m.k === 1 && Number.isFinite(m.drawsMean)) ? 'exact' : `from ${m.runs.toLocaleString()} simulated albums`;
+    const mean = m.packsMean, med = quant(0.5), p90 = quant(0.9), p99 = quant(0.99), sd = m.exact ? m.exact.sd : sdSim();
+    const price = Number(inp('.cc-price').value.replace(',', '.')), group = m.m > 1 ? ` for the whole group of ${m.m}` : '';
+    const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const popMean = cdfAt(Math.floor(mean));
+    $('.cc-verdict').textContent = `On average ${f(mean, 4)} packs${group} (${exactTxt}). But if you stop after exactly that many packs you are finished only ${f(popMean * 100, 2)}% of the time, and you need ${int(p99)} packs to be 99% sure. ${m.uniform && m.m === 1 ? `The last 10% of the items take ${f((C.lastCost(m.N, Math.max(1, Math.round(m.N * 0.1))) / C.expectedEqual(m.N)) * 100, 3)}% of the packs.` : ''}`;
+    $('.cc-facts').innerHTML = row('Average packs', f(mean, 5), exactTxt) + row('Spread (sd)', f(sd, 4), 'packs') + row('Median', int(med), 'half of albums are done by now') + row('90% sure by', int(p90), 'packs') + row('99% sure by', int(p99), 'packs')
+      + row('Stickers bought', `${int(mean * m.k)}`, `on average, ${m.k} per pack`) + (Number.isFinite(m.drawsMean) ? row('Draws needed (exact)', f(m.drawsMean, 6), Number.isFinite(m.drawsSd) ? `sd ${f(m.drawsSd, 4)}; n H_n = ${m.uniform && m.m === 1 ? f(C.expectedEqual(m.N), 6) : 'for equal chances'}` : '') : '')
+      + (Number.isFinite(price) && price >= 0 ? row('Average cost', f(mean * price, 5), `${f(price, 3)} per pack`) : '')
+      + (m.m > 1 ? row('Per person', f(mean / m.m, 5), 'packs each, with perfect swapping') : '')
+      + (m.note || m.capped ? row('Note', m.note || `${m.runs.toLocaleString()} albums`, m.capped ? 'cut to keep the page quick' : '') : '');
+  }
+
+  function budget() {
+    if (!M) return; const m = M, price = Number(inp('.cc-price').value.replace(',', '.')), bud = Number(inp('.cc-budget').value.replace(',', '.'));
+    const el = $('.cc-bud');
+    if (!(price > 0) || !(bud >= 0)) { el.textContent = 'Type a price above 0 and a budget of 0 or more to see the chance.'; }
+    else { const B = Math.floor(bud / price + 1e-9), p = cdfAt(B); el.textContent = `A budget of ${f(bud, 4)} buys ${int(B)} packs (${int(B * m.k)} stickers). The chance that is enough to finish${m.m > 1 ? ' for the whole group' : ''}: ${f(p * 100, 3)}%.${p < 0.5 ? ' Less than even odds: your budget is below the median.' : ''}`; }
+    const rows = [0.5, 0.75, 0.9, 0.95, 0.99, 0.999].map((q) => { const P = quant(q); return `<tr><td>${f(q * 100, 3)}%</td><td class="r">${int(P)}</td><td class="r">${int(P * m.k)}</td><td class="r">${price > 0 ? f(P * price, 5) : 'n/a'}</td></tr>`; });
+    $('.cc-qt tbody').innerHTML = rows.join('');
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const d = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  const M0 = { l: 46, r: 10, t: 12, b: 34 };
+  function frame(ctx: CanvasRenderingContext2D, pal: Palette, w: number, h: number) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif'; }
+  function setBins() {
+    if (!M) return; const hi = Math.max(quant(0.995), 1), lo = Math.max(0, Math.min(M.simSorted[0], M.exact ? C.quantileCdf(M.exact.cdf, 0.0005) : M.simSorted[0]));
+    const w = Math.max(1, Math.ceil((hi - lo + 1) / 40)), count = Math.max(1, Math.ceil((hi - lo + 1) / w));
+    const sim = new Array(count).fill(0), ex = new Array(count).fill(0);
+    for (const v of M.sim) { const b = Math.floor((v - lo) / w); if (b >= 0 && b < count) sim[b]++; }
+    if (M.exact) { const c = M.exact.cdf; for (let P = lo; P < lo + count * w; P++) { const b = Math.floor((P - lo) / w); ex[b] += (P < c.length ? c[P] : 1) - (P > 0 ? (P - 1 < c.length ? c[P - 1] : 1) : 0); } }
+    bins = { lo, w, count, sim: sim.map((v) => v / M!.sim.length), ex, total: M.sim.length };
+  }
+  function hist(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    frame(ctx, pal, w, h); if (!M) return;
+    const pw = w - M0.l - M0.r, ph = h - M0.t - M0.b, x0 = bins.lo, x1 = bins.lo + bins.count * bins.w, X = (x: number) => M0.l + ((x - x0) / (x1 - x0)) * pw;
+    const top = Math.max(...bins.sim, ...bins.ex, 1e-6) * 1.12, Y = (v: number) => M0.t + (1 - v / top) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(0, top * 100, 4), ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    for (const t of yt) { ctx.beginPath(); ctx.moveTo(M0.l, Y(t / 100)); ctx.lineTo(M0.l + pw, Y(t / 100)); ctx.stroke(); ctx.fillText(tickLabel(t, ys) + '%', M0.l - 5, Y(t / 100)); }
+    ctx.fillStyle = pal.accent; ctx.globalAlpha = 0.8;
+    bins.sim.forEach((d, i) => { const a = X(x0 + i * bins.w), b = X(x0 + (i + 1) * bins.w); ctx.fillRect(a + 0.5, Y(d), Math.max(1, b - a - 1), M0.t + ph - Y(d)); });
+    ctx.globalAlpha = 1;
+    if (M.exact) { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2.2; ctx.beginPath(); bins.ex.forEach((d, i) => { const x = X(x0 + (i + 0.5) * bins.w); i ? ctx.lineTo(x, Y(d)) : ctx.moveTo(x, Y(d)); }); ctx.stroke(); }
+    const vline = (v: number, dash: number[], col: string, lab: string) => { if (v < x0 || v > x1) return; ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(X(v), M0.t); ctx.lineTo(X(v), M0.t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(lab, X(v), M0.t + 1); };
+    vline(quant(0.5), [4, 4], pal.muted, ''); vline(quant(0.9), [4, 4], pal.muted, ''); vline(quant(0.99), [4, 4], pal.muted, '99%'); vline(M.packsMean, [], pal.ink, 'mean');
+    if (sel >= 0 && sel < bins.count) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.strokeRect(X(x0 + sel * bins.w), M0.t, X(x0 + (sel + 1) * bins.w) - X(x0 + sel * bins.w), ph); }
+    const xt = niceTicks(x0, x1, 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const t of xt) if (t >= x0 && t <= x1) { ctx.fillText(tickLabel(t, xs), X(t), M0.t + ph + 6); ctx.beginPath(); ctx.moveTo(X(t), M0.t + ph); ctx.lineTo(X(t), M0.t + ph + 4); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(M0.l, M0.t + ph); ctx.lineTo(M0.l + pw, M0.t + ph); ctx.stroke(); ctx.fillText('packs bought', M0.l + pw / 2, h - 14);
+  }
+  function expectedKinds(t: number) { // expected items complete after t draws (Poisson form for m > 1)
+    if (!M) return 0; const { weights, m } = M, tot = weights.reduce((a, b) => a + b, 0); let s = 0;
+    for (const w of weights) { const p = w / tot; if (m === 1) s += 1 - Math.pow(1 - p, t); else { const lam = p * t; let tt = Math.exp(-lam), c = tt; for (let j = 1; j < m; j++) { tt *= lam / j; c += tt; } s += 1 - Math.min(1, c); } }
+    return s;
+  }
+  function oneRun() {
+    if (!M) return; const { weights, k, m, N, distinct } = M, R = C.rng(runSeed), cum = C.cumulative(weights), uni = M.uniform, have = new Int32Array(N), inPack = new Int32Array(k);
+    let done = 0, np = 0; const packs = [0], got = [0];
+    while (done < N && np < 200000) { np++; for (let s = 0; s < k; s++) { let it: number; for (;;) { it = uni ? Math.floor(R() * N) : C.pick(cum, R()); if (!distinct) break; let dup = false; for (let q = 0; q < s; q++) if (inPack[q] === it) { dup = true; break; } if (!dup) break; } inPack[s] = it; if (++have[it] === m) done++; } packs.push(np); got.push(done); }
+    trace = { packs, got };
+  }
+  function runChart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    frame(ctx, pal, w, h); if (!M || !trace) return;
+    const L = 46, R = 12, T = 12, B = 34, pw = w - L - R, ph = h - T - B, last = trace.packs[trace.packs.length - 1], xmax = Math.max(last, quant(0.9) * 0.9, 2), X = (x: number) => L + (x / xmax) * pw, Y = (v: number) => T + (1 - v / M!.N) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const t of niceTicks(0, M.N, 5)) { ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); ctx.fillText(String(t), L - 5, Y(t)); }
+    ctx.strokeStyle = pal.accent2; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); for (let i = 0; i <= 120; i++) { const p = (xmax * i) / 120, v = expectedKinds(p * M.k); i ? ctx.lineTo(X(p), Y(v)) : ctx.moveTo(X(p), Y(v)); } ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); trace.packs.forEach((p, i) => { const x = X(p), y = Y(trace!.got[i]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); if (i + 1 < trace!.packs.length) ctx.lineTo(X(trace!.packs[i + 1]), y); }); ctx.stroke();
+    const xt = niceTicks(0, xmax, 6), xs = xt.length > 1 ? xt[1] - xt[0] : 1; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const t of xt) if (t <= xmax) ctx.fillText(tickLabel(t, xs), X(t), T + ph + 6);
+    ctx.textAlign = 'left'; ctx.fillText(M.m > 1 ? 'items done (m copies each) against packs bought' : 'items collected against packs bought', L + 6, T + 2); ctx.textAlign = 'center'; ctx.fillText('packs bought', L + pw / 2, h - 14);
+    ctx.fillStyle = pal.accent; ctx.textAlign = 'right'; ctx.fillText(`finished at ${last}`, L + pw - 4, T + 18);
+  }
+  function stageChart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    frame(ctx, pal, w, h); if (!M) return; const N = M.N;
+    const vals: number[] = []; let label = '';
+    if (M.uniform && M.m === 1) { for (let j = 0; j < N; j++) vals.push(C.stageCost(N, j)); label = 'expected draws to get the next new item, when you already hold j'; }
+    else { const tot = M.weights.reduce((a, b) => a + b, 0); vals.push(...M.weights.map((x) => tot / x).sort((a, b) => a - b)); label = 'expected draws to see each item once (1 / chance), sorted'; }
+    const L = 46, R = 10, T = 12, B = 34, pw = w - L - R, ph = h - T - B, mx = Math.max(...vals) * 1.08, bw = pw / vals.length;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = niceTicks(0, mx, 4), ys = yt.length > 1 ? yt[1] - yt[0] : 1; for (const t of yt) { const y = T + (1 - t / mx) * ph; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText(tickLabel(t, ys), L - 5, y); }
+    ctx.fillStyle = pal.accent; vals.forEach((v, i) => { const hh = (v / mx) * ph; ctx.fillRect(L + i * bw, T + ph - hh, Math.max(1, bw - (bw > 3 ? 1 : 0)), hh); });
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(label, L + 4, T + 2); ctx.textAlign = 'center'; ctx.fillText(M.uniform && M.m === 1 ? 'items already held, j' : 'items, rarest on the right', L + pw / 2, h - 14);
+    $('.cc-sh').textContent = M.uniform && M.m === 1 ? 'Where the packs go' : 'Rarity sets the pace';
+    $('.cc-stagehelp').textContent = M.uniform && M.m === 1 ? `The very last item alone takes ${f(N, 4)} draws on average, while the first new item takes 1. Each bar is one stage; add them up and you get n H_n = ${f(C.expectedEqual(N), 5)}.`: `The rarest item alone takes ${f(Math.max(...vals), 5)} draws on average to appear once. Items that are common cost almost nothing.`;
+  }
+  function lastTable() {
+    if (!M) return; const N = M.N;
+    if (!(M.uniform && M.m === 1)) { $('.cc-last').innerHTML = ''; return; }
+    const total = C.expectedEqual(N), rs = Array.from(new Set([1, Math.min(5, N), Math.min(10, N), Math.max(1, Math.round(N * 0.1)), Math.max(1, Math.round(N * 0.25))])).sort((a, b) => a - b);
+    $('.cc-last').innerHTML = rs.map((r) => { const c = C.lastCost(N, r); return `<div><dt>The last ${r} item${r === 1 ? '' : 's'}</dt><dd>${f((c / total) * 100, 3)}%<small>${f(c, 5)} of ${f(total, 5)} draws</small></dd></div>`; }).join('');
+  }
+  let swapTimer = 0;
+  function swapTable() {
+    if (!M) return; const m0 = M; clearTimeout(swapTimer); const body = $('.cc-sw tbody');
+    if (m0.N > 300) { body.innerHTML = '<tr><td colspan="4">Shown for sets of up to 300 items.</td></tr>'; return; }
+    body.innerHTML = '<tr><td colspan="4">Working it out…</td></tr>'; const rows: string[] = []; let solo = 0, j = 0;
+    const step = () => { if (M !== m0) return; j++; const mo = C.momentsWeighted(m0.weights, j); if (j === 1) solo = mo.mean; rows.push(`<tr><td class="r">${j}</td><td class="r">${f(mo.mean, 5)}</td><td class="r">${f(mo.mean / j, 5)}</td><td class="r">${j === 1 ? 'none' : f((1 - mo.mean / j / solo) * 100, 3) + '%'}</td></tr>`); body.innerHTML = rows.join(''); if (j < 6) swapTimer = window.setTimeout(step, 10); };
+    swapTimer = window.setTimeout(step, 10);
+  }
+  const paint = () => { const pal = pagePalette(); let a = size($<HTMLCanvasElement>('.cc-cv'), 0.56); setBins(); hist(a.x, a.w, a.h, pal); a = size($<HTMLCanvasElement>('.cc-run'), 0.5); runChart(a.x, a.w, a.h, pal); a = size($<HTMLCanvasElement>('.cc-stage'), 0.46); stageChart(a.x, a.w, a.h, pal); };
+
+  function update(rerun = true) { if (rerun && !build()) return; if (!M) return; sel = -1; $('.cc-read').textContent = 'Tap a bar to read it.'; ($('.cc-lx') as HTMLElement).style.display = M.exact ? '' : 'none'; oneRun(); facts(); budget(); lastTable(); paint(); swapTable(); }
+
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; inp('.cc-n').value = String(e.n); inp('.cc-k').value = String(e.k); inp('.cc-m').value = String(e.m);
+    $<HTMLSelectElement>('.cc-rar').value = e.typed ? 'typed' : 'eq'; if (e.typed) $<HTMLTextAreaElement>('.cc-wt').value = e.typed;
+    (inp('.cc-dist') as HTMLInputElement).checked = e.distinct ?? true; inp('.cc-price').value = String(e.price ?? 1); inp('.cc-budget').value = String(e.budget ?? 100);
+    const why = $('.cc-why'); why.textContent = e.why ?? ''; why.style.color = e.broken ? 'var(--bad)' : ''; seed = 1; runSeed = 11; update();
+  }
+  exSel.addEventListener('change', () => loadEx(exSel.value));
+  let tm = 0; const later = (fn: () => void) => { clearTimeout(tm); tm = window.setTimeout(fn, 250); };
+  for (const s of ['.cc-n', '.cc-k', '.cc-m', '.cc-wt']) $(s).addEventListener('input', () => later(() => { exSel.selectedIndex = -1; update(); }));
+  for (const s of ['.cc-rar', '.cc-dist', '.cc-runs']) $(s).addEventListener('change', () => update());
+  for (const s of ['.cc-price', '.cc-budget']) $(s).addEventListener('input', () => later(() => { facts(); budget(); }));
+  $('.cc-again').addEventListener('click', () => { seed++; update(); });
+  $('.cc-one').addEventListener('click', () => { runSeed++; oneRun(); const a = size($<HTMLCanvasElement>('.cc-run'), 0.5); runChart(a.x, a.w, a.h, pagePalette()); });
+  window.addEventListener('resize', () => { if (M) paint(); });
+  new MutationObserver(() => { if (M) paint(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  const cv = $<HTMLCanvasElement>('.cc-cv');
+  cv.addEventListener('click', (ev) => {
+    if (!M) return; const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, pw = r.width - M0.l - M0.r, b = Math.floor(((x - M0.l) / pw) * bins.count);
+    if (b < 0 || b >= bins.count) return; sel = b; const a = bins.lo + b * bins.w, z = a + bins.w - 1, share = bins.sim[b] * 100;
+    $('.cc-read').textContent = `${a === z ? `${a} packs` : `${a} to ${z} packs`}: ${f(share, 3)}% of simulated albums finished here${M.exact ? ` (exact ${f(bins.ex[b] * 100, 3)}%)` : ''}. Done by ${z} packs: ${f(cdfAt(z) * 100, 4)}%.`;
+    const a2 = size(cv, 0.56); hist(a2.x, a2.w, a2.h, pagePalette());
+  });
+
+  const summary = () => { if (!M) return ''; const m = M; return `Coupon collector: ${m.N} items, ${m.k} per pack${m.m > 1 ? `, ${m.m} friends swapping` : ''}${m.uniform ? ', equal chances' : ', typed rarities'}. Average packs ${f(m.packsMean, 5)}; median ${quant(0.5)}; 90% sure by ${quant(0.9)}; 99% sure by ${quant(0.99)}. fibub.com`; };
+  $('.cc-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.cc-png').addEventListener('click', () => { if (!M) return; const c = document.createElement('canvas'); c.width = 1200; c.height = 672; const x = c.getContext('2d')!; x.scale(2, 2); hist(x, 600, 336, pagePalette()); c.toBlob((b) => b && save(b, 'coupon-collector.png', 'image/png')); });
+  $('.cc-csv').addEventListener('click', () => { if (!M) return; const r: (string | number)[][] = [['packs', 'chance_done_by_then', 'chance_finished_exactly_here']]; const top = Math.min(quant(0.9999), 20000); let prev = 0; for (let P = 0; P <= top; P++) { const c = cdfAt(P); r.push([P, +c.toFixed(8), +(c - prev).toFixed(8)]); prev = c; } save(new Blob([csv(r)], { type: 'text/csv' }), 'coupon-collector.csv', 'text/csv'); });
+
+  loadEx('album');
+</script>

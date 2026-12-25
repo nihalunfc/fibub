@@ -1,0 +1,129 @@
+---
+// #T1249 Classroom seating plan maker.
+---
+<div class="tool-ui sp">
+  <section class="panel">
+    <h2>Your class</h2>
+    <label>Class list, one name per line <textarea data-k="list" rows="6" spellcheck="false"></textarea></label>
+    <div class="sp-grid">
+      <label>Rows of desks <input data-k="rows" inputmode="numeric" value="3" /></label>
+      <label>Desks in each row <input data-k="cols" inputmode="numeric" value="4" /></label>
+    </div>
+    <div class="sp-grid">
+      <label>Keep apart (one pair per line, like Asha - Ben)<textarea data-k="apart" rows="3" spellcheck="false"></textarea></label>
+      <label>Front row (names, one per line)<textarea data-k="front" rows="3" spellcheck="false"></textarea></label>
+    </div>
+    <p class="sp-btns"><button type="button" class="btn sp-rand">Random</button> <button type="button" class="btn secondary sp-az">A to Z</button> <button type="button" class="btn secondary sp-clr">Empty the desks</button></p>
+  </section>
+  <section class="panel sp-res" aria-live="polite">
+    <h2 class="sp-title">Seating plan</h2>
+    <p class="sp-say"></p>
+    <p class="sp-front">Front of the class (board)</p>
+    <div class="sp-wrap"><div class="sp-desks"></div></div>
+    <p class="sp-left"></p>
+    <p class="sp-help sp-hint">Tap a desk, then tap another desk to swap or move. On a computer you can also drag.</p>
+    <p class="sp-btns"><button type="button" class="btn sp-print">Print</button> <button type="button" class="btn secondary sp-csv">Download CSV</button> <button type="button" class="btn secondary sp-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <label class="sp-chk"><input type="checkbox" class="sp-keep" /> Remember my class on this device</label>
+    <p class="sp-help">Off to start with. When ticked, the names and plan are kept in this browser only and are never sent anywhere. <button type="button" class="sp-link sp-clear">Clear saved class</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .sp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .sp > * { min-width: 0; }
+  .sp h2 { margin: 0 0 8px; font-size: 18px; }
+  .sp .panel { padding: 16px; }
+  .sp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .sp input, .sp textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .sp input:focus, .sp textarea:focus { border-color: var(--accent); outline: none; }
+  .sp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sp-chk { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-size: 16px !important; } .sp-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .sp-front { text-align: center; border-bottom: 3px solid var(--ink); font-weight: 650; margin: 8px 0; padding-bottom: 4px; font-size: 14px; }
+  .sp-wrap { overflow-x: auto; padding-bottom: 4px; }
+  .sp-desks { display: grid; gap: 6px; }
+  .sp-desk { min-height: 52px; min-width: 0; padding: 4px; border: 1.5px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .sp-desk.empty { color: var(--muted); border-style: dashed; }
+  .sp-desk.pick { border: 3px solid var(--accent); padding: 2px; }
+  .sp-desk.bad { border: 3px solid var(--bad, #b3261e); padding: 2px; } .sp-desk.bad::after { content: ' !'; font-weight: 700; color: var(--bad, #b3261e); }
+  .sp-desk.fr { border-bottom-width: 4px; }
+  .sp-say, .sp-left, .sp-help { font-size: 14px; color: var(--muted); } .sp-say.warn { color: var(--bad, #b3261e); }
+  .sp-left { color: var(--ink); }
+  .sp-link { background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+  @media print { .sp > .panel:not(.sp-res), .sp-btns, .sp-hint, .sp-say { display: none; } .sp-desk { border-color: #000; font-size: 14px; } }
+</style>
+
+<script>
+  import { parseNames, parsePairs, arrange, conflicts } from '../../lib/classroom-seating-plan';
+  import { csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  const KEY = 'fibub-classroom-seating-v1';
+  const root = document.querySelector<HTMLElement>('.sp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  const desksEl = q('.sp-desks');
+  k('list').value = ['Asha', 'Ben', 'Chen', 'Dana', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Leo'].join('\n');
+  k('apart').value = 'Asha - Ben'; k('front').value = 'Eli';
+  let seats: string[] = [], sel = -1, text = '';
+  const dims = () => { const r = Math.floor(Number(k('rows').value)), c = Math.floor(Number(k('cols').value)); return r >= 1 && r <= 12 && c >= 1 && c <= 12 ? { r, c } : null; };
+  const names = () => parseNames(k('list').value);
+  const fit = (n: number) => { while (seats.length < n) seats.push(''); seats.length = n; };
+  function render() {
+    const d = dims(), say = q('.sp-say'); say.className = 'sp-say'; desksEl.innerHTML = ''; q('.sp-left').textContent = ''; text = '';
+    if (!d) { say.textContent = 'Type rows and desks per row between 1 and 12.'; say.classList.add('warn'); return; }
+    const nm = names(); const { pairs, unknown } = parsePairs(k('apart').value, nm);
+    seats = seats.map((s) => (nm.includes(s) ? s : '')); fit(d.r * d.c);
+    const bad = conflicts(seats, pairs, d.c); const badSet = new Set(bad.flat());
+    const frontSet = new Set(parseNames(k('front').value));
+    desksEl.style.gridTemplateColumns = `repeat(${d.c}, minmax(56px, 1fr))`;
+    seats.forEach((s, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.i = String(i); b.draggable = !!s;
+      b.className = 'sp-desk' + (s ? '' : ' empty') + (i === sel ? ' pick' : '') + (s && badSet.has(s) ? ' bad' : '') + (s && frontSet.has(s) && i >= d.c ? ' fr' : '');
+      b.textContent = s || 'empty'; b.setAttribute('aria-label', s ? `Desk ${i + 1}: ${s}` : `Desk ${i + 1}: empty`);
+      desksEl.appendChild(b);
+    });
+    const seated = seats.filter(Boolean).length, left = nm.filter((x) => !seats.includes(x));
+    const msgs: string[] = [];
+    if (!nm.length) msgs.push('Paste your class list to begin.');
+    else msgs.push(`${seated} of ${nm.length} pupils seated at ${d.r * d.c} desks.`);
+    if (nm.length > d.r * d.c) msgs.push(`There are more pupils than desks: add ${Math.ceil((nm.length - d.r * d.c) / d.c)} more row(s).`);
+    if (bad.length) msgs.push(`Side by side (marked !): ${bad.map((p) => p.join(' and ')).join('; ')}.`);
+    else if (pairs.length) msgs.push('No keep-apart pair is side by side.');
+    if (unknown.length) msgs.push(`Not in the class list: ${[...new Set(unknown)].join(', ')}.`);
+    say.textContent = msgs.join(' '); if (bad.length || unknown.length) say.classList.add('warn');
+    q('.sp-left').textContent = left.length && seated ? `Not seated yet: ${left.join(', ')}. Tap a name's desk or empty the desks, then use Random.` : left.length && !seated ? '' : '';
+    text = Array.from({ length: d.r }, (_, r) => seats.slice(r * d.c, (r + 1) * d.c).map((s) => s || '-').join(' | ')).join('\n');
+    text = 'Front of the class\n' + text;
+    store();
+  }
+  function auto(mode: 'random' | 'az') {
+    const d = dims(); if (!d) return render();
+    const nm = names(), front = parseNames(k('front').value).filter((x) => nm.includes(x)); const { pairs } = parsePairs(k('apart').value, nm);
+    seats = arrange(nm, d.r, d.c, mode, front, pairs); sel = -1; render();
+  }
+  desksEl.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.sp-desk'); if (!b) return; const i = +b.dataset.i!;
+    if (sel < 0) { if (seats[i]) sel = i; } else { if (sel !== i) [seats[sel], seats[i]] = [seats[i], seats[sel]]; sel = -1; }
+    render();
+  });
+  let drag = -1;
+  desksEl.addEventListener('dragstart', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('.sp-desk'); if (b) { drag = +b.dataset.i!; e.dataTransfer?.setData('text/plain', String(drag)); } });
+  desksEl.addEventListener('dragover', (e) => e.preventDefault());
+  desksEl.addEventListener('drop', (e) => { e.preventDefault(); const b = (e.target as HTMLElement).closest<HTMLElement>('.sp-desk'); if (b && drag >= 0) { const i = +b.dataset.i!; [seats[drag], seats[i]] = [seats[i], seats[drag]]; } drag = -1; sel = -1; render(); });
+  function store() {
+    if (!q<HTMLInputElement>('.sp-keep').checked) return;
+    localStorage.setItem(KEY, JSON.stringify({ list: k('list').value, apart: k('apart').value, front: k('front').value, rows: k('rows').value, cols: k('cols').value, seats }));
+  }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { q<HTMLInputElement>('.sp-keep').checked = true; ['list', 'apart', 'front', 'rows', 'cols'].forEach((n) => (k(n).value = s[n] ?? '')); seats = Array.isArray(s.seats) ? s.seats : []; } else auto('az'); } catch { auto('az'); }
+  root.addEventListener('input', () => { sel = -1; render(); });
+  q('.sp-rand').addEventListener('click', () => auto('random'));
+  q('.sp-az').addEventListener('click', () => auto('az'));
+  q('.sp-clr').addEventListener('click', () => { seats = []; sel = -1; render(); });
+  q('.sp-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.sp-keep').checked) store(); else localStorage.removeItem(KEY); });
+  q('.sp-clear').addEventListener('click', () => { localStorage.removeItem(KEY); q<HTMLInputElement>('.sp-keep').checked = false; });
+  q('.sp-print').addEventListener('click', () => window.print());
+  q('.sp-csv').addEventListener('click', () => { const d = dims(); if (!d) return; save(new TextEncoder().encode(csv(Array.from({ length: d.r }, (_, r) => seats.slice(r * d.c, (r + 1) * d.c)))), 'seating-plan.csv', 'text/csv'); });
+  q('.sp-copy').addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  render();
+</script>

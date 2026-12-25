@@ -37,4 +37,11 @@ export default async (check) => {
     check('galaxy: the same seed draws the same picture, a new seed a new one', a.young.every((v, i) => v === b.young[i]) && a.sky.every((v, i) => v === b.sky[i]) && a.young.some((v, i) => v !== c.young[i])); }
   { const px = toRGBA(renderGalaxy(preset('E0', 2), 64)); check('galaxy: picture is opaque, black sky, bright warm centre', px.length === 64 * 64 * 4 && px[3] === 255 && px[(32 * 64 + 32) * 4] > 200 && px[(32 * 64 + 32) * 4] >= px[(32 * 64 + 32) * 4 + 2] && px[0] < 60); }
   check('galaxy: cues explain the ellipticity sum and the bar', cues({ ...preset('E3'), q: 0.62 }).some((t) => t.includes('10 × (1 − 0.62) = 3.8') && t.includes('E4')) && cues(preset('SBb')).some((t) => t.includes('bar')) && cues(preset('Sc')).some((t) => t.includes('26°')));
+  // New with the article on Tan et al. (2024), A&A 684: A23, doi:10.1051/0004-6361/202347255 (CC BY 4.0), used in
+  // /blog/discoveries/spergel-pseudo-sersic-uv-plane-fit-enclosed-light-fraction-sersic-n4/: the paper's enclosed-light numbers.
+  { const f = (r, n) => 100 * sersicFraction(r, 1, n), ab = (a, b, t) => Math.abs(a - b) <= t;
+    check(`galaxy: Tan et al. 2024: a Sérsic n = 4 profile keeps 96.1 % of its flux inside 10 Re and holds 3.2 % inside 0.05 Re (${f(10, 4).toFixed(2)}, ${f(0.05, 4).toFixed(2)})`, ab(f(10, 4), 96.1, 0.06) && ab(f(0.05, 4), 3.2, 0.05));
+    check(`galaxy: an exponential disc (n = 1) holds 0.3 % inside 0.05 Re and about 100 % inside 10 Re (${f(0.05, 1).toFixed(2)}, ${f(10, 1).toFixed(3)})`, ab(f(0.05, 1), 0.3, 0.05) && f(10, 1) > 99.99);
+    check(`galaxy: n = 0.5 is a Gaussian, so its b is ln 2 = 0.6931 (${sersicB(0.5).toFixed(4)}), and every n has half its light inside Re`, ab(sersicB(0.5), Math.LN2, 1e-9) && [0.5, 1, 2, 4, 5].every((n) => near(sersicFraction(1, 1, n), 0.5, 1e-9)));
+    check(`galaxy: n = 2 holds 99.69 % and n = 5 94.00 % inside 10 Re; 0.99 % and 4.45 % inside 0.05 Re`, ab(f(10, 2), 99.69, 0.01) && ab(f(10, 5), 94.0, 0.01) && ab(f(0.05, 2), 0.99, 0.01) && ab(f(0.05, 5), 4.45, 0.01)); }
 };

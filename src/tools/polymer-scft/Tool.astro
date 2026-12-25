@@ -1,0 +1,218 @@
+---
+// #T2032 Polymer SCFT: lamellar AB diblock melts and end-grafted brushes by self-consistent field theory in 1D, with the RPA structure factor, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const PRESETS = [
+  ['weak', 'Symmetric diblock, chi N = 12 (just above the ODT)'], ['mid', 'Symmetric diblock, chi N = 20'], ['strong', 'Symmetric diblock, chi N = 40'],
+  ['asym', 'Asymmetric diblock, f = 0.3, chi N = 25'], ['below', 'Symmetric diblock, chi N = 9 (disordered)'], ['brush', 'Brush: strongly stretched'], ['brushw', 'Brush: weakly stretched'],
+];
+---
+<div class="ax pst">
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ps-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
+      <label>System <select class="ps-model"><option value="lam">AB diblock melt: lamellae</option><option value="brush">End-grafted brush</option></select></label>
+    </div>
+    <div class="ax-grid ps-lamin" style="margin-top:10px">
+      <label>A fraction f <input class="ps-f" type="number" min="0.05" max="0.95" step="any" value="0.5" /></label>
+      <label>χN <input class="ps-chi" type="number" min="0.1" max="100" step="any" value="12" /></label>
+      <label>Period D (in R<sub>g</sub>) <input class="ps-D" type="number" min="1" max="40" step="any" value="3.4" /></label>
+      <label>Grid points M <input class="ps-M" type="number" min="16" max="160" step="1" value="48" /></label>
+      <label>Contour steps <input class="ps-Ns" type="number" min="40" max="600" step="10" value="150" /></label>
+    </div>
+    <label class="ax-check ps-lamin" style="margin-top:10px"><input type="checkbox" class="ps-auto" checked /> Find the best period (the one with the lowest free energy)</label>
+    <div class="ax-grid ps-brin" style="margin-top:10px" hidden>
+      <label>Grafting density Σ = σR<sub>g</sub>² <input class="ps-S" type="number" min="0.01" step="any" value="2" /></label>
+      <label>Excluded volume v = v₀N²/R<sub>g</sub>³ <input class="ps-v" type="number" min="0" step="any" value="100" /></label>
+      <label>Box height (R<sub>g</sub>) <input class="ps-Lz" type="number" min="1" max="100" step="any" value="14" /></label>
+      <label>Grid points M <input class="ps-Mb" type="number" min="32" max="200" step="1" value="96" /></label>
+    </div>
+    <p class="ax-help">Lengths are in units of the radius of gyration R<sub>g</sub> of a whole chain (R<sub>g</sub>² = N b²/6), free energies per chain in units of kT. The melt is incompressible with Gaussian chains; the profile is solved in one dimension with mirror planes at the centre of an A and a B layer. Nothing leaves your device.</p>
+    <p class="ax-err ps-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ps-go">Solve</button><button type="button" class="btn secondary small ps-stop" hidden>Stop</button><span class="ax-pill ps-stat">Ready</span></div>
+  </div>
+
+  <div class="ax-card ps-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big ps-big"></p>
+    <dl class="ax-facts ps-facts"></dl>
+    <p class="ax-help ps-note"></p>
+    <canvas class="ax-fig ps-f1"></canvas>
+    <div class="ps-lamout">
+      <h3>Free energy against period</h3>
+      <canvas class="ax-fig ps-f2" hidden></canvas>
+      <h3>Disordered melt: structure factor (random-phase approximation)</h3>
+      <p class="ax-help ps-rpa"></p>
+      <canvas class="ax-fig ps-f3"></canvas>
+      <h3>How the period and width grow with χN</h3>
+      <div class="ax-row"><button type="button" class="btn secondary small ps-scale">Compute for χN = 12 to 60</button></div>
+      <p class="ax-help ps-snote">Finds the best period at six values of χN for the f above.</p>
+      <canvas class="ax-fig ps-f4" hidden></canvas>
+      <div class="ax-scroll"><table class="ps-st"></table></div>
+    </div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small ps-copy">Copy result</button><button type="button" class="btn secondary small ps-csv1">Profile (CSV)</button><button type="button" class="btn secondary small ps-csv2">Free energy against period (CSV)</button></div>
+    <p class="ax-help">Next steps: get the molar mass and dispersity of the chains in <a href="/science/polymer-molar-mass/">Polymer molar mass</a>, design the copolymer in <a href="/science/copolymer-composition/">Copolymer composition</a>, or relate the morphology to flow in the <a href="/science/rheology-analyser/">Rheology analyser</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { spinodal, rpaInverse, guessPeriod } from '../../lib/sci/polymer-scft';
+
+  const root = document.querySelector<HTMLElement>('.pst')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string) => parseFloat(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.appendChild(e); } return d; };
+  type P = { model: string; f?: string; chi?: string; D?: string; auto?: boolean; S?: string; v?: string; Lz?: string };
+  const PRE: Record<string, P> = {
+    weak: { model: 'lam', f: '0.5', chi: '12', D: '3.4', auto: true }, mid: { model: 'lam', f: '0.5', chi: '20', D: '4.2', auto: true }, strong: { model: 'lam', f: '0.5', chi: '40', D: '5.5', auto: true },
+    asym: { model: 'lam', f: '0.3', chi: '25', D: '4.5', auto: true }, below: { model: 'lam', f: '0.5', chi: '9', D: '3.3', auto: false },
+    brush: { model: 'brush', S: '2', v: '100', Lz: '14' }, brushw: { model: 'brush', S: '0.5', v: '10', Lz: '10' },
+  };
+  const show = () => { const b = sel('.ps-model').value === 'brush'; qa('.ps-lamin').forEach((e) => (e.hidden = b)); q('.ps-brin').hidden = !b; q('.ps-lamout').hidden = b; q('.ps-D').parentElement!.hidden = inp('.ps-auto').checked; };
+  const setP = (p: P) => { sel('.ps-model').value = p.model; if (p.f) inp('.ps-f').value = p.f; if (p.chi) inp('.ps-chi').value = p.chi; if (p.D) inp('.ps-D').value = p.D; if (p.auto !== undefined) inp('.ps-auto').checked = p.auto; if (p.S) inp('.ps-S').value = p.S; if (p.v) inp('.ps-v').value = p.v; if (p.Lz) inp('.ps-Lz').value = p.Lz; show(); };
+
+  let worker: Worker | null = null, sw: Worker | null = null, stamp = 0, figs: Figure[] = [], report: Section[] = [], summary = '';
+  let profCsv: (string | number)[][] = [], scanCsv: (string | number)[][] = [];
+  const st: any = {};
+  const err = (m: string) => { q('.ps-err').textContent = m; q('.ps-err').hidden = !m; };
+  const stat = (m: string) => { q('.ps-stat').textContent = m; q('.ps-stop').hidden = !/Working/.test(m); q('.ps-go').toggleAttribute('disabled', /Working/.test(m)); };
+
+  function drawLam() {
+    const s = st.sol, f = st.f, chiN = st.chiN; if (!s) return;
+    const D = st.D, mirror = (a: number[]) => [...a.slice().reverse(), ...a];
+    const xx = Array.from({ length: 2 * s.x.length }, (_, i) => (i + 0.5) * D / (2 * s.x.length) - D / 2);
+    const f1 = chartFigure({ w: 760, h: 320, title: `Monomer fractions across one period (D = ${sig(D, 4)} Rg)`, xLabel: 'position x (Rg), A layer centred at 0', yLabel: 'volume fraction', legend: 'below', yMin: 0, yMax: 1, series: [
+      { name: 'A', x: xx, y: mirror(s.phiA), mode: 'line', width: 2.2 }, { name: 'B', x: xx, y: mirror(s.phiB), mode: 'line', width: 2.2 }] }, 'Segment fractions of A and B across a lamellar period');
+    paint(q<HTMLCanvasElement>('.ps-f1'), f1); figs[0] = f1;
+    profCsv = [['x_Rg', 'phi_A', 'phi_B', 'w_A', 'w_B'], ...s.x.map((v: number, i: number) => [+v.toFixed(5), +s.phiA[i].toPrecision(8), +s.phiB[i].toPrecision(8), +s.wA[i].toPrecision(8), +s.wB[i].toPrecision(8)])];
+    if (st.scan) {
+      const ok = st.scan.filter((r: any) => r.ok && Number.isFinite(r.F));
+      if (ok.length > 2) {
+        const f2 = chartFigure({ w: 760, h: 300, title: 'Free energy per chain against period', xLabel: 'period D (Rg)', yLabel: 'F (kT per chain)', legend: 'below', series: [{ name: 'lamellae', x: ok.map((r: any) => r.D), y: ok.map((r: any) => r.F), mode: 'both', width: 2 }, { name: 'disordered', x: [ok[0].D, ok[ok.length - 1].D], y: [chiN * f * (1 - f), chiN * f * (1 - f)], mode: 'line', width: 1.5, dash: [5, 3] }] }, 'Free energy of the lamellar phase against its period');
+        paint(q<HTMLCanvasElement>('.ps-f2'), f2); q('.ps-f2').hidden = false; figs[1] = f2;
+        scanCsv = [['D_Rg', 'F_kT', 'amplitude'], ...st.scan.map((r: any) => [+r.D.toFixed(4), +r.F.toPrecision(9), +r.amp.toPrecision(6)])];
+      } else q('.ps-f2').hidden = true;
+    } else q('.ps-f2').hidden = true;
+    // RPA
+    const sp = spinodal(f), qs = Array.from({ length: 200 }, (_, i) => 0.05 + (i * 6) / 199);
+    const ys = qs.map((qq) => 1 / Math.max(1e-6, rpaInverse(f, qq * qq, chiN)));
+    const pos = ys.every((v) => v > 0 && Number.isFinite(v)) && chiN < sp.chiN;
+    q('.ps-rpa').textContent = `Spinodal (mean-field limit of the disordered phase): χN = ${sig(sp.chiN, 5)} at qRg = ${sig(sp.qRg, 4)}, which is a period 2π/q = ${sig((2 * Math.PI) / sp.qRg, 4)} Rg. ${chiN < sp.chiN ? `Your χN is below it, so the melt is disordered and S(q) has a finite peak.` : `Your χN is above it: the melt is unstable to a periodic structure. The curve below is drawn for the spinodal value.`}`;
+    const useChi = chiN < sp.chiN ? chiN : sp.chiN * 0.97;
+    const y3 = qs.map((qq) => 1 / Math.max(1e-6, rpaInverse(f, qq * qq, useChi)));
+    const f3 = chartFigure({ w: 760, h: 300, title: `S(q)/N in the disordered melt at χN = ${sig(useChi, 4)}`, xLabel: 'q Rg', yLabel: 'S(q) / N', legend: 'none', series: [{ name: 'S(q)/N', x: qs, y: y3, mode: 'line', width: 2 }] }, 'Random-phase-approximation structure factor of the disordered diblock melt');
+    paint(q<HTMLCanvasElement>('.ps-f3'), f3); figs[2] = f3; void pos; void ys;
+  }
+  function renderLam() {
+    const s = st.sol, f = st.f, chiN = st.chiN, D = st.D; if (!s) return;
+    q('.ps-out').hidden = false;
+    const ordered = !st.trivial, dF = s.F - s.Fhom, sp = spinodal(f);
+    q('.ps-big').textContent = ordered ? `Lamellae: F = ${sig(s.F, 6)} kT per chain, ${sig(-dF, 3)} kT below the disordered melt` : `No lamellar structure at this period: the disordered melt (F = ${sig(s.Fhom, 6)} kT) is the solution`;
+    const facts = [fact('Period D', `${sig(D, 4)} Rg`, st.auto ? 'the free-energy minimum found by the search' : 'the value you typed'), fact('Free energy F', `${sig(s.F, 6)} kT`, `disordered melt: χN f (1 − f) = ${sig(s.Fhom, 6)} kT`)];
+    if (ordered) facts.push(fact('First-harmonic amplitude', sig(Math.abs(s.amp), 4), 'of φ_A − f; small near the ODT, large when strongly segregated'), fact('Interface width', `${sig(st.width, 3)} Rg`, 'Δφ / max |dφ/dx|; shrinks as χN grows'), fact('A in its own layer', `${sig(Math.max(...s.phiA), 4)}`, 'largest A fraction (1 would be pure A)'));
+    facts.push(fact('Mean-field ODT', `χN = ${sig(sp.chiN, 5)}`, f === 0.5 ? 'Leibler: 10.495 at f = 0.5' : `at f = ${f}`), fact('Solver', s.converged ? `converged in ${s.iters} steps` : 'did not converge', `largest residual ${sig(s.resid, 2)}`));
+    q('.ps-facts').replaceChildren(...facts);
+    q('.ps-note').textContent = chiN < sp.chiN && ordered ? 'Below the mean-field ODT a lamellar solution can still exist as a metastable state at a strong enough period; the true melt is disordered.' : (!ordered ? 'Try a different period, a larger χN or a different f; with the period search on, the tool looks around the preferred period of the spinodal.' : '');
+    drawLam();
+    const fr = [...q('.ps-facts').children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    summary = `Diblock lamellae f = ${f}, χN = ${chiN}: ` + fr.map(([a, b]) => `${a} = ${b}`).join('; ') + '.';
+    report = [{ title: q('.ps-big').textContent!, facts: fr, text: [q('.ps-note').textContent ?? ''].filter(Boolean), figure: figs[0] }, ...(figs[1] ? [{ title: 'Free energy against period', figure: figs[1] }] : []), { title: 'Structure factor', text: [q('.ps-rpa').textContent!], figure: figs[2] }];
+  }
+  function renderBrush() {
+    const b = st.brush; if (!b) return; q('.ps-out').hidden = false;
+    q('.ps-big').textContent = `Brush height ≈ ${sig(b.height, 4)} Rg (first moment ⟨z⟩ = ${sig(b.mean, 4)} Rg)`;
+    q('.ps-facts').replaceChildren(fact('Mean height ⟨z⟩', `${sig(b.mean, 4)} Rg`, 'first moment of the segment density'), fact('Brush height H', `${sig(b.height, 4)} Rg`, 'H = 8⟨z⟩/3, exact for a parabolic profile'),
+      fact('Strong-stretching height', `${sig(st.sst, 4)} Rg`, 'H = (24 v Σ / π²)^(1/3), the Milner-Witten-Cates limit'), fact('Ratio to the limit', sig(b.height / st.sst, 3), 'approaches 1 for long, dense, stretched brushes'),
+      fact('rms height', `${sig(b.rms, 4)} Rg`, '√⟨z²⟩'), fact('Solver', b.converged ? `converged in ${b.iters} steps` : 'did not converge', `residual ${sig(b.resid, 2)}`));
+    q('.ps-note').textContent = b.n[b.n.length - 1] > 0.02 * Math.max(...b.n) ? 'The brush reaches the top of the box: raise the box height.' : '';
+    const par = b.z.map((z: number) => Math.max(0, (Math.PI * Math.PI / (16 * Math.max(st.v, 1e-9))) * (st.sst * st.sst - z * z)));
+    const f1 = chartFigure({ w: 760, h: 320, title: 'Segment density of the brush', xLabel: 'distance from the wall z (Rg)', yLabel: 'n(z) (in N/Rg³)', legend: 'below', series: [{ name: 'SCFT', x: b.z, y: b.n, mode: 'line', width: 2.2 }, { name: 'strong-stretching parabola', x: b.z, y: par, mode: 'line', width: 1.6, dash: [6, 4] }] }, 'Segment density against distance from the wall, with the parabolic strong-stretching profile');
+    paint(q<HTMLCanvasElement>('.ps-f1'), f1); figs = [f1];
+    profCsv = [['z_Rg', 'n', 'w'], ...b.z.map((z: number, i: number) => [+z.toFixed(4), +b.n[i].toPrecision(8), +b.w[i].toPrecision(8)])];
+    const fr = [...q('.ps-facts').children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    summary = `Brush Σ = ${st.Sigma}, v = ${st.v}: ` + fr.map(([a, c]) => `${a} = ${c}`).join('; ') + '.';
+    report = [{ title: q('.ps-big').textContent!, facts: fr, figure: f1 }];
+  }
+  function run() {
+    err(''); worker?.terminate(); worker = null; const my = ++stamp; for (const k of Object.keys(st)) delete st[k];
+    const brush = sel('.ps-model').value === 'brush';
+    q('.ps-f2').hidden = true;
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<any>) => {
+      if (my !== stamp) return; const m = ev.data;
+      if (m.kind === 'error') { err(m.message); stat('Ready'); return; }
+      if (m.kind === 'progress') { stat(`Working: ${m.what ?? 'solving'}…`); return; }
+      if (m.kind === 'sol') { Object.assign(st, { sol: m.sol, D: m.D, width: m.width, trivial: m.trivial }); renderLam(); return; }
+      if (m.kind === 'scan') { st.scan = m.rows; renderLam(); return; }
+      if (m.kind === 'brush') { st.brush = m.b; st.sst = m.sst; renderBrush(); stat('Ready'); worker?.terminate(); worker = null; return; }
+      if (m.kind === 'done') { stat('Ready'); worker?.terminate(); worker = null; }
+    };
+    worker.onerror = () => { err('The calculation stopped unexpectedly. Try fewer grid points.'); stat('Ready'); };
+    if (brush) {
+      const Sigma = num('.ps-S'), v = num('.ps-v'), Lz = num('.ps-Lz'), M = Math.round(num('.ps-Mb'));
+      if (!(Sigma > 0) || !(v >= 0) || !(Lz > 0)) { err('Use a grafting density above 0, an excluded volume of 0 or more and a box height above 0.'); worker.terminate(); worker = null; return; }
+      Object.assign(st, { Sigma, v, Lz }); stat('Working: solving the brush…');
+      worker.postMessage({ kind: 'brush', Sigma, v, Lz, M, Ns: 120 });
+    } else {
+      const f = num('.ps-f'), chiN = num('.ps-chi'), M = Math.round(num('.ps-M')), Ns = Math.round(num('.ps-Ns')), auto = inp('.ps-auto').checked;
+      let D = num('.ps-D');
+      if (!(f > 0 && f < 1)) { err('The A fraction f must be between 0 and 1.'); worker.terminate(); worker = null; return; }
+      if (!(chiN > 0 && chiN <= 100)) { err('Use χN from 0 up to 100 (very strong segregation needs a finer grid and many steps).'); worker.terminate(); worker = null; return; }
+      if (!auto && !(D > 0)) { err('The period D must be greater than 0.'); worker.terminate(); worker = null; return; }
+      if (!(M >= 16 && Ns >= 40)) { err('Use at least 16 grid points and 40 contour steps.'); worker.terminate(); worker = null; return; }
+      if (auto) D = guessPeriod(f, chiN);
+      Object.assign(st, { f, chiN, auto }); stat('Working: solving…');
+      worker.postMessage({ kind: 'lam', f, chiN, D, auto, M, Ns, scan: true });
+    }
+  }
+  const own = () => { sel('.ps-pre').value = 'own'; show(); };
+  q('.ps-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (PRE[v]) { setP(PRE[v]); run(); } });
+  ['.ps-model', '.ps-f', '.ps-chi', '.ps-D', '.ps-M', '.ps-Ns', '.ps-auto', '.ps-S', '.ps-v', '.ps-Lz', '.ps-Mb'].forEach((c) => q(c).addEventListener('input', own));
+  q('.ps-go').addEventListener('click', run);
+  q('.ps-stop').addEventListener('click', () => { worker?.terminate(); worker = null; sw?.terminate(); sw = null; stat('Stopped'); });
+  q('.ps-scale').addEventListener('click', () => {
+    const f = num('.ps-f'), M = Math.min(64, Math.round(num('.ps-M'))), Ns = Math.min(150, Math.round(num('.ps-Ns')));
+    if (!(f > 0 && f < 1)) { q('.ps-snote').textContent = 'The A fraction f must be between 0 and 1.'; return; }
+    sw?.terminate(); sw = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); q('.ps-snote').textContent = 'Working: 0 of 6…';
+    sw.onmessage = (ev: MessageEvent<any>) => {
+      const m = ev.data;
+      if (m.kind === 'progress') { q('.ps-snote').textContent = `Working: ${m.done} of ${m.total}…`; return; }
+      if (m.kind === 'error') { q('.ps-snote').textContent = m.message; return; }
+      if (m.kind === 'scale') {
+        const rows = (m.rows as any[]).filter((r) => r.amp > 0), tb = q<HTMLTableElement>('.ps-st');
+        tb.innerHTML = '<thead><tr><th>χN</th><th class="r">Best period D (Rg)</th><th class="r">F (kT)</th><th class="r">Interface width (Rg)</th></tr></thead><tbody></tbody>';
+        rows.forEach((r) => { const tr = tb.tBodies[0].insertRow(); [sig(r.chiN, 3), sig(r.D, 4), sig(r.F, 5), sig(r.width, 3)].forEach((v, i) => { const td = tr.insertCell(); td.textContent = v; if (i) td.className = 'r'; }); });
+        if (rows.length > 2) {
+          const a = rows[0], b = rows[rows.length - 1], slope = Math.log(b.D / a.D) / Math.log(b.chiN / a.chiN);
+          const f4 = chartFigure({ w: 760, h: 300, title: 'Best period against χN', xLabel: 'χN', yLabel: 'D (Rg)', xLog: true, yLog: true, legend: 'none', series: [{ name: 'D', x: rows.map((r) => r.chiN), y: rows.map((r) => r.D), mode: 'both', width: 2 }] }, 'Best lamellar period against chi N');
+          paint(q<HTMLCanvasElement>('.ps-f4'), f4); q('.ps-f4').hidden = false; figs[3] = f4;
+          q('.ps-snote').textContent = `D ∝ (χN)^${sig(slope, 3)} between χN = ${a.chiN} and ${b.chiN}. The exponent rises from 0 at the ODT towards 1/6 in the strong-segregation limit, where D ≈ N^(2/3) χ^(1/6) b.`;
+          scanCsv = [['chiN', 'D_Rg', 'F_kT', 'width_Rg'], ...rows.map((r) => [r.chiN, +r.D.toPrecision(6), +r.F.toPrecision(8), +r.width.toPrecision(5)])];
+        } else q('.ps-snote').textContent = 'Not enough ordered solutions at this f.';
+        sw?.terminate(); sw = null;
+      }
+    };
+    sw.postMessage({ kind: 'scale', f, chis: [12, 15, 20, 30, 45, 60], M, Ns });
+  });
+  q('.ps-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.ps-copy').textContent = 'Copied'; setTimeout(() => (q('.ps-copy').textContent = 'Copy result'), 1500); } catch { q('.ps-snote').textContent = 'Copy did not work here; select the numbers by hand.'; } });
+  q('.ps-csv1').addEventListener('click', () => { if (profCsv.length) save(new Blob([csv(profCsv)], { type: 'text/csv' }), 'scft-profile.csv', 'text/csv'); });
+  q('.ps-csv2').addEventListener('click', () => { if (scanCsv.length) save(new Blob([csv(scanCsv)], { type: 'text/csv' }), 'scft-scan.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (st.sol) drawLam(); else if (st.brush) renderBrush(); });
+  setP(PRE.weak); run();
+  wireDownloads(q('.dl'), () => ({ title: 'Polymer SCFT', subtitle: q('.ps-big').textContent ?? '', file: 'polymer-scft', sections: report }));
+</script>
+
+<style is:inline>
+  .pst h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pst .ps-out a { color: var(--accent); }
+  .pst [hidden] { display: none !important; }
+  .pst td { white-space: nowrap; }
+  .pst canvas.ax-fig { margin-top: 8px; }
+</style>

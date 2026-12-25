@@ -1,0 +1,279 @@
+---
+// #T1740 Anderson localisation
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax ald">
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Example <select class="al-pre"></select></label>
+      <label>Lattice <select class="al-kind"><option value="1d">1D chain (random)</option><option value="2d">2D square (random)</option><option value="3d">3D cubic (random)</option><option value="aa">1D Aubry-Andre (quasi-periodic)</option></select></label>
+      <label><span class="al-wl">Disorder W (box width)</span> <input class="al-W" inputmode="decimal" value="2" title="Random on-site energies are drawn from -W/2 to W/2; the hopping is 1" /></label>
+      <label class="al-distw">Distribution <select class="al-dist"><option value="box">Box (uniform)</option><option value="gauss">Gaussian (same variance)</option><option value="binary">Binary (plus or minus W/2)</option></select></label>
+      <label>Size L <input class="al-L" inputmode="numeric" value="300" title="Sites along each side" /></label>
+      <label>Edges <select class="al-bc"><option value="0">Open</option><option value="1">Periodic</option></select></label>
+      <label>Random samples <input class="al-n" inputmode="numeric" value="6" title="How many disorder realisations to average" /></label>
+      <label>Seed <input class="al-seed" inputmode="numeric" value="1" /></label>
+      <label class="al-aa">beta (frequency) <input class="al-beta" inputmode="decimal" value="0.6180339887" title="Potential V cos(2 pi beta n + phase); the golden ratio is the classic choice" /></label>
+      <label class="al-aa">Phase <input class="al-phase" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-help">H = sum of hops (strength 1) between neighbouring sites plus an on-site energy on each site, hbar = 1. Random models: energies from the chosen distribution with full width W. Aubry-Andre: V cos(2 pi beta n + phase) with V in the W box.</p>
+    <p class="ax-err al-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small al-run">Run</button><button type="button" class="btn secondary small al-stop" hidden>Stop</button><span class="ax-help al-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card al-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big al-big"></p>
+    <p class="ax-help al-note"></p>
+    <dl class="ax-facts al-facts"></dl>
+    <div class="al-tmbox"><h3>Localisation length from transfer matrices</h3><canvas class="ax-fig al-f1"></canvas><p class="ax-help al-f1h"></p></div>
+    <div class="al-stbox"><h3>One eigenstate near the band centre</h3><canvas class="ax-fig al-f2"></canvas><p class="ax-help al-f2h"></p></div>
+    <h3>How spread out are the states?</h3><canvas class="ax-fig al-f3"></canvas><p class="ax-help">Participation ratio over the number of sites, in energy bins: close to 1/3 or more means a state fills the sample, near 0 means it sits on a few sites.</p>
+    <h3>Level spacing ratios</h3><canvas class="ax-fig al-f4"></canvas><p class="ax-help">Histogram of r = min(s, s')/max(s, s') for neighbouring gaps in the middle half of the spectrum, against the Poisson law (localised) and the GOE surmise (metal).</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small al-csv">Download the data (CSV)</button><button type="button" class="btn secondary small al-copy">Copy the results</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:14px">Plot <select class="al-svgsel"></select></label><button type="button" class="btn secondary small al-svg">Download plot (SVG)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Scan the disorder</h2>
+    <div class="ax-grid">
+      <label>W from <input class="sc-a" inputmode="decimal" value="4" /></label>
+      <label>to <input class="sc-b" inputmode="decimal" value="30" /></label>
+      <label>Points <input class="sc-np" inputmode="numeric" value="13" /></label>
+      <label>Samples per point <input class="sc-n" inputmode="numeric" value="12" /></label>
+    </div>
+    <p class="ax-help">Uses the lattice, size, edges and distribution above, but computes only the mean level-spacing ratio, so it is fast. For the 3D cubic lattice try L = 6 to 8: the ratio falls from the metal value 0.53 towards the localised 0.39 around W = 16.5.</p>
+    <p class="ax-err sc-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small sc-run">Run the scan</button><span class="ax-help sc-prog" style="margin:0"></span></div>
+    <div class="sc-out" hidden><canvas class="ax-fig sc-f1"></canvas><div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-csv">Download the scan (CSV)</button></div></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Kicked rotor: localisation in momentum</h2>
+    <div class="ax-grid">
+      <label>Kick strength K <input class="kr-K" inputmode="decimal" value="5" /></label>
+      <label>Effective h <input class="kr-h" inputmode="decimal" value="1" title="Scaled Planck constant per kick period" /></label>
+      <label>Kicks <input class="kr-n" inputmode="numeric" value="300" /></label>
+    </div>
+    <p class="ax-help">H = p^2/2 + K cos(theta) summed over kicks one time unit apart, p = h n. Classically the energy keeps growing (diffusion); quantum mechanically the kicks act like a pseudo-random potential in momentum space and the growth stops: dynamical localisation (Casati, Chirikov, Izrailev, Ford 1979; Fishman, Grempel, Prange 1982).</p>
+    <p class="ax-err kr-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small kr-run">Run the rotor</button></div>
+    <div class="kr-out" hidden><p class="ax-help kr-facts"></p><canvas class="ax-fig kr-f1"></canvas><canvas class="ax-fig kr-f2" style="margin-top:10px"></canvas><div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small kr-csv">Download the rotor (CSV)</button></div></div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .ald h3 { margin: 20px 0 8px; font-size: 15px; }
+  .ald canvas.ax-fig { width: 100%; max-width: 760px; }
+  .ald .al-heat { max-width: 420px; }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/anderson-localisation';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, type Series, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ald')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const fmt = (v: number | null | undefined, n = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const flash = (b: HTMLElement) => { const o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); };
+
+  type Pre = { name: string; kind: A.Kind; W: number; L: number; periodic: boolean; n: number; note: string; dist?: A.Dist };
+  const PRE: Pre[] = [
+    { name: '1D chain, weak disorder (W = 2)', kind: '1d', W: 2, L: 300, periodic: false, n: 6, note: 'In one dimension every state is localised, however weak the disorder. The localisation length at the band centre is about 96/W^2 sites (for the box distribution), here about 24.' },
+    { name: '1D chain, strong disorder (W = 6)', kind: '1d', W: 6, L: 300, periodic: false, n: 6, note: 'Strong disorder: states shrink to a few sites (xi about 2.7 at the band centre), the level ratio is Poisson-like.' },
+    { name: 'Aubry-Andre, localised (V = 3)', kind: 'aa', W: 3, L: 377, periodic: false, n: 4, note: 'Quasi-periodic potential V cos(2 pi beta n) with beta the golden mean: above V = 2 every state is localised with the same Lyapunov exponent ln(V/2) = 0.405 (Aubry and Andre 1980), no mobility edge.' },
+    { name: 'Aubry-Andre, extended (V = 1.5)', kind: 'aa', W: 1.5, L: 377, periodic: false, n: 4, note: 'Below the self-dual point V = 2 the states are extended (Lyapunov exponent zero inside the bands).' },
+    { name: '2D square lattice (W = 6, L = 20)', kind: '2d', W: 6, L: 20, periodic: true, n: 4, note: 'In two dimensions the scaling theory (Abrahams, Anderson, Licciardello, Ramakrishnan 1979) puts all states in the localised phase, but the length is exponentially large at weak disorder.' },
+    { name: '3D cubic metal (W = 8, L = 8)', kind: '3d', W: 8, L: 8, periodic: true, n: 3, note: 'The 3D Anderson model has a metal-insulator transition. At W = 8 the states in the centre of the band are extended and the level ratio is close to the GOE value 0.53.' },
+    { name: '3D cubic near the transition (W = 16.5, L = 8)', kind: '3d', W: 16.5, L: 8, periodic: true, n: 3, note: 'The critical disorder for the box distribution at band centre is W_c = 16.54 (hopping 1). Here <r> is already below the metal value; curves of <r> against W for different sizes cross close to W_c.' },
+    { name: '3D cubic insulator (W = 30, L = 8)', kind: '3d', W: 30, L: 8, periodic: true, n: 3, note: 'Well beyond W_c the states are localised; the level ratio goes towards Poisson.' },
+  ];
+  sel('.al-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own model', 'own'));
+
+  function applyKind() {
+    const aa = sel('.al-kind').value === 'aa';
+    root.querySelectorAll<HTMLElement>('.al-aa').forEach((e) => { e.hidden = !aa; });
+    q('.al-distw').hidden = aa; q('.al-wl').textContent = aa ? 'Potential V (amplitude)' : 'Disorder W (box width)';
+  }
+  function loadPreset(i: number) {
+    const p = PRE[i]; sel('.al-kind').value = p.kind; inp('.al-W').value = String(p.W); inp('.al-L').value = String(p.L); sel('.al-bc').value = p.periodic ? '1' : '0'; inp('.al-n').value = String(p.n); sel('.al-dist').value = p.dist ?? 'box';
+    inp('.al-beta').value = '0.6180339887'; inp('.al-phase').value = '0.3'; applyKind(); q('.al-note').textContent = p.note;
+    const three = p.kind === '3d'; inp('.sc-a').value = three ? '4' : '1'; inp('.sc-b').value = three ? '30' : '10'; inp('.sc-np').value = '13'; inp('.sc-n').value = three ? '12' : '8';
+  }
+  function readModel(): A.Model {
+    const m: A.Model = { kind: sel('.al-kind').value as A.Kind, W: num(inp('.al-W').value), dist: sel('.al-dist').value as A.Dist, L: Math.round(num(inp('.al-L').value)), periodic: sel('.al-bc').value === '1', beta: num(inp('.al-beta').value), phase: num(inp('.al-phase').value) };
+    if (!Number.isFinite(m.W)) throw new Error('Type a number for W.');
+    if (!Number.isFinite(m.L)) throw new Error('Type a whole number for the size L.');
+    if (m.kind === 'aa' && (!Number.isFinite(m.beta) || !Number.isFinite(m.phase))) throw new Error('Type numbers for beta and the phase.');
+    const bad = A.validate(m); if (bad) throw new Error(bad);
+    return m;
+  }
+
+  const workers: Record<string, { w: Worker; stop: (e: Error) => void }> = {};
+  let busy = false;
+  function call(msg: object, onProg?: (d: number, t: number) => void, slot = 'run'): Promise<any> {
+    return new Promise((resolve, reject) => {
+      workers[slot]?.stop(new Error('superseded')); workers[slot]?.w.terminate();
+      const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      workers[slot] = { w, stop: reject };
+      w.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d.result); };
+      w.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      w.postMessage(msg);
+    });
+  }
+
+  const figs: Record<string, Figure> = {}, specs: Record<string, { chart: Omit<Chart, 'w' | 'h'>; title: string }> = {}, canv: Record<string, string> = { f1: '.al-f1', f2: '.al-f2', f3: '.al-f3', f4: '.al-f4', s1: '.sc-f1', k1: '.kr-f1', k2: '.kr-f2' };
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'both', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  function draw(id: string, chart: Omit<Chart, 'w' | 'h'>, alt: string, title: string) { figs[id] = chartFigure(chart, alt); specs[id] = { chart, title }; paint(q<HTMLCanvasElement>(canv[id]), figs[id]); }
+  function heatFigure(psi2: Float64Array, L: number): Figure {
+    const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    return { w: 420, h: 420, alt: 'Probability density of one eigenstate on the lattice', draw: (ctx, W, H, pal) => {
+      const bg = hex(pal.bg.length === 7 ? pal.bg : '#ffffff'), ac = hex(pal.accent.length === 7 ? pal.accent : '#1f5fae'), mx = Math.max(...psi2), cs = Math.min(W, H) / L;
+      for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const v = Math.sqrt(psi2[x + y * L] / mx); ctx.fillStyle = `rgb(${bg.map((b, k) => Math.round(b + (ac[k] - b) * v)).join(',')})`; ctx.fillRect(x * cs, y * cs, Math.ceil(cs), Math.ceil(cs)); }
+      ctx.strokeStyle = pal.line; ctx.strokeRect(0.5, 0.5, cs * L - 1, cs * L - 1);
+    } };
+  }
+
+  let last: { m: A.Model; ed: A.EDResult; tm: A.TM | null } | null = null, summary = '', report: Section[] = [], scanRows: { W: number; r: number; err: number }[] = [], rot: A.Rotor | null = null;
+  async function run() {
+    showErr('.al-err', '');
+    let m: A.Model; const nreal = Math.round(num(inp('.al-n').value)), seed = Math.round(num(inp('.al-seed').value)) || 1;
+    try { m = readModel(); if (!(nreal >= 1 && nreal <= 200)) throw new Error('Use between 1 and 200 random samples.'); } catch (e) { showErr('.al-err', (e as Error).message); return; }
+    const oneD = m.kind === '1d' || m.kind === 'aa';
+    const emax = Math.min(m.kind === 'aa' ? 2 + m.W / 2 : 2 + m.W / 2, 6), Es = oneD ? Array.from({ length: 41 }, (_, i) => -emax + (2 * emax * i) / 40) : null;
+    q('.al-stop').hidden = false; q('.al-run').setAttribute('disabled', ''); q('.al-prog').textContent = 'Working…'; busy = true;
+    try {
+      const res = await call({ kind: 'run', model: m, nreal, seed, tm: Es ? { Es, n: 60000, chains: 4 } : null }, (d, t) => { q('.al-prog').textContent = `Sample ${d} of ${t}`; });
+      last = { m, ed: res.ed, tm: res.tm }; show(m, res.ed, res.tm);
+    } catch (e) { if (busy && (e as Error).message !== 'superseded') showErr('.al-err', (e as Error).message); }
+    q('.al-stop').hidden = true; q('.al-run').removeAttribute('disabled'); q('.al-prog').textContent = ''; busy = false;
+  }
+  q('.al-stop').addEventListener('click', () => { busy = false; workers.run?.stop(new Error('Stopped.')); workers.run?.w.terminate(); q('.al-stop').hidden = true; q('.al-run').removeAttribute('disabled'); q('.al-prog').textContent = 'Stopped.'; });
+
+  function show(m: A.Model, ed: A.EDResult, tm: A.TM | null) {
+    q('.al-out').hidden = false;
+    const oneD = m.kind === '1d' || m.kind === 'aa', dim = A.dimOf(m.kind), r = ed.r;
+    const verdict = !Number.isFinite(r.mean) ? '' : r.mean > 0.51 ? 'metal-like (GOE-like levels repel)' : r.mean < 0.41 ? 'insulator-like (Poisson levels)' : 'in between (critical or crossover)';
+    const prC = ed.binPR.length ? ed.binPR[Math.floor(ed.binPR.length / 2)] : NaN;
+    q('.al-big').textContent = `${dim}D, ${ed.n} sites: <r> = ${fmt(r.mean, 3)}${Number.isFinite(r.err) ? ' ± ' + fmt(r.err, 1) : ''}  ${verdict ? '(' + verdict + ')' : ''}`;
+    const f: [string, string, string?][] = [
+      ['Level-spacing ratio <r>', fmt(r.mean, 4), `${r.count} ratios; Poisson ${A.R_POISSON.toFixed(3)}, GOE ${A.R_GOE.toFixed(3)}`],
+      ['Participation ratio / N at the centre', fmt(prC, 3), 'about 0.3-0.5: spread over the sample; near 0: localised'],
+      ['Mean inverse participation ratio (middle 20%)', fmt(ed.iprMid, 4), 'IPR = sum of |psi|^4'],
+    ];
+    if (ed.xiIpr !== null) f.push(['Participation length 1/(2 IPR)', fmt(ed.xiIpr, 3) + ' sites', 'of the order of the localisation length (typically about half of it in 1D, because of wiggles in |psi|^2); capped by the sample size']);
+    if (tm) {
+      const i0 = Math.floor(tm.E.length / 2), g0 = tm.gamma[i0];
+      f.push(['Lyapunov exponent at E = 0', fmt(g0, 4) + ' ± ' + fmt(tm.err[i0], 1), g0 > 0 ? `localisation length xi = ${fmt(1 / g0, 4)} sites` : 'zero: extended']);
+      if (m.kind === 'aa') f.push(['Aubry-Andre exact exponent', fmt(A.aaGamma(m.W), 4), 'max(0, ln(V/2)) inside the spectrum']);
+      else if (Number.isFinite(tm.weak[i0])) f.push(['Weak-disorder theory at E = 0', fmt(tm.weak[i0], 4), `xi = ${fmt(1 / tm.weak[i0], 4)} sites; the true value is about 7% lower at E = 0`]);
+    }
+    if (m.kind === '3d') f.push(['Known critical disorder', `W_c = ${A.W_C_3D}`, 'box distribution, band centre, hopping 1 (literature value)']);
+    setFacts(q('.al-facts'), f);
+    q('.al-tmbox').hidden = !tm;
+    if (tm) {
+      const ser: Series[] = [line('numerical (transfer matrix)', tm.E, tm.gamma, 'both', { marker: 'circle', size: 3, yErr: tm.err })];
+      if (m.kind === 'aa') ser.push(line('ln(V/2)', [tm.E[0], tm.E[tm.E.length - 1]], [A.aaGamma(m.W), A.aaGamma(m.W)], 'line', { dash: [5, 4] }));
+      else ser.push(line('weak-disorder theory', tm.E, tm.weak, 'line', { dash: [5, 4] }));
+      draw('f1', { series: ser, xLabel: 'energy E', yLabel: 'Lyapunov exponent = 1 / xi', w: 640, h: 340, yMin: 0 }, 'Lyapunov exponent against energy', 'lyapunov');
+      q('.al-f1h').textContent = 'The amplitude of a state at energy E falls as exp(-gamma |x|), so the localisation length is 1/gamma. Computed from 4 chains of 60000 sites. Outside the clean band |E| > 2 states decay fast. Edge states of finite samples are not shown here.';
+    }
+    q('.al-stbox').hidden = !(ed.state && dim <= 2);
+    if (ed.state && dim === 1) {
+      const xs = Array.from({ length: ed.n }, (_, i) => i + 1), ys = Array.from(ed.state.psi2, (v) => Math.max(v, 1e-18));
+      draw('f2', { series: [line('|psi|^2', xs, ys, 'line')], xLabel: 'site', yLabel: '|psi|^2 (log scale)', yLog: true, w: 640, h: 300, legend: 'none' }, 'Probability density of an eigenstate on a logarithmic scale', 'eigenstate');
+      q('.al-f2h').textContent = `State at E = ${fmt(ed.state.E, 4)} (first sample). A straight V on this log plot is an exponentially localised state; the slope is -2/xi.`;
+      q('.al-f2').classList.remove('al-heat');
+    } else if (ed.state && dim === 2) {
+      figs.f2 = heatFigure(ed.state.psi2, m.L); delete specs.f2; paint(q<HTMLCanvasElement>('.al-f2'), figs.f2); q('.al-f2').classList.add('al-heat');
+      q('.al-f2h').textContent = `|psi|^2 of the state at E = ${fmt(ed.state.E, 4)} (first sample), brighter is more probable.`;
+    }
+    if (ed.binE.length) draw('f3', { series: [line('PR / N', ed.binE, ed.binPR, 'both', { marker: 'circle', size: 3 })], xLabel: 'energy E', yLabel: 'participation ratio / N', w: 640, h: 300, legend: 'none', yMin: 0 }, 'Participation ratio against energy', 'participation-ratio');
+    const hs: Series[] = [line('computed', r.centres, r.hist, 'both', { marker: 'square', size: 3 }), line('Poisson', r.centres, r.centres.map(A.ratioPoisson), 'line', { dash: [5, 4] }), line('GOE surmise', r.centres, r.centres.map((x) => A.ratioSurmise(x, 1)), 'line', { dash: [2, 3] })];
+    draw('f4', { series: hs, xLabel: 'ratio r', yLabel: 'density P(r)', w: 640, h: 300, xMin: 0, xMax: 1, yMin: 0 }, 'Histogram of neighbouring level-spacing ratios', 'ratio-histogram');
+    const keys = Object.keys(specs).filter((k) => ['f1', 'f2', 'f3', 'f4'].includes(k));
+    sel('.al-svgsel').replaceChildren(...keys.map((k) => new Option(specs[k].title, k)));
+    summary = [q('.al-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [
+      { title: 'Model', text: [`${m.kind === 'aa' ? 'Aubry-Andre chain' : dim + 'D lattice'}, L = ${m.L}, W = ${m.W}, ${m.periodic ? 'periodic' : 'open'} edges, ${ed.nreal} samples.`, q('.al-big').textContent ?? ''], facts: f.map(([k, v]) => [k, v] as [string, string]) },
+      ...(tm ? [{ title: 'Localisation length', figure: figs.f1 }] : []), ...(figs.f2 && ed.state ? [{ title: 'Eigenstate', figure: figs.f2 }] : []), { title: 'Participation ratio', figure: figs.f3 }, { title: 'Level-spacing ratios', figure: figs.f4 },
+    ];
+  }
+  const redraw = () => { for (const [id, s] of Object.entries(canv)) if (figs[id]) paint(q<HTMLCanvasElement>(s), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  // ---- scan
+  q('.sc-run').addEventListener('click', async () => {
+    showErr('.sc-err', '');
+    let m: A.Model, Ws: number[], n: number;
+    try {
+      m = readModel(); const a = num(inp('.sc-a').value), b = num(inp('.sc-b').value), np = Math.round(num(inp('.sc-np').value)); n = Math.round(num(inp('.sc-n').value));
+      if (m.kind === 'aa') throw new Error('The scan varies random disorder; choose a random lattice above.');
+      if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b <= a) throw new Error('Type W from a number of 0 or more to a larger number.');
+      if (!(np >= 2 && np <= 60)) throw new Error('Use between 2 and 60 points.');
+      if (!(n >= 1 && n <= 400)) throw new Error('Use between 1 and 400 samples per point.');
+      Ws = Array.from({ length: np }, (_, i) => a + (b - a) * i / (np - 1));
+    } catch (e) { showErr('.sc-err', (e as Error).message); return; }
+    q('.sc-run').setAttribute('disabled', '');
+    try {
+      scanRows = await call({ kind: 'scan', model: m, Ws, nreal: n, seed: Math.round(num(inp('.al-seed').value)) || 1 }, (d, t) => { q('.sc-prog').textContent = `Point ${d} of ${t}`; }, 'scan');
+      q('.sc-out').hidden = false; q('.sc-prog').textContent = '';
+      const xs = scanRows.map((r) => r.W), marks: Chart['marks'] = [{ kind: 'hline', at: A.R_GOE, dash: [3, 3], label: 'GOE 0.531' }, { kind: 'hline', at: A.R_POISSON, dash: [3, 3], label: 'Poisson 0.386' }];
+      if (m.kind === '3d' && xs[0] <= A.W_C_3D && xs[xs.length - 1] >= A.W_C_3D) marks.push({ kind: 'vline', at: A.W_C_3D, dash: [5, 4], label: 'W_c = 16.54' });
+      draw('s1', { series: [line(`L = ${m.L}`, xs, scanRows.map((r) => r.r), 'both', { marker: 'circle', size: 3, yErr: scanRows.map((r) => (Number.isFinite(r.err) ? r.err : undefined)) })], xLabel: 'disorder W', yLabel: 'mean level-spacing ratio <r>', w: 640, h: 320, yMin: 0.33, yMax: 0.58, marks, legend: 'none' }, 'Mean level-spacing ratio against disorder', 'scan');
+    } catch (e) { if ((e as Error).message !== 'superseded') showErr('.sc-err', (e as Error).message); q('.sc-prog').textContent = ''; }
+    q('.sc-run').removeAttribute('disabled');
+  });
+  q('.sc-csv').addEventListener('click', () => { if (scanRows.length) save(new Blob([csv([['W', 'mean_r', 'stderr'], ...scanRows.map((r) => [r.W, r.r, r.err])])], { type: 'text/csv' }), 'anderson-scan.csv', 'text/csv'); });
+
+  // ---- kicked rotor
+  async function runRotor() {
+    showErr('.kr-err', '');
+    const K = num(inp('.kr-K').value), h = num(inp('.kr-h').value), kicks = Math.round(num(inp('.kr-n').value));
+    if (!(K >= 0 && Number.isFinite(K))) { showErr('.kr-err', 'Type a kick strength K of 0 or more.'); return; }
+    if (!(h > 0 && Number.isFinite(h))) { showErr('.kr-err', 'Type an effective h above 0.'); return; }
+    if (!(kicks >= 5 && kicks <= 3000)) { showErr('.kr-err', 'Use between 5 and 3000 kicks.'); return; }
+    q('.kr-run').setAttribute('disabled', '');
+    try {
+      const r: A.Rotor = await call({ kind: 'rotor', K, h, kicks }, undefined, 'rotor'); rot = r; q('.kr-out').hidden = false;
+      draw('k1', { series: [line('quantum <n^2>', r.t, r.m2, 'line'), line('classical diffusion', r.t, r.classical, 'line', { dash: [5, 4] })], xLabel: 'kick number t', yLabel: 'mean square momentum <n^2>', w: 640, h: 300, yMin: 0, yMax: Math.max(...r.m2) * 1.25 }, 'Momentum spread against the number of kicks', 'rotor-growth');
+      const ns = r.n.filter((_, i) => r.p[i] > 0), ps = Array.from(r.p).filter((v) => v > 0), lim = Math.min(r.nmax, Math.ceil((r.xi ?? 20) * 4 + 5));
+      const xs: number[] = [], ys: number[] = []; r.n.forEach((n, i) => { if (Math.abs(n) <= lim) { xs.push(n); ys.push(Math.max(r.p[i], 1e-14)); } }); void ns; void ps;
+      draw('k2', { series: [line('|psi_n|^2 after the last kick', xs, ys, 'line')], xLabel: 'momentum state n', yLabel: 'probability (log scale)', yLog: true, w: 640, h: 300, legend: 'none' }, 'Momentum distribution after the kicks', 'rotor-profile');
+      const D = K * K / (2 * h * h);
+      q('.kr-facts').textContent = `Classical diffusion rate D = K^2/(2h^2) = ${fmt(D, 4)} per kick. After ${kicks} kicks <n^2> = ${fmt(r.m2sat, 4)} ${r.saturated ? '(saturated)' : '(still growing: try more kicks)'}; localisation length xi = sqrt(2 <n^2>) = ${fmt(r.xi, 4)} momentum states, assuming the exponential profile on the right. Order-of-magnitude guide: xi is of the order of D (Shepelyansky 1987). Basis: ${2 * r.nmax + 1} momentum states.`;
+    } catch (e) { if ((e as Error).message !== 'superseded') showErr('.kr-err', (e as Error).message); }
+    q('.kr-run').removeAttribute('disabled');
+  }
+  q('.kr-run').addEventListener('click', runRotor);
+  q('.kr-csv').addEventListener('click', () => { if (rot) save(new Blob([csv([['kick', 'mean_n2', 'classical'], ...rot.t.map((t, i) => [t, rot!.m2[i], rot!.classical[i]])])], { type: 'text/csv' }), 'kicked-rotor.csv', 'text/csv'); });
+
+  q('.al-csv').addEventListener('click', () => {
+    if (!last) return; const { ed, tm } = last, rows: (string | number)[][] = [['quantity', 'x', 'y']];
+    ed.binE.forEach((e, i) => rows.push(['PR_over_N_vs_E', e, ed.binPR[i]])); ed.r.centres.forEach((c, i) => rows.push(['ratio_histogram', c, ed.r.hist[i]]));
+    if (tm) tm.E.forEach((e, i) => rows.push(['lyapunov_vs_E', e, tm.gamma[i]]));
+    if (ed.state) Array.from(ed.state.psi2).forEach((v, i) => rows.push(['state_psi2_site', i + 1, v]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'anderson-localisation.csv', 'text/csv');
+  });
+  q('.al-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); flash(q('.al-copy')); } catch { /* ignore */ } });
+  q('.al-svg').addEventListener('click', () => {
+    const s = specs[sel('.al-svgsel').value]; if (!s) return; const P = svgPainter(720, 420); drawChart(P, { ...s.chart, w: 720, h: 420 });
+    save(new Blob([P.toString()], { type: 'image/svg+xml' }), `anderson-${s.title}.svg`, 'image/svg+xml');
+  });
+  wireDownloads(q('.dl'), () => ({ title: 'Anderson localisation', subtitle: q('.al-big').textContent ?? '', file: 'anderson-localisation', sections: report }));
+
+  sel('.al-pre').addEventListener('change', () => { if (sel('.al-pre').value !== 'own') { loadPreset(Number(sel('.al-pre').value)); void run(); } });
+  sel('.al-kind').addEventListener('change', applyKind);
+  for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== sel('.al-pre')) el.addEventListener('input', () => { sel('.al-pre').value = 'own'; });
+  q('.al-run').addEventListener('click', run);
+  loadPreset(0); void run().then(() => runRotor());
+</script>

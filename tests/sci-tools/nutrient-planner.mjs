@@ -26,4 +26,9 @@ export default async (check) => {
   check('nutrients: reads other column names', other.foods.length === 1 && other.skipped === 1 && other.foods[0].amount === 40 && other.foods[0].carbs === 48 && other.foods[0].basis === '100g' && other.unit === 'kcal' && Number.isNaN(other.foods[0].fibre));
   let threw = 0; for (const bad of ['only a header', 'x,y\n1,2']) { try { readFoodsCsv(bad); } catch { threw++; } }
   check('nutrients: bad CSV refused', threw === 2);
+  // New with the Saudi traditional dishes article (Basaqr et al. 2025): areekah per 100 g, 5.63 g protein, 10.28 g fat, 50.16 g carbohydrate, 5.67 g fibre.
+  { const mk = (c) => ({ energy: 0, protein: 5.63, fat: 10.28, carbs: c, fibre: 5.67, sugars: 0, sodium: 0 });
+    check('nutrients: areekah 4/9/4 energy is 315.7 kcal', Math.abs(macroEnergy(mk(50.16), false).total - 315.7) < 0.05);
+    check('nutrients: areekah with fibre out of the carbohydrate and counted at 2 is 304.3 kcal', Math.abs(macroEnergy(mk(50.16 - 5.67), true).total - 304.34) < 0.005);
+    check('nutrients: fibre on top adds exactly 2 kcal per gram', Math.abs(macroEnergy(mk(50.16), true).total - macroEnergy(mk(50.16), false).total - 2 * 5.67) < 1e-9); }
 };

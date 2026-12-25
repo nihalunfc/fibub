@@ -1,0 +1,108 @@
+---
+// #T1403 DCF Valuation. Maths in src/lib/gaps/dcf-valuation.ts.
+---
+<div class="tool-ui dcf">
+  <section class="panel">
+    <label class="dcf-wide">Forecast cash flows
+      <select data-k="src"><option value="list">I type a list (one number per year)</option><option value="grow">Start from year 1 and grow it</option></select>
+    </label>
+    <div class="dcf-row">
+      <label class="dcf-l">Cash flows, years 1, 2, 3... (commas or spaces) <input data-k="list" inputmode="decimal" value="100, 110, 121, 133, 146" /></label>
+      <label class="dcf-g">Year 1 cash flow <input data-k="first" inputmode="decimal" value="100" /></label>
+      <label class="dcf-g">Growth % a year <input data-k="gr" inputmode="decimal" value="10" /></label>
+      <label class="dcf-g">Number of years <input data-k="yrs" inputmode="numeric" value="5" /></label>
+      <label>Discount rate % (the return you need) <input data-k="rate" inputmode="decimal" value="10" /></label>
+      <label>Value after the forecast
+        <select data-k="tv"><option value="gordon">Grows forever (Gordon growth)</option><option value="multiple">Sold at an exit multiple</option><option value="none">Ignore it</option></select>
+      </label>
+      <label class="dcf-t1">Long-run growth % <input data-k="tg" inputmode="decimal" value="2" /></label>
+      <label class="dcf-t2">Exit multiple (times last year's cash flow) <input data-k="mult" inputmode="decimal" value="8" /></label>
+      <label>Net debt (debt minus cash) <input data-k="debt" inputmode="decimal" value="200" /></label>
+      <label>Shares (0 to skip per-share) <input data-k="shares" inputmode="decimal" value="50" /></label>
+    </div>
+    <p class="dcf-help">Each year's cash is divided by (1 + rate) to the power of its year number. The value after the forecast usually makes up most of the total, so it is shown separately.</p>
+  </section>
+  <section class="panel dcf-res" aria-live="polite">
+    <p class="dcf-big dcf-main"></p>
+    <p class="dcf-line dcf-l1"></p>
+    <p class="dcf-line dcf-l2"></p>
+    <p class="dcf-line dcf-l3"></p>
+    <div class="dcf-btns"><button type="button" class="dcf-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Present value of each year</h3>
+    <div class="dcf-scroll"><table class="dcf-tbl dcf-t"><thead><tr><th>Year</th><th>Cash flow</th><th>Discount factor</th><th>Present value</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3 class="dcf-gh">Sensitivity</h3>
+    <p class="dcf-help">Rows are long-run growth, columns are the discount rate. The middle cell is your answer.</p>
+    <div class="dcf-scroll"><table class="dcf-tbl dcf-s"></table></div>
+  </section>
+  <p class="dcf-fine">A DCF is only as good as its guesses. Small changes in rate or growth move the answer a lot. This is a learning tool, not advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dcf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dcf .panel { padding: 16px; }
+  .dcf h3 { font-size: 16px; margin: 0 0 10px; }
+  .dcf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; }
+  .dcf-row .dcf-l { grid-column: 1 / -1; }
+  .dcf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dcf input, .dcf select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dcf input:focus, .dcf select:focus { border-color: var(--accent); outline: none; }
+  .dcf-help, .dcf-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .dcf-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dcf-big { font-size: 24px; font-weight: 700; }
+  .dcf button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dcf-btns { margin-top: 10px; }
+  .dcf-scroll { overflow-x: auto; }
+  .dcf-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dcf-tbl th, .dcf-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .dcf-tbl td.mid { background: var(--accent-soft); font-weight: 700; }
+</style>
+
+<script>
+  import { dcf, grid, growFlows } from '../../lib/gaps/dcf-valuation';
+  const root = document.querySelector('.dcf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const show = (sel: string, on: boolean) => root.querySelectorAll(sel).forEach((e) => ((e as HTMLElement).style.display = on ? '' : 'none'));
+  let summary = '';
+  const calc = () => {
+    const list = el('src').value === 'list', tv = el('tv').value as 'gordon' | 'multiple' | 'none';
+    show('.dcf-l', list); show('.dcf-g', !list); show('.dcf-t1', tv === 'gordon'); show('.dcf-t2', tv === 'multiple');
+    const msg = (m: string) => { out('dcf-main').textContent = m; ['dcf-l1', 'dcf-l2', 'dcf-l3'].forEach((c) => (out(c).textContent = '')); (root.querySelector('.dcf-t tbody') as HTMLElement).innerHTML = ''; (root.querySelector('.dcf-s') as HTMLElement).innerHTML = ''; summary = ''; };
+    let flows: number[];
+    if (list) { flows = el('list').value.split(/[\s,;]+/).filter(Boolean).map((s) => Number(s)); }
+    else { const y = num(el('yrs').value); if (!Number.isInteger(y) || y < 1 || y > 50) return msg('Number of years must be a whole number from 1 to 50.'); flows = growFlows(num(el('first').value), num(el('gr').value), y); }
+    if (flows.length > 50) return msg('Use 50 years or fewer.');
+    const a = { flows, rate: num(el('rate').value), terminal: tv, growth: num(el('tg').value), multiple: num(el('mult').value), netDebt: num(el('debt').value || '0'), shares: num(el('shares').value || '0') };
+    const r = dcf(a);
+    if (!r.ok) return msg(r.why || '');
+    const hasSh = a.shares > 0;
+    out('dcf-main').textContent = hasSh ? `Value per share ${n(r.perShare)}` : `Equity value ${n(r.equity)}`;
+    out('dcf-l1').textContent = `Present value of the forecast years: ${n(r.sumPv)}. Value after the forecast: ${n(r.terminal)} (today worth ${n(r.terminalPv)}, ${n(r.terminalShare * 100, 1)}% of the total).`;
+    out('dcf-l2').textContent = `Enterprise value ${n(r.ev)}. Less net debt ${n(a.netDebt)} gives equity value ${n(r.equity)}.`;
+    out('dcf-l3').textContent = hasSh ? `Divided by ${n(a.shares, 0)} shares: ${n(r.perShare)} each.` : 'Add a share count to see a per-share value.';
+    (root.querySelector('.dcf-t tbody') as HTMLElement).innerHTML = r.rows.map((x) => `<tr><td>${x.year}</td><td>${n(x.cash)}</td><td>${n(x.factor, 4)}</td><td>${n(x.pv)}</td></tr>`).join('') + `<tr><td>After</td><td>${n(r.terminal)}</td><td>${n(1 / Math.pow(1 + a.rate / 100, flows.length), 4)}</td><td>${n(r.terminalPv)}</td></tr>`;
+    // grid
+    const rt = [-2, -1, 0, 1, 2].map((d) => a.rate + d), gs = tv === 'multiple' ? [] : [-1, -0.5, 0, 0.5, 1].map((d) => (Number.isFinite(a.growth) ? a.growth : 0) + d);
+    const sg = root.querySelector('.dcf-s') as HTMLElement, gh = root.querySelector('.dcf-gh') as HTMLElement;
+    if (tv === 'none' || tv === 'multiple') {
+      // vary rate and exit multiple instead
+      const ms = tv === 'multiple' ? [-2, -1, 0, 1, 2].map((d) => a.multiple + d) : [0];
+      gh.textContent = tv === 'multiple' ? 'Sensitivity: discount rate and exit multiple' : 'Sensitivity: discount rate';
+      sg.innerHTML = `<thead><tr><th>${tv === 'multiple' ? 'Multiple' : ''}</th>${rt.map((x) => `<th>${n(x, 1)}%</th>`).join('')}</tr></thead><tbody>` + ms.map((m, i) => `<tr><th>${tv === 'multiple' ? n(m, 1) + 'x' : ''}</th>${rt.map((x, j) => { const o = dcf({ ...a, rate: x, multiple: m }); const v = o.ok ? (hasSh ? o.perShare : o.equity) : null; return `<td class="${i === (ms.length - 1) / 2 && j === 2 ? 'mid' : ''}">${v === null ? '-' : n(v)}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+    } else {
+      gh.textContent = hasSh ? 'Sensitivity: value per share' : 'Sensitivity: equity value';
+      const g2 = grid(a, rt, gs);
+      sg.innerHTML = `<thead><tr><th>Growth</th>${rt.map((x) => `<th>${n(x, 1)}%</th>`).join('')}</tr></thead><tbody>` + g2.map((row, i) => `<tr><th>${n(gs[i], 1)}%</th>${row.map((v, j) => `<td class="${i === 2 && j === 2 ? 'mid' : ''}">${v === null ? '-' : n(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+    }
+    summary = [`Enterprise value ${n(r.ev)}`, `Equity value ${n(r.equity)}`, hasSh ? `Per share ${n(r.perShare)}` : ''].filter(Boolean).join('\n');
+  };
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calc));
+  out('dcf-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

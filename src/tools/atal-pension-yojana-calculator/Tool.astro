@@ -1,0 +1,65 @@
+---
+// #T1113 Atal Pension Yojana. Chart in src/lib/india/apy.ts
+---
+<div class="tool-ui apyc">
+  <section class="panel">
+    <div class="apyc-row">
+      <label>Your age when you join (18 to 40) <input data-k="age" inputmode="numeric" value="25" /></label>
+      <label>Monthly pension you want from age 60
+        <select data-k="pen"><option value="1000">₹1,000</option><option value="2000">₹2,000</option><option value="3000">₹3,000</option><option value="4000">₹4,000</option><option value="5000" selected>₹5,000</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="apyc-big"></p>
+    <p class="apyc-sum"></p>
+    <p class="apyc-say"></p>
+    <div class="apyc-btns"><button type="button" class="btn apyc-copy">Copy result</button> <button type="button" class="btn secondary apyc-reset">Reset</button></div>
+  </section>
+  <details class="panel">
+    <summary>Monthly contribution for every joining age (for your chosen pension)</summary>
+    <table class="apyc-tbl"><thead><tr><th>Age</th><th>Years paying</th><th>Per month</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="apyc-fine">Contribution chart and nominee corpus: Atal Pension Yojana chart of the Pension Fund Regulatory and Development Authority (PFRDA; npstrust.org.in/about-apy), as published by State Bank of India, transcribed by fibub and checked 2026-12-05. Check the official source before you join: charts and rules (for example, from 1 October 2022 income-tax payers cannot join) can change. The pension is guaranteed by the Government of India; this page only reads the chart. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .apyc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .apyc .panel { padding: 16px; }
+  .apyc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .apyc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .apyc input, .apyc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .apyc input:focus, .apyc select:focus { border-color: var(--accent); outline: none; }
+  .apyc-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; }
+  .apyc-sum, .apyc-say { margin: 4px 0; overflow-wrap: anywhere; } .apyc-say { color: var(--muted); font-size: 14px; }
+  .apyc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .apyc summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .apyc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .apyc-tbl th, .apyc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .apyc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .apyc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { apy, MONTHLY, MIN_AGE, PENSIONS } from '../../lib/india/apy';
+  const root = document.querySelector('.apyc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const inr = (v: number) => '₹' + v.toLocaleString('en-IN');
+  let text = '';
+  const calc = () => {
+    const raw = el('age').value.trim(), age = Number(raw), pen = Number(el('pen').value);
+    const tb = q('.apyc-tbl tbody'); tb.innerHTML = '';
+    MONTHLY[pen].forEach((m, i) => { const tr = document.createElement('tr'); if (MIN_AGE + i === age) tr.className = 'now'; for (const c of [String(MIN_AGE + i), String(60 - MIN_AGE - i), inr(m)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); });
+    const r = raw === '' ? null : apy(age, pen);
+    if (!r) { q('.apyc-big').textContent = ''; q('.apyc-sum').textContent = ''; text = ''; q('.apyc-say').textContent = raw === '' ? 'Type your age (18 to 40).' : !Number.isInteger(age) || age < 0 ? 'Type your age as a whole number, for example 25.' : age < 18 ? 'You must be at least 18 to join the Atal Pension Yojana.' : 'The Atal Pension Yojana is open from age 18 to 40. After 40 you cannot join.'; return; }
+    q('.apyc-big').textContent = `${inr(r.monthly)} a month for ${r.years} years`;
+    q('.apyc-sum').textContent = `Pension from age 60: ${inr(pen)} a month (${inr(r.pensionYearly)} a year). You pay ${inr(r.totalPaid)} in all. If you and then your spouse have died, your nominee gets ${inr(r.corpus)}.`;
+    q('.apyc-say').textContent = `${inr(r.monthly)} × ${r.months} months (age ${age} to 60) = ${inr(r.totalPaid)}. The chart is the one published by PFRDA; it does not change with the day you join, only with your age.`;
+    text = `Atal Pension Yojana: join at ${age}, pension ${inr(pen)} a month from 60. Pay ${inr(r.monthly)} a month for ${r.years} years (total ${inr(r.totalPaid)}). Nominee corpus ${inr(r.corpus)}.`;
+  };
+  el('age').addEventListener('input', calc); el('pen').addEventListener('change', calc);
+  q('.apyc-reset').addEventListener('click', () => { el('age').value = '25'; el('pen').value = '5000'; calc(); });
+  q('.apyc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.apyc-copy').textContent = 'Copied'; setTimeout(() => (q('.apyc-copy').textContent = 'Copy result'), 1500); } catch { q('.apyc-say').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  void PENSIONS; calc();
+</script>

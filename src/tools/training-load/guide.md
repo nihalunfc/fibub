@@ -12,7 +12,7 @@ order: 28
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [heart-rate-zones, vo2max-estimator, jump-height, plot-maker, trend-analyser, gait-cadence, energy-needs, time-series-analyser]
+related: [heart-rate-zones, vo2max-estimator, jump-height, plot-maker, trend-analyser, gait-cadence, energy-needs, time-series-analyser, running-plan-maker, cycling-power-zones]
 sources:
   - "Foster C et al. (2001). A new approach to monitoring exercise training. J Strength Cond Res 15: 109–115 (session RPE)."
   - "Foster C (1998). Monitoring training in athletes with reference to overtraining syndrome. Med Sci Sports Exerc 30: 1164–1168 (monotony and strain)."

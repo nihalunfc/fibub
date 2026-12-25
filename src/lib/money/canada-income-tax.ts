@@ -52,29 +52,33 @@ export const fedBpa = (net: number) =>
   net <= FED_BPA.from ? FED_BPA.max : net >= FED_BPA.to ? FED_BPA.min
     : FED_BPA.max - (net - FED_BPA.from) * ((FED_BPA.max - FED_BPA.min) / (FED_BPA.to - FED_BPA.from));
 
-export interface Input { prov: string; employment: number; other: number; rrsp: number }
+export interface Input { prov: string; employment: number; other: number; rrsp: number; se?: number /* net self-employment income: pays both halves of CPP/CPP2, no EI, no employment amount */ }
 export interface Result {
   prov: string; gross: number; net: number; taxable: number;
   federal: number; provincial: number; surtax: number; healthPremium: number;
   cpp: number; cpp2: number; ei: number; qpip: number;
-  incomeTax: number; deductions: number; takeHome: number;
+  incomeTax: number; deductions: number; takeHome: number; seCpp: number; seCpp2: number; seDeduction: number;
   average: number; marginal: number; estimate?: string;
 }
 
-const core = ({ prov, employment, other, rrsp }: Input) => {
+const core = ({ prov, employment, other, rrsp, se }: Input) => {
   const P = PROVINCES[prov] || PROVINCES.ON, qc = prov === 'QC';
-  const E = pos(employment), O = pos(other), R = Math.min(pos(rrsp), E + O);
+  const E = pos(employment), O = pos(other), S = pos(se || 0), R = Math.min(pos(rrsp), E + O + S);
   // Pension plan (CPP or QPP): base + first additional up to the YMPE, second additional (CPP2/QPP2) up to the YAMPE.
   const pens = Math.min(E, CPP.ympe) - CPP.exempt > 0 ? Math.min(E, CPP.ympe) - CPP.exempt : 0;
   const plan = qc ? QPP : CPP;
   const pBase = pens * plan.base, pFirst = pens * plan.first;
   const cpp2 = pos(Math.min(E, CPP.yampe) - CPP.ympe) * plan.second;
+  // Self-employed: both halves. Employer half of the base and all the enhanced parts are deducted; the employee half of the base is a credit.
+  const sPens = pos(Math.min(S, CPP.ympe) - CPP.exempt);
+  const seCpp = sPens * 2 * (CPP.base + CPP.first), seCpp2 = pos(Math.min(S, CPP.yampe) - CPP.ympe) * 2 * CPP.second;
+  const seDed = sPens * (CPP.base + 2 * CPP.first) + seCpp2, seCredit = sPens * CPP.base;
   const ei = Math.min(E, EI.max) * (qc ? EI.rateQC : EI.rate);
   const qpip = qc ? Math.min(E, QPIP.max) * QPIP.rate : 0;
   // Enhanced (first and second additional) contributions are a deduction; the base part is a credit.
-  const net = pos(E + O - R - pFirst - cpp2);
+  const net = pos(E + O + S - R - pFirst - cpp2 - seDed);
   const taxable = net;
-  const fedCredits = fedBpa(net) + Math.min(CEA, E) + pBase + ei + qpip;
+  const fedCredits = fedBpa(net) + Math.min(CEA, E) + pBase + ei + qpip + seCredit;
   let federal = pos(bandTax(taxable, FED) - FED[0][1] * fedCredits);
   if (qc) federal *= 1 - QC_ABATEMENT;
 
@@ -87,7 +91,7 @@ const core = ({ prov, employment, other, rrsp }: Input) => {
     let bpa = P.bpa;
     if (prov === 'MB') bpa = net <= 200000 ? 15780 : net >= 400000 ? 0 : 15780 - (net - 200000) * (15780 / 200000);
     if (prov === 'YT') bpa = fedBpa(net) + Math.min(CEA, E); // Yukon mirrors the federal amount and has its own employment amount
-    let basic = pos(bandTax(taxable, P.bands) - low * (bpa + pBase + ei));
+    let basic = pos(bandTax(taxable, P.bands) - low * (bpa + pBase + ei + seCredit));
     if (prov === 'ON') {
       surtax = 0.2 * pos(basic - 5818) + 0.36 * pos(basic - 7446);
       // Ontario tax reduction: 2 x $300 minus the tax; surtax is nil wherever this applies.
@@ -107,19 +111,19 @@ const core = ({ prov, employment, other, rrsp }: Input) => {
   }
   const cpp = pBase + pFirst;
   const incomeTax = federal + provincial + surtax + health;
-  return { P, E, O, net, taxable, federal, provincial, surtax, health, cpp, cpp2, ei, qpip, incomeTax };
+  return { P, E, O, S, seCpp, seCpp2, seDed, net, taxable, federal, provincial, surtax, health, cpp, cpp2, ei, qpip, incomeTax };
 };
 
 export function canadaTax(inp: Input): Result {
   const c = core(inp);
-  const gross = c.E + c.O;
-  const deductions = c.incomeTax + c.cpp + c.cpp2 + c.ei + c.qpip;
-  const up = core({ ...inp, other: c.O + 100 });
+  const gross = c.E + c.O + c.S;
+  const deductions = c.incomeTax + c.cpp + c.cpp2 + c.ei + c.qpip + c.seCpp + c.seCpp2;
+  const up = core({ ...inp, ...(c.S > 0 ? { se: c.S + 100 } : { other: c.O + 100 }) });
   return {
     prov: inp.prov, gross, net: r2(c.net), taxable: r2(c.taxable),
     federal: r2(c.federal), provincial: r2(c.provincial), surtax: r2(c.surtax), healthPremium: r2(c.health),
     cpp: r2(c.cpp), cpp2: r2(c.cpp2), ei: r2(c.ei), qpip: r2(c.qpip),
-    incomeTax: r2(c.incomeTax), deductions: r2(deductions), takeHome: r2(gross - deductions),
+    incomeTax: r2(c.incomeTax), deductions: r2(deductions), takeHome: r2(gross - deductions), seCpp: r2(c.seCpp), seCpp2: r2(c.seCpp2), seDeduction: r2(c.seDed),
     average: gross > 0 ? c.incomeTax / gross : 0,
     marginal: (up.incomeTax - c.incomeTax) / 100,
     estimate: c.P.estimate,

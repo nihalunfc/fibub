@@ -24,6 +24,29 @@ export default async (check) => {
   { const s = Float64Array.from({ length: 5000 }, (_, i) => 20 * Math.sin(2 * Math.PI * 10 * i / 500)); const ws = N.welch(s, 500, 500 === 0 ? 1 : 512); check('notch: Welch power of a sine = A²/2', Math.abs(N.bandPower(ws.f, ws.psd, 0, 250) - 200) < 0.5); }
   check('notch: harmonics stop below Nyquist (60 Hz at 250 Hz rate: 60 and 120)', N.notchFreqs(60, 5, 250).join() === '60,120');
   check('notch: bands parsed', JSON.stringify(N.parseBands('Delta 1-4; Theta 4 to 8\nAlpha 8–13 Hz')) === JSON.stringify([{ name: 'Delta', lo: 1, hi: 4 }, { name: 'Theta', lo: 4, hi: 8 }, { name: 'Alpha', lo: 8, hi: 13 }]));
+  // New with the blog article "An Arduino EEG front end resolves 10.7 microvolts a step, more than the beta waves
+  // it lists" (src/blog/discoveries/arduino-eeg-31-hz-low-pass-and-adc-step-lose-the-beta-band.md), from the design
+  // of Saptono, Wahyudi and Irawan (2016), doi:10.1051/matecconf/20167504003.
+  { const nb = N.iirnotch(50, 30, 500);
+    check(`notch: iirnotch(50, 30, 500) coefficients to 8 places (${nb.b.map((v) => v.toFixed(8)).join(', ')} / ${nb.a.map((v) => v.toFixed(8)).join(', ')})`,
+      [0.98963618, -1.60126497, 0.98963618].every((v, i) => Math.abs(nb.b[i] - v) < 5e-9) && [1, -1.60126497, 0.97927235].every((v, i) => Math.abs(nb.a[i] - v) < 5e-9));
+    const g30 = N.cascadeGain([50], 30, 500, 30, true), g45 = N.cascadeGain([50], 30, 500, 45, true), g2 = N.cascadeGain([50, 100, 150], 2, 500, 30, true);
+    check(`notch: a Q = 30 mains notch costs 0.1 % at 30 Hz and 2.5 % at 45 Hz (${g30.toFixed(6)}, ${g45.toFixed(6)}), while the default 50/100/150 Hz cascade at Q = 2 costs 24 % at 30 Hz (${g2.toFixed(4)})`,
+      Math.abs(g30 - 0.998982) < 1e-5 && Math.abs(g45 - 0.975369) < 1e-5 && Math.abs(g2 - 0.7644) < 1e-4);
+    check(`notch: the 50 Hz notch width is frequency over Q, so 1.667 Hz at Q = 30, and a zero-phase pass squares the gain`,
+      Math.abs(50 / 30 - 1.6667) < 1e-3 && Math.abs(N.cascadeGain([50], 30, 500, 45, true) - N.cascadeGain([50], 30, 500, 45, false) ** 2) < 1e-12); }
+  { // The paper's low-pass: the RC product its stated 31.23 Hz needs, and the E24 resistor that gives it with 10 nF.
+    const needRC = 1 / (2 * Math.PI * 31.23), fc = 1 / (2 * Math.PI * 510e3 * 10e-9);
+    check(`notch article: 510 kohm with 10 nF gives 31.2069 Hz against the paper's 31.23 Hz (RC needed ${(needRC * 1e3).toFixed(4)} ms)`,
+      Math.abs(fc - 31.2069) < 1e-4 && Math.abs(needRC - 5.0962e-3) < 1e-7);
+    // A two-pole Butterworth there attenuates by 1/92 at 300 Hz, which is the paper's "about 100 times".
+    const att = 1 / Math.sqrt(1 + (300 / fc) ** 4);
+    check(`notch article: a two-pole Butterworth at 31.21 Hz is 1/${(1 / att).toFixed(0)} at 300 Hz and 0.7071 at its corner`,
+      Math.abs(1 / att - 92.4) < 0.2 && Math.abs(1 / Math.sqrt(2) - 1 / Math.sqrt(1 + 1)) < 1e-12);
+    // One 10-bit step on a 5 V reference, referred to the input through the paper's own gain, is above its beta range.
+    const step = (5 / 1023) * 1e6, gain = 1 + 100e3 / 220;
+    check(`notch article: one 10-bit step on 5 V is ${(step / gain).toFixed(2)} uV at the electrodes at gain ${gain.toFixed(1)}, above the 10 uV top of the paper's beta band`,
+      Math.abs(step / gain - 10.729) < 0.01 && step / gain > 10); }
   let m = ''; try { N.parseBands('Alpha 13-8'); } catch (e) { m = e.message; } check('notch: bad band refused', m.includes('upper edge'));
   m = ''; try { N.iirnotch(300, 30, 500); } catch (e) { m = e.message; } check('notch: notch above Nyquist refused', m.includes('half the sample rate'));
   m = ''; try { N.welch([1, 2, 3], 500, 256); } catch (e) { m = e.message; } check('notch: too-short trace for Welch refused', m.includes('fewer than one Welch segment'));

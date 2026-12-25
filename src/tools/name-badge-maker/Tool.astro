@@ -1,0 +1,113 @@
+---
+// #T1549 Name badge maker: a list of names onto printable badge sheets.
+---
+<div class="tool-ui nb">
+  <section class="panel">
+    <label class="nb-wide">Names, one per line, or paste a CSV (a "name" heading and a role or company column are picked up)
+      <textarea data-k="list" rows="7">Priya Nair, Speaker
+Tom Becker, Volunteer
+Aisha Khan, Guest
+Luis Fernandez</textarea></label>
+    <div class="nb-grid">
+      <label>Role line for badges without one (optional) <input data-k="role" value="" maxlength="60" /></label>
+      <label>Badge size <select data-k="size"></select></label>
+      <label class="nb-cw" hidden>Width (mm) <input data-k="cw" inputmode="decimal" value="90" /></label>
+      <label class="nb-ch" hidden>Height (mm) <input data-k="ch" inputmode="decimal" value="55" /></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label>Colour <input data-k="accent" type="color" value="#1f5fae" /></label>
+      <label>Font <select data-k="font"><option value="sans">Sans-serif</option><option value="serif">Serif</option></select></label>
+      <label>Logo (optional) <input class="nb-logo" type="file" accept="image/*" /></label>
+    </div>
+    <fieldset class="nb-opts"><legend>Look</legend>
+      <label><input type="checkbox" data-k="band" checked /> Coloured band across the top</label>
+      <label><input type="checkbox" data-k="cut" checked /> Light cut lines around each badge</label>
+    </fieldset>
+    <button type="button" class="btn secondary nb-noimg" hidden>Remove logo</button>
+  </section>
+  <section class="nb-res" aria-live="polite">
+    <p class="nb-msg" hidden></p>
+    <p class="nb-line"></p>
+    <div class="nb-preview"></div>
+    <div class="nb-actions"><button type="button" class="btn nb-pdf">Download PDF</button> <button type="button" class="btn secondary nb-print">Print</button> <button type="button" class="btn secondary nb-copy">Copy list</button> <span class="nb-ok" hidden>Copied</span></div>
+    <p class="nb-warn" hidden></p>
+    <p class="nb-fine">Sizes are generic. Sticker sheets differ a little between makers, so check the size printed on yours, and print at 100% (Actual size) with no scaling. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .nb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .nb > *, .nb-res > * { min-width: 0; }
+  .nb .panel { padding: 16px; }
+  .nb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 12px 0; }
+  .nb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .nb input:not([type=color]):not([type=checkbox]), .nb select, .nb textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .nb input[type=color] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .nb-opts { border: 1px solid var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 12px; margin: 0; }
+  .nb-opts label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 15px; min-height: 36px; }
+  .nb-opts input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .nb-res { display: grid; gap: 12px; }
+  .nb-msg, .nb-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .nb-line { margin: 0; font-size: 15px; }
+  .nb-preview { background: #fff; border: 1px solid var(--line); border-radius: 6px; display: grid; justify-content: center; container-type: inline-size; overflow: hidden; }
+  .nb-b { border: 1px dashed #bbb; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; position: relative; font-family: Helvetica, Arial, sans-serif; text-align: center; container-type: inline-size; }
+  .nb-b.serif { font-family: 'Times New Roman', serif; }
+  .nb-band { position: absolute; top: 0; left: 0; right: 0; height: 14%; background: var(--nbc, #1f5fae); }
+  .nb-bn { font-weight: 700; font-size: 11cqw; line-height: 1.1; padding: 0 6%; overflow-wrap: anywhere; }
+  .nb-br { font-size: 5.5cqw; color: #4d4d4d; padding: 0 6%; }
+  .nb-bl { position: absolute; left: 7%; top: 18%; max-height: 18%; max-width: 30%; }
+  .nb-fine { margin: 0; font-size: 13px; color: var(--muted); }
+  .nb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  @media print { .nb .panel, .nb-actions, .nb-fine, .nb-line, .nb-msg { display: none !important; } .nb-preview { border: none; } }
+</style>
+
+<script>
+  import { BADGE_SIZES, parsePeople, grid, sheetCount, MAX_BADGES, type Opts } from '../../lib/docs/name-badge-maker';
+  const root = document.querySelector<HTMLElement>('.nb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const sizeSel = q<HTMLSelectElement>('[data-k="size"]');
+  BADGE_SIZES.forEach((s) => sizeSel.add(new Option(s.name, s.id)));
+  let logo: Opts['logo'] = null, logoUrl = '';
+  const dims = () => { const s = BADGE_SIZES.find((x) => x.id === sizeSel.value)!; return s.id === 'custom' ? { w: parseFloat(f('cw').value), h: parseFloat(f('ch').value) } : { w: s.w, h: s.h }; };
+  const opts = (): Opts => ({ ...dims(), paper: f('paper').value as 'a4', accent: f('accent').value, band: f('band').checked, cutLines: f('cut').checked, font: f('font').value as 'sans', logo });
+  const people = () => parsePeople(f('list').value, f('role').value);
+  function run() {
+    const custom = sizeSel.value === 'custom'; q('.nb-cw').hidden = !custom; q('.nb-ch').hidden = !custom; q('.nb-noimg').hidden = !logo;
+    const o = opts(), p = people(), g = grid(o.w, o.h, o.paper), msg = q('.nb-msg'), pv = q('.nb-preview'); msg.hidden = true; pv.replaceChildren(); q('.nb-line').textContent = '';
+    if ('error' in g) { msg.textContent = g.error; msg.hidden = false; return; }
+    if (!p.length) { msg.textContent = 'Type or paste at least one name.'; msg.hidden = false; return; }
+    if (p.length > MAX_BADGES) { msg.textContent = `That is ${p.length} names; the most is ${MAX_BADGES} badges. Split the list in two.`; msg.hidden = false; return; }
+    q('.nb-line').textContent = `${p.length} badge${p.length > 1 ? 's' : ''}, ${g.per} per sheet (${g.cols} x ${g.rows}), so ${sheetCount(p.length, g.per)} sheet${sheetCount(p.length, g.per) > 1 ? 's' : ''}. Preview of the first sheet:`;
+    const first = p.slice(0, g.per);
+    pv.style.gridTemplateColumns = `repeat(${g.cols}, ${100 / g.cols}%)`; pv.style.aspectRatio = `${g.pw} / ${g.ph}`; pv.style.alignContent = 'center'; pv.style.maxWidth = '420px';
+    first.forEach((x) => {
+      const b = document.createElement('div'); b.className = 'nb-b' + (o.font === 'serif' ? ' serif' : ''); b.style.aspectRatio = `${o.w} / ${o.h}`; b.style.setProperty('--nbc', o.accent);
+      if (o.band) { const d = document.createElement('div'); d.className = 'nb-band'; b.append(d); }
+      if (logo) { const i = document.createElement('img'); i.className = 'nb-bl'; i.src = logoUrl; i.alt = ''; b.append(i); }
+      const n = document.createElement('div'); n.className = 'nb-bn'; n.textContent = x.name; b.append(n);
+      if (x.role) { const r = document.createElement('div'); r.className = 'nb-br'; r.textContent = x.role; b.append(r); }
+      pv.append(b);
+    });
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.nb-logo').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, file = i.files?.[0]; i.value = ''; if (!file) return;
+    try {
+      const b = await createImageBitmap(file), c = document.createElement('canvas'), s = Math.min(1, 600 / Math.max(b.width, b.height)); c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(b.height * s));
+      c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height);
+      const blob = await new Promise<Blob>((r) => c.toBlob((x) => r(x!), 'image/png'));
+      logo = { bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height }; logoUrl = c.toDataURL(); run();
+    } catch { const m = q('.nb-msg'); m.hidden = false; m.textContent = 'That file could not be read as a picture.'; }
+  });
+  q('.nb-noimg').addEventListener('click', () => { logo = null; run(); });
+  q('.nb-pdf').addEventListener('click', async () => {
+    const o = opts(), p = people(), g = grid(o.w, o.h, o.paper); if ('error' in g || !p.length || p.length > MAX_BADGES) return;
+    const { badgesPdf } = await import('../../lib/docs/name-badge-maker');
+    const { bytes, lost } = await badgesPdf(p, o);
+    const w = q('.nb-warn'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' })); a.download = 'name-badges.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  q('.nb-print').addEventListener('click', () => window.print());
+  q('.nb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(people().map((x) => (x.role ? `${x.name}\t${x.role}` : x.name)).join('\n')); } catch { /* ignore */ } const ok = q('.nb-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  run();
+</script>

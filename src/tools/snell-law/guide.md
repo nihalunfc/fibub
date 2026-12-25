@@ -12,7 +12,7 @@ order: 1003
 icon: eye
 works: offline
 updated: 2026-11-16
-related: [lens-ray-diagram, fibre-optic-calculator, mirror-ray-diagram]
+related: [lens-ray-diagram, fibre-optic-calculator, mirror-ray-diagram, eikonal-optics]
 sources:
   - "Snell's law n₁ sin i = n₂ sin r, n = c/v, critical angle sin C = n₂/n₁, lateral shift d = t sin(i − r)/cos r and apparent depth = real depth/n: standard school optics, as taught in Class 10 and Class 12 physics. Refractive indices are rounded general values (air 1.00, water 1.33, ice 1.31, kerosene 1.44, crown glass 1.52, dense flint 1.65, diamond 2.42); c = 299 792 458 m/s (SI definition)."
   - "Checked against an independent Python calculation (math.asin) for refraction, critical angles, slab shift and apparent depth."

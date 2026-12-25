@@ -1,0 +1,162 @@
+---
+// #T1416 CSS Generator
+---
+<div class="tool-ui cg">
+  <div class="cg-tabs" role="tablist" aria-label="What to make">
+    <button type="button" role="tab" data-t="shadow" aria-selected="true">Box shadow</button>
+    <button type="button" role="tab" data-t="radius" aria-selected="false">Border radius</button>
+    <button type="button" role="tab" data-t="gradient" aria-selected="false">Gradient</button>
+    <button type="button" role="tab" data-t="clamp" aria-selected="false">Fluid font size</button>
+  </div>
+
+  <section class="panel" data-p="shadow">
+    <h3>Shadow layers</h3>
+    <p class="cg-small">Stack several layers for a softer, more natural shadow. X and Y move it, blur softens it, spread grows or shrinks it.</p>
+    <div class="cg-layers"></div>
+    <button type="button" class="cg-add">Add a layer</button>
+  </section>
+
+  <section class="panel" data-p="radius" hidden>
+    <h3>Rounded corners</h3>
+    <div class="cg-row">
+      <label>Top left <input type="number" data-k="r-tl" value="16" min="0" inputmode="decimal" /></label>
+      <label>Top right <input type="number" data-k="r-tr" value="16" min="0" inputmode="decimal" /></label>
+      <label>Bottom right <input type="number" data-k="r-br" value="16" min="0" inputmode="decimal" /></label>
+      <label>Bottom left <input type="number" data-k="r-bl" value="16" min="0" inputmode="decimal" /></label>
+      <label>Unit <select data-k="r-unit"><option value="px">px (fixed)</option><option value="%">% (of the box)</option></select></label>
+      <label class="cg-ck"><input type="checkbox" data-k="r-link" checked /> Change all four together</label>
+    </div>
+  </section>
+
+  <section class="panel" data-p="gradient" hidden>
+    <h3>Gradient</h3>
+    <div class="cg-row">
+      <label>Type <select data-k="g-kind"><option value="linear">Linear (a line)</option><option value="radial">Radial (from a centre)</option></select></label>
+      <label>Angle in degrees <input type="number" data-k="g-angle" value="135" min="0" max="360" inputmode="numeric" /><small>0 is upward, 90 is to the right.</small></label>
+      <label>Radial shape <select data-k="g-shape"><option value="circle">Circle</option><option value="ellipse">Ellipse</option></select></label>
+    </div>
+    <div class="cg-stops"></div>
+    <button type="button" class="cg-addstop">Add a colour stop</button>
+  </section>
+
+  <section class="panel" data-p="clamp" hidden>
+    <h3>Fluid font size</h3>
+    <p class="cg-small">The text grows smoothly from the smallest size to the largest as the screen gets wider, and stops at both ends.</p>
+    <div class="cg-row">
+      <label>Smallest size (px) <input type="number" data-k="c-min" value="16" min="1" step="any" inputmode="decimal" /></label>
+      <label>Largest size (px) <input type="number" data-k="c-max" value="24" min="1" step="any" inputmode="decimal" /></label>
+      <label>Screen width where it starts growing (px) <input type="number" data-k="c-vmin" value="320" min="1" inputmode="numeric" /></label>
+      <label>Screen width where it stops growing (px) <input type="number" data-k="c-vmax" value="1280" min="1" inputmode="numeric" /></label>
+    </div>
+    <p class="cg-warn" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Preview</h3>
+    <div class="cg-stage"><div class="cg-box" data-clamp-text="">Preview</div></div>
+    <p class="cg-small cg-clampnote" hidden>The text above uses your clamp() value, so it changes as you resize this window.</p>
+  </section>
+  <section class="panel">
+    <h3>CSS</h3>
+    <textarea class="cg-out" readonly rows="6" spellcheck="false" aria-live="polite"></textarea>
+    <div class="cg-btns"><button type="button" class="cg-copy">Copy CSS</button><span class="cg-msg" aria-live="polite"></span></div>
+  </section>
+  <p class="cg-small">Nothing you set leaves this page. Syntax follows the CSS Backgrounds, Images and Values specifications (W3C, checked 2026-12-07); check the official source for browser support.</p>
+</div>
+
+<style is:inline>
+  .cg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cg .panel { padding: 16px; }
+  .cg h3 { font-size: 16px; margin: 0 0 8px; }
+  .cg-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cg small, .cg-small { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .cg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 10px 0; }
+  .cg-layer, .cg-stop { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 10px 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); align-items: end; }
+  .cg input:not([type="checkbox"]):not([type="color"]), .cg select, .cg textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cg input[type="color"] { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .cg textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .cg input:focus, .cg select:focus, .cg textarea:focus { border-color: var(--accent); outline: none; }
+  .cg label.cg-ck { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+  .cg input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .cg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cg button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .cg-stage { display: grid; place-items: center; padding: 28px 12px; background: #f3f3f3; border-radius: 10px; overflow: hidden; }
+  .cg-box { width: min(100%, 220px); height: 140px; background: #ffffff; border: 0; display: grid; place-items: center; color: #111111; }
+  .cg-warn { color: #8a5a00; font-size: 14px; margin: 0; min-height: 1em; }
+  .cg-btns { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+</style>
+
+<script>
+  import { boxShadow, borderRadius, gradient, fluidClamp } from '../../lib/gaps/css-generator';
+  import type { Shadow, Stop } from '../../lib/gaps/css-generator';
+  const root = document.querySelector('.cg') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const box = q('cg-box'), out = q('cg-out') as unknown as HTMLTextAreaElement;
+  let tab = 'shadow';
+  let layers: Shadow[] = [{ x: 0, y: 4, blur: 12, spread: 0, colour: '#000000', alpha: 0.25, inset: false }, { x: 0, y: 1, blur: 3, spread: 0, colour: '#000000', alpha: 0.15, inset: false }];
+  let stops: Stop[] = [{ colour: '#1a56db', pos: 0 }, { colour: '#7e3af2', pos: 100 }];
+  const num = (v: string) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0);
+
+  const drawLayers = () => {
+    const h = q('cg-layers'); h.innerHTML = '';
+    layers.forEach((s, i) => {
+      const d = document.createElement('div'); d.className = 'cg-layer';
+      const f = (name: string, key: string, val: number, extra = '') => `<label>${name}<input type="number" data-l="${i}" data-f="${key}" value="${val}" step="any" inputmode="decimal" ${extra} /></label>`;
+      d.innerHTML = f('X', 'x', s.x) + f('Y', 'y', s.y) + f('Blur', 'blur', s.blur, 'min="0"') + f('Spread', 'spread', s.spread)
+        + `<label>Colour<input type="color" data-l="${i}" data-f="colour" value="${s.colour}" /></label>`
+        + f('Opacity 0 to 1', 'alpha', s.alpha, 'min="0" max="1" step="0.05"')
+        + `<label class="cg-ck"><input type="checkbox" data-l="${i}" data-f="inset" ${s.inset ? 'checked' : ''} /> Inside</label>`
+        + (layers.length > 1 ? `<button type="button" data-rm="${i}">Remove</button>` : '');
+      h.append(d);
+    });
+  };
+  const drawStops = () => {
+    const h = q('cg-stops'); h.innerHTML = '';
+    stops.forEach((s, i) => {
+      const d = document.createElement('div'); d.className = 'cg-stop';
+      d.innerHTML = `<label>Colour<input type="color" data-s="${i}" data-f="colour" value="${s.colour}" /></label><label>Position %<input type="number" data-s="${i}" data-f="pos" value="${s.pos}" min="0" max="100" inputmode="numeric" /></label>` + (stops.length > 2 ? `<button type="button" data-rms="${i}">Remove</button>` : '');
+      h.append(d);
+    });
+  };
+
+  const render = () => {
+    root.querySelectorAll('[data-p]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== tab));
+    root.querySelectorAll('[role="tab"]').forEach((b) => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.t === tab)));
+    box.removeAttribute('style'); box.style.fontSize = ''; (q('cg-clampnote') as HTMLElement).hidden = tab !== 'clamp';
+    let css = '';
+    if (tab === 'shadow') { const v = boxShadow(layers); box.style.boxShadow = v.replace(/\n\s*/g, ' '); css = `box-shadow: ${v};`; }
+    else if (tab === 'radius') { const v = borderRadius(num(el('r-tl').value), num(el('r-tr').value), num(el('r-br').value), num(el('r-bl').value), el('r-unit').value as 'px' | '%'); box.style.borderRadius = v; box.style.border = '1px solid #cccccc'; css = `border-radius: ${v};`; }
+    else if (tab === 'gradient') { const v = gradient(el('g-kind').value as 'linear' | 'radial', num(el('g-angle').value), stops, el('g-shape').value as 'circle' | 'ellipse'); box.style.background = v; css = `background: ${v};`; }
+    else {
+      const r = fluidClamp(num(el('c-min').value), num(el('c-max').value), num(el('c-vmin').value), num(el('c-vmax').value));
+      q('cg-warn').textContent = r ? r.warning || '' : 'Sizes and widths must be above 0, and the end width must be larger than the start width.';
+      if (r) { box.style.fontSize = r.css; css = `font-size: ${r.css};`; }
+    }
+    out.value = css;
+  };
+  const sync = (e: Event) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.l !== undefined) { const s = layers[+t.dataset.l] as any; const f = t.dataset.f!; s[f] = f === 'inset' ? t.checked : f === 'colour' ? t.value : num(t.value); }
+    if (t.dataset.s !== undefined) { const s = stops[+t.dataset.s] as any; s[t.dataset.f!] = t.dataset.f === 'colour' ? t.value : num(t.value); }
+    if (t.dataset.k && /^r-(tl|tr|br|bl)$/.test(t.dataset.k) && el('r-link').checked) for (const k of ['tl', 'tr', 'br', 'bl']) el('r-' + k).value = t.value;
+    render();
+  };
+  root.addEventListener('input', sync);
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).dataset.k === 'r-unit' || (e.target as HTMLElement).dataset.k === 'g-kind') render(); });
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.dataset.rm !== undefined) { layers.splice(+t.dataset.rm, 1); drawLayers(); render(); }
+    if (t.dataset.rms !== undefined) { stops.splice(+t.dataset.rms, 1); drawStops(); render(); }
+  });
+  q('cg-add').addEventListener('click', () => { if (layers.length < 6) { layers.push({ x: 0, y: 8, blur: 24, spread: 0, colour: '#000000', alpha: 0.1, inset: false }); drawLayers(); render(); } });
+  q('cg-addstop').addEventListener('click', () => { if (stops.length < 6) { stops.push({ colour: '#0e9f6e', pos: 50 }); drawStops(); render(); } });
+  root.querySelectorAll('[role="tab"]').forEach((b) => b.addEventListener('click', () => { tab = (b as HTMLElement).dataset.t!; render(); }));
+  q('cg-copy').addEventListener('click', async () => {
+    const m = q('cg-msg');
+    try { await navigator.clipboard.writeText(out.value); m.textContent = 'Copied'; } catch { out.select(); m.textContent = 'Press Ctrl+C to copy'; }
+    setTimeout(() => (m.textContent = ''), 2000);
+  });
+  drawLayers(); drawStops(); render();
+</script>

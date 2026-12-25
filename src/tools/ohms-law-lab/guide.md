@@ -12,7 +12,7 @@ order: 1041
 icon: sliders
 works: offline
 updated: 2026-11-16
-related: [circuit-simulator, resistor-colour-code, led-resistor-calculator]
+related: [circuit-simulator, resistor-colour-code, led-resistor-calculator, amps-to-watts]
 sources:
   - "Ohm's law V = IR, R = ρL/A, current density J = I/A = σE and drift speed v = I/(neA): standard school physics results."
   - "Resistivities at about 20 °C rounded to two figures (copper 1.7 × 10⁻⁸ Ω m, nichrome 1.1 × 10⁻⁶ Ω m and so on) and one free electron per copper atom (8.5 × 10²⁸ per m³): general textbook values, rounded."

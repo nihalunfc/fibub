@@ -1,0 +1,242 @@
+---
+// #T1765 Ordinal regression: proportional-odds and multinomial logistic regression on pasted data.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax or">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="or-ex"><option value="ex" selected>Customer satisfaction (4 ordered levels) and how people travel</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="or-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".or-data" maxMB={5} maxCols={30} maxRows={50000} />
+    <p class="ax-help">One row per person: an outcome column with categories (words or numbers) and one or more predictor columns (numbers, or text such as a group). Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-seg" role="group" aria-label="Model type"><button type="button" class="or-mode" data-mode="ord" aria-pressed="true">Ordinal (proportional odds)</button><button type="button" class="or-mode" data-mode="mn" aria-pressed="false">Multinomial (unordered)</button></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Outcome <select class="or-y"></select></label>
+      <label class="or-linkl">Link <select class="or-link"><option value="logit" selected>Logit (odds ratios)</option><option value="probit">Probit</option></select></label>
+      <label class="or-refl" hidden>Reference category <select class="or-ref"></select></label>
+      <label>Confidence level <select class="or-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+    </div>
+    <label style="margin-top:10px">Categories from lowest to highest (comma separated)
+      <input class="or-order" spellcheck="false" /></label>
+    <fieldset>
+      <legend>Predictors</legend>
+      <div class="or-xs"></div>
+    </fieldset>
+    <p class="ax-help or-modehelp"></p>
+    <p class="ax-err or-err" hidden></p>
+  </div>
+
+  <div class="ax-card or-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big or-big" aria-live="polite"></p>
+    <p class="or-say"></p>
+    <h3>Coefficients</h3>
+    <div class="or-cogroup"></div>
+    <p class="ax-help or-cohelp"></p>
+    <h3 class="or-thh">Thresholds</h3>
+    <div class="ax-scroll or-thw"><table class="or-th"></table></div>
+    <p class="ax-help or-thhelp"></p>
+    <h3>Model fit</h3>
+    <div class="ax-scroll"><table class="or-fit"></table></div>
+    <h3 class="or-brh">Is the proportional-odds assumption reasonable?</h3>
+    <p class="or-brsay"></p>
+    <div class="ax-scroll or-brw"><table class="or-br"></table></div>
+    <h3>How well does it classify?</h3>
+    <p class="or-clsay"></p>
+    <div class="ax-scroll"><table class="or-cl"></table></div>
+    <h3>Predicted probabilities</h3>
+    <div class="ax-grid" style="max-width:420px"><label>Predictor on the x axis <select class="or-px"></select></label></div>
+    <canvas class="ax-fig or-fig" role="img" aria-label="Predicted probability of each category"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small or-svg">Plot as SVG</button></div>
+    <details class="or-work"><summary>Show the method</summary><div class="or-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small or-copy">Copy result</button>
+      <button type="button" class="btn secondary small or-csv">Tables CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .or h3 { margin: 16px 0 6px; font-size: 15px; }
+  .or fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .or legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .or .or-xs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .or .or-xs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .or td, .or th { white-space: nowrap; }
+  .or .or-say, .or .or-brsay, .or .or-clsay { margin: 6px 0; }
+  .or .or-cogroup h4 { margin: 10px 0 4px; font-size: 14px; }
+  .or .or-work summary { cursor: pointer; padding: 4px 0; }
+  .or .or-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .or canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .or canvas.ax-fig, html.red-mode .or canvas.ax-fig { background: transparent; }
+  .or input.or-order { width: 100%; box-sizing: border-box; }
+</style>
+
+<script>
+  import { csv, num } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import * as O from '../../lib/sci/ordinal-regression';
+  import { g, fp, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.or')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.or-data'), orderBox = q<HTMLInputElement>('.or-order');
+  let table: Table | null = null, mode: 'ord' | 'mn' = 'ord', fig: Figure | null = null, chart: any = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '', fitCache: { fit: O.OrdFit | O.MnFit; xnames: string[] } | null = null;
+  box.value = O.EXAMPLE;
+  const MODEHELP = {
+    ord: 'Proportional-odds model: one slope per predictor, shifting the odds of being in a higher category by the same factor at every cut point. Use it when the categories have a natural order (low to high).',
+    mn: 'Multinomial model: a separate set of coefficients for every category compared with the reference category. Use it when the categories have no order (for example how people travel).',
+  };
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 4) : '–');
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+
+  function readData(pre?: boolean) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, old = sel('.or-y').value;
+    const y = pre ? 'satisfaction' : h.includes(old) ? old : h.find((c, i) => !table!.numeric[i]) ?? h[0];
+    sel('.or-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
+    refreshOutcome(pre ? ['age', 'income', 'plan'] : undefined, pre ? 'Poor, Fair, Good, Excellent' : undefined);
+    calc();
+  }
+  function refreshOutcome(keep?: string[], order?: string) {
+    const h = table!.headers, y = sel('.or-y').value, yi = h.indexOf(y), prev = keep ?? checked(q('.or-xs'));
+    const cand = h.filter((c) => c !== y);
+    const chosen = prev.filter((c) => cand.includes(c));
+    checkList(q('.or-xs'), cand, chosen.length ? chosen : cand.filter((c) => table!.numeric[h.indexOf(c)]).slice(0, 3));
+    const vals = table!.rows.map((r) => r[yi]).filter((v) => !isMissing(v));
+    orderBox.value = order ?? O.guessOrder(vals).join(', ');
+    refreshRef();
+  }
+  function refreshRef() { const cats = orderBox.value.split(',').map((s) => s.trim()).filter(Boolean), prev = sel('.or-ref').value; sel('.or-ref').replaceChildren(...cats.map((c) => new Option(c, c, false, c === prev))); }
+  function showError(m: string) { const e = q('.or-err'); e.textContent = m; e.hidden = false; q('.or-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    const h = table.headers, yi = h.indexOf(sel('.or-y').value), xs = checked(q('.or-xs')), xi = xs.map((c) => h.indexOf(c));
+    q('.or-modehelp').textContent = MODEHELP[mode];
+    q('.or-linkl').hidden = mode !== 'ord'; q('.or-refl').hidden = mode !== 'mn';
+    try {
+      if (!xs.length) throw new Error('Tick at least one predictor column.');
+      const cats = orderBox.value.split(',').map((s) => s.trim()).filter(Boolean);
+      if (cats.length < 3) throw new Error('Type at least 3 categories in the box, from lowest to highest, separated by commas.');
+      if (new Set(cats).size !== cats.length) throw new Error('A category appears twice in the order box.');
+      const used = [yi, ...xi], rows = table.rows.filter((r) => used.every((j) => !isMissing(r[j])));
+      const dropped = table.rows.length - rows.length;
+      const unknown = [...new Set(rows.map((r) => r[yi]).filter((v) => !cats.includes(v)))];
+      if (unknown.length) throw new Error(`The outcome has the value "${unknown[0]}" which is not in the category box. Add it, or fix the spelling.`);
+      for (const j of xi) if (table.numeric[j] === false && h[j] === sel('.or-y').value) throw new Error('Outcome cannot be a predictor.');
+      const Dz = O.buildX(xi.map((j) => ({ name: h[j], values: rows.map((r) => r[j]), numeric: table!.numeric[j] })));
+      const y = rows.map((r) => cats.indexOf(r[yi])), conf = Number(sel('.or-conf').value);
+      let fit: O.OrdFit | O.MnFit;
+      if (mode === 'ord') fit = O.ordinalFit(Dz.X, y, cats, Dz.names, sel('.or-link').value as O.Link, conf);
+      else fit = O.multinomialFit(Dz.X, y, cats, Dz.names, Math.max(0, cats.indexOf(sel('.or-ref').value)), conf);
+      const px = sel('.or-px'), cur = px.value, numNames = Dz.names.filter((nm) => xs.includes(nm));
+      px.replaceChildren(...(numNames.length ? numNames : Dz.names).map((c) => new Option(c, c, false, c === cur)));
+      q('.or-err').hidden = true; q('.or-out').hidden = false;
+      render(fit, Dz, dropped, rows.length, Dz.X, y);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function render(fit: O.OrdFit | O.MnFit, Dz: O.Design, dropped: number, n: number, X: number[][], y: number[]) {
+    const lvl = `${Math.round(Number(sel('.or-conf').value) * 100)} %`, ord = fit.kind === 'ordinal';
+    q('.or-big').textContent = `Likelihood-ratio χ²(${fit.lrDf}) = ${f3(fit.lr)}, p ${pv(fit.lrP).startsWith('<') ? pv(fit.lrP) : '= ' + pv(fit.lrP)}`;
+    const sigNames = ord ? (fit as O.OrdFit).coefs.filter((c) => c.p < 0.05).map((c) => c.name) : [...new Set((fit as O.MnFit).coefs.flat().filter((c) => c.name !== 'Intercept' && c.p < 0.05).map((c) => c.name))];
+    q('.or-say').textContent = `N = ${n}${dropped ? ` (${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out)` : ''}, ${fit.labels.length} categories. ` + (fit.lrP < 0.05 ? 'The predictors together improve on a model with no predictors. ' : 'The predictors together do not clearly improve on a model with no predictors. ') + (sigNames.length ? `Individually significant at 0.05: ${sigNames.join(', ')}.` : 'No single predictor is significant at 0.05.') + (Dz.notes.length ? ` (${Dz.notes.join('; ')}.)` : '');
+    const group = q('.or-cogroup'); group.replaceChildren();
+    const ch = ['Predictor', 'Coef', 'SE', 'z', 'p', `${lvl} CI`, 'Odds ratio', `OR ${lvl} CI`];
+    const crow = (c: O.Coef) => [c.name, f3(c.est), f3(c.se), f3(c.z), pv(c.p), `${f3(c.lo)} to ${f3(c.hi)}`, f3(c.or), `${f3(c.orLo)} to ${f3(c.orHi)}`];
+    const tables: { title: string; rows: string[][] }[] = [];
+    if (ord) tables.push({ title: '', rows: (fit as O.OrdFit).coefs.map(crow) });
+    else (fit as O.MnFit).coefs.forEach((cs, a) => { const cat = fit.labels.filter((_, k) => k !== (fit as O.MnFit).ref)[a]; tables.push({ title: `${cat} compared with ${fit.labels[(fit as O.MnFit).ref]}`, rows: cs.map(crow) }); });
+    tables.forEach((t) => { if (t.title) { const h4 = document.createElement('h4'); h4.textContent = t.title; group.append(h4); } const w = document.createElement('div'); w.className = 'ax-scroll'; const tb = document.createElement('table'); w.append(tb); group.append(w); fillTable(tb, ch, t.rows); tb.querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = '')); });
+    q('.or-cohelp').textContent = ord ? 'Odds ratio above 1: a higher value of the predictor goes with higher categories (each step up multiplies the odds of being above any cut point by this number). Below 1: lower categories. Text predictors are compared with their reference level.' : 'Odds ratio: how much the odds of this category (against the reference category) are multiplied by one unit more of the predictor. 1 means no effect.';
+    q('.or-thh').hidden = q('.or-thw').hidden = q('.or-thhelp').hidden = !ord;
+    let thRows: string[][] = [];
+    if (ord) { thRows = (fit as O.OrdFit).thresholds.map((c) => [c.name, f3(c.est), f3(c.se), `${f3(c.lo)} to ${f3(c.hi)}`]); fillTable(q('.or-th'), ['Cut point', 'Threshold', 'SE', `${lvl} CI`], thRows); q('.or-th').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = '')); q('.or-thhelp').textContent = 'The cut points on the latent scale where one category ends and the next begins (at all predictors = 0).'; }
+    const fh = ['Measure', 'Value'], fr = [['Observations', String(fit.n)], ['Parameters', String(fit.k)], ['Log-likelihood', f3(fit.ll)], ['Log-likelihood, no predictors', f3(fit.llNull)], ['Likelihood-ratio χ²', `${f3(fit.lr)} on ${fit.lrDf} df`], ['p (likelihood-ratio)', pv(fit.lrP)], ['AIC', f3(fit.aic)], ['BIC', f3(fit.bic)], ['McFadden pseudo-R²', f3(fit.mcfadden)], ['Nagelkerke pseudo-R²', f3(fit.nagelkerke)]];
+    fillTable(q('.or-fit'), fh, fr); q('.or-fit').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    // Brant
+    let brRows: string[][] = [];
+    const showBr = ord && (fit as O.OrdFit).link === 'logit';
+    q('.or-brh').hidden = q('.or-brsay').hidden = q('.or-brw').hidden = !showBr;
+    if (showBr) {
+      const B = O.brantTest(X, y, fit.labels.length, Dz.names);
+      if (B) {
+        brRows = B.rows.map((r) => [r.name, f3(r.chi2), String(r.df), pv(r.p)]);
+        q('.or-brsay').textContent = B.rows[0].p < 0.05 ? 'The Brant test rejects proportional odds: the effect of at least one predictor differs between cut points. Consider the multinomial model, or check which predictor below breaks the assumption.' : 'No evidence against proportional odds (the Brant test is not significant), so one slope per predictor is reasonable.';
+        fillTable(q('.or-br'), ['Test', 'χ²', 'df', 'p'], brRows); q('.or-br').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+      } else { q('.or-brsay').textContent = 'The Brant test could not be computed (a category is too small, or a separate binary fit did not converge).'; q('.or-br').replaceChildren(); }
+    }
+    // classification
+    const C = fit.classif, K = fit.labels.length;
+    q('.or-clsay').textContent = `Each person is assigned the category with the highest predicted probability. ${(C.accuracy * 100).toFixed(1)} % are classified correctly (${(100 * Math.max(...C.counts.map((r) => r.reduce((a, b) => a + b, 0))) / fit.n).toFixed(1)} % would be right by always guessing the biggest category).`;
+    const clh = ['Actual \\ predicted', ...C.labels], clr = C.counts.map((r, i) => [C.labels[i], ...r.map(String)]);
+    fillTable(q('.or-cl'), clh, clr); q('.or-cl').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    void K;
+    drawProbs(fit, Dz);
+    fitCache = { fit, xnames: Dz.names };
+    q('.or-workbody').replaceChildren(...(ord ? [
+      'Model: P(Y ≤ j) = F(θj − x′β) with F the logistic (logit) or normal (probit) distribution function and ordered cut points θ1 < θ2 < …. The likelihood is maximised by Newton-Raphson with exact first and second derivatives; standard errors come from the inverse observed information.',
+      'The likelihood-ratio test compares the model with a thresholds-only model. Pseudo-R² values are descriptive: McFadden = 1 − LL/LL₀, Nagelkerke rescales Cox-Snell to reach 1. Odds ratios = exp(β), with Wald intervals exp(β ± z·SE).',
+      'The Brant (1990) test fits a separate binary logit for each cut point (Y > j), builds their joint covariance matrix from the fitted probabilities, and tests with a Wald χ² whether the slopes are equal across cut points: overall, and for each predictor on its own. It is available for the logit link.',
+      'Checked against statsmodels OrderedModel (logit and probit) and R MASS::polr; the Brant test against an independent numpy implementation.',
+    ] : [
+      'Model: log(P(Y = k) / P(Y = reference)) = x′βk for each non-reference category k, a softmax model fitted by Newton-Raphson with the exact Hessian. Odds ratios are exp(β).',
+      'The likelihood-ratio test compares with an intercept-only model (category frequencies). Each coefficient has a Wald z test. AIC = −2LL + 2k and BIC = −2LL + k·ln(N).',
+      'Checked against statsmodels MNLogit.',
+    ]).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    csvRows = [];
+    tables.forEach((t) => { if (t.title) csvRows.push([t.title]); csvRows.push(ch, ...t.rows, []); });
+    if (ord) csvRows.push(['Cut point', 'Threshold', 'SE', `${lvl} CI`], ...thRows, []);
+    csvRows.push(fh, ...fr, []);
+    if (brRows.length) csvRows.push(['Brant test', 'chi2', 'df', 'p'], ...brRows, []);
+    csvRows.push(clh, ...clr);
+    copyText = [q('.or-big').textContent, q('.or-say').textContent, '', ...tables.flatMap((t) => [t.title, ch.join('\t'), ...t.rows.map((r) => r.join('\t')), '']), ...fr.map((r) => r.join('\t'))].join('\n');
+    report = [
+      { title: ord ? 'Ordinal regression' : 'Multinomial regression', text: [q('.or-big').textContent!, q('.or-say').textContent!] },
+      ...tables.map((t) => ({ title: t.title || 'Coefficients', table: { head: ch, rows: t.rows, align: ch.map((_, i) => (i ? 'r' : 'l')) as any } })),
+      ...(ord ? [{ title: 'Thresholds', table: { head: ['Cut point', 'Threshold', 'SE', `${lvl} CI`], rows: thRows, align: ['l', 'r', 'r', 'r'] as any } }] : []),
+      { title: 'Model fit', table: { head: fh, rows: fr, align: ['l', 'r'] as any } },
+      ...(brRows.length ? [{ title: 'Brant test of proportional odds', text: [q('.or-brsay').textContent!], table: { head: ['Test', 'χ²', 'df', 'p'], rows: brRows, align: ['l', 'r', 'r', 'r'] as any } }] : []),
+      { title: 'Classification table', text: [q('.or-clsay').textContent!], table: { head: clh, rows: clr, align: clh.map((_, i) => (i ? 'r' : 'l')) as any } },
+      ...(fig ? [{ title: 'Predicted probabilities', figure: fig }] : []),
+    ] as Section[];
+  }
+
+  function drawProbs(fit: O.OrdFit | O.MnFit, Dz: O.Design) {
+    const j = Math.max(0, Dz.names.indexOf(sel('.or-px').value)), col = Dz.X.map((r) => r[j]), lo = Math.min(...col), hi = Math.max(...col);
+    if (!(hi > lo)) { fig = null; return; }
+    const cv = O.curve(fit, j, lo, hi, 60);
+    chart = { xLabel: Dz.names[j] + ' (other predictors at their averages)', yLabel: 'Probability', yMin: 0, yMax: 1, h: 340, legend: 'below' as const, series: fit.labels.map((l, k) => ({ name: l, x: cv.x, y: cv.p[k], mode: 'line' as const, color: OKABE_ITO[k % 8], width: 2.2 })) };
+    fig = chartFigure(chart, 'Predicted probability of each outcome category along one predictor');
+    paint(q<HTMLCanvasElement>('.or-fig'), fig);
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('.or-mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode as 'ord' | 'mn'; root.querySelectorAll('.or-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (mode === 'mn' && sel('.or-ex').value === 'ex') { sel('.or-y').value = 'transport'; refreshOutcome(['age', 'income', 'plan']); } if (mode === 'ord' && sel('.or-ex').value === 'ex') { sel('.or-y').value = 'satisfaction'; refreshOutcome(['age', 'income', 'plan'], 'Poor, Fair, Good, Excellent'); } calc(); }));
+  sel('.or-ex').addEventListener('change', () => { if (sel('.or-ex').value === 'ex') { box.value = O.EXAMPLE; mode = 'ord'; root.querySelectorAll('.or-mode').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.mode === 'ord'))); readData(true); } });
+  let tmr = 0;
+  box.addEventListener('input', () => { sel('.or-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readData(), 350); });
+  sel('.or-y').addEventListener('change', () => { refreshOutcome(); calc(); });
+  orderBox.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(() => { refreshRef(); calc(); }, 400); });
+  sel('.or-px').addEventListener('change', () => { calc(); });
+  for (const c of ['.or-link', '.or-conf', '.or-ref']) sel(c).addEventListener('change', calc);
+  q('.or-xs').addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.or-fig'), fig));
+  q('.or-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'ordinal-regression.csv', 'text/csv'));
+  q('.or-svg').addEventListener('click', () => { if (!chart) return; const S = svgPainter(720, 340); S.poly([[0, 0], [720, 0], [720, 340], [0, 340]], '#ffffff', null); drawChart(S, { ...chart, w: 720, h: 340 }); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'predicted-probabilities.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.or-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Ordinal regression', subtitle: q('.or-big').textContent ?? '', file: 'ordinal-regression', sections: report }));
+  void fitCache; void num; void fp;
+  readData(true);
+</script>

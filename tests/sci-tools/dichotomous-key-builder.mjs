@@ -64,4 +64,24 @@ export default async (check) => {
   check('key: bad JSON refused', msg.includes('not a key file'));
   const pr = keyToPrint(p1.key, 60);
   check('key: printable lines fit and end with the destination', pr.split('\n').every((l) => l.length <= 60) && pr.includes('.. Beetles (Coleoptera)') && pr.includes('.. 2\n'));
+  // New with the article on Chitty and Duran (2025), Biodivers. Data J. 13: e122993: the three replacement couplets
+  // are sound as printed (couplets 1 to 3), but renumbered 8 to 10 as the paper's footnote instructs, with their
+  // destinations left as printed, three of the four species become unreachable.
+  const MONO = `1a. Propodeal depression narrow ... 2
+1b. Propodeal depression broad ... Monodontomerus tectus
+2a. Body blue, no striation ... 3
+2b. Body greenish-black, striated ... Monodontomerus verdigris
+3a. Funicle wider than long ... Monodontomerus dianthidii
+3b. Funicle square ... Monodontomerus rhinokopia`;
+  const pm = parseKey(MONO), rm = checkKey(pm.key);
+  check('key: Monodontomerus patch as printed is clean (3 couplets, 4 taxa, longest 3, mean 2.25)',
+    pm.errors.length === 0 && rm.issues.length === 0 && pm.key.couplets.size === 3 && rm.taxa.length === 4 && rm.depth === 3 && rm.meanDepth === 2.25
+    && (rm.paths.get('Monodontomerus rhinokopia') ?? []).map((q) => q.join(' ')).join('|') === '1a 2a 3b');
+  const ps = parseKey(MONO.replace(/^1/gm, '8').replace(/^2/gm, '9').replace(/^3/gm, '10')), rs = checkKey(ps.key);
+  const stxt = rs.issues.map((i) => i.text).join(' | ');
+  check('key: the same patch renumbered 8 to 10 gives two dead ends and three unreachable taxa',
+    rs.taxa.length === 1 && ps.key.start === 8
+    && rs.issues.filter((i) => i.level === 'error').length === 3
+    && stxt.includes('lead 8a goes to couplet 2') && stxt.includes('lead 9a goes to couplet 3')
+    && stxt.includes('Monodontomerus verdigris, Monodontomerus dianthidii, Monodontomerus rhinokopia'));
 };

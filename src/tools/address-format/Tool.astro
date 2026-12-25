@@ -1,0 +1,90 @@
+---
+// #T1452 Address format. Data and logic in src/lib/gaps/address-format.ts.
+---
+<div class="tool-ui af">
+  <section class="panel">
+    <label>Country the letter is going to
+      <select class="af-co"></select>
+    </label>
+    <label class="af-ck"><input type="checkbox" class="af-abroad" checked /> I am posting from another country (adds the country name in capitals on the last line)</label>
+    <div class="af-fields">
+      <label data-f="name">Name or company <input data-k="name" autocomplete="off" value="Jane Doe" /></label>
+      <label data-f="unit">Apartment, building or floor <input data-k="unit" autocomplete="off" /></label>
+      <label data-f="number">House or building number <input data-k="number" autocomplete="off" value="10" /></label>
+      <label data-f="street">Street <input data-k="street" autocomplete="off" value="Main Street" /></label>
+      <label data-f="pobox">PO Box number <input data-k="pobox" autocomplete="off" /></label>
+      <label data-f="city">City or town <input data-k="city" autocomplete="off" value="Springfield" /></label>
+      <label data-f="region"><span class="af-rl">Region</span> <input data-k="region" autocomplete="off" /></label>
+      <label data-f="postcode">Postcode <input data-k="postcode" autocomplete="off" /></label>
+    </div>
+    <p class="af-pc" aria-live="polite"></p>
+  </section>
+  <section class="panel af-res" aria-live="polite">
+    <h3>Your label</h3>
+    <pre class="af-out"></pre>
+    <div class="af-btns"><button type="button" class="af-copy">Copy label</button></div>
+  </section>
+  <section class="panel">
+    <h3 class="af-th"></h3>
+    <p class="af-order"></p>
+    <p class="af-pat"></p>
+    <p class="af-tips"></p>
+    <p class="af-fine">Source: UPU (Universal Postal Union) address information and national postal operators, checked 2026-12-07. Rules change, so check with the postal service before posting anything important. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .af { display: grid; gap: 14px; margin-bottom: 32px; }
+  .af .panel { padding: 16px; display: grid; gap: 12px; }
+  .af h3 { font-size: 16px; margin: 0; }
+  .af label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .af input:not([type=checkbox]), .af select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .af input:focus, .af select:focus { border-color: var(--accent); outline: none; }
+  .af-ck { display: flex !important; gap: 8px; align-items: center; }
+  .af-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .af-fields label[hidden] { display: none; }
+  .af-pc { margin: 0; font-size: 13px; color: var(--muted); }
+  .af-pc.bad { color: #b3261e; }
+  .af-out { margin: 0; font: inherit; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; min-height: 5em; }
+  .af button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .af p { margin: 0; overflow-wrap: anywhere; }
+  .af-fine { color: var(--muted); font-size: 13px; }
+</style>
+
+<script>
+  import { COUNTRIES, byCode, formatAddress, checkPostcode, fieldsUsed } from '../../lib/gaps/address-format';
+  const root = document.querySelector('.af') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const sel = q('af-co') as HTMLSelectElement;
+  [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name)).forEach((c) => {
+    const o = document.createElement('option'); o.value = c.code; o.textContent = c.name; sel.appendChild(o);
+  });
+  sel.value = 'US';
+  const input = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const KEYS = ['name', 'unit', 'number', 'street', 'pobox', 'city', 'region', 'postcode'];
+  const LABEL: Record<string, string> = { name: 'Name', unit: 'Apartment or building', number: 'Number', street: 'Street', pobox: 'PO Box', city: 'City', region: 'Region', postcode: 'Postcode' };
+  let text = '';
+  const update = () => {
+    const co = byCode(sel.value)!;
+    const used = fieldsUsed(co);
+    root.querySelectorAll('.af-fields label').forEach((l) => { const k = (l as HTMLElement).dataset.f!; (l as HTMLElement).hidden = k !== 'name' && !used.includes(k); });
+    (root.querySelector('.af-rl') as HTMLElement).textContent = co.regionLabel || 'Region';
+    const f: Record<string, string> = {};
+    KEYS.forEach((k) => { f[k] = input(k).value; });
+    const lines = formatAddress(co, f, (root.querySelector('.af-abroad') as HTMLInputElement).checked);
+    text = lines.join('\n'); q('af-out').textContent = text;
+    const pc = checkPostcode(co, f.postcode);
+    const pe = q('af-pc'); pe.textContent = used.includes('postcode') ? pc.message : co.name + ' does not use postcodes in most addresses.'; pe.classList.toggle('bad', !pc.ok);
+    q('af-th').textContent = 'How ' + co.name + ' writes it';
+    q('af-order').textContent = 'Line order: ' + co.lines.map((t) => t.replace(/\{(\w+)\}/g, (_, k) => LABEL[k]).trim()).join(' / ') + (' / COUNTRY (capitals, when posting from abroad)') + '.';
+    q('af-pat').textContent = co.postcode ? 'Postcode pattern: ' + co.postcode.replace(/\\\\/g, '\\') + ' (example ' + co.example + ').' : 'Postcode: not used in most addresses.';
+    q('af-tips').textContent = 'Tips: ' + co.tips;
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('.af-copy') as HTMLElement | null;
+    if (b) { navigator.clipboard?.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy label'), 1200); }
+  });
+  update();
+</script>

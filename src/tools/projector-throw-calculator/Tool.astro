@@ -1,0 +1,125 @@
+---
+// #T1783 Projector throw
+---
+<div class="tool-ui ptc">
+  <section class="panel">
+    <div class="ptc-row">
+      <label>What do you know?
+        <select data-k="mode">
+          <option value="d">How far the projector is from the screen</option>
+          <option value="s">The screen size I want</option>
+        </select>
+      </label>
+      <label>Distance unit
+        <select data-k="unit"><option value="m">Metres</option><option value="ft">Feet</option></select>
+      </label>
+      <label class="ptc-dl"><span class="ptc-dll">Distance, lens to screen (m)</span> <input data-k="dist" inputmode="decimal" value="3" /></label>
+      <label class="ptc-sl" hidden>Screen diagonal (inches) <input data-k="diag" inputmode="decimal" value="100" /></label>
+      <label>Picture shape
+        <select data-k="ar"><option>16:9</option><option>16:10</option><option>4:3</option><option>21:9</option><option>2.35:1</option></select>
+      </label>
+      <label>Throw ratio (from the manual; the short end if it zooms) <input data-k="tr" inputmode="decimal" value="1.5" /></label>
+      <label>Long end of the zoom (optional) <input data-k="tr2" inputmode="decimal" placeholder="e.g. 1.8" /></label>
+      <label>Brightness in lumens (optional) <input data-k="lm" inputmode="decimal" placeholder="e.g. 2000" /></label>
+    </div>
+  </section>
+  <section class="panel ptc-res" aria-live="polite">
+    <p class="ptc-big"></p>
+    <p class="ptc-size"></p>
+    <p class="ptc-zoom"></p>
+    <p class="ptc-lux"></p>
+    <p class="ptc-say"></p>
+    <details class="ptc-work"><summary>Show the working</summary><p class="ptc-w"></p></details>
+  </section>
+  <div class="ptc-btns"><button type="button" class="ptc-copy">Copy result</button> <button type="button" class="ptc-reset">Reset</button></div>
+  <p class="ptc-fine"><strong>Lens shift:</strong> throw ratio only sets the picture size. Where the picture sits (up or down, left or right) depends on the projector's lens shift or keystone setting, so check the manual before you drill a ceiling mount. Use the ratio printed on your model's spec sheet; zoom lenses give a range. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ptc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ptc .panel { padding: 16px; }
+  .ptc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .ptc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ptc input, .ptc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ptc input:focus, .ptc select:focus { border-color: var(--accent); outline: none; }
+  .ptc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ptc-big { font-size: 24px; font-weight: 700; }
+  .ptc-say { color: var(--muted); font-size: 14px; }
+  .ptc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ptc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ptc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ptc [hidden] { display: none; }
+  .ptc-work summary { cursor: pointer; font-size: 14px; margin-top: 8px; }
+</style>
+
+<script>
+  import { RATIOS, IN, FT, fromDistance, fromWidth, widthFromDiagonal, distanceFor, lux } from '../../lib/everyday/projector-throw-calculator';
+  const root = document.querySelector('.ptc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let copyText = '';
+
+  const calc = () => {
+    const ft = el('unit').value === 'ft', u = ft ? FT : 1, ul = ft ? 'ft' : 'm';
+    const mode = el('mode').value, ar = RATIOS[el('ar').value];
+    const tr = num(el('tr').value), tr2 = num(el('tr2').value), lm = num(el('lm').value);
+    root.querySelector('.ptc-dl')!.toggleAttribute('hidden', mode !== 'd');
+    root.querySelector('.ptc-sl')!.toggleAttribute('hidden', mode !== 's');
+    out('ptc-dll').textContent = `Distance, lens to screen (${ul})`;
+    for (const c of ['ptc-big', 'ptc-size', 'ptc-zoom', 'ptc-lux', 'ptc-w']) out(c).textContent = '';
+    copyText = '';
+    const say = (m: string) => { out('ptc-say').textContent = m; };
+    if (!(tr > 0)) return say('Type the throw ratio from your projector\'s manual (a number more than 0, for example 1.5).');
+    const hasZoom = Number.isFinite(tr2);
+    if (hasZoom && !(tr2 > 0)) return say('The long end of the zoom must be more than 0, or leave it empty.');
+    say('');
+    let wM: number, dM: number;
+    if (mode === 'd') {
+      const d = num(el('dist').value);
+      if (!(d > 0)) return say(`Type the distance from the lens to the screen (a number more than 0, in ${ul}).`);
+      dM = d * u; wM = dM / tr;
+    } else {
+      const dg = num(el('diag').value);
+      if (!(dg > 0)) return say('Type the screen diagonal in inches (a number more than 0).');
+      wM = widthFromDiagonal(dg * IN, ar); dM = distanceFor(wM, tr);
+    }
+    const p = fromWidth(wM, ar), dIn = p.diagonal / IN;
+    if (mode === 'd') out('ptc-big').textContent = `Picture about ${n(dIn, 0)} inches across the corner`;
+    else out('ptc-big').textContent = `Put the projector about ${n(dM / u, 2)} ${ul} from the screen`;
+    out('ptc-size').textContent = `Picture ${n(p.width / u, 2)} ${ul} wide by ${n(p.height / u, 2)} ${ul} high (${n(p.width * 100, 0)} x ${n(p.height * 100, 0)} cm; ${n(p.width / IN, 0)} x ${n(p.height / IN, 0)} in), ${el('ar').value}.`;
+    let zl = '';
+    if (hasZoom) {
+      const lo = Math.min(tr, tr2), hi = Math.max(tr, tr2);
+      if (mode === 'd') { const a = fromDistance(dM, hi, ar), b = fromDistance(dM, lo, ar); zl = `With the zoom the picture can be ${n(a.diagonal / IN, 0)} to ${n(b.diagonal / IN, 0)} inches across the corner at this distance.`; }
+      else zl = `With the zoom you can place it anywhere from ${n(distanceFor(wM, lo) / u, 2)} to ${n(distanceFor(wM, hi) / u, 2)} ${ul} from the screen.`;
+    }
+    out('ptc-zoom').textContent = zl;
+    let ll = '';
+    if (lm > 0) { const lx = lux(lm, p.width, ar); ll = `A ${n(lm, 0)} lumen projector gives about ${n(lx, 0)} lux on a plain white screen; rooms with the lights off look best with a few hundred lux or more.`; }
+    out('ptc-lux').textContent = ll;
+    out('ptc-w').textContent = mode === 'd'
+      ? `Width = distance / throw ratio = ${n(dM, 3)} m / ${n(tr, 3)} = ${n(wM, 3)} m. Height = width / ${n(ar, 3)} = ${n(p.height, 3)} m. Diagonal = sqrt(width squared + height squared) = ${n(p.diagonal, 3)} m = ${n(dIn, 1)} in.`
+      : `Width = diagonal x ${n(ar, 3)} / sqrt(${n(ar, 3)} squared + 1) = ${n(wM, 3)} m. Distance = width x throw ratio = ${n(wM, 3)} x ${n(tr, 3)} = ${n(dM, 3)} m.`;
+    copyText = `${out('ptc-big').textContent}. ${out('ptc-size').textContent} Throw ratio ${n(tr, 3)}.${zl ? ' ' + zl : ''}`;
+  };
+  let prevU = 'm';
+  el('unit').addEventListener('change', () => {
+    const k = el('unit').value === 'ft' ? 1 / FT : FT, v = num(el('dist').value);
+    if (el('unit').value !== prevU && Number.isFinite(v)) el('dist').value = String(+(v * k).toFixed(2));
+    prevU = el('unit').value;
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.querySelector('.ptc-copy')!.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C on the text'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.querySelector('.ptc-reset')!.addEventListener('click', () => {
+    el('mode').value = 'd'; el('unit').value = 'm'; el('dist').value = '3'; el('diag').value = '100'; el('ar').value = '16:9'; el('tr').value = '1.5'; el('tr2').value = ''; el('lm').value = '';
+    calc();
+  });
+  calc();
+</script>

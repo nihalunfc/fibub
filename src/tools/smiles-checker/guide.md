@@ -12,7 +12,7 @@ order: 212
 icon: flask
 works: offline
 updated: 2026-11-09
-related: [molar-mass-calculator, molecule-viewer, unsaturation-calculator, isotope-pattern-calculator]
+related: [molar-mass-calculator, molecule-viewer, unsaturation-calculator, isotope-pattern-calculator, molecule-sketcher]
 sources:
   - "Rule definitions as stated in Lipinski et al., Adv. Drug Deliv. Rev. 23 (1997) 3–25 (rule of five) and Veber et al., J. Med. Chem. 45 (2002) 2615–2623 (rotatable bonds and polar surface area or H-bond count). Only the rules' limits are used; no data from either paper."
   - "SMILES read as in the OpenSMILES specification (organic subset, brackets, charges, isotopes, aromatic atoms, ring closures, branches, dots). Atomic weights and isotope masses are general chemistry facts (IUPAC, AME), from the site's periodic table."

@@ -1,0 +1,231 @@
+---
+// #T1367 DMRG solver: finite-size two-site DMRG (MPS and MPO) for spin-1/2 and spin-1 chains, run in a Web Worker.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax dms">
+  <div class="ax-card">
+    <h2>Chain</h2>
+    <div class="ax-grid">
+      <label>Example <select class="dm-pre"></select></label>
+      <label>Spin <select class="dm-S"><option value="0.5">1/2</option><option value="1">1</option></select></label>
+      <label>Sites L <input class="dm-L" inputmode="numeric" value="32" /></label>
+      <label>Bond dimension χ <input class="dm-chi" inputmode="numeric" value="32" /></label>
+      <label>Sweeps <input class="dm-sw" inputmode="numeric" value="6" /></label>
+      <label>Total S<sub>z</sub> sector <input class="dm-sec" inputmode="decimal" placeholder="auto" /></label>
+    </div>
+    <h3>Couplings</h3>
+    <div class="ax-grid dm-pars">
+      <label>J<sub>x</sub> <input data-k="Jx" inputmode="decimal" /></label>
+      <label>J<sub>y</sub> <input data-k="Jy" inputmode="decimal" /></label>
+      <label>J<sub>z</sub> <input data-k="Jz" inputmode="decimal" /></label>
+      <label>J<sub>2</sub> (next-nearest, × J) <input data-k="J2" inputmode="decimal" /></label>
+      <label>Field h<sub>x</sub> <input data-k="hx" inputmode="decimal" /></label>
+      <label>Field h<sub>z</sub> <input data-k="hz" inputmode="decimal" /></label>
+      <label class="dm-s1">D (single-ion) <input data-k="D" inputmode="decimal" /></label>
+      <label class="dm-s1">Biquadratic (S·S)² <input data-k="bq" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help dm-note"></p>
+    <h3>What to measure</h3>
+    <div class="ax-grid">
+      <label>Correlation <select class="dm-ck"><option value="zz">⟨Sz Sz⟩</option><option value="xx">⟨Sx Sx⟩</option><option value="pm">⟨S⁺S⁻ + S⁻S⁺⟩/2</option><option value="string">String order (spin 1)</option></select></label>
+      <label>From site (0 = first) <input class="dm-ref" inputmode="numeric" value="8" /></label>
+    </div>
+    <p class="ax-help">Energies use H = Σ [J<sub>x</sub>S<sub>x</sub>S<sub>x</sub> + J<sub>y</sub>S<sub>y</sub>S<sub>y</sub> + J<sub>z</sub>S<sub>z</sub>S<sub>z</sub> + bq (S·S)²] + J<sub>2</sub> × (same on next-nearest pairs) + Σ [h<sub>x</sub>S<sub>x</sub> + h<sub>z</sub>S<sub>z</sub> + D S<sub>z</sub>²] with spin operators S (σ = 2S for spin 1/2), open ends.</p>
+    <p class="ax-err dm-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small dm-run">Run DMRG</button><button type="button" class="btn secondary small dm-stop" hidden>Stop</button><progress class="dm-prog" max="100" value="0" hidden></progress><span class="ax-help dm-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card dm-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big dm-big"></p>
+    <dl class="ax-facts dm-facts"></dl>
+    <div class="dm-warn"></div>
+    <h3>Sweeps and convergence</h3>
+    <div class="ax-scroll"><table class="dm-sweeps"></table></div>
+    <canvas class="ax-fig dm-f1"></canvas>
+    <p class="ax-help">Energy error is measured against the last sweep. Each sweep goes right and then left and updates two sites at a time; the truncation error is the weight of the Schmidt states thrown away, so it must be small (below about 10⁻⁸) for a trustworthy energy.</p>
+    <h3>Entanglement entropy and central charge</h3>
+    <canvas class="ax-fig dm-f2"></canvas>
+    <p class="ax-help dm-cc"></p>
+    <h3>Correlations</h3>
+    <label class="ax-check"><input type="checkbox" class="dm-log" /> Log scale for |C| (a straight line = exponential decay; a straight line on log-log axes would be a power law)</label>
+    <canvas class="ax-fig dm-f3"></canvas>
+    <p class="ax-help dm-cinfo"></p>
+    <h3>Bond energies and magnetisation</h3>
+    <canvas class="ax-fig dm-f4"></canvas>
+    <p class="ax-help">The wiggles are Friedel oscillations from the open ends. The bulk estimate averages the middle half of the chain over an even number of bonds.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small dm-copy">Copy result</button><button type="button" class="btn secondary small dm-csv">Download the profiles (CSV)</button><select class="dm-fig" aria-label="Figure to save"><option value="1">Convergence</option><option value="2">Entropy</option><option value="3">Correlations</option><option value="4">Profiles</option></select><button type="button" class="btn secondary small dm-png">PNG</button><button type="button" class="btn secondary small dm-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Spin gap from two runs</h2>
+    <p class="ax-help">Runs the chain again in two total-S<sub>z</sub> sectors, M and M + 1, and subtracts the energies. A penalty term keeps each run in its sector. For an open spin-1 chain use M = 1: the spin-1/2 edge states make the S<sub>z</sub> = 0 and 1 levels almost degenerate, so the bulk gap is E(2) − E(1) (White and Huse 1993). Needs a model that conserves S<sub>z</sub> (J<sub>x</sub> = J<sub>y</sub>, h<sub>x</sub> = 0).</p>
+    <div class="ax-grid" style="max-width:420px"><label>Lower sector M <input class="dm-gm" inputmode="decimal" value="0" /></label></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small dm-gap">Compute the gap</button><span class="ax-help dm-gstatus" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-big dm-gbig" style="font-size:18px"></p>
+  </div>
+</div>
+
+<script>
+  import { PRESETS, dmodel, validate, MAX, type DModel, type Preset, type Measure, type SweepInfo, type CorrKind } from '../../lib/sci/dmrg-solver';
+  import { chartFigure, drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.dms')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const KEYS = ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'bq'] as const;
+  const field = (k: string) => root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!;
+
+  let worker: Worker | null = null, runId = 0, result: Result | null = null, figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '';
+  type Result = { me: Measure; corr: number[]; corrKind: CorrKind; ref: number; history: SweepInfo[]; sector: number | null; note: string; lambda: number; model: DModel; chi: number; stopped: boolean };
+
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.dm-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.dm-S').value = String(p.m.S); inp('.dm-L').value = String(p.m.L); inp('.dm-chi').value = String(p.chi); inp('.dm-sw').value = String(p.sweeps); inp('.dm-sec').value = p.sector === undefined ? '' : String(p.sector);
+    for (const k of KEYS) field(k).value = String(p.m[k]);
+    sel('.dm-ck').value = p.corr; inp('.dm-ref').value = String(p.ref);
+    inp('.dm-gm').value = p.m.S === 1 ? '1' : p.m.L % 2 ? '0.5' : '0';
+    q('.dm-note').textContent = p.note; showS1();
+  }
+  function showS1() { const s1 = sel('.dm-S').value === '1'; root.querySelectorAll<HTMLElement>('.dm-s1').forEach((e) => { e.hidden = !s1; }); }
+  function readModel(): { m: DModel; chi: number; sweeps: number; sector: number | undefined; ref: number } | string {
+    const S = Number(sel('.dm-S').value) as 0.5 | 1, L = Math.round(num(inp('.dm-L').value)), chi = Math.round(num(inp('.dm-chi').value)), sweeps = Math.round(num(inp('.dm-sw').value));
+    const p: Partial<DModel> = {}; for (const k of KEYS) { const v = num(field(k).value.trim() === '' ? '0' : field(k).value); if (!Number.isFinite(v)) return `Type a number for ${k}.`; (p as Record<string, number>)[k] = v; }
+    const m = dmodel(S, L, p), bad = validate(m, chi, sweeps); if (bad) return bad;
+    const st = inp('.dm-sec').value.trim(); let sector: number | undefined;
+    if (st !== '') { const v = num(st.replace('1/2', '0.5')); if (!Number.isFinite(v)) return 'The total Sz sector must be a number such as 0, 1 or 0.5 (leave it empty for the automatic choice).'; sector = v; }
+    const ref = Math.round(num(inp('.dm-ref').value)); if (!Number.isFinite(ref) || ref < 0 || ref >= L) return `The correlation site must be a whole number from 0 to ${L - 1}.`;
+    return { m, chi, sweeps, sector, ref };
+  }
+  const fail = (m: string) => { q('.dm-err').textContent = m; q('.dm-err').hidden = false; q('.dm-status').textContent = ''; q('.dm-prog').hidden = true; q('.dm-stop').hidden = true; q('.dm-run').hidden = false; };
+  const busy = (on: boolean) => { q('.dm-run').hidden = on; q('.dm-gap').hidden = on; q('.dm-stop').hidden = !on; q<HTMLProgressElement>('.dm-prog').hidden = !on; if (!on) q('.dm-status').textContent = q('.dm-status').textContent; };
+
+  function estimate(m: DModel, chi: number, sweeps: number) { const d = m.S === 1 ? 3 : 2, Dw = 3 + (m.S === 1 ? 6 : 3) + (m.J2 ? 6 : 0); return 3e-8 * m.L * chi ** 3 * d * d * Dw * Math.min(sweeps, 3) * 0.6; }
+
+  function start(kind: 'run' | 'gap') {
+    worker?.terminate(); worker = null; runId++; const id = runId;
+    q('.dm-err').hidden = true;
+    const r = readModel(); if (typeof r === 'string') return fail(r);
+    const est = estimate(r.m, r.chi, r.sweeps);
+    if (kind === 'gap' && (Math.abs(r.m.Jx - r.m.Jy) > 1e-12 || r.m.hx !== 0)) return fail('The spin gap from sectors needs a model that conserves the total Sz (Jx = Jy and no hx field).');
+    busy(true); q('.dm-status').textContent = est > 15 ? `Starting… (this size may take about ${Math.round(est)} s; press Stop to keep what has been found)` : 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/dmrg-solver.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') { q<HTMLProgressElement>('.dm-prog').value = (100 * ((m.sweep - 1) * 2 * m.bonds + (m.dir === 1 ? 0 : m.bonds) + m.bond)) / (m.sweeps * 2 * m.bonds); (kind === 'run' ? q('.dm-status') : q('.dm-gstatus')).textContent = `${m.label === 'main' ? '' : m.label + ': '}sweep ${m.sweep} of ${m.sweeps}, bond ${m.bond} of ${m.bonds} (${m.dir === 1 ? 'right' : 'left'})`; }
+      else if (m.type === 'sweep') { (kind === 'run' ? q('.dm-status') : q('.dm-gstatus')).textContent = `${m.label === 'main' ? '' : m.label + ': '}sweep ${m.info.sweep}: E = ${sig(m.info.energy, 10)}, χ = ${m.info.chi}`; }
+      else if (m.type === 'done') { result = { me: m.me, corr: m.corr, corrKind: m.corrKind, ref: m.ref, history: m.history, sector: m.sector, note: m.note, lambda: m.lambda, model: r.m, chi: r.chi, stopped: m.stopped }; worker?.terminate(); worker = null; busy(false); q('.dm-status').textContent = m.stopped ? 'Stopped early.' : 'Done.'; show(); }
+      else if (m.type === 'gapdone') { worker?.terminate(); worker = null; busy(false); gapShow(m.runs, m.stopped); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The solver could not start in this browser.'); };
+    const opts = { chi: r.chi, sweeps: r.sweeps, sector: r.sector };
+    if (kind === 'run') worker.postMessage({ type: 'run', model: r.m, opts, corr: { kind: sel('.dm-ck').value, ref: r.ref } });
+    else { const lower = num(inp('.dm-gm').value); if (!Number.isFinite(lower)) { busy(false); return fail('The lower sector must be a number.'); } q('.dm-gbig').textContent = ''; worker.postMessage({ type: 'gap', model: r.m, opts: { chi: r.chi, sweeps: r.sweeps }, lower }); }
+  }
+  function gapShow(runs: { M: number; E: number; szTot: number }[], stopped: boolean) {
+    q('.dm-gstatus').textContent = stopped ? 'Stopped.' : 'Done.';
+    if (runs.length < 2) { q('.dm-gbig').textContent = ''; return; }
+    const L = Number(inp('.dm-L').value), gap = runs[1].E - runs[0].E;
+    q('.dm-gbig').textContent = `E(Sz = ${runs[0].M}) = ${sig(runs[0].E, 9)},  E(Sz = ${runs[1].M}) = ${sig(runs[1].E, 9)},  gap = ${sig(gap, 5)} (L = ${L}, χ = ${inp('.dm-chi').value})`;
+    copyGap = `Spin gap E(${runs[1].M}) - E(${runs[0].M}) = ${sig(gap, 6)} for L = ${L}, chi = ${inp('.dm-chi').value}`;
+  }
+  let copyGap = '';
+
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+
+  function show() {
+    const R = result!, me = R.me, m = R.model, L = m.L;
+    q('.dm-out').hidden = false;
+    q('.dm-big').textContent = `E = ${sig(me.energy, 10)},  E/L = ${sig(me.perSite, 8)},  bulk bond energy ${fmt(me.bulk, 7)}`;
+    const last = R.history[R.history.length - 1], conv = R.history.length >= 2 ? Math.abs(R.history[R.history.length - 1].dE) : NaN;
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; dd.append(e); } return d; };
+    const sInfo = R.sector === null ? 'not fixed (Sz is not conserved)' : `Sz = ${R.sector}`;
+    const facts = [
+      fact('Ground-state energy', sig(me.energy, 10), 'expectation value of H in the final state'), fact('Energy per site', sig(me.perSite, 8), 'E / L, open ends'), fact('Energy per bond', sig(me.perBond, 8), 'E / (L − 1)'),
+      fact('Bulk bond energy', fmt(me.bulk, 7), 'middle of the chain, free of end effects to about 1/L²'),
+      fact('Largest truncation error', me.trunc.toExponential(1), 'discarded Schmidt weight; below 1e-8 is safe'), fact('Last energy change', Number.isFinite(conv) ? conv.toExponential(1) : '–', 'between the last two sweeps'),
+      fact('Bond dimension reached', `${me.maxChi}`, `of ${R.chi} allowed`), fact('Total Sz measured', fmt(me.szTot, 6), sInfo), fact('Central charge (fit)', me.central ? sig(me.central.c, 3) : '–', me.central ? `from the entropy profile, R² = ${me.central.r2.toFixed(3)}` : 'needs L ≥ 8'),
+    ];
+    q('.dm-facts').replaceChildren(...facts);
+    const warn: string[] = [];
+    if (R.note) warn.push(R.note);
+    if (me.trunc > 1e-7) warn.push(`The truncation error reached ${me.trunc.toExponential(1)}: the bond dimension χ = ${R.chi} is too small for this chain. Raise χ and compare the energies.`);
+    if (Number.isFinite(conv) && conv > 1e-7 * Math.max(1, Math.abs(me.energy)) && !R.stopped) warn.push(`The energy was still changing by ${conv.toExponential(1)} in the last sweep. Run more sweeps.`);
+    if (R.sector !== null && Math.abs(me.szTot - R.sector) > 1e-3) warn.push(`The measured total Sz is ${me.szTot.toFixed(3)}, not ${R.sector}: the penalty term did not hold the sector. This can happen if a field favours another sector.`);
+    if (R.stopped) warn.push('The run was stopped early; the numbers are from the last completed update.');
+    q('.dm-warn').replaceChildren(...warn.map((w) => { const p = document.createElement('p'); p.className = 'ax-err'; p.textContent = w; return p; }));
+    // sweep table
+    const tab = q<HTMLTableElement>('.dm-sweeps'); tab.innerHTML = '<thead><tr><th>Sweep</th><th class="r">Energy</th><th class="r">Change</th><th class="r">Truncation error</th><th class="r">χ</th><th class="r">Seconds</th></tr></thead><tbody></tbody>';
+    for (const h of R.history) { const tr = tab.tBodies[0].insertRow(); [String(h.sweep), sig(h.energy, 12), Number.isFinite(h.dE) ? h.dE.toExponential(1) : '–', h.trunc.toExponential(1), String(h.chi), h.seconds.toFixed(1)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); }
+    // figures
+    const H = R.history, Ef = last ? last.energy : me.energy;
+    const f1 = mkFig(() => ({ xLabel: 'sweep', yLabel: 'log10 of the size', yLog: false, legend: 'below', series: [
+      { name: 'log10 |E − E_last|', x: H.slice(0, -1).map((h) => h.sweep), y: H.slice(0, -1).map((h) => Math.log10(Math.max(1e-16, Math.abs(h.energy - Ef)))), mode: 'both' },
+      { name: 'log10 truncation error', x: H.map((h) => h.sweep), y: H.map((h) => Math.log10(Math.max(1e-16, h.trunc))), mode: 'both' }] }), 720, 300, 'Energy error and truncation error against sweep');
+    const ls = Array.from({ length: L - 1 }, (_, i) => i + 1), c = me.central;
+    const fitY = c ? ls.map((l) => (c.c / 6) * Math.log(((2 * L) / Math.PI) * Math.sin((Math.PI * l) / L)) + c.offset) : [];
+    const f2 = mkFig(() => ({ xLabel: 'cut after site l', yLabel: 'entanglement entropy S (natural log)', legend: c ? 'below' : 'none', series: [{ name: 'DMRG', x: ls, y: me.entropy, mode: 'both', size: 3 }, ...(c ? [{ name: `fit (c/6) ln[(2L/π) sin(π l/L)] + s, c = ${sig(c.c, 3)}`, x: ls, y: fitY, mode: 'line' as const, dash: [5, 4] }] : [])] }), 720, 360, 'Entanglement entropy along the chain with the conformal fit');
+    const useLog = inp('.dm-log').checked, js = Array.from({ length: L }, (_, j) => j), good = js.filter((j) => Number.isFinite(R.corr[j]) && j !== R.ref);
+    const f3 = mkFig(() => ({ xLabel: 'site j', yLabel: useLog ? `|C(${R.ref}, j)|` : `C(${R.ref}, j)`, yLog: useLog, legend: 'none', series: [{ name: 'C', x: (useLog ? good.filter((j) => Math.abs(R.corr[j]) > 1e-14) : good), y: (useLog ? good.filter((j) => Math.abs(R.corr[j]) > 1e-14) : good).map((j) => (useLog ? Math.abs(R.corr[j]) : R.corr[j])), mode: 'both', size: 3 }] }), 720, 340, 'Correlation function from the reference site');
+    const bs = Array.from({ length: L - 1 }, (_, i) => i + 0.5);
+    const hasSz = me.sz.some((v) => Math.abs(v) > 1e-8), hasSx = me.sx.some((v) => Math.abs(v) > 1e-8);
+    const f4 = mkFig(() => ({ xLabel: 'bond or site', yLabel: 'bond energy', legend: 'below', series: [{ name: 'bond energy ⟨h⟩', x: bs, y: me.bondE, mode: 'both', size: 3 }, ...(hasSz ? [{ name: '⟨Sz⟩', x: js, y: me.sz, mode: 'both' as const, size: 3 }] : []), ...(hasSx ? [{ name: '⟨Sx⟩', x: js, y: me.sx, mode: 'both' as const, size: 3 }] : [])] }), 720, 340, 'Bond energies and magnetisation along the chain');
+    figs = [f1, f2, f3, f4];
+    (['.dm-f1', '.dm-f2', '.dm-f3', '.dm-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i]));
+    q('.dm-cc').textContent = c ? `Fit of S(l) = (c/6) ln[(2L/π) sin(πl/L)] + s over the inner part of the chain (Calabrese and Cardy 2004): c = ${sig(c.c, 4)}. A gapless chain gives its central charge (1 for the Heisenberg and XXZ chains, 1/2 at the Ising critical point); a gapped chain gives a small, meaningless c and an entropy that levels off in the middle.` : 'The central-charge fit needs at least 8 sites.';
+    const near = R.corrKind === 'string' ? 'The string order tends to a non-zero plateau in the Haldane phase (−4/9 = −0.444 exactly for the AKLT chain, about −0.374 for the Heisenberg chain).' : '';
+    const far = good.length ? good[good.length - 1] : R.ref; const kindName = ({ zz: '⟨SzSz⟩', xx: '⟨SxSx⟩', pm: '⟨(S⁺S⁻ + S⁻S⁺)/2⟩', string: 'string order ⟨Sz exp(iπ Σ Sz) Sz⟩' } as Record<string, string>)[R.corrKind];
+    q('.dm-cinfo').textContent = `${kindName} from site ${R.ref}. C at distance 1 = ${fmt(R.corr[R.ref + 1] ?? R.corr[R.ref - 1], 5)}; C at site ${far} = ${fmt(R.corr[far], 4)}. ${near}`;
+    // outputs
+    copyText = `DMRG, spin ${m.S === 1 ? '1' : '1/2'} chain, L = ${L}, open, chi = ${R.chi} (largest used ${me.maxChi}), ${R.history.length} sweeps\nJx = ${m.Jx}, Jy = ${m.Jy}, Jz = ${m.Jz}, J2 = ${m.J2}, hx = ${m.hx}, hz = ${m.hz}, D = ${m.D}, bq = ${m.bq}\nE = ${sig(me.energy, 10)}, E/L = ${sig(me.perSite, 8)}, bulk bond energy = ${fmt(me.bulk, 7)}\nlargest truncation error ${me.trunc.toExponential(1)}${c ? `, central charge fit ${sig(c.c, 3)}` : ''}`;
+    const rows: (string | number)[][] = [['site', 'Sz', 'Sx', 'cut_entropy', 'bond_energy', `corr_from_${R.ref}`]];
+    for (let i = 0; i < L; i++) rows.push([i, me.sz[i], me.sx[i], i < L - 1 ? me.entropy[i] : '', i < L - 1 ? me.bondE[i] : '', R.corr[i]]);
+    rows.push([]); rows.push(['sweep', 'energy', 'dE', 'truncation_error', 'chi']); for (const h of R.history) rows.push([h.sweep, h.energy, h.dE, h.trunc, h.chi]);
+    csvText = csv(rows);
+    report = [
+      { title: 'Result', text: [`Spin ${m.S === 1 ? '1' : '1/2'} chain, L = ${L}, open ends, bond dimension ${R.chi} (largest used ${me.maxChi}), ${R.history.length} sweeps. Jx = ${m.Jx}, Jy = ${m.Jy}, Jz = ${m.Jz}, J2 = ${m.J2}, hx = ${m.hx}, hz = ${m.hz}, D = ${m.D}, biquadratic = ${m.bq}.`], facts: facts.map((f) => [f.querySelector('dt')!.textContent!, f.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), note: warn.join(' ') || undefined, table: { head: ['Sweep', 'Energy', 'Change', 'Truncation', 'χ'], rows: H.map((h) => [String(h.sweep), sig(h.energy, 12), Number.isFinite(h.dE) ? h.dE.toExponential(1) : '–', h.trunc.toExponential(1), String(h.chi)]), align: ['l', 'r', 'r', 'r', 'r'] } },
+      { title: 'Convergence', figure: f1 }, { title: 'Entanglement entropy', figure: f2 }, { title: 'Correlations', figure: f3 }, { title: 'Profiles', figure: f4 },
+    ];
+  }
+
+  sel('.dm-pre').addEventListener('change', () => { setPreset(sel('.dm-pre').value); start('run'); });
+  sel('.dm-S').addEventListener('change', () => { showS1(); if (sel('.dm-S').value !== '1') { field('D').value = '0'; field('bq').value = '0'; if (sel('.dm-ck').value === 'string') sel('.dm-ck').value = 'zz'; } });
+  q('.dm-run').addEventListener('click', () => start('run'));
+  q('.dm-gap').addEventListener('click', () => start('gap'));
+  q('.dm-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.dm-status').textContent = 'Stopping…'; });
+  inp('.dm-log').addEventListener('change', () => { if (result) show(); });
+  q('.dm-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'dmrg-profiles.csv', 'text/csv'));
+  q('.dm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText + (copyGap ? '\n' + copyGap : '')); q('.dm-copy').textContent = 'Copied'; } catch { q('.dm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.dm-copy').textContent = 'Copy result'; }, 1500); });
+  q('.dm-svg').addEventListener('click', () => { const f = figs[Number(sel('.dm-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'dmrg-figure.svg', 'image/svg+xml'); });
+  q('.dm-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.dm-f1', '.dm-f2', '.dm-f3', '.dm-f4'][Number(sel('.dm-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'dmrg-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.dm-out').hidden) (['.dm-f1', '.dm-f2', '.dm-f3', '.dm-f4'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); });
+  setPreset('heis'); start('run');
+  wireDownloads(q('.dl'), () => ({ title: 'DMRG solver', subtitle: q('.dm-big').textContent ?? '', file: 'dmrg-solver', sections: report }));
+  void MAX;
+</script>
+
+<style is:inline>
+  .dms h3 { margin: 18px 0 8px; font-size: 15px; }
+  .dms .dm-big { font-size: clamp(15px, 3.6vw, 20px); overflow-wrap: anywhere; }
+  .dms .dm-prog { width: 120px; accent-color: var(--accent); }
+  .dms .dm-warn p { margin: 6px 0; }
+  .dms .dm-sweeps td, .dms .dm-sweeps th { white-space: nowrap; }
+  .dms .dm-fig { width: auto; padding: 6px 8px; }
+  .dms .dm-s1[hidden] { display: none; }
+</style>

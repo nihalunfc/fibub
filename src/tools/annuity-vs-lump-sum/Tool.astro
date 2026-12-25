@@ -1,0 +1,125 @@
+---
+// #T1470 Annuity or lump sum. Maths in src/lib/gaps/annuity-vs-lump-sum.ts.
+---
+<div class="tool-ui al">
+  <section class="panel">
+    <h3>The pension or annuity offer</h3>
+    <div class="al-row">
+      <label>Monthly payment <input class="al-pay" inputmode="decimal" value="1000" /></label>
+      <label>Yearly increase (%) <input class="al-inc" inputmode="decimal" value="0" /></label>
+      <label>Years you expect to be paid <input class="al-yrs" inputmode="decimal" value="20" /></label>
+      <label>Age when it starts (optional) <input class="al-age" inputmode="decimal" value="65" /></label>
+    </div>
+    <h3>The lump sum instead</h3>
+    <div class="al-row">
+      <label>Lump sum <input class="al-lump" inputmode="decimal" value="150000" /></label>
+      <label>Yearly return if invested (%) <input class="al-ret" inputmode="decimal" value="5" /></label>
+      <label>Discount rate for the annuity (%) <input class="al-disc" inputmode="decimal" value="5" /></label>
+      <label>Currency
+        <select class="al-cur"><option value="">None</option><option>$</option><option>£</option><option>€</option><option>₹</option><option>AED </option></select>
+      </label>
+    </div>
+    <p class="al-help">The lump sum is invested and the same monthly amount is taken out, with the same yearly increase. The discount rate turns the annuity's future payments into one value today: a higher rate makes the annuity worth less. Rates are before tax and fees.</p>
+  </section>
+  <section class="panel al-res" aria-live="polite">
+    <p class="al-big al-verdict"></p>
+    <p class="al-line al-pv"></p>
+    <p class="al-line al-last"></p>
+    <p class="al-line al-be"></p>
+    <p class="al-line al-total"></p>
+    <button type="button" class="al-copy">Copy summary</button>
+  </section>
+  <section class="panel">
+    <h3>Lump sum balance over time</h3>
+    <canvas class="al-cv" width="640" height="320" role="img" aria-label="Chart of the lump sum balance falling over the years, and the annuity payments added up."></canvas>
+    <p class="al-help"><span class="al-key al-k1"></span> Lump sum balance <span class="al-key al-k2"></span> Annuity payments received so far (not discounted). The dashed line is the end of the years you entered.</p>
+  </section>
+  <section class="panel">
+    <h3>Things to check before you decide</h3>
+    <ul class="al-notes">
+      <li><strong>Tax:</strong> a lump sum may be taxed in one go, and annuity income is often taxed as income. The rules differ by country and plan, so check the official source (your tax authority) or ask a financial adviser.</li>
+      <li><strong>Survivor options:</strong> some pensions pay a partner a share after you die, for a lower monthly amount. A single-life offer stops at death, so compare like with like.</li>
+      <li><strong>Inflation and risk:</strong> a fixed payment buys less each year, and investments can fall. Both cases matter. Try a yearly increase and a lower return to see.</li>
+      <li><strong>Who pays:</strong> check how safe the payer is, and whether the lump sum can be moved to a retirement account without tax.</li>
+    </ul>
+  </section>
+  <p class="al-fine">A planning tool, not advice. Present value is the standard sum of each payment divided by (1 + monthly discount rate) for every month waited, payments at the end of each month. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .al { display: grid; gap: 14px; margin-bottom: 32px; }
+  .al .panel { padding: 16px; display: grid; gap: 10px; }
+  .al h3 { font-size: 16px; margin: 0; }
+  .al p { margin: 0; }
+  .al-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .al label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .al input, .al select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .al input:focus, .al select:focus { border-color: var(--accent); outline: none; }
+  .al-help, .al-fine { color: var(--muted); font-size: 13px; }
+  .al-big { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .al-line { overflow-wrap: anywhere; }
+  .al button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .al-cv { width: 100%; height: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .al-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 4px 0 8px; }
+  .al-k1 { background: var(--accent); margin-left: 0; }
+  .al-k2 { background: var(--muted); }
+  .al-notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+</style>
+
+<script>
+  import { compare, payAt } from '../../lib/gaps/annuity-vs-lump-sum';
+  const root = document.querySelector('.al') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => $(c) as HTMLInputElement;
+  const num = (c: string) => { const s = inp(c).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const cv = $('al-cv') as unknown as HTMLCanvasElement;
+  let summary = '';
+  const css = (n: string, d: string) => getComputedStyle(root).getPropertyValue(n).trim() || d;
+
+  const draw = (bal: number[], paid: number[], years: number) => {
+    const ctx = cv.getContext('2d')!; const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const ink = css('--ink', '#111'), muted = css('--muted', '#666'), accent = css('--accent', '#1d4ed8'), line = css('--line', '#ddd');
+    const L = 62, R = 14, T = 14, B = 30, w = W - L - R, h = H - T - B;
+    const n = Math.max(bal.length, paid.length) - 1;
+    const maxY = Math.max(...bal, ...paid, 1);
+    const x = (i: number) => L + (w * i) / n, y = (v: number) => T + h - (h * v) / maxY;
+    ctx.font = '12px system-ui, sans-serif'; ctx.fillStyle = muted; ctx.strokeStyle = line; ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const v = (maxY * k) / 4; ctx.beginPath(); ctx.moveTo(L, y(v)); ctx.lineTo(W - R, y(v)); ctx.stroke(); ctx.textAlign = 'right'; ctx.fillText(Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(v), L - 6, y(v) + 4); }
+    ctx.textAlign = 'center';
+    const step = n > 40 ? 10 : n > 20 ? 5 : n > 10 ? 2 : 1;
+    for (let i = 0; i <= n; i += step) ctx.fillText(String(i), x(i), H - 10);
+    ctx.fillText('years', W - 28, H - 10);
+    const path = (s: number[], col: string, wd: number) => { ctx.beginPath(); s.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)))); ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.stroke(); };
+    path(paid, muted, 2); path(bal, accent, 3);
+    if (years <= n) { ctx.setLineDash([5, 4]); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x(years), T); ctx.lineTo(x(years), T + h); ctx.stroke(); ctx.setLineDash([]); }
+  };
+
+  const calc = () => {
+    const cur = (inp('al-cur') as unknown as HTMLSelectElement).value;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const x = { payment: num('al-pay'), increase: num('al-inc') || 0, years: num('al-yrs'), lump: num('al-lump'), ret: num('al-ret'), discount: num('al-disc'), startAge: num('al-age') };
+    const r = compare({ ...x, startAge: Number.isFinite(x.startAge) ? x.startAge : undefined });
+    if (!r.ok) { $('al-verdict').textContent = r.why!; ['al-pv', 'al-last', 'al-be', 'al-total'].forEach((c) => ($(c).textContent = '')); summary = ''; cv.getContext('2d')!.clearRect(0, 0, cv.width, cv.height); return; }
+    const lines: string[] = [];
+    const v = r.better === 'equal' ? 'The two are about equal in today\'s money.' : r.better === 'lump' ? `The lump sum looks better by about ${m(Math.abs(r.diff))} in today's money.` : `The annuity looks better by about ${m(Math.abs(r.diff))} in today's money.`;
+    $('al-verdict').textContent = v; lines.push(v);
+    const a = `The annuity (${m(x.payment)} a month for ${x.years} years) is worth ${m(r.pv)} today at a ${x.discount}% discount rate. The lump sum is ${m(x.lump)}.`;
+    $('al-pv').textContent = a; lines.push(a);
+    const last = r.sim.forever ? `Invested at ${x.ret}% the lump sum never runs out while paying the same amount; after ${x.years} years about ${m(r.sim.balanceAtYears)} is left.` : `Invested at ${x.ret}% the lump sum pays the same amount for ${r.lastsYears.toFixed(1)} years${r.lastsYears < x.years ? ', which is shorter than the years you entered' : `, with about ${m(r.sim.balanceAtYears)} left after ${x.years} years`}.`;
+    $('al-last').textContent = last; lines.push(last);
+    const be = (r.breakEvenAge !== null && !r.sim.forever ? `Break-even age: about ${r.breakEvenAge.toFixed(1)}. If you live past it, the annuity pays out more than the lump sum could. ` : '') + (r.breakEvenRate !== null ? `The lump sum needs about ${r.breakEvenRate.toFixed(2)}% a year to last ${x.years} years.` : 'No return up to 100% a year makes the lump sum last that long.');
+    $('al-be').textContent = be; lines.push(be);
+    const tot = `Annuity payments over ${x.years} years add up to ${m(r.total)} before any discounting.`;
+    $('al-total').textContent = tot; lines.push(tot);
+    summary = lines.join('\n');
+    const n = Math.max(Math.ceil(x.years), Math.min(r.sim.balances.length - 1, Math.ceil(r.lastsYears) + 1), 5);
+    const bal = r.sim.balances.slice(0, n + 1);
+    const paid: number[] = [0]; let run = 0;
+    for (let y = 1; y <= n; y++) { for (let k = 0; k < 12; k++) if ((y - 1) * 12 + k < Math.round(x.years * 12)) run += payAt(x.payment, x.increase, (y - 1) * 12 + k); paid.push(run); }
+    draw(bal, paid, x.years);
+  };
+  root.addEventListener('input', calc);
+  $('al-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy summary'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

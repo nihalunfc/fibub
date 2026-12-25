@@ -1,0 +1,17 @@
+---
+import CourseHome from '../../../../components/course/CourseHome.astro';
+import { BREAST_COURSE } from '../../../../courses/breast-cancer/syllabus';
+---
+<CourseHome course={BREAST_COURSE}>
+  <section class="cs-builds">
+    <h2>What you will be able to do</h2>
+    <ul>
+      <li><strong>Explain how a cancer starts</strong>: oncogenes, tumour suppressor genes such as BRCA1 and BRCA2, and the hallmarks that let cells grow and spread.</li>
+      <li><strong>Read a pathology report</strong>: ER, PR, HER2 (including HER2-low), Ki-67, grade, size and nodes, and the subtypes they point to.</li>
+      <li><strong>Work out a stage</strong> from T, N and M, and see why grade and receptors also matter.</li>
+      <li><strong>Say how each treatment works</strong>: surgery, radiotherapy, hormone therapy, chemotherapy, HER2-targeted drugs and immunotherapy.</li>
+      <li><strong>Read a trial</strong>: Kaplan-Meier curves, censoring, hazard ratios, absolute benefit and the number needed to treat.</li>
+    </ul>
+    <p>Every lesson ends with a three-question quiz and links to the free breast cancer tools on fibub: the <a href="/science/breast-pathology-report/">pathology report explainer</a>, <a href="/science/breast-cancer-staging/">staging calculator</a>, <a href="/science/hazard-ratio-to-absolute-risk/">hazard ratio to absolute risk</a> and more. For the statistics behind survival analysis, go on to <a href="/learn/courses/statistics/">Statistics</a>.</p>
+  </section>
+</CourseHome>

@@ -1,0 +1,272 @@
+---
+// #T1910 Monte Carlo integration: estimate integrals from random and quasi-random points; error against N; the ball in d dimensions.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax mc">
+  <div class="ax-card">
+    <label class="mc-w">Example <select class="mc-ex" aria-label="Example"></select></label>
+    <p class="ax-help mc-why"></p>
+    <div class="ax-row">
+      <label>Dimensions <select class="mc-d" aria-label="Dimensions"><option value="1">1: ∫ f(x) dx</option><option value="2">2: f(x, y) over a square</option><option value="3">3: f(x, y, z) over a box</option></select></label>
+      <label>Points N <select class="mc-n" aria-label="Number of points"><option value="100">100</option><option value="1000">1,000</option><option value="10000" selected>10,000</option><option value="100000">100,000</option><option value="1000000">1,000,000</option></select></label>
+      <label>Seed <input class="mc-seed" inputmode="numeric" value="1" aria-label="Random seed" /></label>
+    </div>
+    <label class="mc-f">f = <input class="mc-src" spellcheck="false" autocomplete="off" aria-label="Function to integrate" /></label>
+    <div class="ax-row mc-box"></div>
+    <label class="mc-ex2">True value, if you know it (leave empty to use a numerical reference) <input class="mc-exact" inputmode="decimal" aria-label="True value" /></label>
+    <details class="mc-adv"><summary>Control variate and importance density</summary>
+      <label>Control function h (close in shape to f, with a known integral) <input class="mc-h" spellcheck="false" autocomplete="off" aria-label="Control function" /></label>
+      <label>Integral of h over the box <input class="mc-hi" inputmode="decimal" aria-label="Integral of the control function" /></label>
+      <label>Importance density g(x), 1-D only (any positive shape; the tool normalises it) <input class="mc-g" spellcheck="false" autocomplete="off" aria-label="Importance density" /></label>
+    </details>
+    <p class="ax-err mc-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The same integral, seven ways</h2>
+    <p class="mc-ref" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="mc-tab"><thead><tr><th>Method</th><th class="r">Estimate</th><th class="r">± 1 s.e.</th><th class="r">Error</th><th class="r">Gain</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">The error is the estimate minus the reference. "Gain" is how many times fewer points plain sampling would need for the same standard error (se of plain ÷ se of the method, squared). Quasi-random rows use 8 randomly shifted copies, N rounded down to a power of two. A row marked "bar misses truth" had a 95% bar that did not contain the reference; that should happen about 1 run in 20, so one miss is not alarming.</p>
+    <p class="mc-method" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Watch one run settle</h2>
+    <canvas class="mc-cv1" role="img" aria-label="Running estimate with its 95% bar against the number of points" width="640" height="320"></canvas>
+    <p class="mc-warn" aria-live="polite"></p>
+    <div class="ax-row"><button type="button" class="btn secondary mc-cov">Check the error bar (300 runs)</button></div>
+    <p class="mc-covr" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Error against N</h2>
+    <p class="ax-help">Root-mean-square error over 20 repeats at N = 16 up to 16,384 points (8,192 in 2-D and 3-D). A straight line of slope −½ is plain Monte Carlo (error ∝ 1/√N); slope near −1 means 10 times the points gives 10 times less error. The grey dashes are both guides.</p>
+    <canvas class="mc-cv2" role="img" aria-label="Error against number of points on log-log axes" width="640" height="340"></canvas>
+    <div class="ax-legend mc-leg2"></div>
+    <p class="mc-slopes" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The points themselves</h2>
+    <label class="mc-pl">Show the first <b class="mc-pv">256</b> points <input type="range" class="mc-np" min="4" max="1024" step="4" value="256" aria-label="Points shown" /></label>
+    <div class="mc-pts"><figure><canvas class="mc-p1" width="300" height="300" role="img" aria-label="Random points"></canvas><figcaption>Random: clumps and gaps</figcaption></figure><figure><canvas class="mc-p2" width="300" height="300" role="img" aria-label="Halton points"></canvas><figcaption>Halton: bases 2 and 3</figcaption></figure><figure><canvas class="mc-p3" width="300" height="300" role="img" aria-label="Sobol points"></canvas><figcaption>Sobol</figcaption></figure></div>
+    <p class="ax-help mc-ph"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The ball in d dimensions</h2>
+    <p class="ax-help">The volume of the unit ball, found by three methods with the same number of points. A grid needs k<sup>d</sup> points for k per axis, so it collapses first; throwing points into the cube works until the ball is a tiny part of the cube (at d = 20 it is 1 part in 40 million); aiming the points with a bell-shaped density (importance sampling) keeps working.</p>
+    <div class="ax-row"><label>Points per row <select class="mc-bn" aria-label="Points per row"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select></label><button type="button" class="btn secondary mc-bgo">Compute again</button></div>
+    <p class="mc-bread" aria-live="polite"></p>
+    <canvas class="mc-cv3" role="img" aria-label="Relative error against the dimension for three methods" width="640" height="300"></canvas>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>grid</span><span><i style="background:var(--accent2, #c26a00)"></i>points in the cube</span><span><i style="background:#555"></i>bell-shaped importance</span></div>
+    <div class="ax-scroll"><table class="mc-bt"><thead><tr><th class="r">d</th><th class="r">Exact</th><th class="r">Grid k/axis</th><th class="r">Grid</th><th class="r">Cube hits</th><th class="r">Cube</th><th class="r">Importance</th></tr></thead><tbody></tbody></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary mc-png">PNG</button><button type="button" class="btn secondary mc-csv">CSV of the table</button><button type="button" class="btn secondary mc-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .mc [hidden] { display: none !important; }
+  .mc-w, .mc-f, .mc-ex2, .mc-adv label { display: block; max-width: 640px; margin-top: 8px; }
+  .mc-f input, .mc-ex2 input, .mc-adv input { width: 100%; }
+  .mc-box { margin-top: 8px; }
+  .mc-box label { min-width: 0; }
+  .mc-box input { width: 80px; }
+  .mc-adv { margin-top: 10px; }
+  .mc-adv summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-cv1, .mc-cv2, .mc-cv3 { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .mc-ref, .mc-method, .mc-warn, .mc-covr, .mc-slopes, .mc-bread { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .mc-miss { color: var(--bad, #b3261e); font-size: 11px; }
+  .mc-tab, .mc-bt { font-size: 12.5px; }
+  .mc-tab td, .mc-tab th, .mc-bt td, .mc-bt th { padding: 5px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mc-tab tbody td:first-child { white-space: normal; min-width: 130px; }
+  .mc-pts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .mc-pts figure { margin: 0; min-width: 0; }
+  .mc-pts canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .mc-pts figcaption { font-size: 12px; color: var(--muted); text-align: center; }
+  .mc-pl { display: block; max-width: 420px; }
+  .mc-pl input { width: 100%; accent-color: var(--accent); }
+  .mc .ax-legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+</style>
+
+<script>
+  import * as M from '../../lib/sci/monte-carlo-integration';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const f4 = (v: number, n = 5) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+
+  type Ex = { id: string; name: string; d: number; src: string; box: number[]; exact?: number; why: string; h?: string; hi?: number; g?: string; n?: number };
+  const EX: Ex[] = [
+    { id: 'sin', name: '∫ sin x on [0, π] = 2', d: 1, src: 'sin(x)', box: [0, Math.PI], exact: 2, h: 'x*(pi-x)', hi: Math.PI ** 3 / 6, g: 'x*(pi-x)', why: 'A smooth, friendly start. A parabola has nearly the same hump as sin x, so it makes a good control and a good importance density.' },
+    { id: 'gauss', name: '∫ e^(−x²) on [0, 1]', d: 1, src: 'exp(-x^2)', box: [0, 1], exact: 0.746824132812427, h: '1-x^2', hi: 2 / 3, g: 'exp(-x)', why: 'The error function has no elementary antiderivative, which is why people estimate it. True value 0.746824132812427.' },
+    { id: 'quarter', name: 'Quarter circle area (π/4)', d: 2, src: 'max(0, sign(1-x^2-y^2))', box: [0, 1, 0, 1], exact: Math.PI / 4, h: '1-(x+y)/2', hi: 0.5, why: 'f is 1 inside the circle and 0 outside, so this is hit-or-miss: the fraction of random points that land inside. A jump in f means low-discrepancy points gain less than on smooth functions.' },
+    { id: 'gauss2', name: '2-D bell on [−1, 1]²', d: 2, src: 'exp(-(x^2+y^2))', box: [-1, 1, -1, 1], exact: 2.230985141404134, h: '1-(x^2+y^2)/2', hi: 8 / 3, why: 'Smooth in two dimensions. True value π·erf(1)² = 2.2309851414. Quasi-random points pull well ahead here.' },
+    { id: 'ball3', name: 'Volume of the unit ball (4π/3)', d: 3, src: 'max(0, sign(1-x^2-y^2-z^2))', box: [-1, 1, -1, 1, -1, 1], exact: 4 * Math.PI / 3, h: '3-x^2-y^2-z^2', hi: 16, why: 'The ball sits inside the cube [−1, 1]³; about 52% of random points land inside. See the last card for what happens in 20 dimensions.' },
+    { id: 'spike', name: 'A narrow spike', d: 1, src: 'exp(-200*(x-0.3)^2)', box: [0, 1], g: 'exp(-50*(x-0.3)^2)', h: '1-3*abs(x-0.3)', hi: 0.13, why: 'Almost all the area is in a sliver near x = 0.3, so most plain samples add 0. Stratified points never leave a gap; a density centred on the spike helps most. The reference is a high-accuracy quadrature.' },
+    { id: 'good', name: 'Importance sampling done right', d: 1, src: 'exp(-x/2)', box: [0, 10], exact: 2 * (1 - Math.exp(-5)), g: 'exp(-x/2)', why: 'The density has exactly the shape of f, so every weight f/g is the same and the error is zero up to rounding. In real problems you can only get near this.' },
+    { id: 'bad', name: 'Broken: a bad importance density', d: 1, src: 'exp(-x/2)', box: [0, 10], exact: 2 * (1 - Math.exp(-5)), g: 'exp(-5*x)', why: 'Broken: the density piles its samples near 0, but f is still big far out. The rare far samples get weights f/g up to e^22, so the importance row is several times worse than plain sampling.' },
+    { id: 'rootx', name: 'Broken: 1/√x near 0 (= 2)', d: 1, src: '1/sqrt(x)', box: [0, 1], exact: 2, g: 'x+0.2', why: 'Broken: the integral is 2, but the variance is infinite (the integral of 1/x diverges). Averages jump when a sample lands near 0, and the ± is not reliable: the check on the error bar catches fewer than 95%. Hit-or-miss cannot work at all, as no ceiling exists. A density like 1/(x+0.01) would repair it.' },
+    { id: 'x09', name: 'Broken: x^−0.9 (heavy tail, = 10)', d: 1, src: 'x^-0.9', box: [0, 1], exact: 10, why: 'Broken: the integral is 10 but 1/x^1.8 is not integrable. Most runs come out too low, then one huge sample drags the mean up. Press "Check the error bar" to see the 95% bar hold the truth far less than 95% of the time.' },
+    { id: 'invx', name: 'Broken: 1/x (no finite integral)', d: 1, src: '1/x', box: [0, 1], why: 'Broken: the integral does not exist (it is infinite). The Monte Carlo estimate does not settle; it creeps up like ln N, with jumps. A numerical answer here means nothing.' },
+  ];
+  $('.mc-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let ex = EX[0], dims = 1, box: M.Box = { lo: [0], hi: [1] }, fn: M.Fn | null = null, ref = { value: NaN, converged: true, method: '' }, N = 10000, seed = 1;
+  let conv: ReturnType<typeof M.convergence> | null = null, scal: ReturnType<typeof M.errorScaling> | null = null, rows: { name: string; est: number; se: number; err: number; gain: number; ok: boolean | null; note?: string }[] = [], ballRows: any[] = [];
+  const num = (s: string) => Number(s.replace(',', '.').replace('−', '-').replace('π', String(Math.PI)));
+  const err = (m: string) => { const e = $('.mc-err') as HTMLElement; e.hidden = !m; e.textContent = m; };
+
+  function boxInputs() {
+    const names = M.AXES.slice(0, dims); $('.mc-box').innerHTML = names.map((n, i) => `<label>${n} from <input class="mc-lo" data-i="${i}" inputmode="decimal" value="${box.lo[i] ?? 0}" aria-label="${n} from" /></label><label>to <input class="mc-hi2" data-i="${i}" inputmode="decimal" value="${box.hi[i] ?? 1}" aria-label="${n} to" /></label>`).join('');
+    root.querySelectorAll('.mc-box input').forEach((e) => e.addEventListener('change', recompute));
+  }
+  function showEx() {
+    dims = ex.d; box = { lo: ex.box.filter((_, i) => i % 2 === 0), hi: ex.box.filter((_, i) => i % 2 === 1) };
+    $<HTMLSelectElement>('.mc-d').value = String(dims); inp('.mc-src').value = ex.src; inp('.mc-exact').value = ex.exact !== undefined ? String(ex.exact) : '';
+    inp('.mc-h').value = ex.h ?? ''; inp('.mc-hi').value = ex.hi !== undefined ? f4(ex.hi, 10) : ''; inp('.mc-g').value = ex.g ?? ''; $('.mc-why').textContent = ex.why; boxInputs();
+    ($('.mc-adv') as HTMLDetailsElement).open = !!(ex.g || ex.h) && (ex.id === 'bad' || ex.id === 'good');
+  }
+  function read(): boolean {
+    dims = +$<HTMLSelectElement>('.mc-d').value; N = +$<HTMLSelectElement>('.mc-n').value; seed = Math.max(1, Math.round(+inp('.mc-seed').value || 1));
+    const lo: number[] = [], hi: number[] = [];
+    for (let i = 0; i < dims; i++) { const a = root.querySelector<HTMLInputElement>(`.mc-lo[data-i="${i}"]`), b = root.querySelector<HTMLInputElement>(`.mc-hi2[data-i="${i}"]`); lo.push(a ? num(a.value) : 0); hi.push(b ? num(b.value) : 1); }
+    if (![...lo, ...hi].every(Number.isFinite)) { err('The limits must be numbers.'); return false; }
+    if (hi.some((h, i) => !(h > lo[i]))) { err('Each "to" must be larger than its "from".'); return false; }
+    box = { lo, hi };
+    const r = M.makeIntegrand(inp('.mc-src').value, dims); if ('error' in r) { err(r.error); return false; } fn = r.f; err(''); return true;
+  }
+  function recompute() { if (!read()) { clear(); return; } scal = null; run(); }
+  function clear() { $('.mc-tab tbody').innerHTML = ''; $('.mc-ref').textContent = ''; conv = null; draw(); }
+
+  function reference() {
+    const t = inp('.mc-exact').value.trim(); if (t) { const v = num(t); if (Number.isFinite(v)) return { value: v, converged: true, method: 'the value you typed' }; }
+    return M.reference(fn!, box);
+  }
+  function run() {
+    if (!fn) return; ref = reference();
+    const hasRef = ref.converged && Number.isFinite(ref.value);
+    $('.mc-ref').textContent = hasRef ? `Reference value ${f4(ref.value, 10)} (${ref.method}${ref.method.includes('grid') ? ', good to a few digits' : ''}). Volume of the box ${f4(M.volume(box), 6)}.` : 'This integral has no finite value (the reference rule keeps growing as it gets closer to the singular point). Estimates below do not converge to anything; watch them climb.';
+    rows = []; const u = (k: number) => M.rng(seed * 100 + k), f = fn;
+    const add = (name: string, e: M.Est, note = '') => rows.push({ name, est: e.est, se: e.se, err: hasRef ? e.est - ref.value : NaN, gain: 1, ok: hasRef ? Math.abs(e.est - ref.value) <= 1.96 * e.se : null, note });
+    const p = M.plain(f, box, N, u(1), true); add('Plain Monte Carlo', p);
+    const hm = M.hitMiss(f, box, N, u(2)); add('Hit-or-miss', hm, `ceiling ${f4(hm.M, 4)}${hm.m < 0 ? `, floor ${f4(hm.m, 4)}` : ''} from a scan of 20,000 points (needs f bounded)`);
+    const st = M.stratified(f, box, N, u(3)); add('Stratified', st, `${st.cells.toLocaleString()} cells × ${st.per} points`);
+    add('Antithetic pairs', M.antithetic(f, box, N, u(4)), 'each point paired with its mirror image through the centre');
+    const hsrc = inp('.mc-h').value.trim(), hI = num(inp('.mc-hi').value.trim() || 'NaN');
+    if (hsrc && Number.isFinite(hI)) { const h = M.makeIntegrand(hsrc, dims); if ('error' in h) err('Control function: ' + h.error); else { const cv = M.controlVariate(f, h.f, hI, box, N, u(5)); add('Control variate', cv, `beta ${f4(cv.beta, 4)}, correlation with f ${f4(cv.rho, 3)}`); } } else rows.push({ name: 'Control variate', est: NaN, se: NaN, err: NaN, gain: NaN, ok: null, note: 'type a control function h and its integral under "Control variate and importance density"' });
+    const gsrc = inp('.mc-g').value.trim();
+    if (dims === 1 && gsrc) { const g = M.makeIntegrand(gsrc, 1); if ('error' in g) err('Density: ' + g.error); else { const d = M.makeDensity(g.f, f, box.lo[0], box.hi[0]); if ('error' in d) err(d.error); else add('Importance sampling', M.importance(f, d, N, u(6)), `samples drawn from the density you typed`); } } else rows.push({ name: 'Importance sampling', est: NaN, se: NaN, err: NaN, gain: NaN, ok: null, note: dims === 1 ? 'type a density g(x) under "Control variate and importance density"' : 'works in 1-D only here' });
+    if (dims <= M.MAX_SOBOL_DIM) { add('Halton (shifted)', M.quasi(f, box, N, 'halton', seed * 31 + 1), 'quasi-random: 8 shifted copies'); add('Sobol (shifted)', M.quasi(f, box, N, 'sobol', seed * 31 + 2), 'quasi-random: 8 shifted copies'); }
+    const pse = p.se; rows.forEach((r) => (r.gain = Number.isFinite(r.se) && r.se > 0 ? (pse / r.se) ** 2 : NaN));
+    tableOut(); convRun(); pointsDraw(); setTimeout(scaling, 20);
+  }
+  function tableOut() {
+    $('.mc-tab tbody').innerHTML = rows.map((r) => Number.isFinite(r.est) ? `<tr><td>${r.name}${r.ok === false ? ' <b class="mc-miss">(bar misses truth)</b>' : ''}</td><td class="r">${f4(r.est, 6)}</td><td class="r">${f4(r.se, 3)}</td><td class="r">${Number.isFinite(r.err) ? f4(r.err, 3) : 'n/a'}</td><td class="r">${Number.isFinite(r.gain) ? (r.gain >= 10 ? Math.round(r.gain) : f4(r.gain, 2)) + '×' : 'n/a'}</td></tr>` : `<tr><td>${r.name}</td><td colspan="4" style="white-space:normal;color:var(--muted)">${r.note}</td></tr>`).join('');
+    $('.mc-method').textContent = rows.filter((r) => r.note && Number.isFinite(r.est)).map((r) => `${r.name}: ${r.note}.`).join(' ');
+  }
+  function convRun() {
+    if (!fn) return; conv = M.convergence(fn, box, N, seed * 977 + 5); const w = $('.mc-warn');
+    const sh = conv.maxShare, big = conv.biggest, hasRef = ref.converged && Number.isFinite(ref.value);
+    w.textContent = !hasRef ? 'No finite true value: the line keeps drifting instead of settling.' : sh > 0.05 && N >= 1000 ? `Warning: the single largest value drawn is ${(sh * 100).toFixed(1)}% of the sum of all ${N.toLocaleString()} values (largest f = ${f4(big, 4)}). When one sample matters that much, the variance may be infinite and the ± is not trustworthy.` : `The largest single value is ${(sh * 100).toFixed(2)}% of the total, nothing alarming.`;
+    draw();
+  }
+  function scaling() {
+    if (!fn) return; const hasRef = ref.converged && Number.isFinite(ref.value); const sl = $('.mc-slopes');
+    if (!hasRef) { scal = null; sl.textContent = 'No finite true value, so there is no error to measure.'; draw(); return; }
+    const kmax = dims === 1 ? 14 : 13; scal = M.errorScaling(fn, box, ref.value, kmax, 20, seed); const s = (a: number[] | null) => (a ? f4(M.slope(scal!.ns, a), 3) : 'n/a');
+    sl.textContent = `Fitted slopes of log error against log N: plain ${s(scal.plain)}, antithetic ${s(scal.anti)}, Halton ${s(scal.halton)}, Sobol ${s(scal.sobol)}. A reference with only a few digits sets a floor, so steep curves flatten at the bottom.`; draw();
+  }
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number, maxW = 680) { const d = dpr(), w = Math.max(120, Math.min(maxW, c.parentElement!.clientWidth - (c.closest('.mc-pts') ? 0 : 34))), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  type S = { xs: number[]; ys: number[]; color: string; dash?: boolean; band?: number[]; dots?: boolean };
+  function chart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, series: S[], o: { logx?: boolean; logy?: boolean; xl: string; yl?: string; hline?: number; xticks?: number[] }) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    const L = 52, R = 10, T = 12, B = 32, pw = w - L - R, ph = h - T - B, tx = (v: number) => (o.logx ? Math.log10(v) : v), ty = (v: number) => (o.logy ? Math.log10(Math.max(v, 1e-300)) : v);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const s of series) s.xs.forEach((x, i) => { const y = s.ys[i], ys = s.band ? [y - s.band[i], y + s.band[i]] : [y]; if (!Number.isFinite(y)) return; x0 = Math.min(x0, tx(x)); x1 = Math.max(x1, tx(x)); for (const v of ys) if (Number.isFinite(v) && (!o.logy || v > 0)) { y0 = Math.min(y0, ty(v)); y1 = Math.max(y1, ty(v)); } });
+    if (o.hline !== undefined && Number.isFinite(o.hline) && (!o.logy || o.hline > 0)) { y0 = Math.min(y0, ty(o.hline)); y1 = Math.max(y1, ty(o.hline)); }
+    if (!(x1 > x0)) { x0 -= 1; x1 += 1; } if (!(y1 > y0)) { y0 -= 1; y1 += 1; } const pad = (y1 - y0) * 0.06; y0 -= pad; y1 += pad;
+    const X = (v: number) => L + ((tx(v) - x0) / (x1 - x0)) * pw, Y = (v: number) => T + (1 - (ty(v) - y0) / (y1 - y0)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const yt = o.logy ? Array.from({ length: Math.max(0, Math.floor(y1) - Math.ceil(y0) + 1) }, (_, i) => Math.ceil(y0) + i) : niceTicks(y0, y1, 4), ysd = yt.length > 1 ? yt[1] - yt[0] : 1;
+    for (const t of yt) { const yy = T + (1 - (t - y0) / (y1 - y0)) * ph; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke(); ctx.fillText(o.logy ? '1e' + String(t).replace('-', '−') : tickLabel(t, ysd), L - 5, yy); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const xt = o.xticks ?? (o.logx ? Array.from({ length: Math.max(0, Math.floor(x1) - Math.ceil(x0) + 1) }, (_, i) => 10 ** (Math.ceil(x0) + i)) : niceTicks(x0, x1, 5)); const xsd = xt.length > 1 ? xt[1] - xt[0] : 1;
+    for (const t of xt) { if (tx(t) < x0 - 1e-9 || tx(t) > x1 + 1e-9) continue; ctx.beginPath(); ctx.moveTo(X(t), T); ctx.lineTo(X(t), T + ph); ctx.stroke(); ctx.fillText(o.logx ? t.toLocaleString('en-US') : tickLabel(t, xsd), X(t), T + ph + 6); }
+    ctx.fillText(o.xl, L + pw / 2, h - 14);
+    if (o.hline !== undefined && Number.isFinite(o.hline) && (!o.logy || o.hline > 0)) { ctx.strokeStyle = pal.ink; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(L, Y(o.hline)); ctx.lineTo(L + pw, Y(o.hline)); ctx.stroke(); ctx.setLineDash([]); }
+    for (const s of series) {
+      if (s.band) { ctx.fillStyle = s.color; ctx.globalAlpha = 0.18; ctx.beginPath(); s.xs.forEach((x, i) => (i ? ctx.lineTo(X(x), Y(s.ys[i] + s.band![i])) : ctx.moveTo(X(x), Y(s.ys[i] + s.band![i])))); for (let i = s.xs.length - 1; i >= 0; i--) ctx.lineTo(X(s.xs[i]), Y(s.ys[i] - s.band[i])); ctx.fill(); ctx.globalAlpha = 1; }
+      ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; if (s.dash) ctx.setLineDash([6, 4]); ctx.beginPath(); let pen = false; s.xs.forEach((x, i) => { const y = s.ys[i]; if (!Number.isFinite(y) || (o.logy && y <= 0)) { pen = false; return; } pen ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)); pen = true; }); ctx.stroke(); ctx.setLineDash([]);
+      if (s.dots) { ctx.fillStyle = s.color; s.xs.forEach((x, i) => { if (Number.isFinite(s.ys[i]) && (!o.logy || s.ys[i] > 0)) { ctx.beginPath(); ctx.arc(X(x), Y(s.ys[i]), 3, 0, 7); ctx.fill(); } }); }
+    }
+  }
+  const PAL = (p: Palette) => [p.accent, p.accent2, '#009E73', '#CC79A7'];
+  function convFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!conv) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; } const hasRef = ref.converged && Number.isFinite(ref.value);
+    chart(ctx, w, h, pal, [{ xs: conv.ns, ys: conv.est, color: pal.accent, band: conv.se.map((s) => 1.96 * s) }], { logx: true, xl: 'number of points N (shaded: 95% bar)', hline: hasRef ? ref.value : undefined });
+  }
+  function scalFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!scal) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('Working it out…', w / 2, h / 2); return; }
+    const c = PAL(pal), ns = scal.ns, e0 = scal.plain[0], s = [{ xs: ns, ys: ns.map((n) => (e0 * Math.sqrt(ns[0] / n))), color: pal.muted, dash: true }, { xs: ns, ys: ns.map((n) => (e0 * ns[0] / n)), color: pal.muted, dash: true }, { xs: ns, ys: scal.plain, color: c[1], dots: true }, { xs: ns, ys: scal.anti, color: c[3], dots: true }, { xs: ns, ys: scal.halton, color: c[2], dots: true }] as S[];
+    if (scal.sobol) s.push({ xs: ns, ys: scal.sobol, color: c[0], dots: true }); chart(ctx, w, h, pal, s, { logx: true, logy: true, xl: 'number of points N', xticks: [16, 64, 256, 1024, 4096, 16384] });
+    $('.mc-leg2').innerHTML = `<span><i style="background:${c[1]}"></i>plain</span><span><i style="background:${c[3]}"></i>antithetic</span><span><i style="background:${c[2]}"></i>Halton</span>${scal.sobol ? `<span><i style="background:${c[0]}"></i>Sobol</span>` : ''}<span><i style="background:${pal.muted}"></i>1/√N and 1/N guides</span>`;
+  }
+  function pointsDraw() {
+    if (!fn) return; const pal = pagePalette(), np = +inp('.mc-np').value, d = Math.max(1, dims); $('.mc-pv').textContent = String(np);
+    const kinds: [string, (i: number, out: Float64Array) => void][] = [['.mc-p1', (() => { const u = M.rng(seed + 11); return (_i: number, o: Float64Array) => { for (let j = 0; j < o.length; j++) o[j] = u(); }; })()], ['.mc-p2', (i, o) => M.halton(i + 1, o.length, o)], ['.mc-p3', (() => { const nx = M.sobolStream(Math.min(2, d || 1)); return (_i: number, o: Float64Array) => nx(o); })()]];
+    for (const [sel, gen] of kinds) {
+      const c = $<HTMLCanvasElement>(sel), a = size(c, 1, 220), ctx = a.x, o = new Float64Array(Math.max(2, Math.min(2, d))); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, a.w, a.h); ctx.fillStyle = pal.accent;
+      const mg = 4; for (let i = 0; i < np; i++) { if (d === 1) { const o1 = new Float64Array(1); gen(i, o1 as any); ctx.fillRect(mg + o1[0] * (a.w - 2 * mg) - 1, mg + (i / np) * (a.h - 2 * mg) - 1, 2.5, 2.5); } else { gen(i, o); ctx.fillRect(mg + o[0] * (a.w - 2 * mg) - 1.2, mg + (1 - o[1]) * (a.h - 2 * mg) - 1.2, 2.6, 2.6); } }
+    }
+    $('.mc-ph').textContent = d === 1 ? 'In 1-D each point is drawn at its position across and its order down: random points leave gaps and pile up; Halton and Sobol keep filling the biggest gap.' : `First two coordinates of ${np} points${d === 3 ? ' (the third is not drawn)' : ''}. Random points clump; the quasi-random sets fill the square evenly at every stage.`;
+  }
+  function draw() {
+    const pal = pagePalette(); let a = size($('.mc-cv1'), 0.5); convFig(a.x, a.w, a.h, pal); a = size($('.mc-cv2'), 0.55); scalFig(a.x, a.w, a.h, pal); a = size($('.mc-cv3'), 0.46); ballFig(a.x, a.w, a.h, pal);
+  }
+
+  // ---------- ball ----------
+  let ballToken = 0;
+  function ballFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!ballRows.length) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; } const ds = ballRows.map((r) => r.d), rel = (k: string) => ballRows.map((r) => Math.max(1e-4, Math.abs(r[k] - r.exact) / r.exact));
+    chart(ctx, w, h, pal, [{ xs: ds, ys: rel('grid'), color: pal.accent, dots: true }, { xs: ds, ys: rel('cube'), color: pal.accent2, dots: true }, { xs: ds, ys: rel('imp'), color: '#555', dots: true }], { logy: true, xl: 'dimension d (relative error; 100% means no information, floor 0.01%)', xticks: [1, 5, 10, 15, 20] });
+  }
+  function ballRun() {
+    const tok = ++ballToken, n = +$<HTMLSelectElement>('.mc-bn').value; ballRows = []; $('.mc-bt tbody').innerHTML = ''; $('.mc-bread').textContent = 'Working…'; let d = 1;
+    const step = () => {
+      if (tok !== ballToken) return; if (d > 20) { done(n); return; }
+      const ex = M.ballVolume(d), k = Math.max(1, Math.floor(Math.pow(n, 1 / d) + 1e-9)), gr = M.ballGrid(d, k), hm = M.ballHitMiss(d, n, M.rng(d * 17 + 3)), im = M.ballGaussian(d, n, M.rng(d * 29 + 5));
+      ballRows.push({ d, exact: ex, k, grid: gr.est, cube: hm.est, hits: hm.hits, cubeSe: hm.se, imp: im.est, impSe: im.se }); $('.mc-bt tbody').insertAdjacentHTML('beforeend', `<tr><td class="r">${d}</td><td class="r">${f4(ex, 5)}</td><td class="r">${k}${k ** d < n * 0.0001 ? '' : ''}</td><td class="r">${f4(gr.est, 4)}</td><td class="r">${hm.hits.toLocaleString()}</td><td class="r">${f4(hm.est, 4)}</td><td class="r">${f4(im.est, 4)}</td></tr>`); d++; setTimeout(step, 0);
+    };
+    step();
+  }
+  function done(n: number) {
+    const r20 = ballRows[19], r10 = ballRows[9]; $('.mc-bread').textContent = `At d = 10 the exact volume is ${f4(r10.exact, 5)}; the grid has only ${r10.k} points per axis and says ${f4(r10.grid, 4)}. At d = 20 the cube method got ${r20.hits} hits in ${n.toLocaleString()} points (estimate ${f4(r20.cube, 3)}), the bell-shaped method says ${f4(r20.imp, 4)} against the exact ${f4(r20.exact, 5)}.`; draw();
+  }
+  $('.mc-bgo').addEventListener('click', ballRun); $('.mc-bn').addEventListener('change', ballRun);
+
+  // ---------- wiring ----------
+  $('.mc-ex').addEventListener('change', () => { ex = EX.find((e) => e.id === $<HTMLSelectElement>('.mc-ex').value)!; showEx(); $('.mc-covr').textContent = ''; recompute(); });
+  $('.mc-d').addEventListener('change', () => { dims = +$<HTMLSelectElement>('.mc-d').value; box = { lo: Array.from({ length: dims }, (_, i) => box.lo[i] ?? 0), hi: Array.from({ length: dims }, (_, i) => box.hi[i] ?? 1) }; boxInputs(); inp('.mc-exact').value = ''; recompute(); });
+  ['.mc-n', '.mc-seed', '.mc-src', '.mc-exact', '.mc-h', '.mc-hi', '.mc-g'].forEach((s) => $(s).addEventListener('change', () => { if (s === '.mc-src') inp('.mc-exact').value = ex.src === inp('.mc-src').value ? inp('.mc-exact').value : ''; recompute(); }));
+  inp('.mc-np').addEventListener('input', pointsDraw);
+  $('.mc-cov').addEventListener('click', () => {
+    if (!read() || !fn) return; const hasRef = ref.converged && Number.isFinite(ref.value); const out = $('.mc-covr'); if (!hasRef) { out.textContent = 'No finite true value to check against.'; return; }
+    out.textContent = 'Running 300 repeats…'; const n = Math.min(N, 20000);
+    setTimeout(() => { const c = M.coverage(fn!, box, ref.value, n, 300, seed); out.textContent = `Over 300 independent runs of plain Monte Carlo with ${n.toLocaleString()} points${n < N ? ' (capped to keep it quick)' : ''}, the 95% error bar held the true value ${(100 * c).toFixed(1)}% of the time. It should be about 95%.${c < 0.9 ? ' It is well short: the error bar is lying, usually because the variance is infinite.' : ''}`; }, 30);
+  });
+  window.addEventListener('resize', () => { draw(); pointsDraw(); });
+  new MutationObserver(() => { draw(); pointsDraw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `Monte Carlo integration, ${ex.name}, f = ${inp('.mc-src').value}, N = ${N}: ` + rows.filter((r) => Number.isFinite(r.est)).map((r) => `${r.name} ${f4(r.est, 6)} ± ${f4(r.se, 2)}`).join('; ') + `. Reference ${f4(ref.value, 10)}.`;
+  $('.mc-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.mc-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 660; const x = c.getContext('2d')!; x.scale(2, 2); scalFig(x, 600, 330, pagePalette()); c.toBlob((b) => b && save(b, 'monte-carlo-error.png', 'image/png')); });
+  $('.mc-csv').addEventListener('click', () => { const r: (string | number)[][] = [['d', 'exact', 'grid_k', 'grid', 'cube_hits', 'cube', 'importance']]; ballRows.forEach((b) => r.push([b.d, b.exact, b.k, b.grid, b.hits, b.cube, b.imp])); save(new Blob([csv(r)], { type: 'text/csv' }), 'unit-ball-volume.csv', 'text/csv'); });
+  showEx(); recompute(); setTimeout(ballRun, 400);
+</script>

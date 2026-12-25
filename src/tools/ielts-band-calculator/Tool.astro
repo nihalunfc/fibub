@@ -1,0 +1,103 @@
+---
+// #T1842 IELTS band calculator
+---
+<div class="tool-ui ib">
+  <section class="panel">
+    <h3>Overall band from four skills</h3>
+    <div class="ib-row">
+      <label>Listening <input data-k="l" inputmode="decimal" value="6.5" /></label>
+      <label>Reading <input data-k="r" inputmode="decimal" value="6.5" /></label>
+      <label>Writing <input data-k="w" inputmode="decimal" value="6" /></label>
+      <label>Speaking <input data-k="s" inputmode="decimal" value="6" /></label>
+    </div>
+    <p class="ib-big ib-overall" aria-live="polite"></p>
+    <p class="ib-work"></p>
+    <p class="ib-say"></p>
+  </section>
+  <section class="panel">
+    <h3>Correct answers to band (approximate)</h3>
+    <div class="ib-row">
+      <label>Listening: correct out of 40 <input data-k="rl" inputmode="numeric" value="30" /></label>
+      <label>Reading: correct out of 40 <input data-k="rr" inputmode="numeric" value="27" /></label>
+      <label>Reading test
+        <select data-k="kind"><option value="academic">Academic</option><option value="general">General Training</option></select>
+      </label>
+    </div>
+    <p class="ib-raw" aria-live="polite"></p>
+    <div class="ib-btns"><button type="button" class="ib-use">Use these bands above</button></div>
+  </section>
+  <details class="panel ib-tbl-d">
+    <summary>Approximate conversion table</summary>
+    <div class="ib-scroll"><table class="ib-tbl"><thead><tr><th>Band</th><th>Listening</th><th>Academic reading</th><th>General reading</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <div class="ib-btns"><button type="button" class="ib-copy">Copy result</button> <button type="button" class="ib-reset">Reset</button></div>
+  <p class="ib-small">Overall rounding: ielts.org, "IELTS scoring in detail" (checked 2026-12-08, through a stored copy). The raw-score table is approximate: ielts.org says the number of correct answers for each band changes slightly between test versions, so your real result may differ by a point or two. Check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ib { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ib .panel { padding: 16px; }
+  .ib h3 { font-size: 16px; margin: 0 0 10px; }
+  .ib-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .ib label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ib input, .ib select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ib input:focus, .ib select:focus { border-color: var(--accent); outline: none; }
+  .ib button { font: inherit; font-size: 14px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ib-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ib-big { font-size: 24px; font-weight: 700; margin: 10px 0 4px; }
+  .ib-work, .ib-say, .ib-small { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .ib-raw { margin: 10px 0 0; }
+  .ib-tbl-d summary { cursor: pointer; font-size: 14px; }
+  .ib-scroll { overflow-x: auto; margin-top: 10px; }
+  .ib-tbl { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+  .ib-tbl th, .ib-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+</style>
+
+<script>
+  import { overall, validBand, rawToBand, validRaw, RAW } from '../../lib/everyday/ielts-band-calculator';
+  const root = document.querySelector('.ib') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let last = '';
+  const rng = (kind: 'listening' | 'academic' | 'general', band: number) => {
+    const t = RAW[kind]; const i = t.findIndex((r) => r[1] === band);
+    return i < 0 ? '' : (i === 0 ? `${t[0][0]} to 40` : t[i][0] === t[i - 1][0] - 1 ? `${t[i][0]}` : `${t[i][0]} to ${t[i - 1][0] - 1}`);
+  };
+  const tb = root.querySelector('.ib-tbl tbody')!;
+  for (let b = 9; b >= 4; b -= 0.5) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${b}</td><td>${rng('listening', b)}</td><td>${rng('academic', b)}</td><td>${rng('general', b)}</td>`; tb.append(tr); }
+
+  const calcOverall = () => {
+    const ks = ['l', 'r', 'w', 's'];
+    for (const k of ks) { const bad = validBand(el(k).value); if (bad) { out('ib-overall').textContent = ''; out('ib-work').textContent = ''; out('ib-say').textContent = bad; last = ''; return; }
+    }
+    const v = ks.map((k) => Number(el(k).value));
+    const avg = v.reduce((a, b) => a + b, 0) / 4, o = overall(v[0], v[1], v[2], v[3]);
+    out('ib-overall').textContent = `Overall band ${o}`;
+    out('ib-work').textContent = `(${v.join(' + ')}) ÷ 4 = ${avg}, rounded to the nearest half band = ${o}`;
+    out('ib-say').textContent = '';
+    last = `IELTS overall band ${o}: ${out('ib-work').textContent}`;
+  };
+  const calcRaw = () => {
+    const kind = el('kind').value as 'academic' | 'general';
+    const parts: string[] = [];
+    for (const [k, name, t] of [['rl', 'Listening', 'listening'], ['rr', 'Reading', kind]] as const) {
+      const bad = validRaw(el(k).value);
+      if (bad) { out('ib-raw').textContent = bad; return; }
+      const b = rawToBand(t, Number(el(k).value));
+      parts.push(`${name}: ${el(k).value} correct is about band ${b === null ? '3.5 or lower' : b}`);
+    }
+    out('ib-raw').textContent = parts.join('. ') + '.';
+  };
+  const calc = () => { calcOverall(); calcRaw(); };
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  out('ib-use').addEventListener('click', () => {
+    const kind = el('kind').value as 'academic' | 'general';
+    const l = rawToBand('listening', Number(el('rl').value)), r = rawToBand(kind, Number(el('rr').value));
+    if (validRaw(el('rl').value) || validRaw(el('rr').value) || l === null || r === null) { out('ib-say').textContent = 'Type valid correct-answer counts (band 4 or higher) first.'; return; }
+    el('l').value = String(l); el('r').value = String(r); calc();
+  });
+  out('ib-reset').addEventListener('click', () => { el('l').value = '6.5'; el('r').value = '6.5'; el('w').value = '6'; el('s').value = '6'; el('rl').value = '30'; el('rr').value = '27'; el('kind').value = 'academic'; calc(); });
+  out('ib-copy').addEventListener('click', async () => { if (last) { try { await navigator.clipboard.writeText(last); out('ib-say').textContent = 'Copied.'; } catch { out('ib-say').textContent = 'Could not copy; select the text instead.'; } } });
+  calc();
+</script>

@@ -1,0 +1,13 @@
+import { near, eq, ok } from './_h.mjs'; import * as L from '../../src/lib/gaps/pregnancy-weight-gain.ts';
+near(L.bmi(60, 165), 22.04, 0.01, 'BMI 60 kg 165 cm'); eq(L.category(L.bmi(60, 165)), 'normal', 'normal');
+eq(L.category(L.bmi(70, 165)), 'over', 'BMI 25.7 is overweight'); eq(L.category(18.4), 'under', 'under'); eq(L.category(18.5), 'normal', '18.5 normal');
+eq(L.category(25), 'over', '25 over'); eq(L.category(30), 'obese', '30 obese');
+const n = L.recommended('normal', false); eq([n.low, n.high, n.rateLow, n.rateHigh], [11.5, 16, 0.35, 0.5], 'normal singleton IOM');
+near(L.kgToLb(11.5), 25.4, 0.1, '11.5 kg = about 25 lb'); near(L.kgToLb(16), 35.3, 0.1, '16 kg = about 35 lb');
+eq(L.recommended('obese', false).high, 9, 'obese 5 to 9 kg');
+const t = L.recommended('normal', true); eq([t.low, t.high], [17, 25], 'twins normal 17 to 25 kg'); eq(L.recommended('under', true), null, 'no twin range if underweight');
+const b13 = L.band(n, 13); eq([b13.low, b13.high], [0.5, 2], 'week 13 is the first-trimester gain');
+const b40 = L.band(n, 40); eq([b40.low, b40.high], [11.5, 16], 'week 40 is the total'); near(L.band(n, 26.5).high, 9, 1e-9, 'mid-way upper line');
+near(L.band(n, 6.5).low, 0.25, 1e-9, 'half-way through first trimester');
+eq(L.status(n, 40, 10), 'below', 'below'); eq(L.status(n, 40, 12), 'within', 'within'); eq(L.status(n, 40, 17), 'above', 'above');
+near(L.heightCm(5, 5, true), 165.1, 0.01, '5 ft 5 in'); near(L.toKg(154, true), 69.85, 0.01, 'lb to kg');

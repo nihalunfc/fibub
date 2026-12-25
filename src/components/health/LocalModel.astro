@@ -1,0 +1,39 @@
+---
+// Optional: ask MedGemma 2 running in Ollama on the visitor's own computer. The tool wires it with
+// wireLocalModel(box, build) from src/lib/health/ollama.ts. Without Ollama the tool works the same, minus this box.
+interface Props { title: string; button: string; note: string }
+const { title, button, note } = Astro.props;
+---
+<details class="ax-card lm" data-nokit>
+  <summary><b>{title}</b> <span class="ax-pill">optional · runs on your computer</span></summary>
+  <p class="ax-help">{note}</p>
+  <ol class="lm-steps">
+    <li>Install <a href="https://ollama.com/download" rel="noopener" target="_blank">Ollama</a> on this computer.</li>
+    <li>Get Google's MedGemma model: <code>ollama pull medgemma</code>, or a MedGemma 2 build (26B or E4B) once you have one in Ollama. Any model works; MedGemma 2 is tuned for health text.</li>
+    <li>Start Ollama so this page may talk to it: <code>OLLAMA_ORIGINS=https://fibub.com ollama serve</code> (on Windows, set <code>OLLAMA_ORIGINS</code> in your environment variables, then restart Ollama).</li>
+    <li>Press Connect. If your browser asks to let fibub.com reach devices on your local network, allow it.</li>
+  </ol>
+  <div class="ax-row lm-row">
+    <label>Address <input class="lm-base" type="text" value="http://localhost:11434" spellcheck="false" autocomplete="off" /></label>
+    <label>Model <select class="lm-model" disabled><option>Connect first</option></select></label>
+  </div>
+  <div class="ax-row">
+    <button type="button" class="btn secondary small lm-connect">Connect</button>
+    <button type="button" class="btn small lm-run" disabled>{button}</button>
+    <button type="button" class="btn secondary small lm-stop" hidden>Stop</button>
+  </div>
+  <p class="lm-status" role="status" aria-live="polite"></p>
+  <pre class="lm-out" hidden></pre>
+  <p class="ax-help">MedGemma is released by Google under the <a href="https://developers.google.com/health-ai-developer-foundations/terms" rel="noopener" target="_blank">Health AI Developer Foundations terms</a>. Google says it is not clinical-grade: its answers can be wrong or made up, so never act on them without checking.</p>
+</details>
+
+<style is:inline>
+  .lm summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .lm-steps { margin: 8px 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+  .lm-steps code { font-size: 13px; overflow-wrap: anywhere; }
+  .lm-row label { flex: 1 1 200px; }
+  .lm .ax-row { margin-top: 8px; }
+  .lm-status { font-size: 14px; margin: 8px 0 0; }
+  .lm-status.good { color: var(--good); } .lm-status.bad { color: var(--bad); } .lm-status.warn { color: var(--warn); }
+  .lm-out { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 14px; max-height: 420px; overflow: auto; margin: 8px 0 0; }
+</style>

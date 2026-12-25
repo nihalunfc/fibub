@@ -1,0 +1,126 @@
+---
+// #T1453 Download time. Maths in src/lib/gaps/download-time.ts.
+const common = [['Mobile 4G', 20e6], ['Slow broadband', 50e6], ['Home fibre 100', 100e6], ['Home fibre 500', 500e6], ['Gigabit', 1e9], ['10 Gigabit', 10e9]];
+---
+<div class="tool-ui dt">
+  <section class="panel">
+    <h3>Speed</h3>
+    <div class="dt-row">
+      <label>Speed <input class="dt-sp" inputmode="decimal" value="100" /></label>
+      <label>Unit
+        <select class="dt-su"><option>kbps</option><option selected>Mbps</option><option>Gbps</option><option>KB/s</option><option>MB/s</option><option>GB/s</option></select>
+      </label>
+      <label>Overhead % <input class="dt-oh" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="dt-hint">Overhead is the share of your speed lost to protocol headers, retries and busy servers. 10% is a fair guess. Use 0 for a best case.</p>
+  </section>
+  <section class="panel">
+    <h3>Files</h3>
+    <div class="dt-files"></div>
+    <button type="button" class="dt-add">Add another file</button>
+  </section>
+  <section class="panel dt-res" aria-live="polite">
+    <p class="dt-big"></p>
+    <p class="dt-line dt-detail"></p>
+    <div class="dt-btns"><button type="button" class="dt-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>How fast do I need to be?</h3>
+    <div class="dt-row">
+      <label>Finish within <input class="dt-tv" inputmode="decimal" value="5" /></label>
+      <label>Unit
+        <select class="dt-tu"><option value="1">seconds</option><option value="60" selected>minutes</option><option value="3600">hours</option></select>
+      </label>
+    </div>
+    <p class="dt-big dt-need"></p>
+  </section>
+  <section class="panel">
+    <h3>Common speeds for your files</h3>
+    <div class="dt-scroll"><table class="dt-tbl"><thead><tr><th>Connection</th><th>Speed</th><th>Time</th></tr></thead>
+      <tbody>{common.map(([n, v]) => <tr data-bps={v}><td>{n}</td><td></td><td></td></tr>)}</tbody></table></div>
+  </section>
+  <section class="panel">
+    <h3>Bits and bytes</h3>
+    <p class="dt-hint">Internet speeds are sold in bits per second (Mbps). Files are measured in bytes. One byte is 8 bits, so 100 Mbps is at most 12.5 MB/s. MB means 1,000,000 bytes, while MiB means 1,048,576 bytes (1024 x 1024). Windows shows MiB but calls it MB, which is why a "1 GB" download can look like 953 MB. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .dt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dt .panel { padding: 16px; }
+  .dt h3 { font-size: 16px; margin: 0 0 10px; }
+  .dt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .dt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dt input, .dt select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dt input:focus, .dt select:focus { border-color: var(--accent); outline: none; }
+  .dt-hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .dt-file { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: end; }
+  .dt button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dt-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .dt-line { margin: 4px 0; color: var(--muted); font-size: 14px; }
+  .dt-btns { margin-top: 10px; }
+  .dt-scroll { overflow-x: auto; }
+  .dt-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dt-tbl th, .dt-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+</style>
+
+<script>
+  import { SPEED_UNITS, SIZE_UNITS, toBitsPerSecond, toBytes, transferSeconds, speedNeededBps, formatDuration, formatSpeed } from '../../lib/gaps/download-time';
+  const root = document.querySelector('.dt') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => q(c) as HTMLInputElement;
+  const sel = (c: string) => q(c) as HTMLSelectElement;
+  const num = (s: string) => Number(s.replace(/,/g, '').trim() || 'NaN');
+  const filesBox = q('dt-files');
+  const UNITS = Object.keys(SIZE_UNITS).filter((u) => u !== 'B');
+  const addFile = (v: string, u: string) => {
+    const d = document.createElement('div');
+    d.className = 'dt-file';
+    d.innerHTML = '<label>File size <input class="dt-fv" inputmode="decimal"></label><label>Unit <select class="dt-fu">' + UNITS.map((x) => '<option>' + x + '</option>').join('') + '</select></label><button type="button" class="dt-rm" aria-label="Remove this file">Remove</button>';
+    (d.querySelector('.dt-fv') as HTMLInputElement).value = v;
+    (d.querySelector('.dt-fu') as HTMLSelectElement).value = u;
+    filesBox.appendChild(d);
+  };
+  addFile('1', 'GB');
+  const totalBytes = () => {
+    let t = 0;
+    filesBox.querySelectorAll('.dt-file').forEach((d) => {
+      const v = num((d.querySelector('.dt-fv') as HTMLInputElement).value);
+      if (v >= 0) t += toBytes(v, (d.querySelector('.dt-fu') as HTMLSelectElement).value);
+    });
+    return t;
+  };
+  let summary = '';
+  const update = () => {
+    const bps = toBitsPerSecond(num(inp('dt-sp').value), sel('dt-su').value);
+    const oh = num(inp('dt-oh').value) || 0;
+    const bytes = totalBytes();
+    const secs = transferSeconds(bytes, bps, oh);
+    const big = q('dt-big');
+    if (!Number.isFinite(secs)) { big.textContent = 'Enter a speed above 0 and a file size.'; q('dt-detail').textContent = ''; summary = ''; }
+    else {
+      const best = transferSeconds(bytes, bps, 0);
+      const mb = bytes / 1e6;
+      big.textContent = formatDuration(secs);
+      q('dt-detail').textContent = 'Total ' + (mb >= 1000 ? (mb / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' GB' : mb.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MB') + ' at ' + formatSpeed(bps) + ' (about ' + (bps / 8e6).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MB/s) with ' + oh + '% overhead. Best case with no overhead: ' + formatDuration(best) + '.';
+      summary = big.textContent + ' (' + q('dt-detail').textContent + ')';
+    }
+    const need = speedNeededBps(bytes, num(inp('dt-tv').value) * Number(sel('dt-tu').value), oh);
+    q('dt-need').textContent = Number.isFinite(need) ? 'About ' + formatSpeed(need) + ' (' + (need / 8e6).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' MB/s)' : 'Enter a time above 0.';
+    root.querySelectorAll('.dt-tbl tbody tr').forEach((tr) => {
+      const b = Number((tr as HTMLElement).dataset.bps);
+      const tds = tr.querySelectorAll('td');
+      tds[1].textContent = formatSpeed(b);
+      tds[2].textContent = formatDuration(transferSeconds(bytes, b, oh));
+    });
+  };
+  root.addEventListener('input', update);
+  root.addEventListener('change', update);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('.dt-add')) { addFile('100', 'MB'); update(); }
+    else if (t.closest('.dt-rm')) { if (filesBox.children.length > 1) t.closest('.dt-file')!.remove(); update(); }
+    else if (t.closest('.dt-copy') && summary) { navigator.clipboard?.writeText(summary); t.textContent = 'Copied'; setTimeout(() => (t.textContent = 'Copy result'), 1200); }
+  });
+  update();
+</script>

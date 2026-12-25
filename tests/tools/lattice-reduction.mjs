@@ -1,0 +1,30 @@
+// #T1949 Lattice reduction
+export const path = '/science/lattice-reduction/';
+export default async ({ page, check, OUT, BASE, readFileSync }) => {
+  await page.goto(`${BASE}/science/lattice-reduction/`); await page.waitForTimeout(4500);
+  const t = (c) => page.textContent('.lr ' + c), wait = async () => { await page.waitForTimeout(1500); };
+  check((await t('.lr-big')).startsWith('Shortest basis vector: length 1 (it was 1.7321') && (await t('.lr-tab')).includes('-1') , 'lattice: default 3x3 example reduces to length 1');
+  check((await page.$$eval('.lr .lr-tab tr:nth-child(2) td', (c) => c.map((x) => x.textContent).join(' '))) === 'b1 0 1 0 1', 'lattice: reduced first row is (0, 1, 0)');
+  await page.selectOption('.lr .lr-pre', { label: 'A badly skewed 2D basis (see the picture)' }); await wait();
+  check((await t('.lr-big')).includes('length 2.2361 (it was 3165') && await page.isVisible('.lr .lr-fig'), 'lattice: skewed 2D basis, picture drawn');
+  await page.click('.lr .lr-tasks button[data-t=relation]'); await wait();
+  check((await t('.lr-big')).includes('ln(2)') === false && (await t('.lr-big')).startsWith('Relation found: x1 + x2 - x3 = 0'), 'lattice: ln 2 + ln 3 = ln 6');
+  await page.selectOption('.lr .lr-pre', { label: 'Minimal polynomial of √2 + √3' }); await wait();
+  check((await t('.lr-big')).includes('x^4 - 10*x^2 + 1 = 0'), 'lattice: minimal polynomial of sqrt2 + sqrt3');
+  await page.selectOption('.lr .lr-pre', { label: 'No relation: 1, π and e' }); await wait();
+  check((await t('.lr-big')).startsWith('No short relation'), 'lattice: 1, pi, e has no relation (friendly message)');
+  await page.click('.lr .lr-tasks button[data-t=knapsack]'); await wait();
+  check((await t('.lr-big')).startsWith('Subset found'), 'lattice: knapsack solved');
+  await page.click('.lr .lr-tasks button[data-t=reduce]'); await wait();
+  await page.fill('.lr .lr-b', '1 2\n2 4'); await wait();
+  check((await t('.lr-err')).includes('linearly dependent'), 'lattice: dependent rows message');
+  await page.fill('.lr .lr-b', '1 0\n0 x'); await wait();
+  check((await t('.lr-err')).includes('not a whole number'), 'lattice: bad entry message');
+  await page.fill('.lr .lr-b', '1 1 1\n-1 0 2\n3 5 6'); await wait();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('.lr .lr-csv')]); const f = OUT + 'lr.csv'; await d.saveAs(f);
+  check(readFileSync(f, 'utf8').startsWith('row,c1,c2,c3,length'), 'lattice: CSV download');
+  await page.click('.lr .lr-tasks button[data-t=svp]'); await wait();
+  check((await t('.lr-big')).startsWith('Shortest vector'), 'lattice: shortest vector job');
+  await page.click('.lr .lr-tasks button[data-t=cvp]'); await wait();
+  check((await t('.lr-big')).startsWith('Closest lattice point'), 'lattice: closest vector job');
+};

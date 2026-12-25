@@ -20,4 +20,20 @@ export default async (check) => {
   check('rebar: stock bars by first fit decreasing (Python 62, offcut 102.92 m)', s1.bars === 62 && near(s1.waste, 102920, 1e-6));
   const s2 = RB.stockBars([7200, 7200, 3500, 3500, 3500, 9000, 2000, 2000, 1000], 12000);
   check('rebar: mixed pieces (Python 4 bars, offcut 9.1 m)', s2.bars === 4 && near(s2.waste, 9100, 1e-6));
+  // New with /blog/discoveries/intze-water-tank-reinforcement-bar-area-audit/: the schedule of the Intze tank in
+  // Imadabathuni et al. (2021, E3S Web of Conferences 309: 01178, CC BY 4.0). `near` above is an absolute
+  // difference here, which is what these checks want.
+  check('rebar: the six printed steel areas of the Intze tank reproduce from n x pi d^2/4',
+    [[4, 12, 452.39], [10, 12, 1130.97], [6, 18, 1526.81], [14, 16, 2814.86], [6, 20, 1884.95]].every(([n, d, printed]) => near(n * RB.area(d), printed, 0.01)));
+  check('rebar: 9 bars of 16 mm are 1809.557 mm2, not the 949.02 mm2 of that paper’s results table',
+    near(9 * RB.area(16), 1809.5573684677, 1e-9) && !near(9 * RB.area(16), 949.02, 1) && near(4 * RB.area(18), 1017.8760197631, 1e-9));
+  check('rebar: 8 mm at 100 mm c/c gives 502.655 mm2/m, short of 0.3 % of a 200 mm dome (600)',
+    near((RB.area(8) * 1000) / 100, 502.6548245744, 1e-9) && near((RB.area(8) * 1000) / 83.7758040957, 600, 1e-6) && near((RB.area(10) * 1000) / 130.8996938996, 600, 1e-6));
+  { const ring = Math.PI * 8230, ps = RB.splitBar(ring, 12000, 600);
+    const packed = RB.stockBars(Array.from({ length: 21 }, () => ps).flat(), 12000);
+    check('rebar: an 8.23 m hoop is 25.8553 m, splits 12 + 12 + 3.0553 m, and 21 of them need 49 stock bars (offcut 19.84 m)',
+      near(ring, 25855.307539044, 1e-9) && ps.length === 3 && near(ps[2], 3055.307539044, 1e-9) && packed.bars === 49 && near(packed.waste, 19838.54168008, 1e-6)); }
+  check('rebar: the d^2/162 rule is 0.1211 % high and d^2/162.2 is 0.0024 % low, for every diameter',
+    [8, 12, 16, 20, 32].every((d) => near((100 * ((d * d) / 162 - RB.massPerM(d))) / RB.massPerM(d), 0.12106194347, 1e-9)
+      && near((100 * ((d * d) / 162.2 - RB.massPerM(d))) / RB.massPerM(d), -0.00239189369, 1e-9)));
 };

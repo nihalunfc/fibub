@@ -12,7 +12,7 @@ order: 2009
 icon: pointer
 works: offline
 updated: 2026-11-10
-related: [contrast-checker, favicon-maker, photo-palette]
+related: [contrast-checker, favicon-maker, photo-palette, image-colour-picker]
 sources:
   - "CSS Color Module Level 4 (W3C): named colours, RGB and HSL syntax."
   - "WCAG 2.2 (W3C): relative luminance and contrast ratio formulas, AA and AAA levels."

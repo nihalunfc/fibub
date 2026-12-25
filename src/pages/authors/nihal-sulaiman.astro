@@ -1,0 +1,20 @@
+---
+// The author page the Canada by the numbers bylines link to: who writes them, and every article.
+import Base from '../../layouts/Base.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import { SITE, AUTHOR } from '../../site';
+import { allArticles, kindOf } from '../../lib/blog';
+import { personLd } from '../../lib/seo';
+import '../../styles/area.css';
+const articles = (await allArticles()).filter((a) => kindOf(a) === 'canada');
+const ld = [{ '@type': 'ProfilePage', name: AUTHOR.name, url: `${SITE.url}${AUTHOR.url}`, inLanguage: 'en', isPartOf: { '@id': `${SITE.url}/#site` }, mainEntity: personLd() }];
+---
+<Base title={AUTHOR.name} docTitle={`${AUTHOR.name}, data analyst | fibub`} description={`${AUTHOR.bio} Articles by Nihal in Canada by the numbers on fibub.`} ld={ld}>
+  <div class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a> / {AUTHOR.name}</div>
+  <article class="prose">
+    <h1>{AUTHOR.name}</h1>
+    <p class="lead">{AUTHOR.bio} More of Nihal's work is at <a href={AUTHOR.sameAs[0]} rel="me">nihalsulaiman.com</a>.</p>
+  </article>
+  <h2 class="ar-h">Articles</h2>
+  <ArticleList articles={articles} showKind={false} />
+</Base>

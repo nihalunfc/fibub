@@ -1,0 +1,117 @@
+---
+// #T1789 Ceiling fan size
+---
+<div class="tool-ui cf">
+  <section class="panel">
+    <h3>Your room</h3>
+    <div class="cf-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet and inches</option><option value="m">Metres and cm</option></select>
+      </label>
+      <label><span class="cf-ll">Room length (ft)</span> <input data-k="len" inputmode="decimal" value="14" /></label>
+      <label><span class="cf-wl">Room width (ft)</span> <input data-k="wid" inputmode="decimal" value="12" /></label>
+      <label><span class="cf-hl">Ceiling height (ft)</span> <input data-k="h" inputmode="decimal" value="10" /></label>
+    </div>
+    <details class="cf-more">
+      <summary>More options: blade height, fan body, wall gap</summary>
+      <div class="cf-row">
+        <label><span class="cf-bl">Blade height above floor you want (ft)</span> <input data-k="bh" inputmode="decimal" value="8.5" /></label>
+        <label><span class="cf-yl">Fan body height, motor to blade tips (in)</span> <input data-k="body" inputmode="decimal" value="12" /></label>
+        <label><span class="cf-gl">Blade tips from the walls, at least (in)</span> <input data-k="gap" inputmode="decimal" value="18" /></label>
+      </div>
+      <p class="cf-small">Fan body height is on the box (a standard fan is about 10 to 13 in from ceiling to blade tips with no downrod). 8 to 9 ft up is the usual best height for airflow; building rules ask for at least 7 ft.</p>
+    </details>
+  </section>
+  <section class="panel cf-res" aria-live="polite">
+    <p class="cf-big cf-span"></p>
+    <p class="cf-fit"></p>
+    <p class="cf-big cf-rod"></p>
+    <p class="cf-rod2"></p>
+    <p class="cf-say"></p>
+  </section>
+  <div class="cf-btns"><button type="button" class="cf-copy">Copy result</button> <button type="button" class="cf-reset">Reset</button></div>
+  <p class="cf-fine">Blade-span bands and the 7 ft and 8 to 9 ft heights are common manufacturer and building guidance, not re-opened on 2026-12-08: check the official source and the instructions with your fan. Fans on a sloped ceiling need an angled mount; ask an electrician to fit and wire it. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cf .panel { padding: 16px; }
+  .cf h3 { font-size: 16px; margin: 0 0 10px; }
+  .cf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .cf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cf input, .cf select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cf input:focus, .cf select:focus { border-color: var(--accent); outline: none; }
+  .cf-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cf-big { font-size: 22px; font-weight: 700; }
+  .cf-say, .cf-small, .cf-fine { color: var(--muted); font-size: 13px; }
+  .cf-fine { margin: 0; }
+  .cf-small { margin: 10px 0 0; }
+  .cf-more { margin-top: 12px; }
+  .cf-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .cf button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { FT, SQFT, IN_CM, spanFor, maxSpan, fitsRoom, downrod } from '../../lib/everyday/ceiling-fan-size';
+  const root = document.querySelector('.cf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const clear = (m: string) => { for (const c of ['cf-span', 'cf-fit', 'cf-rod', 'cf-rod2']) out(c).textContent = ''; out('cf-say').textContent = m; last = ''; };
+
+  const calc = () => {
+    const metric = el('units').value === 'm';
+    const toFt = (v: number) => (metric ? v / FT : v); // room and blade height: ft or m
+    const L = toFt(num(el('len').value)), W = toFt(num(el('wid').value)), H = toFt(num(el('h').value));
+    const bh = toFt(num(el('bh').value)), body = num(el('body').value), gap = num(el('gap').value);
+    const u = (inches: number) => (metric ? `${n(inches * IN_CM, 0)} cm` : `${n(inches, 1)} in`);
+    if (!(L > 0) || !(W > 0)) return clear('Type the room length and width (numbers more than 0).');
+    if (!(H > 0) || H > 30) return clear('Type the ceiling height (more than 0).');
+    if (!(bh > 0) || !(body > 0) || !(gap >= 0)) return clear('Check the blade height, fan body height and wall gap: they must be numbers more than 0.');
+    const sqft = L * W;
+    const sp = spanFor(sqft)!;
+    out('cf-span').textContent = sp.two ? `Blade span ${u(sp.lo)} or more, or two fans` : `Blade span ${u(sp.lo)} to ${u(sp.hi)}`;
+    const shortIn = Math.min(L, W) * 12, longIn = Math.max(L, W) * 12;
+    const mx = maxSpan(shortIn, gap);
+    const area = metric ? `${n(sqft * SQFT, 1)} m²` : `${n(sqft, 0)} sq ft`;
+    out('cf-fit').textContent = !fitsRoom(sp.lo, shortIn, gap)
+      ? `The room is ${area}, but the shorter side leaves room for a span of only ${u(Math.max(mx, 0))} with ${u(gap)} to each wall. Choose a smaller fan or keep the gap you can.`
+      : `The room is ${area}. With ${u(gap)} kept clear of each wall, the biggest fan that fits the shorter side is ${u(mx)}.` + (longIn / shortIn > 1.8 ? ' The room is long and narrow: two smaller fans may move air better than one.' : '');
+    const r = downrod(H * 12, bh * 12, body)!;
+    if (r.flush) {
+      out('cf-rod').textContent = 'No downrod: use a flush-mount (hugger) fan';
+      out('cf-rod2').textContent = `With a ${u(H * 12)} ceiling and a ${u(body)} fan body the blades sit about ${u(r.blades)} above the floor, which is ${r.blades >= 84 ? 'above the 7 ft minimum' : 'LOWER than the 7 ft (84 in) usually required: choose a low-profile fan or a different spot'}.`;
+    } else {
+      out('cf-rod').textContent = `Downrod of ${u(r.rod)}`;
+      out('cf-rod2').textContent = `${u(H * 12)} ceiling − ${u(bh * 12)} blade height − ${u(body)} fan body = ${u(r.exact)}; the nearest length sold that is long enough is ${u(r.rod)}, which puts the blades ${u(r.blades)} above the floor.`;
+    }
+    out('cf-say').textContent = 'Match the downrod to the fan: check the maker allows that length, and use their rod and canopy for a sloped ceiling.';
+    last = `Ceiling fan: blade span ${sp.two ? '>= ' + u(sp.lo) + ' or two fans' : u(sp.lo) + ' to ' + u(sp.hi)}; ${r.flush ? 'flush mount, no downrod' : 'downrod ' + u(r.rod)} for a ${u(H * 12)} ceiling in a ${area} room.`;
+  };
+
+  const labels = () => {
+    const m = el('units').value === 'm', s = (c: string, t: string) => ((root.querySelector('.' + c) as HTMLElement).textContent = t);
+    s('cf-ll', m ? 'Room length (m)' : 'Room length (ft)'); s('cf-wl', m ? 'Room width (m)' : 'Room width (ft)'); s('cf-hl', m ? 'Ceiling height (m)' : 'Ceiling height (ft)');
+    s('cf-bl', m ? 'Blade height above floor you want (m)' : 'Blade height above floor you want (ft)');
+  };
+  el('units').addEventListener('change', () => {
+    const m = el('units').value === 'm';
+    for (const k of ['len', 'wid', 'h', 'bh']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(m ? v * FT : v / FT).toFixed(2)); }
+    labels(); calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.cf-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('len').value = '14'; el('wid').value = '12'; el('h').value = '10'; el('bh').value = '8.5'; el('body').value = '12'; el('gap').value = '18';
+    labels(); calc();
+  });
+  const copyBtn = root.querySelector('.cf-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  labels(); calc();
+</script>

@@ -1,0 +1,66 @@
+---
+// #T2136 Feet and inches calculator
+---
+<div class="tool-ui fic">
+  <section class="panel">
+    <div class="fic-row">
+      <label>First length <input data-k="a" inputmode="text" autocomplete="off" value="5' 3 1/2&quot;" /></label>
+      <label>Operation
+        <select data-k="op"><option value="add">+ add</option><option value="sub">− subtract</option><option value="mul">× multiply by a number</option><option value="div">÷ divide by a number</option></select>
+      </label>
+      <label><span class="fic-blab">Second length</span> <input data-k="b" inputmode="text" autocomplete="off" value="2' 7 3/4&quot;" /></label>
+      <label>Round to the nearest
+        <select data-k="den"><option value="2">1/2 in</option><option value="4">1/4 in</option><option value="8">1/8 in</option><option value="16" selected>1/16 in</option><option value="32">1/32 in</option><option value="64">1/64 in</option></select>
+      </label>
+    </div>
+    <p class="fic-small">Type lengths like 5' 3 1/2", 5 ft 3 1/2 in, or 7/8". A bare number such as 63 means inches. Rounding is how fine your tape measure reads.</p>
+  </section>
+  <section class="panel fic-res" aria-live="polite">
+    <p class="fic-big"></p>
+    <ul class="fic-also"></ul>
+    <p class="fic-say"></p>
+    <div class="fic-btns"><button type="button" class="fic-copy">Copy result</button><button type="button" class="fic-chain">Use as first length</button><button type="button" class="fic-reset">Reset</button></div>
+  </section>
+  <p class="fic-fine">Plain arithmetic: 1 inch is exactly 25.4 mm. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fic { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fic .panel { padding: 16px; }
+  .fic-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fic label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fic input, .fic select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fic input:focus, .fic select:focus { border-color: var(--accent); outline: none; }
+  .fic-small, .fic-fine, .fic-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .fic-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .fic-also { margin: 8px 0; padding-left: 18px; font-size: 15px; }
+  .fic-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .fic button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { calc, type Op } from '../../lib/everyday/feet-inches-calculator';
+  const root = document.querySelector('.fic') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement & HTMLSelectElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d: number) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  let text = '', last = '';
+  const calcNow = () => {
+    const op = k('op').value as Op;
+    q('fic-blab').textContent = op === 'add' || op === 'sub' ? 'Second length' : 'Number';
+    q('fic-big').textContent = ''; q('fic-say').textContent = ''; q('fic-also').innerHTML = ''; text = ''; last = '';
+    const r = calc(k('a').value, op, k('b').value, Number(k('den').value));
+    if (!r.ok) { q('fic-say').textContent = r.msg; return; }
+    q('fic-big').textContent = r.text; last = r.text;
+    const rows = [`Decimal feet: ${n(r.feet, 4)} ft`, `Decimal inches: ${n(r.inches, 4)} in`, `Metres: ${n(r.metres, 4)} m`, `Millimetres: ${n(r.mm, 1)} mm`];
+    for (const t of rows) { const li = document.createElement('li'); li.textContent = t; q('fic-also').append(li); }
+    q('fic-say').textContent = r.errMm > 0.005 ? `Rounded to the nearest 1/${k('den').value} inch: the exact answer is ${n(r.inches, 4)} in, ${n(r.errMm, 2)} mm away from the rounded one.` : 'Exact at this rounding.';
+    text = `${k('a').value} ${{ add: '+', sub: '−', mul: '×', div: '÷' }[op]} ${k('b').value} = ${r.text} (${n(r.feet, 4)} ft, ${n(r.mm, 1)} mm)`;
+  };
+  q('fic-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('fic-chain').addEventListener('click', () => { if (last) { k('a').value = last; calcNow(); } });
+  q('fic-reset').addEventListener('click', () => { k('a').value = '5\' 3 1/2"'; k('b').value = '2\' 7 3/4"'; k('op').value = 'add'; k('den').value = '16'; calcNow(); });
+  root.addEventListener('input', calcNow);
+  calcNow();
+  
+</script>

@@ -12,7 +12,7 @@ order: 1791
 icon: currency
 works: offline
 updated: 2026-11-16
-related: [trip-splitter, sales-tax-calculator, unit-price, tip-calculator]
+related: [trip-splitter, sales-tax-calculator, unit-price, tip-calculator, remittance-cost-calculator, cash-counter]
 sources:
   - "Daily rates: the free exchange-api by Fawaz Ahmed (github.com/fawazahmed0/exchange-api, CC0 public domain). fibub's own server fetches it a few times a day; your browser only asks fibub.com."
   - "Gulf pegs used in the fallback: UAE 3.6725, Saudi 3.75, Qatar 3.64, Oman 0.3845, Bahrain 0.376 per US dollar (each country's central bank). Other fallback values are rough late-2025 levels."

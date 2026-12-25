@@ -12,7 +12,7 @@ order: 3
 icon: curve
 works: offline
 updated: 2026-11-08
-related: [enzyme-kinetics-fitter, dose-response, buffer-recipe-calculator, calibration-curve]
+related: [enzyme-kinetics-fitter, dose-response, buffer-recipe-calculator, calibration-curve, ec50-compare]
 sources:
   - "Binding equations: the standard one-site, two-site, Hill and quadratic (ligand depletion) binding equations of receptor pharmacology and biophysics textbooks."
   - "IC50 to Ki: the Cheng–Prusoff relation, a standard formula (credited by name)."

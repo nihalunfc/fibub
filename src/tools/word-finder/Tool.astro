@@ -1,0 +1,146 @@
+---
+// #T1472 Word finder
+---
+<div class="tool-ui wf">
+  <section class="panel">
+    <div class="wf-tabs" role="tablist" aria-label="What do you want to do?">
+      <button type="button" role="tab" data-m="un" aria-selected="true">Unscramble</button>
+      <button type="button" role="tab" data-m="cw" aria-selected="false">Crossword pattern</button>
+      <button type="button" role="tab" data-m="wd" aria-selected="false">5-letter helper</button>
+    </div>
+
+    <div class="wf-mode" data-p="un">
+      <div class="wf-row">
+        <label>Your letters <input data-k="letters" value="tca?" autocomplete="off" spellcheck="false" autocapitalize="off" /></label>
+        <label>Shortest word <input data-k="min" type="number" min="1" max="15" value="3" inputmode="numeric" /></label>
+        <label>Must contain <input data-k="must" placeholder="e.g. qu" autocomplete="off" spellcheck="false" /></label>
+        <label class="wf-ck"><input type="checkbox" data-k="all" /> Use every letter</label>
+      </div>
+      <p class="wf-help">Type the letters you have. Use ? for a blank tile that can be any letter. "Must contain" keeps only words with those letters side by side.</p>
+    </div>
+
+    <div class="wf-mode" data-p="cw" hidden>
+      <div class="wf-row">
+        <label>Pattern <input data-k="pat" value="c?t" autocomplete="off" spellcheck="false" autocapitalize="off" /></label>
+      </div>
+      <p class="wf-help">Use ? for one unknown letter and * for any number of letters (including none). Example: c?t finds cat and cot, c*t finds every word that starts with c and ends with t.</p>
+    </div>
+
+    <div class="wf-mode" data-p="wd" hidden>
+      <div class="wf-row">
+        <label>Green: right letter, right place <input data-k="green" value="" maxlength="5" placeholder="..a.." autocomplete="off" spellcheck="false" /></label>
+        <label>Grey: letters not in the word <input data-k="grey" value="" placeholder="e.g. slt" autocomplete="off" spellcheck="false" /></label>
+      </div>
+      <p class="wf-help">For green, type the five places with a dot for each unknown one, like ..a.. Letters you ticked as grey are removed.</p>
+      <p class="wf-help"><strong>Yellow:</strong> letters that are in the word but not in that place. One box per place.</p>
+      <div class="wf-yel">
+        {[1, 2, 3, 4, 5].map((n) => <label>Place {n} <input data-y={n - 1} aria-label={`Yellow letters not in place ${n}`} autocomplete="off" spellcheck="false" /></label>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel wf-res" aria-live="polite">
+    <p class="wf-status">Loading word list...</p>
+    <div class="wf-out"></div>
+  </section>
+  <p class="wf-fine">Words come from the ENABLE list (public domain, about 173,000 words), loaded once and kept by your browser. Word game points use the standard English tile values; Scrabble&reg; is a trademark of its owners and this site has no link to them. Different games accept different words, so check your game's own dictionary. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wf .panel { padding: 16px; }
+  .wf-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .wf button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .wf button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .wf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .wf-row label, .wf-yel label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wf label.wf-ck { display: flex; gap: 8px; align-items: center; align-self: end; min-height: 44px; color: var(--ink); }
+  .wf input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .wf input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wf input:focus { border-color: var(--accent); outline: none; }
+  .wf-help, .wf-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .wf-yel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .wf-status { margin: 0 0 8px; font-weight: 600; }
+  .wf-grp h4 { margin: 14px 0 6px; font-size: 15px; }
+  .wf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .wf-chip { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .wf-chip small { color: var(--muted); margin-left: 4px; }
+  .wf-top { font-size: 14px; color: var(--muted); }
+</style>
+
+<script>
+  import { unscramble, crossword, wordleHelper, groupByLength } from '../../lib/gaps/word-finder';
+  const root = document.querySelector('.wf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const status = root.querySelector('.wf-status') as HTMLElement;
+  const out = root.querySelector('.wf-out') as HTMLElement;
+  let words: string[] = [];
+  let ready = false;
+  let mode = 'un';
+  const shown: Record<number, number> = {};
+  const CAP = 60;
+
+  const chip = (w: string, s: number | null) => {
+    const sp = document.createElement('span');
+    sp.className = 'wf-chip'; sp.textContent = w;
+    if (s !== null) { const sm = document.createElement('small'); sm.textContent = String(s); sp.append(sm); }
+    return sp;
+  };
+  const renderGroups = (hits: { word: string; score: number }[], showPts: boolean) => {
+    out.innerHTML = '';
+    for (const g of groupByLength(hits)) {
+      const sec = document.createElement('div'); sec.className = 'wf-grp';
+      const h = document.createElement('h4'); h.textContent = `${g.len} letters (${g.hits.length})`; sec.append(h);
+      const box = document.createElement('div'); box.className = 'wf-chips';
+      const n = shown[g.len] || CAP;
+      for (const x of g.hits.slice(0, n)) box.append(chip(x.word, showPts ? x.score : null));
+      sec.append(box);
+      if (g.hits.length > n) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = `Show more (${g.hits.length - n} left)`;
+        b.addEventListener('click', () => { shown[g.len] = n + 200; update(false); });
+        sec.append(b);
+      }
+      out.append(sec);
+    }
+  };
+  const update = (reset = true) => {
+    if (!ready) return;
+    if (reset) for (const k of Object.keys(shown)) delete shown[+k];
+    if (mode === 'un') {
+      const letters = el('letters').value;
+      if (!letters.replace(/[^a-zA-Z?]/g, '')) { status.textContent = 'Type some letters to start.'; out.innerHTML = ''; return; }
+      const hits = unscramble(words, letters, { minLen: Math.max(1, +el('min').value || 1), contains: el('must').value, useAll: el('all').checked });
+      status.textContent = hits.length ? `${hits.length} words found. The small number is the word game points (blanks score 0).` : 'No words found. Try fewer letters, a blank (?) or a shorter minimum.';
+      renderGroups(hits, true);
+    } else if (mode === 'cw') {
+      const hits = crossword(words, el('pat').value);
+      status.textContent = hits.length ? `${hits.length} words match.` : (el('pat').value.trim() ? 'No words match that pattern.' : 'Type a pattern like c?t or c*t.');
+      renderGroups(hits, false);
+    } else {
+      const yellow = [0, 1, 2, 3, 4].map((i) => (root.querySelector(`[data-y="${i}"]`) as HTMLInputElement).value);
+      const ranked = wordleHelper(words, { green: el('green').value.replace(/[^a-zA-Z.]/g, '.'), yellow, grey: el('grey').value });
+      out.innerHTML = '';
+      status.textContent = ranked.length ? `${ranked.length} possible 5-letter words, best guesses first (ranked by how common their letters are among the words left).` : 'No 5-letter words fit those clues. Check the letters.';
+      const box = document.createElement('div'); box.className = 'wf-chips';
+      const n = shown[5] || CAP;
+      for (const x of ranked.slice(0, n)) box.append(chip(x.word, null));
+      out.append(box);
+      if (ranked.length > n) {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = `Show more (${ranked.length - n} left)`;
+        b.addEventListener('click', () => { shown[5] = n + 200; update(false); });
+        out.append(b);
+      }
+    }
+  };
+  root.querySelectorAll('[role="tab"]').forEach((t) => t.addEventListener('click', () => {
+    mode = (t as HTMLElement).dataset.m!;
+    root.querySelectorAll('[role="tab"]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    root.querySelectorAll('.wf-mode').forEach((m) => ((m as HTMLElement).hidden = (m as HTMLElement).dataset.p !== mode));
+    update();
+  }));
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', () => update()));
+  fetch('/words/enable1.txt').then((r) => r.text()).then((t) => {
+    words = t.split(/\r?\n/).map((w) => w.trim().toLowerCase()).filter(Boolean);
+    ready = true; update();
+  }).catch(() => { status.textContent = 'The word list could not load. Check your connection and reload the page.'; });
+</script>

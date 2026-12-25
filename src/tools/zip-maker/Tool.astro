@@ -1,0 +1,186 @@
+---
+// #T1505 ZIP maker
+---
+<div class="tool-ui zm">
+  <section class="panel">
+    <h3>1. Add files</h3>
+    <div class="zm-drop" tabindex="0">
+      <p>Drop files or folders here, or use the buttons.</p>
+      <div class="zm-btns">
+        <button type="button" class="zm-addf">Add files</button>
+        <button type="button" class="zm-addd">Add a folder</button>
+        <button type="button" class="zm-clear">Clear list</button>
+      </div>
+    </div>
+    <input class="zm-files" type="file" multiple hidden />
+    <input class="zm-dir" type="file" webkitdirectory multiple hidden />
+    <div class="zm-scroll"><table class="zm-tab"><thead><tr><th>Path inside the ZIP</th><th>Size</th><th></th></tr></thead><tbody class="zm-rows"></tbody></table></div>
+    <p class="zm-sum" aria-live="polite">No files yet.</p>
+  </section>
+  <section class="panel">
+    <h3>2. Make the ZIP</h3>
+    <div class="zm-row">
+      <label>Compression
+        <select class="zm-level"><option value="normal">Normal (balanced)</option><option value="fast">Fast (bigger file)</option><option value="best">Best (smaller, slower)</option><option value="store">None (store only, quickest)</option></select>
+      </label>
+      <label>File name <input class="zm-name" value="archive.zip" spellcheck="false" /></label>
+    </div>
+    <p class="zm-help">Photos, videos and PDFs are already squeezed, so they barely shrink. Text, code and spreadsheets shrink a lot. A ZIP made here can be up to about 4 GB.</p>
+    <div class="zm-btns"><button type="button" class="zm-make">Make ZIP and download</button></div>
+    <progress class="zm-prog" max="100" value="0" hidden></progress>
+    <p class="zm-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Open a ZIP</h3>
+    <p class="zm-help">Pick a ZIP to see what is inside, then save one file or all of them. The ZIP stays on your device.</p>
+    <div class="zm-btns"><button type="button" class="zm-open">Open a ZIP</button></div>
+    <input class="zm-zipin" type="file" accept=".zip,application/zip" hidden />
+    <p class="zm-osum" aria-live="polite"></p>
+    <div class="zm-scroll"><table class="zm-tab zm-otab" hidden><thead><tr><th>Name</th><th>Size</th><th>Zipped</th><th></th></tr></thead><tbody class="zm-orows"></tbody></table></div>
+    <div class="zm-btns"><button type="button" class="zm-saveall" hidden>Save all files</button></div>
+  </section>
+  <p class="zm-fine">Built with fflate. Nothing you add leaves this page. Passwords on ZIPs are not supported.</p>
+</div>
+
+<style is:inline>
+  .zm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .zm .panel { padding: 16px; }
+  .zm h3 { font-size: 16px; margin: 0 0 10px; }
+  .zm-drop { border: 2px dashed var(--line); border-radius: 12px; padding: 14px; text-align: center; }
+  .zm-drop.on { border-color: var(--accent); }
+  .zm-drop p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+  .zm-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .zm button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .zm .zm-make, .zm .zm-saveall { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .zm-scroll { overflow-x: auto; max-height: 340px; overflow-y: auto; margin-top: 10px; }
+  .zm-tab { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .zm-tab th, .zm-tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .zm-tab td.n, .zm-tab th:nth-child(2) { white-space: nowrap; }
+  .zm-tab button { min-height: 36px; padding: 4px 10px; }
+  .zm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .zm-row label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .zm input:not([type="file"]), .zm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .zm-help, .zm-fine, .zm-sum, .zm-osum { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .zm-prog { width: 100%; margin-top: 8px; }
+  .zm-msg { font-size: 14px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { cleanZipPath, uniquePaths, formatSize, levelFor, savedPercent } from '../../lib/gaps/zip-maker';
+  const root = document.querySelector('.zm') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  let items: { file: File; path: string }[] = [];
+  const rows = $('.zm-rows'), sum = $('.zm-sum'), msg = $('.zm-msg'), prog = $<HTMLProgressElement>('.zm-prog');
+  const addFiles = (list: { file: File; path: string }[]) => { items = items.concat(list); render(); };
+  function render() {
+    rows.textContent = '';
+    items.forEach((it, i) => {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = it.path;
+      const b = document.createElement('td'); b.className = 'n'; b.textContent = formatSize(it.file.size);
+      const c = document.createElement('td'); const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Remove'; x.setAttribute('aria-label', 'Remove ' + it.path);
+      x.addEventListener('click', () => { items.splice(i, 1); render(); }); c.append(x);
+      tr.append(a, b, c); rows.append(tr);
+    });
+    const total = items.reduce((s, it) => s + it.file.size, 0);
+    sum.textContent = items.length ? items.length + ' file' + (items.length === 1 ? '' : 's') + ', ' + formatSize(total) + ' in all.' : 'No files yet.';
+  }
+  const fromInput = (inp: HTMLInputElement) => {
+    const l = [...(inp.files || [])].map((f) => ({ file: f, path: cleanZipPath((f as any).webkitRelativePath || f.name) }));
+    inp.value = ''; addFiles(l);
+  };
+  const fi = $<HTMLInputElement>('.zm-files'), di = $<HTMLInputElement>('.zm-dir');
+  $('.zm-addf').addEventListener('click', () => fi.click());
+  $('.zm-addd').addEventListener('click', () => di.click());
+  fi.addEventListener('change', () => fromInput(fi)); di.addEventListener('change', () => fromInput(di));
+  $('.zm-clear').addEventListener('click', () => { items = []; render(); msg.textContent = ''; });
+
+  async function walk(entry: any, base: string, out: { file: File; path: string }[]) {
+    if (entry.isFile) { const f: File = await new Promise((res, rej) => entry.file(res, rej)); out.push({ file: f, path: cleanZipPath(base + entry.name) }); }
+    else if (entry.isDirectory) {
+      const rd = entry.createReader();
+      for (;;) { const ents: any[] = await new Promise((res, rej) => rd.readEntries(res, rej)); if (!ents.length) break; for (const e of ents) await walk(e, base + entry.name + '/', out); }
+    }
+  }
+  const drop = $('.zm-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('on'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('on'));
+  drop.addEventListener('drop', async (e) => {
+    e.preventDefault(); drop.classList.remove('on');
+    const dt = (e as DragEvent).dataTransfer; if (!dt) return; const out: { file: File; path: string }[] = [];
+    const ents = [...dt.items].map((i: any) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null));
+    if (ents.every(Boolean)) for (const en of ents) await walk(en, '', out); else [...dt.files].forEach((f) => out.push({ file: f, path: f.name }));
+    addFiles(out);
+  });
+
+  function save(blob: Blob, name: string) {
+    const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  $('.zm-make').addEventListener('click', async () => {
+    if (!items.length) { msg.textContent = 'Add at least one file first.'; return; }
+    const { Zip, ZipDeflate, ZipPassThrough } = await import('fflate');
+    const level = levelFor($<HTMLSelectElement>('.zm-level').value);
+    const paths = uniquePaths(items.map((i) => i.path)); const total = items.reduce((s, i) => s + i.file.size, 0) || 1;
+    let name = $<HTMLInputElement>('.zm-name').value.trim() || 'archive.zip'; if (!/\.zip$/i.test(name)) name += '.zip';
+    prog.hidden = false; prog.value = 0; msg.textContent = 'Working...';
+    const parts: BlobPart[] = []; let failed: unknown = null; let done = 0;
+    const zip = new Zip((err, chunk) => { if (err) failed = err; else parts.push(chunk as Uint8Array<ArrayBuffer>); });
+    try {
+      for (let i = 0; i < items.length; i++) {
+        const f = items[i].file; const e: any = level === 0 ? new ZipPassThrough(paths[i]) : new ZipDeflate(paths[i], { level: level as any });
+        e.mtime = f.lastModified; zip.add(e);
+        const rd = f.stream().getReader();
+        for (;;) { const { done: d, value } = await rd.read(); if (d) break; e.push(value, false); done += value.length; prog.value = (done / total) * 100; await new Promise((r) => setTimeout(r, 0)); }
+        e.push(new Uint8Array(0), true);
+      }
+      zip.end();
+      if (failed) throw failed;
+      const blob = new Blob(parts, { type: 'application/zip' });
+      save(blob, name);
+      msg.textContent = 'Done: ' + formatSize(blob.size) + ' from ' + formatSize(total) + ' (' + savedPercent(total, blob.size) + '% smaller).';
+    } catch (e) { msg.textContent = 'Could not make the ZIP. A file may be unreadable or too large for this browser.'; }
+    prog.hidden = true;
+  });
+
+  // Open a ZIP
+  let zdata: Uint8Array | null = null; let entries: { name: string; size: number; zipped: number }[] = [];
+  const zin = $<HTMLInputElement>('.zm-zipin'), orows = $('.zm-orows'), otab = $('.zm-otab'), osum = $('.zm-osum'), saveAll = $('.zm-saveall');
+  $('.zm-open').addEventListener('click', () => zin.click());
+  const base = (n: string) => n.split('/').pop() || n;
+  zin.addEventListener('change', async () => {
+    const f = zin.files?.[0]; if (!f) return; zin.value = '';
+    try {
+      const { unzipSync } = await import('fflate'); zdata = new Uint8Array(await f.arrayBuffer()); entries = [];
+      unzipSync(zdata, { filter: (i) => { if (!i.name.endsWith('/')) entries.push({ name: i.name, size: i.originalSize, zipped: i.size }); return false; } });
+    } catch { osum.textContent = 'That does not look like a readable ZIP.'; otab.setAttribute('hidden', ''); saveAll.setAttribute('hidden', ''); return; }
+    orows.textContent = '';
+    entries.forEach((en) => {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = en.name;
+      const b = document.createElement('td'); b.className = 'n'; b.textContent = formatSize(en.size);
+      const c = document.createElement('td'); c.className = 'n'; c.textContent = formatSize(en.zipped);
+      const d = document.createElement('td'); const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Save'; x.setAttribute('aria-label', 'Save ' + en.name);
+      x.addEventListener('click', async () => { const { unzipSync } = await import('fflate'); const r = unzipSync(zdata as Uint8Array, { filter: (i) => i.name === en.name }); const bytes = r[en.name]; if (bytes) save(new Blob([bytes as Uint8Array<ArrayBuffer>]), base(en.name)); });
+      d.append(x); tr.append(a, b, c, d); orows.append(tr);
+    });
+    const tot = entries.reduce((s, e) => s + e.size, 0);
+    osum.textContent = entries.length + ' file' + (entries.length === 1 ? '' : 's') + ', ' + formatSize(tot) + ' when unpacked. Folder names are shown in each name.';
+    otab.toggleAttribute('hidden', !entries.length); saveAll.toggleAttribute('hidden', !entries.length);
+  });
+  saveAll.addEventListener('click', async () => {
+    if (!zdata) return; const { unzipSync } = await import('fflate'); const all = unzipSync(zdata);
+    const dp = (window as any).showDirectoryPicker;
+    if (dp) {
+      try {
+        const dir = await dp.call(window, { mode: 'readwrite' });
+        for (const [p, bytes] of Object.entries(all)) {
+          if (p.endsWith('/')) continue; let h = dir; const parts = cleanZipPath(p).split('/'); const fn = parts.pop() as string;
+          for (const d of parts) h = await h.getDirectoryHandle(d, { create: true });
+          const fh = await h.getFileHandle(fn, { create: true }); const w = await fh.createWritable(); await w.write(bytes); await w.close();
+        }
+        osum.textContent = 'Saved into the folder you picked.'; return;
+      } catch { /* cancelled: fall through to single downloads only if no picker error */ return; }
+    }
+    for (const [p, bytes] of Object.entries(all)) { if (p.endsWith('/')) continue; save(new Blob([bytes as Uint8Array<ArrayBuffer>]), base(p)); await new Promise((r) => setTimeout(r, 300)); }
+  });
+</script>

@@ -1,0 +1,17 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/emoji-picker.ts';
+import { EMOJI, CATEGORIES } from '../../src/lib/gaps/emoji-data.ts';
+ok(EMOJI.length >= 400, 'at least 400 emojis');
+eq(L.codePoints('😀'), 'U+1F600', 'grinning code point');
+eq(L.codePoints('❤️'), 'U+2764 U+FE0F', 'heart with variation selector');
+eq(L.htmlEntity('😀'), '&#x1F600;', 'html entity');
+eq(L.withTone('👍', 3), '👍\u{1F3FD}', 'tone after base');
+eq(L.withTone('✌️', 5), '✌\u{1F3FF}', 'variation selector dropped');
+eq(L.withTone('🧑‍💻', 2), '🧑\u{1F3FC}‍💻', 'tone before ZWJ');
+eq(L.withTone('👍', 0), '👍', 'default tone unchanged');
+ok(L.search(EMOJI, 'thumbs')[0][0] === '👍', 'search thumbs finds thumbs up first');
+ok(L.search(EMOJI, 'lol').some((r) => r[0] === '😂'), 'keyword lol');
+eq(L.search(EMOJI, 'zzzzqq').length, 0, 'no match');
+ok(L.search(EMOJI, '', 9).every((r) => r[3] === 9) && L.search(EMOJI, '', 9).length > 20, 'category filter');
+ok(EMOJI.every((r) => r[3] >= 0 && r[3] < CATEGORIES.length), 'valid categories');
+ok(new Set(EMOJI.map((r) => r[0])).size === EMOJI.length, 'no duplicates');

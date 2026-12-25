@@ -1,0 +1,304 @@
+---
+// #T1604 Algebraic curves: F(x, y) = 0 with singular points (also complex and at infinity), delta invariants, genus, Newton polygon, Puiseux terms and Bezout.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ac">
+  <div class="ax-card">
+    <label class="ac-w">Example <select class="ac-ex" aria-label="Example">
+      <optgroup label="Famous curves">
+        <option value="folium" selected>Folium of Descartes: a node</option>
+        <option value="lemn">Lemniscate of Bernoulli: a node, two more out at infinity</option>
+        <option value="cardioid">Cardioid: a cusp</option>
+        <option value="cusp">Semicubical parabola y² = x³: a cusp</option>
+        <option value="astroid">Astroid: four real cusps, degree 6</option>
+        <option value="trifolium">Trifolium: an ordinary triple point</option>
+        <option value="elliptic">Elliptic curve y² = x³ − x: smooth, genus 1</option>
+        <option value="tacnode">Two touching circles: a tacnode</option>
+      </optgroup>
+      <optgroup label="Broken or tricky">
+        <option value="acnode">y² = x²(x − 1): an isolated point</option>
+        <option value="empty">x² + y² + 1 = 0: no real points at all</option>
+        <option value="circles">Two concentric circles: Bezout's 4 points you cannot see</option>
+        <option value="repeat">(x − y)² = 0: a line counted twice</option>
+        <option value="a4">y² = x⁵: a rampant cusp with a hidden point at infinity</option>
+      </optgroup>
+    </select></label>
+    <label class="ac-w" style="margin-top:10px">F(x, y) = <input class="ac-f" value="x^3+y^3-3xy" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Curve equation" /></label>
+    <p class="ax-err ac-err" hidden></p>
+    <label class="ac-w" style="margin-top:10px">Second curve G(x, y) = (optional, for Bezout) <input class="ac-g" value="" placeholder="for example x^2+y^2=1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Second curve equation" /></label>
+    <p class="ax-err ac-err2" hidden></p>
+    <p class="ax-help ac-note" aria-live="polite"></p>
+    <p class="ax-help">Type a polynomial with whole-number powers, up to degree 8: <code>x^3+y^3=3xy</code>, <code>(x^2+y^2)^2 = 2(x^2-y^2)</code>, <code>2xy - x/4 + 1</code>. Use x and y, numbers, + - * / ^ and brackets (divide by numbers only).</p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="ac-cv" width="600" height="600" role="img" aria-label="Plot of the real curve"></canvas>
+    <div class="ax-row ac-nav" style="margin-top:10px">
+      <div class="ax-seg"><button type="button" class="ac-zin" aria-label="Zoom in">+</button><button type="button" class="ac-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small ac-rst">Reset view</button>
+    </div>
+    <p class="ax-help ac-legend"></p>
+    <p class="ac-read" aria-live="polite">Tap the curve to read a point and its tangent.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ac-png">PNG</button>
+      <button type="button" class="btn secondary ac-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Degree and genus</h2>
+    <p class="ac-wait ax-help" hidden>Working on the singular points...</p>
+    <dl class="ax-facts ac-facts"></dl>
+    <p class="ax-help ac-genus"></p>
+    <div class="ax-scroll"><table class="ac-sing"></table></div>
+    <p class="ax-help">Singular points are found by solving F = ∂F/∂x = ∂F/∂y = 0 over the complex numbers, on all three charts of the projective plane, so points that are complex or at infinity count too. The delta of each point comes from how its small roots swap places as x turns once around the point.</p>
+  </div>
+
+  <div class="ax-card ac-local" hidden>
+    <h2>Near one singular point</h2>
+    <label class="ac-w">Point <select class="ac-pt" aria-label="Singular point"></select></label>
+    <div class="ac-lrow">
+      <canvas class="ac-np" width="320" height="220" role="img" aria-label="Newton polygon"></canvas>
+      <div class="ac-ltext"></div>
+    </div>
+  </div>
+
+  <div class="ax-card ac-bez" hidden>
+    <h2>Bezout: where the two curves meet</h2>
+    <dl class="ax-facts ac-bfacts"></dl>
+    <p class="ax-help ac-bnote"></p>
+    <div class="ax-scroll"><table class="ac-btbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ac-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+  .ac-w input, .ac-w select { font-size: 17px; max-width: 100%; }
+  .ac-f, .ac-g { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .ac-note { min-height: 1.3em; color: var(--ink); }
+  .ac-cv { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .ac-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .ac-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .ac-sing td, .ac-sing th, .ac-btbl td, .ac-btbl th { font-size: 13.5px; }
+  .ac-lrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+  .ac-np { display: block; width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ac-ltext p { margin: 0 0 8px; font-size: 15px; overflow-wrap: anywhere; }
+  .ac-ltext code { font-size: 14px; }
+  .ac-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+</style>
+
+<script>
+  import * as A from '../../lib/sci/algebraic-curves';
+  import { contour } from '../../lib/sci/grapher';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { parseEq, fillBox } from '../../lib/eq-param';
+
+  const root = document.querySelector('.ac') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.ac-cv'), ctx = cv.getContext('2d')!, W = cv.width;
+  type Ex = { f: string; g?: string; hw?: number; note: string };
+  const EX: Record<string, Ex> = {
+    folium: { f: 'x^3+y^3=3xy', hw: 3, note: 'Folium of Descartes. The origin is a node: two branches cross there with different tangents (the axes). A cubic has at most 1 point like this, so the genus is 1 − 1 = 0.' },
+    lemn: { f: '(x^2+y^2)^2 = 2(x^2-y^2)', hw: 2, note: 'Lemniscate of Bernoulli. One real node at the origin and two complex nodes at the circular points at infinity: 3 deltas, genus 3 − 3 = 0.' },
+    cardioid: { f: '(x^2+y^2-x)^2 = x^2+y^2', hw: 2.2, note: 'Cardioid. A cusp at the origin (one branch, two tangents merged) plus two complex cusps at infinity. Genus 0.' },
+    cusp: { f: 'y^2 = x^3', hw: 2, note: 'The semicubical parabola. y ≈ ± x^(3/2) near the origin: one branch with a cusp. Genus 0.' },
+    astroid: { f: '(x^2+y^2-1)^3+27x^2y^2', hw: 1.5, note: 'Astroid as a degree 6 curve. Four real cusps you can see, two complex cusps at infinity and four complex nodes you cannot: 10 deltas, genus 0.' },
+    trifolium: { f: '(x^2+y^2)^2 = x^3-3xy^2', hw: 1.6, note: 'Trifolium. An ordinary triple point (three tangents) with delta 3: genus 3 − 3 = 0.' },
+    elliptic: { f: 'y^2 = x^3-x', hw: 3, note: 'A smooth cubic: no singular point anywhere, genus 1. Pairs with Elliptic curves.' },
+    tacnode: { f: '(x^2+y^2)^2 = 4x^2', hw: 3.2, note: 'Two circles that touch at the origin: a tacnode with delta 2. Two circles also share the two circular points, so the total is 4 and the formula gives −1 (it is two pieces).' },
+    acnode: { f: 'y^2 = x^2*(x-1)', hw: 3, note: 'Broken: the origin satisfies the equation but is cut off from the rest of the curve. It is a real point of the curve that you do not see joined to anything. Its tangents are complex (y = ±i x).' },
+    empty: { f: 'x^2+y^2+1', hw: 3, note: 'Broken: no real points, so the picture is empty, but over the complex numbers it is a perfectly good curve (a circle of imaginary radius) of genus 0.' },
+    circles: { f: 'x^2+y^2=1', g: 'x^2+y^2=4', hw: 3, note: 'Broken: Bezout says two conics meet in 4 points. These circles never touch, so you see none. The 4 are two points at infinity (the circular points) counted twice each.' },
+    repeat: { f: '(x-y)^2', hw: 3, note: 'Broken: the line y = x counted twice. Every point is singular, so the singular points, delta and genus have no meaning.' },
+    a4: { f: 'y^2 = x^5', hw: 2.5, note: 'y² = x⁵ has a rampant cusp at the origin (delta 2) and a triple point at infinity (delta 4). Together with genus 0 they use up all 6 of the arithmetic genus.' },
+  };
+  let view = { cx: 0, cy: 0, hw: 3 }, F: A.Terms | null = null, G: A.Terms | null = null;
+  let rep: A.CurveReport | null = null, bez: A.BezoutReport | null = null, picked: { x: number; y: number } | null = null, text = '', worker: Worker | null = null, token = 0, sel = 0;
+  const fmt = (v: number, d = 4) => (Number.isFinite(v) ? String(Math.round(v * 10 ** d) / 10 ** d) : '?');
+  const cx_ = (z: [number, number]) => (Math.abs(z[1]) < 1e-9 ? fmt(z[0]) : `${fmt(z[0], 3)}${z[1] < 0 ? '−' : '+'}${fmt(Math.abs(z[1]), 3)}i`);
+  const toX = (px: number) => view.cx + ((px / W) * 2 - 1) * view.hw, toY = (py: number) => view.cy - ((py / W) * 2 - 1) * view.hw;
+  const fromX = (x: number) => ((x - view.cx) / view.hw + 1) * 0.5 * W, fromY = (y: number) => (1 - (y - view.cy) / view.hw) * 0.5 * W;
+
+  function evalFn(t: A.Terms) {
+    const d = A.degreeOf(t), xp = new Float64Array(d + 1), yp = new Float64Array(d + 1);
+    return (x: number, y: number) => { xp[0] = 1; yp[0] = 1; for (let k = 1; k <= d; k++) { xp[k] = xp[k - 1] * x; yp[k] = yp[k - 1] * y; } let s = 0; for (const a of t) s += a.c * xp[a.i] * yp[a.j]; return s; };
+  }
+
+  function drawPlot() {
+    const pal = pagePalette(), light = pal.bg === '#ffffff';
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    ctx.font = '13px system-ui, sans-serif'; ctx.lineWidth = 1;
+    const ticks = niceTicks(view.cx - view.hw, view.cx + view.hw, 8), step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (const t of ticks) { const px = fromX(t); ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, W); ctx.stroke(); if (px > 14 && px < W - 14) ctx.fillText(tickLabel(t, step), px, W - 16); }
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (const t of niceTicks(view.cy - view.hw, view.cy + view.hw, 8)) { const py = fromY(t); ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke(); if (py > 12 && py < W - 22) ctx.fillText(tickLabel(t, step), 4, py - 8); }
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(fromX(0), 0); ctx.lineTo(fromX(0), W); ctx.moveTo(0, fromY(0)); ctx.lineTo(W, fromY(0)); ctx.stroke();
+    const draw = (t: A.Terms, col: string, w: number) => {
+      const f = evalFn(t), pieces = contour(f, view.cx - view.hw, view.cx + view.hw, view.cy - view.hw, view.cy + view.hw, 260, 260);
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
+      for (const p of pieces) p.forEach((pt, i) => (i ? ctx.lineTo(fromX(pt[0]), fromY(pt[1])) : ctx.moveTo(fromX(pt[0]), fromY(pt[1]))));
+      ctx.stroke();
+    };
+    if (F) draw(F, light ? OKABE_ITO[0] : '#56B4E9', 3);
+    if (G) draw(G, light ? OKABE_ITO[1] : '#E69F00', 3);
+    // singular points (real, finite) and the chosen one's tangents
+    if (rep) for (const [i, s] of rep.realSingular.entries()) {
+      const px = fromX(s.x), py = fromY(s.y); if (px < -20 || px > W + 20 || py < -20 || py > W + 20) continue;
+      if (rep.singular[sel] === s) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]); ctx.beginPath(); for (const t of s.tangents) { if (!t.real) continue; if (t.vertical) { ctx.moveTo(px, 0); ctx.lineTo(px, W); } else { const L = 2 * view.hw, dx = L / Math.hypot(1, t.slope), dy = t.slope * dx; ctx.moveTo(fromX(s.x - dx), fromY(s.y - dy)); ctx.lineTo(fromX(s.x + dx), fromY(s.y + dy)); } } ctx.stroke(); ctx.setLineDash([]); }
+      ctx.fillStyle = pal.bg; ctx.strokeStyle = '#D55E00'; ctx.lineWidth = 3; ctx.beginPath(); ctx.rect(px - 6, py - 6, 12, 12); ctx.fill(); ctx.stroke(); void i;
+    }
+    if (bez) for (const p of bez.points) { if (!p.real || p.atInfinity) continue; const px = fromX(p.x), py = fromY(p.y); if (px < -20 || px > W + 20 || py < -20 || py > W + 20) continue; ctx.fillStyle = '#009E73'; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 8, py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    if (picked) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(fromX(picked.x), fromY(picked.y), 6, 0, 7); ctx.stroke(); }
+    q('.ac-legend').innerHTML = `<span class="ac-sw" style="background:${light ? OKABE_ITO[0] : '#56B4E9'}"></span>F = 0 ${G ? `<span class="ac-sw" style="background:${light ? OKABE_ITO[1] : '#E69F00'};margin-left:10px"></span>G = 0 ` : ''}<span class="ac-sw" style="border:3px solid #D55E00;width:6px;height:6px;margin-left:10px"></span>real singular point${bez ? ' <span class="ac-sw" style="background:#009E73;margin-left:10px"></span>real intersection' : ''}`;
+  }
+
+  function readPoint() {
+    if (!F || !picked) return;
+    const f = evalFn(F), h = 1e-6 * Math.max(1, view.hw), x = picked.x, y = picked.y;
+    // snap to the curve: a few Newton steps along the gradient
+    let px = x, py = y;
+    for (let k = 0; k < 8; k++) { const v = f(px, py), gx = (f(px + h, py) - f(px - h, py)) / (2 * h), gy = (f(px, py + h) - f(px, py - h)) / (2 * h), g2 = gx * gx + gy * gy; if (g2 < 1e-24) break; px -= (v * gx) / g2; py -= (v * gy) / g2; }
+    const near = Math.hypot(px - x, py - y) < 0.06 * view.hw, v = f(px, py);
+    if (!near || Math.abs(v) > 1e-6 * Math.max(1, Math.abs(f(x, y)))) { q('.ac-read').textContent = `Point (${fmt(x, 3)}, ${fmt(y, 3)}): F = ${fmt(f(x, y), 4)}. Tap closer to the curve to read its tangent.`; return; }
+    picked = { x: px, y: py };
+    const gx = (f(px + h, py) - f(px - h, py)) / (2 * h), gy = (f(px, py + h) - f(px, py - h)) / (2 * h);
+    if (Math.hypot(gx, gy) < 1e-4) { q('.ac-read').textContent = `Point (${fmt(px, 4)}, ${fmt(py, 4)}) is on the curve and the gradient is zero here: a singular point, there is no single tangent.`; return; }
+    q('.ac-read').textContent = `Point (${fmt(px, 4)}, ${fmt(py, 4)}) on the curve. Gradient (${fmt(gx, 4)}, ${fmt(gy, 4)}); tangent direction (${fmt(-gy, 4)}, ${fmt(gx, 4)})${Math.abs(gy) > 1e-9 ? `, slope dy/dx = ${fmt(-gx / gy, 4)}` : ', vertical'}.`;
+  }
+
+  function badInput(m: string, which: 'f' | 'g') { const e = q(which === 'f' ? '.ac-err' : '.ac-err2'); e.textContent = m; e.hidden = !m; }
+
+  function startWorker() {
+    worker?.terminate();
+    worker = new Worker(new URL('../../lib/sci/algebraic-curves.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (e.data.id !== token) return;
+      q('.ac-wait').hidden = true;
+      if (e.data.error) { q('.ac-facts').innerHTML = ''; q('.ac-genus').textContent = 'Could not analyse this curve: ' + e.data.error; return; }
+      rep = e.data.rep; bez = e.data.bez; present(); drawPlot();
+    };
+  }
+
+  function update() {
+    badInput('', 'f'); badInput('', 'g');
+    let f: A.Terms; try { f = A.parsePoly(q<HTMLInputElement>('.ac-f').value); } catch (e) { badInput(e instanceof Error ? e.message : 'Cannot read that equation.', 'f'); return; }
+    let g: A.Terms | null = null; const gs = q<HTMLInputElement>('.ac-g').value.trim();
+    if (gs) { try { g = A.parsePoly(gs); } catch (e) { badInput(e instanceof Error ? e.message : 'Cannot read that equation.', 'g'); } }
+    F = f; G = g; rep = null; bez = null; picked = null; sel = 0;
+    q('.ac-read').textContent = 'Tap the curve to read a point and its tangent.';
+    q('.ac-facts').innerHTML = ''; q('.ac-sing').innerHTML = ''; q('.ac-genus').textContent = ''; q('.ac-local').hidden = true; q('.ac-bez').hidden = true;
+    q('.ac-wait').hidden = false; drawPlot();
+    token++; if (!worker) startWorker();
+    worker!.postMessage({ id: token, f, g: g ?? undefined });
+  }
+
+  function present() {
+    if (!rep || !F) return;
+    const d = rep.degree;
+    if (rep.many) {
+      q('.ac-facts').innerHTML = `<div><dt>Degree</dt><dd>${d}</dd></div>`;
+      q('.ac-genus').textContent = 'This equation has a repeated factor (a piece of the curve counted more than once), so every point on that piece is singular and the usual count of singular points, delta and genus does not apply. Remove the repeat, for example write x − y instead of (x − y)².';
+      q('.ac-sing').innerHTML = ''; q('.ac-local').hidden = true; text = `Algebraic curve ${A.polyText(F)} = 0: degree ${d}, repeated factor. fibub.com`;
+    } else {
+      const dr = rep.singular.length ? `${rep.deltaTotal}${rep.deltaExact ? '' : ' (approx.)'}` : '0';
+      q('.ac-facts').innerHTML = [['Degree d', String(d), 'highest total power'], ['(d − 1)(d − 2)/2', String(rep.pa), 'most singular points allow'], ['Sum of deltas', dr, `${rep.singular.length} singular point${rep.singular.length === 1 ? '' : 's'}, all of ℂP²`], ['Genus', String(rep.genus), rep.genus < 0 ? 'negative: it splits into pieces' : rep.genus === 0 ? 'a rational curve' : 'handles of the surface']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+      q('.ac-genus').textContent = `Genus = (d − 1)(d − 2)/2 − sum of deltas = ${rep.pa} − ${rep.deltaTotal} = ${rep.genus}. This is the genus when the curve is in one piece; if it splits into k pieces the formula gives the sum of their genera minus (k − 1).`;
+      const rows = ['<tr><th>Where</th><th>Kind</th><th class="r">Mult.</th><th class="r">δ</th><th class="r">Branches</th><th>Tangent cone (a, b local)</th></tr>'];
+      rep.singular.forEach((s, i) => {
+        const where = s.atInfinity ? `at infinity (${cx_(s.point[0])} : ${cx_(s.point[1])} : 0)` : s.real ? `(${fmt(s.x)}, ${fmt(s.y)})` : `complex (${cx_(divZ(s.point[0], s.point[2]))}, ${cx_(divZ(s.point[1], s.point[2]))})`;
+        rows.push(`<tr><td>${where}${s.real && !s.atInfinity ? ' <span class="ax-pill good">visible</span>' : ' <span class="ax-pill warn">not drawn</span>'}</td><td>${s.kind}</td><td class="r">${s.multiplicity}</td><td class="r">${s.delta}${s.deltaExact ? '' : '?'}</td><td class="r">${s.branches}</td><td><code>${s.tangentCone}</code></td></tr>`); void i;
+      });
+      q('.ac-sing').innerHTML = rep.singular.length ? rows.join('') : '<tr><td>No singular points: the curve is smooth everywhere, also at infinity and over the complex numbers.</td></tr>';
+      const pts = q<HTMLSelectElement>('.ac-pt'); pts.innerHTML = '';
+      rep.singular.forEach((s, i) => pts.append(new Option(`${s.kind}: ${s.atInfinity ? 'at infinity' : s.real ? `(${fmt(s.x)}, ${fmt(s.y)})` : 'complex point'}`, String(i))));
+      const origin = rep.singular.findIndex((s) => s.real && !s.atInfinity && s.x === 0 && s.y === 0), firstReal = rep.singular.findIndex((s) => s.real && !s.atInfinity);
+      sel = origin >= 0 ? origin : firstReal >= 0 ? firstReal : 0; pts.value = String(sel);
+      q('.ac-local').hidden = rep.singular.length === 0; localView();
+      text = `Algebraic curve ${A.polyText(F)} = 0: degree ${d}, sum of deltas ${rep.deltaTotal}, genus ${rep.genus}, ${rep.singular.length} singular point(s) (${rep.realSingular.length} visible). fibub.com`;
+    }
+    if (bez) {
+      q('.ac-bez').hidden = false;
+      if (bez.shared) { q('.ac-bfacts').innerHTML = ''; q('.ac-bnote').textContent = 'The two curves share a whole piece, so they meet in infinitely many points and Bezout counts nothing.'; q('.ac-btbl').innerHTML = ''; }
+      else {
+        q('.ac-bfacts').innerHTML = [['Bezout says', String(bez.bound), `${bez.d1} × ${bez.d2}, with multiplicity`], ['Found', String(bez.counted), 'with multiplicity'], ['Real and visible', String(bez.realFinite), 'green diamonds'], ['Complex', String(bez.complex), 'cannot be drawn'], ['At infinity', String(bez.atInfinity), 'parallel directions, circular points']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+        q('.ac-bnote').textContent = bez.counted === bez.bound ? `All ${bez.bound} intersections are accounted for. You can see only ${bez.realFinite}; the other ${bez.bound - bez.realFinite} are complex or at infinity.` : `Counted ${bez.counted} of ${bez.bound}: some intersections were missed or their multiplicities are approximate.`;
+        const rows = ['<tr><th>Point</th><th class="r">Multiplicity</th><th>Kind</th></tr>'];
+        for (const p of bez.points) rows.push(`<tr><td>${p.atInfinity ? `infinity (${cx_(p.point[0])} : ${cx_(p.point[1])} : ${cx_(p.point[2])})` : p.real ? `(${fmt(p.x)}, ${fmt(p.y)})` : `complex (${cx_(divZ(p.point[0], p.point[2]))}, ${cx_(divZ(p.point[1], p.point[2]))})`}</td><td class="r">${p.multiplicity}</td><td>${p.real ? (p.atInfinity ? 'real, at infinity' : 'real, visible') : 'complex'}${p.multiplicity > 1 && p.real && !p.atInfinity ? ', tangent or singular' : ''}</td></tr>`);
+        q('.ac-btbl').innerHTML = rows.join('');
+        text += ` Second curve G: Bezout ${bez.bound}, found ${bez.counted}, ${bez.realFinite} real and visible.`;
+      }
+    }
+  }
+  function divZ(a: [number, number], b: [number, number]): [number, number] { const d = b[0] * b[0] + b[1] * b[1]; if (d < 1e-18) return a; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; }
+
+  function localView() {
+    if (!rep || !rep.singular.length) return;
+    const s = rep.singular[sel]; if (!s) return;
+    const axes = s.axes === 'xy' ? ['x', 'y'] : s.axes === 'yx' ? ['y', 'x'] : ['u', 'v'];
+    const c = q<HTMLCanvasElement>('.ac-np'), x = c.getContext('2d')!, pal = pagePalette(), w = c.width, h = c.height;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const sup = s.polygon.support, maxI = Math.max(2, ...sup.map((p) => p[0])), maxJ = Math.max(2, ...sup.map((p) => p[1]));
+    const X = (i: number) => 38 + (i / maxI) * (w - 56), Y = (j: number) => h - 30 - (j / maxJ) * (h - 50);
+    x.strokeStyle = pal.grid; x.fillStyle = pal.muted; x.font = '12px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'top';
+    for (let i = 0; i <= maxI; i++) { x.beginPath(); x.moveTo(X(i), 10); x.lineTo(X(i), h - 30); x.stroke(); x.fillText(String(i), X(i), h - 26); }
+    x.textAlign = 'right'; x.textBaseline = 'middle'; for (let j = 0; j <= maxJ; j++) { x.beginPath(); x.moveTo(38, Y(j)); x.lineTo(w - 18, Y(j)); x.stroke(); x.fillText(String(j), 32, Y(j)); }
+    x.textAlign = 'center'; x.textBaseline = 'bottom'; x.fillText(`power of ${axes[0]}`, w / 2, h - 2);
+    x.save(); x.translate(10, h / 2); x.rotate(-Math.PI / 2); x.textBaseline = 'top'; x.fillText(`power of ${axes[1]}`, 0, 0); x.restore();
+    if (s.polygon.hull.length > 1) { x.strokeStyle = '#D55E00'; x.lineWidth = 3; x.beginPath(); s.polygon.hull.forEach((p, i) => (i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1])))); x.stroke(); }
+    x.fillStyle = pal.ink; for (const p of sup) { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 4, 0, 7); x.fill(); }
+    const lines: string[] = [];
+    const kindLine = `<p><b>${s.kind}</b>, multiplicity ${s.multiplicity}, δ = ${s.delta}${s.deltaExact ? '' : ' (approximate)'}, ${s.branches} branch${s.branches === 1 ? '' : 'es'}${s.branchTypes.length ? ` (cycle lengths ${s.branchTypes.map((b) => b.cycle).join(', ')})` : ''}.</p>`;
+    lines.push(kindLine);
+    const where = s.axes === 'xy' ? `in the curve's own axes: ${axes[1]} as a series in ${axes[0]}` : s.axes === 'yx' ? `the tangent is along the y axis, so x is written as a series in y` : 'both axes are tangent here, so the axes are turned by 23.6° (coordinates u, v)';
+    if (s.multiplicity >= 2 && s.polygon.edges.length) {
+      lines.push(`<p>Newton polygon (${where}). Each edge is one family of branches:</p>`);
+      for (const e of puiseuxHtml(s, axes)) lines.push(e);
+    } else if (s.multiplicity < 2) lines.push('<p>A smooth point has one branch and one tangent.</p>');
+    const tg = s.tangents.map((t) => (t.vertical ? 'vertical line' : `slope ${fmt(t.slope, 4)}${t.real ? '' : ` ${(t.im ?? 0) < 0 ? '−' : '+'} ${fmt(Math.abs(t.im ?? 0), 4)}i (complex)`}`)).join('; ');
+    lines.push(`<p>Tangent line${s.tangents.length === 1 ? '' : 's'}: ${tg || 'none'}.</p>`);
+    q('.ac-ltext').innerHTML = lines.join('');
+  }
+
+  // Puiseux text per edge, attached lazily
+  function puiseuxHtml(s: A.Analysis, axes: string[]): string[] {
+    const out: string[] = []; let k = 0;
+    for (const e of s.polygon.edges) {
+      const [p, qq] = e.exponent, rs = s.puiseux.slice(k, k + e.roots.length); k += e.roots.length;
+      const expTxt = qq === 1 ? (p === 1 ? '' : `^${p}`) : `^(${p}/${qq})`;
+      const terms = rs.map((r) => { const re = Math.abs(r.coeff[1]) < 1e-9; const c = re ? fmt(r.coeff[0], 4) : `(${cx_(r.coeff)})`; const sign = re && qq % 2 === 0 ? '±' : ''; return `${axes[1]} ≈ ${sign}${c}·${axes[0]}${expTxt}`; });
+      const dbl = new Set(rs.map((r) => `${fmt(r.coeff[0], 3)},${fmt(r.coeff[1], 3)}`)).size < rs.length;
+      out.push(`<p>${terms.map((t) => `<code>${t}</code>`).join(' and ')}${dbl ? ' (a repeated coefficient: the branches agree to first order, more terms needed)' : ''}${qq > 1 ? ` (${qq} conjugate values of the root together make one branch)` : ''}.</p>`);
+    }
+    return out;
+  }
+
+  q('.ac-ex').addEventListener('change', (e) => loadExample((e.target as HTMLSelectElement).value));
+  function loadExample(id: string) { const e = EX[id]; view = { cx: 0, cy: 0, hw: e.hw ?? 3 }; q<HTMLInputElement>('.ac-g').value = e.g ?? ''; q<HTMLInputElement>('.ac-f').value = e.f; q('.ac-note').textContent = e.note; update(); }
+  q('.ac-f').addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(update, 350); });
+  q('.ac-g').addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(update, 350); });
+  let tm = 0;
+  q('.ac-pt').addEventListener('change', (e) => { sel = Number((e.target as HTMLSelectElement).value); localView(); drawPlot(); });
+  // gestures: drag to pan, wheel and pinch to zoom, tap to read
+  const pts = new Map<number, { x: number; y: number }>(); let pinch = 0, moved = false;
+  const local = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * W }; };
+  const zoomAt = (f: number, px: number, py: number) => { const zx = toX(px), zy = toY(py), hw = Math.min(1e4, Math.max(1e-6, view.hw * f)); view = { hw, cx: zx - ((px / W) * 2 - 1) * hw, cy: zy + ((py / W) * 2 - 1) * hw }; drawPlot(); };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, local(e)); moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => {
+    const old = pts.get(e.pointerId); if (!old) return; const p = local(e);
+    if (pts.size === 1) { if (Math.hypot(p.x - old.x, p.y - old.y) < 1) return; const u = (2 * view.hw) / W; view = { hw: view.hw, cx: view.cx - (p.x - old.x) * u, cy: view.cy + (p.y - old.y) * u }; pts.set(e.pointerId, p); moved = true; drawPlot(); }
+    else if (pts.size === 2) { pts.set(e.pointerId, p); const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch > 0 && d > 0) zoomAt(pinch / d, (a.x + b.x) / 2, (a.y + b.y) / 2); pinch = d; moved = true; }
+  });
+  cv.addEventListener('pointerup', (e) => { const had = pts.get(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (had && !moved && pts.size === 0) { const p = local(e); picked = { x: toX(p.x), y: toY(p.y) }; readPoint(); drawPlot(); } });
+  cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinch = 0; });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(Math.exp(Math.max(-1, Math.min(1, e.deltaY * 0.002))), ((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * W); }, { passive: false });
+  q('.ac-zin').addEventListener('click', () => zoomAt(0.6, W / 2, W / 2)); q('.ac-zout').addEventListener('click', () => zoomAt(1 / 0.6, W / 2, W / 2));
+  q('.ac-rst').addEventListener('click', () => { view = { cx: 0, cy: 0, hw: EX[q<HTMLSelectElement>('.ac-ex').value]?.hw ?? 3 }; drawPlot(); });
+  q('.ac-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = W; c.height = W + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 60); x.fillStyle = '#000'; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${F ? A.polyText(F) : ''} = 0   (fibub.com)`, 12, 30, W - 24); c.toBlob((b) => { if (b) save(b, 'algebraic-curve.png', 'image/png'); }); });
+  q('.ac-copy').addEventListener('click', async () => { const b = q('.ac-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new MutationObserver(() => { drawPlot(); localView(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const pre = parseEq(location.search, 2);
+  if (pre.length) { fillBox(q<HTMLInputElement>('.ac-f'), pre[0]); if (pre[1]) fillBox(q<HTMLInputElement>('.ac-g'), pre[1]); } else loadExample('folium');
+</script>

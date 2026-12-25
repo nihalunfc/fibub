@@ -1,0 +1,85 @@
+---
+// #T2148 Rowing split
+---
+<div class="tool-ui rs">
+  <section class="panel">
+    <h3>Split and watts</h3>
+    <div class="rs-row">
+      <label>Split per 500 m (m:ss) <input data-k="sp" value="2:05" /></label>
+      <label>Watts <input data-k="w" inputmode="decimal" placeholder="or type watts" /></label>
+    </div>
+    <p class="rs-big" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Time for a distance</h3>
+    <div class="rs-row">
+      <label>Distance (m) <input data-k="d" inputmode="decimal" value="2000" /></label>
+      <label>Body efficiency (%) <input data-k="e" inputmode="decimal" value="25" /></label>
+    </div>
+    <ul class="rs-out"></ul>
+    <details class="rs-work"><summary>Show the working</summary><p class="rs-wk"></p></details>
+  </section>
+  <section class="panel">
+    <h3>Pace table</h3>
+    <div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>Split /500 m</th><th>Watts</th><th>Time for the distance</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="rs-btns"><button type="button" class="rs-copy">Copy result</button><span class="rs-ok" aria-live="polite"></span></div>
+  <p class="rs-fine">Watts and split follow the Concept2 pace formula, watts = 2.80 ÷ pace³, with pace in seconds per metre (concept2.com watts calculator, checked 2026-12-08). Type a split or watts; if watts is filled in, it wins. Calories are fibub's estimate: the work you do, divided by an efficiency you can change (25% is a common round figure, not a measurement of you). The machine's own calorie count differs. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rs .panel { padding: 16px; }
+  .rs h3 { font-size: 16px; margin: 0 0 10px; }
+  .rs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .rs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rs input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rs input:focus { border-color: var(--accent); outline: none; }
+  .rs-big { font-weight: 700; margin: 12px 0 0; overflow-wrap: anywhere; }
+  .rs-out { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .rs-wk, .rs-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .rs-scroll { overflow-x: auto; }
+  .rs-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .rs-tbl th, .rs-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .rs-tbl tr.now { font-weight: 700; }
+  .rs-btns { display: flex; align-items: center; gap: 10px; }
+  .rs button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { wattsFromSplit, splitFromWatts, timeForDistance, kcal, parseTime, fmt } from '../../lib/everyday/rowing-split-calculator';
+  const root = document.querySelector('.rs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let text = '';
+  const calc = () => {
+    const out = q('rs-out'); out.innerHTML = ''; const tb = root.querySelector('tbody')!; tb.innerHTML = '';
+    const wTxt = el('w').value.trim();
+    let split = NaN, w = NaN;
+    if (wTxt !== '') { w = Number(wTxt); split = w > 0 ? splitFromWatts(w) : NaN; if (!(w > 0)) { q('rs-big').textContent = 'Type watts above 0, or clear the box to use the split.'; q('rs-wk').textContent = ''; text = ''; return; } }
+    else { split = parseTime(el('sp').value); if (!(split >= 40 && split <= 600)) { q('rs-big').textContent = 'Type a split like 2:05 (between 0:40 and 10:00 per 500 m).'; q('rs-wk').textContent = ''; text = ''; return; } w = wattsFromSplit(split); }
+    if (split < 40 || split > 600) { q('rs-big').textContent = 'That is outside the range this page covers (splits from 0:40 to 10:00).'; text = ''; return; }
+    q('rs-big').textContent = `${fmt(split, true)} per 500 m = ${n(w, 0)} watts`;
+    const lines = [q('rs-big').textContent!];
+    const d = Number(el('d').value), e = Number(el('e').value);
+    if (!(d > 0)) lines.push('Type a distance above 0 for the time.');
+    else {
+      const t = timeForDistance(split, d);
+      const add = (s: string) => { const li = document.createElement('li'); li.textContent = s; out.appendChild(li); lines.push(s); };
+      add(`${n(d, 0)} m takes ${fmt(t, true)} at this split. Speed ${n(500 / split * 3.6, 2)} km/h.`);
+      if (e >= 10 && e <= 40) add(`Calories: about ${n(kcal(w, t, e / 100), 0)} kcal for the whole piece (${n(kcal(w, 3600, e / 100), 0)} kcal an hour), at ${n(e, 0)}% efficiency.`);
+      else add('Type an efficiency between 10 and 40 (percent) for calories.');
+      q('rs-wk').textContent = `pace = ${n(split / 500, 4)} s per metre; watts = 2.80 ÷ ${n(split / 500, 4)}³ = ${n(w, 1)}. Time = split × distance ÷ 500. kcal = watts × seconds ÷ 4184 ÷ efficiency.`;
+    }
+    for (let k = -4; k <= 4; k++) {
+      const s = Math.round(split) + k * 5; if (s < 40) continue;
+      const tr = document.createElement('tr'); if (k === 0) tr.className = 'now';
+      tr.innerHTML = `<td>${fmt(s)}</td><td>${n(wattsFromSplit(s), 0)}</td><td>${d > 0 ? fmt(timeForDistance(s, d), true) : '–'}</td>`; tb.appendChild(tr);
+    }
+    text = lines.join('\n');
+  };
+  root.addEventListener('input', calc);
+  q('rs-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('rs-ok').textContent = 'Copied'; } catch { q('rs-ok').textContent = 'Could not copy'; } });
+  calc();
+</script>

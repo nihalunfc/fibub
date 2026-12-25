@@ -1,0 +1,188 @@
+---
+// #T1652 Hubbard model: exact diagonalisation of small Hubbard clusters, with mean field and the Lieb-Wu chain energy.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax hbm">
+  <div class="ax-card">
+    <h2>Cluster</h2>
+    <div class="ax-grid">
+      <label>Example <select class="hb-pre"></select></label>
+      <label title="Sites along x (a chain has Ly = 1)">Lx <input class="hb-lx" inputmode="numeric" value="2" /></label>
+      <label title="Rows; 1 gives a chain, 2 a ladder">Ly <input class="hb-ly" inputmode="numeric" value="1" /></label>
+      <label>Ends <select class="hb-bc"><option value="1">Periodic</option><option value="0">Open</option></select></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label title="Hopping amplitude between neighbours: the unit of energy">t <input class="hb-t" inputmode="decimal" value="1" /></label>
+      <label title="Hopping to next-nearest neighbours (diagonal on a rectangle, two apart on a chain). 0 for the plain model.">t' <input class="hb-tp" inputmode="decimal" value="0" /></label>
+      <label title="Repulsion when two electrons share a site">U <input class="hb-u" inputmode="decimal" value="4" /></label>
+      <label title="Electrons with spin up. Empty = half filling.">N up <input class="hb-nu" inputmode="numeric" placeholder="half" /></label>
+      <label title="Electrons with spin down. Empty = half filling.">N down <input class="hb-nd" inputmode="numeric" placeholder="half" /></label>
+    </div>
+    <p class="ax-help hb-note"></p>
+    <p class="ax-help">H = -t Σ (c†c + h.c.) over neighbours, with -t' on next-nearest neighbours, plus U Σ n↑ n↓ on every site. Sites are numbered x + Lx·y. The ground state is found with N up and N down fixed (half filling and zero total Sz unless you change them).</p>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="hb-chk"><input type="checkbox" class="hb-gaps" checked /> Charge and spin gaps</label>
+      <label class="hb-chk"><input type="checkbox" class="hb-mf" checked /> Mean field (UHF)</label>
+    </div>
+    <p class="ax-err hb-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small hb-run">Run</button><button type="button" class="btn secondary small hb-stop" hidden>Stop</button><span class="ax-help hb-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card hb-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big hb-big"></p>
+    <dl class="ax-facts hb-facts"></dl>
+    <h3>Spin correlations <span class="hb-corrname"></span></h3><canvas class="ax-fig hb-f1"></canvas>
+    <div class="hb-sqbox"><h3>Spin structure factor S(q)</h3><canvas class="ax-fig hb-f2"></canvas></div>
+    <h3>Density and double occupancy on each site</h3><canvas class="ax-fig hb-f3"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small hb-csv">Download the data (CSV)</button><button type="button" class="btn secondary small hb-copy">Copy the results</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sweep U</h2>
+    <div class="ax-grid">
+      <label>U from <input class="sw-a" inputmode="decimal" value="0" /></label>
+      <label>to <input class="sw-b" inputmode="decimal" value="12" /></label>
+      <label>Points <input class="sw-n" inputmode="numeric" value="13" /></label>
+    </div>
+    <label class="hb-chk" style="margin-top:8px"><input type="checkbox" class="sw-gaps" /> Include the charge gap (about 3 times slower)</label>
+    <p class="ax-help">Uses the cluster above. Plots energy per site (exact, mean field and, for a half-filled chain, the Lieb-Wu value for an infinite chain), double occupancy, the antiferromagnetic structure factor and the charge gap against U.</p>
+    <p class="ax-err sw-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small sw-run">Run the sweep</button><span class="ax-help sw-prog" style="margin:0"></span></div>
+    <div class="sw-out" hidden>
+      <canvas class="ax-fig sw-f1"></canvas><canvas class="ax-fig sw-f2" style="margin-top:10px"></canvas><canvas class="ax-fig sw-f3" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sw-csv">Download the sweep (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .hbm h3 { margin: 20px 0 8px; font-size: 15px; }
+  .hbm .hb-chk { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; }
+  .hbm canvas.ax-fig { width: 100%; max-width: 760px; }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/hubbard-model';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.hbm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c), chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const fmt = (v: number | null | undefined, n = 5) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(Math.abs(v) < 1e-12 ? 0 : v, n));
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+
+  const pre = sel('.hb-pre');
+  pre.replaceChildren(...H.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own cluster', 'own'));
+  function loadPreset(i: number) {
+    const p = H.PRESETS[i]; inp('.hb-lx').value = String(p.Lx); inp('.hb-ly').value = String(p.Ly); sel('.hb-bc').value = p.periodic ? '1' : '0';
+    inp('.hb-t').value = String(p.t); inp('.hb-tp').value = String(p.tp); inp('.hb-u').value = String(p.U); inp('.hb-nu').value = p.nUp === null ? '' : String(p.nUp); inp('.hb-nd').value = p.nDn === null ? '' : String(p.nDn);
+    q('.hb-note').textContent = p.note;
+  }
+  function readModel(): H.Model {
+    const Lx = Math.round(num(inp('.hb-lx').value)), Ly = Math.round(num(inp('.hb-ly').value));
+    if (!(Lx >= 1 && Ly >= 1)) throw new Error('Type the lattice size as whole numbers (1 or more).');
+    const [hu, hd] = H.halfFilling(Lx * Ly), nu = inp('.hb-nu').value.trim(), nd = inp('.hb-nd').value.trim();
+    const m: H.Model = { Lx, Ly, periodic: sel('.hb-bc').value === '1', t: num(inp('.hb-t').value), tp: num(inp('.hb-tp').value), U: num(inp('.hb-u').value), nUp: nu === '' ? hu : num(nu), nDn: nd === '' ? hd : num(nd) };
+    if (![m.t, m.tp, m.U].every(Number.isFinite)) throw new Error("Type numbers for t, t' and U.");
+    const bad = H.validate(m); if (bad) throw new Error(bad);
+    return m;
+  }
+
+  let worker: Worker | null = null, busy = false;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate();
+      worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d.result); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      worker.postMessage(msg);
+    });
+  }
+  let figs: Record<string, Figure> = {}, last: { a: H.Analysis; m: H.Model } | null = null, report: Section[] = [], summary = '', swRows: H.SweepRow[] = [];
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'both', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const draw = (c: string, id: string, cfg: Parameters<typeof chartFigure>[0], alt: string) => { figs[id] = chartFigure(cfg, alt); paint(q<HTMLCanvasElement>(c), figs[id]); };
+
+  async function run() {
+    showErr('.hb-err', '');
+    let m: H.Model; try { m = readModel(); } catch (e) { showErr('.hb-err', (e as Error).message); return; }
+    q('.hb-stop').hidden = false; q('.hb-run').setAttribute('disabled', ''); q('.hb-prog').textContent = `Working on ${H.dimension(m).toLocaleString('en')} states…`; busy = true;
+    try { const a: H.Analysis = await call({ kind: 'analyse', model: m, opts: { k: 3, gaps: chk('.hb-gaps'), mf: chk('.hb-mf') } }); last = { a, m }; show(a, m); }
+    catch (e) { if (busy) showErr('.hb-err', (e as Error).message); }
+    q('.hb-stop').hidden = true; q('.hb-run').removeAttribute('disabled'); q('.hb-prog').textContent = ''; busy = false;
+  }
+  q('.hb-stop').addEventListener('click', () => { worker?.terminate(); busy = false; q('.hb-stop').hidden = true; q('.hb-run').removeAttribute('disabled'); q('.hb-prog').textContent = 'Stopped.'; });
+
+  function show(a: H.Analysis, m: H.Model) {
+    q('.hb-out').hidden = false; const L = H.sitesOf(m), chain = m.Ly === 1, half = m.nUp + m.nDn === L;
+    q('.hb-big').textContent = `${chain ? L + '-site ' + (m.periodic ? 'ring' : 'chain') : m.Lx + ' x ' + m.Ly + (m.periodic ? ' periodic' : ' open') + ' cluster'}, ${m.nUp + m.nDn} electrons, U/t = ${fmt(m.U / m.t, 4)}: E0 = ${fmt(a.e0, 7)}  (${fmt(a.ePerSite, 6)} per site)`;
+    const f: [string, string, string?][] = [
+      ['States used', a.dim.toLocaleString('en'), `${a.method}${a.converged ? '' : '; not fully converged'}`],
+      ['Ground-state energy', fmt(a.e0, 8), `in units of t = ${fmt(m.t, 3)}`],
+      ['Energy per site', fmt(a.ePerSite, 7)],
+      ['Gap to first excited level', fmt(a.gap, 6), 'within this N up, N down sector'],
+      ['Total spin S of the ground state', fmt(a.obs.spin, 4), `<S²> = ${fmt(a.obs.s2, 4)}`],
+      ['Double occupancy per site', fmt(a.doubleAvg, 5), 'probability a site holds both electrons; 1/4 at U = 0 half filling'],
+      ['Local moment <(n↑ - n↓)²>', fmt(a.moment, 5), '1 means every site holds a single electron'],
+      ['Kinetic energy per site', fmt(a.kinetic / L, 6), 'E0 - U x double occupancy'],
+      [chain ? 'S(π): antiferromagnetic peak' : 'S(π, π): antiferromagnetic peak', fmt(a.sPi, 5), 'Fourier sum of <Sz Sz> over L'],
+    ];
+    if (a.chargeGap !== null) f.push(['Charge gap E(N+1) + E(N-1) - 2E(N)', fmt(a.chargeGap, 5), 'electrons added or removed with the same spin; the Mott gap at half filling']);
+    if (a.spinGap !== null) f.push(['Spin gap E(S=1) - E(S=0)', fmt(a.spinGap, 5), 'cost of flipping one spin at fixed N']);
+    if (a.liebWu !== null) f.push(['Lieb-Wu, infinite chain', fmt(a.liebWu, 6), `energy per site of the infinite half-filled chain at this U (Bethe ansatz); this cluster differs by ${fmt(a.ePerSite - a.liebWu, 3)}`]);
+    if (a.mf) f.push(['Mean field (UHF) energy per site', fmt(a.mf.ePerSite, 6), `${a.mf.converged ? 'converged' : 'not converged'}; above exact by ${fmt(a.mf.ePerSite - a.ePerSite, 3)}; moment ${fmt(a.mf.moment, 4)}, gap ${fmt(a.mf.gap, 4)}`]);
+    setFacts(q('.hb-facts'), f);
+    const js = a.obs.szsz[0].map((_, j) => j + 1);
+    q('.hb-corrname').textContent = `from site 1`;
+    draw('.hb-f1', 'f1', { series: [line('<Sz_1 Sz_j>', js, a.obs.szsz[0], 'points', { marker: 'circle', size: 4 })], xLabel: 'site j', yLabel: 'correlation', w: 640, h: 280, legend: 'none' }, 'Spin correlations from site 1');
+    q('.hb-sqbox').hidden = !a.sq;
+    if (a.sq) draw('.hb-f2', 'f2', { series: [line('S(q)', a.sq.map((p) => p.q / Math.PI), a.sq.map((p) => p.s), 'points', { marker: 'circle', size: 4 })], xLabel: 'q / π', yLabel: 'S(q)', w: 640, h: 260, legend: 'none' }, 'Spin structure factor');
+    draw('.hb-f3', 'f3', { series: [line('density n', js, a.obs.n, 'both', { marker: 'circle', size: 4 }), line('double occupancy', js, a.obs.double, 'both', { marker: 'square', size: 4 })], xLabel: 'site', yLabel: 'value', w: 640, h: 280 }, 'Density and double occupancy per site');
+    summary = [q('.hb-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Cluster', text: [q('.hb-big').textContent ?? ''], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Spin correlations', figure: figs.f1 }, ...(a.sq ? [{ title: 'Spin structure factor', figure: figs.f2 }] : []), { title: 'Density and double occupancy', figure: figs.f3 }];
+  }
+  const redraw = () => { for (const [id, sl] of [['f1', '.hb-f1'], ['f2', '.hb-f2'], ['f3', '.hb-f3'], ['s1', '.sw-f1'], ['s2', '.sw-f2'], ['s3', '.sw-f3']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(sl), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  q('.sw-run').addEventListener('click', async () => {
+    showErr('.sw-err', ''); let m: H.Model, a: number, b: number, n: number;
+    try { m = readModel(); a = num(inp('.sw-a').value); b = num(inp('.sw-b').value); n = Math.round(num(inp('.sw-n').value)); if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('Type numbers for the U range.'); if (!(n >= 2 && n <= 60)) throw new Error('Use between 2 and 60 points.'); if (H.dimension(m) > 20000 && n > 15) throw new Error('This cluster is large: use at most 15 points for the sweep.'); }
+    catch (e) { showErr('.sw-err', (e as Error).message); return; }
+    const values = Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)); q('.sw-run').setAttribute('disabled', '');
+    try {
+      swRows = await call({ kind: 'sweep', model: m, values, gaps: chk('.sw-gaps') }, (d, t) => { q('.sw-prog').textContent = `Point ${d} of ${t}`; });
+      q('.sw-out').hidden = false; q('.sw-prog').textContent = ''; const xs = swRows.map((r) => r.x);
+      const s1: Series[] = [line('exact (this cluster)', xs, swRows.map((r) => r.ePerSite))];
+      if (swRows[0].mfE !== null && chk('.hb-mf')) s1.push(line('mean field (UHF)', xs, swRows.map((r) => r.mfE ?? NaN), 'line', { dash: [5, 4] }));
+      if (swRows[0].lw !== null) s1.push(line('Lieb-Wu, infinite chain', xs, swRows.map((r) => r.lw ?? NaN), 'line', { dash: [2, 3] }));
+      draw('.sw-f1', 's1', { series: s1, xLabel: 'U / t', yLabel: 'energy per site', w: 640, h: 300 }, 'Energy per site against U');
+      const s2: Series[] = [line('double occupancy (exact)', xs, swRows.map((r) => r.double)), line('local moment (exact)', xs, swRows.map((r) => r.moment))];
+      if (swRows[0].mfDouble !== null && chk('.hb-mf')) s2.push(line('double occupancy (mean field)', xs, swRows.map((r) => r.mfDouble ?? NaN), 'line', { dash: [5, 4] }));
+      s2.push(line('S(π) / 1', xs, swRows.map((r) => r.sPi ?? NaN)));
+      draw('.sw-f2', 's2', { series: s2, xLabel: 'U / t', yLabel: 'value', w: 640, h: 300 }, 'Double occupancy, local moment and structure factor against U');
+      if (swRows.some((r) => r.chargeGap !== null)) { const s3: Series[] = [line('charge gap (exact)', xs, swRows.map((r) => r.chargeGap ?? NaN))]; if (chk('.hb-mf')) s3.push(line('mean-field gap', xs, swRows.map((r) => r.mfGap ?? NaN), 'line', { dash: [5, 4] })); draw('.sw-f3', 's3', { series: s3, xLabel: 'U / t', yLabel: 'gap', w: 640, h: 280 }, 'Charge gap against U'); q('.sw-f3').hidden = false; } else q('.sw-f3').hidden = true;
+    } catch (e) { showErr('.sw-err', (e as Error).message); q('.sw-prog').textContent = ''; }
+    q('.sw-run').removeAttribute('disabled');
+  });
+  q('.sw-csv').addEventListener('click', () => { if (swRows.length) save(new Blob([csv([['U', 'E_per_site', 'double_occupancy', 'local_moment', 'S_pi', 'charge_gap', 'mf_E_per_site', 'mf_double', 'mf_gap', 'lieb_wu'], ...swRows.map((r) => [r.x, r.ePerSite, r.double, r.moment, r.sPi ?? '', r.chargeGap ?? '', r.mfE ?? '', r.mfDouble ?? '', r.mfGap ?? '', r.lw ?? ''])])], { type: 'text/csv' }), 'hubbard-model-sweep.csv', 'text/csv'); });
+  q('.hb-csv').addEventListener('click', () => {
+    if (!last) return; const { a } = last, rows: (string | number)[][] = [['quantity', 'index', 'value']];
+    a.levels.forEach((e, i) => rows.push(['level', i, e])); a.obs.szsz[0].forEach((v, j) => rows.push(['SzSz_from_site1', j + 1, v])); a.obs.n.forEach((v, j) => rows.push(['density', j + 1, v])); a.obs.double.forEach((v, j) => rows.push(['double_occupancy', j + 1, v])); a.sq?.forEach((p) => rows.push(['S_q_over_pi', p.q / Math.PI, p.s]));
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'hubbard-model.csv', 'text/csv');
+  });
+  q('.hb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.hb-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Hubbard model', subtitle: q('.hb-big').textContent ?? '', file: 'hubbard-model', sections: report }));
+
+  let timer = 0; const schedule = () => { clearTimeout(timer); timer = window.setTimeout(run, 600); };
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); schedule(); } });
+  for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== pre) el.addEventListener('input', () => { if (!el.classList.contains('hb-gaps') && !el.classList.contains('hb-mf')) pre.value = 'own'; schedule(); });
+  q('.hb-run').addEventListener('click', run);
+  loadPreset(0); void run();
+</script>

@@ -1,0 +1,115 @@
+---
+// #T1551 Lesson plan maker: objectives, materials, timed activities that add up to the lesson length, assessment and differentiation.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui lp">
+  <section class="panel">
+    <div class="lp-grid">
+      <label class="lp-wide">Lesson title <input data-k="title" maxlength="120" /></label>
+      <label>Subject <input data-k="subject" maxlength="60" /></label>
+      <label>Class or level <input data-k="level" maxlength="60" /></label>
+      <label>Date (optional) <input data-k="date" type="date" /></label>
+      <label>Lesson length (minutes) <input data-k="length" inputmode="numeric" value="45" /></label>
+    </div>
+    <label class="lp-wide lp-b">Learning objectives, one per line <textarea data-k="objectives" rows="3"></textarea></label>
+    <label class="lp-wide lp-b">Materials, one per line <textarea data-k="materials" rows="3"></textarea></label>
+  </section>
+  <section class="panel">
+    <h2>Timed activities</h2>
+    <p class="lp-fine">Give each activity its minutes. The page checks that they add up to the lesson length.</p>
+    <div class="lp-acts"></div>
+    <p class="lp-time" aria-live="polite"></p>
+    <div class="lp-actions"><button type="button" class="btn secondary lp-add">Add activity</button> <button type="button" class="btn secondary lp-fit">Adjust last activity to fit</button></div>
+  </section>
+  <section class="panel">
+    <label class="lp-wide lp-b">Assessment (how will you know they learned it?), one per line <textarea data-k="assessment" rows="3"></textarea></label>
+    <label class="lp-wide lp-b">Differentiation: support for students who need it <textarea data-k="support" rows="2"></textarea></label>
+    <label class="lp-wide lp-b">Differentiation: extension for students who are ready <textarea data-k="extension" rows="2"></textarea></label>
+    <label class="lp-wide lp-b">Homework and notes (optional) <textarea data-k="notes" rows="2"></textarea></label>
+  </section>
+  <section class="lp-res" aria-live="polite">
+    <p class="lp-msg" hidden></p>
+    <div class="lp-wrap"><table class="lp-tbl"></table></div>
+    <Downloads label="Download" />
+    <div class="lp-actions"><button type="button" class="btn secondary lp-print">Print</button> <button type="button" class="btn secondary lp-copy">Copy as text</button> <button type="button" class="btn secondary lp-sample">Load example</button> <span class="lp-ok" hidden>Copied</span></div>
+    <p class="lp-fine">Nothing you type leaves this page and nothing is saved. The PDF uses standard fonts, so some unusual characters may be left out; the Word file keeps them.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .lp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .lp > *, .lp-res > * { min-width: 0; }
+  .lp .panel { padding: 16px; }
+  .lp h2 { margin: 0 0 6px; font-size: 18px; }
+  .lp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .lp-wide { grid-column: 1 / -1; }
+  .lp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lp-b { margin-bottom: 10px; }
+  .lp input, .lp textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .lp input:focus, .lp textarea:focus { border-color: var(--accent); outline: none; }
+  .lp-fine { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .lp-acts { display: grid; gap: 10px; margin-bottom: 8px; }
+  .lp-act { display: grid; grid-template-columns: minmax(0, 1fr) 76px 44px; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .lp-act textarea { grid-column: 1 / -1; }
+  .lp-act .rm { min-height: 44px; padding: 0; }
+  .lp-time { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; }
+  .lp-time.over { border-color: #b3261e; } .lp-time.ok { border-color: #146c34; }
+  .lp-res { display: grid; gap: 12px; }
+  .lp-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .lp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .lp-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .lp-tbl th, .lp-tbl td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .lp-tbl th { background: var(--surface); }
+  .lp-tbl h3 { margin: 0; font-size: 15px; }
+  .lp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  @media print { .lp .panel, .lp-actions, .lp-fine, .lp .dl, .lp-msg { display: none !important; } .lp-wrap { border: none; overflow: visible; } }
+</style>
+
+<script>
+  import { timing, fitLast, sections, plainText, samplePlan, type Plan } from '../../lib/lesson-plan-maker';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.lp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  let plan: Plan = samplePlan();
+  const fields = ['title', 'subject', 'level', 'date', 'objectives', 'materials', 'assessment', 'support', 'extension', 'notes'] as const;
+  function fill() { fields.forEach((k) => (f(k).value = plan[k])); f('length').value = String(plan.length); buildActs(); }
+  function read() { fields.forEach((k) => (plan[k] = f(k).value)); const n = parseFloat(f('length').value); plan.length = isFinite(n) ? n : NaN; }
+  function buildActs() {
+    const box = q('.lp-acts'); box.replaceChildren();
+    plan.activities.forEach((a, i) => {
+      const d = document.createElement('div'); d.className = 'lp-act';
+      const n = Object.assign(document.createElement('input'), { value: a.name, placeholder: 'Activity name', maxLength: 80 }); n.setAttribute('aria-label', `Activity ${i + 1} name`);
+      const m = Object.assign(document.createElement('input'), { value: String(a.mins), inputMode: 'numeric' }); m.setAttribute('aria-label', `Activity ${i + 1} minutes`);
+      const rm = Object.assign(document.createElement('button'), { type: 'button', className: 'btn secondary rm', textContent: 'x', title: 'Remove activity' }); rm.setAttribute('aria-label', `Remove activity ${i + 1}`);
+      const t = Object.assign(document.createElement('textarea'), { value: a.details, rows: 2, placeholder: 'What happens, who does what' }); t.setAttribute('aria-label', `Activity ${i + 1} details`);
+      n.addEventListener('input', () => { a.name = n.value; run(); }); t.addEventListener('input', () => { a.details = t.value; run(); });
+      m.addEventListener('input', () => { const v = parseFloat(m.value); a.mins = isFinite(v) && v > 0 ? v : 0; run(); });
+      rm.addEventListener('click', () => { plan.activities.splice(i, 1); buildActs(); run(); });
+      d.append(n, m, rm, t); box.append(d);
+    });
+  }
+  function run() {
+    read();
+    const tm = timing(plan), el = q('.lp-time'); el.textContent = tm.text; el.className = 'lp-time ' + (tm.state === 'ok' ? 'ok' : tm.state === 'over' || tm.state === 'bad' ? 'over' : '');
+    const secs = sections(plan), tbl = q<HTMLTableElement>('.lp-tbl'), msg = q('.lp-msg'); tbl.replaceChildren(); msg.hidden = true;
+    if (!secs.length) { msg.hidden = false; msg.textContent = 'Fill in some of the plan to see it here.'; return; }
+    const tb = tbl.createTBody();
+    const head = tbl.createTHead().insertRow(); const th = document.createElement('th'); th.colSpan = 4; const h = document.createElement('h3'); h.textContent = plan.title.trim() || 'Lesson plan'; th.append(h); head.append(th);
+    for (const s of secs) {
+      const hr = tb.insertRow(); const c = hr.insertCell(); c.colSpan = 4; const b = document.createElement('strong'); b.textContent = s.title; c.append(b);
+      (s.facts ?? []).forEach(([k, v]) => { const r = tb.insertRow(); r.insertCell().textContent = k; const c2 = r.insertCell(); c2.colSpan = 3; c2.textContent = v; });
+      (s.text ?? []).forEach((t) => { const r = tb.insertRow(); const c2 = r.insertCell(); c2.colSpan = 4; c2.textContent = t; });
+      if (s.table) { const r = tb.insertRow(); s.table.head.forEach((x) => { const c2 = document.createElement('th'); c2.textContent = x; r.append(c2); }); s.table.rows.forEach((row) => { const r2 = tb.insertRow(); row.forEach((x) => (r2.insertCell().textContent = x)); }); }
+      if (s.note) { const r = tb.insertRow(); const c2 = r.insertCell(); c2.colSpan = 4; c2.textContent = s.note; c2.style.color = 'var(--muted)'; }
+    }
+  }
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('.lp-act')) return; run(); });
+  q('.lp-add').addEventListener('click', () => { plan.activities.push({ name: '', mins: Math.max(0, timing(plan).diff) || 5, details: '' }); buildActs(); run(); });
+  q('.lp-fit').addEventListener('click', () => { read(); plan.activities = fitLast(plan); buildActs(); run(); });
+  q('.lp-sample').addEventListener('click', () => { plan = samplePlan(); fill(); run(); });
+  q('.lp-print').addEventListener('click', () => window.print());
+  q('.lp-copy').addEventListener('click', async () => { read(); try { await navigator.clipboard.writeText(plainText(plan)); } catch { /* ignore */ } const ok = q('.lp-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  wireDownloads(q('.dl'), () => { read(); return { title: plan.title.trim() || 'Lesson plan', file: fileSafe(plan.title || 'lesson-plan'), sections: sections(plan) }; });
+  fill(); run();
+</script>

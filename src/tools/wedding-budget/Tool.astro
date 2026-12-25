@@ -1,0 +1,152 @@
+---
+// #T1456 Wedding budget. Maths in src/lib/gaps/wedding-budget.ts.
+---
+<div class="tool-ui wb">
+  <section class="panel">
+    <div class="wb-top">
+      <label>Total budget <input class="wb-total" inputmode="decimal" value="20000" /></label>
+      <label>Number of guests <input class="wb-guests" inputmode="numeric" value="100" /></label>
+      <label>Currency symbol
+        <select class="wb-cur"><option>$</option><option>£</option><option>€</option><option>₹</option><option>AED</option><option>SAR</option><option>C$</option><option value="">None</option></select>
+      </label>
+    </div>
+    <p class="wb-hint">The shares below split your total into an estimate for each item. Change any share. Type what things really cost in Actual, and what you have already paid in Paid.</p>
+  </section>
+  <section class="panel">
+    <div class="wb-scroll"><table class="wb-tbl">
+      <thead><tr><th>Item</th><th>Share %</th><th>Estimated</th><th>Actual</th><th>Paid</th><th>Left to pay</th><th><span class="wb-sr">Remove</span></th></tr></thead>
+      <tbody class="wb-body"></tbody>
+      <tfoot class="wb-foot"></tfoot>
+    </table></div>
+    <div class="wb-btns">
+      <button type="button" class="wb-add">Add a row</button>
+      <button type="button" class="wb-norm">Make shares add up to 100%</button>
+      <button type="button" class="wb-reset">Reset to suggested split</button>
+      <button type="button" class="wb-print">Print view</button>
+    </div>
+  </section>
+  <section class="panel wb-res" aria-live="polite">
+    <p class="wb-big wb-sum"></p>
+    <p class="wb-line wb-pg"></p>
+    <ul class="wb-warn"></ul>
+  </section>
+  <section class="panel wb-keep">
+    <label class="wb-chk"><input type="checkbox" class="wb-remember" /> Remember on this device</label>
+    <p class="wb-hint">Off by default. When ticked, your numbers are kept in this browser only and never sent anywhere.</p>
+    <button type="button" class="wb-clear">Clear saved numbers</button>
+    <p class="wb-hint wb-keepmsg" role="status"></p>
+  </section>
+  <p class="wb-hint">Shares are a starting point, not a rule. Real wedding costs vary a lot by place and season.</p>
+</div>
+
+<style is:inline>
+  .wb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wb .panel { padding: 16px; }
+  .wb-top { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .wb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wb input:not([type=checkbox]), .wb select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wb input:focus, .wb select:focus { border-color: var(--accent); outline: none; }
+  .wb-hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .wb-scroll { overflow-x: auto; }
+  .wb-tbl { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+  .wb-tbl th, .wb-tbl td { text-align: left; padding: 4px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .wb-tbl td input { padding: 6px 7px; }
+  .wb-tbl .num { text-align: right; white-space: nowrap; }
+  .wb-tbl tfoot td { font-weight: 700; }
+  .wb-tbl .over { color: var(--warn); font-weight: 600; }
+  .wb-tbl .under { color: var(--good, #1a7f37); }
+  .wb-sr { position: absolute; left: -9999px; }
+  .wb-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .wb button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wb-tbl .wb-del { min-height: 36px; padding: 4px 9px; }
+  .wb-res p { margin: 4px 0; }
+  .wb-big { font-size: 20px; font-weight: 700; }
+  .wb-warn { margin: 8px 0 0; padding-left: 18px; color: var(--warn); font-size: 14px; }
+  .wb-chk { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; color: var(--ink) !important; }
+  .wb-keep button { margin-top: 10px; }
+  @media print {
+    body * { visibility: hidden; }
+    .wb, .wb * { visibility: visible; }
+    .wb { position: absolute; left: 0; top: 0; width: 100%; }
+    .wb-btns, .wb-keep, .wb-del, .wb-top select { display: none !important; }
+    .wb input { border: none !important; }
+  }
+</style>
+
+<script>
+  import { compute, defaultRows, normalise, type BudgetRow } from '../../lib/gaps/wedding-budget';
+  const root = document.querySelector('.wb') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const totalEl = $<HTMLInputElement>('.wb-total'), guestEl = $<HTMLInputElement>('.wb-guests'), curEl = $<HTMLSelectElement>('.wb-cur');
+  const body = $<HTMLElement>('.wb-body'), foot = $<HTMLElement>('.wb-foot');
+  const rememberEl = $<HTMLInputElement>('.wb-remember'), keepMsg = $<HTMLElement>('.wb-keepmsg');
+  const KEY = 'fibub-wedding-budget-v1';
+  const num = (s: string) => { const v = Number(String(s).replace(/,/g, '')); return Number.isFinite(v) && v > 0 ? v : 0; };
+  let rows: BudgetRow[] = defaultRows();
+  const money = (v: number) => { const c = curEl.value; return (v < 0 ? '-' : '') + (c ? c + ' ' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); };
+  const calc = () => compute(num(totalEl.value), num(guestEl.value), rows);
+
+  function save() {
+    if (!rememberEl.checked) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ total: totalEl.value, guests: guestEl.value, cur: curEl.value, rows })); keepMsg.textContent = 'Saved on this device.'; } catch { keepMsg.textContent = 'Could not save in this browser.'; }
+  }
+
+  function build() {
+    body.textContent = '';
+    rows.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><input data-f="name" aria-label="Item name" /></td><td><input data-f="pct" inputmode="decimal" aria-label="Share percent" size="4" /></td><td class="num wb-est"></td><td><input data-f="actual" inputmode="decimal" aria-label="Actual cost" placeholder="0" /></td><td><input data-f="paid" inputmode="decimal" aria-label="Paid so far" placeholder="0" /></td><td class="num wb-owed"></td><td><button type="button" class="wb-del" aria-label="Remove row">&times;</button></td>';
+      (tr.querySelector('[data-f=name]') as HTMLInputElement).value = r.name;
+      (tr.querySelector('[data-f=pct]') as HTMLInputElement).value = String(r.pct);
+      (tr.querySelector('[data-f=actual]') as HTMLInputElement).value = r.actual ? String(r.actual) : '';
+      (tr.querySelector('[data-f=paid]') as HTMLInputElement).value = r.paid ? String(r.paid) : '';
+      tr.addEventListener('input', (e) => {
+        const t = e.target as HTMLInputElement, f = t.dataset.f; if (!f) return;
+        if (f === 'name') r.name = t.value; else (r as any)[f] = num(t.value);
+        refresh(); save();
+      });
+      tr.querySelector('.wb-del')!.addEventListener('click', () => { rows.splice(i, 1); build(); refresh(); save(); });
+      body.append(tr);
+    });
+  }
+
+  function refresh() {
+    const res = calc();
+    [...body.children].forEach((tr, i) => {
+      const r = res.rows[i]; if (!r) return;
+      tr.querySelector('.wb-est')!.textContent = money(r.estimate);
+      const o = tr.querySelector('.wb-owed') as HTMLElement; o.textContent = money(r.owed);
+      o.className = 'num wb-owed ' + (r.status === 'over' ? 'over' : r.status === 'under' ? 'under' : '');
+      o.title = r.status === 'over' ? `${money(r.diff)} over the estimate` : r.status === 'under' ? `${money(-r.diff)} under the estimate` : '';
+    });
+    foot.innerHTML = '<tr><td>Total</td><td class="wb-fp"></td><td class="num wb-fe"></td><td class="num wb-fa"></td><td class="num wb-fpd"></td><td class="num wb-fo"></td><td></td></tr>';
+    foot.querySelector('.wb-fp')!.textContent = res.pctSum + '%';
+    foot.querySelector('.wb-fe')!.textContent = money(res.estimate);
+    foot.querySelector('.wb-fa')!.textContent = money(res.actual);
+    foot.querySelector('.wb-fpd')!.textContent = money(res.paid);
+    foot.querySelector('.wb-fo')!.textContent = money(res.owed);
+    const T = num(totalEl.value);
+    $('.wb-sum').textContent = `Expected cost ${money(res.expected)} of ${money(T)}: ${res.left >= 0 ? money(res.left) + ' left' : money(-res.left) + ' over'}.`;
+    $('.wb-pg').textContent = num(guestEl.value) ? `Cost per guest: ${money(res.perGuest)} expected (${money(res.perGuestEstimate)} on the estimates).` : 'Add a number of guests to see the cost per guest.';
+    const ul = $<HTMLElement>('.wb-warn'); ul.textContent = '';
+    for (const w of res.warnings) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+  }
+
+  for (const e of [totalEl, guestEl]) e.addEventListener('input', () => { refresh(); save(); });
+  curEl.addEventListener('change', () => { refresh(); save(); });
+  $('.wb-add').addEventListener('click', () => { rows.push({ name: 'New item', pct: 0, actual: 0, paid: 0 }); build(); refresh(); save(); });
+  $('.wb-norm').addEventListener('click', () => { rows = normalise(rows); build(); refresh(); save(); });
+  $('.wb-reset').addEventListener('click', () => { rows = defaultRows(); build(); refresh(); save(); });
+  $('.wb-print').addEventListener('click', () => window.print());
+  rememberEl.addEventListener('change', () => { if (rememberEl.checked) save(); else { try { localStorage.removeItem(KEY); } catch {} keepMsg.textContent = 'Nothing is kept.'; } });
+  $('.wb-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} rememberEl.checked = false; keepMsg.textContent = 'Saved numbers cleared.'; });
+
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s) {
+      const d = JSON.parse(s);
+      if (Array.isArray(d.rows)) { rows = d.rows.map((r: any) => ({ name: String(r.name || ''), pct: +r.pct || 0, actual: +r.actual || 0, paid: +r.paid || 0 })); totalEl.value = String(d.total ?? ''); guestEl.value = String(d.guests ?? ''); curEl.value = d.cur ?? '$'; rememberEl.checked = true; keepMsg.textContent = 'Loaded your saved numbers.'; }
+    }
+  } catch {}
+  build(); refresh();
+</script>

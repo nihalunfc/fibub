@@ -1,0 +1,104 @@
+---
+// #T1975 CD calculator
+---
+<div class="tool-ui cdc">
+  <section class="panel">
+    <h3>Your CD</h3>
+    <div class="r">
+      <label>Deposit (USD) <input data-k="p" inputmode="decimal" value="10000" /></label>
+      <label>Rate (%) <input data-k="rate" inputmode="decimal" value="4.5" /></label>
+      <label>The rate is an
+        <select data-k="type"><option value="apy">APY (yearly yield, after compounding)</option><option value="apr">APR / stated rate (before compounding)</option></select>
+      </label>
+      <label>Compounded <select data-k="comp"><option value="daily">Daily</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annual">Yearly</option></select></label>
+      <label>Term (months) <input data-k="mo" inputmode="numeric" value="12" /></label>
+    </div>
+    <details>
+      <summary>Early withdrawal</summary>
+      <div class="r">
+        <label>Penalty (months of interest) <input data-k="pen" inputmode="decimal" value="3" /></label>
+        <label>You take the money out in month <input data-k="wd" inputmode="numeric" value="6" /></label>
+      </div>
+      <p class="fine">Banks charge different penalties (often 3 months of interest on a 1-year CD, more on longer ones). Type yours from the CD's terms.</p>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big out-mat"></p>
+    <p class="out-int"></p>
+    <p class="out-apy"></p>
+    <p class="out-pen"></p>
+    <p class="say out-say"></p>
+    <button type="button" class="copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>CD ladder</h3>
+    <p class="say">Split a sum equally into CDs of 1, 2, 3 ... years. Type the APY for each term, comma separated.</p>
+    <div class="r">
+      <label>Total to ladder (USD) <input data-k="lt" inputmode="decimal" value="50000" /></label>
+      <label>APY for 1, 2, 3 ... years (%) <input data-k="lr" value="4.4, 4.3, 4.2, 4.1, 4.0" /></label>
+    </div>
+    <div aria-live="polite"><p class="lad-sum"></p><div class="tw"><table class="lad"><thead><tr><th>Term</th><th>Amount</th><th>APY</th><th>At maturity</th></tr></thead><tbody></tbody></table></div></div>
+  </section>
+  <p class="fine">FDIC note: the FDIC insures deposits, including CDs, at insured banks up to $250,000 per depositor, per insured bank, per ownership category (fdic.gov, checked 2026-12-08). Credit unions are insured by the NCUA instead. Check the official source. Rates here are what you type; there are no live rates. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .cdc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cdc .panel { padding: 16px; }
+  .cdc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cdc .r { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .cdc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cdc input, .cdc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .cdc input:focus, .cdc select:focus { border-color: var(--accent); outline: none; }
+  .cdc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .cdc .big { font-size: 24px; font-weight: 700; }
+  .cdc .sub, .cdc .fine { color: var(--muted); font-size: 13px; }
+  .cdc .say { color: var(--muted); font-size: 14px; }
+  .cdc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cdc .tw { overflow-x: auto; }
+  .cdc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cdc th, .cdc td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .cdc .ok { color: var(--ok, #0a7a3d); font-weight: 700; } .cdc .bad { color: var(--bad, #b3261e); font-weight: 700; }
+  .cdc details summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+</style>
+
+<script>
+  import { cd, ladder } from '../../lib/everyday/cd-calculator';
+  const root = document.querySelector('.cdc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const m = (v: number) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  const cell = (tr: HTMLElement, vals: string[]) => vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); });
+  let copyText = '';
+  const calc = () => {
+    for (const c of ['out-mat', 'out-int', 'out-apy', 'out-pen']) q(c).textContent = '';
+    copyText = '';
+    const p = num(el('p').value), rate = num(el('rate').value), mo = num(el('mo').value), pen = num(el('pen').value), wd = num(el('wd').value);
+    el('comp').disabled = el('type').value === 'apy';
+    if (!(p > 0)) { q('out-say').textContent = 'Type the deposit (a number more than 0).'; return; }
+    if (!(rate >= 0) || rate > 100) { q('out-say').textContent = 'Type a rate between 0 and 100 (for example 4.5).'; return; }
+    if (!(mo > 0) || mo > 600) { q('out-say').textContent = 'Type a term in months, from 1 to 600 (for example 12).'; return; }
+    const r = cd({ deposit: p, ratePct: rate, rateType: el('type').value as 'apy' | 'apr', comp: el('comp').value, months: mo, penaltyMonths: pen >= 0 ? pen : 0, withdrawMonth: wd >= 0 ? wd : 0 });
+    q('out-mat').textContent = `${m(r.maturity)} at maturity`;
+    q('out-int').textContent = `Interest earned over ${mo} months: ${m(r.interest)}.`;
+    q('out-apy').textContent = `APY ${r.apy.toFixed(3)}% and stated rate (APR) ${r.apr.toFixed(3)}%. The APY is the one to compare between banks.`;
+    if (pen > 0) {
+      q('out-pen').textContent = `If you leave in month ${r.withdrawMonth}: interest earned ${m(r.earnedAtWithdraw)}, penalty ${m(r.penalty)}, you get ${m(r.netAtWithdraw)}` + (r.lostPrincipal > 0 ? ` (${m(r.lostPrincipal)} less than you put in).` : '.') + (Number.isFinite(r.breakEven) ? ` Interest first covers the penalty in month ${r.breakEven}.` : ' Interest never covers the penalty within the term.');
+    }
+    q('out-say').textContent = 'A working example, not a quote. Interest on a CD is usually taxable income for the year it is credited. Check the official source and your CD agreement.';
+    copyText = `CD: ${m(p)} at ${rate}% ${el('type').value.toUpperCase()} for ${mo} months: ${m(r.maturity)} at maturity (interest ${m(r.interest)}).`;
+  };
+  const lad = () => {
+    const t = num(el('lt').value), apys = el('lr').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+    const tb = root.querySelector('.lad tbody') as HTMLElement; tb.innerHTML = ''; const s = q('lad-sum');
+    if (!(t > 0)) { s.textContent = 'Type the total to ladder (a number more than 0).'; return; }
+    if (apys.length < 2 || apys.length > 10 || apys.some((x) => !(x >= 0) || x > 100)) { s.textContent = 'Type 2 to 10 APYs, like 4.4, 4.3, 4.2.'; return; }
+    const L = ladder(t, apys);
+    s.textContent = `${apys.length} rungs of ${m(L.each)}. First-year interest across all rungs: ${m(L.firstYear)}, a blended ${L.blendedApy.toFixed(2)}% APY. One CD matures every year, so cash is never locked for more than a year at a time.`;
+    L.rungs.forEach((r) => { const tr = document.createElement('tr'); cell(tr, [`${r.years} yr`, m(L.each), r.apy + '%', m(r.maturity)]); tb.append(tr); });
+  };
+  const all = () => { calc(); lad(); };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', all));
+  q('copy').addEventListener('click', () => { if (copyText) navigator.clipboard?.writeText(copyText); });
+  all();
+</script>

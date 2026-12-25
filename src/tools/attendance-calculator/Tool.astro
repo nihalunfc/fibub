@@ -1,0 +1,104 @@
+---
+// #T1247 Attendance calculator: percentage, classes you can miss, classes needed.
+---
+<div class="tool-ui at">
+  <section class="panel">
+    <label class="at-tg">Target attendance <span class="at-suf"><input data-k="target" inputmode="decimal" value="75" /><i>%</i></span></label>
+    <div class="at-rows"></div>
+    <p><button type="button" class="btn secondary at-add">Add subject</button></p>
+  </section>
+  <section class="panel at-res" aria-live="polite">
+    <h2>Your attendance</h2>
+    <p class="at-main"></p>
+    <div class="at-wrap"><table class="at-tbl"><thead><tr><th>Subject</th><th>Done</th><th>%</th><th>What it means</th></tr></thead><tbody></tbody></table></div>
+    <p class="at-work"></p>
+    <p><button type="button" class="btn at-copy">Copy result</button> <button type="button" class="btn secondary at-csv">Download CSV</button></p>
+  </section>
+  <p class="at-fine">Rules differ by school and some count approved leave, so check your own school's rule. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .at { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .at > * { min-width: 0; }
+  .at h2 { margin: 0 0 8px; font-size: 18px; }
+  .at .panel { padding: 16px; }
+  .at label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .at input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .at input:focus { border-color: var(--accent); outline: none; }
+  .at-tg { max-width: 220px; margin-bottom: 12px; }
+  .at-suf { position: relative; display: block; } .at-suf i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); }
+  .at-row { display: grid; grid-template-columns: 1fr 1fr 1fr 44px; gap: 8px; align-items: end; margin-bottom: 10px; }
+  .at-row label:first-child { grid-column: 1 / -2; }
+  .at-row .at-x { grid-column: 4; grid-row: 1; align-self: end; }
+  .at-x { min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; font-size: 18px; cursor: pointer; }
+  .at-main { font-size: 18px; margin: 0 0 10px; }
+  .at-wrap { overflow-x: auto; }
+  .at-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .at-tbl th, .at-tbl td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .at-ok { color: var(--good, #0a7a3b); font-weight: 650; } .at-bad { color: var(--bad, #b3261e); font-weight: 650; }
+  .at-work, .at-fine { font-size: 14px; color: var(--muted); }
+  @media print { .at-add, .at-copy, .at-csv, .at-x, .at-fine { display: none; } }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.at')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const rowsEl = q('.at-rows');
+  const addRow = (name = '', a = '', t = '') => {
+    const d = document.createElement('div'); d.className = 'at-row';
+    d.innerHTML = `<label>Subject<input data-r="n" maxlength="40" placeholder="Maths" /></label><label>Attended<input data-r="a" inputmode="numeric" /></label><label>Total held<input data-r="t" inputmode="numeric" /></label><button type="button" class="at-x" aria-label="Remove this subject">×</button>`;
+    (d.querySelector('[data-r="n"]') as HTMLInputElement).value = name; (d.querySelector('[data-r="a"]') as HTMLInputElement).value = a; (d.querySelector('[data-r="t"]') as HTMLInputElement).value = t;
+    rowsEl.appendChild(d);
+  };
+  /** Pure maths on whole classes. p is the target in percent. */
+  const calc = (a: number, t: number, p: number) => {
+    const pct = (a / t) * 100;
+    const miss = Math.max(0, Math.floor((100 * a - p * t) / p + 1e-9));
+    let need = 0, impossible = false;
+    if (pct < p - 1e-9) { if (p >= 100) impossible = true; else need = Math.ceil((p * t - 100 * a) / (100 - p) - 1e-9); }
+    return { pct, ok: pct >= p - 1e-9, miss, need, impossible };
+  };
+  const fmt = (x: number) => (Math.round(x * 10) / 10).toString();
+  let last = '', lastRows: (string | number)[][] = [];
+  function run() {
+    const p = parseFloat(q<HTMLInputElement>('[data-k="target"]').value.replace(',', '.'));
+    const body = q('.at-tbl tbody'); body.innerHTML = '';
+    const main = q('.at-main'), work = q('.at-work');
+    if (!(p > 0 && p <= 100)) { main.textContent = 'Type a target between 1 and 100.'; work.textContent = ''; last = ''; return; }
+    let A = 0, T = 0, n = 0; const out: string[] = []; lastRows = [['Subject', 'Attended', 'Total', 'Percent', 'Result']];
+    rowsEl.querySelectorAll<HTMLElement>('.at-row').forEach((r, i) => {
+      const g = (k: string) => (r.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value.trim();
+      const a = Number(g('a')), t = Number(g('t')), name = g('n') || `Subject ${i + 1}`;
+      const tr = document.createElement('tr');
+      const cell = (s: string, c = '') => { const td = document.createElement('td'); td.textContent = s; if (c) td.className = c; tr.appendChild(td); };
+      cell(name);
+      if (g('a') === '' || g('t') === '') { cell('-'); cell('-'); cell('Enter both numbers.'); }
+      else if (!Number.isInteger(a) || !Number.isInteger(t) || a < 0 || t < 0) { cell('-'); cell('-'); cell('Use whole numbers, 0 or more.'); }
+      else if (t === 0) { cell('0 of 0'); cell('-'); cell('No classes held yet.'); }
+      else if (a > t) { cell(`${a} of ${t}`); cell('-'); cell('Attended cannot be more than the total.'); }
+      else {
+        const c = calc(a, t, p); A += a; T += t; n++;
+        const msg = c.ok ? (c.miss > 0 ? `Above target. You can miss ${c.miss} more ${c.miss === 1 ? 'class' : 'classes'}.` : 'At the target. Do not miss the next class.') : c.impossible ? 'Cannot reach 100% now.' : `Below target. Attend the next ${c.need} ${c.need === 1 ? 'class' : 'classes'} in a row.`;
+        cell(`${a} of ${t}`); cell(fmt(c.pct) + '%', c.ok ? 'at-ok' : 'at-bad'); cell(msg);
+        out.push(`${name}: ${a}/${t} = ${fmt(c.pct)}%. ${msg}`); lastRows.push([name, a, t, fmt(c.pct), msg]);
+      }
+      body.appendChild(tr);
+    });
+    if (!n) { main.textContent = 'Enter the classes you attended and the total held to see your attendance.'; work.textContent = ''; last = ''; return; }
+    const c = calc(A, T, p);
+    const head = n > 1 ? `All subjects: ${A} of ${T} classes = ${fmt(c.pct)}%.` : `You attended ${A} of ${T} classes = ${fmt(c.pct)}%.`;
+    const tail = c.ok ? (c.miss > 0 ? ` You can miss ${c.miss} more ${c.miss === 1 ? 'class' : 'classes'} and stay at ${fmt(p)}% or above.` : ` You are right at ${fmt(p)}%, so do not miss the next class.`) : c.impossible ? ` You cannot get back to 100% now.` : ` You need to attend the next ${c.need} ${c.need === 1 ? 'class' : 'classes'} in a row to reach ${fmt(p)}%.`;
+    main.textContent = head + tail;
+    work.textContent = c.ok ? `Working: most you can miss = floor(${A} / ${fmt(p / 100)} - ${T}) = ${c.miss}.` : c.impossible ? '' : `Working: classes needed = (${fmt(p)}% of ${T} - ${A}) / (1 - ${fmt(p / 100)}), rounded up = ${c.need}.`;
+    last = [head + tail, ...out].join('\n');
+  }
+  addRow('Maths', '33', '40'); addRow();
+  root.addEventListener('input', run);
+  q('.at-add').addEventListener('click', () => { addRow(); run(); });
+  rowsEl.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.at-x'); if (b) { if (rowsEl.children.length > 1) b.parentElement!.remove(); else rowsEl.querySelectorAll('input').forEach((i) => ((i as HTMLInputElement).value = '')); run(); } });
+  q('.at-copy').addEventListener('click', async (e) => { if (last) { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  q('.at-csv').addEventListener('click', () => { if (lastRows.length > 1) save(new TextEncoder().encode(csv(lastRows)), 'attendance.csv', 'text/csv'); });
+  run();
+</script>

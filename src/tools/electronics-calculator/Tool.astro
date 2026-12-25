@@ -1,0 +1,198 @@
+---
+// #T1432 Electronics calculator
+const tabs = [['555', '555 timer'], ['div', 'Voltage divider'], ['rc', 'RC and RL'], ['lc', 'LC resonance'], ['smd', 'SMD codes']];
+---
+<div class="tool-ui ec">
+  <div class="ec-tabs" role="tablist" aria-label="Calculators">
+    {tabs.map(([id, n], i) => <button type="button" role="tab" data-tab={id} aria-selected={i === 0 ? 'true' : 'false'}>{n}</button>)}
+  </div>
+  <p class="ec-small">Type values with a prefix if you like: 10k, 4.7u, 100n, 1M, 2.2m. The unit letters after it are ignored.</p>
+
+  <section class="panel" data-p="555">
+    <h3>555 timer</h3>
+    <div class="ec-row">
+      <label>R1 (ohms) <input data-k="a1" value="1k" spellcheck="false" /></label>
+      <label>R2 (ohms) <input data-k="a2" value="10k" spellcheck="false" /></label>
+      <label>C (farads) <input data-k="ac" value="100n" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="astable" aria-live="polite"></p>
+    <h4>Pick R2 for a wanted frequency</h4>
+    <div class="ec-row">
+      <label>Wanted frequency (Hz) <input data-k="af" value="1k" spellcheck="false" /></label>
+    </div>
+    <p class="ec-small">Uses the R1 and C above.</p>
+    <p class="ec-out" data-o="astabler2" aria-live="polite"></p>
+    <h4>Monostable (one pulse)</h4>
+    <div class="ec-row">
+      <label>R (ohms) <input data-k="mr" value="10k" spellcheck="false" /></label>
+      <label>C (farads) <input data-k="mc" value="100u" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="mono" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" data-p="div" hidden>
+    <h3>Voltage divider</h3>
+    <div class="ec-row">
+      <label>Input voltage (V) <input data-k="vin" value="12" spellcheck="false" /></label>
+      <label>R1, top (ohms) <input data-k="r1" value="10k" spellcheck="false" /></label>
+      <label>R2, bottom (ohms) <input data-k="r2" value="5k" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="div" aria-live="polite"></p>
+    <h4>Solve a resistor for a wanted output</h4>
+    <div class="ec-row">
+      <label>Wanted output (V) <input data-k="vo" value="5" spellcheck="false" /></label>
+    </div>
+    <p class="ec-small">Uses the input voltage and R1 or R2 above. The nearest standard E24 value is shown too.</p>
+    <p class="ec-out" data-o="divsolve" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" data-p="rc" hidden>
+    <h3>RC and RL time constant</h3>
+    <div class="ec-row">
+      <label>Circuit <select data-k="kind"><option value="rc">RC (resistor and capacitor)</option><option value="rl">RL (resistor and inductor)</option></select></label>
+      <label>R (ohms) <input data-k="rr" value="10k" spellcheck="false" /></label>
+      <label><span data-k="reactlabel">C (farads)</span> <input data-k="rx" value="100n" spellcheck="false" /></label>
+      <label>Time to reach (% of final) <input data-k="pct" value="90" inputmode="decimal" /></label>
+    </div>
+    <p class="ec-out" data-o="rc" aria-live="polite"></p>
+    <div class="ec-tablewrap"><table class="ec-table"><thead><tr><th>Time</th><th>Seconds</th><th>Charged</th></tr></thead><tbody data-o="rctable"></tbody></table></div>
+    <canvas class="ec-canvas" data-o="curve" height="150" role="img" aria-label="Charging curve"></canvas>
+  </section>
+
+  <section class="panel" data-p="lc" hidden>
+    <h3>LC resonance</h3>
+    <div class="ec-row">
+      <label>L (henries) <input data-k="ll" value="10u" spellcheck="false" /></label>
+      <label>C (farads) <input data-k="lcc" value="100p" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="lc" aria-live="polite"></p>
+    <h4>Pick a part for a wanted frequency</h4>
+    <div class="ec-row">
+      <label>Wanted frequency (Hz) <input data-k="lf" value="1M" spellcheck="false" /></label>
+    </div>
+    <p class="ec-small">Gives C for the L above, and L for the C above.</p>
+    <p class="ec-out" data-o="lcsolve" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" data-p="smd" hidden>
+    <h3>SMD resistor code</h3>
+    <div class="ec-row">
+      <label>Code on the part (like 472, 1002, 4R7, 01C) <input data-k="rcode" value="472" spellcheck="false" autocapitalize="characters" /></label>
+      <label>Or a resistance to write as a code (ohms) <input data-k="rval" value="10k" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="rdec" aria-live="polite"></p>
+    <p class="ec-out" data-o="renc" aria-live="polite"></p>
+    <h3>Ceramic capacitor code</h3>
+    <div class="ec-row">
+      <label>Code on the part (like 104, 473, 4R7, 224K) <input data-k="ccode" value="104" spellcheck="false" autocapitalize="characters" /></label>
+      <label>Or a capacitance to write as a code (farads) <input data-k="cval" value="100n" spellcheck="false" /></label>
+    </div>
+    <p class="ec-out" data-o="cdec" aria-live="polite"></p>
+    <p class="ec-out" data-o="cenc" aria-live="polite"></p>
+  </section>
+
+  <p class="ec-fine">Formulas: standard circuit theory (555 timing from the manufacturer datasheets: high time 0.693 (R1+R2) C, low time 0.693 R2 C, one-shot 1.1 R C), EIA-96 (E96) and three-digit marking conventions, checked 2026-12-07. Check the official source and your part's datasheet. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ec { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ec .panel { padding: 16px; }
+  .ec h3 { font-size: 16px; margin: 0 0 10px; }
+  .ec h4 { font-size: 14px; margin: 16px 0 8px; }
+  .ec-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ec-tabs button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ec-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ec-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ec label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; align-content: start; }
+  .ec input, .ec select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .ec input:focus, .ec select:focus { border-color: var(--accent); outline: none; }
+  .ec-out { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; white-space: pre-line; }
+  .ec-small, .ec-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .ec-tablewrap { overflow-x: auto; margin-top: 10px; }
+  .ec-table { border-collapse: collapse; font-size: 14px; }
+  .ec-table th, .ec-table td { padding: 4px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+  .ec-canvas { width: 100%; height: 150px; margin-top: 10px; display: block; }
+</style>
+
+<script>
+  import * as L from '../../lib/gaps/electronics-calculator';
+  const root = document.querySelector('.ec') as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const v = (k: string) => L.parseVal(inp(k).value);
+  const out = (k: string) => root.querySelector(`[data-o="${k}"]`) as HTMLElement;
+  const say = (k: string, t: string) => { out(k).textContent = t; };
+  const BAD = 'Type a number, like 10k or 4.7u.';
+  const ok = (...x: number[]) => x.every((n) => Number.isFinite(n) && n > 0);
+  const E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1];
+  const e24 = (x: number) => { const d = Math.floor(Math.log10(x)); let best = 0, bd = 1e9; for (const m of [...E24, 10]) { const c = m * 10 ** d, e = Math.abs(Math.log(c / x)); if (e < bd) { bd = e; best = c; } } return best; };
+
+  const t555 = () => {
+    const r1 = v('a1'), r2 = v('a2'), c = v('ac');
+    if (!ok(r1, r2, c)) say('astable', BAD); else {
+      const a = L.astable555(r1, r2, c);
+      say('astable', `Astable: ${L.eng(a.freq, 'Hz')} (period ${L.eng(a.period, 's')}).\nHigh ${L.eng(a.high, 's')}, low ${L.eng(a.low, 's')}, duty cycle ${+a.duty.toFixed(2)}%.`);
+    }
+    const f = v('af');
+    if (!ok(f, r1, c)) say('astabler2', BAD); else {
+      const x = L.astableR2(f, r1, c);
+      say('astabler2', Number.isNaN(x) ? 'R1 is too big for that frequency with this C. Use a smaller R1 or C.' : `R2 = ${L.eng(x, 'ohm')} (nearest standard value ${L.eng(e24(x), 'ohm')}) for ${L.eng(f, 'Hz')}.`);
+    }
+    const mr = v('mr'), mc = v('mc');
+    say('mono', ok(mr, mc) ? `Monostable pulse: ${L.eng(L.monostable555(mr, mc), 's')} (about 1.1 x R x C).` : BAD);
+  };
+  const tdiv = () => {
+    const vin = v('vin'), r1 = v('r1'), r2 = v('r2'), vo = v('vo');
+    say('div', ok(vin, r1, r2) ? `Output ${+L.dividerOut(vin, r1, r2).toPrecision(5)} V. Current ${L.eng(vin / (r1 + r2), 'A')}, power in the pair ${L.eng((vin * vin) / (r1 + r2), 'W')}.` : BAD);
+    if (!ok(vin, vo) || vo >= vin) { say('divsolve', 'The wanted output must be above 0 and below the input voltage.'); return; }
+    const lines: string[] = [];
+    if (ok(r1)) { const x = L.dividerR2(vin, vo, r1); lines.push(`With R1 = ${L.eng(r1, 'ohm')}: R2 = ${L.eng(x, 'ohm')} (standard ${L.eng(e24(x), 'ohm')} gives ${+L.dividerOut(vin, r1, e24(x)).toPrecision(4)} V).`); }
+    if (ok(r2)) { const x = L.dividerR1(vin, vo, r2); lines.push(`With R2 = ${L.eng(r2, 'ohm')}: R1 = ${L.eng(x, 'ohm')} (standard ${L.eng(e24(x), 'ohm')} gives ${+L.dividerOut(vin, e24(x), r2).toPrecision(4)} V).`); }
+    say('divsolve', lines.join('\n'));
+  };
+  const trc = () => {
+    const rl = inp('kind').value === 'rl', R = v('rr'), X = v('rx'), pct = Number(inp('pct').value);
+    (root.querySelector('[data-k="reactlabel"]') as HTMLElement).textContent = rl ? 'L (henries)' : 'C (farads)';
+    const body = out('rctable'); body.textContent = '';
+    if (!ok(R, X)) { say('rc', BAD); return; }
+    const tau = rl ? L.tauRL(X, R) : L.tauRC(R, X);
+    let t = `Time constant ${L.eng(tau, 's')} (${rl ? 'L / R' : 'R x C'}).`;
+    if (!rl) t += ` As a filter the cutoff is ${L.eng(L.cutoffRC(R, X), 'Hz')}.`;
+    if (pct > 0 && pct < 100) t += `\nReaches ${pct}% of its final value after ${L.eng(L.timeTo(pct / 100, tau), 's')}.`;
+    say('rc', t);
+    for (let n = 1; n <= 5; n++) { const tr = document.createElement('tr'); for (const c of [`${n} tau`, L.eng(n * tau, 's'), `${+(L.charged(n, 1) * 100).toFixed(1)}%`]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } body.append(tr); }
+    const cv = out('curve') as unknown as HTMLCanvasElement, w = (cv.width = cv.clientWidth || 300), h = cv.height, g = cv.getContext('2d')!;
+    const cs = getComputedStyle(root), ink = cs.getPropertyValue('--ink').trim() || '#000', acc = cs.getPropertyValue('--accent').trim() || '#06c', line = cs.getPropertyValue('--line').trim() || '#ccc';
+    g.clearRect(0, 0, w, h); g.strokeStyle = line; g.lineWidth = 1;
+    for (let n = 1; n <= 5; n++) { const x = 30 + ((w - 40) * n) / 5; g.beginPath(); g.moveTo(x, 8); g.lineTo(x, h - 20); g.stroke(); g.fillStyle = ink; g.font = '11px sans-serif'; g.fillText(n + 'τ', x - 6, h - 6); }
+    g.strokeStyle = acc; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i <= 100; i++) { const tt = (i / 100) * 5, x = 30 + ((w - 40) * tt) / 5, y = h - 20 - (h - 28) * L.charged(tt, 1); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke(); g.fillStyle = ink; g.fillText('100%', 0, 14); g.fillText('0', 14, h - 22);
+  };
+  const tlc = () => {
+    const l = v('ll'), c = v('lcc'), f = v('lf');
+    say('lc', ok(l, c) ? `Resonant frequency ${L.eng(L.resonance(l, c), 'Hz')}. Characteristic impedance ${L.eng(L.charImpedance(l, c), 'ohm')}.` : BAD);
+    say('lcsolve', ok(f) ? [ok(l) ? `C = ${L.eng(L.resonanceC(f, l), 'F')} with L = ${L.eng(l, 'H')}.` : '', ok(c) ? `L = ${L.eng(L.resonanceL(f, c), 'H')} with C = ${L.eng(c, 'F')}.` : ''].filter(Boolean).join('\n') : BAD);
+  };
+  const tsmd = () => {
+    const d = L.decodeResistor(inp('rcode').value);
+    say('rdec', 'error' in d ? d.error : `${inp('rcode').value.trim().toUpperCase()} is ${d.value === 0 ? '0 ohms (a jumper)' : L.eng(d.value, 'ohm')}. ${d.how}.`);
+    const rv = v('rval');
+    if (!ok(rv)) say('renc', 'Type a resistance like 4.7k.'); else {
+      const e = L.encodeResistor(rv), parts = [e.three && `3-digit ${e.three}`, e.four && `4-digit ${e.four}`, e.eia96 && `EIA-96 ${e.eia96}`].filter(Boolean);
+      say('renc', parts.length ? `${L.eng(rv, 'ohm')} is marked ${parts.join(', or ')}.` : `${L.eng(rv, 'ohm')} cannot be written exactly in these codes.`);
+    }
+    const c = L.decodeCapacitor(inp('ccode').value);
+    say('cdec', 'error' in c ? c.error : `${inp('ccode').value.trim().toUpperCase()} is ${L.capNames(c.pF)} (${+c.pF.toPrecision(6)} pF). ${c.how}.${c.tol ? ' Tolerance ' + c.tol + '.' : ''}`);
+    const cv = v('cval');
+    if (!ok(cv)) say('cenc', 'Type a capacitance like 100n.'); else { const code = L.encodeCapacitor(cv * 1e12); say('cenc', code ? `${L.capNames(cv * 1e12)} is marked ${code}.` : `${L.capNames(cv * 1e12)} cannot be written exactly as a 3-digit code.`); }
+  };
+  const run: Record<string, () => void> = { '555': t555, div: tdiv, rc: trc, lc: tlc, smd: tsmd };
+  root.querySelectorAll('[data-p]').forEach((p) => p.addEventListener('input', () => run[(p as HTMLElement).dataset.p!]()));
+  root.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+    const id = (b as HTMLElement).dataset.tab!;
+    root.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    root.querySelectorAll('[data-p]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== id));
+    run[id]();
+  }));
+  for (const f of Object.values(run)) f();
+</script>

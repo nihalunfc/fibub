@@ -1,0 +1,112 @@
+---
+// #T1225 Cleaning schedule maker
+---
+<div class="tool-ui cs">
+  <section class="panel">
+    <h3>1. Who is sharing the cleaning?</h3>
+    <label>Names, one per line or separated by commas <textarea data-k="people" rows="3">Asha, Ben, Chloe</textarea></label>
+    <h3 class="cs-h">2. The jobs</h3>
+    <label>One job per line as: job | daily, weekly or monthly | minutes (minutes are optional) <textarea data-k="tasks" rows="9"></textarea></label>
+    <p class="cs-small">Daily jobs are done every day, weekly jobs once a week (spread over the week), monthly jobs once in a four-week cycle, on a Saturday. Each job goes to whoever has the least work so far, and the same person does not get the same job twice running if someone else is free.</p>
+  </section>
+  <section class="panel cs-res" aria-live="polite">
+    <p class="cs-big cs-sum"></p>
+    <div class="cs-weeks" role="group" aria-label="Choose a week"></div>
+    <div class="cs-scroll"><table class="cs-tbl cs-chart"><thead><tr><th>Day</th><th>Jobs</th></tr></thead><tbody></tbody></table></div>
+    <h3 class="cs-h">Is it fair? Work per person over the four weeks</h3>
+    <div class="cs-scroll"><table class="cs-tbl cs-load"><thead><tr><th>Person</th><th>Jobs</th><th>Minutes</th></tr></thead><tbody></tbody></table></div>
+    <p class="cs-small cs-fair"></p>
+    <div class="cs-btns">
+      <button type="button" class="btn secondary cs-copy">Copy this week</button>
+      <button type="button" class="btn secondary cs-csv">Download CSV (4 weeks)</button>
+      <button type="button" class="btn secondary cs-print-b">Print this week</button>
+      <button type="button" class="btn secondary cs-reset">Reset</button>
+    </div>
+  </section>
+  <section class="panel">
+    <label class="cs-ck"><input type="checkbox" data-k="remember" /> Remember names and jobs on this device</label>
+    <p class="cs-small">Off by default. If you tick it, the names and jobs stay in this browser only and are never sent anywhere.</p>
+    <button type="button" class="btn secondary cs-clear">Clear remembered data</button> <span class="cs-cleared" aria-live="polite"></span>
+  </section>
+  <p class="cs-small">The four-week rotation and the fairness rule are fibub's own working; job minutes are only your own guesses. Nothing you type leaves this page.</p>
+  <div class="cs-print" aria-hidden="true"></div>
+</div>
+
+<style is:inline>
+  .cs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cs .panel { padding: 16px; }
+  .cs h3 { font-size: 16px; margin: 0 0 10px; }
+  .cs h3.cs-h { margin-top: 16px; }
+  .cs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cs textarea { font: inherit; font-size: 15px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; }
+  .cs textarea:focus { border-color: var(--accent); outline: none; }
+  .cs .cs-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 15px; }
+  .cs-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .cs-big { font-size: 20px; font-weight: 700; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .cs-weeks { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .cs-weeks button { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cs-weeks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+  .cs-scroll { overflow-x: auto; }
+  .cs-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cs-tbl th, .cs-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .cs-chart td:first-child { white-space: nowrap; font-weight: 700; }
+  .cs-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .cs .btn { padding: 8px 14px; min-height: 40px; }
+  .cs-cleared { font-size: 13px; color: var(--muted); }
+  .cs-print { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .cs-print, .cs-print * { visibility: visible !important; }
+    .cs-print { display: block; position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; font-size: 12pt; }
+    .cs-print table { border-collapse: collapse; width: 100%; } .cs-print td, .cs-print th { border: 1px solid #000; padding: 4px 6px; text-align: left; vertical-align: top; }
+  }
+</style>
+
+<script>
+  import { parseTasks, parsePeople, build, DAYS } from '../../lib/everyday/cleaning-schedule-maker';
+  const root = document.querySelector('.cs') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLTextAreaElement;
+  const KEY = 'fibub-cleaning-schedule-v1';
+  const DEFAULT_PEOPLE = 'Asha, Ben, Chloe';
+  const DEFAULT_TASKS = ['Wash dishes | daily | 15', 'Wipe kitchen counters | daily | 5', 'Take out the rubbish | weekly | 5', 'Vacuum living room | weekly | 20', 'Clean bathroom | weekly | 30', 'Mop floors | weekly | 25', 'Do laundry | weekly | 40', 'Change bed sheets | weekly | 15', 'Clean the fridge | monthly | 30', 'Dust shelves | monthly | 20', 'Clean the oven | monthly | 30'].join('\n');
+  let week = 0, weekLines: string[] = [], csv = '';
+  const text = (tag: string, t: string, cls = '') => { const e = document.createElement(tag); e.textContent = t; if (cls) e.className = cls; return e; };
+  const calc = () => {
+    const people = parsePeople(el('people').value), tasks = parseTasks(el('tasks').value);
+    const cb = $('.cs-chart tbody'), lb = $('.cs-load tbody'), sum = $('.cs-sum');
+    cb.innerHTML = ''; lb.innerHTML = ''; weekLines = []; csv = ''; $('.cs-fair').textContent = '';
+    if (!people.length) { sum.textContent = 'Add at least one name.'; $('.cs-weeks').innerHTML = ''; return; }
+    if (!tasks.length) { sum.textContent = 'Add at least one job, like: Clean bathroom | weekly | 30'; $('.cs-weeks').innerHTML = ''; return; }
+    if (people.length > 20 || tasks.length > 100) { sum.textContent = 'That is a lot: please keep it to 20 people and 100 jobs.'; return; }
+    const { occ, load } = build(tasks, people);
+    sum.textContent = `${tasks.length} jobs shared between ${people.length} ${people.length === 1 ? 'person' : 'people'}, week ${week + 1} of 4`;
+    const wb = $('.cs-weeks'); wb.innerHTML = '';
+    for (let w = 0; w < 4; w++) { const b = text('button', 'Week ' + (w + 1)) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(w === week)); b.addEventListener('click', () => { week = w; calc(); }); wb.append(b); }
+    for (let d = 0; d < 7; d++) {
+      const jobs = occ.filter((o) => o.week === week && o.day === d);
+      const tr = document.createElement('tr'); tr.append(text('td', DAYS[d]));
+      const td = document.createElement('td');
+      if (!jobs.length) td.textContent = 'Rest day'; else td.append(...jobs.flatMap((o, i) => [text('div', `${o.task.name}: ${o.who}`)]));
+      tr.append(td); cb.append(tr);
+      weekLines.push(`${DAYS[d]}: ` + (jobs.length ? jobs.map((o) => `${o.task.name} (${o.who})`).join('; ') : 'rest day'));
+    }
+    for (const o of occ) csv += `${o.week + 1},${DAYS[o.day]},"${o.task.name.replace(/"/g, '""')}",${o.task.freq},"${o.who.replace(/"/g, '""')}",${o.task.mins}\n`;
+    let lo = Infinity, hi = 0;
+    for (const p of people) { const l = load[p]; lo = Math.min(lo, l.mins); hi = Math.max(hi, l.mins); const tr = document.createElement('tr'); for (const t of [p, String(l.jobs), String(l.mins)]) tr.append(text('td', t)); lb.append(tr); }
+    $('.cs-fair').textContent = people.length > 1 ? `The busiest person has ${hi - lo} minutes more than the lightest over four weeks (${hi} against ${lo}). Jobs are split by minutes, so a long job counts for more than a short one.` : 'One person does everything.';
+    store();
+  };
+  const remember = () => el('remember').checked;
+  function store() { try { if (remember()) localStorage.setItem(KEY, JSON.stringify({ people: el('people').value, tasks: el('tasks').value })); } catch {} }
+  el('tasks').value = DEFAULT_TASKS;
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { el('remember').checked = true; el('people').value = s.people; el('tasks').value = s.tasks; } } catch {}
+  for (const k of ['people', 'tasks']) el(k).addEventListener('input', calc);
+  el('remember').addEventListener('change', () => { try { if (!remember()) localStorage.removeItem(KEY); else store(); } catch {} });
+  $('.cs-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} el('remember').checked = false; $('.cs-cleared').textContent = 'Cleared from this device.'; });
+  $('.cs-reset').addEventListener('click', () => { el('people').value = DEFAULT_PEOPLE; el('tasks').value = DEFAULT_TASKS; week = 0; calc(); });
+  $('.cs-copy').addEventListener('click', async () => { const b = $('.cs-copy'); try { await navigator.clipboard.writeText(`Cleaning plan, week ${week + 1}\n` + weekLines.join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the table'; } });
+  $('.cs-csv').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['week,day,job,how often,who,minutes\n' + csv], { type: 'text/csv' })); a.download = 'cleaning-schedule.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  $('.cs-print-b').addEventListener('click', () => { const p = $('.cs-print'); p.innerHTML = ''; p.append(text('h2', 'Cleaning chart, week ' + (week + 1))); p.append($('.cs-chart').cloneNode(true)); p.append(document.createElement('br')); p.append($('.cs-load').cloneNode(true)); window.print(); });
+  calc();
+</script>

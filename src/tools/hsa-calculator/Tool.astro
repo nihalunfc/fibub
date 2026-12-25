@@ -1,0 +1,89 @@
+---
+// #T1188 HSA calculator: 2026 limits, tax saved and growth.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your HSA</h2>
+    <div class="mc-grid">
+      <label>Health plan covers <select data-k="cov"><option value="self">Just me (self-only)</option><option value="family">Family</option></select></label>
+      <label>Your age <input data-k="age" inputmode="numeric" value="40" /></label>
+      <label>Yearly pay <input data-k="pay" inputmode="decimal" value="85,000" /></label>
+      <label>Filing status <select data-k="status"><option value="single">Single</option><option value="mfj">Married filing jointly</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label>
+      <label>You put in this year <input data-k="c" inputmode="decimal" value="4,400" /></label>
+      <label>Employer adds this year <input data-k="er" inputmode="decimal" value="0" /></label>
+      <label>State income tax rate (%) <input data-k="state" inputmode="decimal" value="0" /></label>
+      <label>Medical costs you pay each year <input data-k="med" inputmode="decimal" value="1,500" /></label>
+      <label>Yearly return if invested (%) <input data-k="ret" inputmode="decimal" value="5" /></label>
+      <label>Years to grow <input data-k="years" inputmode="numeric" value="20" /></label>
+      <label class="chk"><input type="checkbox" data-k="pay-roll" checked /> Money comes out of my paycheck (saves FICA too)</label>
+      <label class="chk"><input type="checkbox" data-k="invest" checked /> Pay medical costs from other money and let the HSA grow</label>
+    </div>
+    <p class="mc-hint">An HSA needs a high-deductible health plan. Money in is tax-free, growth is tax-free, and money out for medical costs is tax-free. Put in through payroll and you also skip the 7.65% Social Security and Medicare tax. A few states, such as California and New Jersey, still tax HSA money: put your state rate above.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">2026 limits checked 2026-12-05 on irs.gov and ssa.gov (see the guide). The tax saving uses the standard deduction and federal brackets only. Not financial or tax advice: check the official source (irs.gov) and your plan. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt, pct } from '../../lib/money/calcpage.ts';
+  import { hsa, HSA } from '../../lib/money/hsa.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('USD');
+  mount(root, (v) => {
+    const pay = v.n('pay'), age = Math.floor(v.n('age'));
+    if (pay <= 0) return { line: 'Type your yearly pay above to see your HSA savings.' };
+    if (age < 16 || age > 110) return { line: 'Type an age between 16 and 110.' };
+    if (pay > 1e9) return { line: 'That is a very large number. Check for an extra zero.' };
+    const r = hsa({ family: v.s('cov') === 'family', age, pay, status: v.s('status') as any, contrib: Math.max(0, v.n('c')), viaPayroll: v.b('pay-roll'), statePct: Math.max(0, v.n('state')), medical: Math.max(0, v.n('med')), ret: v.n('ret'), years: Math.min(60, Math.max(0, v.n('years'))), employer: Math.max(0, v.n('er')), invest: v.b('invest') });
+    const warn = r.capped ? `The 2026 limit for you is ${$(r.lim)} in total, so only ${$(r.c)} counts after your employer's ${$(r.employer)}.` : undefined;
+    return {
+      line: `Putting ${$(r.c)} into your HSA saves about ${$(r.saved)} in tax this year, so it costs you ${$(r.cost)}. After ${v.n('years')} years it could be ${$(r.bal)}.`,
+      warn,
+      stats: [['2026 limit for you', $(r.lim)], ['Tax saved this year', $(r.saved), 'good'], ['Real cost this year', $(r.cost)], ['HSA after ' + v.n('years') + ' years', $(r.bal)], ['Same money in a normal account', $(r.plain)]],
+      work: [['Federal income tax saved', $(r.fed)], ['Social Security and Medicare saved', $(r.fica)], ['State tax saved', $(r.state)], ['Total tax saved', $(r.saved)], ['Contributions over the years', $(r.contribs)], ['Growth', $(r.growth)]],
+      notes: [
+        `2026 limits: ${$(HSA.self)} for self-only, ${$(HSA.family)} for family, plus ${$(HSA.catch)} from age 55. Employer money counts toward the limit.`,
+        `A ${$(v.n('med'))} medical bill paid from taxed pay needs about ${$(r.billTaxed)} of pay first (a ${pct(r.rate, 0)} tax rate on the next dollar). Paid from an HSA it costs ${$(v.n('med'))}: ${$(r.billSaves)} less.`,
+        'The normal account figure leaves out tax on its growth, which makes it look better than it is. Withdrawals for anything other than medical costs before age 65 are taxed plus a 20% penalty.',
+      ],
+      copy: `HSA 2026: put in ${$(r.c)}, saves ${$(r.saved)} tax, costs ${$(r.cost)}; about ${$(r.bal)} after ${v.n('years')} years at ${v.n('ret')}%.`,
+      csv: [['Item', 'Amount'], ['Contribution', String(r.c)], ['Federal tax saved', String(r.fed)], ['FICA saved', String(r.fica)], ['State tax saved', String(r.state)], ['Balance after years', String(r.bal)]], csvName: 'hsa.csv',
+    };
+  });
+</script>

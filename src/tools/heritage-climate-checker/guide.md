@@ -56,6 +56,8 @@ The page opens with a made-up month of hourly readings (720 readings over 30.0 d
 
 ## FAQ
 
+**Can I get a dew point from a single reading?** Yes, with a two-line paste: a header and one row of date, temperature and humidity. The page then reports that reading's dew point. The relation also runs **backwards**, which is useful when a record gives two of the three: a dew point and a humidity fix the air temperature, and a dew point and a temperature fix the humidity. That is worth knowing when reading someone else's published summary, where a dew-point minimum and a humidity minimum falling in the same minute pin the air temperature of that minute even though nobody printed it.
+
 **Which activation energy should I use?** It depends on the material and the reaction; values found in the literature for paper and film are often given in the region of 100 kJ/mol. Treat the index as a way to compare rooms and seasons, not as a lifetime forecast.
 
 **Does it predict mould?** No. It shows when the air was damp enough, for long enough, to need attention. Mould also depends on the surface, dust, air movement and the temperature.

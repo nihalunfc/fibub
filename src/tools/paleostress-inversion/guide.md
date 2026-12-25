@@ -55,6 +55,8 @@ The example holds 24 synthetic faults made from a known stress with σ1 plunging
 
 ## Frequently asked questions
 
+**A line was refused for sitting off its plane. Why, and by how much?** A striation lies **in** its fault plane, so its plunge can never be steeper than the plane's dip. The page checks every line against its plane and refuses one that sits further off than the limit you set under **Most a striation may sit off its plane**, warning on anything over a few degrees, because a line that is not in the plane cannot carry the slip direction the inversion needs. The default is 20°, which passes ordinary field scatter and catches transcription slips; tighten it to 5° to see how clean a data set really is, or open it to 90° to invert a published set the reader would otherwise refuse — though then say in your write-up that you did, because the misfits will absorb the difference. Field measurement scatter of a few degrees is normal and only warns; a refusal usually means a transcription slip or a pitch measured from the wrong reference. Two things to check first: whether the pitch was measured from the strike or from the dip line, which a vertical plane settles for you because plunge and pitch are then equal; and, if the paper also prints P and T axes, whether they are 90° apart, since they must be. Where you are sure the geology is right, project each line onto its plane before pasting it, and say that you did.
+
 **Is this the full Michael method?** It is his linear inversion with bootstrap resampling. It does not choose between a fault plane and its auxiliary plane: it uses the planes you give.
 
 **Why is my answer different from a grid-search method?** Methods weigh misfits differently; small differences within the confidence cones are normal.

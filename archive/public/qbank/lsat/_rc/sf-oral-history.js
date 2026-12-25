@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities): oral history as historical evidence. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p9');
+export default {
+  group: 'p9',
+  passage: { title: 'Passage: can spoken memory be a source?', passage: `<p>For much of the last century, the historian’s trusted sources were documents: treaties, ledgers, letters, court records. These had the virtue of having been written near the time of the events they described, and they could be checked against one another. The people who left no documents, such as factory workers, farm labourers and many women, were consequently missing from the story, or appeared only as figures in the records of the people who governed them. A generation of historians, beginning in the 1960s, set out to remedy this by interviewing the living. The resulting method, oral history, brought into the record voices that archives had left out.</p>
+<p>Critics objected that memory is unreliable. People forget, embellish and adjust their stories to fit what they now believe, and an interview conducted fifty years after the fact may say as much about the speaker’s present as about the past. Some early practitioners answered by treating the interview as a source of facts, to be tested against documents and discarded where it did not match. This defence conceded too much. A historian who uses oral testimony only to confirm what documents already say has not widened the evidence but merely decorated it.</p>
+<p>A more productive response begins by asking what kind of evidence an interview supplies. Accuracy about dates and names is often poor, and it is also often beside the point. What interviews do reveal is how people understood their experience: why they remember a strike as a betrayal or a move to the city as an escape, which events they found worth retelling and which they left out. An error in an account can itself be informative. When a worker consistently recalls a factory closing a year earlier than the records show, the historian learns something about how that closing was felt, perhaps as the end of a way of life that began to fade long before the doors shut.</p>
+<p>None of this means that oral history is free of risk. Interviewers shape what they hear by the questions they ask and by the signs of approval they give, and a community’s favoured story can harden over the years into a shared script, repeated by many speakers as though each had seen it. The best practitioners therefore treat the interview as one source among several, and record not only what was said but the circumstances in which it was said. Used in this way, spoken memory does not rival the written record but fills in what it cannot show, which is how the past felt to those who lived through it. Historians who ignore it risk a past that is accurate in its dates and silent about its people.</p>` },
+  items: [
+    it('lsat-rsf-721', 2, 'function', 'The first paragraph serves primarily to',
+      ['explain why oral history arose as a response to the limits of document-based history', 'argue that documents are unreliable', 'describe how interviews should be conducted', 'criticise historians of the 1960s', 'show that workers refused to be interviewed'],
+      '<p>It describes the document tradition, the people it left out, and the turn to interviews. {A}.</p>'),
+    it('lsat-rsf-722', 3, 'function', 'The author’s remark that using oral testimony only to confirm documents "merely decorated" the evidence serves primarily to',
+      ['criticise the early practitioners’ reply to the objection about unreliable memory', 'praise the early practitioners for their caution', 'argue that documents should not be used', 'show that interviews are always inaccurate', 'introduce a new objection to oral history'],
+      '<p>The author says "This defence conceded too much". {A}.</p>'),
+    it('lsat-rsf-723', 3, 'function', 'The example of the worker who recalls a closing a year too early primarily serves to',
+      ['show that an apparent error in testimony can itself provide historical information', 'prove that workers cannot remember dates', 'argue that records are more reliable than interviews', 'illustrate the danger of shared scripts', 'show that factories closed gradually'],
+      '<p>The author says the error teaches "how that closing was felt". {A}.</p>'),
+    it('lsat-rsf-724', 4, 'function', 'The fourth paragraph’s discussion of interviewers and community scripts serves primarily to',
+      ['qualify the preceding defence of oral history by noting its risks', 'reject the method as unreliable', 'repeat the criticisms of the second paragraph', 'argue that interviewers should not ask questions', 'show that communities refuse to share their stories'],
+      '<p>It opens "None of this means that oral history is free of risk" and recommends using it with other sources. {A}.</p>'),
+    it('lsat-rsf-725', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A tradition is described, a method and an objection to it are presented, a response is developed, and the response is qualified.', 'A theory is proposed and tested against three cases.', 'Two methods are compared and one is rejected.', 'A chronology of the discipline is followed by a prediction.', 'An anecdote is told and then generalised without qualification.'],
+      '<p>Paragraph 1 background, 2 objection and weak response, 3 stronger response, 4 qualification. {A}.</p>'),
+    it('lsat-rsf-726', 4, 'function', 'The phrase "which is how the past felt to those who lived through it" in the last sentence primarily serves to',
+      ['identify the kind of evidence that spoken memory uniquely provides', 'suggest that feelings are more important than facts', 'argue that documents cannot record events', 'show that historians should avoid documents', 'criticise people who rely on shared scripts'],
+      '<p>It names what oral history "fills in" that written records "cannot show". {A}.</p>'),
+    it('lsat-rsf-727', 5, 'function', 'The author’s reference to "treaties, ledgers, letters, court records" in the first paragraph is primarily meant to',
+      ['illustrate the kinds of documents on which historians relied, which tended to reflect the viewpoint of those who governed', 'show that such documents are unimportant', 'suggest that these documents were forged', 'argue that records written near the time are unreliable', 'list the sources oral history replaced entirely'],
+      '<p>The list gives examples of the "trusted sources", which left many people out or showed them "only in the records of the people who governed them". {A}. The author never says they are replaced ({E}).</p>'),
+  ],
+};

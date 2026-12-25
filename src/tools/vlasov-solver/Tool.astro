@@ -1,0 +1,202 @@
+---
+// #T1943 Vlasov solver: 1D-1V Vlasov-Poisson, semi-Lagrangian. Runs in this tab; nothing leaves the device.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax vsv">
+  <div class="ax-card">
+    <h2>Plasma and perturbation</h2>
+    <div class="ax-grid">
+      <label>Example <select class="vs-pre"></select></label>
+      <label>Wave number k (1/λD) <input class="vs-k" inputmode="decimal" value="0.5" /></label>
+      <label>Perturbation size α <input class="vs-al" inputmode="decimal" value="0.01" /></label>
+      <label>End time (1/ωp) <input class="vs-T" inputmode="decimal" value="40" /></label>
+    </div>
+    <p class="ax-help">Electrons start as a sum of up to three Maxwellians times (1 + α cos kx). Speeds are in units of a reference thermal speed, time in 1/ωp, length in that speed over ωp. The box length is 2π/k.</p>
+    <div class="ax-scroll"><table class="vs-comps"><thead><tr><th>Maxwellian</th><th class="r">Fraction</th><th class="r">Drift speed</th><th class="r">Thermal speed</th></tr></thead><tbody>
+      <tr><td>1</td><td><input class="vs-fr" inputmode="decimal" value="1" aria-label="Fraction of Maxwellian 1" /></td><td><input class="vs-u" inputmode="decimal" value="0" aria-label="Drift speed of Maxwellian 1" /></td><td><input class="vs-vt" inputmode="decimal" value="1" aria-label="Thermal speed of Maxwellian 1" /></td></tr>
+      <tr><td>2</td><td><input class="vs-fr" inputmode="decimal" value="0" aria-label="Fraction of Maxwellian 2" /></td><td><input class="vs-u" inputmode="decimal" value="0" aria-label="Drift speed of Maxwellian 2" /></td><td><input class="vs-vt" inputmode="decimal" value="1" aria-label="Thermal speed of Maxwellian 2" /></td></tr>
+      <tr><td>3</td><td><input class="vs-fr" inputmode="decimal" value="0" aria-label="Fraction of Maxwellian 3" /></td><td><input class="vs-u" inputmode="decimal" value="0" aria-label="Drift speed of Maxwellian 3" /></td><td><input class="vs-vt" inputmode="decimal" value="1" aria-label="Thermal speed of Maxwellian 3" /></td></tr>
+    </tbody></table></div>
+    <h2 style="margin-top:14px">Numerics</h2>
+    <div class="ax-grid">
+      <label>Grid points in x <select class="vs-nx"><option>16</option><option selected>32</option><option>64</option><option>128</option></select></label>
+      <label>Grid points in v <select class="vs-nv"><option>64</option><option>128</option><option selected>256</option><option>512</option></select></label>
+      <label>Velocity box ± <input class="vs-vm" inputmode="decimal" value="8" /></label>
+      <label>Time step <input class="vs-dt" inputmode="decimal" value="0.1" /></label>
+      <label>Interpolation <select class="vs-ord"><option value="1">Linear (diffusive)</option><option value="3" selected>Cubic Lagrange</option><option value="5">Quintic Lagrange</option></select></label>
+      <label>Fit window from <input class="vs-w0" inputmode="decimal" placeholder="automatic" /></label>
+      <label>Fit window to <input class="vs-w1" inputmode="decimal" placeholder="automatic" /></label>
+    </div>
+    <p class="ax-help vs-note"></p>
+    <p class="ax-err vs-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small vs-run">Run</button><button type="button" class="btn secondary small vs-stop" hidden>Stop</button><progress class="vs-prog" max="100" value="0" hidden></progress><span class="ax-help vs-status" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card vs-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big vs-big"></p>
+    <dl class="ax-facts vs-facts"></dl>
+    <ul class="ax-help vs-warn"></ul>
+    <h3>Field of the first mode, |E<sub>k</sub>| against time</h3><canvas class="ax-fig vs-f1" role="img" aria-label="Electric field amplitude of the first mode against time"></canvas>
+    <h3>Phase space f(x, v)</h3>
+    <div class="ax-row"><label class="ax-check"><input type="checkbox" class="vs-df" /> show f minus the starting f(v)</label><label>Time <input type="range" class="vs-sl" min="0" max="0" value="0" /></label><span class="ax-help vs-sltxt"></span></div>
+    <canvas class="ax-fig vs-f2" role="img" aria-label="Phase space density of the electrons"></canvas>
+    <h3>Velocity distribution averaged over x</h3><canvas class="ax-fig vs-f3" role="img" aria-label="Velocity distribution at the start and now"></canvas>
+    <h3>Energy and conserved quantities</h3><canvas class="ax-fig vs-f4" role="img" aria-label="Energies against time"></canvas>
+    <h3>Method</h3><p class="ax-help vs-method"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small vs-copy">Copy result</button><button type="button" class="btn secondary small vs-csv">Download history (CSV)</button><select class="vs-fig" aria-label="Figure to save"><option value="0">Field amplitude</option><option value="1">Phase space</option><option value="2">f(v)</option><option value="3">Energies</option></select><button type="button" class="btn secondary small vs-png">PNG</button><button type="button" class="btn secondary small vs-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { Vlasov, PRESETS, validate, warnings, theory, mainRoot, fitRate, fitGrowth, CAVEATS, type VCfg, type Comp } from '../../lib/sci/vlasov-solver';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, niceTicks, type Chart, type Series as PS } from '../../lib/sci/plot';
+  import { num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.vsv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const all = (c: string) => Array.from(root.querySelectorAll<HTMLInputElement>(c));
+  type Fig = Figure & { svg: () => string; cv: string };
+  let sim: Vlasov | null = null, runId = 0, figs: Fig[] = [], report: Section[] = [], csvText = '', copyText = '', tEnd = 40, cfg: VCfg | null = null;
+  let snaps: { t: number; f: Float64Array }[] = [], f0: Float64Array | null = null, f0v: Float64Array | null = null, thy: { wr: number; gamma: number } | null = null, fitText = '';
+  const g = (v: number, n = 4) => { if (!Number.isFinite(v)) return '–'; if (v === 0) return '0'; const a = Math.abs(v); return a >= 1e-3 && a < 1e6 ? String(+v.toPrecision(n)) : v.toExponential(n - 1).replace(/\.?0+e/, 'e'); };
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.vs-pre').append(o); });
+
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!, c = p.cfg;
+    inp('.vs-k').value = String(c.k); inp('.vs-al').value = String(c.alpha); inp('.vs-T').value = String(p.tEnd);
+    const fr = all('.vs-fr'), u = all('.vs-u'), vt = all('.vs-vt');
+    for (let i = 0; i < 3; i++) { const m = c.comps[i]; fr[i].value = m ? String(m.frac) : '0'; u[i].value = m ? String(m.u) : '0'; vt[i].value = m ? String(m.vt) : '1'; }
+    sel('.vs-nx').value = String(c.Nx); sel('.vs-nv').value = String(c.Nv); inp('.vs-vm').value = String(c.vmax); inp('.vs-dt').value = String(c.dt); sel('.vs-ord').value = String(c.order);
+    inp('.vs-w0').value = ''; inp('.vs-w1').value = ''; q('.vs-note').textContent = p.note;
+  }
+  function read(): { cfg: VCfg; T: number } | string {
+    const comps: Comp[] = []; const fr = all('.vs-fr'), u = all('.vs-u'), vt = all('.vs-vt');
+    for (let i = 0; i < 3; i++) { const f = num(fr[i].value); if (Number.isNaN(f)) return `Maxwellian ${i + 1}: the fraction must be a number.`; if (f > 0) comps.push({ frac: f, u: num(u[i].value), vt: num(vt[i].value) }); }
+    const c: VCfg = { k: num(inp('.vs-k').value), alpha: num(inp('.vs-al').value), comps, Nx: Number(sel('.vs-nx').value), Nv: Number(sel('.vs-nv').value), vmax: num(inp('.vs-vm').value), dt: num(inp('.vs-dt').value), order: Number(sel('.vs-ord').value) as 1 | 3 | 5 };
+    const T = num(inp('.vs-T').value);
+    if (comps.length === 0) return 'Give at least one Maxwellian a fraction above 0.';
+    if (!(T > 0) || T / c.dt > 40000) return 'The end time must be above 0, and at most 40,000 time steps.';
+    const m = validate(c); return m || { cfg: c, T };
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442']);
+  function mkFig(cv: string, build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return { cv, w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); } };
+  }
+  const hex = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
+  const mix = (a: number[], b: number[], t: number) => a.map((x, i) => x + (b[i] - x) * t);
+  const SEQ = [[0, 0.0], [1, 0.35], [2, 0.7], [3, 1]] as const;
+  function colour(t: number, low: number[], diverge: boolean): number[] {
+    if (diverge) { const a = Math.max(-1, Math.min(1, t)); return a >= 0 ? mix(low, [213, 94, 0], a) : mix(low, [0, 114, 178], -a); }
+    const x = Math.max(0, Math.min(1, t)); const S = [low, [86, 180, 233], [0, 114, 178], [4, 24, 48]]; const p = x * 3, i = Math.min(2, Math.floor(p)); return mix(S[i], S[i + 1], p - i);
+  }
+  void SEQ;
+  function heatFig(snap: { t: number; f: Float64Array }, s: Vlasov, diverge: boolean): Fig {
+    const { Nx, Nv, vmax } = s.cfg, L = s.L, base = f0!, fmax = Math.max(...base) * 1.05;
+    let dmax = 1e-12; if (diverge) for (let j = 0; j < Nv; j++) for (let i = 0; i < Nx; i++) dmax = Math.max(dmax, Math.abs(snap.f[j * Nx + i] - f0v![j]));
+    const lvl = (j: number, i: number) => { const f = snap.f[j * Nx + i]; return diverge ? (f - f0v![j]) / dmax : f / fmax; };
+    const W = 720, H = 340, ml = 52, mr = 62, mt = 12, mb = 44;
+    const draw = (P: { rect: (x: number, y: number, w: number, h: number, c: string) => void }, pal: Palette, ink: string, muted: string, text: (t: string, x: number, y: number, a: 'start' | 'middle' | 'end', c: string, rot?: boolean) => void) => {
+      const low = hex(pal.bg), pw = W - ml - mr, ph = H - mt - mb, cw = pw / Nx, ch = ph / Nv;
+      for (let j = 0; j < Nv; j++) { let i = 0; while (i < Nx) { const c0 = colour(lvl(j, i), low, diverge).map(Math.round); let n = 1; while (i + n < Nx && colour(lvl(j, i + n), low, diverge).map(Math.round).join() === c0.join()) n++; P.rect(ml + i * cw, mt + (Nv - 1 - j) * ch, cw * n + 0.6, ch + 0.6, `rgb(${c0})`); i += n; } }
+      for (const tk of niceTicks(0, L, 5)) { if (tk > L) continue; const x = ml + (tk / L) * pw; text(g(tk, 3), x, H - mb + 16, 'middle', muted); }
+      for (const tk of niceTicks(-vmax, vmax, 5)) { const y = mt + ph - ((tk + vmax) / (2 * vmax)) * ph; text(g(tk, 3), ml - 6, y + 4, 'end', muted); }
+      text('x', ml + pw / 2, H - 6, 'middle', ink); text('v', 12, mt + ph / 2, 'middle', ink, true);
+      const bx = W - mr + 14, bh = ph; for (let k = 0; k < 40; k++) { const t = k / 39; P.rect(bx, mt + bh - (k + 1) * (bh / 40), 12, bh / 40 + 0.6, `rgb(${colour(diverge ? 2 * t - 1 : t, low, diverge).map(Math.round)})`); }
+      text(diverge ? g(dmax * fmax, 2) : g(fmax, 2), bx + 16, mt + 8, 'start', muted); text(diverge ? g(-dmax * fmax, 2) : '0', bx + 16, mt + bh, 'start', muted);
+      text(`t = ${g(snap.t, 4)}`, ml + 6, mt + 14, 'start', pal.red ? '#a30000' : '#000000');
+    };
+    return { cv: '.vs-f2', w: W, h: H, alt: 'Phase space', draw: (ctx, _w, _h, pal) => { ctx.font = '12px system-ui, sans-serif'; draw({ rect: (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); } }, pal, pal.ink, pal.muted, (t, x, y, a, c, rot) => { ctx.fillStyle = c; ctx.textAlign = a; if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); ctx.fillText(t, 0, 0); ctx.restore(); } else ctx.fillText(t, x, y); }); },
+      svg: () => { let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Helvetica, Arial, sans-serif" font-size="12"><rect width="${W}" height="${H}" fill="#fff"/>`; draw({ rect: (x, y, w, h, c) => { o += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${c}"/>`; } }, LIGHT, LIGHT.ink, LIGHT.muted, (t, x, y, a, c, rot) => { o += `<text x="${x}" y="${y}" fill="${c}" text-anchor="${a}"${rot ? ` transform="rotate(-90 ${x} ${y})"` : ''}>${t}</text>`; }); return o + '</svg>'; } };
+  }
+  const facts = (rows: [string, string, string?][]) => { const dl = q('.vs-facts'); dl.replaceChildren(); for (const [k, v, s] of rows) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (s) { const sm = document.createElement('small'); sm.textContent = s; dd.append(sm); } d.append(dt, dd); dl.append(d); } };
+  function busy(on: boolean) { q('.vs-run').hidden = on; q('.vs-stop').hidden = !on; q<HTMLProgressElement>('.vs-prog').hidden = !on; }
+  const fail = (m: string) => { q('.vs-err').textContent = m; q('.vs-err').hidden = false; busy(false); q('.vs-status').textContent = ''; };
+
+  function start() {
+    runId++; const id = runId; q('.vs-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    cfg = r.cfg; tEnd = r.T; sim = new Vlasov(cfg); f0 = Float64Array.from(sim.f); f0v = sim.fv(); snaps = [{ t: 0, f: Float64Array.from(sim.f) }];
+    const roots = theory(cfg), main = mainRoot(roots); thy = main;
+    busy(true); q('.vs-status').textContent = 'Running…'; const N = Math.round(tEnd / cfg.dt), every = Math.max(1, Math.ceil(N / 40)); let n = 0, lastDraw = 0; const t0 = performance.now();
+    const tick = () => {
+      if (id !== runId || !sim) return; const t1 = performance.now();
+      while (n < N && performance.now() - t1 < 12) { sim.step(); n++; if (n % every === 0) snaps.push({ t: sim.t, f: Float64Array.from(sim.f) }); }
+      q<HTMLProgressElement>('.vs-prog').value = (100 * n) / N; q('.vs-status').textContent = `t = ${g(sim.t, 3)} of ${g(tEnd, 3)}`;
+      if (!Number.isFinite(sim.hist.wE[sim.hist.wE.length - 1])) return fail('The simulation blew up (not a number). Use a smaller time step, more velocity points or a wider velocity box.');
+      if (n >= N) { busy(false); if (snaps[snaps.length - 1].t < sim.t - 1e-9) snaps.push({ t: sim.t, f: Float64Array.from(sim.f) }); q('.vs-status').textContent = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; show(true); return; }
+      if (performance.now() - lastDraw > 400) { lastDraw = performance.now(); show(false); }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function show(final: boolean) {
+    if (!sim || !cfg || !f0v) return; const s = sim, h = s.hist, c = cfg;
+    q('.vs-out').hidden = false;
+    const amp = h.e1r.map((a, i) => Math.hypot(a, h.e1i[i]));
+    const growth = !!thy && thy.gamma > 1e-6;
+    const w0 = num(inp('.vs-w0').value), w1 = num(inp('.vs-w1').value), lo = Number.isFinite(w0) ? w0 : undefined, hi = Number.isFinite(w1) ? w1 : undefined;
+    let gam = NaN, om = NaN, win = '';
+    if (final) {
+      if (growth) { const ft = fitGrowth(h.t, h.e1r, h.e1i, lo, hi); if (ft) { gam = ft.gamma; win = `fitted between t = ${g(ft.t0, 3)} and ${g(ft.t1, 3)} (${ft.n} points)`; } }
+      else { const ft = fitRate(h.t, h.e1r, h.e1i, lo, hi); if (ft) { gam = ft.gamma; om = ft.omega; win = `fitted between t = ${g(ft.t0, 3)} and ${g(ft.t1, 3)} (${ft.n} points)`; } }
+    }
+    const rel = thy && Number.isFinite(gam) ? (gam - thy.gamma) / Math.abs(thy.gamma) : NaN;
+    const big = !thy ? 'No linear mode found for this plasma: the plots show what the simulation does.' : final ? (Number.isFinite(gam) ? `${growth ? 'Growth' : 'Damping'} rate γ = ${g(gam)} (theory ${g(thy.gamma)}, ${Number.isFinite(rel) ? g(100 * Math.abs(rel), 2) + '% apart' : ''})` : `Theory: γ = ${g(thy.gamma)}, ω = ${g(thy.wr)}. The fit needs a clean growing or decaying signal; adjust the fit window.`) : `Running… theory γ = ${g(thy.gamma)}, ω = ${g(thy.wr)}`;
+    q('.vs-big').textContent = big; fitText = big;
+    const dd = (a: number[]) => Math.max(...a.map((x) => Math.abs(x - a[0])));
+    const i = h.t.length - 1, dE = dd(h.wTot) / Math.abs(h.wTot[0] || 1), dm = dd(h.mass) / h.mass[0], dp = dd(h.mom), dl2 = dd(h.l2) / h.l2[0];
+    const k = c.k, dv = (2 * c.vmax) / c.Nv, rec = (2 * Math.PI) / (k * dv);
+    facts([
+      ...(thy ? [['Theory: frequency ω', g(thy.wr), 'real part of the root of the kinetic dispersion relation for this k'] as [string, string, string], ['Theory: rate γ', g(thy.gamma), thy.gamma < 0 ? 'negative means damped' : 'positive means it grows'] as [string, string, string]] : []),
+      ...(final && Number.isFinite(gam) ? [['Simulated rate γ', g(gam), win] as [string, string, string]] : []), ...(final && Number.isFinite(om) && om > 0 ? [['Simulated frequency ω', g(om, 4), 'from the spacing of the field peaks'] as [string, string, string]] : []),
+      ['Field energy now', g(h.wE[i]), 'half the integral of E² over the box'], ['Energy drift', g(dE, 2), 'largest change of kinetic + field energy, as a fraction of the start'],
+      ['Mass drift', g(dm, 2), 'the semi-Lagrangian scheme conserves particles exactly up to the cut-off in v'], ['Momentum change', g(dp, 2), 'should stay near 0'], ['L2 norm change', g(dl2, 2), 'a measure of numerical smoothing (the exact solution keeps it fixed)'], ['Lowest f', g(Math.min(...h.fmin), 2), 'a negative value shows interpolation overshoot'], ['Recurrence time', g(rec, 3), '2π/(k Δv): after this the signal artificially returns'],
+    ]);
+    const ws = warnings(c, tEnd); const ul = q('.vs-warn'); ul.replaceChildren(...ws.map((t) => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    // figures
+    const tmax = h.t[h.t.length - 1], tl = [0, tmax];
+    const ser: PS[] = [{ name: '|E₁| simulation', x: h.t, y: amp, mode: 'line' as const }];
+    if (thy && Number.isFinite(gam) && final) { const a0 = amp[Math.max(0, h.t.findIndex((t) => t >= (growth ? 0 : 0)))] || amp[0]; const ti = Math.round(h.t.length / 2), A = amp[ti] / Math.exp(thy.gamma * h.t[ti]); void a0; ser.push({ name: `theory slope γ = ${g(thy.gamma, 3)}`, x: tl, y: tl.map((t) => A * Math.exp(thy!.gamma * t)), mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }); }
+    const pos = amp.filter((a) => a > 0), ymin = pos.length ? Math.min(...pos) : 1e-6, ymax = pos.length ? Math.max(...pos) : 1;
+    const f1 = mkFig('.vs-f1', () => ({ xLabel: 'time (1/ωp)', yLabel: '|E₁|', yLog: ymax / ymin > 3, legend: 'below', xMin: 0, xMax: tmax, series: ser }), 720, 300, 'Field amplitude of the first mode');
+    const sl = inp('.vs-sl'); sl.max = String(snaps.length - 1); if (final) sl.value = String(snaps.length - 1); else sl.value = String(snaps.length - 1);
+    const si = Math.min(Number(sl.value), snaps.length - 1), f2 = heatFig(snaps[si], s, (q<HTMLInputElement>('.vs-df')).checked); q('.vs-sltxt').textContent = `t = ${g(snaps[si].t, 4)}`;
+    const fvNow = s.fv(), vs = Array.from(s.v);
+    const f3 = mkFig('.vs-f3', () => ({ xLabel: 'v', yLabel: 'f(v)', legend: 'below', yLog: false, series: [{ name: 'start', x: vs, y: Array.from(f0v!), mode: 'line' as const, dash: [5, 4], color: '#777777', width: 1.6 }, { name: `t = ${g(s.t, 4)}`, x: vs, y: Array.from(fvNow), mode: 'line' as const }] as PS[] }), 720, 300, 'Velocity distribution');
+    const f4 = mkFig('.vs-f4', () => ({ xLabel: 'time (1/ωp)', yLabel: 'energy', legend: 'below', series: [{ name: 'field', x: h.t, y: h.wE, mode: 'line' as const }, { name: 'kinetic − start', x: h.t, y: h.wK.map((v) => v - h.wK[0]), mode: 'line' as const }, { name: 'total − start', x: h.t, y: h.wTot.map((v) => v - h.wTot[0]), mode: 'line' as const, dash: [4, 3] }] as PS[] }), 720, 300, 'Energies against time');
+    figs = [f1, f2, f3, f4]; figs.forEach((f) => paint(q<HTMLCanvasElement>(f.cv), f));
+    q('.vs-method').textContent = `Electrons obey the Vlasov equation ∂f/∂t + v ∂f/∂x − E ∂f/∂v = 0 with Poisson's equation ∂E/∂x = 1 − ∫f dv (ions form a fixed neutral background). Each step of ${g(c.dt)} is split: half a step of free streaming in x, a full step of acceleration in v, half a step in x, with the field from an FFT. Every shift moves the whole grid line along its characteristic and re-samples it with ${c.order === 1 ? 'linear' : c.order === 3 ? 'cubic' : 'quintic'} Lagrange interpolation (semi-Lagrangian, so no CFL limit). The rate is a straight-line fit of ln|E₁| ${growth ? 'during exponential growth' : 'through the peaks of the decaying field'}. ${CAVEATS}`;
+    csvText = csv([['t', 'field_energy', 'kinetic_energy', 'total_energy', 'mass', 'momentum', 'L2_norm', 'entropy', 'E1_re', 'E1_im', 'E2_amp', 'E3_amp', 'min_f'], ...h.t.map((t, j) => [t, h.wE[j], h.wK[j], h.wTot[j], h.mass[j], h.mom[j], h.l2[j], h.ent[j], h.e1r[j], h.e1i[j], h.e2[j], h.e3[j], h.fmin[j]])]);
+    copyText = `${big}\nk = ${c.k}, α = ${c.alpha}, Maxwellians ${c.comps.map((m) => `(${g(m.frac)}, u=${g(m.u)}, vt=${g(m.vt)})`).join(' ')}, grid ${c.Nx} x ${c.Nv}, v max ${c.vmax}, dt ${c.dt}, t = ${g(s.t, 4)}`;
+    report = [{ title: 'Result', text: [big, `k = ${c.k}, α = ${c.alpha}, grid ${c.Nx} × ${c.Nv}, dt = ${c.dt}`], facts: [] }, { title: 'Field amplitude', figure: f1 }, { title: 'Phase space', figure: f2 }, { title: 'Velocity distribution', figure: f3 }, { title: 'Energies', figure: f4 }];
+  }
+  const redrawHeat = () => { if (!sim || !snaps.length) return; const si = Math.min(Number(inp('.vs-sl').value), snaps.length - 1); const f2 = heatFig(snaps[si], sim, inp('.vs-df').checked); figs[1] = f2; paint(q<HTMLCanvasElement>('.vs-f2'), f2); q('.vs-sltxt').textContent = `t = ${g(snaps[si].t, 4)}`; };
+  sel('.vs-pre').addEventListener('change', () => { setPreset(sel('.vs-pre').value); start(); });
+  q('.vs-run').addEventListener('click', start);
+  q('.vs-stop').addEventListener('click', () => { runId++; busy(false); q('.vs-status').textContent = 'Stopped.'; if (sim && sim.hist.t.length > 8) show(true); });
+  inp('.vs-sl').addEventListener('input', redrawHeat); inp('.vs-df').addEventListener('change', redrawHeat);
+  q('.vs-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'vlasov-solver.csv', 'text/csv'));
+  q('.vs-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.vs-copy').textContent = 'Copied'; } catch { q('.vs-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.vs-copy').textContent = 'Copy result'; }, 1500); });
+  q('.vs-svg').addEventListener('click', () => { const f = figs[Number(sel('.vs-fig').value)]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'vlasov-solver.svg', 'image/svg+xml'); });
+  q('.vs-png').addEventListener('click', () => { const f = figs[Number(sel('.vs-fig').value)]; if (!f) return; q<HTMLCanvasElement>(f.cv).toBlob((b) => { if (b) save(b, 'vlasov-solver.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.vs-out').hidden) figs.forEach((f) => paint(q<HTMLCanvasElement>(f.cv), f)); });
+  wireDownloads(q('.dl'), () => ({ title: 'Vlasov solver', subtitle: fitText, file: 'vlasov-solver', sections: report }));
+  sel('.vs-pre').value = 'landau'; setPreset('landau'); start();
+</script>
+
+<style is:inline>
+  .vsv h3 { margin: 18px 0 8px; font-size: 15px; }
+  .vsv .ax-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .vsv .vs-prog { width: 120px; accent-color: var(--accent); }
+  .vsv .vs-comps input { width: 100%; min-width: 70px; }
+  .vsv .vs-sl { width: 160px; }
+  .vsv .vs-warn { padding-left: 18px; color: var(--warn); }
+  .vsv .vs-fig { width: auto; padding: 6px 8px; }
+  .vsv [hidden] { display: none !important; }
+</style>

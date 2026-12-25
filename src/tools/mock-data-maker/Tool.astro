@@ -1,0 +1,106 @@
+---
+// #T1094 Mock data maker
+import { COLS } from '../../lib/dev/mock';
+const defaults = ['id', 'full', 'email', 'city', 'date', 'int'];
+---
+<div class="tool-ui md">
+  <section class="panel">
+    <h3>Columns</h3>
+    <p class="md-hint">Tick the columns you want and rename the headings if you like.</p>
+    <ul class="md-cols">
+      {COLS.map((c) => (
+        <li>
+          <label class="md-on"><input type="checkbox" data-c={c.id} checked={defaults.includes(c.id)} /> <span>{c.label}</span></label>
+          <input class="md-name" type="text" data-n={c.id} value={c.name} aria-label={`Heading for ${c.label}`} spellcheck="false" />
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section class="panel md-set">
+    <div class="md-grid">
+      <label>How many rows<input class="md-rows" type="number" min="1" max="10000" step="1" value="10" inputmode="numeric" /></label>
+      <label>Seed (same seed, same data)<input class="md-seed" type="text" value="fibub" spellcheck="false" /></label>
+      <label>Dates from<input class="md-from" type="date" value="2026-01-01" /></label>
+      <label>Dates to<input class="md-to" type="date" value="2026-12-31" /></label>
+      <label>Numbers from<input class="md-min" type="number" value="1" step="any" /></label>
+      <label>Numbers to<input class="md-max" type="number" value="100" step="any" /></label>
+      <label>Format
+        <select class="md-fmt"><option value="csv" selected>CSV</option><option value="json">JSON</option><option value="sql">SQL INSERT lines</option></select>
+      </label>
+      <label class="md-tbl">Table name (SQL)<input class="md-table" type="text" value="people" spellcheck="false" /></label>
+    </div>
+    <p class="md-hint">Everything is made up. Names come from a short generic list, emails use example.com, and phone numbers use the 555-01xx range kept for fiction. The seed makes the data repeat: use the same seed again for the same rows.</p>
+  </section>
+  <p class="md-say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="md-bar"><h3>Preview</h3><span class="md-btns"><button type="button" class="btn md-copy">Copy all</button><button type="button" class="btn md-dl">Download file</button><button type="button" class="btn md-new">New random seed</button></span></div>
+    <div class="md-wrap"><table class="md-tbl-out"><thead></thead><tbody></tbody></table></div>
+    <details class="md-raw"><summary>Show the text</summary><pre class="md-out"></pre></details>
+  </section>
+</div>
+
+<style is:inline>
+  .md { display: grid; gap: 14px; margin-bottom: 32px; }
+  .md .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .md h3 { margin: 0; font-size: 16px; }
+  .md label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .md input[type=text], .md input[type=number], .md input[type=date], .md select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .md input:focus, .md select:focus { border-color: var(--accent); outline: none; }
+  .md-cols { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .md-cols li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 9em); gap: 8px; align-items: center; }
+  .md .md-on { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .md-on input { width: 20px; height: 20px; flex: none; }
+  .md-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .md-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .md-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .md-say.err { color: var(--bad); }
+  .md-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .md-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .md .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; width: auto; }
+  .md .btn:hover { border-color: var(--accent); }
+  .md-wrap { overflow-x: auto; }
+  .md-tbl-out { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .md-tbl-out th, .md-tbl-out td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .md-raw summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+  .md-out { margin: 8px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; white-space: pre; overflow: auto; max-height: 320px; }
+  .md [hidden] { display: none; }
+</style>
+
+<script>
+  import { generate, toCsv, toSql, COLS, type Col } from '../../lib/dev/mock';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.md') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const num = (s: string) => $<HTMLInputElement>(s).valueAsNumber;
+  const say = $('.md-say'), thead = $('.md-tbl-out thead'), tbody = $('.md-tbl-out tbody'), raw = $('.md-out');
+  const fmt = $<HTMLSelectElement>('.md-fmt');
+  let text = '';
+  function run() {
+    $('.md-tbl').hidden = fmt.value !== 'sql';
+    const cols: Col[] = COLS.map((c) => ({ id: c.id, name: root.querySelector<HTMLInputElement>(`[data-n="${c.id}"]`)!.value.trim() || c.name, on: root.querySelector<HTMLInputElement>(`[data-c="${c.id}"]`)!.checked }));
+    const on = cols.filter((c) => c.on);
+    thead.textContent = ''; tbody.textContent = ''; raw.textContent = ''; text = '';
+    const rows = num('.md-rows'), min = num('.md-min'), max = num('.md-max'), from = $<HTMLInputElement>('.md-from').value, to = $<HTMLInputElement>('.md-to').value;
+    const err = (m: string) => { say.className = 'md-say err'; say.textContent = m; };
+    if (!on.length) return err('Tick at least one column.');
+    if (!Number.isFinite(rows) || rows < 1) return err('Enter how many rows you want, 1 or more.');
+    if (rows > 10000) return err('Up to 10,000 rows at a time, please. Lower the number.');
+    if (!Number.isFinite(min) || !Number.isFinite(max) || min > max) return err('"Numbers from" must be a number that is not more than "Numbers to".');
+    if (!from || !to || from > to) return err('"Dates from" must be a date on or before "Dates to".');
+    const names = on.map((c) => c.name);
+    if (new Set(names).size !== names.length) return err('Two columns have the same heading. Rename one of them.');
+    const data = generate(cols, { rows: Math.floor(rows), seed: $<HTMLInputElement>('.md-seed').value, from, to, min, max });
+    const f = fmt.value;
+    text = f === 'csv' ? toCsv(data, names) : f === 'json' ? JSON.stringify(data, null, 2) : toSql(data, names, $<HTMLInputElement>('.md-table').value.trim().replace(/[^\w]/g, '_') || 'people');
+    const trh = document.createElement('tr'); names.forEach((n) => { const th = document.createElement('th'); th.textContent = n; trh.append(th); }); thead.append(trh);
+    data.slice(0, 10).forEach((r) => { const tr = document.createElement('tr'); names.forEach((n) => { const td = document.createElement('td'); td.textContent = String(r[n]); tr.append(td); }); tbody.append(tr); });
+    raw.textContent = text.length > 60000 ? text.slice(0, 60000) + '\n... (the first part only; Copy all and Download have everything)' : text;
+    say.className = 'md-say';
+    say.textContent = `${Math.floor(rows).toLocaleString('en-US')} row${Math.floor(rows) === 1 ? '' : 's'} of ${names.length} column${names.length === 1 ? '' : 's'}, ${f.toUpperCase()}, ${new Blob([text]).size.toLocaleString('en-US')} bytes. The preview shows the first ${Math.min(10, data.length)}.`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  $('.md-copy').addEventListener('click', () => { if (text) copyText(text, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.md-dl').addEventListener('click', () => { if (text) saveText('mock-data.' + (fmt.value === 'sql' ? 'sql' : fmt.value), text, fmt.value === 'json' ? 'application/json' : fmt.value === 'csv' ? 'text/csv' : 'text/plain'); else say.textContent = 'There is nothing to download yet.'; });
+  $('.md-new').addEventListener('click', () => { $<HTMLInputElement>('.md-seed').value = Math.random().toString(36).slice(2, 8); run(); });
+  run();
+</script>

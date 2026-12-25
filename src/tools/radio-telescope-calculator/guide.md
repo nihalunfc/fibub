@@ -12,7 +12,7 @@ order: 10
 icon: telescope
 works: offline
 updated: 2026-11-08
-related: [link-budget-calculator, magnitude-flux-converter, redshift-calculator, telescope-calculator]
+related: [link-budget-calculator, magnitude-flux-converter, redshift-calculator, telescope-calculator, pulsar-timing]
 sources:
   - "Physical constants: CODATA recommended values (NIST)."
 flow:

@@ -1,0 +1,91 @@
+---
+// #T2019 UK ISA calculator
+---
+<div class="tool-ui isa">
+  <section class="panel">
+    <h2>What you pay in</h2>
+    <div class="isa-grid">
+      <label>Cash ISA: paid in a year <input data-k="cashYear" inputmode="decimal" value="4000" /></label>
+      <label>Stocks and shares ISA: a year <input data-k="stocksYear" inputmode="decimal" value="6000" /></label>
+      <label>Lifetime ISA: a year (up to 4,000) <input data-k="lisaYear" inputmode="decimal" value="4000" /></label>
+      <label>Already saved: cash <input data-k="cashStart" inputmode="decimal" value="0" /></label>
+      <label>Already saved: stocks and shares <input data-k="stocksStart" inputmode="decimal" value="0" /></label>
+      <label>Already saved: Lifetime ISA <input data-k="lisaStart" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="isa-help">Money goes in a little each month. The Lifetime ISA counts towards the 20,000 yearly allowance.</p>
+  </section>
+  <section class="panel">
+    <h2>How long and how fast it grows</h2>
+    <div class="isa-grid">
+      <label>Years <input data-k="years" inputmode="numeric" value="10" /></label>
+      <label>Your age now (for Lifetime ISA ages) <input data-k="age" inputmode="numeric" value="30" /></label>
+      <label>Cash growth a year (%) <input data-k="cashRate" inputmode="decimal" value="4" /></label>
+      <label>Stocks and shares growth a year (%) <input data-k="stocksRate" inputmode="decimal" value="6" /></label>
+      <label>Lifetime ISA growth a year (%) <input data-k="lisaRate" inputmode="decimal" value="5" /></label>
+      <label>Lifetime ISA withdrawal charge (%) <input data-k="charge" inputmode="decimal" value="25" /></label>
+    </div>
+    <p class="isa-help">These are your own guesses after fees, not forecasts. Stocks can fall as well as rise.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="isa-say"></p>
+    <p class="isa-big"></p>
+    <ul class="isa-notes"></ul>
+    <div class="isa-scroll"><table class="isa-tab"><thead><tr><th>Year</th><th>Paid in</th><th>Bonus</th><th>Cash</th><th>Stocks</th><th>Lifetime</th><th>Total</th></tr></thead><tbody></tbody></table></div>
+    <p class="isa-actions"><button type="button" class="btn isa-copy">Copy result</button></p>
+  </section>
+  <p class="isa-help">Interest and gains in an ISA are tax-free, so no tax is taken off here. ISA rules: GOV.UK (allowance 20,000 for 2026 to 2027, Lifetime ISA 25% bonus up to 1,000 a year, open before 40, pay in until 50). Withdrawal charge default 25%: check the official source on gov.uk, as changes have been reported but not confirmed. A cut to the cash ISA limit planned for April 2027 has been reported as dropped, not confirmed on GOV.UK: this page assumes no cut. Not financial advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .isa { display: grid; gap: 14px; margin-bottom: 32px; }
+  .isa .panel { padding: 16px; }
+  .isa h2 { font-size: 17px; margin: 0 0 10px; }
+  .isa-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .isa label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .isa input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .isa-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .isa-say { margin: 0 0 8px; } .isa-say:empty, .isa-notes:empty { display: none; }
+  .isa-notes { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+  .isa-scroll { overflow-x: auto; }
+  .isa table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .isa th, .isa td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .isa th:first-child, .isa td:first-child { text-align: left; }
+  .isa-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .isa-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { simulate, compareYearly } from '../../lib/everyday/uk-isa-calculator';
+  const root = document.querySelector<HTMLElement>('.isa')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const n = (k: string) => { const v = parseFloat(q<HTMLInputElement>(`[data-k="${k}"]`).value.replace(/[,£\s]/g, '')); return Number.isFinite(v) ? v : 0; };
+  const gbp = (v: number) => '£' + Math.round(v).toLocaleString('en-GB');
+  let text = '';
+  function run() {
+    const raw = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`).value.trim();
+    const inp = { cashStart: n('cashStart'), stocksStart: n('stocksStart'), lisaStart: n('lisaStart'), cashYear: n('cashYear'), stocksYear: n('stocksYear'), lisaYear: n('lisaYear'), cashRate: n('cashRate'), stocksRate: n('stocksRate'), lisaRate: n('lisaRate'), years: n('years'), age: n('age'), charge: raw('charge') === '' ? 25 : n('charge') };
+    const bad = ['cashYear', 'stocksYear', 'lisaYear', 'cashStart', 'stocksStart', 'lisaStart'].some((k) => n(k) < 0);
+    const r = simulate(inp);
+    const big = q('.isa-big'), say = q('.isa-say'), notes = q('.isa-notes');
+    notes.innerHTML = ''; q('.isa-tab tbody').innerHTML = ''; text = '';
+    if (bad) { big.textContent = ''; say.textContent = 'Amounts cannot be negative: use 0 for none.'; return; }
+    if (!r.ok) { big.textContent = ''; say.textContent = r.message; return; }
+    say.textContent = '';
+    big.textContent = `${gbp(r.total)} after ${Math.floor(inp.years)} years`;
+    const li: string[] = r.warnings.map((w) => `<li><strong>Note:</strong> ${w}</li>`);
+    li.push(`<li>You pay in ${gbp(r.paidIn)}, the government adds ${gbp(r.bonus)} of Lifetime ISA bonus, and growth adds ${gbp(r.growth)}.</li>`);
+    if (r.lisa > 0) li.push(`<li>Lifetime ISA pot: ${gbp(r.lisa)}. Taken out for something other than a first home or age 60, a ${inp.charge}% charge leaves ${gbp(r.lisaEarly)}: ${gbp(r.lisaLost)} lost, which is ${r.lisaOwnLoss > 0 ? `${gbp(r.lisaOwnLoss)} less than the ${gbp(r.lisaPaidIn)} you paid in` : 'no loss of your own money here, only of bonus and growth'}.</li>`);
+    const yr = inp.cashYear + inp.stocksYear + inp.lisaYear;
+    if (yr > 0 && inp.lisaYear === 0) { const c = compareYearly(yr, Math.floor(inp.years), inp.cashRate, inp.stocksRate); li.push(`<li>The same ${gbp(yr)} a year all in cash would reach ${gbp(c.cash)}; all in stocks and shares ${gbp(c.stocks)} (at your growth guesses).</li>`); }
+    notes.innerHTML = li.join('');
+    q('.isa-tab tbody').innerHTML = r.rows.map((x) => `<tr><td>${x.year}</td><td>${gbp(x.paidIn)}</td><td>${gbp(x.bonus)}</td><td>${gbp(x.cash)}</td><td>${gbp(x.stocks)}</td><td>${gbp(x.lisa)}</td><td>${gbp(x.total)}</td></tr>`).join('');
+    text = `UK ISA after ${Math.floor(inp.years)} years: ${gbp(r.total)} (paid in ${gbp(r.paidIn)}, bonus ${gbp(r.bonus)}, growth ${gbp(r.growth)}); cash ${gbp(r.cash)}, stocks and shares ${gbp(r.stocks)}, Lifetime ISA ${gbp(r.lisa)}`;
+  }
+  root.addEventListener('input', run);
+  q('.isa-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.isa-copy').textContent = 'Copied'; } catch { q('.isa-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.isa-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

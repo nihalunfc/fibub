@@ -1,0 +1,108 @@
+---
+// #T1434 Rainwater harvesting
+import { ROOFS } from '../../lib/gaps/rainwater-harvesting';
+---
+<div class="tool-ui rw">
+  <section class="panel">
+    <h3>Your roof</h3>
+    <div class="rw-row">
+      <label>Measurements in <select data-k="sys"><option value="m">Metric (m2, mm)</option><option value="us">US (sq ft, inches)</option></select></label>
+      <label>Show water as <select data-k="vol"><option value="L">Litres</option><option value="gal">US gallons</option></select></label>
+      <label><span data-k="arealabel">Roof area (m2)</span> <input data-k="area" type="number" inputmode="decimal" min="0" step="any" value="100" /></label>
+      <label>Roof type <select data-k="roof">{ROOFS.map((r) => <option value={r.id}>{r.name}</option>)}<option value="custom">Custom</option></select></label>
+      <label>Runoff coefficient (0 to 1) <input data-k="c" type="number" inputmode="decimal" min="0" max="1" step="0.01" value="0.95" /></label>
+      <label><span data-k="fflabel">First flush diverted per rain (mm)</span> <input data-k="ff" type="number" inputmode="decimal" min="0" step="any" value="1" /></label>
+    </div>
+    <p class="rw-small">Area is the flat plan area the rain falls on (the footprint under the roof edge), not the slope length. The runoff coefficient is the share of rain that reaches the gutter. The first flush is the first rain of each shower, which washes dust and bird droppings off the roof, so it is sent to waste. 1 mm of rain on 1 square metre is 1 litre.</p>
+  </section>
+  <section class="panel">
+    <h3>Rain and water use by month</h3>
+    <p class="rw-small">The numbers shown first are only an example. Replace them with rainfall from your own weather service. Rain events is the number of rainy days.</p>
+    <div class="rw-wrap"><table class="rw-in"><thead><tr><th>Month</th><th data-k="rainhead">Rain (mm)</th><th>Rain events</th></tr></thead><tbody data-o="inputs"></tbody></table></div>
+    <div class="rw-row">
+      <label><span data-k="uselabel">Water you will use (litres a day)</span> <input data-k="use" type="number" inputmode="decimal" min="0" step="any" value="300" /></label>
+      <label><span data-k="tanklabel">Your tank size (litres), optional</span> <input data-k="tank" type="number" inputmode="decimal" min="0" step="any" value="" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Result</h3>
+    <p class="rw-out" data-o="summary"></p>
+    <div class="rw-wrap"><table class="rw-table"><thead><tr><th>Month</th><th data-k="h1">Rain caught</th><th>First flush lost</th><th>Collected</th><th>Use</th><th>Left over</th></tr></thead><tbody data-o="rows"></tbody></table></div>
+    <div class="rw-btns"><button type="button" class="rw-copy">Copy summary</button></div>
+  </section>
+  <p class="rw-fine">Roof coefficients are typical values from rainwater harvesting manuals (for example the Texas Water Development Board's Texas Manual on Rainwater Harvesting, and Indian BIS and CGWB guidance), checked 2026-12-07; they vary with roof age and slope, so check the official source for your region. The tank size uses monthly figures, so add a margin for long dry spells and heavy single storms. Collected rainwater is not safe to drink without treatment. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rw .panel { padding: 16px; }
+  .rw h3 { font-size: 16px; margin: 0 0 10px; }
+  .rw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 10px; }
+  .rw label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; align-content: start; }
+  .rw input, .rw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .rw input:focus, .rw select:focus { border-color: var(--accent); outline: none; }
+  .rw button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 10px; }
+  .rw-wrap { overflow-x: auto; }
+  .rw-in, .rw-table { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .rw-in th, .rw-in td, .rw-table th, .rw-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .rw-in th:first-child, .rw-in td:first-child, .rw-table th:first-child, .rw-table td:first-child { text-align: left; }
+  .rw-in input { min-height: 40px; padding: 6px 8px; width: 100px; }
+  .rw-small, .rw-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .rw-out { margin: 0 0 12px; font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { ROOFS, MONTHS, DAYS, SQFT_M2, IN_MM, GAL_L, monthYield, tankNeeded, simulate } from '../../lib/gaps/rainwater-harvesting';
+  const root = document.querySelector('.rw') as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const o = (k: string) => root.querySelector(`[data-o="${k}"]`) as HTMLElement;
+  const txt = (k: string, t: string) => ((root.querySelector(`[data-k="${k}"]`) as HTMLElement).textContent = t);
+  const rainMm = [20, 15, 20, 40, 60, 100, 120, 100, 80, 60, 30, 20], events = [2, 2, 2, 4, 5, 8, 9, 8, 7, 5, 3, 2];
+  let sys = 'm', copyText = '';
+  const rainIn: HTMLInputElement[] = [], evIn: HTMLInputElement[] = [];
+  const body = o('inputs');
+  MONTHS.forEach((m, i) => {
+    const tr = document.createElement('tr'), th = document.createElement('td'); th.textContent = m; tr.append(th);
+    for (const [arr, val, label] of [[rainIn, rainMm[i], 'rain'], [evIn, events[i], 'rain events']] as const) {
+      const td = document.createElement('td'), e = document.createElement('input');
+      e.type = 'number'; e.min = '0'; e.step = 'any'; e.inputMode = 'decimal'; e.value = String(val); e.setAttribute('aria-label', `${m} ${label}`);
+      td.append(e); tr.append(td); arr.push(e);
+    }
+    body.append(tr);
+  });
+  const f = (x: number, d = 0) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString('en', { maximumFractionDigits: d });
+  const calc = () => {
+    const us = inp('sys').value === 'us', gal = inp('vol').value === 'gal', vu = gal ? 'gal' : 'L', vf = gal ? 1 / GAL_L : 1;
+    const area = Number(inp('area').value) * (us ? SQFT_M2 : 1), c = Number(inp('c').value), ff = Number(inp('ff').value) * (us ? IN_MM : 1), useDay = Number(inp('use').value) / vf;
+    if (sys !== inp('sys').value) { // convert the typed rain when the unit system changes
+      rainIn.forEach((e) => { const v = Number(e.value); if (e.value !== '') e.value = String(+(us ? v / IN_MM : v * IN_MM).toFixed(2)); });
+      sys = inp('sys').value;
+    }
+    txt('arealabel', `Roof area (${us ? 'sq ft' : 'm2'})`); txt('fflabel', `First flush diverted per rain (${us ? 'inches' : 'mm'})`); txt('rainhead', `Rain (${us ? 'inches' : 'mm'})`);
+    txt('uselabel', `Water you will use (${gal ? 'gallons' : 'litres'} a day)`); txt('tanklabel', `Your tank size (${gal ? 'gallons' : 'litres'}), optional`);
+    ['h1'].forEach(() => txt('h1', `Rain caught (${vu})`));
+    if (![area, c, ff, useDay].every((x) => Number.isFinite(x) && x >= 0) || area === 0 || c > 1) { o('summary').textContent = 'Enter a roof area above 0, a runoff coefficient from 0 to 1, a first flush and your daily use.'; o('rows').textContent = ''; return; }
+    const ys: number[] = [], ds: number[] = [], rows = o('rows'); rows.textContent = '';
+    let tg = 0, tl = 0, tn = 0, td = 0, rainTot = 0;
+    MONTHS.forEach((m, i) => {
+      const rain = (Number(rainIn[i].value) || 0) * (us ? IN_MM : 1), ev = Number(evIn[i].value) || 0;
+      const y = monthYield(area, rain, c, ev, ff), use = useDay * DAYS[i];
+      ys.push(y.net); ds.push(use); tg += y.gross; tl += y.lost; tn += y.net; td += use; rainTot += rain;
+      const tr = document.createElement('tr');
+      for (const v of [m, f(y.gross * vf), f(y.lost * vf), f(y.net * vf), f(use * vf), f((y.net - use) * vf)]) { const cell = document.createElement('td'); cell.textContent = v; tr.append(cell); }
+      rows.append(tr);
+    });
+    const need = tankNeeded(ys, ds), yourTank = inp('tank').value === '' ? NaN : Number(inp('tank').value) / vf;
+    const sugg = simulate(ys, ds, need);
+    let t = `Roof collects about ${f(tn * vf)} ${vu} a year from ${f(rainTot / (us ? IN_MM : 1), us ? 1 : 0)} ${us ? 'inches' : 'mm'} of rain (${f(tg * vf)} before the first flush loss of ${f(tl * vf)}).\nYou plan to use ${f(td * vf)} ${vu} a year, so rain could cover about ${f(Math.min(100, (tn / td) * 100))}% of it at most.`;
+    t += `\nSuggested tank: about ${f(need * vf)} ${vu} to carry the driest stretch (${f(sugg.coverage)}% of your use met from the tank).`;
+    if (Number.isFinite(yourTank) && yourTank >= 0) { const s = simulate(ys, ds, yourTank); t += `\nWith your ${f(yourTank * vf)} ${vu} tank: about ${f(s.coverage)}% of your use is met, and ${f(s.overflow * vf)} ${vu} a year overflows.`; }
+    o('summary').textContent = t; copyText = t;
+  };
+  const roofC = () => { const r = ROOFS.find((x) => x.id === inp('roof').value); if (r) inp('c').value = String(r.c); };
+  inp('roof').addEventListener('input', () => { roofC(); calc(); });
+  inp('c').addEventListener('input', () => { inp('roof').value = ROOFS.find((r) => String(r.c) === inp('c').value)?.id ?? 'custom'; });
+  root.addEventListener('input', calc);
+  (root.querySelector('.rw-copy') as HTMLElement).addEventListener('click', () => navigator.clipboard?.writeText(copyText));
+  roofC(); calc();
+</script>

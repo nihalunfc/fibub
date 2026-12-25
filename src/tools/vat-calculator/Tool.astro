@@ -1,0 +1,113 @@
+---
+// #T1545 VAT calculator
+import { REGIONS } from '../../lib/money/vat-calculator';
+const regions = REGIONS.map((r) => ({ id: r.id, name: r.name, rates: r.rates }));
+---
+<div class="tool-ui vc">
+  <section class="panel">
+    <div class="vc-fields">
+      <label>What do you want to do?
+        <select data-k="mode"><option value="add">Add VAT (amounts are without VAT)</option><option value="remove">Remove VAT (amounts include VAT)</option></select>
+      </label>
+      <label>Country
+        <select data-k="region">{regions.map((r) => <option value={r.id}>{r.name} ({r.rates.join(' / ')}%)</option>)}<option value="other">Other (type the rate)</option></select>
+      </label>
+      <label>Money symbol <input data-k="cur" maxlength="3" value="£" /></label>
+    </div>
+    <p class="vc-fine vc-src"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Lines</h3>
+    <div class="vc-lines"></div>
+    <button type="button" class="btn secondary vc-add">Add a line</button>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <p class="vc-say"></p>
+    <div class="vc-scroll"><table class="vc-tbl"><thead><tr><th>Line</th><th>Net</th><th>VAT</th><th>Gross</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <p class="vc-fine vc-work"></p>
+    <div class="vc-actions"><button type="button" class="btn vc-copy">Copy result</button><button type="button" class="btn secondary vc-csv">Download CSV</button><button type="button" class="btn secondary vc-reset">Reset</button></div>
+    <p class="vc-fine">Nothing you type leaves this page. For US, Canadian or Gulf sales taxes use the <a href="/money/sales-tax-calculator/">sales tax calculator</a>; for Indian GST use the <a href="/money/gst-calculator-india/">GST calculator</a>.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .vc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vc .panel { padding: 16px; min-width: 0; }
+  .vc h3 { margin: 0 0 8px; font-size: 17px; }
+  .vc-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .vc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .vc input, .vc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .vc input:focus, .vc select:focus { border-color: var(--accent); outline: none; }
+  .vc-line { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .vc-line .wide { grid-column: 1 / -1; }
+  .vc-line button { font: inherit; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .vc .btn { min-height: 44px; margin-top: 8px; }
+  .vc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .vc-say { font-size: 18px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .vc-scroll { overflow-x: auto; }
+  .vc table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .vc th, .vc td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .vc th:first-child, .vc td:first-child { text-align: left; }
+  .vc th { font-size: 13px; color: var(--muted); }
+  .vc tfoot td { font-weight: 700; }
+</style>
+
+<script>
+  import { line, total, REGIONS, type Line } from '../../lib/money/vat-calculator';
+  const root = document.querySelector('.vc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (v: string) => parseFloat(v.replace(',', '.'));
+  let text = ''; let csv = '';
+  const rates = () => REGIONS.find((r) => r.id === el('region').value)?.rates ?? [];
+  const mk = (label: string, amt: string) => {
+    const d = document.createElement('div'); d.className = 'vc-line';
+    d.innerHTML = '<label class="wide">Description (optional)<input class="d" /></label><label>Amount<input class="a" inputmode="decimal" /></label><label>VAT rate<select class="r"></select></label><label hidden class="cl">Rate in %<input class="c" inputmode="decimal" /></label><button type="button" class="x wide">Remove line</button>';
+    (d.querySelector('.d') as HTMLInputElement).value = label; (d.querySelector('.a') as HTMLInputElement).value = amt;
+    d.querySelector('.x')!.addEventListener('click', () => { if (root.querySelectorAll('.vc-line').length > 1) { d.remove(); calc(); } });
+    d.addEventListener('input', calc); d.addEventListener('change', () => { fillRate(d, false); calc(); });
+    q('.vc-lines').append(d); fillRate(d, true); return d;
+  };
+  const fillRate = (d: HTMLElement, fresh: boolean) => {
+    const s = d.querySelector('.r') as HTMLSelectElement;
+    if (fresh) { s.innerHTML = ''; for (const r of rates()) { const o = document.createElement('option'); o.value = String(r); o.textContent = r + '%'; s.append(o); } const o = document.createElement('option'); o.value = 'custom'; o.textContent = 'Other rate'; s.append(o); if (!rates().length) s.value = 'custom'; }
+    (d.querySelector('.cl') as HTMLElement).hidden = s.value !== 'custom';
+  };
+  const calc = () => {
+    const mode = el('mode').value as 'add' | 'remove'; const cur = el('cur').value;
+    const m = (n: number) => cur + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const tb = q('.vc-tbl tbody'), tf = q('.vc-tbl tfoot'); tb.innerHTML = ''; tf.innerHTML = '';
+    const ls: Line[] = []; const rows: string[][] = []; let bad = '';
+    root.querySelectorAll('.vc-line').forEach((d, i) => {
+      const a = num((d.querySelector('.a') as HTMLInputElement).value); const rs = (d.querySelector('.r') as HTMLSelectElement).value;
+      const rate = rs === 'custom' ? num((d.querySelector('.c') as HTMLInputElement).value) : +rs;
+      const lab = (d.querySelector('.d') as HTMLInputElement).value || `Line ${i + 1}`;
+      if (!((d.querySelector('.a') as HTMLInputElement).value.trim())) return;
+      if (!(a >= 0)) { bad = 'Amounts can not be negative. Type 0 or more.'; return; }
+      if (a > 1e12) { bad = 'That amount is too large.'; return; }
+      if (!(rate >= 0 && rate <= 100)) { bad = 'Type a VAT rate from 0 to 100.'; return; }
+      const l = line(a, rate, mode)!; ls.push(l); rows.push([`${lab} (${rate}%)`, m(l.net), m(l.vat), m(l.gross)]);
+    });
+    const src = REGIONS.find((r) => r.id === el('region').value);
+    q('.vc-src').textContent = src ? `Rates for ${src.name}: standard and reduced rates from ${src.src}, checked 2026-12-08. Check the official source; which rate applies depends on what you sell.` : 'Type the rate from your tax authority. Check the official source.';
+    if (bad || !ls.length) { q('.vc-say').textContent = bad || 'Type an amount to see the VAT.'; q('.vc-work').textContent = ''; text = ''; csv = ''; return; }
+    for (const r of rows) { const tr = document.createElement('tr'); for (const c of r) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+    const t = total(ls);
+    const tr = document.createElement('tr'); for (const c of ['Total', m(t.net), m(t.vat), m(t.gross)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tf.append(tr);
+    q('.vc-say').textContent = `Net ${m(t.net)} + VAT ${m(t.vat)} = Gross ${m(t.gross)}`;
+    q('.vc-work').textContent = mode === 'add' ? 'Working: VAT = net × rate ÷ 100; gross = net + VAT. Each line is rounded to 2 decimals, then added up.' : 'Working: net = gross ÷ (1 + rate ÷ 100); VAT = gross − net. Each line is rounded to 2 decimals, then added up.';
+    text = `${mode === 'add' ? 'Add' : 'Remove'} VAT: ${q('.vc-say').textContent}`;
+    csv = 'Line,Net,VAT,Gross\n' + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n') + `\nTotal,${t.net.toFixed(2)},${t.vat.toFixed(2)},${t.gross.toFixed(2)}\n`;
+  };
+  const reset = () => { el('mode').value = 'add'; el('region').value = 'uk'; el('cur').value = '£'; q('.vc-lines').innerHTML = ''; mk('Example item', '100'); calc(); };
+  el('region').addEventListener('change', () => { root.querySelectorAll('.vc-line').forEach((d) => fillRate(d as HTMLElement, true)); calc(); });
+  el('mode').addEventListener('change', calc); el('cur').addEventListener('input', calc);
+  q('.vc-add').addEventListener('click', () => { mk('', ''); });
+  q('.vc-reset').addEventListener('click', reset);
+  q('.vc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.vc-copy').textContent = 'Copied'; setTimeout(() => (q('.vc-copy').textContent = 'Copy result'), 1500); } catch {} });
+  q('.vc-csv').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'vat-calculation.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  reset();
+</script>

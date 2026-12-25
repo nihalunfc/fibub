@@ -1,0 +1,294 @@
+---
+// #T1774 Species distribution: logistic, MaxEnt-style and BIOCLIM models from your own presence and background tables.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax sd">
+  <div class="ax-card">
+    <h2>1. Your points</h2>
+    <div class="ax-row">Example: <button type="button" class="btn secondary small sd-ex">Load the made-up example</button></div>
+    <label style="margin-top:10px"><span>Presence points: one place per line, with a header row. Columns called lat and lon are the coordinates (optional); every other column is an environmental value such as temp or precip.</span>
+      <textarea class="sd-pres" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".sd-pres" maxCols={30} maxRows={50000} />
+    <label style="margin-top:10px"><span class="sd-bl">Background points: a random sample of places across the study area (a few hundred to a few thousand), with the same columns. They show what is available, not where the species is absent.</span>
+      <textarea class="sd-bg" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".sd-bg" maxCols={30} maxRows={50000} />
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="sd-abs" /> The second table holds real absences (places surveyed where the species was not found), not background points</label>
+    <p class="ax-help sd-vhead" hidden>Variables to use (untick one to leave it out):</p>
+    <div class="ax-row sd-vars"></div>
+    <h3>Model</h3>
+    <div class="ax-grid">
+      <label>Model <select class="sd-kind"><option value="maxent" selected>MaxEnt-style (exponential, L1 regularised)</option><option value="logistic">Logistic regression</option><option value="bioclim">BIOCLIM envelope</option></select></label>
+      <label>Cross-validation <select class="sd-k"><option value="0">None</option><option value="3">3 folds</option><option value="5" selected>5 folds</option><option value="10">10 folds</option></select></label>
+    </div>
+    <details class="sd-opts">
+      <summary>More options</summary>
+      <div class="ax-grid">
+        <label class="ax-check"><input type="checkbox" class="sd-quad" checked /> Squared terms (let a response rise and then fall)</label>
+        <label class="ax-check"><input type="checkbox" class="sd-prod" /> Products of two variables (let variables interact)</label>
+        <label>Regularisation (MaxEnt only; larger gives a smoother, simpler model) <input class="sd-beta" inputmode="decimal" value="1" /></label>
+        <label>Random seed <input class="sd-seed" inputmode="numeric" value="1" /></label>
+      </div>
+    </details>
+    <p class="ax-err sd-err" hidden></p>
+  </div>
+
+  <div class="ax-card sd-out" hidden>
+    <h2>2. Result</h2>
+    <p class="ax-big sd-big"></p>
+    <p class="sd-say"></p>
+    <div class="ax-scroll"><table class="sd-eval"><thead></thead><tbody></tbody></table></div>
+    <h3>Which variables matter</h3>
+    <div class="ax-scroll"><table class="sd-imp"><thead></thead><tbody></tbody></table></div>
+    <h3 class="sd-ch">Model terms</h3>
+    <div class="ax-scroll"><table class="sd-coef"><thead></thead><tbody></tbody></table></div>
+    <p class="ax-help sd-coefnote"></p>
+    <h3>Plots</h3>
+    <div class="ax-row">
+      <label>Show <select class="sd-plot"></select></label>
+      <label class="sd-r1">Variable <select class="sd-v1"></select></label>
+      <label class="sd-r2">Other axis <select class="sd-v2"></select></label>
+    </div>
+    <canvas class="ax-fig sd-fig" role="img" aria-label="Plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sd-svg">Plot as SVG</button><button type="button" class="btn secondary small sd-png">Plot as PNG</button></div>
+    <h3>Try one place</h3>
+    <div class="ax-row sd-site"></div>
+    <p class="sd-site-out"></p>
+    <details class="sd-work"><summary>Show the working</summary><div class="sd-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small sd-copy">Copy result</button>
+      <button type="button" class="btn secondary small sd-csv">Download scores as CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .sd h3 { margin: 16px 0 6px; font-size: 15px; }
+  .sd textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .sd summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .sd .sd-opts { margin-top: 12px; }
+  .sd canvas.ax-fig { max-width: 760px; background: #fff; border: 1px solid var(--line); margin-top: 8px; }
+  html[data-theme=dark] .sd canvas.ax-fig, html.red-mode .sd canvas.ax-fig { background: transparent; }
+  .sd .sd-vars label { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+  .sd .sd-say { margin: 8px 0 12px; }
+  .sd .sd-site label { display: grid; gap: 2px; font-size: 14px; } .sd .sd-site input { width: 7rem; }
+  .sd .sd-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .sd .bar { display: inline-block; height: 9px; background: var(--accent); vertical-align: middle; margin-right: 6px; min-width: 1px; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as S from '../../lib/sci/species-distribution';
+  import { drawChart, chartFigure, svgPainter, canvasPainter, niceTicks, tickLabel, type Chart, type Painter } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const numv = (c: string, d: number) => { const v = Number(val(c).replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pres = q<HTMLTextAreaElement>('.sd-pres'), bgBox = q<HTMLTextAreaElement>('.sd-bg');
+
+  type Plot = { id: string; name: string; alt: string; chart?: Omit<Chart, 'w' | 'h'>; paintFn?: (P: Painter, w: number, h: number, pal: Palette) => void };
+  let plots: Plot[] = [], report: Section[] = [], copyText = '', csvText = '', token = 0, unticked = new Set<string>();
+  let state: { m: S.Model; vars: string[]; Xp: number[][]; Xb: number[][]; all: number[][]; latp: number[] | null; lonp: number[] | null; latb: number[] | null; lonb: number[] | null; mu: number[]; ev: S.Eval; trueAbs: boolean } | null = null;
+
+  const table = (tbl: HTMLElement, head: string[], rows: string[][]) => {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((s) => { tr.insertCell().textContent = s; }); });
+  };
+  function fail(msg: string) { token++; const e = q('.sd-err'); e.textContent = msg; e.hidden = false; q('.sd-out').hidden = true; plots = []; report = []; state = null; }
+
+  // ---------------------------------------------------------------- colours and figures
+  const STOPS: [number, number, number][] = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  const ramp = (t: number, pal: Palette) => {
+    t = Math.max(0, Math.min(1, t));
+    if (pal.red) return `rgb(${Math.round(30 + 133 * t)},0,0)`;
+    const x = t * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i, a = STOPS[i], b = STOPS[i + 1];
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+  };
+  /** Axes frame with ticks; returns functions from data to pixels. */
+  function frame(P: Painter, w: number, h: number, pal: Palette, xr: [number, number], yr: [number, number], xl: string, yl: string, cbar: boolean) {
+    const L = 54, R = cbar ? 62 : 14, T = 12, B = 44, pw = w - L - R, ph = h - T - B;
+    const X = (v: number) => L + ((v - xr[0]) / (xr[1] - xr[0] || 1)) * pw, Y = (v: number) => T + ph - ((v - yr[0]) / (yr[1] - yr[0] || 1)) * ph;
+    const tx = niceTicks(xr[0], xr[1], 6), ty = niceTicks(yr[0], yr[1], 6);
+    P.poly([[L, T], [L + pw, T], [L + pw, T + ph], [L, T + ph]], null, pal.muted, 1);
+    tx.forEach((v) => { if (v >= xr[0] && v <= xr[1]) { P.line([[X(v), T + ph], [X(v), T + ph + 4]], pal.muted, 1); P.text(X(v), T + ph + 6, tickLabel(v, tx[1] - tx[0]), 11, pal.ink, 'middle', 'top'); } });
+    ty.forEach((v) => { if (v >= yr[0] && v <= yr[1]) { P.line([[L - 4, Y(v)], [L, Y(v)]], pal.muted, 1); P.text(L - 6, Y(v), tickLabel(v, ty[1] - ty[0]), 11, pal.ink, 'end', 'middle'); } });
+    P.text(L + pw / 2, h - 4, xl, 12, pal.ink, 'middle', 'bottom'); P.text(12, T + ph / 2, yl, 12, pal.ink, 'middle', 'top', -90);
+    if (cbar) { const x0 = w - R + 14, n = 24; for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, y1 = T + ph - t0 * ph, y0 = T + ph - t1 * ph; P.poly([[x0, y0], [x0 + 12, y0], [x0 + 12, y1 + 0.5], [x0, y1 + 0.5]], ramp((t0 + t1) / 2, pal), null); }
+      P.text(x0 + 16, T, '1', 11, pal.ink, 'start', 'top'); P.text(x0 + 16, T + ph, '0', 11, pal.ink, 'start', 'bottom'); P.text(x0 + 6, T - 1, 'suitability', 10, pal.muted, 'middle', 'bottom'); }
+    return { X, Y, L, T, pw, ph };
+  }
+  const span = (v: number[]): [number, number] => { let lo = Math.min(...v), hi = Math.max(...v); const d = (hi - lo) * 0.04 || 1; return [lo - d, hi + d]; };
+
+  function mapPlot(): Plot | null {
+    const s = state!; if (!s.latb || !s.lonb || !s.latp || !s.lonp) return null;
+    const lat = [...s.latp, ...s.latb], lon = [...s.lonp, ...s.lonb], sc = [...s.ev.scoresPos, ...s.ev.scoresBg], np = s.latp.length;
+    const order = sc.map((v, i) => i).sort((a, b) => sc[a] - sc[b]);
+    return { id: 'map', name: 'Map of suitability at your points', alt: 'Map of the points coloured by modelled suitability', paintFn: (P, w, h, pal) => {
+      const fr = frame(P, w, h, pal, span(lon), span(lat), 'Longitude', 'Latitude', true);
+      P.clip(fr.L, fr.T, fr.pw, fr.ph);
+      for (const i of order) P.circle(fr.X(lon[i]), fr.Y(lat[i]), 3.2, ramp(sc[i], pal), null);
+      for (let i = 0; i < np; i++) P.circle(fr.X(lon[i]), fr.Y(lat[i]), 4.2, null, pal.ink, 1.3);
+      P.unclip();
+    } };
+  }
+  function surfPlot(a: number, b: number): Plot {
+    const s = state!, sf = S.surface(s.m, s.Xp, s.all, a, b, 40), n = sf.xa.length;
+    const xr: [number, number] = [sf.xa[0], sf.xa[n - 1]], yr: [number, number] = [sf.xb[0], sf.xb[n - 1]];
+    return { id: 'surf', name: 'Suitability surface for two variables', alt: `Suitability across ${s.vars[a]} and ${s.vars[b]}`, paintFn: (P, w, h, pal) => {
+      const fr = frame(P, w, h, pal, xr, yr, s.vars[a], s.vars[b], true), dx = (fr.pw / (n - 1)) / 2 + 0.3, dy = (fr.ph / (n - 1)) / 2 + 0.3;
+      P.clip(fr.L, fr.T, fr.pw, fr.ph);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = fr.X(sf.xa[i]), y = fr.Y(sf.xb[j]); P.poly([[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy]], ramp(sf.z[j][i], pal), null); }
+      s.Xp.forEach((r) => P.circle(fr.X(r[a]), fr.Y(r[b]), 2.4, null, pal.red ? '#fff' : '#ffffff', 1));
+      s.Xp.forEach((r) => P.circle(fr.X(r[a]), fr.Y(r[b]), 3.2, null, pal.red ? '#000' : '#000000', 0.8));
+      P.unclip();
+    } };
+  }
+  function respPlot(j: number): Plot {
+    const s = state!, rc = S.responseCurve(s.m, s.Xp, s.all, j, 80);
+    const pv = s.Xp.map((r) => r[j]), bv = s.Xb.map((r) => r[j]);
+    return { id: 'resp', name: 'Response curve for one variable', alt: `Suitability against ${s.vars[j]}`, chart: { xLabel: s.vars[j] + ' (other variables at their mean at the presence points)', yLabel: 'Suitability (0 to 1)', legend: 'below', yMin: 0, yMax: 1, series: [
+      { name: 'Modelled suitability', x: rc.x, y: rc.y, mode: 'line', width: 2.2 },
+      { name: 'Presence points', x: pv, y: pv.map(() => 0.02), mode: 'points', marker: 'open-circle', size: 2.5, color: '#D55E00' },
+      { name: 'Background points', x: bv, y: bv.map(() => 0.05), mode: 'points', marker: 'open-circle', size: 2, color: '#888888' }] } };
+  }
+  function rocPlot(): Plot {
+    const s = state!, ts = [...new Set([...s.ev.scoresPos, ...s.ev.scoresBg])].sort((a, b) => b - a), x: number[] = [0], y: number[] = [0];
+    for (const t of ts) { y.push(s.ev.scoresPos.filter((v) => v >= t).length / s.ev.scoresPos.length); x.push(s.ev.scoresBg.filter((v) => v >= t).length / s.ev.scoresBg.length); }
+    return { id: 'roc', name: 'ROC curve', alt: 'ROC curve of the model', chart: { xLabel: s.trueAbs ? '1 - specificity (absences predicted present)' : 'Fraction of background predicted present', yLabel: 'Sensitivity (presences predicted present)', xMin: 0, xMax: 1, yMin: 0, yMax: 1, legend: 'below', series: [
+      { name: `Model (AUC ${s.ev.auc.toFixed(3)})`, x, y, mode: 'line', width: 2.2 }, { name: 'Random guess', x: [0, 1], y: [0, 1], mode: 'line', dash: [5, 4], color: '#888888', width: 1.2 }] } };
+  }
+
+  const figOf = (p: Plot): Figure => (p.chart ? chartFigure(p.chart, p.alt) : { w: 720, h: 440, alt: p.alt, draw: (ctx, W, H, pal) => p.paintFn!(canvasPainter(ctx), W, H, pal) });
+  const current = () => plots.find((p) => p.id === val('.sd-plot')) ?? plots[0];
+  function buildPlots() {
+    const s = state!, v1 = Number(val('.sd-v1') || 0), v2 = Number(val('.sd-v2') || (s.vars.length > 1 ? 1 : 0));
+    plots = [respPlot(v1)]; if (s.vars.length > 1 && v1 !== v2) plots.push(surfPlot(v1, v2)); const mp = mapPlot(); if (mp) plots.push(mp); plots.push(rocPlot());
+    const sel = q<HTMLSelectElement>('.sd-plot'), keep = sel.value;
+    sel.replaceChildren(...plots.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o; }));
+    if (plots.some((p) => p.id === keep)) sel.value = keep;
+    syncSel();
+  }
+  function syncSel() { const id = val('.sd-plot'); q('.sd-r1').hidden = !(id === 'resp' || id === 'surf'); q('.sd-r2').hidden = id !== 'surf'; }
+  function draw() { const p = current(); if (p) paint(q<HTMLCanvasElement>('.sd-fig'), figOf(p)); }
+
+  // ---------------------------------------------------------------- reading
+  function readBoth() {
+    const P = S.readPoints(pres.value), B = S.readPoints(bgBox.value);
+    const miss = P.vars.filter((v) => !B.vars.includes(v));
+    if (miss.length) throw new Error(`The second table has no column called ${miss.join(', ')}. Both tables need the same variable columns.`);
+    const bi = P.vars.map((v) => B.vars.indexOf(v)), Xb = B.X.map((r) => bi.map((i) => r[i]));
+    return { vars: P.vars, Xp: P.X, Xb, latp: P.lat, lonp: P.lon, latb: B.lat, lonb: B.lon, dropped: P.dropped + B.dropped };
+  }
+  function varBoxes(vars: string[]) {
+    const box = q('.sd-vars'), cur = [...box.querySelectorAll('input')].map((i) => i.dataset.v + '|' + i.checked).join();
+    const want = vars.map((v) => v + '|' + !unticked.has(v)).join(); if (cur === want) return;
+    box.replaceChildren(...vars.map((v) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.dataset.v = v; i.checked = !unticked.has(v); l.append(i, ' ' + v); return l; }));
+    q('.sd-vhead').hidden = false;
+  }
+
+  // ---------------------------------------------------------------- run
+  function run() {
+    q('.sd-err').hidden = true; const my = ++token;
+    let rd: ReturnType<typeof readBoth>;
+    try { rd = readBoth(); } catch (e) { fail((e as Error).message); return; }
+    varBoxes(rd.vars);
+    const keep = rd.vars.map((v, i) => i).filter((i) => !unticked.has(rd.vars[i]));
+    if (!keep.length) { fail('Tick at least one variable.'); return; }
+    const vars = keep.map((i) => rd.vars[i]), Xp = rd.Xp.map((r) => keep.map((i) => r[i])), Xb = rd.Xb.map((r) => keep.map((i) => r[i]));
+    const kind = val('.sd-kind') as S.Model['kind'], k = Number(val('.sd-k')), seed = Math.max(0, Math.round(numv('.sd-seed', 1)));
+    const o: S.FitOptions = { quad: chk('.sd-quad') && kind !== 'bioclim', prod: chk('.sd-prod') && vars.length > 1 && kind !== 'bioclim', beta: Math.max(0, numv('.sd-beta', 1)), trueAbsence: chk('.sd-abs') };
+    q('.sd-out').hidden = false; q('.sd-big').textContent = 'Fitting…'; q('.sd-say').textContent = '';
+    setTimeout(() => {
+      if (my !== token) return;
+      try {
+        const m = S.fit(kind, vars, Xp, Xb, o), ev = S.evaluate(m, Xp, Xb);
+        const cv = k >= 2 ? S.crossValidate(kind, vars, Xp, Xb, o, Math.min(k, Xp.length), seed) : null;
+        const imp = S.permutationImportance(m, Xp, Xb, seed);
+        if (my !== token) return;
+        show(m, ev, cv, imp, vars, Xp, Xb, rd, o, k, seed);
+      } catch (e) { fail((e as Error).message); }
+    }, 20);
+  }
+
+  function show(m: S.Model, ev: S.Eval, cv: S.CV | null, imp: ReturnType<typeof S.permutationImportance>, vars: string[], Xp: number[][], Xb: number[][], rd: ReturnType<typeof readBoth>, o: S.FitOptions, k: number, seed: number) {
+    const abs = o.trueAbsence, bgw = abs ? 'absences' : 'background points', np = Xp.length, nb = Xb.length;
+    const notes: string[] = [...m.warnings];
+    if (rd.dropped) notes.push(`${rd.dropped} row${rd.dropped === 1 ? ' was' : 's were'} skipped because a value was missing or not a number.`);
+    if (!abs) notes.push('Because the second table is background, not absences, the scores are relative suitability, not the chance the species is there, and the best possible AUC is below 1.');
+    if (abs && m.kind === 'maxent') notes.push('With real absences, logistic regression is the better choice: the MaxEnt-style model is built for presence and background data.');
+    if (np < 10 * (vars.length * (o.quad ? 2 : 1))) notes.push(`${np} presence points is few for ${vars.length * (o.quad ? 2 : 1)} terms: the model may be overfitted. Look at the cross-validation, not the training line.`);
+    if (cv && cv.folds < k) notes.push(`Only ${cv.folds} of ${k} folds could be run with this many points.`);
+    const lead = `${S.MODEL_NAMES[m.kind]}: AUC ${ev.auc.toFixed(2)}, TSS ${ev.tss.toFixed(2)}` + (cv ? `; cross-validated AUC ${cv.aucMean.toFixed(2)} ± ${cv.aucSd.toFixed(3)}` : '');
+    q('.sd-big').textContent = lead; q('.sd-say').textContent = notes.join(' ');
+    const evHead = ['', 'AUC', 'TSS', 'Threshold', 'Sensitivity', 'Specificity'];
+    const evRows = [[`Training (${np} presences, ${nb} ${bgw})`, ev.auc.toFixed(3), ev.tss.toFixed(3), f3(ev.threshold), (ev.sens * 100).toFixed(0) + ' %', (ev.spec * 100).toFixed(0) + ' %']];
+    if (cv) evRows.push([`${cv.folds}-fold cross-validation, mean ± SD`, `${cv.aucMean.toFixed(3)} ± ${cv.aucSd.toFixed(3)}`, `${cv.tssMean.toFixed(3)} ± ${cv.tssSd.toFixed(3)}`, 'from training', '', '']);
+    table(q('.sd-eval'), evHead, evRows);
+    const ihead = ['Variable', 'AUC lost when shuffled', 'Share of importance'];
+    const irows = imp.map((i) => [i.name, i.drop.toFixed(3), `${(i.share * 100).toFixed(0)} %`]);
+    table(q('.sd-imp'), ihead, irows);
+    q('.sd-imp').querySelectorAll('tbody tr').forEach((tr, i) => { const b = document.createElement('span'); b.className = 'bar'; b.style.width = Math.round(imp[i].share * 100) + 'px'; tr.cells[2].prepend(b); });
+    let chead: string[], crows: string[][];
+    if (m.kind === 'logistic') { chead = ['Term', 'Coefficient', 'Standard error', 'p']; crows = m.coefs.map((c) => [c.name, f3(c.value), c.se === null ? '–' : f3(c.se), c.p === null ? '–' : c.p < 0.0001 ? '< 0.0001' : f3(c.p)]); }
+    else if (m.kind === 'maxent') { chead = ['Term', 'Weight']; crows = m.coefs.map((c) => [c.name, Math.abs(c.value) < 1e-9 ? '0 (dropped)' : f3(c.value)]); }
+    else { chead = ['Variable', 'Lowest presence value', 'Highest presence value']; crows = vars.map((v, j) => { const c = Xp.map((r) => r[j]); return [v, f3(Math.min(...c)), f3(Math.max(...c))]; }); }
+    table(q('.sd-coef'), chead, crows);
+    q('.sd-ch').textContent = m.kind === 'bioclim' ? 'The envelope' : 'Model terms';
+    q('.sd-coefnote').textContent = m.kind === 'logistic' ? `Coefficients are on standardised variables (each minus its mean, divided by its SD), so their sizes can be compared. Log-likelihood ${f3(m.info.loglik)}, AIC ${f3(m.info.aic)}.` : m.kind === 'maxent' ? `Weights are on standardised variables; L1 regularisation sets weak terms exactly to 0 (${m.info.active} of ${m.info.features} kept). Suitability is the cloglog output, 1 - exp(-e^H x relative weight), with the entropy H of the fitted distribution.` : 'A site scores 0 outside the range of the presences on any variable, and otherwise the smallest of its percentile scores (1 at the median, falling to 0 at the extremes).';
+    const all = [...Xp, ...Xb], mu = vars.map((_, j) => Xp.reduce((s, r) => s + r[j], 0) / np);
+    state = { m, vars, Xp, Xb, all, latp: rd.latp, lonp: rd.lonp, latb: rd.latb, lonb: rd.lonb, mu, ev, trueAbs: abs };
+    // selects
+    const v1 = q<HTMLSelectElement>('.sd-v1'), v2 = q<HTMLSelectElement>('.sd-v2'), k1 = v1.value, k2 = v2.value;
+    for (const [sel, kv, def] of [[v1, k1, 0], [v2, k2, vars.length > 1 ? 1 : 0]] as [HTMLSelectElement, string, number][]) { sel.replaceChildren(...vars.map((v, i) => { const op = document.createElement('option'); op.value = String(i); op.textContent = v; return op; })); sel.value = kv && Number(kv) < vars.length ? kv : String(def); }
+    // site
+    const site = q('.sd-site'); if (site.dataset.sig !== vars.join('|')) { site.dataset.sig = vars.join('|'); site.replaceChildren(...vars.map((v, j) => { const l = document.createElement('label'), i = document.createElement('input'); i.inputMode = 'decimal'; i.className = 'sd-sv'; i.value = String(+mu[j].toPrecision(4)); l.append(v, i); return l; })); }
+    siteOut();
+    buildPlots(); draw();
+    // text outputs
+    const scoreRows: string[][] = [['group', ...(rd.latp ? ['lat', 'lon'] : []), ...vars, 'suitability']];
+    Xp.forEach((r, i) => scoreRows.push(['presence', ...(rd.latp ? [String(rd.latp[i]), String(rd.lonp![i])] : []), ...r.map(String), ev.scoresPos[i].toFixed(5)]));
+    Xb.forEach((r, i) => scoreRows.push([abs ? 'absence' : 'background', ...(rd.latb ? [String(rd.latb[i]), String(rd.lonb![i])] : []), ...r.map(String), ev.scoresBg[i].toFixed(5)]));
+    csvText = csv(scoreRows);
+    copyText = [lead, '', evHead.join('\t'), ...evRows.map((r) => r.join('\t')), '', ihead.join('\t'), ...irows.map((r) => r.join('\t')), '', chead.join('\t'), ...crows.map((r) => r.join('\t'))].join('\n');
+    q('.sd-workbody').replaceChildren(...[
+      m.kind === 'logistic' ? 'Logistic regression: the log-odds of "presence" are a straight-line sum of the standardised variables (and squares or products if ticked), fitted by Newton-Raphson (iteratively reweighted least squares) on all presence and background points together. Standard errors come from the inverse of the information matrix.'
+        : m.kind === 'maxent' ? 'MaxEnt-style: the model gives every background point a weight proportional to exp(sum of weights x features). The weights are chosen so the average features of the weighted background equal the average features at the presence points, which is the maximum-entropy rule, relaxed by an L1 penalty (a lasso) so weak terms drop out. It is solved with an accelerated proximal-gradient method (FISTA). The score shown is the cloglog transform used by MaxEnt.'
+        : 'BIOCLIM: for each variable, find where the site falls among the presence values (its percentile, folded so the median is 1 and the extremes are 0), and take the lowest score over all variables. Outside the presence range the score is 0.',
+      `AUC is the chance that a random presence scores higher than a random ${abs ? 'absence' : 'background point'}. TSS is sensitivity + specificity - 1 at the threshold that makes it largest. Cross-validation splits the presences and the ${bgw} each into ${k || 'k'} parts (random seed ${seed}), fits on all but one part and scores the held-out part; the TSS uses the threshold from the training part. Variable importance shuffles one variable among all points and records how far the AUC falls (mean of 20 shuffles).`,
+      'This is a simplified model: no spatial thinning, no bias correction, no hinge, threshold or product-of-hinge features, and no environmental layers or maps over a region. For publication use MaxEnt, maxnet or biomod2 with proper data preparation.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    report = [{ title: 'Species distribution model', text: [lead, q('.sd-say').textContent!] }, { title: 'Evaluation', table: { head: evHead, rows: evRows } }, { title: 'Variable importance', table: { head: ihead, rows: irows } }, { title: chead[0] === 'Term' ? 'Model terms' : 'Envelope', table: { head: chead, rows: crows } }, ...plots.map((p) => ({ title: p.name, figure: figOf(p) }))];
+  }
+  function siteOut() {
+    const s = state; const out = q('.sd-site-out'); if (!s) return;
+    const x = [...root.querySelectorAll<HTMLInputElement>('.sd-sv')].map((i) => Number(i.value.replace(',', '.')));
+    out.textContent = x.every(Number.isFinite) ? `Modelled suitability here: ${s.m.predict(x).toFixed(3)} (0 = unsuitable, 1 = best). The threshold that separates presences from ${s.trueAbs ? 'absences' : 'background'} best is ${f3(s.ev.threshold)}.` : 'Type a number for every variable.';
+  }
+
+  let tmr = 0;
+  const later = () => { clearTimeout(tmr); tmr = window.setTimeout(run, 500); };
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.sd-sv')) { siteOut(); return; } if (t.closest('.sd-plot,.sd-v1,.sd-v2')) return; if (t.matches('select,input[type=checkbox]')) return; later(); });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLElement; if (t.closest('.sd-sv')) return;
+    if (t.closest('.sd-plot')) { syncSel(); draw(); return; }
+    if (t.closest('.sd-v1,.sd-v2')) { if (state) { buildPlots(); draw(); } return; }
+    if (t.closest('.sd-vars')) { const i = t as HTMLInputElement; if (i.checked) unticked.delete(i.dataset.v!); else unticked.add(i.dataset.v!); run(); return; }
+    if (t.closest('.sd-abs')) q('.sd-bl').textContent = chk('.sd-abs') ? 'Absence points: places surveyed where the species was not found, with the same columns as the presences.' : 'Background points: a random sample of places across the study area (a few hundred to a few thousand), with the same columns. They show what is available, not where the species is absent.';
+    run();
+  });
+  q('.sd-ex').addEventListener('click', () => { unticked = new Set(); pres.value = S.EXAMPLE_PRESENCE; bgBox.value = S.EXAMPLE_BACKGROUND; run(); });
+  new MutationObserver(() => { if (!q('.sd-out').hidden && state) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.sd-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.sd-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'species-distribution-scores.csv', 'text/csv'); });
+  q('.sd-svg').addEventListener('click', () => { const p = current(); if (!p) return; const w = 720, h = 440, Sv = svgPainter(w, h); if (p.chart) drawChart(Sv, { ...p.chart, w, h, bg: '#ffffff', ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid }); else { Sv.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); p.paintFn!(Sv, w, h, LIGHT); } save(new Blob([Sv.toString()], { type: 'image/svg+xml' }), `species-distribution-${p.id}.svg`, 'image/svg+xml'); });
+  q('.sd-png').addEventListener('click', () => { const p = current(); if (!p) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 880; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, 720, 440); figOf(p).draw(x, 720, 440, LIGHT); c.toBlob((b) => { if (b) save(b, `species-distribution-${p.id}.png`, 'image/png'); }); });
+  wireDownloads(q('.dl'), () => ({ title: 'Species distribution model', subtitle: q('.sd-big').textContent ?? '', file: 'species-distribution', sections: report }));
+  pres.value = S.EXAMPLE_PRESENCE; bgBox.value = S.EXAMPLE_BACKGROUND; run();
+</script>

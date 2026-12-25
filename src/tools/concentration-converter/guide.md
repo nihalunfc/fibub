@@ -27,7 +27,7 @@ flow:
 
 Concentrations come in a dozen units, and changing between them is where lab and homework mistakes creep in. This converter takes one value in one unit and writes it in all the others at once:
 
-- **Amount per volume:** mol/L (molarity, M), mmol/L, µmol/L, nmol/L, and normality (eq/L).
+- **Amount per volume:** mol/L (molarity, M), mmol/L, µmol/L, nmol/L, normality (eq/L) and meq/L (milliequivalents per litre, the working unit of water chemistry: charge balance, SAR, RSC and Piper plots).
 - **Amount per mass of solvent:** mol/kg (molality) and mmol/kg.
 - **Mass per volume:** g/L, mg/L, µg/L and % w/v (grams per 100 mL).
 - **Mass per mass:** % w/w, mg/kg, mass fraction, and ppm, ppb and ppt by mass.

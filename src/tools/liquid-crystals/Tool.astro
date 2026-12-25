@@ -1,0 +1,245 @@
+---
+// #T2035 Liquid crystals: nematic-isotropic transition, Freedericksz cell, Jones-calculus optics and 2D defect textures.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax lc">
+  <div class="ax-card">
+    <h2>1. Nematic to isotropic transition</h2>
+    <div class="ax-grid">
+      <label>Example <select class="lc-pre"></select></label>
+      <label>Theory <select class="lc-th"><option value="ms">Maier-Saupe (molecular mean field)</option><option value="ldg">Landau-de Gennes (free energy expansion)</option></select></label>
+      <label class="lc-ms">Transition temperature T_NI (K) <input class="lc-tni" inputmode="decimal" value="308.5" /></label>
+      <label class="lc-ldg" hidden>a (MJ/m3/K) <input class="lc-a" inputmode="decimal" value="0.13" /></label>
+      <label class="lc-ldg" hidden>B (MJ/m3) <input class="lc-b" inputmode="decimal" value="1.6" /></label>
+      <label class="lc-ldg" hidden>C (MJ/m3) <input class="lc-c" inputmode="decimal" value="3.9" /></label>
+      <label class="lc-ldg" hidden>T* (K) <input class="lc-ts" inputmode="decimal" value="307.5" /></label>
+      <label>Full birefringence at S = 1 (Delta n) <input class="lc-dn0" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-err lc-err1" hidden></p>
+    <dl class="ax-facts lc-f1" style="margin-top:10px"></dl>
+    <p class="ax-help lc-m1"></p>
+    <canvas class="ax-fig lc-c1"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Frank elasticity and the Freedericksz transition</h2>
+    <p class="ax-help" style="margin-top:0">A nematic cell with the director lying along the surfaces and an electric field across it. Below a threshold voltage nothing happens; above it the director tilts, and the profile is found from the exact balance of elastic and electric torques.</p>
+    <div class="ax-grid">
+      <label>K11 splay (pN) <input class="lc-k11" inputmode="decimal" value="6.4" /></label>
+      <label>K22 twist (pN) <input class="lc-k22" inputmode="decimal" value="3.0" /></label>
+      <label>K33 bend (pN) <input class="lc-k33" inputmode="decimal" value="10" /></label>
+      <label>Permittivity along the director <input class="lc-ep" inputmode="decimal" value="18.5" /></label>
+      <label>Permittivity across it <input class="lc-es" inputmode="decimal" value="7" /></label>
+      <label>Cell thickness d (um) <input class="lc-d" inputmode="decimal" value="5" /></label>
+      <label>Rotational viscosity (Pa s) <input class="lc-g1" inputmode="decimal" value="0.08" /></label>
+    </div>
+    <label style="margin-top:10px">Voltage: <b class="lc-vv"></b> <input class="lc-v" type="range" min="0" max="10" step="0.01" value="1.5" style="width:100%" aria-label="Voltage" /></label>
+    <p class="ax-err lc-err2" hidden></p>
+    <p class="ax-big lc-big2" aria-live="polite" style="margin-top:8px"></p>
+    <dl class="ax-facts lc-f2"></dl>
+    <p class="ax-help lc-m2"></p>
+    <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top:10px"><div><canvas class="ax-fig lc-c2"></canvas><p class="ax-help">Director tilt across the cell (0 at the surfaces, largest in the middle).</p></div><div><canvas class="ax-fig lc-c3"></canvas><p class="ax-help">Midplane tilt against voltage. The dot is the present voltage.</p></div></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Optics between polarisers (Jones calculus)</h2>
+    <div class="ax-grid">
+      <label>Cell <select class="lc-ct"><option value="ecb">Field-controlled birefringence (the cell above, crossed polarisers at 45 degrees)</option><option value="tn">Twisted nematic (twist and thickness below)</option></select></label>
+      <label>Ordinary index n_o <input class="lc-no" inputmode="decimal" value="1.53" /></label>
+      <label>Extraordinary index n_e <input class="lc-ne" inputmode="decimal" value="1.71" /></label>
+      <label>Wavelength (nm) <input class="lc-lam" inputmode="decimal" value="550" /></label>
+      <label class="lc-tn" hidden>Twist (degrees) <input class="lc-tw" inputmode="decimal" value="90" /></label>
+      <label class="lc-tn" hidden>Thickness (um) <input class="lc-td" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-err lc-err3" hidden></p>
+    <p class="ax-big lc-big3" aria-live="polite" style="margin-top:8px"></p>
+    <dl class="ax-facts lc-f3"></dl>
+    <p class="ax-help lc-m3"></p>
+    <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin-top:10px"><div><canvas class="ax-fig lc-c4"></canvas><p class="ax-help lc-h4"></p></div><div><canvas class="ax-fig lc-c5"></canvas><p class="ax-help lc-h5"></p></div></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Defect textures</h2>
+    <p class="ax-help" style="margin-top:0">A disc of nematic with the director fixed on the rim. The director relaxes to the lowest elastic energy (one Frank constant, 2D). Points where it cannot be smooth are defects: charge +1/2 has two dark brushes between crossed polarisers, charge +1 has four.</p>
+    <div class="ax-grid">
+      <label>Example <select class="lc-dpre"></select></label>
+      <label>Total charge on the rim <select class="lc-ds"><option value="1">+1</option><option value="0.5">+1/2</option><option value="0">0</option><option value="-0.5">-1/2</option><option value="-1">-1</option><option value="1.5">+3/2</option></select></label>
+      <label>Rim angle offset (degrees) <input class="lc-dp" inputmode="decimal" value="0" /></label>
+      <label>Start from <select class="lc-dseed"><option value="one">One defect in the middle</option><option value="two">Two +1/2 defects</option><option value="pair">+1/2 and -1/2 pair added</option></select></label>
+      <label>Grid size <select class="lc-dn"><option value="41">41</option><option value="61" selected>61</option><option value="81">81</option></select></label>
+      <label>Polariser angle (degrees) <input class="lc-da" type="range" min="0" max="90" step="1" value="0" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small lc-run">Relax</button><button type="button" class="btn secondary small lc-stop" hidden>Stop</button><button type="button" class="btn secondary small lc-shake" title="Random kicks that shrink to zero, so defects can escape the grid">Shake and cool</button><button type="button" class="btn secondary small lc-reset">Restart</button><span class="ax-help lc-dstat" style="margin:0"></span></div>
+    <p class="ax-err lc-err4" hidden></p>
+    <dl class="ax-facts lc-f4" style="margin-top:10px"></dl>
+    <div class="ax-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top:10px"><div><canvas class="ax-fig lc-c6"></canvas><p class="ax-help">Crossed-polariser view: intensity = sin^2(2 (angle of the director - angle of the polariser)).</p></div><div><canvas class="ax-fig lc-c7"></canvas><p class="ax-help">Director (short bars). Circles mark defects: filled for positive, open for negative charge.</p></div></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small lc-copy">Copy results</button><button type="button" class="btn secondary small lc-csv">Data (CSV)</button><button type="button" class="btn secondary small lc-png">Texture (PNG)</button><button type="button" class="btn secondary small lc-svg">Curve (SVG)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .lc .ax-fig { max-width: 100%; }
+  .lc .lc-big2, .lc .lc-big3 { margin: 0; }
+</style>
+
+<script>
+  import * as LQ from '../../lib/sci/liquid-crystals';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.lc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const numOf = (c: string, d = NaN) => { const v = parseFloat(inp(c).value.replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '-');
+  const err = (c: string, m: string) => { q(c).textContent = m; q(c).hidden = !m; };
+  type Fig = Figure & { svg: () => string };
+  const facts = (c: string, list: [string, string][]) => q(c).replaceChildren(...list.map(([a, b]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = a; d.querySelector('dd')!.textContent = b; return d; }));
+  const cols = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mk(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Fig {
+    return { w, h, alt, draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cols(pal) }); }, svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: cols(LIGHT) }); return P.toString(); } };
+  }
+  const lin = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a + ((b - a) * i) / (n - 1));
+  const sections: Record<string, Section[]> = { 1: [], 2: [], 3: [], 4: [] }; let svgFig: Fig | null = null, csvRows: (string | number)[][] = [], copyText = '';
+  const DEG = Math.PI / 180;
+
+  // ---------- 1. transition ----------
+  const PRES = [
+    { name: 'Maier-Saupe: the textbook transition', th: 'ms', set: { '.lc-tni': '308.5' } },
+    { name: 'Landau-de Gennes: illustrative values (no specific material)', th: 'ldg', set: { '.lc-a': '0.13', '.lc-b': '1.6', '.lc-c': '3.9', '.lc-ts': '307.5' } },
+    { name: 'Weak first order: small cubic term', th: 'ldg', set: { '.lc-a': '0.13', '.lc-b': '0.8', '.lc-c': '3.9', '.lc-ts': '307.5' } },
+  ];
+  sel('.lc-pre').replaceChildren(...PRES.map((p, i) => new Option(p.name, String(i))), new Option('My own values', 'own'));
+  let T1: Fig | null = null;
+  function transition() {
+    err('.lc-err1', ''); const ms = sel('.lc-th').value === 'ms'; root.querySelectorAll<HTMLElement>('.lc-ms').forEach((e) => { e.hidden = !ms; }); root.querySelectorAll<HTMLElement>('.lc-ldg').forEach((e) => { e.hidden = ms; });
+    const dn0 = numOf('.lc-dn0', 0.3);
+    try {
+      if (ms) {
+        const Tn = numOf('.lc-tni'); if (!(Tn > 0)) throw new Error('T_NI must be above 0 K.');
+        const M = LQ.maierSaupe(), sc = Tn / M.tNI, curve = LQ.msCurve(160, 0.2228), T = curve.t.map((t) => t * sc);
+        const lo = T.filter((_, i) => Number.isFinite(curve.S[i])), So = curve.S.filter((s) => Number.isFinite(s)), Ti = [T[0], Tn * 1.04];
+        facts('.lc-f1', [['T_NI (input)', fmt(Tn, 5) + ' K'], ['Order at the transition S_NI', fmt(M.sNI, 4)], ['Isotropic becomes unstable below', fmt(0.2 * sc, 5) + ' K'], ['Nematic phase cannot exist above', fmt(M.tUpper * sc, 5) + ' K'], ['Entropy jump per molecule', fmt(M.entropyJump, 3) + ' k_B'], ['Coupling strength U / k', fmt(sc, 4) + ' K'], ['Birefringence just below T_NI', fmt(dn0 * M.sNI, 3)]]);
+        q('.lc-m1').textContent = 'S = <(3 cos^2(angle) - 1) / 2> measures how well the molecules line up (1 perfect, 0 random). Maier-Saupe predicts a jump of S from 0 to 0.429 at kT = 0.2202 U, whatever the material; U is set by T_NI here.';
+        T1 = mk(() => ({ series: [{ name: 'nematic S(T)', x: lo, y: So, mode: 'line', color: OKABE_ITO[0], width: 2.2 }, { name: 'isotropic S = 0', x: Ti, y: [0, 0], mode: 'line', color: OKABE_ITO[1], width: 2.2 }, { name: 'S x Delta n (right scale x1)', x: [], y: [], mode: 'line' }].slice(0, 2), marks: [{ kind: 'vline', at: Tn, dash: [4, 4], label: 'T_NI' }], xLabel: 'Temperature (K)', yLabel: 'Order parameter S', legend: 'inside', yMin: 0, yMax: 1 }), 520, 300, 'Order parameter against temperature');
+        sections[1] = [{ title: 'Maier-Saupe', facts: [['T_NI', fmt(Tn) + ' K'], ['S_NI', fmt(M.sNI)], ['Entropy jump', fmt(M.entropyJump, 3) + ' k_B']] }];
+        csvRows = [['T_K', 'S_nematic'], ...lo.map((t, i) => [t, So[i]])]; copyText = `Maier-Saupe: T_NI ${fmt(Tn)} K, S_NI ${fmt(M.sNI)}, entropy jump ${fmt(M.entropyJump, 3)} k_B`;
+      } else {
+        const p: LQ.LdG = { a: numOf('.lc-a') * 1e6, B: numOf('.lc-b') * 1e6, C: numOf('.lc-c') * 1e6, Tstar: numOf('.lc-ts') };
+        if (!(p.a > 0 && p.B > 0 && p.C > 0 && Number.isFinite(p.Tstar))) throw new Error('a, B and C must be above 0 and T* must be a number.');
+        const t = LQ.ldgTransition(p), T = lin(p.Tstar - 3, t.Tss + 3, 200), S = T.map((x) => LQ.ldgOrder(p, x)), ok = S.map((s) => Number.isFinite(s));
+        facts('.lc-f1', [['T_NI', fmt(t.TNI, 6) + ' K'], ['T_NI - T*', fmt(t.TNI - t.Tstar, 4) + ' K'], ['Order at the transition S_NI', fmt(t.SNI, 4)], ['Nematic limit T**', fmt(t.Tss, 6) + ' K'], ['Latent heat', fmt(t.latentHeat / 1000, 4) + ' kJ/m3'], ['Entropy jump', fmt(t.entropyJump / 1000, 4) + ' kJ/m3/K'], ['Birefringence just below T_NI', fmt(dn0 * t.SNI, 3)]]);
+        q('.lc-m1').textContent = 'f = (a/2)(T - T*) S^2 - (B/3) S^3 + (C/4) S^4. The cubic term makes the transition first order: S jumps from 0 to 2B/(3C) at T_NI = T* + 2B^2/(9aC). Supercooled isotropic liquid is stable down to T*, a superheated nematic up to T** = T* + B^2/(4aC).';
+        T1 = mk(() => ({ series: [{ name: 'nematic S(T)', x: T.filter((_, i) => ok[i]), y: S.filter((_, i) => ok[i]), mode: 'line', color: OKABE_ITO[0], width: 2.2 }, { name: 'isotropic S = 0', x: [T[0], T[T.length - 1]], y: [0, 0], mode: 'line', color: OKABE_ITO[1], width: 2.2 }], marks: [{ kind: 'vline', at: t.TNI, dash: [4, 4], label: 'T_NI' }, { kind: 'vline', at: t.Tstar, dash: [2, 3], label: 'T*' }], xLabel: 'Temperature (K)', yLabel: 'Order parameter S', legend: 'inside', yMin: 0 }), 520, 300, 'Order parameter against temperature');
+        sections[1] = [{ title: 'Landau-de Gennes', facts: [['T_NI', fmt(t.TNI) + ' K'], ['S_NI', fmt(t.SNI)], ['T**', fmt(t.Tss) + ' K'], ['Latent heat', fmt(t.latentHeat / 1000) + ' kJ/m3']] }];
+        csvRows = [['T_K', 'S_nematic'], ...T.filter((_, i) => ok[i]).map((x, i) => [x, S.filter((_, k) => ok[k])[i]])]; copyText = `Landau-de Gennes: T_NI ${fmt(t.TNI, 6)} K, S_NI ${fmt(t.SNI)}, T** ${fmt(t.Tss, 6)} K, latent heat ${fmt(t.latentHeat / 1000)} kJ/m3`;
+      }
+      paint(q<HTMLCanvasElement>('.lc-c1'), T1!); svgFig = T1; sections[1].push({ title: 'Order parameter', figure: T1! });
+    } catch (e) { err('.lc-err1', (e as Error).message); }
+  }
+  for (const c of ['.lc-th', '.lc-tni', '.lc-a', '.lc-b', '.lc-c', '.lc-ts', '.lc-dn0']) q(c).addEventListener('input', () => { sel('.lc-pre').value = 'own'; transition(); });
+  sel('.lc-pre').addEventListener('change', () => { const v = sel('.lc-pre').value; if (v === 'own') return; const p = PRES[Number(v)]; sel('.lc-th').value = p.th; for (const [c, x] of Object.entries(p.set)) inp(c).value = x; transition(); });
+
+  // ---------- 2. Freedericksz ----------
+  let cellFig: Fig[] = [];
+  function cellOf(): LQ.Cell { const k11 = numOf('.lc-k11') * 1e-12, k33 = numOf('.lc-k33') * 1e-12, ep = numOf('.lc-ep'), es = numOf('.lc-es'), d = numOf('.lc-d') * 1e-6; if (!(k11 > 0 && k33 > 0 && es > 0 && d > 0)) throw new Error('Elastic constants, permittivity across the director and the thickness must be above 0.'); if (!(ep > es)) throw new Error('This tool needs positive dielectric anisotropy: the permittivity along the director must be larger than across it.'); return { K11: k11, K33: k33, epsPerp: es, dEps: ep - es, d }; }
+  let vth = 1;
+  function freed() {
+    err('.lc-err2', '');
+    try {
+      const c = cellOf(), k22 = numOf('.lc-k22') * 1e-12, g1 = numOf('.lc-g1', 0.08); vth = LQ.thresholdSplay(c.K11, c.dEps); const vmax = Math.max(2, Math.ceil(vth * 6)); inp('.lc-v').max = String(vmax); const V = Math.min(numOf('.lc-v', 1.5), vmax); q('.lc-vv').textContent = fmt(V, 3) + ' V (threshold ' + fmt(vth, 4) + ' V)';
+      const r = LQ.freedericksz(c, V), st = LQ.switchingTimes(c, g1, V), tw = Number.isFinite(k22) && k22 > 0 ? LQ.thresholdTwisted(c.K11, k22, c.K33, c.dEps) : NaN;
+      q('.lc-big2').textContent = r.distorted ? `Distorted: midplane tilt ${fmt(r.thm / DEG, 4)} degrees at ${fmt(V / vth, 3)} x threshold` : `Below the threshold: the director stays flat (V = ${fmt(V / vth, 3)} x threshold)`;
+      facts('.lc-f2', [['Splay threshold V_th', fmt(vth, 5) + ' V'], ['90-degree twisted cell threshold', fmt(tw, 5) + ' V'], ['Midplane tilt', fmt(r.thm / DEG, 4) + ' degrees'], ['Relaxation time (voltage off)', fmt(st.off * 1000, 3) + ' ms'], ['Rise time (small tilt)', Number.isFinite(st.on) ? fmt(st.on * 1000, 3) + ' ms' : 'only above threshold'], ['Magnetic threshold (splay, anisotropy 1e-6)', fmt(LQ.thresholdMagnetic(c.K11, 1e-6, c.d), 3) + ' T']]);
+      q('.lc-m2').textContent = 'The threshold V_th = pi sqrt(K11 / (eps0 d_eps)) does not depend on the thickness. Above it the stiffer bend constant K33 and the growing permittivity shape the profile. Times: relaxation gamma1 d^2 / (pi^2 K11); the rise is faster by the factor (V/V_th)^2 - 1.';
+      const zs = r.z.map((z) => z * 1e6), f1 = mk(() => ({ series: [{ name: 'tilt (degrees)', x: zs, y: r.theta.map((t) => t / DEG), mode: 'line', color: OKABE_ITO[0], width: 2.2 }], xLabel: 'Position across the cell (um)', yLabel: 'Tilt from the surface plane (degrees)', legend: 'inside', yMin: 0, yMax: 90 }), 520, 300, 'Director tilt across the cell');
+      const cur = LQ.tiltCurve(c, 80, vmax / vth + 0.01), f2 = mk(() => ({ series: [{ name: 'midplane tilt', x: cur.map((p) => p.V), y: cur.map((p) => p.thm / DEG), mode: 'line', color: OKABE_ITO[2], width: 2.2 }, { name: 'present voltage', x: [V], y: [r.thm / DEG], mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[1] }], marks: [{ kind: 'vline', at: vth, dash: [4, 4], label: 'V_th' }], xLabel: 'Voltage (V)', yLabel: 'Midplane tilt (degrees)', legend: 'inside', yMin: 0, yMax: 90 }), 520, 300, 'Midplane tilt against voltage');
+      paint(q<HTMLCanvasElement>('.lc-c2'), f1); paint(q<HTMLCanvasElement>('.lc-c3'), f2); cellFig = [f1, f2];
+      sections[2] = [{ title: 'Freedericksz cell', facts: [['V_th', fmt(vth, 5) + ' V'], ['Voltage', fmt(V, 4) + ' V'], ['Midplane tilt', fmt(r.thm / DEG, 4) + ' degrees']] }, { title: 'Director profile', figure: f1 }, { title: 'Tilt against voltage', figure: f2 }];
+      optics();
+    } catch (e) { err('.lc-err2', (e as Error).message); }
+  }
+  for (const c of ['.lc-k11', '.lc-k22', '.lc-k33', '.lc-ep', '.lc-es', '.lc-d', '.lc-g1']) q(c).addEventListener('input', freed);
+  inp('.lc-v').addEventListener('input', () => { freed(); });
+
+  // ---------- 3. optics ----------
+  function optics() {
+    err('.lc-err3', '');
+    try {
+      const no = numOf('.lc-no'), ne = numOf('.lc-ne'), lam = numOf('.lc-lam') * 1e-9; if (!(no > 1 && ne > 1) || !(lam > 0)) throw new Error('Refractive indices must be above 1 and the wavelength above 0.'); const dn = ne - no;
+      const tn = sel('.lc-ct').value === 'tn'; root.querySelectorAll<HTMLElement>('.lc-tn').forEach((e) => { e.hidden = !tn; });
+      if (!tn) {
+        const c = cellOf(), V = numOf('.lc-v', 1.5), r = LQ.ecbTransmission(c, V, no, ne, lam), vth2 = LQ.thresholdSplay(c.K11, c.dEps), vmax = vth2 * 6;
+        const Vs = lin(0, vmax, 90), Tv = Vs.map((v) => LQ.ecbTransmission(c, v, no, ne, lam).T), lams = lin(400e-9, 750e-9, 100), Tl = lams.map((l) => LQ.ecbTransmission(c, V, no, ne, l).T);
+        const ret = r.thm > 0 ? LQ.retardance(LQ.freedericksz(c, V).theta, LQ.freedericksz(c, V).z, no, ne, lam) : dn * c.d / lam;
+        q('.lc-big3').textContent = `Transmission ${fmt(r.T * 100, 4)} % at ${fmt(V, 3)} V (${fmt(lam * 1e9)} nm)`;
+        facts('.lc-f3', [['Transmission', fmt(r.T * 100, 4) + ' %'], ['Retardation', fmt(ret, 4) + ' waves'], ['Zero-voltage retardation d Delta n / lambda', fmt((dn * c.d) / lam, 4) + ' waves'], ['Half-wave thickness for this colour', fmt((lam / (2 * dn)) * 1e6, 4) + ' um']]);
+        q('.lc-m3').textContent = 'Between crossed polarisers at 45 degrees to the director, transmission is sin^2(pi x retardation): full when the retardation is half a wave, dark at a whole wave. Raising the voltage tilts the director, lowers the effective index and so the retardation.';
+        const f4 = mk(() => ({ series: [{ name: 'transmission', x: Vs, y: Tv, mode: 'line', color: OKABE_ITO[0], width: 2.2 }, { name: 'now', x: [V], y: [r.T], mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[1] }], marks: [{ kind: 'vline', at: vth2, dash: [4, 4], label: 'V_th' }], xLabel: 'Voltage (V)', yLabel: 'Transmission', legend: 'inside', yMin: 0, yMax: 1 }), 520, 300, 'Transmission against voltage');
+        const f5 = mk(() => ({ series: [{ name: `at ${fmt(V, 3)} V`, x: lams.map((l) => l * 1e9), y: Tl, mode: 'line', color: OKABE_ITO[2], width: 2.2 }], xLabel: 'Wavelength (nm)', yLabel: 'Transmission', legend: 'inside', yMin: 0, yMax: 1 }), 520, 300, 'Transmission against wavelength');
+        paint(q<HTMLCanvasElement>('.lc-c4'), f4); paint(q<HTMLCanvasElement>('.lc-c5'), f5); q('.lc-h4').textContent = 'Transmission against voltage (single wavelength, dispersion of the indices ignored).'; q('.lc-h5').textContent = 'Transmission against wavelength at the present voltage: the colour a viewer sees.';
+        sections[3] = [{ title: 'Optics (ECB)', facts: [['Transmission', fmt(r.T * 100) + ' %'], ['Retardation', fmt(ret) + ' waves']] }, { title: 'Voltage curve', figure: f4 }, { title: 'Spectrum', figure: f5 }];
+      } else {
+        const tw = numOf('.lc-tw', 90) * DEG, d = numOf('.lc-td', 5) * 1e-6; if (!(d > 0) || !Number.isFinite(tw)) throw new Error('Give a thickness above 0 and a twist angle.');
+        const par = LQ.twistedNematic(d, dn, no, lam, tw, true), crs = LQ.twistedNematic(d, dn, no, lam, tw, false), lams = lin(400e-9, 750e-9, 100), Tp = lams.map((l) => LQ.twistedNematic(d, dn, no, l, tw, true)), Tc = lams.map((l) => LQ.twistedNematic(d, dn, no, l, tw, false)), ds = lin(0.2e-6, 12e-6, 100), Dp = ds.map((x) => LQ.twistedNematic(x, dn, no, lam, tw, true));
+        const u = (2 * d * dn) / lam;
+        q('.lc-big3').textContent = `Crossed polarisers pass ${fmt(crs * 100, 4)} %, parallel polarisers pass ${fmt(par * 100, 4)} %`;
+        facts('.lc-f3', [['Crossed (analyser perpendicular to the input polariser)', fmt(crs * 100, 4) + ' %'], ['Parallel', fmt(par * 100, 4) + ' %'], ['u = 2 d Delta n / lambda', fmt(u, 4)], ['Mauguin parameter condition', u > 3 ? 'light follows the twist (u well above 1)' : 'not in the guiding regime'], ['First Gooch-Tarry minimum (parallel, 90 degrees)', fmt((Math.sqrt(3) / 2) * (lam / dn) * 1e6, 4) + ' um'], ...(Math.abs(tw - Math.PI / 2) < 1e-6 ? [['Closed form (Gooch and Tarry 1975), parallel', fmt(LQ.goochTarry(d, dn, lam) * 100, 4) + ' %'] as [string, string]] : [])]);
+        q('.lc-m3').textContent = 'The Jones matrices of 400 thin slices, each turned a little more than the last, are multiplied together. For a 90 degree twist and a polariser along the input director, the exact answer is sin^2((pi/2) sqrt(1 + u^2)) / (1 + u^2) for parallel polarisers; the light polarisation follows the twist when u is large.';
+        const f4 = mk(() => ({ series: [{ name: 'crossed', x: lams.map((l) => l * 1e9), y: Tc, mode: 'line', color: OKABE_ITO[0], width: 2.2 }, { name: 'parallel', x: lams.map((l) => l * 1e9), y: Tp, mode: 'line', color: OKABE_ITO[1], width: 2.2 }], xLabel: 'Wavelength (nm)', yLabel: 'Transmission', legend: 'inside', yMin: 0, yMax: 1 }), 520, 300, 'Transmission against wavelength');
+        const f5 = mk(() => ({ series: [{ name: 'parallel polarisers', x: ds.map((x) => x * 1e6), y: Dp, mode: 'line', color: OKABE_ITO[1], width: 2.2 }, { name: 'now', x: [d * 1e6], y: [par], mode: 'points', marker: 'circle', size: 5, color: OKABE_ITO[0] }], xLabel: 'Thickness (um)', yLabel: 'Transmission', legend: 'inside', yMin: 0, yMax: 1 }), 520, 300, 'Transmission against thickness');
+        paint(q<HTMLCanvasElement>('.lc-c4'), f4); paint(q<HTMLCanvasElement>('.lc-c5'), f5); q('.lc-h4').textContent = 'Spectrum for crossed and parallel polarisers.'; q('.lc-h5').textContent = 'Parallel-polariser transmission against thickness: the Gooch-Tarry minima.';
+        sections[3] = [{ title: 'Optics (twisted nematic)', facts: [['Crossed', fmt(crs * 100) + ' %'], ['Parallel', fmt(par * 100) + ' %']] }, { title: 'Spectrum', figure: f4 }, { title: 'Thickness', figure: f5 }];
+      }
+    } catch (e) { err('.lc-err3', (e as Error).message); }
+  }
+  for (const c of ['.lc-ct', '.lc-no', '.lc-ne', '.lc-lam', '.lc-tw', '.lc-td']) q(c).addEventListener('input', optics);
+
+  // ---------- 4. defects ----------
+  const DP = [
+    { name: 'Radial +1 defect splits into two +1/2', s: '1', p: '0', seed: 'one' }, { name: 'Circular +1 (rim tangent)', s: '1', p: '90', seed: 'one' }, { name: 'Spiral +1', s: '1', p: '45', seed: 'one' },
+    { name: 'Single +1/2 defect', s: '0.5', p: '0', seed: 'one' }, { name: '-1/2 defect', s: '-0.5', p: '0', seed: 'one' }, { name: 'Saddle -1 (four brushes)', s: '-1', p: '0', seed: 'one' }, { name: 'Pair +1/2 and -1/2 annihilating', s: '0', p: '0', seed: 'pair' },
+  ];
+  sel('.lc-dpre').replaceChildren(...DP.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  let field: LQ.DirectorField | null = null, sweeps = 0, running = false, stopFlag = false;
+  const off = document.createElement('canvas');
+  function reset() {
+    err('.lc-err4', ''); const n = Number(sel('.lc-dn').value), s = Number(sel('.lc-ds').value), p = numOf('.lc-dp', 0) * DEG, kind = sel('.lc-dseed').value; if (!Number.isFinite(p)) { err('.lc-err4', 'The rim angle offset must be a number.'); return; }
+    const seeds: LQ.Seed[] = kind === 'two' ? [{ x: -0.4, y: 0, s: s / 2 }, { x: 0.4, y: 0, s: s / 2 }] : kind === 'pair' ? [{ x: 0, y: 0, s }, { x: -0.35, y: 0, s: 0.5 }, { x: 0.35, y: 0, s: -0.5 }] : [];
+    field = LQ.createDirector(n, s, p, seeds); sweeps = 0; drawField(); report4();
+  }
+  function drawField() {
+    if (!field) return; const f = field, n = f.n, al = numOf('.lc-da', 0) * DEG;
+    const A: Figure = { w: 360, h: 360, alt: 'Crossed polariser view of the texture', draw: (ctx, W, H, pal) => { off.width = n; off.height = n; const oc = off.getContext('2d')!, img = oc.createImageData(n, n), red = pal.red; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const id = j * n + i, o = ((n - 1 - j) * n + i) * 4, v = f.inside[id] ? LQ.crossedIntensity(f.phi[id], al) : 0; const g = Math.round(255 * Math.pow(v, 0.8)); img.data[o] = g; img.data[o + 1] = red ? 0 : g; img.data[o + 2] = red ? 0 : g; img.data[o + 3] = f.inside[id] ? 255 : 0; } oc.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.drawImage(off, 0, 0, W, H); } };
+    const defects = LQ.findDefects(f);
+    const B: Figure = { w: 360, h: 360, alt: 'Director field with defects', draw: (ctx, W, H, pal) => { const s = W / n, step = n > 60 ? 3 : 2; ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; for (let j = 1; j < n; j += step) for (let i = 1; i < n; i += step) { const id = j * n + i; if (!f.inside[id]) continue; const x = (i + 0.5) * s, y = H - (j + 0.5) * s, dx = Math.cos(f.phi[id]) * s * step * 0.42, dy = -Math.sin(f.phi[id]) * s * step * 0.42; ctx.beginPath(); ctx.moveTo(x - dx, y - dy); ctx.lineTo(x + dx, y + dy); ctx.stroke(); }
+      ctx.lineWidth = 2.4; for (const d of defects) { const x = ((d.x + 1) / 2) * W, y = H - ((d.y + 1) / 2) * H; ctx.beginPath(); ctx.arc(x, y, 9, 0, 2 * Math.PI); ctx.strokeStyle = d.charge > 0 ? (pal.red ? '#ff4030' : OKABE_ITO[1]) : (pal.red ? '#c00000' : OKABE_ITO[0]); if (d.charge > 0) { ctx.fillStyle = ctx.strokeStyle + '55'; ctx.fill(); } ctx.stroke(); } } };
+    paint(q<HTMLCanvasElement>('.lc-c6'), A); paint(q<HTMLCanvasElement>('.lc-c7'), B); sections[4] = [{ title: 'Texture', figure: A }, { title: 'Director and defects', figure: B }];
+    const E = LQ.directorEnergy(f), bc = LQ.boundaryCharge(f), tot = defects.reduce((s2, d) => s2 + d.charge, 0);
+    facts('.lc-f4', [['Charge on the rim', fmt(bc, 3)], ['Defects found', defects.length ? defects.map((d) => `${d.charge > 0 ? '+' : ''}${d.charge} at (${fmt(d.x, 2)}, ${fmt(d.y, 2)})`).join('; ') : 'none'], ['Sum of defect charges', fmt(tot, 3)], ['Energy (units of pi K)', fmt(E / Math.PI, 4)], ['Relaxation sweeps', String(sweeps)]]);
+    copyText = ['Defect textures (fibub.com/science/liquid-crystals/)', `Rim charge ${fmt(bc, 3)}`, `Defects: ${defects.map((d) => (d.charge > 0 ? '+' : '') + d.charge + ' at (' + fmt(d.x, 2) + ', ' + fmt(d.y, 2) + ')').join('; ') || 'none'}`, `Energy ${fmt(E / Math.PI, 4)} pi K after ${sweeps} sweeps`].join('\n');
+  }
+  function report4() { if (!field) return; csvRows = [['i', 'j', 'x', 'y', 'angle_deg'], ...Array.from({ length: field.n * field.n }, (_, id) => id).filter((id) => field!.inside[id]).map((id) => { const i = id % field!.n, j = Math.floor(id / field!.n), c = (field!.n - 1) / 2; return [i, j, (i - c) / c, (j - c) / c, ((field!.phi[id] / DEG) % 180 + 180) % 180]; })]; }
+  const raf = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  async function relaxRun() {
+    if (running || !field) return; running = true; stopFlag = false; q('.lc-run').hidden = true; q('.lc-stop').hidden = false;
+    let calm = 0; const t0 = performance.now();
+    while (!stopFlag && calm < 3 && sweeps < 40000 && performance.now() - t0 < 90000) { const ch = LQ.relaxDirector(field, 40); sweeps += 40; calm = ch < 1e-6 ? calm + 1 : 0; drawField(); q('.lc-dstat').textContent = `Sweep ${sweeps}, largest change ${ch.toExponential(1)}`; await raf(); }
+    q('.lc-dstat').textContent = calm >= 3 ? `Relaxed after ${sweeps} sweeps.` : stopFlag ? 'Stopped.' : 'Stopped at the limit.'; report4(); running = false; q('.lc-run').hidden = false; q('.lc-stop').hidden = true;
+  }
+  q('.lc-run').addEventListener('click', relaxRun); q('.lc-stop').addEventListener('click', () => { stopFlag = true; }); q('.lc-reset').addEventListener('click', () => { stopFlag = true; setTimeout(reset, 30); });
+  for (const c of ['.lc-ds', '.lc-dp', '.lc-dseed', '.lc-dn']) q(c).addEventListener('input', () => { sel('.lc-dpre').value = 'own'; stopFlag = true; setTimeout(reset, 30); });
+  q('.lc-shake').addEventListener('click', async () => { if (!field || running) return; q('.lc-dstat').textContent = 'Shaking and cooling...'; await raf(); LQ.annealDirector(field, 300, 1.2); sweeps += 1500; drawField(); report4(); q('.lc-dstat').textContent = 'Cooled. Relax more to settle.'; });
+  inp('.lc-da').addEventListener('input', drawField);
+  sel('.lc-dpre').addEventListener('change', () => { const v = sel('.lc-dpre').value; if (v === 'own') return; const p = DP[Number(v)]; sel('.lc-ds').value = p.s; inp('.lc-dp').value = p.p; sel('.lc-dseed').value = p.seed; stopFlag = true; setTimeout(async () => { reset(); if (p.seed === 'pair' && field) { LQ.annealDirector(field, 300, 1.2); sweeps += 1500; drawField(); } relaxRun(); }, 40); });
+
+  q('.lc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); const b = q('.lc-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  q('.lc-csv').addEventListener('click', () => { if (csvRows.length) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'liquid-crystals.csv', 'text/csv'); });
+  q('.lc-png').addEventListener('click', () => q<HTMLCanvasElement>('.lc-c6').toBlob((b) => { if (b) save(b, 'liquid-crystal-texture.png', 'image/png'); }));
+  q('.lc-svg').addEventListener('click', () => { const f = svgFig ?? cellFig[0]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'liquid-crystals.svg', 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Liquid crystals', subtitle: 'fibub.com/science/liquid-crystals/', file: 'liquid-crystals', sections: [...sections[1], ...sections[2], ...sections[3], ...sections[4]] }));
+  transition(); freed(); reset(); relaxRun();
+</script>

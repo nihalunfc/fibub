@@ -1,0 +1,254 @@
+---
+// #T1741 Floquet systems
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax fsy">
+  <div class="ax-card">
+    <h2>System</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fs-pre"></select></label>
+      <label>System <select class="fs-mode"><option value="two">Driven two-level system</option><option value="lat">Driven lattice (bands)</option></select></label>
+    </div>
+    <div class="fs-two ax-grid" style="margin-top:10px">
+      <label title="Level splitting: H0 = (delta/2) sigma_z + (tun/2) sigma_x">Level splitting delta <input class="t-delta" inputmode="decimal" value="1" /></label>
+      <label title="Static coupling between the two levels">Tunnelling tun <input class="t-tun" inputmode="decimal" value="0" /></label>
+      <label title="Drive strength A in A cos(omega t) sigma">Drive amplitude A <input class="t-amp" inputmode="decimal" value="0.2" /></label>
+      <label title="Angular drive frequency, period T = 2 pi / omega">Drive frequency omega <input class="t-omega" inputmode="decimal" value="1" /></label>
+      <label>Drive along <select class="t-axis"><option value="x">sigma_x (couples the levels)</option><option value="z">sigma_z (shakes the levels)</option><option value="circ">circular (x and y)</option></select></label>
+    </div>
+    <div class="fs-lat ax-grid" style="margin-top:10px" hidden>
+      <label>Lattice <select class="l-kind"><option value="chain">Single-band chain</option><option value="ssh">SSH chain (2 sites per cell)</option><option value="harper">Harper / Aubry-Andre (q sites per cell)</option></select></label>
+      <label title="Hopping, used for the chain and Harper">Hopping J <input class="l-J" inputmode="decimal" value="1" /></label>
+      <label class="l-ssh" title="Hop inside the cell">SSH v (inside) <input class="l-v" inputmode="decimal" value="0.5" /></label>
+      <label class="l-ssh" title="Hop between cells">SSH w (between) <input class="l-w" inputmode="decimal" value="1" /></label>
+      <label class="l-har" title="Harper on-site V cos(2 pi p j / q)">Harper V <input class="l-V" inputmode="decimal" value="1.5" /></label>
+      <label class="l-har">p <input class="l-p" inputmode="numeric" value="1" /></label>
+      <label class="l-har">q (sites per cell, 2 to 8) <input class="l-q" inputmode="numeric" value="3" /></label>
+      <label>Drive <select class="l-drive"><option value="field">Oscillating force (field)</option><option value="stagger">Staggered on-site (even cells only)</option><option value="none">None</option></select></label>
+      <label>Drive amplitude A <input class="l-amp" inputmode="decimal" value="5" title="Force or staggered-potential amplitude" /></label>
+      <label>Drive frequency omega <input class="l-omega" inputmode="decimal" value="5" /></label>
+    </div>
+    <p class="ax-help fs-help">ħ = 1: energies are frequencies. H(t) = H0 + A cos(omega t) sigma. The Floquet states are the eigenstates of the one-period propagator U(T); its eigenvalues exp(-i eps T) define the quasienergies eps, known only modulo omega, so they are shown folded into -omega/2 to omega/2.</p>
+    <p class="ax-err fs-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small fs-run">Run</button><span class="ax-help fs-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card fs-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big fs-big"></p>
+    <p class="ax-help fs-note"></p>
+    <dl class="ax-facts fs-facts"></dl>
+    <div class="fs-effbox"><h3>High-frequency effective Hamiltonians</h3><div class="ax-scroll"><table class="fs-tab"></table></div><p class="ax-help">Quasienergies from the exact propagator, the time average H0, and the van Vleck expansion to first (1/omega) and second (1/omega^2) order, and the first-order Floquet-Magnus stroboscopic Hamiltonian starting at t0. Each should approach the exact numbers as omega grows.</p>
+      <label style="font-size:14px">Start time t0 for Floquet-Magnus <input class="fs-t0" inputmode="decimal" value="0" style="width:6em" /></label></div>
+    <div class="fs-swbox"><h3>Quasienergies against a parameter</h3>
+      <div class="ax-grid"><label>Sweep <select class="sw-key"><option value="amp">drive amplitude A</option><option value="omega">drive frequency omega</option><option value="delta">level splitting delta</option><option value="tun">tunnelling tun</option></select></label><label>From <input class="sw-a" inputmode="decimal" value="0" /></label><label>To <input class="sw-b" inputmode="decimal" value="1" /></label><label>Points <input class="sw-n" inputmode="numeric" value="101" /></label></div>
+      <p class="ax-err sw-err" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sw-run">Run the sweep</button></div>
+      <canvas class="ax-fig fs-f1" style="margin-top:10px"></canvas><p class="ax-help fs-f1h"></p></div>
+    <div class="fs-dybox"><h3>Time evolution</h3>
+      <div class="ax-grid"><label>Start in <select class="dy-init"><option value="up">level 1 (up)</option><option value="down">level 2 (down)</option><option value="xp">equal mix (x)</option></select></label><label>Drive periods <input class="dy-n" inputmode="numeric" value="12" /></label></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small dy-run">Run</button></div>
+      <canvas class="ax-fig fs-f2" style="margin-top:10px"></canvas></div>
+    <div class="fs-bandbox"><h3>Floquet bands</h3><canvas class="ax-fig fs-f3"></canvas><p class="ax-help">Solid: quasienergy bands of the driven lattice folded into one Floquet zone. Dashed: the undriven bands.</p></div>
+    <div class="fs-chbox"><h3>Dynamic localisation of a wave packet</h3>
+      <div class="ax-grid"><label>Time (units 1/J) <input class="sp-t" inputmode="decimal" value="8" /></label></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sp-run">Run the spreading</button><span class="ax-help sp-prog" style="margin:0"></span></div>
+      <canvas class="ax-fig fs-f4" style="margin-top:10px"></canvas><p class="ax-help fs-f4h"></p>
+      <canvas class="ax-fig fs-f5" style="margin-top:10px"></canvas><p class="ax-help">The band width of the chain against A/omega, from the numerical propagator, with the exact 4 J |J0(A/omega)|: the band collapses at the zeros of J0 (2.405, 5.520, ...).</p></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fs-csv">Download the data (CSV)</button><button type="button" class="btn secondary small fs-copy">Copy the results</button><label style="display:inline-flex;gap:6px;align-items:center;font-size:14px">Plot <select class="fs-svgsel"></select></label><button type="button" class="btn secondary small fs-svg">Download plot (SVG)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .fsy h3 { margin: 20px 0 8px; font-size: 15px; }
+  .fsy canvas.ax-fig { width: 100%; max-width: 760px; }
+  .fsy .fs-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; min-width: 100%; }
+  .fsy .fs-tab th, .fsy .fs-tab td { text-align: left; padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .fsy .fs-tab th { color: var(--muted); font-weight: 600; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/floquet-systems';
+  import { besselJ } from '../../lib/sci/special-functions';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, type Series, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fsy')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c), inp = (c: string) => q<HTMLInputElement>(c);
+  const fmt = (v: number | null | undefined, n = 5) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const j0 = (x: number) => besselJ(0, x);
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const showErr = (c: string, m: string) => { if (m === 'superseded') return; const e = q(c); e.textContent = m; e.hidden = !m; };
+
+  type TwoP = { name: string; delta: number; tun: number; amp: number; omega: number; axis: F.Axis; key: 'amp' | 'omega' | 'delta' | 'tun'; a: number; b: number; note: string };
+  type LatP = { name: string; kind: F.LatticeKind; J: number; v: number; w: number; V: number; p: number; q: number; drive: F.DriveKind; amp: number; omega: number; note: string };
+  const PRE: ({ mode: 'two' } & TwoP | { mode: 'lat' } & LatP)[] = [
+    { mode: 'two', name: 'Rabi oscillations: resonant drive', delta: 1, tun: 0, amp: 0.2, omega: 1, axis: 'x', key: 'omega', a: 0.6, b: 1.4, note: 'A two-level atom with level splitting delta driven at omega = delta. The two Floquet states are repelled by about A (the Rabi frequency), an avoided crossing when omega is swept through resonance (rotating-wave splitting sqrt((delta - omega)^2 + A^2)).' },
+    { mode: 'two', name: 'Coherent destruction of tunnelling', delta: 0, tun: 1, amp: 6, omega: 10, axis: 'z', key: 'amp', a: 0, b: 14, note: 'A double well with tunnelling tun shaken along z at high frequency: the effective tunnelling is tun J0(2A/omega), so the two quasienergies come together at the zeros of the Bessel function J0 (2A/omega = 2.405, 5.520, ...), and tunnelling is frozen (Grossmann, Dittrich, Jung and Hanggi 1991).' },
+    { mode: 'two', name: 'Circular drive (exactly solvable)', delta: 1, tun: 0, amp: 0.3, omega: 1.5, axis: 'circ', key: 'omega', a: 0.4, b: 2.6, note: 'A rotating field: in the frame that rotates with it the problem is static, so the quasienergies are known exactly (crosses). The first-order high-frequency term is -A^2/omega times sigma_z.' },
+    { mode: 'two', name: 'Strong drive: multi-photon resonances', delta: 2, tun: 0.2, amp: 3, omega: 0.8, axis: 'x', key: 'amp', a: 0, b: 6, note: 'With A larger than omega many Floquet replicas of the levels cross as the amplitude grows; the small tunnelling tun opens the avoided crossings.' },
+    { mode: 'lat', name: 'Driven chain: dynamic localisation', kind: 'chain', J: 1, v: 0.5, w: 1, V: 1.5, p: 1, q: 3, drive: 'field', amp: 5, omega: 5, note: 'A tight-binding chain shaken by a force A cos(omega t): the band is renormalised to width 4 J |J0(A/omega)| and collapses at the zeros of J0, so a wave packet stops spreading (Dunlap and Kenkre 1986).' },
+    { mode: 'lat', name: 'SSH chain with a staggered drive', kind: 'ssh', J: 1, v: 0.5, w: 1, V: 1.5, p: 1, q: 3, drive: 'stagger', amp: 1.2, omega: 3, note: 'The Su-Schrieffer-Heeger chain (alternating hops v, w) with an oscillating staggered potential: the bands fold into the Floquet zone and photon-assisted resonances open gaps at 0 and at omega/2.' },
+    { mode: 'lat', name: 'SSH chain in an oscillating force', kind: 'ssh', J: 1, v: 0.5, w: 1, V: 1.5, p: 1, q: 3, drive: 'field', amp: 4, omega: 4, note: 'A uniform force on the dimerised chain: both hops are renormalised by Bessel functions at high frequency, so the topological structure can be tuned by the drive.' },
+    { mode: 'lat', name: 'Harper chain (beta = 1/3) with a force', kind: 'harper', J: 1, v: 0.5, w: 1, V: 1.5, p: 1, q: 3, drive: 'field', amp: 2, omega: 6, note: 'The Harper (Aubry-Andre) cosine potential at beta = 1/3 gives three bands; a force drives photon-assisted transitions and changes the band widths.' },
+  ];
+  sel('.fs-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own system', 'own'));
+
+  function applyMode() {
+    const two = sel('.fs-mode').value === 'two';
+    q('.fs-two').hidden = !two; q('.fs-lat').hidden = two;
+    const k = sel('.l-kind').value; root.querySelectorAll<HTMLElement>('.l-ssh').forEach((e) => { e.hidden = k !== 'ssh'; }); root.querySelectorAll<HTMLElement>('.l-har').forEach((e) => { e.hidden = k !== 'harper'; });
+    q('.fs-help').textContent = two ? 'ħ = 1: energies are frequencies. H(t) = (delta/2) sigma_z + (tun/2) sigma_x + A cos(omega t) sigma. The Floquet states are the eigenstates of the one-period propagator U(T); its eigenvalues exp(-i eps T) define the quasienergies eps, known only modulo omega, so they are shown folded into -omega/2 to omega/2.' : 'ħ = 1. Bloch Hamiltonian H(k, t) of one unit cell; the force enters through the Peierls phase a(t) = (A/omega) sin(omega t) on every forward hop (hops carry -t exp(i a)). Quasienergies come from the one-period propagator at each k and are folded into -omega/2 to omega/2.';
+    q('.fs-swbox').hidden = !two; q('.fs-dybox').hidden = !two; q('.fs-effbox').hidden = !two; q('.fs-bandbox').hidden = two; q('.fs-chbox').hidden = two || k !== 'chain';
+  }
+  function loadPreset(i: number) {
+    const p = PRE[i]; sel('.fs-mode').value = p.mode; q('.fs-note').textContent = p.note;
+    if (p.mode === 'two') { inp('.t-delta').value = String(p.delta); inp('.t-tun').value = String(p.tun); inp('.t-amp').value = String(p.amp); inp('.t-omega').value = String(p.omega); sel('.t-axis').value = p.axis; sel('.sw-key').value = p.key; inp('.sw-a').value = String(p.a); inp('.sw-b').value = String(p.b); }
+    else { sel('.l-kind').value = p.kind; for (const [c, v] of [['.l-J', p.J], ['.l-v', p.v], ['.l-w', p.w], ['.l-V', p.V], ['.l-p', p.p], ['.l-q', p.q], ['.l-amp', p.amp], ['.l-omega', p.omega]] as const) inp(c).value = String(v); sel('.l-drive').value = p.drive; }
+    applyMode();
+  }
+  const readTwo = (): F.TwoLevel => { const p = { delta: num(inp('.t-delta').value), tun: num(inp('.t-tun').value), amp: num(inp('.t-amp').value), omega: num(inp('.t-omega').value), axis: sel('.t-axis').value as F.Axis }; const bad = F.validateTwoLevel(p); if (bad) throw new Error(bad); return p; };
+  const readLat = (): F.Lattice => { const c: F.Lattice = { kind: sel('.l-kind').value as F.LatticeKind, J: num(inp('.l-J').value), v: num(inp('.l-v').value), w: num(inp('.l-w').value), V: num(inp('.l-V').value), p: Math.round(num(inp('.l-p').value)), q: Math.round(num(inp('.l-q').value)), drive: sel('.l-drive').value as F.DriveKind, amp: num(inp('.l-amp').value), omega: num(inp('.l-omega').value) }; const bad = F.validateLattice(c); if (bad) throw new Error(bad); return c; };
+
+  let cur: { w: Worker; stop: (e: Error) => void } | null = null;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      cur?.stop(new Error('superseded')); cur?.w.terminate();
+      const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      cur = { w, stop: reject };
+      w.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d.result); };
+      w.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      w.postMessage(msg);
+    });
+  }
+  const figs: Record<string, Figure> = {}, specs: Record<string, { chart: Omit<Chart, 'w' | 'h'>; title: string }> = {}, canv: Record<string, string> = { f1: '.fs-f1', f2: '.fs-f2', f3: '.fs-f3', f4: '.fs-f4', f5: '.fs-f5' };
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'both', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  function draw(id: string, chart: Omit<Chart, 'w' | 'h'>, alt: string, title: string) { figs[id] = chartFigure(chart, alt); specs[id] = { chart, title }; paint(q<HTMLCanvasElement>(canv[id]), figs[id]); refreshSvg(); }
+  function refreshSvg() { const cur = sel('.fs-svgsel').value, keys = Object.keys(specs); sel('.fs-svgsel').replaceChildren(...keys.map((k) => new Option(specs[k].title, k))); if (keys.includes(cur)) sel('.fs-svgsel').value = cur; }
+  const redraw = () => { for (const [id, s] of Object.entries(canv)) if (figs[id]) paint(q<HTMLCanvasElement>(s), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+
+  let summary = '', report: Section[] = [], csvRows: (string | number)[][] = [], curTwo: F.TwoLevel | null = null, curLat: F.Lattice | null = null;
+  const zoneMarks = (w: number): Chart['marks'] => [{ kind: 'hline', at: w / 2, dash: [3, 3] }, { kind: 'hline', at: -w / 2, dash: [3, 3] }];
+
+  async function run() {
+    showErr('.fs-err', ''); q('.fs-run').setAttribute('disabled', ''); q('.fs-prog').textContent = 'Working…';
+    for (const k of Object.keys(specs)) { delete specs[k]; delete figs[k]; } csvRows = [['quantity', 'x', 'y']];
+    try {
+      if (sel('.fs-mode').value === 'two') {
+        const p = readTwo(), t0 = num(inp('.fs-t0').value); if (!Number.isFinite(t0)) throw new Error('Type a number for t0.');
+        curTwo = p; curLat = null;
+        const r = await call({ kind: 'two', p, t0 }); showTwo(p, r); await sweep(true); await evolve(true);
+      } else {
+        const c = readLat(); curLat = c; curTwo = null;
+        const b: F.Bands = await call({ kind: 'bands', c, nk: 61 }, (d, t) => { q('.fs-prog').textContent = `k-point ${d} of ${t}`; });
+        showBands(c, b);
+        if (c.kind === 'chain') await spread(true);
+      }
+      q('.fs-out').hidden = false; applyMode();
+    } catch (e) { if ((e as Error).message !== 'superseded') showErr('.fs-err', (e as Error).message); }
+    q('.fs-run').removeAttribute('disabled'); q('.fs-prog').textContent = '';
+  }
+
+  function showTwo(p: F.TwoLevel, r: any) {
+    q('.fs-out').hidden = false;
+    const [e1, e2] = r.eps as number[], w = p.omega, split = e2 - e1, alt = w - split;
+    q('.fs-big').textContent = `Quasienergies ${fmt(e1, 6)} and ${fmt(e2, 6)} (omega = ${fmt(w, 4)}); splitting ${fmt(Math.min(split, alt), 5)}`;
+    const f: [string, string, string?][] = [['Quasienergy 1', fmt(e1, 7), 'folded into -omega/2 to omega/2'], ['Quasienergy 2', fmt(e2, 7)], ['Splitting (smaller way round)', fmt(Math.min(split, alt), 6), 'quasienergies are only defined modulo omega']];
+    if (p.axis === 'x' && p.tun === 0) f.push(['Rotating-wave splitting', fmt(F.rwaSplitting(p.delta, p.amp, w), 5), 'sqrt((delta - omega)^2 + A^2), good near resonance for A well below omega']);
+    if (p.axis === 'z' && p.delta === 0) f.push(['Tunnelling splitting, high frequency', fmt(F.cdtSplitting(p.tun, p.amp, w, j0), 5), 'tun |J0(2A/omega)|, accurate when omega is much larger than tun']);
+    if (p.axis === 'circ') { const ex = F.circularExact(p.delta, p.amp, w); f.push(['Exact (rotating frame)', `${fmt(ex[0], 7)}, ${fmt(ex[1], 7)}`, 'solved analytically for the circular drive']); }
+    setFacts(q('.fs-facts'), f);
+    const rows = [['Exact (propagator)', r.eps], ['H0 only (time average)', r.h0], ['+ 1/omega (van Vleck)', r.h1], ['+ 1/omega^2 (van Vleck)', r.h2], ['Floquet-Magnus, order 0 at t0', r.fm0], ['Floquet-Magnus, order 1 at t0', r.fm1]] as [string, number[]][];
+    q('.fs-tab').innerHTML = '<tr><th>Method</th><th>eps 1</th><th>eps 2</th><th>max error</th></tr>' + rows.map(([n, v]) => `<tr><td>${n}</td><td>${fmt(v[0], 6)}</td><td>${fmt(v[1], 6)}</td><td>${n.startsWith('Exact') ? '–' : fmt(Math.max(Math.abs(F.fold(v[0] - e1, w)), Math.abs(F.fold(v[1] - e2, w))), 2)}</td></tr>`).join('');
+    summary = [q('.fs-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`), ...rows.map(([n, v]) => `${n}: ${fmt(v[0], 7)}, ${fmt(v[1], 7)}`)].join('\n');
+    csvRows.push(['quasienergy_1', 0, e1], ['quasienergy_2', 0, e2]);
+    report = [{ title: 'Driven two-level system', text: [q('.fs-big').textContent ?? ''], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Effective Hamiltonians', table: { head: ['Method', 'eps 1', 'eps 2'], rows: rows.map(([n, v]) => [n, fmt(v[0], 7), fmt(v[1], 7)]) } }];
+  }
+  async function sweep(quiet = false) {
+    showErr('.sw-err', ''); const p = curTwo ?? readTwo(); const key = sel('.sw-key').value as 'amp' | 'omega' | 'delta' | 'tun';
+    const a = num(inp('.sw-a').value), b = num(inp('.sw-b').value), n = Math.round(num(inp('.sw-n').value));
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) { showErr('.sw-err', 'Type two different numbers for From and To.'); return; }
+    if (!(n >= 3 && n <= 400)) { showErr('.sw-err', 'Use between 3 and 400 points.'); return; }
+    if (key === 'omega' && Math.min(a, b) <= 0) { showErr('.sw-err', 'The frequency must stay above 0.'); return; }
+    if (key === 'amp' && Math.min(a, b) < 0) { showErr('.sw-err', 'The amplitude must stay 0 or more.'); return; }
+    const vals = Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1));
+    try {
+      const res: number[][] = await call({ kind: 'sweep', p, key, values: vals }, (d, t) => { if (!quiet) q('.fs-prog').textContent = `Point ${d} of ${t}`; });
+      const ser: Series[] = [line('quasienergy 1', vals, res.map((e) => e[0]), 'points', { marker: 'circle', size: 2 }), line('quasienergy 2', vals, res.map((e) => e[1]), 'points', { marker: 'circle', size: 2 })];
+      let hint = 'Dashed lines are the edges of the Floquet zone: a level leaving one edge re-enters at the other.';
+      if (p.axis === 'circ') { const ex = vals.map((v) => F.circularExact(key === 'delta' ? v : p.delta, key === 'amp' ? v : p.amp, key === 'omega' ? v : p.omega)); ser.push(line('exact (circular)', vals, ex.map((e) => e[0]), 'points', { marker: 'cross', size: 3 }), line('exact 2', vals, ex.map((e) => e[1]), 'points', { marker: 'cross', size: 3 })); hint += ' Crosses: exact rotating-frame result.'; }
+      if (p.axis === 'z' && p.delta === 0 && key === 'amp') { const th = vals.map((v) => 0.5 * F.cdtSplitting(p.tun, v, p.omega, j0)); ser.push(line('+ tun |J0|/2', vals, th, 'line', { dash: [5, 4] }), line('- tun |J0|/2', vals, th.map((x) => -x), 'line', { dash: [5, 4] })); hint += ' Dashed curves: +-(tun/2)|J0(2A/omega)|.'; }
+      draw('f1', { series: ser, xLabel: { amp: 'drive amplitude A', omega: 'drive frequency omega', delta: 'level splitting delta', tun: 'tunnelling tun' }[key], yLabel: 'quasienergy', w: 640, h: 340, marks: key === 'omega' ? undefined : zoneMarks(p.omega), legend: 'below' }, 'Quasienergies against a parameter', 'quasienergy-sweep');
+      q('.fs-f1h').textContent = hint; vals.forEach((v, i) => csvRows.push([`sweep_${key}_eps1`, v, res[i][0]], [`sweep_${key}_eps2`, v, res[i][1]]));
+    } catch (e) { showErr('.sw-err', (e as Error).message); }
+    if (!quiet) q('.fs-prog').textContent = '';
+    report = report.filter((s) => s.title !== 'Quasienergies against a parameter'); if (figs.f1) report.push({ title: 'Quasienergies against a parameter', figure: figs.f1 });
+  }
+  async function evolve(quiet = false) {
+    const p = curTwo ?? readTwo(), np = Math.round(num(inp('.dy-n').value));
+    if (!(np >= 1 && np <= 400)) { if (!quiet) showErr('.sw-err', 'Use between 1 and 400 drive periods.'); return; }
+    const init = sel('.dy-init').value, psi0 = (init === 'up' ? [1, 0, 0, 0] : init === 'down' ? [0, 0, 1, 0] : [1, 0, 1, 0]) as [number, number, number, number];
+    try {
+      const r = await call({ kind: 'evolve', p, psi0, tEnd: np * 2 * Math.PI / p.omega, nt: 600 });
+      draw('f2', { series: [line('population of level 1', r.t, r.pUp, 'line'), line('<sigma_z>', r.t, r.sz, 'line', { dash: [5, 4] })], xLabel: 'time t', yLabel: 'population / spin', w: 640, h: 300, yMin: -1.05, yMax: 1.05 }, 'Population of level 1 against time', 'time-evolution');
+      r.t.forEach((t: number, i: number) => csvRows.push(['pop_level1_t', t, r.pUp[i]]));
+      report = report.filter((s) => s.title !== 'Time evolution'); report.push({ title: 'Time evolution', figure: figs.f2 });
+    } catch (e) { showErr('.sw-err', (e as Error).message); }
+  }
+  function showBands(c: F.Lattice, b: F.Bands) {
+    q('.fs-out').hidden = false;
+    const ser: Series[] = [];
+    for (let j = 0; j < b.d; j++) ser.push(line(`Floquet band ${j + 1}`, b.k, b.eps.map((e) => e[j]), 'points', { marker: 'circle', size: 2 }));
+    const stat: Series[] = []; for (let j = 0; j < b.d; j++) stat.push(line(j === 0 ? 'undriven bands' : `undriven ${j + 1}`, b.k, b.stat.map((e) => e[j]), 'line', { dash: [5, 4], color: '#888888' }));
+    draw('f3', { series: [...stat, ...ser], xLabel: 'crystal momentum k (per cell)', yLabel: 'energy / quasienergy', w: 640, h: 360, marks: zoneMarks(c.omega), legend: 'below' }, 'Floquet quasienergy bands', 'floquet-bands');
+    // widths and gaps
+    const lo = b.eps.map((e) => e[0]), hi = b.eps.map((e) => e[b.d - 1]);
+    let gapMin = Infinity; for (const e of b.eps) for (let j = 0; j + 1 < e.length; j++) gapMin = Math.min(gapMin, e[j + 1] - e[j]);
+    const f: [string, string, string?][] = [['Unit cell', `${b.d} site${b.d > 1 ? 's' : ''}`, `Floquet zone width omega = ${fmt(c.omega, 4)}`], ['Quasienergy range', `${fmt(Math.min(...lo), 5)} to ${fmt(Math.max(...hi), 5)}`]];
+    if (c.kind === 'chain') { const wd = Math.max(...b.eps.map((e) => e[0])) - Math.min(...b.eps.map((e) => e[0])), ratio = c.drive === 'field' ? c.amp / c.omega : 0; f.push(['Band width (numerical)', fmt(wd, 5), 'if wider than omega it wraps around the zone'], ['4 J |J0(A/omega)|', fmt(4 * Math.abs(c.J * j0(ratio)), 5), `A/omega = ${fmt(ratio, 4)}; exact for the field drive`]); }
+    else if (b.d > 1 && Number.isFinite(gapMin)) f.push(['Smallest gap between bands (in the zone)', fmt(gapMin, 4), 'smaller than the undriven gap when drive-induced resonances close it']);
+    q('.fs-big').textContent = `${c.kind === 'chain' ? 'Single-band chain' : c.kind === 'ssh' ? 'SSH chain' : `Harper chain, beta = ${c.p}/${c.q}`}, ${c.drive === 'none' ? 'undriven' : `${c.drive === 'field' ? 'force' : 'staggered drive'} A = ${fmt(c.amp, 4)}`}, omega = ${fmt(c.omega, 4)}`;
+    setFacts(q('.fs-facts'), f);
+    summary = [q('.fs-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    b.k.forEach((k, i) => b.eps[i].forEach((e, j) => csvRows.push([`floquet_band_${j + 1}`, k, e])));
+    report = [{ title: 'Driven lattice', text: [q('.fs-big').textContent ?? ''], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Floquet bands', figure: figs.f3 }];
+    q('.fs-swbox').hidden = true;
+  }
+  async function spread(quiet = false) {
+    const c = curLat ?? readLat(), tEnd = num(inp('.sp-t').value);
+    if (!(tEnd > 0 && tEnd <= 40)) { showErr('.fs-err', 'Use a time above 0 and up to 40 (1/J).'); return; }
+    if (!quiet) q('.sp-prog').textContent = 'Working…';
+    try {
+      const F0 = c.drive === 'field' ? c.amp : 0, r = await call({ kind: 'spread', J: c.J, F: F0, omega: c.omega, tEnd, nt: 60 }), ratio = F0 / c.omega, jj = Math.abs(j0(ratio));
+      draw('f4', { series: [line('driven', r.t, r.x2, 'line'), line('undriven 2 J^2 t^2', r.t, r.t.map((t: number) => 2 * c.J * c.J * t * t), 'line', { dash: [5, 4] }), line('2 (J J0)^2 t^2', r.t, r.t.map((t: number) => 2 * (c.J * jj) ** 2 * t * t), 'line', { dash: [2, 3] })], xLabel: 'time t', yLabel: 'mean square distance <x^2>', w: 640, h: 300, yMin: 0, yMax: Math.max(...r.x2, 1e-9) * 1.1 }, 'Wave-packet spreading against time', 'spreading');
+      q('.fs-f4h').textContent = `A packet started on one site spreads ballistically, <x^2> = 2 J^2 t^2, when undriven. With the force it follows the effective hopping J J0(A/omega) = ${fmt(c.J * j0(ratio), 4)} (dotted), apart from small wiggles; at a zero of J0 it stays put. Computed exactly on a ring of 256 sites.`;
+      const ratios = Array.from({ length: 61 }, (_, i) => (i * 8) / 60), bw: { ratio: number; bw: number; exact: number }[] = await call({ kind: 'bw', c, ratios });
+      draw('f5', { series: [line('numerical band width', bw.map((x) => x.ratio), bw.map((x) => x.bw), 'points', { marker: 'circle', size: 2 }), line('4 J |J0(A/omega)|', bw.map((x) => x.ratio), bw.map((x) => x.exact), 'line', { dash: [5, 4] })], xLabel: 'A / omega', yLabel: 'band width', w: 640, h: 300, yMin: 0, legend: 'below' }, 'Band width against A over omega', 'band-width');
+      r.t.forEach((t: number, i: number) => csvRows.push(['x2_t', t, r.x2[i]])); bw.forEach((x) => csvRows.push(['bandwidth_vs_A_over_omega', x.ratio, x.bw]));
+      report = report.filter((s) => !['Spreading', 'Band width'].includes(s.title)); report.push({ title: 'Spreading', figure: figs.f4 }, { title: 'Band width', figure: figs.f5 });
+    } catch (e) { showErr('.fs-err', (e as Error).message); }
+    q('.sp-prog').textContent = '';
+  }
+
+  q('.fs-run').addEventListener('click', run);
+  q('.sw-run').addEventListener('click', () => sweep());
+  q('.dy-run').addEventListener('click', () => { showErr('.sw-err', ''); void evolve(); });
+  q('.sp-run').addEventListener('click', () => spread());
+  q('.fs-t0').addEventListener('change', () => { if (sel('.fs-mode').value === 'two') void run(); });
+  sel('.fs-mode').addEventListener('change', () => { applyMode(); sel('.fs-pre').value = 'own'; });
+  sel('.l-kind').addEventListener('change', applyMode);
+  sel('.fs-pre').addEventListener('change', () => { if (sel('.fs-pre').value !== 'own') { loadPreset(Number(sel('.fs-pre').value)); void run(); } });
+  for (const el of root.querySelectorAll<HTMLElement>('.fs-two input, .fs-two select, .fs-lat input, .fs-lat select')) el.addEventListener('input', () => { sel('.fs-pre').value = 'own'; });
+  q('.fs-csv').addEventListener('click', () => { if (csvRows.length > 1) save(new Blob([csv(csvRows)], { type: 'text/csv' }), 'floquet-systems.csv', 'text/csv'); });
+  q('.fs-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.fs-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  q('.fs-svg').addEventListener('click', () => { const s = specs[sel('.fs-svgsel').value]; if (!s) return; const P = svgPainter(720, 420); drawChart(P, { ...s.chart, w: 720, h: 420 }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), `floquet-${s.title}.svg`, 'image/svg+xml'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Floquet systems', subtitle: q('.fs-big').textContent ?? '', file: 'floquet-systems', sections: report }));
+  loadPreset(0); void run();
+</script>

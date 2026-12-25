@@ -1,0 +1,100 @@
+---
+// #T1728 Baby nap schedule
+---
+<div class="tool-ui bns">
+  <p class="bns-warn"><strong>An estimate, not medical advice.</strong> Every baby is different. If you are worried about your baby's sleep, ask your health visitor or doctor.</p>
+  <section class="panel">
+    <div class="bns-row">
+      <label>Baby's age <input data-k="age" inputmode="decimal" value="6" /></label>
+      <label>Age is in
+        <select data-k="au"><option value="m">months</option><option value="w">weeks</option></select>
+      </label>
+      <label>Wake-up time <input data-k="wake" type="time" value="07:00" /></label>
+    </div>
+    <details class="bns-more">
+      <summary>Change the plan: wake window, naps, nap length</summary>
+      <div class="bns-row">
+        <label>Wake window in minutes (blank = typical for the age) <input data-k="win" inputmode="numeric" placeholder="Typical" /></label>
+        <label>Number of naps
+          <select data-k="naps"><option value="">Typical for the age</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </label>
+        <label>Nap length in minutes (blank = typical) <input data-k="nap" inputmode="numeric" placeholder="Typical" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel bns-res" aria-live="polite">
+    <p class="bns-say"></p>
+    <ol class="bns-list"></ol>
+    <p class="bns-sum"></p>
+    <p class="bns-note"></p>
+  </section>
+  <div class="bns-btns"><button type="button" class="bns-copy">Copy plan</button> <button type="button" class="bns-reset">Reset</button></div>
+  <p class="bns-fine">Wake windows are fibub's midpoints of the ranges commonly published by paediatric sleep guides; there is no official standard. Total sleep per day follows the National Sleep Foundation's 2015 recommendations (Sleep Health 1(1): 40-43). Check with your health professional. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bns { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bns .panel { padding: 16px; }
+  .bns-warn { margin: 0; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .bns-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bns label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bns input, .bns select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bns input:focus, .bns select:focus { border-color: var(--accent); outline: none; }
+  .bns-more { margin-top: 12px; }
+  .bns-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .bns p { overflow-wrap: anywhere; }
+  .bns-say { margin: 0 0 8px; font-weight: 600; }
+  .bns-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .bns-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .bns-list li.nap { border-color: var(--accent); background: var(--accent-soft); }
+  .bns-list b { font-weight: 700; }
+  .bns-sum, .bns-note, .bns-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .bns-fine { font-size: 13px; margin: 0; }
+  .bns button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bns button.bns-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { schedule, clock, parseTime, dur } from '../../lib/everyday/baby-nap-schedule';
+  const root = document.querySelector('.bns') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let copyText = '';
+  const calc = () => {
+    const list = out('bns-list'); list.innerHTML = '';
+    for (const c of ['bns-sum', 'bns-note']) out(c).textContent = '';
+    copyText = '';
+    const a = num(el('age').value), months = el('au').value === 'w' ? a / 4.345 : a;
+    const wake = parseTime(el('wake').value);
+    if (!Number.isFinite(a) || a < 0) { out('bns-say').textContent = 'Type your baby\'s age as a number (0 or more).'; return; }
+    if (!Number.isFinite(wake)) { out('bns-say').textContent = 'Choose the time your baby woke up.'; return; }
+    if (months >= 36) { out('bns-say').textContent = 'This plan covers babies and toddlers up to 3 years. Older children usually need one wake-up, bedtime and (for some) a short rest, which varies a lot.'; return; }
+    const win = num(el('win').value), nap = num(el('nap').value), nn = el('naps').value === '' ? undefined : Number(el('naps').value);
+    if (el('win').value.trim() !== '' && !(win >= 20 && win <= 480)) { out('bns-say').textContent = 'Wake window should be between 20 and 480 minutes.'; return; }
+    if (el('nap').value.trim() !== '' && !(nap >= 10 && nap <= 300)) { out('bns-say').textContent = 'Nap length should be between 10 and 300 minutes.'; return; }
+    const s = schedule({ months, wakeAt: wake, naps: nn, windowMin: Number.isFinite(win) ? win : undefined, napMin: Number.isFinite(nap) ? nap : undefined })!;
+    out('bns-say').textContent = `Typical plan for ${n(a, 1)} ${el('au').value === 'w' ? 'weeks' : 'months'}: ${s.naps} ${s.naps === 1 ? 'nap' : 'naps'}, awake about ${s.band.range} at a time.`;
+    const lines: string[] = [];
+    let k = 0;
+    for (const x of s.slots) {
+      const li = document.createElement('li'); li.className = x.kind;
+      const day = x.start >= 1440 ? ' (next day)' : '';
+      let l = '', r = '';
+      if (x.kind === 'wake') { l = 'Wake up'; r = clock(x.start); }
+      else if (x.kind === 'nap') { k++; l = `Nap ${k}`; r = `${clock(x.start)} to ${clock(x.end)} (${dur(x.end - x.start)})`; }
+      else { l = 'Bedtime'; r = clock(x.start) + day; }
+      li.innerHTML = '<span></span><b></b>'; (li.children[0] as HTMLElement).textContent = l; (li.children[1] as HTMLElement).textContent = r;
+      list.append(li); lines.push(`${l}: ${r}`);
+    }
+    out('bns-sum').textContent = `Naps add up to ${dur(s.napTotal)}. Experts suggest ${s.band.sleep[0]} to ${s.band.sleep[1]} hours of sleep in 24 hours, so that leaves about ${n(s.nightHours[0])} to ${n(s.nightHours[1])} hours at night.`;
+    out('bns-note').textContent = s.band.note + ' Wake windows are a guide: watch for sleepy signs and move naps earlier or later to suit your baby.';
+    copyText = lines.join('\n');
+  };
+  for (const k of ['age', 'wake', 'win', 'nap']) el(k).addEventListener('input', calc);
+  for (const k of ['au', 'naps']) el(k).addEventListener('change', calc);
+  (root.querySelector('.bns-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the list above'; } setTimeout(() => (b.textContent = 'Copy plan'), 1600); });
+  (root.querySelector('.bns-reset') as HTMLElement).addEventListener('click', () => { el('age').value = '6'; el('au').value = 'm'; el('wake').value = '07:00'; el('win').value = ''; el('nap').value = ''; el('naps').value = ''; calc(); });
+  calc();
+</script>

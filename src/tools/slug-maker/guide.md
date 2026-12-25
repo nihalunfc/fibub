@@ -12,7 +12,7 @@ order: 2029
 icon: link
 works: offline
 updated: 2026-11-10
-related: [url-encoder, sort-lines, link-cleaner, text-cleaner]
+related: [url-encoder, sort-lines, link-cleaner, text-cleaner, robots-txt-generator]
 sources:
   - "Unicode NFKD normalisation (Unicode Standard Annex #15) to split accents from letters; the rest is fibub's own working."
 flow:

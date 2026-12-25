@@ -1,0 +1,15 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/shoe-size-converter.ts';
+const a = L.fromFoot(26, 'men');
+eq([a.uk, a.us, a.eu, a.india, a.jp, a.mondo], [7, 8, 41, 7, 26, 260], 'men 26 cm: UK 7, US 8, EU 41');
+const w = L.fromFoot(24, 'women');
+eq([w.uk, w.us, w.eu], [5, 7.5, 38], 'women 24 cm');
+near(L.toFoot('foot-in', 10, 'men'), 25.4, 1e-9, 'inches to cm');
+near(L.toFoot('us', 8, 'men'), L.toFoot('uk', 7, 'men'), 1e-9, 'US men 8 = UK 7');
+const c = L.fromFoot(18.5, 'child');
+ok(c.uk >= 11 && c.uk <= 13, 'child uk is on the 1 to 13 scale ' + c.uk);
+eq(L.fromFoot(22, 'youth').uk >= 1 && L.fromFoot(22, 'youth').uk <= 7, true, 'youth uk 1-7');
+eq(L.convert('us', 8, 'men').sizes.eu, 40.5, 'convert US 8 to EU 40.5');
+ok(L.convert('us', 30, 'men').warn.length > 0, 'warns on silly size');
+ok(L.chart('men').length > 10, 'chart rows');
+eq(L.footLength(25.5, 26), 26, 'longer foot');

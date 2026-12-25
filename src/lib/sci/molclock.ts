@@ -7,6 +7,10 @@ import { erfc } from './stats.ts';
 export type Dist = { d: number; se: number; p: number; sites: number; diff: number; ts: number; tv: number };
 
 /** Distance and its standard error from site counts. NaN when the correction is undefined. */
+// Identical sequences give -0.75 * log(1), which is JavaScript's negative zero: it prints as "-0" and
+// flips the sign of any ratio built on it. Hand back a plain zero instead.
+const nz = (d: number) => (d === 0 ? 0 : d);
+
 export function distWithSE(sites: number, ts: number, tv: number, model: Model): Dist {
   const diff = ts + tv, p = diff / sites, P = ts / sites, Q = tv / sites, base = { p, sites, diff, ts, tv };
   if (!(sites > 0)) return { d: NaN, se: NaN, ...base };
@@ -14,13 +18,13 @@ export function distWithSE(sites: number, ts: number, tv: number, model: Model):
   if (model === 'jc') {
     const x = 1 - (4 * p) / 3;
     if (!(x > 0)) return { d: NaN, se: NaN, ...base };
-    return { d: -0.75 * Math.log(x), se: Math.sqrt((p * (1 - p)) / (sites * x * x)), ...base };
+    return { d: nz(-0.75 * Math.log(x)), se: Math.sqrt((p * (1 - p)) / (sites * x * x)), ...base };
   }
   const a = 1 - 2 * P - Q, b = 1 - 2 * Q;
   if (!(a > 0 && b > 0)) return { d: NaN, se: NaN, ...base };
   const c1 = 1 / a, c2 = 1 / b, c3 = (c1 + c2) / 2;
   const v = (c1 * c1 * P + c3 * c3 * Q - (c1 * P + c3 * Q) ** 2) / sites;
-  return { d: -0.5 * Math.log(a) - 0.25 * Math.log(b), se: Math.sqrt(Math.max(0, v)), ...base };
+  return { d: nz(-0.5 * Math.log(a) - 0.25 * Math.log(b)), se: Math.sqrt(Math.max(0, v)), ...base };
 }
 
 /** Distance between two aligned sequences (columns with a gap or N in either are skipped). */

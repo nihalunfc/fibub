@@ -22,4 +22,9 @@ export default async (check) => {
   check('pitch: plain Hz, A4 = 432, rubbish', parsePitch('196 Hz') === 196 && parsePitch('A4', 432) === 432 && Number.isNaN(parsePitch('H9')) && Number.isNaN(parsePitch('')));
   // Blog: flue-pipe-end-correction-levine-schwinger-vs-empirical-ka (Coyle et al. 2025: 0.48 m round, 0.36 m square pipe, c = 343).
   check('pipe: square flue tube 0.36 m, a = √(1e-4/π), c = 343: f1 = 467.404 Hz; round 0.48 m, a = 10 mm: L′ = 492.266 mm', near(pipeResonance(1, 'open', 0.36, Math.sqrt(1e-4 / Math.PI), 'unflanged', 343).f, 467.40389369404124, 1e-12) && near(effLength('open', 0.48, 0.01, 'unflanged'), 0.492266, 1e-12));
+  // Blog: herschel-quincke-resonator-peaks-end-corrections-closed-form (Nikolaeva and Komkin 2020: l2 = 0.447 m, l3 = 0.894 m, c = 343).
+  { const ad = (a, b, t) => Math.abs(a - b) <= t; // absolute difference, in Hz
+    const II = (m, a, b) => pipeResonance(m, 'closed', (a + b) / 2, 0, 'none', 343).f, I = (n, a, b) => pipeResonance(2 * n - 1, 'closed', b - a, 0, 'none', 343).f;
+    check('pipe: Herschel-Quincke type II m = 1, 3, 5 = 255.8, 767.3, 1278.9 Hz (closed-closed pipe of half the loop)', ad(II(1, 0.447, 0.894), 255.8, 0.05) && ad(II(3, 0.447, 0.894), 767.3, 0.05) && ad(II(5, 0.447, 0.894), 1278.9, 0.05));
+    check('pipe: Herschel-Quincke type I n = 1, 2 = 383.7 and 1151.0 Hz; with 9.0 and 37.8 mm off the branches: 265.0 and 410.1 Hz', ad(I(1, 0.447, 0.894), 383.7, 0.05) && ad(I(2, 0.447, 0.894), 1151.0, 0.05) && ad(II(1, 0.438, 0.8562), 265.0, 0.05) && ad(I(1, 0.438, 0.8562), 410.1, 0.05)); }
 };

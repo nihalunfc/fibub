@@ -1,0 +1,93 @@
+---
+// #T1840 Schengen calculator
+---
+<div class="tool-ui sch">
+  <section class="panel">
+    <h3>Your trips to the Schengen area</h3>
+    <p class="sch-small">Add each past or planned trip: the day you entered and the day you left. Both days count as days in the area.</p>
+    <div class="sch-trips"></div>
+    <div class="sch-btns"><button type="button" class="sch-add">Add a trip</button> <button type="button" class="sch-ex">Try an example</button> <button type="button" class="sch-clear">Clear trips</button></div>
+  </section>
+  <section class="panel">
+    <h3>What to check</h3>
+    <div class="sch-row">
+      <label>Check the 180 days ending on <input type="date" data-k="ref" /></label>
+      <label>New trip: entering on <input type="date" data-k="plan" /></label>
+      <label>Days I want to stay <input data-k="want" inputmode="numeric" value="30" /></label>
+    </div>
+  </section>
+  <section class="panel sch-res" aria-live="polite">
+    <p class="sch-big sch-used"></p>
+    <p class="sch-win"></p>
+    <p class="sch-stay"></p>
+    <p class="sch-earliest"></p>
+    <p class="sch-say"></p>
+    <ul class="sch-warn"></ul>
+  </section>
+  <div class="sch-btns"><button type="button" class="sch-copy">Copy result</button> <button type="button" class="sch-reset">Reset</button></div>
+  <p class="sch-fine">The rule: no more than 90 days in any rolling 180-day period, counted back from each day. Source: the European Commission's short-stay calculator and border-crossing pages (home-affairs.ec.europa.eu, checked 2026-12-08). This is a planning aid, not legal advice; border officers decide, and the EU's Entry/Exit System now records every stay, so check the official source. Visa-free rules for your passport, ETIAS and stays under bilateral agreements can differ. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sch { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sch .panel { padding: 16px; }
+  .sch h3 { font-size: 16px; margin: 0 0 10px; }
+  .sch-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sch label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sch input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sch input:focus { border-color: var(--accent); outline: none; }
+  .sch-trip { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .sch button { font: inherit; font-size: 14px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sch-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sch-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .sch-big { font-size: 24px; font-weight: 700; }
+  .sch-say, .sch-small, .sch-fine { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .sch-warn { margin: 6px 0 0; padding-left: 18px; color: var(--bad, #b00020); font-size: 14px; }
+</style>
+
+<script>
+  import { toDay, toIso, analyse, LIMIT } from '../../lib/everyday/schengen-calculator';
+  const root = document.querySelector('.sch') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const box = out('sch-trips');
+  const nice = (d: number) => new Date(d * 86400000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const todayIso = () => { const t = new Date(); return toIso(Math.floor((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000)); };
+
+  const addRow = (a = '', b = '') => {
+    const r = document.createElement('div'); r.className = 'sch-trip';
+    r.innerHTML = '<label>Entered <input type="date" data-e /></label><label>Left <input type="date" data-x /></label><button type="button" aria-label="Remove this trip">Remove</button>';
+    (r.querySelector('[data-e]') as HTMLInputElement).value = a; (r.querySelector('[data-x]') as HTMLInputElement).value = b;
+    r.querySelector('button')!.addEventListener('click', () => { r.remove(); calc(); });
+    box.append(r);
+  };
+  const rows = () => Array.from(box.querySelectorAll('.sch-trip')).map((r) => ({ a: (r.querySelector('[data-e]') as HTMLInputElement).value, b: (r.querySelector('[data-x]') as HTMLInputElement).value }));
+
+  let last = '';
+  const calc = () => {
+    const rs = rows().filter((r) => r.a || r.b);
+    const trips = rs.map((r) => ({ entry: toDay(r.a), exit: toDay(r.b) }));
+    const ref = toDay(el('ref').value), plan = toDay(el('plan').value) , want = Number(el('want').value);
+    const res = analyse(trips, ref, Number.isFinite(plan) ? plan : ref, want);
+    const set = (c: string, t: string) => { out(c).textContent = t; };
+    const warn = out('sch-warn'); warn.innerHTML = '';
+    if (!res.ok) { for (const c of ['sch-used', 'sch-win', 'sch-stay', 'sch-earliest']) set(c, ''); set('sch-say', res.msg); last = ''; return; }
+    const p = Number.isFinite(plan) ? plan : ref;
+    set('sch-used', `${res.used} of ${LIMIT} days used`);
+    set('sch-win', `In the 180 days from ${nice(res.windowStart)} to ${nice(ref)} you spent ${res.used} days in the area. ${res.left} left.`);
+    set('sch-stay', res.latestExit === null ? `If you enter on ${nice(p)} you would already be over the limit: you may not stay at all.` : `Entering on ${nice(p)}, you may stay ${res.stay} days. Latest legal exit: ${nice(res.latestExit)}.`);
+    set('sch-earliest', res.earliest === null ? `No start date in the next year fits a ${want}-day stay.` : `Earliest entry for a ${want}-day stay: ${nice(res.earliest)}${res.earliest === p ? ' (your planned date works)' : ''}.`);
+    set('sch-say', res.used > LIMIT ? 'The days you entered already go over 90 in this window.' : '');
+    trips.forEach((t, i) => { const d = res.over[i]; if (d !== null) { const li = document.createElement('li'); li.textContent = `Trip ${i + 1} goes over 90 days on ${nice(d)}.`; warn.append(li); } });
+    last = [out('sch-used').textContent, out('sch-win').textContent, out('sch-stay').textContent, out('sch-earliest').textContent].join('\n');
+  };
+
+  const reset = () => { box.innerHTML = ''; el('ref').value = todayIso(); el('plan').value = todayIso(); el('want').value = '30'; calc(); };
+  root.addEventListener('input', calc);
+  out('sch-add').addEventListener('click', () => { addRow(); });
+  out('sch-clear').addEventListener('click', () => { box.innerHTML = ''; calc(); });
+  out('sch-reset').addEventListener('click', reset);
+  out('sch-ex').addEventListener('click', () => { box.innerHTML = ''; addRow('2026-09-01', '2026-10-15'); addRow('2026-11-10', '2026-11-29'); el('ref').value = '2026-12-08'; el('plan').value = '2026-12-08'; calc(); });
+  out('sch-copy').addEventListener('click', async () => { if (last) { try { await navigator.clipboard.writeText(last); out('sch-say').textContent = 'Copied.'; } catch { out('sch-say').textContent = 'Could not copy; select the text instead.'; } } });
+  reset();
+</script>

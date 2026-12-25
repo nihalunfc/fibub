@@ -1,0 +1,125 @@
+---
+// #T1615 Eisenhower matrix
+---
+<div class="tool-ui em">
+  <section class="panel">
+    <label>New task<input class="em-text" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Pay the electricity bill" /></label>
+    <div class="em-row">
+      <label class="em-chk"><input class="em-urgent" type="checkbox" /> Urgent (needs doing soon)</label>
+      <label class="em-chk"><input class="em-important" type="checkbox" /> Important (moves a goal forward)</label>
+    </div>
+    <p class="em-fine">The task goes into the box that matches the two ticks. You can move it later with the menu on the task, or drag it to another box.</p>
+    <div class="em-row"><button type="button" class="em-add">Add task</button></div>
+    <p class="em-say" aria-live="polite"></p>
+  </section>
+
+  <section class="panel em-print">
+    <h2>Your matrix</h2>
+    <p class="em-sum"></p>
+    <div class="em-grid"></div>
+  </section>
+
+  <section class="panel">
+    <div class="em-row"><button type="button" class="em-printbtn">Print</button><button type="button" class="em-copy">Copy as text</button><button type="button" class="em-reset">Remove all tasks</button></div>
+  </section>
+
+  <section class="panel">
+    <label class="em-chk"><input class="em-remember" type="checkbox" /> Remember my tasks on this device</label>
+    <p class="em-fine"><span class="em-saved">Not saved.</span> Off by default. When ticked, your tasks are kept in this browser only and never leave your device.</p>
+    <button type="button" class="em-clear">Clear saved tasks</button>
+  </section>
+</div>
+
+<style is:inline>
+  .em { display: grid; gap: 14px; margin-bottom: 32px; }
+  .em .panel { padding: 16px; }
+  .em h2 { font-size: 18px; margin: 0 0 10px; }
+  .em label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .em label.em-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .em input[type=text], .em select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .em input:focus, .em select:focus { border-color: var(--accent); outline: none; }
+  .em button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .em .em-add { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .em-row { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; }
+  .em-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .em-say { margin: 8px 0 0; min-height: 1.2em; }
+  .em-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .em-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
+  .em-box.over { border-color: var(--accent); }
+  .em-box h3 { margin: 0; font-size: 16px; }
+  .em-box h3 small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .em-box ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+  .em-box li { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: grab; }
+  .em-box li span { overflow-wrap: anywhere; }
+  .em-box li select { width: auto; padding: 6px; font-size: 13px; }
+  .em-box li button { min-height: 36px; padding: 4px 10px; }
+  .em-box .em-actions { display: flex; gap: 4px; }
+  .em-none { color: var(--muted); font-size: 14px; }
+  @media print {
+    body * { visibility: hidden; }
+    .em-print, .em-print * { visibility: visible; }
+    .em-print { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .em-box li select, .em-box li button { display: none; }
+    .em-box li { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { QUADS, quadOf, counts, asText, type Quad, type Task } from '../../lib/eisenhower-matrix';
+  const root = document.querySelector('.em') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-eisenhower-v1';
+  let tasks: Task[] = [
+    { text: 'Pay the electricity bill', q: 'do' },
+    { text: 'Plan next month\'s budget', q: 'schedule' },
+    { text: 'Reply to a group chat', q: 'delegate' },
+    { text: 'Scroll through old emails', q: 'drop' },
+  ];
+  const remember = q<HTMLInputElement>('.em-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch {} };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const move = (i: number, to: Quad) => { tasks[i].q = to; draw(); };
+  const draw = () => {
+    const grid = q('.em-grid'); grid.innerHTML = '';
+    QUADS.forEach((x) => {
+      const box = document.createElement('div'); box.className = 'em-box'; box.dataset.q = x.id;
+      const mine = tasks.map((t, i) => ({ t, i })).filter((p) => p.t.q === x.id);
+      box.innerHTML = `<h3>${x.title}<small>${x.hint}</small></h3>` + (mine.length ? '<ul>' + mine.map((p) => `<li draggable="true" data-i="${p.i}"><span>${esc(p.t.text)}</span><span class="em-actions"><select data-i="${p.i}" aria-label="Move ${esc(p.t.text)}">${QUADS.map((y) => `<option value="${y.id}"${y.id === x.id ? ' selected' : ''}>${y.title}</option>`).join('')}</select><button type="button" data-del="${p.i}" aria-label="Remove ${esc(p.t.text)}">Done</button></span></li>`).join('') + '</ul>' : '<p class="em-none">Nothing here.</p>');
+      box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('over'); });
+      box.addEventListener('dragleave', () => box.classList.remove('over'));
+      box.addEventListener('drop', (e) => { e.preventDefault(); box.classList.remove('over'); const i = Number(e.dataTransfer?.getData('text/plain')); if (tasks[i]) move(i, x.id); });
+      grid.append(box);
+    });
+    grid.querySelectorAll<HTMLElement>('li').forEach((li) => li.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/plain', li.dataset.i!)));
+    grid.querySelectorAll<HTMLSelectElement>('select').forEach((s) => s.addEventListener('change', () => move(Number(s.dataset.i), s.value as Quad)));
+    grid.querySelectorAll<HTMLElement>('[data-del]').forEach((b) => b.addEventListener('click', () => { tasks.splice(Number(b.dataset.del), 1); draw(); }));
+    const c = counts(tasks);
+    q('.em-sum').textContent = tasks.length ? `${tasks.length} task${tasks.length === 1 ? '' : 's'}: ${c.do} to do now, ${c.schedule} to schedule, ${c.delegate} to delegate, ${c.drop} to drop.` : 'No tasks yet. Add one above.';
+    store();
+  };
+  q('.em-add').addEventListener('click', () => {
+    const t = q<HTMLInputElement>('.em-text').value.trim();
+    if (!t) { q('.em-say').textContent = 'Type a task first.'; return; }
+    const dest = quadOf(q<HTMLInputElement>('.em-urgent').checked, q<HTMLInputElement>('.em-important').checked);
+    tasks.push({ text: t.slice(0, 80), q: dest });
+    q<HTMLInputElement>('.em-text').value = '';
+    q('.em-say').textContent = `Added to "${QUADS.find((x) => x.id === dest)!.title}".`;
+    draw();
+  });
+  q('.em-text').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') q('.em-add').click(); });
+  q('.em-printbtn').addEventListener('click', () => window.print());
+  q('.em-reset').addEventListener('click', () => { tasks = []; draw(); });
+  q('.em-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(asText(tasks)); q('.em-copy').textContent = 'Copied'; setTimeout(() => (q('.em-copy').textContent = 'Copy as text'), 1500); } catch {}
+  });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.em-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.em-saved').textContent = 'Not saved.'; }
+  });
+  q('.em-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.em-saved').textContent = 'Saved tasks deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(s)) { tasks = s.slice(0, 300).map((x: any) => ({ text: String(x?.text ?? '').slice(0, 80), q: QUADS.some((y) => y.id === x?.q) ? x.q : 'do' })); remember.checked = true; q('.em-saved').textContent = 'Saved in this browser only.'; }
+  } catch {}
+  draw();
+</script>

@@ -4,7 +4,7 @@
 // from the Thompson NFA, the subset-construction DFA and the minimal DFA. Minimality is checked separately
 // (every pair of states can be told apart, and minimising again changes nothing), as is the textbook example
 // (a|b)*abb (Aho, Sethi and Ullman): 5 DFA states from the subset construction, 4 after minimising.
-import { parseRegex, fromRegex, nfaAccepts, dfaAccepts, minimise, allDistinguishable, countByLength, shortest, isFinite, parseDFA, dfaText, symLabel } from '../../src/lib/sci/automata.ts';
+import { LIMITS, parseRegex, fromRegex, nfaAccepts, dfaAccepts, minimise, allDistinguishable, countByLength, shortest, isFinite, parseDFA, dfaText, symLabel } from '../../src/lib/sci/automata.ts';
 
 const words = (alpha, L) => { const out = ['']; let layer = ['']; for (let l = 1; l <= L; l++) { layer = layer.flatMap((w) => alpha.map((c) => w + c)); out.push(...layer); } return out; };
 function agree(re, alpha, L, extra = '') {
@@ -23,7 +23,7 @@ function randomRegex(R, depth = 0) {
   return '(' + randomRegex(R, depth + 1) + ')' + q;
 }
 
-export default async (check) => {
+export default async (check, h) => {
   const AB = ['a', 'b', 'c'];
   { const { r, bad } = agree('(a|b)*abb', ['a', 'b'], 10); check(`fsm: (a|b)*abb agrees with RegExp on all ${2 ** 11 - 1} strings up to length 10; DFA 5 states, minimal 4 (textbook)`, bad.length === 0 && r.dfa.n === 5 && r.min.n === 4); }
   const fixed = ['a*b*', '(ab|ba)*', 'a+b?c', '(a|b)*a(a|b)', '((a|b)(a|b))*', 'a{2,3}', 'a{2,}b', '(abc){0,2}', '[^ab]*', '.*c.*', '', '()', 'a|', '(a|b|c)*abc(a|b|c)*', 'a*?b', '(?:ab)+', '[a-c]{3}', 'a\\.b', '\\d+', '(a*b*)*', '((a*)*)*b'];
@@ -55,4 +55,53 @@ export default async (check) => {
   { let ok = 0; for (const t of ['start q0', 'q0 a', 'q0 ab q1', 'q0 a q1\nq0 a q2']) { try { parseDFA(t); } catch { ok++; } } check('fsm: bad DFA text rejected (no moves, short line, long symbol, two moves on one symbol)', ok === 4); }
   { let ok = 0; for (const re of ['(a', 'a)', '*a', 'a**', '[ab', 'a{3,1}', '^a', 'a{', '\\q', '(?=a)']) { try { parseRegex(re); } catch { ok++; } } check('fsm: bad regexes rejected with a message (10 kinds)', ok === 10); }
   check('fsm: symbol labels', symLabel(['a', 'b', 'c', 'd', 'x']) === 'a-d,x' && symLabel(['a', 'b']) === 'a,b' && symLabel([' ']) === '␣');
+
+  // --- New with the article on Offset-FA (Sensors 22(20): 7781, doi 10.3390/s22207781), which prints 22 DFA
+  // states for ^A+[^\n]{4}BC and 56 for .*A.{4}BC. Both reproduce, and each whole family has a closed form.
+  // The newline class is written [^N] with one stand-in symbol: the minimal DFA's size depends only on how the
+  // character classes cut the alphabet up, not on how many bytes each class holds.
+  {
+    const quad = (n) => (n * n + 5 * n + 8) / 2;        // A+[^N]{n}BC.*   (accept and keep reading)
+    const quadStop = (n) => ((n + 1) * (n + 6)) / 2;    // A+[^N]{n}BC     (accept and stop)
+    const expo = (n) => 7 * 2 ** (n - 1);               // .*A.{n}BC       (accept and stop)
+    const expoGo = (n) => 3 * 2 ** n + 1;               // .*A.{n}BC.*     (accept and keep reading)
+    let okQuad = true, okQuadStop = true;
+    for (let n = 1; n <= 8; n++) {
+      okQuad = okQuad && fromRegex(`A+[^N]{${n}}BC.*`).min.n === quad(n);
+      okQuadStop = okQuadStop && fromRegex(`A+[^N]{${n}}BC`).min.n === quadStop(n);
+    }
+    check('fsm: A+[^N]{n}BC.* has (n^2 + 5n + 8)/2 minimal states for n = 1..8 (22 at n = 4)', okQuad && quad(4) === 22);
+    check('fsm: A+[^N]{n}BC has (n + 1)(n + 6)/2 minimal states for n = 1..8 (25 at n = 4)', okQuadStop && quadStop(4) === 25);
+    let okExp = true, okExpGo = true, okNfa = true;
+    for (let n = 1; n <= 6; n++) {
+      const a = fromRegex(`.*A.{${n}}BC`);
+      okExp = okExp && a.min.n === expo(n);
+      okNfa = okNfa && a.nfa.n === 2 * n + 10;
+      if (n <= 4) okExpGo = okExpGo && fromRegex(`.*A.{${n}}BC.*`).min.n === expoGo(n);  // the subset DFA passes 400 beyond this
+    }
+    check('fsm: .*A.{n}BC has 7 x 2^(n-1) minimal states for n = 1..6 (56 at n = 4)', okExp && expo(4) === 56);
+    check('fsm: .*A.{n}BC.* has 3 x 2^n + 1 minimal states for n = 1..4 (49 at n = 4)', okExpGo && expoGo(4) === 49);
+    check('fsm: the Thompson NFA for .*A.{n}BC is only 2n + 10 states, so the blow-up is in determinisation', okNfa);
+
+    // The paper's two numbers come from different accepting conventions: no single reading gives both.
+    check('fsm: 22 and 56 cannot come from one convention',
+      fromRegex('A+[^N]{4}BC.*').min.n === 22 && fromRegex('A+[^N]{4}BC').min.n === 25
+      && fromRegex('.*A.{4}BC').min.n === 56 && fromRegex('.*A.{4}BC.*').min.n === 49);
+
+    // The minimal count does not move when unused symbols join the alphabet.
+    check('fsm: extra alphabet symbols leave the minimal DFA size alone',
+      fromRegex('.*A.{4}BC', 'xyz').min.n === 56 && fromRegex('A+[^N]{4}BC.*', 'xyz').min.n === 22);
+
+    // The page's own 400-state ceiling is where the paper's problem begins.
+    check('fsm: the 400-state ceiling refuses .*A.{7}BC', LIMITS.dfa === 400 && (() => {
+      try { fromRegex('.*A.{7}BC'); return false; } catch (x) { return /400 states/.test(x.message); }
+    })());
+
+    // The four-rule set, with one stand-in symbol per byte the escape syntax does not cover.
+    const RULES = ['GET[^CL]*HTTP/', 'mailmsg.*google', 'stream.{5}ifenguc', 'Uptime[^Z]*TrojanZ'];
+    const anchored = fromRegex(RULES.map((r) => `(${r})`).join('|'));
+    check('fsm: the four rules anchored give a 52-state minimal DFA from a 56-state subset DFA',
+      anchored.min.n === 52 && anchored.dfa.n === 56 && anchored.nfa.n === 122
+      && RULES.map((r) => fromRegex(r).min.n).join() === '9,14,19,14');
+  }
 };

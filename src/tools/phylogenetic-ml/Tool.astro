@@ -1,0 +1,212 @@
+---
+// #T1893 Maximum likelihood tree: JC69, K80, HKY85, GTR (+G, +I) or Poisson, NNI search, model selection, bootstrap.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pm">
+  <div class="ax-card">
+    <h2>1. Your alignment</h2>
+    <label>FASTA or PHYLIP, DNA or protein, already aligned (the example is made up: 10 taxa, 400 sites)
+      <textarea class="pm-aln" rows="8" spellcheck="false" wrap="off"></textarea></label>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pm-open">Open an alignment file</button><input type="file" class="pm-file" hidden accept=".fasta,.fa,.fas,.fna,.faa,.phy,.phylip,.aln,.txt,text/plain" /><button type="button" class="btn secondary small pm-ex">Reload the example</button></div>
+    <p class="ax-help pm-sum"></p>
+    <p class="ax-err pm-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model and options</h2>
+    <div class="ax-grid">
+      <label>Substitution model <select class="pm-fam"></select></label>
+      <label>Rates across sites <select class="pm-rate"><option value="G" selected>Gamma, 4 categories (+G4)</option><option value="N">Same rate everywhere</option><option value="I">Some sites invariant (+I)</option><option value="IG">Invariant sites and gamma (+I+G4)</option></select></label>
+      <label>Bootstrap replicates <select class="pm-reps"><option value="0">None</option><option value="20">20 (quick look)</option><option value="100" selected>100</option><option value="200">200</option><option value="500">500</option></select></label>
+      <label>Bootstrap method <select class="pm-mode"><option value="ml" selected>Re-search the tree by likelihood (slower)</option><option value="nj">Neighbour joining (fast)</option></select></label>
+      <label>Random seed <input class="pm-seed" inputmode="numeric" value="1" /></label>
+      <label>Root the drawing <select class="pm-root"></select></label>
+    </div>
+    <p class="ax-help">The model says how DNA letters change. JC69: all changes equally likely. K80: transitions (A↔G, C↔T) faster than transversions. HKY85: also uneven base counts. GTR: every pair of letters has its own rate. Gamma lets some sites change fast and others slowly; "invariant" sites never change. If unsure, press Find the best model.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn pm-run">Build tree</button><button type="button" class="btn secondary pm-sel">Find the best model</button><button type="button" class="btn secondary pm-stop" hidden>Stop</button></div>
+    <p class="pm-status ax-help" aria-live="polite"></p>
+    <progress class="pm-prog" max="1" value="0" hidden style="width:100%"></progress>
+  </div>
+
+  <div class="ax-card pm-out" hidden>
+    <h2>3. Result</h2>
+    <p class="ax-big pm-big" aria-live="polite"></p>
+    <p class="pm-say"></p>
+    <h3>Tree</h3>
+    <canvas class="ax-fig pm-fig" role="img" aria-label="Maximum likelihood tree"></canvas>
+    <p class="ax-help pm-treehelp"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pm-copy">Copy Newick</button><button type="button" class="btn secondary small pm-nwk">Download .nwk</button><button type="button" class="btn secondary small pm-svg">Tree as SVG</button></div>
+    <label style="margin-top:10px">Newick (rooted as drawn; numbers after a bracket are bootstrap percentages)<textarea class="pm-nw" rows="3" readonly spellcheck="false"></textarea></label>
+    <h3>Model numbers</h3>
+    <div class="ax-scroll"><table class="pm-par"></table></div>
+    <div class="pm-selwrap" hidden>
+      <h3>Model comparison</h3>
+      <p class="ax-help">Every model was fitted on the same neighbour-joining tree. Lower AIC, AICc or BIC is better; BIC prefers simpler models. k counts the model numbers plus the branch lengths.</p>
+      <div class="ax-scroll"><table class="pm-sel-t"></table></div>
+    </div>
+    <h3>Likelihood of each site</h3>
+    <canvas class="ax-fig pm-site" role="img" aria-label="Log-likelihood of each site"></canvas>
+    <p class="ax-help">Each dot is one alignment column (ln of its probability under the tree and model). Very low dots are the sites that fit worst: fast-changing sites, or alignment errors.</p>
+    <details class="pm-work"><summary>Show the method</summary><div class="pm-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small pm-copyres">Copy result</button>
+      <button type="button" class="btn secondary small pm-csv">Model table CSV</button>
+      <button type="button" class="btn secondary small pm-csvs">Site likelihoods CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .pm h3 { margin: 16px 0 6px; font-size: 15px; }
+  .pm textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .pm td, .pm th { white-space: nowrap; }
+  .pm tr.best td { font-weight: 700; }
+  .pm canvas.ax-fig { max-width: 800px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .pm canvas.ax-fig, html.red-mode .pm canvas.ax-fig { background: transparent; }
+  .pm details { margin-top: 12px; } .pm summary { cursor: pointer; padding: 4px 0; }
+  .pm .pm-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .pm progress { height: 8px; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as M from '../../lib/sci/phylogenetic-ml';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, LIGHT, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const box = q<HTMLTextAreaElement>('.pm-aln');
+  box.value = M.EXAMPLE_FASTA;
+  type Res = { aln: M.Aln; spec: M.Spec; lnl: number; k: number; aic: number; aicc: number; bic: number; par: M.Params; tree: M.Tree; site: Float64Array; stats: any; support: Map<string, number>; reps: string[][]; repsAsked: number; mode: string };
+  let aln: M.Aln | null = null, res: Res | null = null, worker: Worker | null = null, selRows: any[] = [], report: Section[] = [], copyText = '', figs: { tree?: any; site?: any } = {}, newickText = '', treeDraw: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, treeSize: [number, number] = [760, 400];
+  const f3 = (v: number, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+
+  function setFamilies(type: 'dna' | 'protein') {
+    const cur = val('.pm-fam'), opts = type === 'dna' ? [['HKY', 'HKY85 (transition/transversion + base counts)'], ['GTR', 'GTR (general time reversible)'], ['K80', 'K80 (transition/transversion)'], ['JC', 'JC69 (all changes equal)']] : [['POISSON', 'Poisson (all changes equal)'], ['POISSON+F', 'Poisson + observed amino acid counts']];
+    q<HTMLSelectElement>('.pm-fam').replaceChildren(...opts.map(([v, t]) => new Option(t, v, false, v === cur)));
+  }
+  function readAln(): boolean {
+    q('.pm-err').hidden = true;
+    try {
+      aln = M.parseAlignment(box.value); const p = M.patterns(aln);
+      setFamilies(aln.type);
+      const cur = val('.pm-root'); q<HTMLSelectElement>('.pm-root').replaceChildren(new Option('Midpoint of the longest path', 'mid'), ...aln.names.map((n, i) => new Option(`Outgroup: ${n}`, String(i), false, String(i) === cur)));
+      q('.pm-sum').textContent = `${aln.names.length} sequences, ${aln.len} sites, ${aln.type === 'dna' ? 'DNA' : 'protein'}; ${p.P} distinct site patterns, ${p.variable} variable sites (${p.informative} informative). ${aln.names.length > 40 ? 'This is a big alignment for a browser: expect a long wait. ' : ''}${aln.type === 'dna' && aln.names.length > 25 ? 'For more than about 25 taxa, fewer bootstrap replicates are sensible.' : ''}`;
+      return true;
+    } catch (e) { aln = null; q('.pm-err').textContent = (e as Error).message; q('.pm-err').hidden = false; q('.pm-sum').textContent = ''; return false; }
+  }
+  const specFromUi = (): M.Spec => { const r = val('.pm-rate'); return { family: val('.pm-fam') as M.Family, gamma: r.includes('G'), inv: r.includes('I') }; };
+  function setUiSpec(s: M.Spec) { q<HTMLSelectElement>('.pm-fam').value = s.family; q<HTMLSelectElement>('.pm-rate').value = s.gamma && s.inv ? 'IG' : s.gamma ? 'G' : s.inv ? 'I' : 'N'; }
+  const busy = (b: boolean) => { q('.pm-run').toggleAttribute('disabled', b); q('.pm-sel').toggleAttribute('disabled', b); q('.pm-stop').hidden = !b; q('.pm-prog').hidden = !b; };
+  function stop() { if (worker) { worker.terminate(); worker = null; } busy(false); }
+
+  function launch(cmd: 'tree' | 'select', after?: () => void) {
+    if (!readAln()) { q('.pm-out').hidden = true; return; }
+    stop(); busy(true); q('.pm-status').textContent = 'Starting…'; (q('.pm-prog') as HTMLProgressElement).removeAttribute('value');
+    const w = (worker = new Worker(new URL('../../lib/sci/phylogenetic-ml.worker.ts', import.meta.url), { type: 'module' }));
+    const spec = specFromUi(), reps = Number(val('.pm-reps')), mode = val('.pm-mode') as 'nj' | 'ml', seed = Math.max(1, Math.round(Number(val('.pm-seed')) || 1));
+    const thisAln = aln!; let partial: Res | null = null;
+    w.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'progress') { q('.pm-status').textContent = m.text; if (m.frac !== undefined) (q('.pm-prog') as HTMLProgressElement).value = m.frac; }
+      else if (m.type === 'select') { selRows = m.rows.sort((a: any, b: any) => a.bic - b.bic); const best = selRows[0]; setUiSpec(best.spec); q('.pm-status').textContent = `Best model by BIC: ${best.name}. Building the tree with it…`; busy(false); worker = null; w.terminate(); launch('tree'); }
+      else if (m.type === 'tree') { partial = { aln: thisAln, spec, lnl: m.lnl, k: m.k, aic: m.aic, aicc: m.aicc, bic: m.bic, par: m.par, tree: m.tree, site: m.site, stats: m.stats, support: new Map(), reps: [], repsAsked: reps, mode }; res = partial; show(); if (reps) q('.pm-status').textContent = `Bootstrap: 0 of ${reps} replicates`; }
+      else if (m.type === 'rep' && partial) { partial.reps.push(m.splits); partial.support = M.supportFrom(partial.tree, partial.reps); (q('.pm-prog') as HTMLProgressElement).value = (m.i + 1) / m.total; q('.pm-status').textContent = `Bootstrap: ${m.i + 1} of ${m.total} replicates`; if ((m.i + 1) % 5 === 0 || m.i + 1 === m.total) show(); }
+      else if (m.type === 'done') { busy(false); worker = null; w.terminate(); q('.pm-status').textContent = 'Done.'; if (res) show(); after?.(); }
+      else if (m.type === 'error') { busy(false); worker = null; w.terminate(); q('.pm-err').textContent = m.message; q('.pm-err').hidden = false; q('.pm-status').textContent = ''; }
+    };
+    w.onerror = (e) => { busy(false); worker = null; q('.pm-err').textContent = 'The calculation failed: ' + (e.message || 'unknown error'); q('.pm-err').hidden = false; };
+    w.postMessage({ cmd, text: box.value, spec, reps, seed, mode });
+  }
+
+  function drawTree(R: Res) {
+    const rootSel = val('.pm-root'), root = M.rootTree(R.tree, R.aln.names, rootSel === 'mid' ? 'midpoint' : Number(rootSel), R.reps.length ? R.support : undefined), lay = M.layout(root);
+    newickText = M.newick(root); q<HTMLTextAreaElement>('.pm-nw').value = newickText;
+    const W = 760, rowH = 22, H = Math.max(220, 50 + lay.leaves * rowH);
+    const draw = (P: Painter, w: number, h: number, pal: Palette) => {
+      const labW = Math.max(...R.aln.names.map((n) => P.measure(n, 12.5))) + 10, x0 = 14, x1 = w - labW - 8, sx = lay.maxX > 0 ? (x1 - x0) / lay.maxX : 1, Y = (y: number) => 22 + y * ((h - 66) / Math.max(1, lay.leaves - 1));
+      const X = (x: number) => x0 + x * sx;
+      for (const it of lay.items) {
+        if (it.node.kids.length) { const ys = it.node.kids.map((k) => lay.items.find((i) => i.node === k)!.y); P.line([[X(it.x), Y(Math.min(...ys))], [X(it.x), Y(Math.max(...ys))]], pal.ink, 1.5); }
+        if (it.parentX !== null) P.line([[X(it.parentX), Y(it.y)], [X(it.x), Y(it.y)]], pal.ink, 1.5);
+        if (!it.node.kids.length) P.text(X(it.x) + 6, Y(it.y), it.node.name ?? '', 12.5, pal.ink, 'start', 'middle');
+        else if (it.node.support !== undefined) { const s = String(Math.round(it.node.support)), c = it.node.support >= 70 ? pal.ink : pal.bad; P.text(X(it.x) - 3, Y(it.y) - 7, s, 10.5, c, 'end', 'bottom', 0, it.node.support < 70); }
+      }
+      // scale bar
+      const raw = lay.maxX / 5, mag = 10 ** Math.floor(Math.log10(raw || 1)), bar = [1, 2, 5, 10].map((m) => m * mag).find((m) => m >= raw * 0.7) ?? mag;
+      P.line([[x0, h - 22], [x0 + bar * sx, h - 22]], pal.ink, 2); P.text(x0 + (bar * sx) / 2, h - 8, `${g(bar, 2)} substitutions per site`, 11, pal.muted, 'middle', 'bottom');
+      if (R.reps.length) P.text(w - 8, h - 8, `Bootstrap % (${R.reps.length} replicates); red under 70`, 10.5, pal.muted, 'end', 'bottom');
+    };
+    treeDraw = draw; treeSize = [W, H];
+    figs.tree = { w: W, h: H, alt: 'Maximum likelihood tree', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => draw(canvasPainter(ctx), w, h, pal) };
+    paint(q<HTMLCanvasElement>('.pm-fig'), figs.tree);
+  }
+  function drawSites(R: Res) {
+    const x = Array.from(R.site, (_, i) => i + 1), y = Array.from(R.site), ch = { w: 760, h: 240, xLabel: 'Alignment site', yLabel: 'ln likelihood of the site', series: [{ name: 'site', x, y, mode: 'points' as const, color: OKABE_ITO[0], marker: 'circle' as const, size: 2 }], legend: 'none' as const, xMin: 0, xMax: R.aln.len + 1 };
+    figs.site = { w: 760, h: 240, alt: 'Log-likelihood of each alignment site', draw: (ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) => drawChart(canvasPainter(ctx), { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00'] }) };
+    paint(q<HTMLCanvasElement>('.pm-site'), figs.site);
+  }
+
+  function show() {
+    const R = res!; q('.pm-out').hidden = false;
+    const name = M.specName(R.spec), len = R.tree.adj.reduce((s, nb, a) => s + nb.reduce((t, b) => (a < b ? t + R.tree.len[a * (2 * R.tree.n - 2) + b] : t), 0), 0);
+    q('.pm-big').textContent = `ln L = ${f3(R.lnl, 2)} under ${name}; ${R.aln.names.length} taxa, tree length ${f3(len, 3)} substitutions per site`;
+    const low = R.reps.length ? [...R.support.values()].filter((v) => v < 70).length : 0;
+    q('.pm-say').textContent = `AIC ${f3(R.aic, 1)}, AICc ${f3(R.aicc, 1)}, BIC ${f3(R.bic, 1)} (k = ${R.k} numbers including branch lengths). ` + (R.reps.length ? `Bootstrap support from ${R.reps.length}${R.reps.length < R.repsAsked ? ` of ${R.repsAsked}` : ''} replicates: ${low ? `${low} branch${low === 1 ? '' : 'es'} below 70 %, so treat ${low === 1 ? 'it' : 'them'} as unresolved.` : 'every branch is at 70 % or more.'}` : 'No bootstrap was run, so the branches have no support values.');
+    drawTree(R); drawSites(R);
+    q('.pm-treehelp').textContent = 'Branch lengths are expected substitutions per site. The tree is unrooted; the drawing is rooted at the midpoint or on the outgroup you choose, which changes only how it is drawn, not the likelihood.';
+    const p = R.par, s = R.spec, ph = ['Number', 'Value', 'What it means'], pr: string[][] = [];
+    if (s.family === 'K80' || s.family === 'HKY') pr.push(['κ (kappa)', f3(p.kappa), 'How much faster transitions (A↔G, C↔T) are than each kind of transversion.']);
+    if (s.family === 'GTR') ['A↔C', 'A↔G', 'A↔T', 'C↔G', 'C↔T'].forEach((n, i) => pr.push([`Rate ${n}`, f3(p.rates[i]), 'Exchange rate relative to G↔T (fixed at 1).']));
+    if (s.gamma) pr.push(['α (alpha)', f3(p.alpha), 'Gamma shape. Small (below 1): a few fast sites and many slow ones. Large: all sites alike.']);
+    if (s.inv) pr.push(['Invariant sites', f3(p.pinv), 'Proportion of sites that never change.']);
+    const fr = R.stats.freq as number[]; if (R.aln.type === 'dna') pr.push(['Base frequencies A, C, G, T', s.family === 'JC' || s.family === 'K80' ? '0.25 each' : fr.map((v) => v.toFixed(3)).join(', '), s.family === 'JC' || s.family === 'K80' ? 'This model fixes them equal.' : 'Counted from the alignment.']);
+    if (!pr.length) pr.push(['(none)', '–', 'This model has no numbers to estimate besides the branch lengths.']);
+    fillTable(q('.pm-par'), ph, pr); q('.pm-par').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).classList.remove('r'); (r.children[2] as HTMLElement).classList.remove('r'); (r.children[2] as HTMLElement).style.whiteSpace = 'normal'; });
+    q('.pm-par').querySelectorAll('th:nth-child(3)').forEach((x) => x.classList.remove('r'));
+    // model comparison
+    q('.pm-selwrap').hidden = !selRows.length; let mh: string[] = [], mr: string[][] = [];
+    if (selRows.length) { mh = ['Model', 'ln L', 'k', 'AIC', 'AICc', 'BIC', 'ΔBIC']; const b = selRows[0].bic; mr = selRows.map((r) => [r.name, f3(r.lnl, 2), String(r.k), f3(r.aic, 1), f3(r.aicc, 1), f3(r.bic, 1), f3(r.bic - b, 1)]); fillTable(q('.pm-sel-t'), mh, mr); q('.pm-sel-t').querySelectorAll('tbody tr').forEach((r, i) => { (r.children[0] as HTMLElement).classList.remove('r'); if (i === 0) r.classList.add('best'); }); }
+    q('.pm-workbody').replaceChildren(...[
+      `Likelihood: Felsenstein’s pruning algorithm on ${R.stats.patterns} distinct site patterns, with the rate matrix of ${name} (normalised to one substitution per site) and its eigen-decomposition for the transition probabilities. Gamma variation uses 4 equal-probability categories with their mean rates (Yang 1994); invariant sites are an extra category of rate 0.`,
+      'Estimation: branch lengths are optimised one at a time by Newton’s method with exact derivatives; kappa, exchange rates, alpha and the invariant proportion by Brent’s method, cycling until the log-likelihood changes by less than 0.01. Base frequencies are counted from the alignment (as IQ-TREE’s +F).',
+      'Topology: start from a neighbour-joining tree on corrected distances, then hill-climb with nearest-neighbour interchange (NNI) moves across every inner branch, keeping any swap that raises the likelihood. This finds a local optimum; it is not a global search like RAxML or IQ-TREE with many starts, so with many taxa or very short branches check by trying the other bootstrap method or another model.',
+      'Model comparison: AIC = −2 ln L + 2k, AICc adds a small-sample term, BIC = −2 ln L + k ln(sites); k counts the model numbers, estimated base frequencies and all branch lengths, as IQ-TREE does. Every model is fitted on one fixed neighbour-joining tree.',
+      `Bootstrap: sites are drawn with replacement (seeded), the starting tree and, with the likelihood method, the NNI search are repeated with the model numbers kept from the full data, and each branch of the tree gets the percentage of replicates that contain the same split.${R.mode === 'nj' ? ' This run used the fast neighbour-joining method.' : ''}`,
+      'Checked against IQ-TREE 2.0.7: log-likelihoods of 16 DNA models on a fixed tree agree to 0.03 or better, as do model numbers, AIC and BIC, and the tree search finds the same tree.',
+    ].map((t) => { const e = document.createElement('p'); e.textContent = t; return e; }));
+    copyText = [q('.pm-big').textContent, q('.pm-say').textContent, '', ph.join('\t'), ...pr.map((r) => r.slice(0, 2).join('\t')), '', newickText].join('\n');
+    report = [
+      { title: 'Maximum likelihood tree', text: [q('.pm-big').textContent!, q('.pm-say').textContent!] },
+      { title: 'Tree', figure: figs.tree, text: [q('.pm-treehelp').textContent!] },
+      { title: 'Model numbers', table: { head: ph, rows: pr, align: ['l', 'r', 'l'] } },
+      ...(selRows.length ? [{ title: 'Model comparison', table: { head: mh, rows: mr, align: ['l', 'r', 'r', 'r', 'r', 'r', 'r'] } }] : []),
+      { title: 'Newick', text: [newickText] },
+      { title: 'Likelihood of each site', figure: figs.site },
+    ] as Section[];
+  }
+
+  q('.pm-run').addEventListener('click', () => launch('tree'));
+  q('.pm-sel').addEventListener('click', () => launch('select'));
+  q('.pm-stop').addEventListener('click', () => { stop(); q('.pm-status').textContent = res && res.reps.length < res.repsAsked ? `Stopped after ${res.reps.length} bootstrap replicates; the support values use only those.` : 'Stopped.'; if (res) show(); });
+  q('.pm-root').addEventListener('change', () => { if (res) show(); });
+  box.addEventListener('input', () => { readAln(); });
+  q('.pm-ex').addEventListener('click', () => { box.value = M.EXAMPLE_FASTA; selRows = []; launch('tree'); });
+  q('.pm-open').addEventListener('click', () => q<HTMLInputElement>('.pm-file').click());
+  q('.pm-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 5e6) { q('.pm-err').textContent = 'That file is over 5 MB, which is too big for an in-browser likelihood tree.'; q('.pm-err').hidden = false; return; } box.value = await f.text(); selRows = []; launch('tree'); });
+  document.addEventListener('fibub:theme', () => { if (res) show(); });
+  new MutationObserver(() => { if (res && !q('.pm-out').hidden) { drawTree(res); drawSites(res); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  wireCopy(q<HTMLButtonElement>('.pm-copy'), () => newickText);
+  wireCopy(q<HTMLButtonElement>('.pm-copyres'), () => copyText);
+  q('.pm-nwk').addEventListener('click', () => { if (newickText) save(new TextEncoder().encode(newickText + '\n'), 'ml-tree.nwk', 'text/plain'); });
+  q('.pm-svg').addEventListener('click', () => { if (treeDraw) { const [w, h] = treeSize, S = svgPainter(w, h); S.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); treeDraw(S, w, h, LIGHT); save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'ml-tree.svg', 'image/svg+xml'); } });
+  q('.pm-csv').addEventListener('click', () => { const rows = selRows.length ? selRows : res ? [{ name: M.specName(res.spec), lnl: res.lnl, k: res.k, aic: res.aic, aicc: res.aicc, bic: res.bic }] : []; if (rows.length) save(new TextEncoder().encode(csv([['model', 'lnL', 'k', 'AIC', 'AICc', 'BIC'], ...rows.map((r) => [r.name, r.lnl, r.k, r.aic, r.aicc, r.bic])])), 'model-comparison.csv', 'text/csv'); });
+  q('.pm-csvs').addEventListener('click', () => { if (res) save(new TextEncoder().encode(csv([['site', 'ln_likelihood'], ...Array.from(res.site, (v, i) => [i + 1, v])])), 'site-likelihoods.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Maximum likelihood tree', subtitle: q('.pm-big').textContent ?? '', file: 'ml-tree', sections: report }));
+  readAln(); launch('tree');
+</script>

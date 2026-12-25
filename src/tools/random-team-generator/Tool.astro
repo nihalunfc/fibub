@@ -1,0 +1,93 @@
+---
+// #T1593 Random team generator
+---
+<div class="tool-ui rtg">
+  <label class="rtg-f">Names, one per line
+    <textarea class="rtg-names" rows="8" placeholder="Asha, 4&#10;Ben, 3&#10;Chen, 2&#10;Dev, 1" spellcheck="false"></textarea>
+  </label>
+  <p class="rtg-help">Add a comma and a number after a name (like "Asha, 4") to say how strong or experienced someone is. Teams are then balanced. Leave it off if you do not need that.</p>
+  <div class="rtg-grid">
+    <label class="rtg-f">Split by
+      <select class="rtg-mode"><option value="count">Number of teams</option><option value="size">Players per team</option></select>
+    </label>
+    <label class="rtg-f"><span class="rtg-nlabel">How many teams</span>
+      <input type="number" class="rtg-n" min="1" max="100" value="2" inputmode="numeric" />
+    </label>
+    <label class="rtg-f">Team names
+      <select class="rtg-style"><option value="numbered">Team 1, Team 2...</option><option value="fun">Fun names</option></select>
+    </label>
+  </div>
+  <label class="rtg-f">Keep apart (optional), one group per line
+    <textarea class="rtg-apart" rows="3" placeholder="Asha, Ben" spellcheck="false"></textarea>
+  </label>
+  <p class="rtg-help">People on the same line will be put in different teams, for example "Asha, Ben".</p>
+  <div class="rtg-row">
+    <button type="button" class="rtg-go">Make teams</button>
+    <button type="button" class="rtg-again">Reshuffle</button>
+    <button type="button" class="rtg-copy">Copy as text</button>
+    <button type="button" class="rtg-print">Print</button>
+  </div>
+  <p class="rtg-msg rtg-help" role="status" aria-live="polite"></p>
+  <div class="rtg-out"></div>
+</div>
+
+<style is:inline>
+  .rtg { margin-bottom: 32px; display: grid; gap: 10px; }
+  .rtg-f { display: grid; gap: 4px; font-size: 14px; color: var(--ink); min-width: 0; }
+  .rtg-f textarea, .rtg-f select, .rtg-f input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .rtg-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .rtg-grid { grid-template-columns: repeat(3, 1fr); } }
+  .rtg-help { font-size: 13px; color: var(--muted); margin: 0; }
+  .rtg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rtg button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .rtg-out { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .rtg-out { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+  .rtg-team { padding: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 12px; break-inside: avoid; }
+  .rtg-team h3 { font-size: 16px; margin: 0 0 2px; }
+  .rtg-total { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+  .rtg-team ul { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+  .rtg-warn { color: var(--bad, #b00020); font-size: 13px; }
+  @media print { .rtg > :not(.rtg-out):not(.rtg-msg) { display: none; } .rtg-out { grid-template-columns: repeat(2, 1fr); } }
+</style>
+
+<script>
+  import { parseNames, parsePairs, makeTeams, formatText, cryptoRng } from '../../lib/gaps/random-team-generator';
+  import type { TeamResult } from '../../lib/gaps/random-team-generator';
+  const root = document.querySelector('.rtg') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const names = $<HTMLTextAreaElement>('.rtg-names'), apart = $<HTMLTextAreaElement>('.rtg-apart'), mode = $<HTMLSelectElement>('.rtg-mode'), n = $<HTMLInputElement>('.rtg-n'), style = $<HTMLSelectElement>('.rtg-style');
+  const out = $<HTMLElement>('.rtg-out'), msg = $<HTMLElement>('.rtg-msg'), label = $<HTMLElement>('.rtg-nlabel');
+  const rng = cryptoRng();
+  let last: TeamResult | null = null, anySkill = false;
+  mode.addEventListener('change', () => { label.textContent = mode.value === 'count' ? 'How many teams' : 'Players per team'; });
+  function go() {
+    out.textContent = ''; last = null;
+    const people = parseNames(names.value);
+    if (!people.length) { msg.textContent = 'Type or paste some names first, one per line.'; return; }
+    anySkill = people.some((p) => p.skill !== 0);
+    const res = makeTeams(people, { mode: mode.value as 'count' | 'size', n: +n.value, rng, apart: parsePairs(apart.value), names: style.value as 'numbered' | 'fun' });
+    last = res;
+    for (const t of res.teams) {
+      const box = document.createElement('section'); box.className = 'rtg-team';
+      const h = document.createElement('h3'); h.textContent = t.name; box.appendChild(h);
+      const meta = document.createElement('p'); meta.className = 'rtg-total';
+      meta.textContent = `${t.members.length} ${t.members.length === 1 ? 'player' : 'players'}` + (anySkill ? `, total ${+t.total.toFixed(2)}` : '');
+      box.appendChild(meta);
+      const ul = document.createElement('ul');
+      for (const m of t.members) { const li = document.createElement('li'); li.textContent = anySkill ? `${m.name} (${m.skill})` : m.name; ul.appendChild(li); }
+      box.appendChild(ul); out.appendChild(box);
+    }
+    const notes: string[] = [];
+    if (res.broken.length) notes.push('Could not keep apart: ' + res.broken.map((p) => p.join(' and ')).join('; ') + '. Try more teams.');
+    if (res.ignoredPairs.length) notes.push('Not in the list of names: ' + res.ignoredPairs.join('; ') + '.');
+    msg.textContent = notes.join(' ') || `Made ${res.teams.length} teams from ${people.length} names.`;
+  }
+  $<HTMLButtonElement>('.rtg-go').addEventListener('click', go);
+  $<HTMLButtonElement>('.rtg-again').addEventListener('click', go);
+  $<HTMLButtonElement>('.rtg-copy').addEventListener('click', async () => {
+    if (!last) { msg.textContent = 'Make teams first.'; return; }
+    try { await navigator.clipboard.writeText(formatText(last, anySkill)); msg.textContent = 'Copied.'; }
+    catch { const r = document.createRange(); r.selectNodeContents(out); const s = getSelection()!; s.removeAllRanges(); s.addRange(r); msg.textContent = 'Teams selected. Press Ctrl+C to copy.'; }
+  });
+  $<HTMLButtonElement>('.rtg-print').addEventListener('click', () => { if (!last) { msg.textContent = 'Make teams first.'; return; } window.print(); });
+</script>

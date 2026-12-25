@@ -25,7 +25,7 @@ export default {
     m.mcq(2, 'magnification', '<p>The highest concentration of a pesticide like DDT in a food chain is found in:</p>', 'top carnivores', ['producers', 'herbivores', 'decomposers'], '<p>The concentration multiplies at each step.</p>'),
     m.mcq(3, 'magnification', '<p>A harmful chemical that the body quickly breaks down and removes would:</p>', 'not undergo biological magnification', ['magnify even more', 'become more concentrated in producers', 'be found only in decomposers'], '<p>Only persistent chemicals build up.</p>'),
     m.mcq(1, 'ozone', '<p>The ozone layer is found in the:</p>', 'stratosphere', ['troposphere', 'ground layer', 'ocean'], '<p>About 15 to 35 km above the Earth.</p>'),
-    m.mcq(1, 'ozone', '<p>Ozone is a molecule of:</p>', 'three oxygen atoms', ['two oxygen atoms', 'one oxygen and two hydrogen atoms', 'carbon and oxygen'], '<p>O₃.</p>'),
+    m.mcq(1, 'ozone', '<p>Ozone is a molecule of:</p>', 'three oxygen atoms', ['two oxygen atoms', 'one oxygen and two hydrogen atoms', 'carbon and oxygen'], '<p>Ozone is O₃: three oxygen atoms joined together. The oxygen we breathe is O₂, with two.</p>'),
     m.mcq(2, 'ozone', '<p>The ozone layer protects living things from:</p>', 'ultraviolet radiation', ['infrared radiation', 'sound', 'rain'], '<p>It absorbs most harmful UV.</p>'),
     m.mcq(2, 'ozone', '<p>The depletion of the ozone layer is mainly caused by:</p>', 'CFCs', ['carbon dioxide', 'nitrogen', 'oxygen'], '<p>Chlorofluorocarbons release chlorine atoms in the stratosphere.</p>'),
     m.mcq(2, 'ozone', '<p>One effect of ozone depletion is:</p>', 'more skin cancer and cataracts', ['colder weather everywhere', 'less rain', 'more oxygen'], '<p>More UV reaches the ground.</p>'),

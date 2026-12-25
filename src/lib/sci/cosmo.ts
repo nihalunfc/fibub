@@ -1,11 +1,23 @@
 // Cosmological distances and times for a Friedmann-Lemaitre-Robertson-Walker universe with matter,
-// radiation, curvature and a cosmological constant (Hogg 1999, "Distance measures in cosmology").
+// radiation, curvature and dark energy (Hogg 1999, "Distance measures in cosmology"). Dark energy is a
+// cosmological constant unless `de` names a model from darkenergy.ts, whose density then follows
+// rho_DE(a)/rho_DE0 = exp(lnf(a)).
+import { deLnF, type DE } from './darkenergy.ts';
 
 export const C_KMS = 299792.458;
 /** Gyr per (km/s/Mpc)^-1: 1 Mpc / (1 km/s) in Gyr. */
 const MPC_KM = 3.0856775814913673e19, GYR_S = 3.15576e16, HUBBLE_GYR = MPC_KM / GYR_S;
 
-export type Cosmo = { H0: number; Om: number; OL: number; Or: number };
+export type Cosmo = { H0: number; Om: number; OL: number; Or: number; de?: DE };
+
+/** Omega_DE * a^k * rho_DE(a)/rho_DE0, worked out in logs so steep models neither overflow nor give NaN. */
+const deTerm = (c: Cosmo, a: number, k: number) => {
+  if (c.OL === 0) return 0;
+  if (!c.de) return c.OL * a ** k;
+  return c.OL * Math.exp(k * Math.log(a) + deLnF(c, a));
+};
+/** E(a)^2 * a^4: smooth down to a = 0 for every model this file accepts. */
+const e2a4 = (c: Cosmo, a: number, Ok: number) => c.Or + c.Om * a + Ok * a * a + deTerm(c, a, 4);
 
 /** Radiation density (photons and neutrinos) from the CMB temperature and Neff, as Planck reports it. */
 export function omegaR(H0: number, Tcmb = 2.7255, Neff = 3.046) {
@@ -20,19 +32,20 @@ function simpson(f: (x: number) => number, a: number, b: number, n = 4000) {
   return (s * h) / 3;
 }
 
-export const E = (c: Cosmo, z: number) => { const Ok = 1 - c.Om - c.OL - c.Or, x = 1 + z; return Math.sqrt(c.Or * x ** 4 + c.Om * x ** 3 + Ok * x * x + c.OL); };
+export const E = (c: Cosmo, z: number) => { const Ok = 1 - c.Om - c.OL - c.Or, x = 1 + z; return Math.sqrt(c.Or * x ** 4 + c.Om * x ** 3 + Ok * x * x + deTerm(c, 1 / x, 0)); };
 
 export function cosmology(c: Cosmo, z: number) {
   if (!(c.H0 > 0)) throw new Error('H0 must be above zero');
   if (!(z >= 0)) throw new Error('Redshift must be zero or more');
   const Ok = 1 - c.Om - c.OL - c.Or, a = 1 / (1 + z);
   // Check the expansion rate stays real between now and z (no bounce or recollapse in range).
-  for (let i = 0; i <= 200; i++) { const zz = (z * i) / 200; const e2 = c.Or * (1 + zz) ** 4 + c.Om * (1 + zz) ** 3 + Ok * (1 + zz) ** 2 + c.OL; if (!(e2 > 0)) throw new Error('This universe has no Big Bang or turns around before that redshift: check Ωm and ΩΛ'); }
+  for (let i = 0; i <= 200; i++) { const zz = (z * i) / 200; const e2 = E(c, zz) ** 2; if (!(e2 > 0)) throw new Error('This universe has no Big Bang or turns around before that redshift: check Ωm and ΩΛ'); }
   // In a = 1/(1+z), with a = u² so the integrands are smooth at a = 0.
-  const tInt = (u: number) => { const aa = u * u; if (aa === 0) return 0; return (2 * u) / Math.sqrt(c.Or / (aa * aa) + c.Om / aa + Ok + c.OL * aa * aa) ; };
+  const tInt = (u: number) => { const aa = u * u; if (aa === 0) return 0; const v = e2a4(c, aa, Ok); return v === Infinity ? 0 : (2 * u * aa) / Math.sqrt(v); };
   const ageAt = (aa: number) => (HUBBLE_GYR / c.H0) * simpson(tInt, 0, Math.sqrt(aa));
   const age0 = ageAt(1), ageZ = ageAt(a);
-  const dc = (C_KMS / c.H0) * simpson((aa) => 1 / Math.sqrt(c.Or + c.Om * aa + Ok * aa * aa + c.OL * aa ** 4), a, 1);
+  const dc = (C_KMS / c.H0) * simpson((aa) => 1 / Math.sqrt(e2a4(c, aa, Ok)), a, 1);
+  if (!Number.isFinite(age0) || !Number.isFinite(dc)) throw new Error('This dark energy model has no Big Bang or turns around before that redshift: check its parameters');
   const DH = C_KMS / c.H0, s = Math.sqrt(Math.abs(Ok));
   const dm = Ok > 1e-9 ? (DH / s) * Math.sinh((s * dc) / DH) : Ok < -1e-9 ? (DH / s) * Math.sin((s * dc) / DH) : dc;
   const dl = (1 + z) * dm, da = dm / (1 + z);
@@ -88,3 +101,18 @@ export const DIST_UNITS: Record<string, { name: string; perMpc: number }> = {
   mly: { name: 'million light years', perMpc: 3.261563777 },
   gpc: { name: 'Gpc', perMpc: 1e-3 },
 };
+
+/** Distance modulus only (no ages), for drawing many curves quickly: n Simpson steps in a. */
+export function distModAt(c: Cosmo, z: number, n = 600) {
+  if (!(z > 0)) return NaN;
+  const Ok = 1 - c.Om - c.OL - c.Or, a = 1 / (1 + z), DH = C_KMS / c.H0, s = Math.sqrt(Math.abs(Ok));
+  const dc = DH * simpson((aa) => 1 / Math.sqrt(e2a4(c, aa, Ok)), a, 1, n);
+  const dm = Ok > 1e-9 ? (DH / s) * Math.sinh((s * dc) / DH) : Ok < -1e-9 ? (DH / s) * Math.sin((s * dc) / DH) : dc;
+  return 5 * Math.log10(((1 + z) * dm * 1e6) / 10);
+}
+
+/** BAO distance ratios at z for a sound horizon rd (Mpc): D_M/rd, D_H/rd = c/(H(z) rd) and D_V/rd = (z D_M² D_H)^(1/3)/rd. */
+export function baoRatios(c: Cosmo, z: number, rd: number) {
+  const r = cosmology(c, z), DHz = C_KMS / r.Hz;
+  return { DM: r.dm / rd, DH: DHz / rd, DV: Math.cbrt(z * r.dm * r.dm * DHz) / rd };
+}

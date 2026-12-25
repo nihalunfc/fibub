@@ -1,0 +1,202 @@
+---
+// #T1292 ANOVA calculator: two-way ANOVA (Type I/II/III) and one-way repeated measures with Mauchly, GG and HF.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax an">
+  <div class="ax-card">
+    <h2>1. Design and data</h2>
+    <div class="ax-grid">
+      <label>Design <select class="an-mode"><option value="two" selected>Two-way ANOVA (two factors, different subjects)</option><option value="rm">One-way repeated measures (same subjects, several conditions)</option></select></label>
+      <label class="an-fmt-l">Data layout <select class="an-fmt"><option value="wide" selected>Grid: one column per cell, 2 header rows</option><option value="long">Long: factor A, factor B, value</option></select></label>
+    </div>
+    <p class="ax-help an-how"></p>
+    <label class="an-data-l"><span class="an-data-t">Paste your data</span>
+      <textarea class="an-data" rows="10" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".an-data" maxCols={60} maxRows={50000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="an-ss-l">Sums of squares <select class="an-ss"><option value="III" selected>Type III (as SPSS, SAS default)</option><option value="II">Type II (as R car::Anova)</option><option value="I">Type I (sequential)</option></select></label>
+      <label>Post hoc method <select class="an-ph"><option value="tukey" selected>Tukey HSD</option><option value="bonferroni">Bonferroni</option><option value="holm">Holm</option><option value="sidak">Šidák</option></select></label>
+      <label>Significance level α <select class="an-alpha"><option>0.01</option><option selected>0.05</option><option>0.1</option></select></label>
+      <label class="an-na-l">Name of factor A <input class="an-na" placeholder="Supplement" /></label>
+      <label class="an-nb-l">Name of factor B <input class="an-nb" placeholder="Dose" /></label>
+      <label class="an-swap-l ax-check"><input type="checkbox" class="an-swap" /> Put factor B on the plot's x-axis</label>
+    </div>
+    <p class="ax-err an-err" hidden></p>
+  </div>
+
+  <div class="ax-card an-out" hidden>
+    <h2 class="an-name">2. ANOVA table</h2>
+    <p class="ax-big an-big"></p>
+    <div class="an-say"></div>
+    <div class="ax-scroll"><table class="an-tab"></table></div>
+    <p class="ax-help an-tabhelp"></p>
+    <h3>Assumptions</h3>
+    <ul class="an-assume"></ul>
+    <canvas class="ax-fig an-fig" style="margin-top:14px"></canvas>
+    <div class="an-ph-out"></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small an-csv">Download CSV</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .an h3 { margin: 18px 0 6px; font-size: 15px; }
+  .an .an-say p { margin: 8px 0 0; }
+  .an td, .an th { white-space: nowrap; }
+  .an td.an-sig { font-weight: 650; }
+  .an .an-assume { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+  .an .an-assume li { display: flex; gap: 8px; align-items: baseline; }
+  .an .an-assume .ax-pill { flex: none; }
+  .an .an-ph-out h4 { margin: 14px 0 6px; font-size: 14px; }
+</style>
+
+<script>
+  import { csv, parseTable, num } from '../../lib/sci/num';
+  import * as A from '../../lib/sci/anova-calculator';
+  import { linePlot } from '../../lib/sci/descriptive-stats-figures';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.an')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLSelectElement | HTMLInputElement>(c).value;
+  const box = q<HTMLTextAreaElement>('.an-data');
+  const TG: Record<string, number[]> = { 'VC|0.5': [4.2, 11.5, 7.3, 5.8, 6.4, 10, 11.2, 11.2, 5.2, 7], 'VC|1': [16.5, 16.5, 15.2, 17.3, 22.5, 17.3, 13.6, 14.5, 18.8, 15.5], 'VC|2': [23.6, 18.5, 33.9, 25.5, 26.4, 32.5, 26.7, 21.5, 23.3, 29.5], 'OJ|0.5': [15.2, 21.5, 17.6, 9.7, 14.5, 10, 8.2, 9.4, 16.5, 9.7], 'OJ|1': [19.7, 23.3, 23.6, 26.4, 20, 25.2, 25.8, 21.2, 14.5, 27.3], 'OJ|2': [25.5, 26.4, 22.4, 24.5, 24.8, 30.9, 26.4, 27.3, 29.4, 23] };
+  const keys = Object.keys(TG);
+  const EX_WIDE = [keys.map((k) => k.split('|')[0]).join('\t'), keys.map((k) => k.split('|')[1]).join('\t'), ...Array.from({ length: 10 }, (_, i) => keys.map((k) => TG[k][i]).join('\t'))].join('\n');
+  const EX_LONG = 'Supplement\tDose\tLength\n' + keys.flatMap((k) => TG[k].map((v) => `${k.split('|')[0]}\t${k.split('|')[1]}\t${v}`)).join('\n');
+  const EX_RM = 'Week 0\tWeek 2\tWeek 4\tWeek 6\n45\t50\t55\t60\n42\t42\t45\t49\n36\t41\t43\t44\n39\t35\t40\t51\n51\t55\t59\t66\n44\t49\t56\t52\n42\t41\t47\t48\n38\t43\t45\t56';
+  const EXS = [EX_WIDE, EX_LONG, EX_RM];
+  box.value = EX_WIDE;
+  let fig: Figure | null = null, report: Section[] = [], csvRows: (string | number)[][] = [];
+
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? String(+v.toPrecision(n)) : '–');
+  const pf = (v: number) => (!Number.isFinite(v) ? '–' : v < 0.0001 ? '< 0.0001' : String(+v.toPrecision(3)));
+  const numFn = (s: string) => num(s);
+  function table(el: HTMLElement, head: string[], rows: string[][], sigCol = -1, alpha = 0.05) {
+    const tb = document.createElement('table'); const hr = tb.createTHead().insertRow();
+    head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i) th.className = 'r'; hr.append(th); });
+    const b = tb.createTBody();
+    rows.forEach((r) => { const tr = b.insertRow(); r.forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i) td.className = 'r'; if (i === sigCol && t !== '–' && (t.startsWith('<') || Number(t) < alpha)) td.className = 'r an-sig'; }); });
+    el.replaceChildren(tb);
+  }
+  function pairRows(ps: A.Pair[], withBy: boolean, method: A.PostHoc) {
+    const head = [...(withBy ? ['Within'] : []), 'Comparison', 'Difference', 'SE', 't', 'df', `p (${A.POSTHOC_NAME[method]})`, 'CI low', 'CI high'];
+    const rows = ps.map((p) => [...(withBy ? [p.by ?? ''] : []), `${p.x} − ${p.y}`, f(p.diff), f(p.se), f(p.t), f(p.df, 5), pf(p.p), f(p.lo), f(p.hi)]);
+    return { head, rows, sigCol: withBy ? 6 : 5 };
+  }
+  const pill = (c: string, k: string, t: string): [string, string, string] => [k, c, t];
+
+  function two(): void {
+    const alpha = Number(val('.an-alpha')), method = val('.an-ph') as A.PostHoc, type = val('.an-ss') as A.SsType;
+    const rows = parseTable(box.value);
+    let obs: A.Obs[], nm: [string, string] = ['Factor A', 'Factor B'], skipped = 0;
+    if (val('.an-fmt') === 'long') { const r = A.parseLong(rows, numFn); obs = r.obs; nm = [r.names[0], r.names[1]]; skipped = r.skipped; }
+    else { const r = A.parseWide(rows, numFn); obs = r.obs; skipped = r.skipped; }
+    if (val('.an-na').trim()) nm[0] = val('.an-na').trim();
+    if (val('.an-nb').trim()) nm[1] = val('.an-nb').trim();
+    if (!obs.length) throw new Error(val('.an-fmt') === 'long' ? 'Paste three columns: factor A, factor B and the value (names in the first row are fine).' : 'Paste a grid: row 1 holds the level of factor A above each column, row 2 the level of factor B, then one value per row below.');
+    const r = A.twoWay(obs, type, nm[0], nm[1]);
+    const asm = A.checkAssumptions(obs, r);
+    q('.an-name').textContent = '2. Two-way ANOVA table';
+    const sigRows = r.rows.filter((x) => x.p < alpha);
+    q('.an-big').textContent = r.rows.map((x) => `${x.source}: F(${x.df}, ${r.error.df}) = ${f(x.F, 4)}, p ${pf(x.p).startsWith('<') ? pf(x.p) : '= ' + pf(x.p)}`).join('  |  ');
+    q('.an-say').replaceChildren(...[
+      sigRows.length ? `At α = ${alpha}, significant: ${sigRows.map((x) => x.source).join(', ')}.` : `Nothing is significant at α = ${alpha}.`,
+      r.interaction && r.rows[2].p < alpha ? `The interaction is significant, so the effect of one factor depends on the level of the other. Read the simple effects below before the main effects.` : '',
+      `${r.n} values in ${r.aLevels.length} × ${r.bLevels.length} cells${r.balanced ? ' (balanced)' : ' (unbalanced: Type ' + r.type + ' sums of squares)'}.`,
+      r.note ?? '',
+    ].filter(Boolean).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    const head = ['Source', 'SS', 'df', 'MS', 'F', 'p', 'Partial η²', 'ω²'];
+    const trows = [...r.rows.map((x) => [x.source, f(x.ss, 6), String(x.df), f(x.ms, 5), f(x.F, 4), pf(x.p), f(x.peta2, 3), f(Math.max(0, x.omega2), 3)]), ['Error', f(r.error.ss, 6), String(r.error.df), f(r.error.ms, 5), '', '', '', ''], ['Total', f(r.total.ss, 6), String(r.total.df), '', '', '', '', '']];
+    table(q('.an-tab'), head, trows, 5, alpha);
+    q('.an-tabhelp').textContent = 'Partial η² = SS / (SS + error SS): the share of variation an effect explains once the other effects are set aside. ω² = (SS − df × MSE) / (total SS + MSE), a less biased estimate, shown as 0 when negative. Rough size guide for partial η²: 0.01 small, 0.06 medium, 0.14 large.';
+    const assume: [string, string, string][] = [];
+    if (asm.levene) assume.push(asm.levene.p < 0.05 ? pill('warn', 'Equal spread', `Levene (median) F(${asm.levene.df1}, ${asm.levene.df2}) = ${f(asm.levene.W, 3)}, p = ${pf(asm.levene.p)}: the cells differ in spread. ANOVA is fairly robust when cell sizes are equal.`) : pill('good', 'Equal spread', `Levene (median) F(${asm.levene.df1}, ${asm.levene.df2}) = ${f(asm.levene.W, 3)}, p = ${pf(asm.levene.p)}: no clear difference in spread.`));
+    else assume.push(pill('info', 'Equal spread', 'Levene needs at least two values in some cell.'));
+    if (asm.shapiro) assume.push(asm.shapiro.p < 0.05 ? pill('warn', 'Normal residuals', `Shapiro-Wilk W = ${f(asm.shapiro.W, 4)}, p = ${pf(asm.shapiro.p)}: residuals look non-normal. Large, balanced designs cope; otherwise consider a transformation.`) : pill('good', 'Normal residuals', `Shapiro-Wilk W = ${f(asm.shapiro.W, 4)}, p = ${pf(asm.shapiro.p)}: no clear departure.`));
+    assume.push(pill('info', 'Independent', 'Every value comes from a different subject. If the same subjects are measured repeatedly, use the repeated-measures design.'));
+    // Plot
+    const swap = q<HTMLInputElement>('.an-swap').checked, xs = swap ? r.bLevels : r.aLevels, ss = swap ? r.aLevels : r.bLevels;
+    fig = linePlot({ cats: xs, legendTitle: swap ? nm[0] : nm[1], xLabel: swap ? nm[1] : nm[0], yLabel: 'Mean ± SE', series: ss.map((s) => ({ name: s, means: xs.map((x) => r.cells.find((c) => (swap ? c.a === s && c.b === x : c.a === x && c.b === s))!.mean), errs: xs.map((x) => { const c = r.cells.find((c) => (swap ? c.a === s && c.b === x : c.a === x && c.b === s))!; return Number.isFinite(c.se) ? c.se : 0; }) })) }, `Interaction plot: mean ± SE of each cell, ${nm[0]} by ${nm[1]}`);
+    q('.an-fig').hidden = false; paint(q<HTMLCanvasElement>('.an-fig'), fig);
+    // Cell means
+    const cellHead = [nm[0], nm[1], 'n', 'Mean', 'SD', 'SE'], cellRows = r.cells.map((c) => [c.a, c.b, String(c.n), f(c.mean, 5), f(c.sd, 4), f(c.se, 4)]);
+    // Post hoc
+    const out = q('.an-ph-out'); out.replaceChildren();
+    const secs: Section[] = [];
+    const add = (title: string, p: ReturnType<typeof pairRows>) => { const h = document.createElement('h4'); h.textContent = title; const sc = document.createElement('div'); sc.className = 'ax-scroll'; out.append(h, sc); table(sc, p.head, p.rows, p.sigCol, alpha); secs.push({ title, table: { head: p.head, rows: p.rows.slice(0, 60) } }); csvRows.push([], [title], p.head, ...p.rows); };
+    csvRows = [['Two-way ANOVA', `Type ${r.type}`], head, ...trows, [], cellHead, ...cellRows];
+    const mname = A.POSTHOC_NAME[method];
+    const hh = document.createElement('h3'); hh.textContent = `Post hoc comparisons (${mname}, estimated marginal means)`; out.append(hh);
+    add(`Main effect of ${nm[0]}`, pairRows(A.mainEffectPairs(r, 'a', method), false, method));
+    add(`Main effect of ${nm[1]}`, pairRows(A.mainEffectPairs(r, 'b', method), false, method));
+    if (r.interaction) {
+      add(`Simple effects: ${nm[0]} within each level of ${nm[1]}`, pairRows(A.simpleEffectPairs(r, 'a', method), true, method));
+      add(`Simple effects: ${nm[1]} within each level of ${nm[0]}`, pairRows(A.simpleEffectPairs(r, 'b', method), true, method));
+    }
+    const cn = document.createElement('p'); cn.className = 'ax-help'; cn.textContent = `Each family of comparisons is adjusted on its own (simple effects: separately within each level). Differences are first minus second. All use the pooled error from the full model (${r.error.df} df). CIs are shown for Tukey, Bonferroni and Šidák.`; out.append(cn);
+    q('.an-assume').replaceChildren(...assume.map(([k, c, t]) => { const li = document.createElement('li'), s = document.createElement('span'), x = document.createElement('span'); s.className = `ax-pill ${c === 'info' ? '' : c}`; s.textContent = k; x.textContent = t; li.append(s, x); return li; }));
+    report = [{ title: `Two-way ANOVA (Type ${r.type})`, text: [q('.an-big').textContent!, ...[...q('.an-say').children].map((c) => c.textContent!)], table: { head, rows: trows } }, { title: 'Cell means', table: { head: cellHead, rows: cellRows } }, { title: 'Assumptions', facts: assume.map(([k, , t]) => [k, t] as [string, string]) }, { title: 'Interaction plot', figure: fig }, ...secs];
+    void skipped;
+  }
+
+  function rm(): void {
+    const alpha = Number(val('.an-alpha')), method = val('.an-ph') as A.PostHoc;
+    const rows = parseTable(box.value);
+    if (!rows.length) throw new Error('Paste a grid with one row per subject and one column per condition.');
+    const header = rows[0].some((c) => c !== '' && Number.isNaN(num(c)));
+    const k = Math.max(...rows.map((r) => r.length)), names = Array.from({ length: k }, (_, j) => (header ? rows[0][j] || `Condition ${j + 1}` : `Condition ${j + 1}`));
+    const matrix = (header ? rows.slice(1) : rows).map((r) => Array.from({ length: k }, (_, j) => num(r[j] ?? '')));
+    const m = A.repeatedMeasures(matrix, names), sw = A.rmAssumptions(m);
+    q('.an-name').textContent = '2. Repeated-measures ANOVA';
+    const sp = m.sphericity;
+    q('.an-big').textContent = `F(${m.df.cond}, ${m.df.err}) = ${f(m.F, 4)}, p ${pf(m.p).startsWith('<') ? pf(m.p) : '= ' + pf(m.p)}`;
+    const useGG = sp.applicable && sp.p < 0.05, pUse = useGG ? m.pGG : m.p;
+    q('.an-say').replaceChildren(...[
+      `${m.n} subjects, ${m.k} conditions. ${pUse < alpha ? 'The conditions differ' : 'No clear difference between conditions'} at α = ${alpha}${useGG ? ' (using the Greenhouse-Geisser correction, because sphericity is rejected)' : ''}.`,
+      m.dropped ? `${m.dropped} row${m.dropped === 1 ? ' was' : 's were'} left out for a missing value.` : '',
+    ].filter(Boolean).map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    const head = ['Correction', 'ε', 'df (effect, error)', 'F', 'p'];
+    const trows = [['None (sphericity assumed)', '1', `${m.df.cond}, ${m.df.err}`, f(m.F, 4), pf(m.p)], ['Greenhouse-Geisser', f(m.gg, 4), `${f(m.dfGG[0], 4)}, ${f(m.dfGG[1], 4)}`, f(m.F, 4), pf(m.pGG)], ['Huynh-Feldt', f(m.hf, 4), `${f(m.dfHF[0], 4)}, ${f(m.dfHF[1], 4)}`, f(m.F, 4), pf(m.pHF)]];
+    const ssHead = ['Source', 'SS', 'df', 'MS'], ssRows = [['Conditions', f(m.ss.cond, 6), String(m.df.cond), f(m.ss.cond / m.df.cond, 5)], ['Subjects', f(m.ss.subj, 6), String(m.df.subj), f(m.ss.subj / m.df.subj, 5)], ['Error (condition × subject)', f(m.ss.err, 6), String(m.df.err), f(m.ss.err / m.df.err, 5)], ['Total', f(m.ss.total, 6), String(m.n * m.k - 1), '']];
+    const tab = q('.an-tab'); const w1 = document.createElement('div'), w2 = document.createElement('div');
+    table(w1, ssHead, ssRows); table(w2, head, trows, 4, alpha);
+    tab.replaceChildren(w1, document.createElement('br'), w2);
+    q('.an-tabhelp').textContent = `Effect sizes: partial η² = ${f(m.peta2, 3)}, generalised η² = ${f(m.geta2, 3)} (counts subject variation as part of the total, so it is comparable with between-subject designs), ω² = ${f(Math.max(0, m.omega2), 3)}. ε is the sphericity estimate: 1 means perfect sphericity, lower values shrink the degrees of freedom.`;
+    const assume: [string, string, string][] = [];
+    assume.push(!sp.applicable ? pill('info', 'Sphericity', m.k < 3 ? 'With only 2 conditions sphericity always holds, so no test is needed.' : 'Mauchly needs at least as many subjects as conditions.') : sp.p < 0.05 ? pill('warn', 'Sphericity', `Mauchly W = ${f(sp.W, 4)}, χ²(${sp.df}) = ${f(sp.chi2, 4)}, p = ${pf(sp.p)}: violated. Use the Greenhouse-Geisser (ε < 0.75) or Huynh-Feldt (ε above 0.75) row.`) : pill('good', 'Sphericity', `Mauchly W = ${f(sp.W, 4)}, χ²(${sp.df}) = ${f(sp.chi2, 4)}, p = ${pf(sp.p)}: no clear violation. Mauchly's test has little power with few subjects, so glance at ε too.`));
+    if (sw.shapiro) assume.push(sw.shapiro.p < 0.05 ? pill('warn', 'Normal residuals', `Shapiro-Wilk W = ${f(sw.shapiro.W, 4)}, p = ${pf(sw.shapiro.p)}: residuals look non-normal.`) : pill('good', 'Normal residuals', `Shapiro-Wilk W = ${f(sw.shapiro.W, 4)}, p = ${pf(sw.shapiro.p)}: no clear departure.`));
+    q('.an-assume').replaceChildren(...assume.map(([kk, c, t]) => { const li = document.createElement('li'), s = document.createElement('span'), x = document.createElement('span'); s.className = `ax-pill ${c === 'info' ? '' : c}`; s.textContent = kk; x.textContent = t; li.append(s, x); return li; }));
+    fig = linePlot({ cats: names, xLabel: 'Condition', yLabel: 'Mean ± SE (grey lines: each subject)', series: [{ name: 'Mean', means: m.means, errs: m.ses, faint: m.subjects }] }, 'Profile plot: condition means with standard errors and each subject as a grey line');
+    q('.an-fig').hidden = false; paint(q<HTMLCanvasElement>('.an-fig'), fig);
+    const out = q('.an-ph-out'); out.replaceChildren();
+    const p = pairRows(A.rmPairs(m, method), false, method);
+    const hh = document.createElement('h3'); hh.textContent = `Pairwise comparisons (${A.POSTHOC_NAME[method]})`; const sc = document.createElement('div'); sc.className = 'ax-scroll';
+    const note = document.createElement('p'); note.className = 'ax-help'; note.textContent = method === 'tukey' ? 'Tukey HSD here uses the pooled error of the repeated-measures model, so it assumes sphericity.' : 'Paired t tests on each pair of conditions (n − 1 degrees of freedom), p-values adjusted for the number of pairs.';
+    out.append(hh, sc, note); table(sc, p.head, p.rows, p.sigCol, alpha);
+    const dRows = m.conditions.map((c, i) => [c, String(m.n), f(m.means[i], 5), f(m.sds[i], 4), f(m.ses[i], 4)]);
+    csvRows = [['Repeated-measures ANOVA'], ssHead, ...ssRows, [], head, ...trows, [], ['Condition', 'n', 'Mean', 'SD', 'SE'], ...dRows, [], ['Pairwise comparisons'], p.head, ...p.rows];
+    report = [{ title: 'Repeated-measures ANOVA', text: [q('.an-big').textContent!, ...[...q('.an-say').children].map((c) => c.textContent!), q('.an-tabhelp').textContent!], table: { head: ssHead, rows: ssRows } }, { title: 'Sphericity corrections', table: { head, rows: trows } }, { title: 'Condition means', table: { head: ['Condition', 'n', 'Mean', 'SD', 'SE'], rows: dRows } }, { title: 'Assumptions', facts: assume.map(([kk, , t]) => [kk, t] as [string, string]) }, { title: 'Profile plot', figure: fig }, { title: `Pairwise comparisons (${A.POSTHOC_NAME[method]})`, table: { head: p.head, rows: p.rows.slice(0, 60) } }];
+  }
+
+  let shown = -1;
+  function calc() {
+    const mode = val('.an-mode'), fmt = val('.an-fmt'), idx = mode === 'rm' ? 2 : fmt === 'long' ? 1 : 0;
+    const isTwo = mode === 'two';
+    for (const c of ['.an-fmt-l', '.an-ss-l', '.an-na-l', '.an-nb-l', '.an-swap-l']) q(c).hidden = !isTwo;
+    q('.an-how').textContent = !isTwo ? 'One row per subject, one column per condition or time point (names in the first row). Rows with a missing value are left out.' : fmt === 'long' ? 'Three columns: factor A level, factor B level, value. One row per measurement; names in the first row are used as factor names.' : 'Row 1: the level of factor A above each column (repeat it for every column). Row 2: the level of factor B. Below: one value per row, any number of rows per column.';
+    if (idx !== shown && (box.value.trim() === '' || EXS.includes(box.value))) { box.value = EXS[idx]; shown = idx; }
+    const err = q('.an-err'); err.hidden = true;
+    try { if (isTwo) two(); else rm(); q('.an-out').hidden = false; }
+    catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.an-out').hidden = true; report = []; csvRows = []; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 300); });
+  root.addEventListener('change', () => calc());
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.an-fig'), fig));
+  q('.an-csv').addEventListener('click', () => { if (csvRows.length) save(new TextEncoder().encode(csv(csvRows)), 'anova.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: val('.an-mode') === 'rm' ? 'Repeated-measures ANOVA' : 'Two-way ANOVA', subtitle: q('.an-big').textContent ?? '', file: 'anova', sections: report }));
+  calc();
+</script>

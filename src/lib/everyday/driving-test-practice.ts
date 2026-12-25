@@ -1,0 +1,78 @@
+// Driving test practice: questions written by fibub in its own words (no copied handbook text).
+// Each answer names the official handbook and the topic where the rule is found. Rules change: check the official handbook.
+export type Q = { q: string; c: string[]; a: number; why: string; topic: string };
+export const REGIONS: Record<string, { name: string; test: string; source: string; url: string; qs: Q[] }> = {
+  on: {
+    name: 'Ontario, Canada (G1)', test: 'G1 written test',
+    source: "Ontario Ministry of Transportation, Official Driver's Handbook (ontario.ca)", url: 'https://www.ontario.ca/document/official-mto-drivers-handbook',
+    qs: [
+      { q: 'In a city, town or village with no sign showing a limit, what is the usual speed limit?', c: ['40 km/h', '50 km/h', '60 km/h'], a: 1, why: 'Unless a sign says otherwise, the limit in built-up areas is 50 km/h.', topic: 'Speed limits' },
+      { q: 'You reach an intersection where the traffic light is flashing red. What do you do?', c: ['Slow down and go if clear', 'Stop completely, then go when it is safe, as at a stop sign', 'Stop only if other cars are coming'], a: 1, why: 'A flashing red light works like a stop sign: stop fully, give way to others as needed, then go when safe.', topic: 'Traffic lights' },
+      { q: 'A solid yellow line is on your side of the centre of the road. May you pass?', c: ['Yes, if the road ahead is clear', 'No, a solid line on your side means do not pass', 'Only on hills'], a: 1, why: 'A solid line on your side means you must not cross it to pass.', topic: 'Pavement markings' },
+      { q: 'A G1 driver must drive with how much alcohol in the blood?', c: ['None (zero)', 'Under 0.05', 'Under 0.08'], a: 0, why: 'Novice drivers, including G1 and G2, must have a blood alcohol level of zero.', topic: 'Alcohol and drugs' },
+      { q: 'A school bus ahead has its red lights flashing. What must you do on an undivided road?', c: ['Slow down and pass carefully', 'Stop at least 20 metres away and wait', 'Stop only if you are behind it'], a: 1, why: 'Traffic in both directions on an undivided road must stop; stay at least 20 metres back.', topic: 'School buses' },
+      { q: 'At a pedestrian crossover, a car in the next lane has stopped. What must you do?', c: ['Overtake it', 'Stop too and do not pass it', 'Sound your horn and go'], a: 1, why: 'Do not pass a vehicle that has stopped for a crossover; there may be a person you cannot see.', topic: 'Pedestrians' },
+      { q: 'Who is responsible for passengers under 16 wearing seat belts?', c: ['Each passenger', 'The driver', 'The parents only'], a: 1, why: 'The driver must make sure passengers under 16 are properly buckled.', topic: 'Seat belts' },
+      { q: 'What following distance does the handbook suggest in good conditions?', c: ['At least 2 seconds', '1 second', '10 seconds'], a: 0, why: 'Keep at least two seconds behind the car ahead, and more in bad weather.', topic: 'Following distance' },
+      { q: 'May a driver hold a phone to talk or text while driving?', c: ['Yes, at a red light only', 'No, hand-held devices are not allowed', 'Yes, if it is a short call'], a: 1, why: 'Holding a phone or similar device while driving is against the law; hands-free use is limited.', topic: 'Distracted driving' },
+      { q: 'A police car with flashing lights is stopped on the shoulder. What does the move over law ask?', c: ['Keep the same speed', 'Slow down and move over if you can do so safely', 'Stop behind it'], a: 1, why: 'Slow down and, where safe, leave a lane between you and the stopped emergency vehicle.', topic: 'Emergency vehicles' },
+      { q: 'A G1 driver needs which kind of supervising driver in the front seat?', c: ['Any adult passenger', 'A fully licensed G driver with at least four years of experience and a low blood alcohol level', 'A friend with a G2'], a: 1, why: 'The accompanying driver must hold a full licence with enough experience and be within the alcohol limit.', topic: 'G1 conditions' },
+      { q: 'What does a yield sign ask you to do?', c: ['Stop always', 'Slow down and give way to traffic and people with the right of way', 'Speed up to merge'], a: 1, why: 'Slow down, be ready to stop and let others go first.', topic: 'Road signs' },
+    ],
+  },
+  uk: {
+    name: 'United Kingdom (theory test)', test: 'DVSA car theory test',
+    source: 'The Highway Code (gov.uk) and DVSA theory test guidance', url: 'https://www.gov.uk/guidance/the-highway-code',
+    qs: [
+      { q: 'What is the national speed limit for cars on a single carriageway road?', c: ['50 mph', '60 mph', '70 mph'], a: 1, why: 'Cars may go up to 60 mph on single carriageways unless a lower limit applies.', topic: 'Speed limits' },
+      { q: 'What is the top speed for a car on a motorway, unless signs say lower?', c: ['60 mph', '70 mph', '80 mph'], a: 1, why: 'The national limit for cars on motorways and dual carriageways is 70 mph.', topic: 'Speed limits' },
+      { q: 'About how far does a car travel to stop from 30 mph, in total?', c: ['9 metres', '23 metres', '53 metres'], a: 1, why: 'Thinking plus braking is about 23 metres (75 feet) at 30 mph.', topic: 'Stopping distances' },
+      { q: 'On a wet road, how should your gap behind the car in front change?', c: ['Keep it the same', 'At least double it', 'Halve it'], a: 1, why: 'Stopping distances are at least twice as long on wet roads.', topic: 'Following distance' },
+      { q: 'You see a solid white zig-zag line approaching a pedestrian crossing. What does it mean?', c: ['No stopping, parking or overtaking', 'Parking is allowed', 'Cyclists only'], a: 0, why: 'Zig-zags keep the crossing clear and visible: no stopping, and no overtaking the moving vehicle nearest the crossing.', topic: 'Road markings' },
+      { q: 'A traffic light shows steady amber on its own. What should you do?', c: ['Speed up', 'Stop unless you are so close that stopping might cause an accident', 'Always stop dead'], a: 1, why: 'Amber means stop, except where you cannot do so safely.', topic: 'Traffic lights' },
+      { q: 'What is the minimum legal tread depth for car tyres?', c: ['1.0 mm', '1.6 mm', '3.0 mm'], a: 1, why: '1.6 mm across the central three-quarters of the tread, around the whole tyre.', topic: 'Vehicle condition' },
+      { q: 'Who is legally responsible for passengers under 14 wearing seat belts?', c: ['The passenger', 'The driver', 'Their parents only'], a: 1, why: 'The driver must see that children under 14 use the right restraint.', topic: 'Seat belts' },
+      { q: 'May you use a hand-held phone while driving to make a call?', c: ['Yes, if it is quick', 'No, it is illegal; park safely first', 'Yes, on motorways'], a: 1, why: 'Holding a phone or similar device while driving is an offence.', topic: 'Distraction' },
+      { q: 'A round blue sign with a white arrow. What type of sign is it?', c: ['A warning', 'A mandatory instruction', 'A prohibition'], a: 1, why: 'Blue circles give orders you must follow; red-ringed circles forbid things; triangles warn.', topic: 'Road signs' },
+      { q: 'A triangle with a red border points up. What does it do?', c: ['Warns of a hazard ahead', 'Gives an order', 'Shows a place'], a: 0, why: 'Triangular signs warn you of something ahead.', topic: 'Road signs' },
+      { q: 'When must you use dipped headlights in daytime?', c: ['Only after dark', 'When visibility is seriously reduced, generally under about 100 metres', 'Never'], a: 1, why: 'Use dipped headlights in poor visibility such as fog or heavy rain.', topic: 'Lights' },
+    ],
+  },
+  in: {
+    name: "India (learner's licence)", test: "Learner's licence test",
+    source: 'Motor Vehicles Act 1988, Central Motor Vehicles Rules 1989 and the Rules of Regulation of Driving 2017 (Ministry of Road Transport and Highways, morth.nic.in; parivahan.gov.in)', url: 'https://parivahan.gov.in/',
+    qs: [
+      { q: 'On Indian roads, which side do vehicles keep to?', c: ['Left', 'Right', 'Either side'], a: 0, why: 'Traffic in India keeps left and normally overtakes on the right.', topic: 'Driving rules' },
+      { q: 'A red circle with a white horizontal bar means what?', c: ['No parking', 'No entry', 'Stop ahead'], a: 1, why: 'This is the No Entry sign: do not drive into that road.', topic: 'Road signs' },
+      { q: 'An inverted triangle with a red border means what?', c: ['Give way', 'Stop', 'Speed limit'], a: 0, why: 'The point-down triangle tells you to give way to other traffic.', topic: 'Road signs' },
+      { q: 'What shape is the Stop sign?', c: ['Circle', 'Octagon', 'Square'], a: 1, why: 'The Stop sign is eight-sided (an octagon) so it is recognised even from behind.', topic: 'Road signs' },
+      { q: 'You want to overtake. Normally, on which side do you pass?', c: ['The left', 'The right', 'Either'], a: 1, why: 'Overtake on the right, unless the vehicle ahead is turning right and you can pass on the left.', topic: 'Overtaking' },
+      { q: 'How long is a learner\'s licence valid?', c: ['One month', 'Six months', 'Five years'], a: 1, why: 'A learner\'s licence is valid for six months, after which a permanent licence test is taken or it must be renewed.', topic: 'Licences' },
+      { q: 'What is the legal blood alcohol limit for a driver?', c: ['30 mg per 100 ml of blood', '80 mg per 100 ml', 'There is no limit'], a: 0, why: 'Driving with more than 30 mg per 100 ml of blood is an offence.', topic: 'Drink and drive' },
+      { q: 'Who must wear a helmet on a two-wheeler?', c: ['Only the rider', 'The rider and the pillion', 'Only on highways'], a: 1, why: 'The rule covers riders and pillion passengers, apart from listed exceptions.', topic: 'Safety' },
+      { q: 'What should you do near a hospital or school zone?', c: ['Honk to warn people', 'Avoid honking and slow down', 'Speed up'], a: 1, why: 'Silence zones near hospitals, schools and courts ask you not to use the horn.', topic: 'Horns' },
+      { q: 'A pedestrian is on a zebra crossing. What do you do?', c: ['Stop and let them cross', 'Honk and go', 'Go if you are fast'], a: 0, why: 'Pedestrians on a crossing have priority.', topic: 'Pedestrians' },
+      { q: 'Which shape are cautionary (warning) signs?', c: ['Triangular', 'Circular', 'Rectangular'], a: 0, why: 'Warning signs are triangles, mandatory signs are circles, information signs are rectangles.', topic: 'Road signs' },
+      { q: 'Which papers should you carry when driving a car?', c: ['Only the licence', 'Licence, registration certificate, insurance and pollution certificate', 'None, if you know the way'], a: 1, why: 'Driving licence, RC, valid insurance and a pollution under control certificate are the usual set.', topic: 'Documents' },
+    ],
+  },
+  us: {
+    name: 'United States (general)', test: 'State written knowledge test',
+    source: 'Your own state driver handbook (DMV/RMV/BMV), and the Manual on Uniform Traffic Control Devices (MUTCD) for signs. Rules differ by state: this is general.', url: 'https://www.usa.gov/motor-vehicle-services',
+    qs: [
+      { q: 'What shape is a stop sign?', c: ['Octagon', 'Triangle', 'Diamond'], a: 0, why: 'Stop signs are red octagons.', topic: 'Road signs' },
+      { q: 'A yellow diamond-shaped sign usually does what?', c: ['Warns of a hazard or change ahead', 'Gives a speed limit', 'Shows a service'], a: 0, why: 'Yellow diamonds are warning signs.', topic: 'Road signs' },
+      { q: 'Two cars arrive at an all-way stop at the same time. Who goes first?', c: ['The one on the left', 'The one on the right', 'The faster one'], a: 1, why: 'The driver on the right has the right of way when you arrive together.', topic: 'Right of way' },
+      { q: 'A school bus has red lights flashing and stop arm out. What do you do?', c: ['Stop, and wait until it is clear (rules for divided roads vary by state)', 'Pass slowly', 'Honk'], a: 0, why: 'Stop and wait until the lights go off and the arm retracts.', topic: 'School buses' },
+      { q: 'What is the usual adult (21+) blood alcohol limit for driving in most states?', c: ['0.02%', '0.08%', '0.15%'], a: 1, why: '0.08% in nearly every state; drivers under 21 face zero tolerance.', topic: 'Drink and drive' },
+      { q: 'May you turn right on a red light?', c: ['Never', 'Often yes, after a full stop, unless a sign prohibits it', 'Always without stopping'], a: 1, why: 'Most states allow it after stopping and yielding, unless a "No turn on red" sign is posted.', topic: 'Traffic signals' },
+      { q: 'Many handbooks suggest what following gap in good conditions?', c: ['3 seconds', '1 second', '30 seconds'], a: 0, why: 'A three-second gap gives time to react; add more in rain or snow.', topic: 'Following distance' },
+      { q: 'A sideways triangle (pennant) on the left side of the road marks what?', c: ['A no-passing zone', 'A rest area', 'A school'], a: 0, why: 'The pennant shape marks the start of a no-passing zone.', topic: 'Road signs' },
+      { q: 'A person is in the crosswalk. What must you do?', c: ['Yield and let them cross', 'Slow only', 'Honk'], a: 0, why: 'Drivers must yield to pedestrians in a crosswalk.', topic: 'Pedestrians' },
+      { q: 'An emergency vehicle with siren and lights is behind you. What do you do?', c: ['Pull to the right edge and stop', 'Speed up', 'Stop in the lane'], a: 0, why: 'Move to the right edge and stop until it has passed, unless told otherwise.', topic: 'Emergency vehicles' },
+      { q: 'What colour are most work-zone signs?', c: ['Orange', 'Green', 'Brown'], a: 0, why: 'Orange marks construction and work zones; slow down and watch workers.', topic: 'Road signs' },
+      { q: 'A white rectangular sign usually shows what?', c: ['A rule, such as a speed limit', 'A warning', 'Food and fuel'], a: 0, why: 'White rectangles are regulatory signs.', topic: 'Road signs' },
+    ],
+  },
+};
+export const shuffle = <T>(xs: T[], rnd = Math.random): T[] => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

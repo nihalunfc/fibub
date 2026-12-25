@@ -1,0 +1,32 @@
+// LSAT RC comparative passages (law): police body cameras and public access to footage. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p5');
+export default {
+  group: 'p5',
+  passage: { title: 'Comparative reading: Passage A and Passage B on body-camera footage', passage: `<p><b>Passage A</b></p>
+<p>When a police officer wears a camera, the recording becomes a public record of how the state uses force, and public records should be open to the public. The reason is straightforward. Citizens cannot hold officers accountable for conduct they cannot see, and a process in which the police alone decide which recordings to release invites suspicion, since the footage most worth seeing may be the footage an agency would least like to show. Releasing recordings promptly after any serious incident reassures communities, deters misconduct, and allows disputes to be settled by what happened rather than by competing accounts. Privacy is a genuine concern, but it can be handled by blurring faces of bystanders; it does not justify placing the whole system behind a closed door.</p>
+<p>The experience of cities that already publish recordings supports this view. Where footage has been released within weeks, complaints against officers have often fallen, and public statements about disputed incidents have become more cautious, because everyone knows that a recording may soon appear. Agencies that delay or withhold release, by contrast, tend to lose public trust even in cases where the officers acted properly, since the silence itself becomes the story. Openness is therefore in the interest of honest officers as much as of the communities they serve.</p>
+<p><b>Passage B</b></p>
+<p>Body cameras record people at some of the worst moments of their lives: victims of assault, children, people in medical crisis, and residents whose homes are entered. Treating such footage like any other public record ignores the fact that, unlike a budget report, it is a recording of private persons that they did not choose to create. Once released, a recording can be copied indefinitely and used to embarrass or harass those it shows, and blurring faces does not conceal a voice, a home or a distinctive tattoo. This is not an argument for secrecy. Footage should be available to the people shown in it, to their lawyers, to courts and to independent oversight bodies that can view it in full. But release to the general public should be the exception, decided case by case and weighing the interest of the people recorded against the value of disclosure.</p>
+<p>The same caution applies to the way recordings are kept. Footage that is stored for years, searched by face and shared between agencies becomes a surveillance archive of ordinary life, and no promise to use it only for oversight is reliable unless the law limits who can search it and for how long. A system that can be trusted with the most intimate recordings is one that has decided in advance how they will be stored, who may watch them, and when they must be deleted.</p>` },
+  items: [
+    it('lsat-rcc-501', 3, 'shared view', 'Both authors would most likely agree that',
+      ['body-camera footage should be available for some form of oversight of police conduct', 'all footage should be released to the public immediately', 'bystander privacy is never a concern', 'police agencies should decide alone what to release', 'body cameras should be abolished'],
+      '<p>A wants public release; B wants access for the people shown, courts and oversight bodies, and says "this is not an argument for secrecy". Both support oversight. {A}. {B} is A’s view only.</p>'),
+    it('lsat-rcc-502', 3, 'relationship', 'Which one of the following best describes the relationship between the two passages?',
+      ['Passage B proposes a narrower form of access that responds to a privacy concern Passage A thinks can be handled by blurring.', 'Passage B restates Passage A’s argument in different words.', 'Passage A gives evidence that supports Passage B’s conclusion.', 'Passage B argues that police should keep all footage secret.', 'The passages discuss unrelated subjects.'],
+      '<p>A says privacy can be handled by blurring faces; B says blurring does not conceal voices, homes or tattoos and so recommends limited release. {A}.</p>'),
+    it('lsat-rcc-503', 4, 'difference', 'The authors would most likely disagree about whether',
+      ['footage of serious incidents should generally be released to the public as a matter of course', 'police conduct should be subject to oversight', 'cameras record some sensitive moments', 'courts should be able to view footage', 'footage can be copied once released'],
+      '<p>A favours prompt public release; B calls it the exception, decided case by case. {A}. The others are accepted by both or not disputed.</p>'),
+    it('lsat-rcc-504', 4, 'detail', 'Passage B mentions which one of the following that Passage A does not?',
+      ['Blurring faces does not conceal voices or distinctive features.', 'Public records should be open.', 'Officers may prefer not to show some footage.', 'Disputes can be settled by what happened.', 'Footage reassures communities.'],
+      '<p>Only B notes the limits of blurring ({A}). A says blurring handles privacy; the other points are A’s.</p>'),
+    it('lsat-rcc-505', 5, 'application', 'Which one of the following policies would Passage B’s author be most likely to accept?',
+      ['Footage is shown in full to the people recorded and to an independent oversight board, and released to the public only after a review weighs the privacy of those shown.', 'Footage is posted online within 24 hours of any incident.', 'Footage is kept indefinitely and searchable by face across agencies.', 'Footage is available only to the police agency itself.', 'Footage is sold to news organisations.'],
+      '<p>That matches B’s limited-access, case-by-case proposal. {A}. {B} is Passage A’s view. {D} is the secrecy B disclaims.</p>'),
+    it('lsat-rcc-506', 5, 'author’s attitude', 'The attitude of the author of Passage A toward the privacy concerns raised by body-camera footage is best described as',
+      ['acknowledging that they are real while treating them as manageable by simple measures', 'dismissing them as invented', 'treating them as decisive reasons against release', 'indifferent to bystanders entirely', 'confused about the technology'],
+      '<p>A calls privacy "a genuine concern" but says "it can be handled by blurring". {A}. {C} is B’s direction.</p>'),
+  ],
+};

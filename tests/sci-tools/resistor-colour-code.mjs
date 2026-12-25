@@ -1,7 +1,7 @@
 // #622 resistor colour code. Band meanings from IEC 60062; E-series from the E24 list and 10^(i/n) to 3 figures
 // (IEC 60063, E192 with 9.20). Divider pairs checked against a brute-force NumPy/itertools search of every E24 pair.
 import * as R from '../../src/lib/sci/eng-resistor.ts';
-export default async (check) => {
+export default async (check, hh) => {
   const near = (a, b, t) => Math.abs(a - b) <= t;
   { const d = R.decode(['yellow', 'violet', 'red', 'gold']); check('resistor: yellow violet red gold = 4.7 kΩ ±5 %', d.ohms === 4700 && d.tol === 5); }
   { const d = R.decode(['brown', 'black', 'black', 'orange', 'brown', 'red']); check('resistor: 6-band 100 kΩ ±1 % 50 ppm/K', d.ohms === 100000 && d.tol === 1 && d.tc === 50); }
@@ -24,4 +24,21 @@ export default async (check) => {
   { const p = R.divider(12, 3.3, 24, 1e3, 1e5, 10e3); check('resistor: divider with a 10 kΩ load vs brute force', p[0].r1 === 2200 && p[0].r2 === 910 && near(p[0].vout, 3.2988943266267903, 1e-12) && p[1].r1 === 5100 && p[1].r2 === 2400); }
   { const p = R.divider(10, 5, 24, 1e3, 1e5)[0]; check('resistor: 2:1 divider exact, power and worst case', p.r1 === p.r2 && p.err === 0 && near(p.p1, p.i * p.i * p.r1, 1e-15) && p.lo < 5 && p.hi > 5 && near(p.lo, 10 * 0.95 / (0.95 + 1.05), 1e-12)); }
   check('resistor: ohm text', R.ohmText(4700) === '4.7 kΩ' && R.ohmText(1e6) === '1 MΩ' && R.ohmText(0.47) === '0.47 Ω');
+
+  // Added with the 2026-12-08 research article on doi:10.1051/e3sconf/202447301009 (a 100 kΩ / 6.8 kΩ
+  // solar-panel divider into a 3.3 V converter input). Pinned to closed forms, not to printed decimals.
+  { const r1 = 100e3, r2 = 6.8e3, vin = 51.89;
+    hh.near('resistor: 100 kΩ over 6.8 kΩ divides by exactly 1335/85', (r1 + r2) / r2, 1335 / 85, 1e-12);
+    const e24 = R.divider(vin, 3.3, 24, 5e4, 2e5, Infinity, 5, 5), e12 = R.divider(vin, 3.3, 12, 5e4, 2e5, Infinity, 10, 5);
+    check('resistor: 100 kΩ / 6.8 kΩ is the best E24 and E12 pair for 51.89 V to 3.3 V', e24[0].r1 === r1 && e24[0].r2 === r2 && e12[0].r1 === r1 && e12[0].r2 === r2);
+    hh.near('resistor: that pair divides 51.89 V to 51.89 x 85/1335', e24[0].vout, vin * 85 / 1335, 1e-12);
+    hh.near('resistor: its +-5 % worst-case low end is a closed form', e24[0].lo, vin * (0.95 * r2) / (0.95 * r2 + 1.05 * r1), 1e-12);
+    hh.near('resistor: its +-5 % worst-case high end is a closed form', e24[0].hi, vin * (1.05 * r2) / (1.05 * r2 + 0.95 * r1), 1e-12);
+    const e96 = R.divider(vin, 3.3, 96, 5e4, 2e5, Infinity, 1, 3);
+    check('resistor: E96 narrows the worst case by more than four times', (e24[0].hi - e24[0].lo) / (e96[0].hi - e96[0].lo) > 4);
+  }
+  { check('resistor: 6.8 kΩ is an E6, E12 and E24 value but not an E96 one',
+      R.inSeries(6800, 6) && R.inSeries(6800, 12) && R.inSeries(6800, 24) && !R.inSeries(6800, 96));
+    const b = R.encode(6800, 2);
+    check('resistor: 6.8 kΩ encodes to blue, grey, red', b.exact && b.digits.join(',') === 'blue,grey' && b.mult === 'red'); }
 };

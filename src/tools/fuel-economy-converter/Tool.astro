@@ -1,0 +1,121 @@
+---
+// #T1726 Fuel economy converter
+---
+<div class="tool-ui fec">
+  <section class="panel">
+    <h3>Convert</h3>
+    <div class="fec-row">
+      <label>Fuel economy <input data-k="v" inputmode="decimal" value="30" /></label>
+      <label>Unit
+        <select data-k="u">
+          <option value="mpgus">Miles per US gallon (mpg, US)</option>
+          <option value="mpguk">Miles per imperial gallon (mpg, UK)</option>
+          <option value="l100">Litres per 100 km (L/100 km)</option>
+          <option value="kml">Kilometres per litre (km/L)</option>
+          <option value="mil">Miles per litre (mi/L)</option>
+        </select>
+      </label>
+    </div>
+    <p class="fec-say" aria-live="polite"></p>
+    <table class="fec-all"><thead><tr><th>Unit</th><th>Value</th></tr></thead><tbody></tbody></table>
+    <p class="fec-band"></p>
+    <p class="fec-note">Remember: for mpg and km/L a bigger number is better; for L/100 km a smaller number is better.</p>
+  </section>
+  <section class="panel">
+    <h3>Fuel used in a year</h3>
+    <div class="fec-row">
+      <label>Distance in a year <input data-k="d" inputmode="decimal" value="12000" /></label>
+      <label>Distance unit
+        <select data-k="du"><option value="mi">miles</option><option value="km">kilometres</option></select>
+      </label>
+      <label>Fuel price (optional, your currency) <input data-k="p" inputmode="decimal" placeholder="e.g. 1.50" /></label>
+      <label>Price is per
+        <select data-k="pu"><option value="l">litre</option><option value="us">US gallon</option><option value="uk">imperial gallon</option></select>
+      </label>
+    </div>
+    <p class="fec-year" aria-live="polite"></p>
+    <details class="fec-more">
+      <summary>Compare with a second car</summary>
+      <div class="fec-row">
+        <label>Second car, same unit as above <input data-k="v2" inputmode="decimal" placeholder="e.g. 45" /></label>
+      </div>
+      <p class="fec-cmp" aria-live="polite"></p>
+    </details>
+  </section>
+  <details class="panel fec-tbl-d">
+    <summary>Quick table: US mpg and its matches</summary>
+    <table class="fec-tbl"><thead><tr><th>mpg (US)</th><th>mpg (UK)</th><th>L/100 km</th><th>km/L</th><th>mi/L</th></tr></thead><tbody></tbody></table>
+  </details>
+  <div class="fec-btns"><button type="button" class="fec-copy">Copy result</button> <button type="button" class="fec-reset">Reset</button></div>
+  <p class="fec-fine">Exact definitions: 1 US gallon = 3.785411784 L, 1 imperial gallon = 4.54609 L, 1 mile = 1.609344 km (NIST Handbook 44 and the UK Weights and Measures Act; check the official source). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fec { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fec .panel { padding: 16px; }
+  .fec h3 { font-size: 16px; margin: 0 0 10px; }
+  .fec-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fec label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fec input, .fec select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fec input:focus, .fec select:focus { border-color: var(--accent); outline: none; }
+  .fec p { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .fec-say, .fec-year, .fec-cmp { font-size: 15px; }
+  .fec-note, .fec-fine { color: var(--muted); font-size: 13px; }
+  .fec table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .fec th, .fec td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .fec tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .fec-tbl-d summary, .fec-more summary { cursor: pointer; font-size: 14px; }
+  .fec-tbl-d { overflow-x: auto; }
+  .fec button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .fec button.fec-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { UNITS, convertAll, toL100, yearly, band, ROWS_MPGUS, KM_MI, L_US, L_UK, type Unit } from '../../lib/everyday/fuel-economy-converter';
+  const root = document.querySelector('.fec') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const short = (u: Unit) => UNITS.find((x) => x.id === u)!.short;
+  let copyText = '';
+
+  const tb = root.querySelector('.fec-tbl tbody') as HTMLElement;
+  for (const m of ROWS_MPGUS) {
+    const c = convertAll(m, 'mpgus'), tr = document.createElement('tr');
+    for (const v of [c.mpgus, c.mpguk, c.l100, c.kml, c.mil]) { const td = document.createElement('td'); td.textContent = n(v, 1); tr.append(td); }
+    tb.append(tr);
+  }
+
+  const calc = () => {
+    const u = el('u').value as Unit, v = num(el('v').value);
+    const tbody = root.querySelector('.fec-all tbody') as HTMLElement; tbody.innerHTML = '';
+    for (const k of ['fec-band', 'fec-year', 'fec-cmp']) out(k).textContent = '';
+    copyText = '';
+    if (!(v > 0)) { out('fec-say').textContent = v <= 0 ? 'Type a number more than 0 (a car cannot do 0 miles on a gallon).' : 'Type your fuel economy as a number.'; return; }
+    if (v > 100000) { out('fec-say').textContent = 'That number is too big to be a real car. Check the unit.'; return; }
+    const c = convertAll(v, u), l = toL100(v, u);
+    out('fec-say').textContent = `${n(v, 3)} ${short(u)} = ${n(c.l100, 2)} L/100 km = ${n(c.mpgus, 1)} mpg (US) = ${n(c.mpguk, 1)} mpg (UK).`;
+    for (const x of UNITS) { const tr = document.createElement('tr'); if (x.id === u) tr.className = 'now'; for (const t of [x.short, n(c[x.id], 3)]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); } tbody.append(tr); }
+    out('fec-band').textContent = band(l);
+    copyText = UNITS.map((x) => `${n(c[x.id], 2)} ${x.short}`).join(' = ');
+    const d = num(el('d').value), price = num(el('p').value);
+    if (!(d >= 0)) { out('fec-year').textContent = 'Type the distance you drive in a year (0 or more).'; return; }
+    const km = el('du').value === 'mi' ? d * KM_MI : d;
+    const pl = (price > 0 ? price / ({ l: 1, us: L_US, uk: L_UK } as Record<string, number>)[el('pu').value] : NaN);
+    const y = yearly(l, km, pl);
+    out('fec-year').textContent = `Driving ${n(d, 0)} ${el('du').value} a year uses about ${n(y.litres, 0)} litres (${n(y.usGal, 0)} US gallons, ${n(y.ukGal, 0)} imperial gallons)` + (Number.isFinite(y.cost) ? `, costing about ${n(y.cost, 0)} a year or ${n(y.cost / 12, 0)} a month.` : '. Add a fuel price to see the cost.');
+    copyText += `. ${n(d, 0)} ${el('du').value} a year = ${n(y.litres, 0)} litres`;
+    const v2 = num(el('v2').value);
+    if (el('v2').value.trim() !== '') {
+      if (!(v2 > 0)) { out('fec-cmp').textContent = 'Type the second car as a number more than 0.'; return; }
+      const y2 = yearly(toL100(v2, u), km, pl), dl = y.litres - y2.litres;
+      out('fec-cmp').textContent = `The second car (${n(v2, 2)} ${short(u)} = ${n(toL100(v2, u), 2)} L/100 km) uses ${n(y2.litres, 0)} litres a year. ` + (Math.abs(dl) < 0.5 ? 'About the same as the first.' : `That is ${n(Math.abs(dl), 0)} litres a year ${dl > 0 ? 'less' : 'more'}` + (Number.isFinite(y.cost) ? ` (${n(Math.abs(y.cost - y2.cost), 0)} a year ${dl > 0 ? 'saved' : 'extra'}).` : '.'));
+    }
+  };
+  for (const k of ['v', 'd', 'p', 'v2']) el(k).addEventListener('input', calc);
+  for (const k of ['u', 'du', 'pu']) el(k).addEventListener('change', calc);
+  (root.querySelector('.fec-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Press Ctrl+C to copy the lines above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.fec-reset') as HTMLElement).addEventListener('click', () => { el('v').value = '30'; el('u').value = 'mpgus'; el('d').value = '12000'; el('du').value = 'mi'; el('p').value = ''; el('pu').value = 'l'; el('v2').value = ''; calc(); });
+  calc();
+</script>

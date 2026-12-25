@@ -1,0 +1,259 @@
+---
+// #T1905 Geodesic domes: subdivide an icosahedron or octahedron, project onto a sphere, cut a dome, list struts and hubs.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax gd">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="gd-exl">Example <select class="gd-ex">
+        <optgroup label="Domes">
+          <option value="2v58">2V icosahedron, 5/8 sphere: the small backyard dome</option>
+          <option value="3v38" selected>3V icosahedron, 3/8 sphere</option>
+          <option value="4v12">4V icosahedron, half sphere: flat base</option>
+          <option value="6v12">6V icosahedron, half sphere</option>
+          <option value="oct4">4V octahedron, half sphere</option>
+          <option value="full">3V, the whole sphere</option>
+        </optgroup>
+        <optgroup label="Duals">
+          <option value="gold">Goldberg dual of 3V: hexagons and 12 pentagons</option>
+          <option value="ball">Soccer ball (C60): icosahedron cut at one third</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="odd">3V half sphere: odd frequency does not cut flat</option>
+          <option value="five">8V: the 12 five-way hubs never go away</option>
+          <option value="ratio">1V octahedron: struts all alike but hubs far apart</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help gd-note" aria-live="polite"></p>
+    <div class="ax-grid gd-ctl" style="margin-top:10px">
+      <label>Base solid <select class="gd-shape"><option value="icosa">Icosahedron (20 faces)</option><option value="octa">Octahedron (8 faces)</option></select></label>
+      <label>Frequency <span class="gd-fv"></span> <input type="range" class="gd-v" min="1" max="8" step="1" value="3" /></label>
+      <label>Which part is up <select class="gd-or"><option value="vertex">A corner (5-fold) up</option><option value="edge">An edge up</option><option value="face">A face up</option></select></label>
+      <label>Dome cut <select class="gd-cut"><option value="full">Whole sphere</option><option value="0.375">3/8 sphere</option><option value="0.5">1/2 sphere</option><option value="0.625">5/8 sphere</option></select></label>
+      <label>Radius <input type="number" class="gd-r" value="3" min="0" step="any" inputmode="decimal" /></label>
+      <label>Unit <select class="gd-u"><option>m</option><option>ft</option><option>cm</option><option>in</option></select></label>
+      <label>Take off each strut end <input type="number" class="gd-al" value="0" min="0" step="any" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row gd-opts" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="gd-snap" /> Snap the cut to a flat level if there is one</label>
+      <label class="ax-check"><input type="checkbox" class="gd-rest" checked /> Show the cut-away part faintly</label>
+    </div>
+    <p class="ax-err gd-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-seg gd-view" role="group" aria-label="What to draw">
+      <button type="button" data-w="dome" aria-pressed="true">Dome</button>
+      <button type="button" data-w="dual" aria-pressed="false">Goldberg dual</button>
+      <button type="button" data-w="ball" aria-pressed="false">Soccer ball</button>
+    </div>
+    <canvas class="gd-cv" role="img" aria-label="Geodesic sphere in 3D. Drag to turn it."></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small gd-reset">Reset view</button></div>
+    <p class="ax-help">Drag to turn the dome. Each colour is one strut length. Large orange dots are the hubs where five struts meet (blue-green for four in an octahedron).</p>
+    <p class="gd-msg" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary gd-png">PNG</button><button type="button" class="btn secondary gd-csv">CSV cut list</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>The numbers</h2>
+    <div class="gd-facts"></div>
+  </div>
+  <div class="ax-card gd-struts-card">
+    <h2>Struts (cut list)</h2>
+    <div class="ax-scroll"><table class="gd-tab gd-struts"></table></div>
+    <p class="ax-help">Chord factor is the strut length as a fraction of the radius. Length is the factor times your radius; "to cut" takes off the allowance at both ends.</p>
+    <h2 style="margin-top:14px">Panels (triangles)</h2>
+    <div class="ax-scroll"><table class="gd-tab gd-panels"></table></div>
+    <p class="ax-help">Each panel is a flat triangle, so the real surface sits just inside the true sphere.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .gd-exl { flex: 1 1 260px; max-width: 520px; }
+  .gd-note { min-height: 1.3em; color: var(--ink); }
+  .gd-ctl label { display: flex; flex-direction: column; font-size: 14px; gap: 2px; }
+  .gd-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .gd-cv { display: block; width: 100%; max-width: 640px; margin: 10px auto 0; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; background: var(--bg); cursor: grab; }
+  .gd-msg { margin: 8px 0 0; font-size: 15px; min-height: 1.3em; }
+  .gd-msg.warn { color: var(--warn, #8a5300); font-weight: 600; }
+  .gd-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .gd-facts div { overflow-wrap: anywhere; }
+  .gd-facts b { display: block; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .gd-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; width: 100%; }
+  .gd-tab th, .gd-tab td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .gd-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/geodesic-domes';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.gd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.gd-cv');
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#7a5195', '#8c6d31', '#00838f', '#b0003a'];
+  type Ex = { note: string; shape: D.Shape; v: number; or: D.Orient; cut: string; view: string; snap?: boolean; broken?: boolean };
+  const EX: Record<string, Ex> = {
+    '2v58': { shape: 'icosa', v: 2, or: 'vertex', cut: '0.625', view: 'dome', note: 'The classic 2V dome: only two strut lengths. No hub lies between the equator and the 5/8 line, so this cut keeps the same struts as the half sphere and ends in a flat ring of 10 hubs.' },
+    '3v38': { shape: 'icosa', v: 3, or: 'vertex', cut: '0.375', view: 'dome', note: 'A 3V dome at 3/8 of a sphere (height 3/8 of the diameter): three strut lengths and a low profile.' },
+    '4v12': { shape: 'icosa', v: 4, or: 'vertex', cut: '0.5', view: 'dome', note: 'At even frequency with a corner on top, the equator is made of struts: a half sphere with a perfectly flat base ring.' },
+    '6v12': { shape: 'icosa', v: 6, or: 'vertex', cut: '0.5', view: 'dome', note: 'A 6V half dome: flat base, nine strut lengths, many small panels, closer to a true sphere.' },
+    oct4: { shape: 'octa', v: 4, or: 'vertex', cut: '0.5', view: 'dome', note: 'Octahedron-based domes have six four-way hubs instead of twelve five-way ones. At even frequency with a corner on top, a half sphere again has a flat base.' },
+    full: { shape: 'icosa', v: 3, or: 'vertex', cut: 'full', view: 'dome', note: 'The whole sphere at 3V: 92 hubs, 270 struts, 180 triangles. Euler: 92 − 270 + 180 = 2.' },
+    gold: { shape: 'icosa', v: 3, or: 'vertex', cut: 'full', view: 'dual', note: 'Swap hubs for faces and faces for hubs: the dual is the Goldberg polyhedron, built only from hexagons and exactly 12 pentagons.' },
+    ball: { shape: 'icosa', v: 1, or: 'vertex', cut: 'full', view: 'ball', note: 'The soccer ball (and the C60 carbon molecule): cut off each corner of an icosahedron at one third of its edges to get 12 pentagons, 20 hexagons, 60 corners and 90 equal edges.' },
+    odd: { shape: 'icosa', v: 3, or: 'vertex', cut: '0.5', view: 'dome', broken: true, note: 'Broken: at odd frequency no horizontal plane follows the struts. The half-sphere cut slices through struts, so the base is a zigzag and the slices have to be cut or filled with half-panels.' },
+    five: { shape: 'icosa', v: 8, or: 'vertex', cut: 'full', view: 'dome', broken: true, note: 'Broken: however fine the mesh, there are always exactly 12 five-way hubs (Euler), so a sphere cannot be tiled by hexagon-like six-way hubs alone. The odd hubs are the price of the sphere.' },
+    ratio: { shape: 'octa', v: 1, or: 'vertex', cut: 'full', view: 'dome', broken: true, note: 'Broken: 1V is just the solid itself, a coarse shape whose panels are far from round. Raising the frequency makes the max to min strut ratio shrink only slowly and the number of strut types grows fast (20 at 8V).' },
+  };
+  let az = 0.6, el = 0.45, view = 'dome', sph: D.Sphere = D.build('icosa', 3), dome: D.Dome = D.cut(sph, 0);
+  let R = 3, unit = 'm', allow = 0;
+  const ui = { shape: q<HTMLSelectElement>('.gd-shape'), v: q<HTMLInputElement>('.gd-v'), or: q<HTMLSelectElement>('.gd-or'), cut: q<HTMLSelectElement>('.gd-cut'), r: q<HTMLInputElement>('.gd-r'), u: q<HTMLSelectElement>('.gd-u'), al: q<HTMLInputElement>('.gd-al'), snap: q<HTMLInputElement>('.gd-snap'), rest: q<HTMLInputElement>('.gd-rest') };
+  const f4 = (x: number) => (Number.isFinite(x) ? sig(x, 4) : '?');
+  let rows: { label: string; factor: number; count: number; len: number; cutLen: number }[] = [];
+  let panels: { sides: [number, number, number]; count: number; area: number }[] = [];
+
+  function rebuild() {
+    const shape = ui.shape.value as D.Shape, v = +ui.v.value;
+    q('.gd-fv').textContent = `${v}V`;
+    sph = D.build(shape, v, ui.or.value as D.Orient);
+    let zc = ui.cut.value === 'full' ? -2 : D.cutZ(+ui.cut.value), snapNote = '';
+    if (ui.cut.value !== 'full' && ui.snap.checked) {
+      const lv = D.flatLevels(sph);
+      if (lv.length) { const best = lv.reduce((a, b) => (Math.abs(b.z - zc) < Math.abs(a.z - zc) ? b : a)); zc = best.z; snapNote = `Snapped to the flat level at ${f4((1 - best.z) / 2)} of the sphere's height (${best.hubs} hubs on it).`; }
+      else snapNote = 'There is no flat level for this frequency and orientation, so the plane cut is used.';
+    }
+    dome = D.cut(sph, zc);
+    const r = parseFloat(ui.r.value), al = parseFloat(ui.al.value);
+    const err = q('.gd-err');
+    if (!(r > 0) || !Number.isFinite(r)) { err.textContent = 'Type a radius above zero.'; err.hidden = false; R = 3; } else if (r > 1e6) { err.textContent = 'That radius is very large; use a smaller number.'; err.hidden = false; R = 3; } else { err.hidden = true; R = r; }
+    allow = al > 0 && Number.isFinite(al) ? al : 0; unit = ui.u.value;
+    tables(snapNote);
+    paint();
+  }
+  function tables(snapNote: string) {
+    const d = dome, s = sph, full = view === 'dome';
+    rows = d.types.map((t) => ({ label: t.label, factor: t.factor, count: t.count, len: t.factor * R, cutLen: t.factor * R - 2 * allow }));
+    panels = D.panelTypes(s, d.faceIds).map((p) => ({ sides: p.sides, count: p.count, area: p.area * R * R }));
+    const e = D.expected(s.shape, s.v), fi = (l: string, v: string) => `<div><b>${l}</b>${v}</div>`;
+    const five = s.shape === 'icosa' ? 5 : 4;
+    const fiveIn = d.hubsByValence[five] ?? 0;
+    const totalLen = rows.reduce((a, r) => a + r.len * r.count, 0);
+    const panelArea = panels.reduce((a, p) => a + p.area * p.count, 0);
+    const capArea = 2 * Math.PI * R * R * (1 - Math.max(-1, d.zc));
+    const baseR = Math.abs(d.zc) < 1 ? R * Math.sqrt(1 - d.zc * d.zc) : 0;
+    let h = '';
+    if (view === 'ball') {
+      const t = D.truncatedIcosahedron(ui.or.value as D.Orient);
+      h = [fi('Corners (carbon atoms in C60)', String(t.verts.length)), fi('Edges', String(t.edges.length)), fi('Faces', `${t.polys.filter((p) => p.length === 5).length} pentagons + ${t.polys.filter((p) => p.length === 6).length} hexagons`), fi('Euler V − E + F', `${t.verts.length} − ${t.edges.length} + ${t.polys.length} = ${t.verts.length - t.edges.length + t.polys.length}`), fi('Also called', 'Goldberg polyhedron GP(1,1), truncated icosahedron')].join('');
+    } else if (view === 'dual') {
+      const g = D.goldbergCounts(s);
+      h = [fi('Corners (one per panel)', String(g.corners)), fi('Edges', String(g.edges)), fi('Faces (one per hub)', String(g.faces)), fi('Pentagons', String(g.bySides[five] ?? 0)), fi('Hexagons', String(g.bySides[6] ?? 0)), fi('Euler V − E + F', `${g.corners} − ${g.edges} + ${g.faces} = ${g.corners - g.edges + g.faces}`)].join('');
+    } else {
+      h = [
+        fi('Whole sphere: hubs, struts, panels', `${e.V}, ${e.E}, ${e.F}`), fi('Euler V − E + F (whole sphere)', `${e.V} − ${e.E} + ${e.F} = ${e.V - e.E + e.F}`),
+        fi('Your dome: hubs', String(d.vertIds.length)), fi('Your dome: struts', String(d.edgeIds.length)), fi('Your dome: panels', String(d.faceIds.length)),
+        fi('Dome V − E + F', `${d.vertIds.length - d.edgeIds.length + d.faceIds.length} (1 = one bowl-shaped piece)`),
+        fi(`${five}-way hubs in the dome`, `${fiveIn} (the whole sphere always has ${s.shape === 'icosa' ? 12 : 6})`), fi('Strut lengths', `${d.types.length}`),
+        fi('Longest ÷ shortest strut', f4(d.ratio)), fi('Dome height ÷ diameter', f4(d.capFraction)),
+        fi('Base circle radius', `${f4(baseR)} ${unit}`), fi('Floor area inside the base', `${f4(Math.PI * baseR * baseR)} ${unit}²`),
+        fi('Total strut length', `${f4(totalLen)} ${unit}`), fi('Panel area (flat triangles)', `${f4(panelArea)} ${unit}² of ${f4(capArea)} ${unit}² on the true sphere`),
+      ].join('');
+    }
+    q('.gd-facts').innerHTML = h;
+    q('.gd-struts-card').hidden = view !== 'dome';
+    const bad = allow > 0 && rows.some((r) => r.cutLen <= 0);
+    q('.gd-struts').innerHTML = `<thead><tr><th>Type</th><th>Chord factor</th><th>Count</th><th>Length (${unit})</th><th>To cut (${unit})</th></tr></thead><tbody>` + rows.map((r, i) => `<tr><td><span class="gd-sw" style="background:${COL[i % COL.length]}"></span>${r.label}</td><td>${sig(r.factor, 5)}</td><td>${r.count}</td><td>${f4(r.len)}</td><td>${r.cutLen > 0 ? f4(r.cutLen) : 'too short'}</td></tr>`).join('') + '</tbody>';
+    q('.gd-panels').innerHTML = `<thead><tr><th>Sides (× radius)</th><th>Count</th><th>Area each (${unit}²)</th></tr></thead><tbody>` + panels.map((p) => `<tr><td>${p.sides.map((x) => sig(x, 4)).join(', ')}</td><td>${p.count}</td><td>${f4(p.area)}</td></tr>`).join('') + '</tbody>';
+    // message
+    const m = q('.gd-msg'); m.className = 'gd-msg';
+    let t = '';
+    if (view === 'dome') {
+      if (ui.cut.value === 'full') t = 'Whole sphere. ';
+      else if (d.flat) t = `The base is flat: ${d.baseHubs} hubs lie on one level.${d.cutEdges ? ` The cut plane would slice ${d.cutEdges} more struts below it; they are left out. ` : ' No strut crosses the cut. '}`;
+      else { t = `The base is not flat: ${d.cutEdges} struts cross the cut plane, so the dome keeps only whole struts above it and the lowest hubs sit at different heights. `; m.classList.add('warn'); }
+      if (!d.vertIds.length) t = 'Nothing lies above that cut.';
+    } else if (view === 'dual') t = 'The dual has 12 pentagons (one for each of the twelve five-way hubs) and the rest hexagons.';
+    else t = 'The soccer ball is the icosahedron with every corner sliced off at one third of the edge.';
+    if (bad) { t += ' The hub allowance is longer than some struts, so those cannot be cut.'; m.classList.add('warn'); }
+    m.textContent = (t + ' ' + snapNote).trim();
+  }
+
+  // ----- drawing -----
+  function rot(p: D.V): [number, number, number] {
+    const x = p[0] * Math.cos(az) - p[1] * Math.sin(az), y = p[0] * Math.sin(az) + p[1] * Math.cos(az), z = p[2];
+    return [x, z * Math.cos(el) + y * Math.sin(el), -y * Math.cos(el) + z * Math.sin(el)];
+  }
+  function draw(ctx: CanvasRenderingContext2D, W: number) {
+    const pal = pagePalette(), S = W * 0.42, cx = W / 2, cy = W / 2;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const P = (p: D.V) => { const r = rot(p); return { x: cx + r[0] * S, y: cy - r[1] * S, d: r[2] }; };
+    const line = (a: D.V, b: D.V, col: string, lw: number, alpha: number) => { const A = P(a), B = P(b); ctx.globalAlpha = alpha; ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.globalAlpha = 1; };
+    const sh = (a: D.V, b: D.V) => (P(a).d + P(b).d) / 2;
+    if (view === 'ball' || view === 'dual') {
+      let verts: D.V[], edges: [number, number][], isPent: (e: number) => boolean;
+      if (view === 'ball') {
+        const t = D.truncatedIcosahedron(ui.or.value as D.Orient); verts = t.verts; edges = t.edges;
+        const pe = new Set<string>(); t.polys.filter((p) => p.length === 5).forEach((p) => p.forEach((a, i) => { const b = p[(i + 1) % 5]; pe.add(Math.min(a, b) + '-' + Math.max(a, b)); }));
+        isPent = (i) => pe.has(Math.min(...edges[i]) + '-' + Math.max(...edges[i]));
+        verts = verts.map((v) => { const n = Math.hypot(...v); return [v[0] / n, v[1] / n, v[2] / n] as D.V; });
+      } else {
+        const g = D.dual(sph); verts = g.verts; edges = []; const pe = new Set<string>();
+        g.polys.forEach((poly) => poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; const k = Math.min(a, b) + '-' + Math.max(a, b); if (!pe.has(k)) { pe.add(k); edges.push([a, b]); } }));
+        const pent = new Set<string>(); g.polys.filter((p) => p.length === (sph.shape === 'icosa' ? 5 : 4)).forEach((p) => p.forEach((a, i) => { const b = p[(i + 1) % p.length]; pent.add(Math.min(a, b) + '-' + Math.max(a, b)); }));
+        isPent = (i) => pent.has(Math.min(...edges[i]) + '-' + Math.max(...edges[i]));
+      }
+      const order = edges.map((e, i) => ({ i, d: sh(verts[e[0]], verts[e[1]]) })).sort((a, b) => a.d - b.d);
+      for (const { i, d } of order) { const e = edges[i]; line(verts[e[0]], verts[e[1]], isPent(i) ? COL[1] : pal.ink, isPent(i) ? 2.2 : 1.4, d < 0 ? 0.25 : 1); }
+      return;
+    }
+    const type = new Map<number, number>(); dome.types.forEach((t, k) => t.ids.forEach((id) => type.set(id, k)));
+    const inDome = new Set(dome.edgeIds);
+    const order = sph.edges.map((e, i) => ({ i, d: sh(sph.verts[e[0]], sph.verts[e[1]]) })).sort((a, b) => a.d - b.d);
+    // base ring
+    if (dome.zc > -1 && dome.zc < 1 && ui.cut.value !== 'full') { const rr = Math.sqrt(1 - dome.zc * dome.zc); ctx.beginPath(); for (let k = 0; k <= 72; k++) { const a = (k / 72) * Math.PI * 2, p = P([rr * Math.cos(a), rr * Math.sin(a), dome.zc]); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]); }
+    for (const { i, d } of order) {
+      const e = sph.edges[i];
+      if (inDome.has(i)) line(sph.verts[e[0]], sph.verts[e[1]], COL[(type.get(i) ?? 0) % COL.length], 1.8, d < 0 ? 0.35 : 1);
+      else if (ui.rest.checked) line(sph.verts[e[0]], sph.verts[e[1]], pal.muted, 0.8, 0.22);
+    }
+    const five = sph.shape === 'icosa' ? 5 : 4;
+    const vo = dome.vertIds.map((i) => ({ i, d: P(sph.verts[i]).d })).sort((a, b) => a.d - b.d);
+    for (const { i, d } of vo) { const p = P(sph.verts[i]), isFive = sph.valence[i] === five; ctx.globalAlpha = d < 0 ? 0.4 : 1; ctx.beginPath(); ctx.fillStyle = isFive ? (sph.shape === 'icosa' ? '#D55E00' : '#009E73') : pal.ink; ctx.arc(p.x, p.y, isFive ? 4.6 : 2.4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  let W = 340;
+  function paint() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.getBoundingClientRect().width || 340));
+    cv.width = cv.height = Math.round(W * dpr);
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); draw(ctx, W);
+  }
+  // ----- events -----
+  let down: { x: number; y: number } | null = null;
+  cv.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!down) return; az += (e.clientX - down.x) * 0.01; el = Math.max(-1.5, Math.min(1.5, el + (e.clientY - down.y) * 0.01)); down = { x: e.clientX, y: e.clientY }; paint(); });
+  const up = () => { down = null; cv.style.cursor = 'grab'; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  q('.gd-reset').addEventListener('click', () => { az = 0.6; el = 0.45; paint(); });
+  [ui.shape, ui.or, ui.cut, ui.u, ui.snap, ui.rest].forEach((c) => c.addEventListener('change', () => { rebuild(); }));
+  [ui.v, ui.r, ui.al].forEach((c) => c.addEventListener('input', () => { rebuild(); }));
+  function setView(w: string) { view = w; root.querySelectorAll<HTMLElement>('.gd-view button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === w))); rebuild(); }
+  root.querySelectorAll<HTMLElement>('.gd-view button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.w!)));
+  function loadEx(id: string) {
+    const e = EX[id]; ui.shape.value = e.shape; ui.v.value = String(e.v); ui.or.value = e.or; ui.cut.value = e.cut; ui.snap.checked = !!e.snap; q('.gd-note').textContent = e.note;
+    setView(e.view);
+  }
+  q('.gd-ex').addEventListener('change', (e) => loadEx((e.target as HTMLSelectElement).value));
+  q('.gd-png').addEventListener('click', () => { const c = document.createElement('canvas'); c.width = c.height = 1200; const x = c.getContext('2d')!; x.scale(1200 / W, 1200 / W); draw(x, W); c.toBlob((b) => b && save(b, 'geodesic-dome.png', 'image/png')); });
+  q('.gd-csv').addEventListener('click', () => {
+    const rws: (string | number)[][] = [['type', 'chord_factor', 'count', `length_${unit}`, `cut_length_${unit}`]];
+    rows.forEach((r) => rws.push([r.label, +r.factor.toFixed(6), r.count, +r.len.toFixed(4), +r.cutLen.toFixed(4)]));
+    rws.push(['total', '', rows.reduce((a, r) => a + r.count, 0), +rows.reduce((a, r) => a + r.count * r.len, 0).toFixed(3), '']);
+    save(new Blob([csv(rws)], { type: 'text/csv' }), `geodesic-${ui.shape.value}-${ui.v.value}v.csv`, 'text/csv');
+  });
+  new ResizeObserver(() => paint()).observe(cv);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__gd = { get sph() { return sph; }, get dome() { return dome; }, get rows() { return rows; }, get panels() { return panels; }, get view() { return view; } };
+  loadEx('3v38');
+</script>

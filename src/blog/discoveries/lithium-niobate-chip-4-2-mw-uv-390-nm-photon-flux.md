@@ -1,0 +1,94 @@
+---
+title: "A lithium niobate chip makes 4.2 mW of 390 nm ultraviolet light, about 8 × 10¹⁵ photons a second"
+summary: "Harvard engineers poled lithium niobate waveguides from the side and got 4.2 mW of on-chip UV at 390 nm, about 100 times earlier thin-film devices, with 2.3 dB/cm loss. We count the photons with the Electromagnetic spectrum explorer and the loss with the Fibre optic calculator's power budget."
+tools: [em-spectrum, fibre-optic-calculator, gaussian-beam]
+updated: 2026-12-01
+published: 2026-12-02
+sources:
+  - "Franken, C. A. A., Ghosh, S. S., Rodrigues, C. C., Yang, J., Xin, C. J., Lu, S., Witt, D., Joe, G., Wiederhecker, G. S., Boller, K.-J., Lončar, M. (2026), Milliwatt-level UV generation using sidewall poled lithium niobate, Nature Communications, doi:10.1038/s41467-026-68524-y. Licence CC BY 4.0, checked in the Crossref record for the DOI (version of record) and in the Europe PMC record (open access, CC BY), 2026-12-01; no correction or retraction is recorded. Only the abstract was available to us (the journal page and the full text could not be read from here). Values used, all from the abstract: sidewall poled lithium niobate (SPLN) waveguides; propagation loss 2.3 dB/cm; complete domain inversion and a 50 % duty cycle; normalised conversion efficiency 5050 % W⁻¹ cm⁻²; 4.2 mW generated on chip at 390 nm; a two-orders-of-magnitude increase in generated UV power."
+  - "The news: 'Harvard's Tiny UV Light Chip Could Help Shrink Quantum Computers', ScienceDaily, 2026-11-26 (about 120 times more UV power than comparable thin-film devices, which made tens of microwatts)."
+  - "E = hc/λ and the photon rate N = P/E with c, h and e exact in the SI (NIST); decibel loss arithmetic (fraction kept = 10^(−dB/10)): standard results. That the UV is the second harmonic of a 780 nm pump is our assumption from the wavelength, not a value from the abstract."
+paper:
+  title: "Milliwatt-level UV generation using sidewall poled lithium niobate"
+  authors: "Franken CAA, Ghosh SS, Rodrigues CC, Yang J, Xin CJ, Lu S, Witt D, Joe G, Wiederhecker GS, Boller K-J et al."
+  journal: "Nature Communications"
+  year: 2026
+  doi: "10.1038/s41467-026-68524-y"
+  url: "https://doi.org/10.1038/s41467-026-68524-y"
+  licence: "CC BY 4.0"
+  reviewed: true
+---
+
+Trapped-ion quantum computers, optical clocks and gas sensors all need clean, coherent ultraviolet light, and today it usually comes from bulky lasers on an optical table. A team at Harvard, in last week's science news, has made a chip-sized source give **4.2 milliwatts of 390 nm light**, about a hundred times more than earlier thin-film devices. We counted what 4.2 mW of UV means in photons with the [[em-spectrum]] explorer and put the chip's loss through the [[fibre-optic-calculator]]'s power budget. To follow the beam once it leaves the chip, the [[gaussian-beam]] calculator does the focusing.
+
+## The paper in brief
+
+Lithium niobate is a crystal that can mix light: send in red or near-infrared light, and some of it comes out at twice the frequency, half the wavelength. To make this work over a long distance, the crystal's internal polarity has to be flipped back and forth in a fine, regular pattern (**periodic poling**), with a period that gets very short for UV. In thin-film lithium niobate waveguides this has been hard to do reliably over centimetres, and the waveguides lost too much light.
+
+The new trick is to pole the waveguide **from its sidewalls**. The authors report **complete domain inversion** through the whole cross-section with the ideal **50 % duty cycle**, waveguide losses of **2.3 dB/cm** (a record low, they say), a normalised conversion efficiency of **5050 % W⁻¹ cm⁻²**, and **4.2 mW** of UV generated on the chip at **390 nm**, two orders of magnitude more than before.
+
+## Checked with the tools
+
+These are **recomputations from the abstract's numbers**; we did not model the waveguide or the poling. That the light is the second harmonic of a 780 nm pump is **our assumption** from the wavelength.
+
+**Step 1: is 390 nm really ultraviolet?** The Electromagnetic spectrum explorer puts 390 nm in the **Ultraviolet** band, just 10 nm short of the usual 400 nm edge of visible light, at a frequency of **7.687 × 10¹⁴ Hz** and a photon energy of **3.179 eV**. A 780 nm pump photon carries **1.590 eV**, exactly half: two pump photons merge into one UV photon (Figure 1).
+
+<!-- fig:photon -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 270" role="img" aria-label="Photon energy against wavelength from 300 to 900 nanometres. A 780 nanometre pump photon carries 1.59 electronvolts; its second harmonic at 390 nanometres, just inside the ultraviolet, carries 3.18." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Halving the wavelength doubles the photon energy</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Halving the wavelength doubles the photon energy</text><rect x="58" y="32" width="81.3" height="192" style="fill:var(--accent-soft)"/><text x="98.7" y="46" text-anchor="middle" style="fill:var(--muted)">UV</text><line x1="58" x2="546" y1="224" y2="224" style="stroke:var(--line)"/><text x="52" y="228" text-anchor="end" style="fill:var(--muted)">1</text><line x1="58" x2="546" y1="169.1" y2="169.1" style="stroke:var(--line)"/><text x="52" y="173.1" text-anchor="end" style="fill:var(--muted)">2</text><line x1="58" x2="546" y1="114.3" y2="114.3" style="stroke:var(--line)"/><text x="52" y="118.3" text-anchor="end" style="fill:var(--muted)">3</text><line x1="58" x2="546" y1="59.4" y2="59.4" style="stroke:var(--line)"/><text x="52" y="63.4" text-anchor="end" style="fill:var(--muted)">4</text><line x1="58" x2="58" y1="224" y2="228" style="stroke:var(--muted)"/><text x="58" y="241" text-anchor="middle" style="fill:var(--muted)">300</text><line x1="139.3" x2="139.3" y1="224" y2="228" style="stroke:var(--muted)"/><text x="139.3" y="241" text-anchor="middle" style="fill:var(--muted)">400</text><line x1="220.7" x2="220.7" y1="224" y2="228" style="stroke:var(--muted)"/><text x="220.7" y="241" text-anchor="middle" style="fill:var(--muted)">500</text><line x1="302" x2="302" y1="224" y2="228" style="stroke:var(--muted)"/><text x="302" y="241" text-anchor="middle" style="fill:var(--muted)">600</text><line x1="383.3" x2="383.3" y1="224" y2="228" style="stroke:var(--muted)"/><text x="383.3" y="241" text-anchor="middle" style="fill:var(--muted)">700</text><line x1="464.7" x2="464.7" y1="224" y2="228" style="stroke:var(--muted)"/><text x="464.7" y="241" text-anchor="middle" style="fill:var(--muted)">800</text><line x1="546" x2="546" y1="224" y2="228" style="stroke:var(--muted)"/><text x="546" y="241" text-anchor="middle" style="fill:var(--muted)">900</text><line x1="58" x2="546" y1="224" y2="224" style="stroke:var(--muted)"/><text x="302" y="262" text-anchor="middle" style="fill:var(--ink)">Wavelength (nm)</text><text transform="translate(14 128) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Photon energy (eV)</text><line x1="131.2" x2="131.2" y1="32" y2="224" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="135.2" y="84" text-anchor="start" style="fill:var(--muted)">390 nm: 3.18 eV</text><line x1="448.4" x2="448.4" y1="32" y2="224" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="444.4" y="164" text-anchor="end" style="fill:var(--muted)">780 nm: 1.59 eV</text><path d="M58 52.1L62.1 55.9L66.1 59.5L70.2 62.9L74.3 66.3L78.3 69.6L82.4 72.8L86.5 75.8L90.5 78.8L94.6 81.7L98.7 84.5L102.7 87.3L106.8 89.9L110.9 92.5L114.9 95L119 97.5L123.1 99.9L127.1 102.2L131.2 104.5L135.3 106.7L139.3 108.8L143.4 110.9L147.5 113L151.5 115L155.6 116.9L159.7 118.8L163.7 120.7L167.8 122.5L171.9 124.3L175.9 126L180 127.7L184.1 129.4L188.1 131L192.2 132.6L196.3 134.1L200.3 135.7L204.4 137.2L208.5 138.6L212.5 140.1L216.6 141.5L220.7 142.8L224.7 144.2L228.8 145.5L232.9 146.8L236.9 148.1L241 149.3L245.1 150.5L249.1 151.7L253.2 152.9L257.3 154.1L261.3 155.2L265.4 156.3L269.5 157.4L273.5 158.5L277.6 159.5L281.7 160.6L285.7 161.6L289.8 162.6L293.9 163.6L297.9 164.5L302 165.5L306.1 166.4L310.1 167.4L314.2 168.3L318.3 169.2L322.3 170L326.4 170.9L330.5 171.7L334.5 172.6L338.6 173.4L342.7 174.2L346.7 175L350.8 175.8L354.9 176.6L358.9 177.3L363 178.1L367.1 178.8L371.1 179.6L375.2 180.3L379.3 181L383.3 181.7L387.4 182.4L391.5 183.1L395.5 183.7L399.6 184.4L403.7 185L407.7 185.7L411.8 186.3L415.9 186.9L419.9 187.6L424 188.2L428.1 188.8L432.1 189.4L436.2 189.9L440.3 190.5L444.3 191.1L448.4 191.7L452.5 192.2L456.5 192.8L460.6 193.3L464.7 193.8L468.7 194.4L472.8 194.9L476.9 195.4L480.9 195.9L485 196.4L489.1 196.9L493.1 197.4L497.2 197.9L501.3 198.4L505.3 198.8L509.4 199.3L513.5 199.8L517.5 200.2L521.6 200.7L525.7 201.1L529.7 201.6L533.8 202L537.9 202.4L541.9 202.9L546 203.3" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><circle cx="131.2" cy="104.5" r="5" style="fill:var(--c-tools);opacity:1"/><circle cx="448.4" cy="191.7" r="5" style="fill:var(--c-tools);opacity:1"/><text class="fibub-mark" x="546" y="262" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 1. From the Electromagnetic spectrum explorer's E = hc/λ with exact SI constants: two 780 nm photons (1.590 eV each) carry the energy of one 390 nm photon (3.179 eV). The 780 nm pump is our assumption.</figcaption></figure>
+<!-- /fig:photon -->
+
+**Step 2: how many photons is 4.2 mW?** Power is energy per second, so the photon rate is P ÷ E. The explorer's *Photons per second* card gives **8.25 × 10¹⁵ UV photons every second**. Each one used up two pump photons, so at least **1.65 × 10¹⁶** pump photons a second were converted: in energy terms, at least 4.2 mW of the pump went into the UV, and in practice much more passed through unconverted.
+
+**Step 3: what does "two orders of magnitude" mean?** A hundredfold rise means earlier devices gave about **42 µW**, or **8.25 × 10¹³ photons a second**, which fits the news report's "tens of microwatts". In decibels it is a **20 dB** gain; 4.2 mW is **+6.23 dBm**.
+
+**Step 4: how much does 2.3 dB/cm cost?** Loss in decibels adds up with length, and the fraction of light kept is 10^(−dB/10). The Fibre optic calculator's power budget, with the paper's loss as 230 000 dB/km over one centimetre, keeps **58.9 %** of the light after 1 cm, half after **1.31 cm**, and **34.7 %** after 2 cm (Figure 2). Because frequency doubling needs centimetres of interaction to build up, a lower loss pays off twice: more pump survives to convert, and more UV survives to get out.
+
+<!-- fig:loss -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 270" role="img" aria-label="Fraction of guided light that survives along a waveguide with 2.3 decibels per centimetre of loss: 58.9 percent after 1 centimetre, half after 1.31 centimetres and 34.7 percent after 2." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>What 2.3 dB/cm leaves after each centimetre</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">What 2.3 dB/cm leaves after each centimetre</text><line x1="58" x2="546" y1="224" y2="224" style="stroke:var(--line)"/><text x="52" y="228" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="176" y2="176" style="stroke:var(--line)"/><text x="52" y="180" text-anchor="end" style="fill:var(--muted)">25</text><line x1="58" x2="546" y1="128" y2="128" style="stroke:var(--line)"/><text x="52" y="132" text-anchor="end" style="fill:var(--muted)">50</text><line x1="58" x2="546" y1="80" y2="80" style="stroke:var(--line)"/><text x="52" y="84" text-anchor="end" style="fill:var(--muted)">75</text><line x1="58" x2="546" y1="32" y2="32" style="stroke:var(--line)"/><text x="52" y="36" text-anchor="end" style="fill:var(--muted)">100</text><line x1="58" x2="58" y1="224" y2="228" style="stroke:var(--muted)"/><text x="58" y="241" text-anchor="middle" style="fill:var(--muted)">0</text><line x1="180" x2="180" y1="224" y2="228" style="stroke:var(--muted)"/><text x="180" y="241" text-anchor="middle" style="fill:var(--muted)">0.5</text><line x1="302" x2="302" y1="224" y2="228" style="stroke:var(--muted)"/><text x="302" y="241" text-anchor="middle" style="fill:var(--muted)">1</text><line x1="424" x2="424" y1="224" y2="228" style="stroke:var(--muted)"/><text x="424" y="241" text-anchor="middle" style="fill:var(--muted)">1.5</text><line x1="546" x2="546" y1="224" y2="228" style="stroke:var(--muted)"/><text x="546" y="241" text-anchor="middle" style="fill:var(--muted)">2</text><line x1="58" x2="546" y1="224" y2="224" style="stroke:var(--muted)"/><text x="302" y="262" text-anchor="middle" style="fill:var(--ink)">Length of waveguide (cm)</text><text transform="translate(14 128) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Light kept (%)</text><line x1="58" x2="546" y1="128" y2="128" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="542" y="123" text-anchor="end" style="fill:var(--muted)">half</text><line x1="302" x2="302" y1="32" y2="224" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="306" y="44" text-anchor="start" style="fill:var(--muted)">1 cm: 58.9 %</text><line x1="377.6" x2="377.6" y1="32" y2="224" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="381.6" y="144" text-anchor="start" style="fill:var(--muted)">1.31 cm</text><path d="M58 32L64.1 34.5L70.2 37L76.3 39.5L82.4 41.9L88.5 44.3L94.6 46.7L100.7 49L106.8 51.3L112.9 53.6L119 55.8L125.1 58L131.2 60.2L137.3 62.4L143.4 64.5L149.5 66.6L155.6 68.7L161.7 70.7L167.8 72.7L173.9 74.7L180 76.7L186.1 78.6L192.2 80.5L198.3 82.4L204.4 84.3L210.5 86.1L216.6 87.9L222.7 89.7L228.8 91.5L234.9 93.2L241 94.9L247.1 96.6L253.2 98.3L259.3 100L265.4 101.6L271.5 103.2L277.6 104.8L283.7 106.4L289.8 107.9L295.9 109.4L302 110.9L308.1 112.4L314.2 113.9L320.3 115.3L326.4 116.8L332.5 118.2L338.6 119.6L344.7 120.9L350.8 122.3L356.9 123.6L363 125L369.1 126.3L375.2 127.6L381.3 128.8L387.4 130.1L393.5 131.3L399.6 132.5L405.7 133.7L411.8 134.9L417.9 136.1L424 137.2L430.1 138.4L436.2 139.5L442.3 140.6L448.4 141.7L454.5 142.8L460.6 143.9L466.7 144.9L472.8 146L478.9 147L485 148L491.1 149L497.2 150L503.3 151L509.4 151.9L515.5 152.9L521.6 153.8L527.7 154.7L533.8 155.6L539.9 156.5L546 157.4" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><text class="fibub-mark" x="546" y="262" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 2. From the Fibre optic calculator's dB power budget: at the paper's 2.3 dB/cm, 58.9 % of the light is left after one centimetre and half after 1.31 cm.</figcaption></figure>
+<!-- /fig:loss -->
+
+| Quantity | Paper or news says | Tools give |
+|---|---|---|
+| Band of 390 nm light | UV | Ultraviolet, 3.179 eV |
+| Photons per second in 4.2 mW at 390 nm | (not stated) | 8.25 × 10¹⁵ |
+| Earlier devices, 100 times less | tens of µW | 42 µW, 8.25 × 10¹³ photons/s |
+| Light kept after 1 cm at 2.3 dB/cm | (not stated) | 58.9 % |
+| Length at which half the light is lost | (not stated) | 1.31 cm |
+
+**What we could not check.** The normalised efficiency of 5050 % W⁻¹ cm⁻² (that is, 50.5 per watt per square centimetre) describes how fast the UV grows with pump power and length at low power. Turning it into the pump power behind the 4.2 mW needs the waveguide length, the pump power and how losses and heating were handled, which are in the full paper we could not read. We have not guessed them.
+
+## How we made the graphs
+
+The charts and numbers come from `scripts/blog-figures/lithium-niobate-chip-4-2-mw-uv-390-nm-photon-flux.mjs` in fibub's public code. It calls `photon()` and `bandOf()` from `src/lib/sci/em-spectrum.ts`, the maths behind the [[em-spectrum]] explorer, for the energies and bands in Figure 1, and runs the explorer's own *Photons per second* solver (`EMSPEC` in `src/lib/learn/phys-b.ts`) with 4.2 mW and 390 nm, which returns "About 8.25 × 10^15 photons leave every second (each carries 3.18 eV)". Figure 2 runs `linkBudget()` from `src/lib/sci/phfibre.ts`, the power budget behind the [[fibre-optic-calculator]], at 2.3 dB/cm for each length.
+
+## How we test the maths
+
+`tests/sci-tools/em-spectrum.mjs` checks the photon energies against an independent Python script with exact SI constants (525 nm gives 2.36160378 eV) and the band edges. With this article it gained a check that 390 nm is ultraviolet at 3.17908 eV, that 780 nm carries exactly half, and that 4.2 mW at 390 nm is 8.246 × 10¹⁵ photons a second. The fibre budget's decibel sums are checked in `tests/sci-tools/fibre-optic-calculator.mjs` against hand sums.
+
+## Check it yourself
+
+On the [[em-spectrum]] page, in the *Solve my numbers* card:
+
+1. Under *What do you want to find?* choose **From wavelength: frequency, energy, band**, type **390** and keep the unit **nm**. The answer reads *ultraviolet*, frequency **7.69 × 10^14 Hz**, photon energy **3.18 eV**.
+2. Change the wavelength to **780** nm: **1.59 eV**, half as much.
+3. Choose **Photons per second from a lamp or laser**, type **4.2** with **mW** for the power and **390** nm for the wavelength. The answer is **about 8.25 × 10^15 photons** every second.
+
+On the [[fibre-optic-calculator]] page:
+
+4. Set *Length unit* to **metres** and *Link length* to **0.01** (one centimetre).
+5. Type **230000** in *Fibre loss (dB/km)*, **6.23** in *Transmitter power (dBm)*, and **0** for *Connectors (pairs)* and *Splices*.
+6. *Power that arrives* reads **58.9 %** of the transmitted light. Try **0.0131** m to see it reach about 50 %.
+
+## What researchers can use it for
+
+- **Turn a power into a photon budget**: how many photons per second a source, detector or ion trap actually gets, at any wavelength.
+- **Check frequency-conversion bookkeeping**: second-harmonic, sum-frequency and difference-frequency photons must add up in energy.
+- **Size an on-chip loss**: a dB/cm figure becomes the share of light left at any length, which sets how long a device can usefully be.
+- **Compare sources fairly**: a "100 times" claim becomes 20 dB, and a power in mW becomes dBm, ready for a link budget.
+
+## The fine print
+
+- Only the abstract was available to us; the pump wavelength and power, the waveguide length, the poling period and the conversion curves are in the paper.
+- The 780 nm pump is our assumption from the 390 nm output; the abstract says only that the UV comes from frequency upconversion.
+- We do not know whether the 2.3 dB/cm loss is quoted at the UV or the pump wavelength; Figure 2 shows what that loss means for whichever light it applies to.
+- "Two orders of magnitude" (abstract) and "about 120 times" (news) are the same result put two ways; we used the round factor of 100.

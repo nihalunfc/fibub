@@ -1,0 +1,124 @@
+---
+// #T1558 Golf handicap
+---
+<div class="tool-ui gh">
+  <section class="panel">
+    <h3>Your rounds (newest first, up to 20)</h3>
+    <p class="gh-small">Adjusted gross score is your score with the hole limit applied (net double bogey). Course rating and slope are on the scorecard. PCC is usually 0.</p>
+    <div class="gh-head" aria-hidden="true"><span>Score</span><span>Rating</span><span>Slope</span><span>PCC</span><span>Diff.</span><span></span></div>
+    <div class="gh-rows"></div>
+    <div class="gh-btns"><button type="button" class="gh-add">Add a round</button> <button type="button" class="gh-reset">Reset example</button></div>
+  </section>
+  <section class="panel gh-res" aria-live="polite">
+    <p class="gh-big gh-index"></p>
+    <p class="gh-say gh-mean"></p>
+    <p class="gh-say gh-work"></p>
+  </section>
+  <section class="panel">
+    <h3>Course handicap for a course</h3>
+    <div class="gh-grid">
+      <label>Course rating <input data-k="ccr" inputmode="decimal" value="72.1" /></label>
+      <label>Slope <input data-k="csl" inputmode="numeric" value="130" /></label>
+      <label>Par <input data-k="cpar" inputmode="numeric" value="72" /></label>
+      <label>Handicap allowance % <input data-k="callow" inputmode="decimal" value="100" /></label>
+    </div>
+    <p class="gh-big gh-course"></p>
+    <p class="gh-say gh-cwork"></p>
+  </section>
+  <div class="gh-btns"><button type="button" class="gh-copy">Copy result</button></div>
+  <p class="gh-fine">Rules: World Handicap System, Rules of Handicapping (2024 edition), Rule 5.2 and Rule 6.1, usga.org and randa.org, checked 2026-12-08; check the official source. The soft cap, hard cap, exceptional score reduction and 9-hole scores are not applied, so your club's official Handicap Index may differ. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gh { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gh .panel { padding: 16px; }
+  .gh h3 { font-size: 16px; margin: 0 0 8px; }
+  .gh-small, .gh-fine, .gh-say { color: var(--muted); font-size: 13px; margin: 4px 0; overflow-wrap: anywhere; }
+  .gh-say { font-size: 14px; }
+  .gh-big { font-size: 24px; font-weight: 700; margin: 4px 0; }
+  .gh-head, .gh-row { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr .8fr .9fr 40px; gap: 6px; align-items: center; }
+  .gh-head { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .gh-row { margin: 6px 0; }
+  .gh-row .gh-d { font-weight: 700; font-size: 14px; }
+  .gh-row .gh-d.use { color: var(--accent); }
+  .gh input { font: inherit; color: var(--ink); padding: 9px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .gh input:focus { border-color: var(--accent); outline: none; }
+  .gh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .gh-grid label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gh button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gh-row button { padding: 4px; min-height: 40px; }
+  .gh-btns { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { differential, handicapIndex, courseHandicap, showIndex } from '../../lib/everyday/golf-handicap';
+  const root = document.querySelector('.gh') as HTMLElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rowsEl = out('gh-rows');
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const EX = [[85, 71.2, 125, 0], [90, 71.2, 125, 0], [82, 70.5, 120, 0], [88, 72, 130, 0], [79, 69.8, 118, 0], [86, 71.2, 125, 0], [84, 70.5, 120, 1], [91, 72, 130, 0]];
+  let copyText = '';
+
+  const addRow = (v: number[] = [NaN, NaN, 113, 0]) => {
+    const r = document.createElement('div'); r.className = 'gh-row';
+    const names = ['Adjusted gross score', 'Course rating', 'Slope rating', 'PCC adjustment'];
+    v.forEach((x, i) => {
+      const inp = document.createElement('input'); inp.inputMode = 'decimal'; inp.setAttribute('aria-label', names[i]);
+      inp.value = Number.isFinite(x) ? String(x) : ''; inp.addEventListener('input', calc); r.append(inp);
+    });
+    const d = document.createElement('span'); d.className = 'gh-d'; r.append(d);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Remove this round');
+    b.addEventListener('click', () => { r.remove(); calc(); }); r.append(b);
+    rowsEl.append(r);
+  };
+
+  const calc = () => {
+    const diffs: number[] = []; const spans: HTMLElement[] = []; let bad = 0;
+    rowsEl.querySelectorAll('.gh-row').forEach((r) => {
+      const ins = [...r.querySelectorAll('input')].map((i) => num(i.value));
+      const d = r.querySelector('.gh-d') as HTMLElement; d.className = 'gh-d';
+      const [ags, cr, slope, pcc] = ins;
+      const blank = ins.slice(0, 2).every((x) => !Number.isFinite(x));
+      if (blank) { d.textContent = ''; return; }
+      if (![ags, cr].every(Number.isFinite) || !(slope >= 55 && slope <= 155) || !(ags > 0) || !(cr > 0)) { d.textContent = '?'; bad++; return; }
+      const df = differential({ ags, cr, slope, pcc: Number.isFinite(pcc) ? pcc : 0 });
+      d.textContent = df.toFixed(1); diffs.push(df); spans.push(d);
+    });
+    const used = diffs.slice(0, 20);
+    const res = handicapIndex(used);
+    const note = bad ? ` ${bad} round${bad > 1 ? 's' : ''} marked "?" ignored: type a score, a course rating and a slope from 55 to 155.` : '';
+    if (diffs.length > 20) out('gh-mean').textContent = 'Only the first 20 rounds (the newest) are used.';
+    else out('gh-mean').textContent = '';
+    if (!res) {
+      out('gh-index').textContent = 'Handicap Index: need 3 rounds';
+      out('gh-work').textContent = 'The World Handicap System needs at least 3 scores. Type a score, rating and slope for each round.' + note;
+    } else {
+      out('gh-index').textContent = `Handicap Index: ${showIndex(res.index)}`;
+      const best = res.used.map((x) => x.toFixed(1)).join(', ');
+      out('gh-work').textContent = `${res.count} scores: the best ${res.use} differential${res.use > 1 ? 's' : ''} (${best}) average` + (res.adj ? ` ${res.adj > 0 ? '+' : '−'} ${Math.abs(res.adj).toFixed(1)} adjustment` : '') + ` = ${showIndex(res.index)}. Each differential = 113 ÷ slope × (score − rating − PCC).` + note;
+      if (out('gh-mean').textContent === '') out('gh-mean').textContent = res.index <= 0 ? 'A plus handicap means you are better than scratch.' : `On a course of standard difficulty (slope 113) you would expect to play about ${Math.round(res.index)} shots over par.`;
+      // mark the differentials used (first match per value)
+      const left = [...res.used];
+      spans.slice(0, 20).forEach((s) => { const v = Number(s.textContent); const k = left.indexOf(v); if (k >= 0) { left.splice(k, 1); s.classList.add('use'); } });
+    }
+    // course handicap
+    const cr = num(el('ccr').value), sl = num(el('csl').value), par = num(el('cpar').value), al = num(el('callow').value);
+    if (!res) { out('gh-course').textContent = ''; out('gh-cwork').textContent = 'Enter at least 3 rounds above to see a course handicap.'; }
+    else if (![cr, sl, par].every(Number.isFinite) || !(sl >= 55 && sl <= 155) || !(cr > 0) || !(par > 0)) { out('gh-course').textContent = ''; out('gh-cwork').textContent = 'Type the course rating, slope (55 to 155) and par.'; }
+    else {
+      const a = Number.isFinite(al) && al >= 0 && al <= 150 ? al / 100 : 1;
+      const c = courseHandicap(res.index, sl, cr, par, a);
+      out('gh-course').textContent = `Course handicap: ${c.course}` + (a !== 1 ? ` (playing ${c.playing})` : '');
+      out('gh-cwork').textContent = `${showIndex(res.index)} × ${sl} ÷ 113 + (${cr} − ${par}) = ${(res.index * sl / 113 + cr - par).toFixed(2)}, rounded to ${c.course}. That is the number of shots you get on this course` + (a !== 1 ? `; × ${al}% allowance gives ${c.playing}.` : '.');
+    }
+    copyText = res ? `Handicap Index ${showIndex(res.index)} (${res.count} scores)` + (out('gh-course').textContent ? `; ${out('gh-course').textContent}` : '') : '';
+  };
+
+  const load = (rows: number[][]) => { rowsEl.innerHTML = ''; rows.forEach((r) => addRow(r)); calc(); };
+  root.querySelector('.gh-add')!.addEventListener('click', () => { if (rowsEl.children.length < 20) addRow(); calc(); (rowsEl.lastElementChild?.querySelector('input') as HTMLInputElement)?.focus(); });
+  root.querySelector('.gh-reset')!.addEventListener('click', () => { load(EX); el('ccr').value = '72.1'; el('csl').value = '130'; el('cpar').value = '72'; el('callow').value = '100'; calc(); });
+  root.querySelector('.gh-copy')!.addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  for (const k of ['ccr', 'csl', 'cpar', 'callow']) el(k).addEventListener('input', calc);
+  load(EX);
+</script>

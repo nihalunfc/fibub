@@ -12,7 +12,7 @@ order: 6
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [altermagnet-bands, chiral-magnon-bands, plot-maker, brillouin-zone, carrier-concentration, hall-effect, heat-capacity-fitter]
+related: [altermagnet-bands, chiral-magnon-bands, plot-maker, brillouin-zone, carrier-concentration, hall-effect, heat-capacity-fitter, topological-bands, phonon-dispersion, hubbard-model, tight-binding, boltzmann-transport, optical-lattices]
 sources:
   - "Tight-binding bands of the chain, diatomic chain, square lattice and honeycomb lattice, the Kronig-Penney condition and the density of states: standard textbook results, for example Ashcroft, N. W. and Mermin, N. D., Solid State Physics (1976), and Kittel, C., Introduction to Solid State Physics."
   - "Exact square-lattice density of states with the complete elliptic integral K: a standard closed form; K is computed with the arithmetic-geometric mean."
@@ -61,6 +61,10 @@ In the Kronig-Penney model with V₀ = 0.5 eV, wells 0.5 nm and barriers 0.2 nm 
 - In Kronig-Penney, make the barriers thick and high to see narrow bands near the levels of a single well (the tight-binding limit), or thin and low to see nearly free electrons with small gaps at the zone edges.
 
 ## FAQ
+
+**How do I get the hopping energy from a published band plot or Fermi velocity?** Read it off one of three places. The band maximum at Γ is 3t, the energy at M is t, and for graphene the Fermi velocity is v = 3td/2ħ, where d is the carbon–carbon distance — so a quoted velocity divides straight back to a hopping. It is worth doing before adopting a published velocity: the usually quoted 10⁶ m/s needs t = 3.09 eV against the textbook 2.7 eV, and measured velocities from suspended graphene imply hoppings above 7 eV, which would make the π bandwidth some 55 eV. Those are renormalised slopes near the Dirac point, not band parameters, and putting one into a tight-binding model stretches every energy it gives.
+
+**For graphene, what does the lattice constant mean?** The carbon–carbon bond length, not the cell edge; the page relabels the field when you choose graphene. The cell edge is √3 times it, so 1.420 Å bonds give 2.4595 Å.
 
 **Why is the density of states per spin?** Each band holds two electrons per cell, one of each spin. Double the numbers for both spins.
 

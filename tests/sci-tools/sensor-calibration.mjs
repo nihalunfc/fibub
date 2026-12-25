@@ -45,4 +45,22 @@ export default async (check) => {
   check('OLS: too few points or collinear columns → null', ols([1, 2], [[1, 2]], ['x']) === null && ols([1, 2, 3, 4], [[1, 2, 3, 4], [2, 4, 6, 8]], ['a', 'b']) === null && inverse([[1, 2], [2, 4]]) === null);
   check('inverse: 3 × 3', (() => { const A3 = [[4, 7, 2], [3, 6, 1], [2, 5, 3]], I = inverse(A3); return A3.every((r, i) => r.every((_, j) => Math.abs(r.reduce((s, a, k) => s + a * I[k][j], 0) - (i === j ? 1 : 0)) < 1e-12)); })());
   { const e = exampleData(); check('example: 21 days, 5-minute sensor with RH and T, hourly reference, spikes, a stuck run and −999 codes', e.sensor.t.length === 21 * 24 * 12 && e.ref.t.length === 21 * 24 && e.sensor.v.filter((v) => v === -999).length === 6 && e.sensor.v.slice(1600, 1618).every((v) => v === 12.3)); }
+  // New with the AMT 2026 indoor-sensor calibration article (doi:10.5194/amt-19-603-2026): the pooling identities
+  // its tables are audited with, and the two conventions the audit relies on.
+  { const abs = (a, b, t) => Math.abs(a - b) <= t;
+    let sd = 19603; const u = () => ((sd = (sd * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const gs = () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
+    const rLow = Array.from({ length: 499 }, () => 50 * u() ** 2.2), rHigh = Array.from({ length: 48 }, () => 50 + 650 * u() ** 1.3);
+    const read = (r) => 0.64 * r * (1 + 0.3 * gs()) + 1.5 * gs() + 2;
+    const pLow = rLow.map(read), pHigh = rHigh.map(read);
+    const lo = metrics(pLow, rLow), hi = metrics(pHigh, rHigh), all = metrics([...pLow, ...pHigh], [...rLow, ...rHigh]);
+    const n = lo.n + hi.n;
+    check('metrics: RMSE pools in squares, MAE and bias linearly, over two groups', n === 547
+      && abs(Math.sqrt((lo.n * lo.rmse ** 2 + hi.n * hi.rmse ** 2) / n), all.rmse, 1e-10)
+      && abs((lo.n * lo.mae + hi.n * hi.mae) / n, all.mae, 1e-10)
+      && abs((lo.n * lo.bias + hi.n * hi.bias) / n, all.bias, 1e-10));
+    const spread = Math.sqrt([...rLow, ...rHigh].reduce((s, v, _, a) => s + (v - a.reduce((t, x) => t + x, 0) / a.length) ** 2, 0) / n);
+    check('metrics: R2 = 1 - SSE/SST, so RMSE = spread of the reference x sqrt(1 - R2)', abs(all.rmse, spread * Math.sqrt(1 - all.r2), 1e-9));
+    check('metrics: R2 over both groups beats R2 in either, with the sensor unchanged', all.r2 > lo.r2 + 0.1 && all.r2 > hi.r2);
+    check('metrics: bias is predicted minus reference, so a sensor reading high gives a positive bias', metrics([11, 21, 31], [10, 20, 30]).bias === 1 && metrics([9, 19, 29], [10, 20, 30]).bias === -1); }
 };

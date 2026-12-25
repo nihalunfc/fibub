@@ -12,7 +12,7 @@ order: 2054
 icon: lock
 works: offline
 updated: 2026-11-24
-related: [password-generator, hash-checker]
+related: [password-generator, hash-checker, text-encryption]
 sources:
   - "fibub's own estimator: character-set entropy, with patterns (a short built-in list of widely reused passwords, sequences, keyboard runs, repeats, years and dates) counted as a few guesses instead. Attack speeds are round example figures, not measurements."
 flow:

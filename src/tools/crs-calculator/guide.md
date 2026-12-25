@@ -12,7 +12,7 @@ order: 2048
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [citizenship-days, passport-photo, canada-income-tax]
+related: [citizenship-days, passport-photo, canada-income-tax, clb-converter]
 sources:
   - "IRCC, Express Entry: Comprehensive Ranking System (CRS) criteria, https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score/crs-criteria.html (page modified 2026-11-03, checked 2026-11-10)."
   - "IRCC, Express Entry: what has changed (Labour Market Integration factor from 2026-11-03), https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/changes.html (modified 2026-10-16, checked 2026-11-10). fibub is not affiliated with IRCC: check the official source."

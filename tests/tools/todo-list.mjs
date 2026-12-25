@@ -1,0 +1,35 @@
+// #T1258 To-do list
+export const path = '/everyday/todo-list/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/everyday/todo-list/`); await page.waitForTimeout(400);
+  const stored = () => page.evaluate(() => localStorage.getItem('fibub-todo-v1'));
+  const names = async (s) => (await page.locator(`.tl ${s} .tl-t`).allTextContents());
+  check((await page.textContent('.tl .tl-count')) === '3 open, 0 done' && (await names('.tl-open'))[0] === 'Pay electricity bill', 'todo-list: 3 example tasks, sorted by due date');
+  await page.click('.tl .tl-clearall');
+  await page.click('.tl .tl-add button');
+  check((await page.textContent('.tl .tl-err')).includes('Type the task'), 'todo-list: blank task gives a message');
+  const add = async (text, pri, due, tags) => { await page.fill('.tl [data-k="text"]', text); await page.selectOption('.tl [data-k="pri"]', pri); await page.fill('.tl [data-k="due"]', due); await page.fill('.tl [data-k="tags"]', tags); await page.click('.tl .tl-add button'); };
+  await add('Pay rent', '1', '2020-01-01', 'Home, #bills');
+  await add('Buy milk', '3', '', 'errands');
+  await add('Call mum', '2', '2099-05-05', 'home');
+  check((await page.textContent('.tl .tl-count')) === '3 open, 1 overdue, 0 done' && (await page.textContent('.tl .tl-open')).includes('Overdue'), 'todo-list: overdue task counted and labelled');
+  await page.selectOption('.tl [data-k="sort"]', 'pri');
+  check((await names('.tl-open')).join('|') === 'Pay rent|Call mum|Buy milk', 'todo-list: priority sort is High, Medium, Low');
+  await page.selectOption('.tl [data-k="sort"]', 'az');
+  check((await names('.tl-open')).join('|') === 'Buy milk|Call mum|Pay rent', 'todo-list: A to Z sort');
+  await page.selectOption('.tl [data-k="ftag"]', 'home');
+  check((await names('.tl-open')).join('|') === 'Call mum|Pay rent', 'todo-list: tag filter home shows 2 tasks');
+  await page.selectOption('.tl [data-k="ftag"]', ''); await page.selectOption('.tl [data-k="fpri"]', '3');
+  check((await names('.tl-open')).join('|') === 'Buy milk', 'todo-list: priority filter Low shows 1 task');
+  await page.selectOption('.tl [data-k="fpri"]', '0');
+  await page.click('.tl .tl-open input.tl-tick >> nth=0');
+  check((await names('.tl-done')).length === 1 && (await page.textContent('.tl .tl-count')).includes('2 open') && (await page.textContent('.tl .tl-count')).includes('1 done'), 'todo-list: ticking moves a task to the done list');
+  check((await stored()) === null, 'todo-list: nothing stored until the box is ticked');
+  await page.check('.tl [data-k="keep"]');
+  await page.reload(); await page.waitForTimeout(400);
+  check((await page.textContent('.tl .tl-count')).includes('1 done') && await page.isChecked('.tl [data-k="keep"]'), 'todo-list: kept tasks are back after reload');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.tl .tl-export')]);
+  check(dl.suggestedFilename() === 'todo-list.json', 'todo-list: export downloads');
+  await page.click('.tl .tl-clearall');
+  check((await stored()) === null && (await page.textContent('.tl .tl-count')) === '0 open, 0 done', 'todo-list: Clear everything wipes the stored copy');
+};

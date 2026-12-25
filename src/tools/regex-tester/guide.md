@@ -12,7 +12,7 @@ order: 2005
 icon: search
 works: offline
 updated: 2026-11-10
-related: [find-replace, regex-fsm-visualiser, sort-lines]
+related: [find-replace, regex-fsm-visualiser, sort-lines, json-formatter, xml-formatter]
 sources:
   - "Regular expression syntax as defined in ECMAScript (ECMA-262), run by your browser's own engine. fibub's own working."
 flow:

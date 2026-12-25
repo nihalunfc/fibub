@@ -12,7 +12,7 @@ order: 5
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [skin-depth-calculator, capacitor-inductor-calculator, link-budget-calculator, antenna-calculator, smith-chart, fibre-optic-calculator]
+related: [skin-depth-calculator, capacitor-inductor-calculator, link-budget-calculator, antenna-calculator, smith-chart, fibre-optic-calculator, fdtd-simulator]
 sources:
   - "Cutoff frequencies, propagation constants, wave impedances and conductor attenuation of TE and TM modes in rectangular and circular waveguides: standard results, for example Pozar, D. M., Microwave Engineering, chapter 3, and Collin, R. E., Foundations for Microwave Engineering."
   - "Bessel functions from their integral representation and their zeros found numerically in the page; no tables of zeros are used."

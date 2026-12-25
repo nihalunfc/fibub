@@ -1,0 +1,147 @@
+---
+// #T1795 Soap lye calculator
+---
+<div class="tool-ui slc">
+  <section class="slc-safe" role="note" aria-label="Lye safety">
+    <h3>Lye safety: read before you mix</h3>
+    <ul>
+      <li>Lye (sodium or potassium hydroxide) burns skin and eyes. Wear goggles, long sleeves and gloves, and keep it away from children and pets.</li>
+      <li>Always add lye to water, slowly, never water to lye. Stir with a heat-safe spoon in a heat-safe lidded jug made of stainless steel or sturdy plastic (not aluminium). Work in fresh air; the fumes are harsh for the first minute.</li>
+      <li>On skin, rinse with plenty of running water for at least 15 minutes and get medical help for eyes or a bad burn.</li>
+      <li>Weigh everything on a scale; never measure by cups. This page does arithmetic, not safety checks: run the recipe through a second calculator, make a small test batch and read your lye supplier's safety data sheet.</li>
+    </ul>
+  </section>
+  <section class="panel">
+    <h3>Your oils</h3>
+    <div class="slc-row">
+      <label>Weights are in <select data-k="unit"><option value="g">grams</option><option value="oz">ounces</option></select></label>
+      <label>Lye type <select data-k="lye"><option value="NaOH">Sodium hydroxide (NaOH): bar soap</option><option value="KOH">Potassium hydroxide (KOH): soft or liquid soap</option></select></label>
+    </div>
+    <div class="slc-rows"></div>
+    <div class="slc-add">
+      <label>Add an oil <select data-k="add"></select></label>
+      <button type="button" class="slc-addbtn">Add</button>
+    </div>
+    <p class="slc-small">SAP value = grams of lye that fully turn 1 gram of that oil into soap. The values are typical published figures and vary by supplier and batch: you can edit every one (the supplier's own sheet is best). Source: see below the calculator.</p>
+  </section>
+  <section class="panel">
+    <h3>Recipe settings</h3>
+    <div class="slc-row">
+      <label>Superfat (% of oils left unsoaped) <input data-k="sf" inputmode="decimal" value="5" /></label>
+      <label>Lye concentration (% lye in the lye water) <input data-k="conc" inputmode="decimal" value="33" /></label>
+      <label>Lye purity (%) <input data-k="pur" inputmode="decimal" value="100" /></label>
+    </div>
+    <p class="slc-small">Superfat leaves some oil in the soap to be gentle on skin: 5% is common, lower is harsher. Concentration sets how much water dissolves the lye: 33% means 1 part lye to 2 parts water. Purity: use 100 for NaOH sold as pure and about 90 for common KOH flakes, or your label's figure.</p>
+  </section>
+  <section class="panel slc-res" aria-live="polite">
+    <p class="slc-big slc-lye"></p>
+    <p class="slc-water"></p>
+    <p class="slc-tot"></p>
+    <p class="slc-say"></p>
+  </section>
+  <div class="slc-btns"><button type="button" class="slc-copy">Copy recipe</button><button type="button" class="slc-reset">Reset</button><span class="slc-ok" aria-live="polite"></span></div>
+  <p class="slc-fine">Default SAP values: typical figures from the SoapCalc-style tables soap makers use; not re-opened on 2026-12-08, so check your supplier or the official source. A recipe is only as safe as its numbers: confirm the lye amount with a second calculator and make a small test batch first. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .slc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .slc .panel { padding: 16px; }
+  .slc h3 { font-size: 16px; margin: 0 0 10px; }
+  .slc-safe { border: 2px solid #b3261e; border-radius: 12px; padding: 14px 16px; background: var(--bg); }
+  .slc-safe h3 { color: #b3261e; margin: 0 0 8px; }
+  html[data-theme=dark] .slc-safe, html[data-theme=dark] .slc-safe h3 { border-color: #f2b8b5; color: #f2b8b5; }
+  .slc-safe ul { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 6px; }
+  .slc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .slc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .slc input, .slc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .slc input:focus, .slc select:focus { border-color: var(--accent); outline: none; }
+  .slc-rows { display: grid; gap: 10px; margin: 12px 0; }
+  .slc-oil { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .slc-oil .slc-nm { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .slc-add { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .slc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .slc-big { font-size: 24px; font-weight: 700; }
+  .slc-say, .slc-small, .slc-fine { color: var(--muted); font-size: 13px; }
+  .slc-small { margin: 10px 0 0; } .slc-fine { margin: 0; }
+  .slc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .slc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .slc .slc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .slc-ok { font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { OILS, koh, soap } from '../../lib/everyday/soap-lye-calculator';
+  import type { Row } from '../../lib/everyday/soap-lye-calculator';
+  const root = document.querySelector('.slc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const box = out('slc-rows');
+  let copyText = '';
+  const DEFAULT: [string, number][] = [['Olive oil', 500], ['Coconut oil (76 deg)', 200], ['Castor oil', 50], ['Shea butter', 150]];
+
+  const addSel = el('add') as unknown as HTMLSelectElement;
+  for (const o of OILS) { const e = document.createElement('option'); e.value = o.name; e.textContent = o.name; addSel.append(e); }
+  const oe = document.createElement('option'); oe.value = ''; oe.textContent = 'Other oil (type its own values)'; addSel.append(oe);
+
+  const addRow = (name: string, grams: number | '') => {
+    const preset = OILS.find((o) => o.name === name);
+    const d = document.createElement('div'); d.className = 'slc-oil';
+    const naoh = preset ? preset.naoh : '';
+    d.innerHTML = `<div class="slc-nm"><label>Oil <input class="r-name" /></label><button type="button" class="r-del" aria-label="Remove this oil">Remove</button></div>
+      <label>Weight <input class="r-g" inputmode="decimal" /></label><label>SAP NaOH <input class="r-na" inputmode="decimal" /></label><label>SAP KOH <input class="r-ko" inputmode="decimal" /></label>`;
+    (d.querySelector('.r-name') as HTMLInputElement).value = name || 'My oil';
+    (d.querySelector('.r-g') as HTMLInputElement).value = String(grams);
+    (d.querySelector('.r-na') as HTMLInputElement).value = String(naoh);
+    (d.querySelector('.r-ko') as HTMLInputElement).value = naoh === '' ? '' : String(koh(naoh));
+    (d.querySelector('.r-del') as HTMLElement).addEventListener('click', () => { d.remove(); calc(); });
+    // Changing the NaOH value refreshes the KOH one, until the KOH box has been edited by hand.
+    const na = d.querySelector('.r-na') as HTMLInputElement, ko = d.querySelector('.r-ko') as HTMLInputElement;
+    na.addEventListener('input', () => { if (!ko.dataset.hand) { const v = num(na.value); ko.value = v > 0 ? String(koh(v)) : ''; } });
+    ko.addEventListener('input', () => { ko.dataset.hand = '1'; });
+    d.addEventListener('input', calc);
+    box.append(d);
+  };
+  const rows = (): Row[] => [...box.querySelectorAll('.slc-oil')].map((d) => ({
+    name: (d.querySelector('.r-name') as HTMLInputElement).value, grams: num((d.querySelector('.r-g') as HTMLInputElement).value),
+    naoh: num((d.querySelector('.r-na') as HTMLInputElement).value), koh: num((d.querySelector('.r-ko') as HTMLInputElement).value),
+  }));
+
+  function calc() {
+    const say = (m: string) => { for (const c of ['slc-lye', 'slc-water', 'slc-tot']) out(c).textContent = ''; out('slc-say').textContent = m; copyText = ''; };
+    const u = el('unit').value, lye = el('lye').value as 'NaOH' | 'KOH';
+    const rs = rows();
+    if (!rs.some((r) => r.grams > 0)) return say('Add at least one oil with a weight more than 0.');
+    const bad = rs.find((r) => r.grams > 0 && !(r[lye === 'NaOH' ? 'naoh' : 'koh'] > 0));
+    if (bad) return say(`Type the ${lye} SAP value for ${bad.name || 'each oil'} (a number more than 0, such as 0.134).`);
+    const sf = num(el('sf').value), conc = num(el('conc').value), pur = num(el('pur').value);
+    if (!(sf >= 0 && sf < 100)) return say('Superfat: type a percent from 0 to 99.');
+    if (!(conc > 0 && conc < 100)) return say('Lye concentration: type a percent between 0 and 100 (33 is common).');
+    if (!(pur > 0 && pur <= 100)) return say('Lye purity: type a percent more than 0 and up to 100.');
+    const r = soap({ rows: rs, lye, superfat: sf, purity: pur, conc });
+    if (!r) return say('Check the oil values.');
+    const d = u === 'g' ? 1 : 2, name = lye === 'NaOH' ? 'sodium hydroxide (NaOH)' : 'potassium hydroxide (KOH)';
+    out('slc-lye').textContent = `Lye: ${n(r.lyeWeigh, d)} ${u} of ${name}`;
+    out('slc-water').textContent = `Water: ${n(r.water, d)} ${u} (${n(r.waterPctOil, 0)}% of the oil weight, water to lye ${n(r.ratio, 2)} : 1). Add the lye to the water, never the reverse.`;
+    out('slc-tot').textContent = `Oils ${n(r.oilTotal, d)} ${u} + lye ${n(r.lyeWeigh, d)} + water ${n(r.water, d)} = about ${n(r.batch, d)} ${u} of batter.`;
+    const warn = sf < 1 ? ' Superfat under 1% leaves almost no spare oil: the soap may be harsh.' : sf > 20 ? ' Superfat over 20% can make soft, greasy soap that goes rancid.' : '';
+    out('slc-say').textContent = `Full lye for these oils is ${n(r.fullLye, d + 1)} ${u}; at ${n(sf, 1)}% superfat that is ${n(r.pureLye, d + 1)} ${u} of pure lye${pur < 100 ? `, ${n(r.lyeWeigh, d + 1)} ${u} at ${n(pur, 0)}% purity` : ''}.${warn}`;
+    copyText = `Soap (${lye}): oils ${rs.filter((x) => x.grams > 0).map((x) => `${x.name} ${n(x.grams, d)}`).join(', ')} ${u}. Superfat ${n(sf, 1)}%. Lye ${n(r.lyeWeigh, d)} ${u}, water ${n(r.water, d)} ${u} (${n(conc, 0)}% lye water). Check with a second calculator before use.`;
+  }
+
+  (root.querySelector('.slc-addbtn') as HTMLElement).addEventListener('click', () => { addRow(addSel.value, ''); calc(); });
+  for (const k of ['unit', 'lye']) el(k).addEventListener('change', calc);
+  for (const k of ['sf', 'conc', 'pur']) el(k).addEventListener('input', calc);
+  el('lye').addEventListener('change', () => { el('pur').value = el('lye').value === 'KOH' ? '90' : '100'; calc(); });
+  (root.querySelector('.slc-copy') as HTMLElement).addEventListener('click', async () => {
+    const ok = out('slc-ok');
+    if (!copyText) { ok.textContent = 'Nothing to copy yet.'; return; }
+    try { await navigator.clipboard.writeText(copyText); ok.textContent = 'Copied.'; } catch { ok.textContent = 'Could not copy; select the text instead.'; }
+  });
+  const fill = () => { box.innerHTML = ''; for (const [nm, g] of DEFAULT) addRow(nm, g); };
+  (root.querySelector('.slc-reset') as HTMLElement).addEventListener('click', () => {
+    el('unit').value = 'g'; el('lye').value = 'NaOH'; el('sf').value = '5'; el('conc').value = '33'; el('pur').value = '100'; fill(); calc();
+  });
+  fill(); calc();
+</script>

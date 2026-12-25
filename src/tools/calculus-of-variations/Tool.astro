@@ -1,0 +1,341 @@
+---
+// #T1369 Calculus of variations: stationary curves of integrals, from a typed Lagrangian to soap films.
+import '../../styles/astro.css';
+---
+<div class="ax cv">
+  <div class="ax-card">
+    <div class="ax-row cv-top">
+      <label class="cv-w">Example <select class="cv-ex"></select></label>
+      <label class="cv-w">Problem <select class="cv-mode"></select></label>
+    </div>
+    <p class="cv-eqn" aria-live="polite"></p>
+    <div class="cv-params"></div>
+    <p class="ax-err cv-err" hidden></p>
+    <p class="cv-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="cv-cv cv-main" role="img" aria-label="The curve"></canvas>
+    <p class="ax-help cv-cap1"></p>
+    <div class="cv-trial" hidden>
+      <label>Wiggle size ε: <b class="cv-ev"></b> <input type="range" class="cv-eps" min="-1" max="1" step="0.001" value="0" /></label>
+      <label>Wiggle shape <select class="cv-k"><option value="1">1 hump</option><option value="2">2 humps</option><option value="3">3 humps</option></select></label>
+    </div>
+    <div class="ax-row cv-btns"><button type="button" class="btn small cv-race" hidden>Race!</button></div>
+    <canvas class="cv-cv cv-second" role="img" aria-label="Second picture"></canvas>
+    <p class="ax-help cv-cap2"></p>
+    <p class="cv-read" aria-live="polite">Tap or drag on the first picture to read a value.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary cv-png">PNG</button>
+      <button type="button" class="btn secondary cv-csv">CSV of the curve</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="cv-status"></p>
+    <dl class="ax-facts cv-facts"></dl>
+    <p class="cv-note"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .cv-top { align-items: end; }
+  .cv-w { flex: 1 1 200px; max-width: 380px; }
+  .cv-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .cv-eqn:empty { display: none; }
+  .cv-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px 14px; margin-top: 12px; }
+  .cv-params:empty { display: none; }
+  .cv-params .cv-wide { grid-column: 1 / -1; }
+  .cv-params input[type=range], .cv-trial input[type=range] { width: 100%; accent-color: var(--accent); }
+  .cv-params input[type=text] { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .cv-trial { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 14px; margin-top: 10px; }
+  .cv-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .cv-second { max-width: 520px; }
+  .cv-btns { margin-top: 8px; }
+  .cv-why, .cv-note { margin: 10px 0 0; font-size: 15px; }
+  .cv-why:empty, .cv-note:empty { display: none; }
+  .cv-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cv-status { margin: 0 0 10px; }
+</style>
+
+<script>
+  import { parseEq } from '../../lib/eq-param';
+  import * as C from '../../lib/sci/calculus-of-variations';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.cv') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvM = $<HTMLCanvasElement>('.cv-main'), cvS = $<HTMLCanvasElement>('.cv-second');
+  type Mode = 'el' | 'brach' | 'chain' | 'film' | 'iso';
+  const MODES: Record<Mode, string> = { el: 'Euler–Lagrange: type your own L(x, y, p)', brach: 'Brachistochrone race', chain: 'Hanging chain (catenary)', film: 'Soap film between two rings', iso: 'Fixed perimeter (isoperimetric)' };
+
+  // state
+  let mode: Mode = 'el', why = '';
+  const ST = { Lsrc: 'sqrt(1+p^2)', a: 0, b: 1, A: 0, B: 1, n: 200, eps: 0, k: 1, X: 1.5, Y: 1, bend: 0, d: 2, h: 0.5, len: 2.6, q: 0.45, ratio: 1.6 };
+  type Curve = { name: string; x: number[]; y: number[]; color?: string; dash?: boolean };
+  let curves: Curve[] = [], second: (() => void) | null = null, facts: [string, string, string?][] = [], status = '', note = '';
+  let solved: C.Solved | null = null, Lfn: C.Lag | null = null, raceT = -1, raf = 0;
+  let race: { px: number[]; py: number[]; clock: Float64Array; name: string; color: string; time: number }[] = [];
+  let view = { x0: 0, x1: 1, y0: 0, y1: 1, ml: 44, mt: 10, pw: 1, ph: 1, flipY: false, equal: false };
+
+  type Ex = { label: string; mode: Mode; set: Partial<typeof ST>; broken?: boolean; why: string };
+  const EXS: Ex[] = [
+    { label: 'Shortest path: L = √(1 + p²) is a straight line', mode: 'el', set: { Lsrc: 'sqrt(1+p^2)', a: 0, b: 1, A: 0, B: 1 }, why: 'The length of a curve is the integral of √(1 + y′²). Drag the wiggle slider: any wiggle makes the action (the length) bigger, and the first-order change at ε = 0 is zero.' },
+    { label: 'Harmonic action: L = (p² − y²)/2 gives y″ = −y', mode: 'el', set: { Lsrc: '(p^2-y^2)/2', a: 0, b: 1, A: 0, B: 1 }, why: 'The Euler–Lagrange equation d/dx(L_p) − L_y = 0 here reads y″ + y = 0, so the answer is sin x / sin 1.' },
+    { label: 'Brachistochrone as an L: the cycloid arc', mode: 'el', set: { Lsrc: 'sqrt((1+p^2)/y)', a: 0.1585, b: 2.8589, A: 0.4597, B: 1.99, n: 400 }, why: 'A bead sliding without friction takes time ∫√(1 + y′²)/√(2 g y) dx, with y measured downwards. The stationary curve is a piece of a cycloid; its action is √2 times the angle swept (here 2 radians).' },
+    { label: 'Catenary L = y √(1 + p²): the hanging chain or the soap film', mode: 'el', set: { Lsrc: 'y*sqrt(1+p^2)', a: -1, b: 1, A: 1.5430806, B: 1.5430806 }, why: 'Minimise the area of a surface of revolution (or the height of a hanging chain) and the answer is y = cosh x, to within the accuracy of the grid.' },
+    { label: 'Geodesic on a sphere: great circle (z is the height)', mode: 'el', set: { Lsrc: 'sqrt(1/(1-x^2)+(1-x^2)*p^2)', a: -0.5, b: 0.5, A: 0, B: 1.5, n: 300 }, why: 'Here x is the height z up the sphere and y is the longitude. The curve of shortest length between the two points is part of a great circle; its length is the arccos formula in the Numbers box.' },
+    { label: 'Geodesic on a cone: unroll it and draw a straight line', mode: 'el', set: { Lsrc: 'sqrt(1.25+0.25*x^2*p^2)', a: 1, b: 3, A: 0, B: 1.2, n: 300 }, why: 'A cone unrolls into a flat sector, so geodesics are straight lines there. This one winds 1.2 radians round the cone.' },
+    { label: 'Pendulum action: L = p²/2 + cos y', mode: 'el', set: { Lsrc: 'p^2/2+cos(y)', a: 0, b: 2, A: 0, B: 1 }, why: 'Newton\'s law y″ = −sin y comes out of the least-action recipe. Longer intervals can have several stationary paths; Newton\'s method finds the one nearest the straight start.' },
+    { label: 'Brachistochrone race: cycloid beats the straight chute', mode: 'brach', set: { X: 1.5, Y: 1, bend: 0 }, why: 'Press Race! The straight line is the shortest path but not the quickest: dropping steeply first builds speed. The cycloid wins over every other curve (Bernoulli, 1696).' },
+    { label: 'Brachistochrone to the bottom of one arch (X = πa, depth 2a)', mode: 'brach', set: { X: 1.5707963, Y: 1, bend: 0 }, why: 'For this end point the cycloid is exactly half an arch and the fall time is π√(a/g), here a = 0.5 m.' },
+    { label: 'Hanging chain: the catenary has the lowest centre of mass', mode: 'chain', set: { d: 2, h: 0, len: 2.6 }, why: 'Of all curves of the same length between the same two points, the chain finds the one with the lowest potential energy. A parabola or circular arc of the same length hangs higher.' },
+    { label: 'Soap film between two rings: two catenoids', mode: 'film', set: { q: 0.45 }, why: 'For h/r below 0.6627 there are two catenoids; only the wide-waisted one is stable. The film is the stable one unless the two flat discs have less area (below h/r = 0.5277).' },
+    { label: 'Isoperimetric: a semicircle encloses the most area', mode: 'iso', set: { d: 1, ratio: 1.5707963 }, why: 'With a fixed length of rope against a straight wall the largest area is a circular arc (Dido\'s problem). Here the rope has length π/2 times the wall segment, so the arc is a semicircle.' },
+    { label: 'Broken: the soap film snaps at 0.6627 (Goldschmidt)', mode: 'film', set: { q: 0.7 }, broken: true, why: 'Beyond h/r = 0.6627 no catenoid fits between the rings, so the film pops into two flat discs. This is the "Goldschmidt solution": a perfectly good minimiser that is not a smooth curve, and Euler–Lagrange cannot see it.' },
+    { label: 'Broken: L = y′ has no equation to solve', mode: 'el', set: { Lsrc: 'p', a: 0, b: 1, A: 0, B: 1 }, broken: true, why: 'L_pp = 0, so the Euler–Lagrange equation collapses to 0 = 0. The action is B − A for every curve; drag the wiggle slider and nothing changes.' },
+    { label: 'Broken: no solution at a conjugate point (y″ = −y over length π)', mode: 'el', set: { Lsrc: '(p^2-y^2)/2', a: 0, b: 3.14159265, A: 0, B: 1 }, broken: true, why: 'Every solution of y″ = −y that starts at 0 is c·sin x, which returns to 0 at x = π. It can never reach 1, so no stationary curve exists. The solver says so rather than giving a wrong answer.' },
+    { label: 'Broken: a stationary curve that is a maximum, L = (p² − 1)²', mode: 'el', set: { Lsrc: '(p^2-1)^2', a: 0, b: 1, A: 0, B: 0 }, broken: true, why: 'The flat line y = 0 solves Euler–Lagrange, but L_pp = −4 < 0 there (the Legendre test), so wiggling it makes the action smaller. The true infimum is 0, reached only by a zigzag with slope ±1 that no smooth curve attains.' },
+    { label: 'Broken: a chain shorter than the gap cannot hang', mode: 'chain', set: { d: 2, h: 0, len: 1.9 }, broken: true, why: 'The chain would have to stretch. At length exactly 2 it is a straight, taut line (the catenary degenerates, with infinite tension).' },
+  ];
+
+  // ----- controls -----
+  function numInput(label: string, key: keyof typeof ST, step = 'any', cls = '') {
+    const lab = document.createElement('label'); if (cls) lab.className = cls; lab.append(label + ' '); const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = String(ST[key]); i.autocomplete = 'off'; i.setAttribute('aria-label', label);
+    i.addEventListener('input', () => { const v = Number(i.value.replace(',', '.')); if (i.value.trim() !== '' && Number.isFinite(v)) { (ST as any)[key] = v; compute(); } }); lab.append(i); return lab;
+  }
+  function slider(label: string, key: keyof typeof ST, min: number, max: number, step: number, unit = '') {
+    const lab = document.createElement('label'); const out = document.createElement('b'); out.textContent = String(ST[key]) + unit; lab.append(label + ': ', out); const r = document.createElement('input'); r.type = 'range'; r.min = String(min); r.max = String(max); r.step = String(step); r.value = String(ST[key]);
+    r.addEventListener('input', () => { (ST as any)[key] = +r.value; out.textContent = r.value + unit; compute(); }); lab.append(r); return lab;
+  }
+  function fillParams() {
+    const box = $<HTMLElement>('.cv-params'); box.innerHTML = ''; $<HTMLElement>('.cv-trial').hidden = mode !== 'el'; $<HTMLElement>('.cv-race').hidden = mode !== 'brach';
+    $<HTMLSelectElement>('.cv-mode').value = mode;
+    if (mode === 'el') {
+      const lab = document.createElement('label'); lab.className = 'cv-wide'; lab.append('Lagrangian L(x, y, p), where p stands for y′: '); const i = document.createElement('input'); i.type = 'text'; i.value = ST.Lsrc; i.spellcheck = false; i.autocapitalize = 'off'; i.autocomplete = 'off'; let tm = 0;
+      i.addEventListener('input', () => { ST.Lsrc = i.value; clearTimeout(tm); tm = window.setTimeout(compute, 300); }); lab.append(i); box.append(lab);
+      box.append(numInput('Start x = a', 'a'), numInput('End x = b', 'b'), numInput('y(a) =', 'A'), numInput('y(b) =', 'B'));
+      const g = document.createElement('label'); g.append('Grid '); const s = document.createElement('select'); s.innerHTML = '<option value="100">100</option><option value="200">200</option><option value="400">400</option><option value="800">800</option>'; s.value = String(ST.n); s.addEventListener('change', () => { ST.n = +s.value; compute(); }); g.append(s); box.append(g);
+    } else if (mode === 'brach') { box.append(numInput('Across X (m)', 'X'), numInput('Down Y (m)', 'Y'), slider('Your own curve: bend', 'bend', -1, 1, 0.01)); }
+    else if (mode === 'chain') { box.append(numInput('Gap d', 'd'), numInput('Right end height h', 'h'), numInput('Chain length', 'len')); }
+    else if (mode === 'film') { box.append(slider('Half-gap ÷ ring radius (h/r)', 'q', 0.05, 0.8, 0.005)); }
+    else { box.append(numInput('Wall length d', 'd'), slider('Rope length ÷ wall length', 'ratio', 1.02, 6, 0.01)); }
+  }
+  function fillModes() { const sel = $<HTMLSelectElement>('.cv-mode'); sel.innerHTML = ''; for (const [k, v] of Object.entries(MODES)) sel.append(new Option(v, k)); sel.value = mode; }
+  function fillExamples() { const sel = $<HTMLSelectElement>('.cv-ex'); sel.innerHTML = ''; sel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => sel.append(new Option(e.label, String(i)))); }
+
+  // ----- compute -----
+  const fail = (m: string) => { const el = $<HTMLElement>('.cv-err'); el.textContent = m; el.hidden = !m; return false; };
+  function compute() {
+    fail(''); curves = []; facts = []; status = ''; note = ''; second = null; race = []; raceT = -1; solved = null;
+    const trig = $<HTMLElement>('.cv-eqn');
+    if (mode === 'el') elMode(trig); else { trig.textContent = ''; if (mode === 'brach') brachMode(); else if (mode === 'chain') chainMode(); else if (mode === 'film') filmMode(); else isoMode(); }
+    draw();
+  }
+  function parseL(): C.Lag | null {
+    const src = ST.Lsrc.trim(); if (!src) { fail('Type L as a formula in x, y and p, for example sqrt(1+p^2).'); return null; }
+    try { const node = parse(src); const bad = variables(node).find((v) => !['x', 'y', 'p'].includes(v)); if (bad) { fail(`"${bad}" is not known here. Use x, y, p (for y′) and numbers (pi is built in).`); return null; } const fn = compile(node, ['x', 'y', 'p']); return (x, y, p) => fn([x, y, p]); }
+    catch (e) { fail(e instanceof ExprError ? e.message : 'That formula could not be read.'); return null; }
+  }
+  function elMode(trig: HTMLElement) {
+    trig.textContent = `S[y] = ∫ L dx from x = ${ST.a} to ${ST.b}   with   y(${ST.a}) = ${ST.A}, y(${ST.b}) = ${ST.B};   Euler–Lagrange: d/dx(∂L/∂p) − ∂L/∂y = 0`;
+    Lfn = parseL(); if (!Lfn) return; if (!(ST.b > ST.a)) { fail('The end x = b must be bigger than the start x = a.'); return; }
+    const L = Lfn; const bad = (() => { for (let i = 0; i <= 10; i++) { const x = ST.a + (ST.b - ST.a) * i / 10, y = ST.A + (ST.B - ST.A) * i / 10; if (!Number.isFinite(L(x, y, (ST.B - ST.A) / (ST.b - ST.a)))) return `L is not a number at x = ${sig(x, 3)}, y = ${sig(y, 3)} on the straight line between the ends. Try different end values.`; } return ''; })();
+    if (bad) { fail(bad); curves = [{ name: 'straight line', x: [ST.a, ST.b], y: [ST.A, ST.B], dash: true }]; return; }
+    solved = C.solveDirect(L, ST.a, ST.b, ST.A, ST.B, ST.n);
+    const x = Array.from(solved.x), y = Array.from(solved.y);
+    if (!solved.ok) { curves = [{ name: 'best attempt', x, y, dash: true }, { name: 'straight line', x: [ST.a, ST.b], y: [ST.A, ST.B], dash: true }]; status = 'No stationary curve found. ' + solved.why; facts.push(['Straight-line action', sig(C.action(L, [ST.a, ST.b], [ST.A, ST.B]), 6), 'for comparison']); const q = C.legendre(L, solved.x, solved.y); if (q.kind === 'zero') note = 'L is (nearly) linear in p: L_pp = 0 everywhere, so the Euler–Lagrange equation does not fix a curve.'; return; }
+    const sh = C.shoot(L, ST.a, ST.b, ST.A, ST.B, 400); let agree = NaN; if (sh.ok) { agree = 0; for (let i = 0; i <= 400; i++) { const t = i / 400, k = Math.round(t * ST.n); agree = Math.max(agree, Math.abs(sh.y[i] - solved.y[k])); } }
+    const res = C.elResidual(L, solved.x, solved.y), lg = C.legendre(L, solved.x, solved.y);
+    const Sstar = solved.S; const eMax = Math.max(0.5 * Math.max(Math.abs(ST.B - ST.A), 1), 0.5); $<HTMLInputElement>('.cv-eps').max = String(eMax); $<HTMLInputElement>('.cv-eps').min = String(-eMax); ST.eps = Math.max(-eMax, Math.min(eMax, ST.eps)); $<HTMLInputElement>('.cv-eps').value = String(ST.eps);
+    const tr = x.map((xx, i) => y[i] + ST.eps * Math.sin(ST.k * Math.PI * (xx - ST.a) / (ST.b - ST.a)));
+    const St = C.action(L, solved.x, Float64Array.from(tr));
+    curves = [{ name: 'stationary curve y*(x)', x, y }, { name: 'trial curve y* + ε η', x, y: tr, dash: true }];
+    facts.push(['Action S[y*]', sig(Sstar, 7), 'on the stationary curve'], ['Action on trial curve', sig(St, 7), `ε = ${sig(ST.eps, 3)}`], ['Change ΔS', (St - Sstar >= 0 ? '+' : '−') + sig(Math.abs(St - Sstar), 3), St - Sstar > 1e-9 ? 'action went up: y* looks like a minimum' : St - Sstar < -1e-9 ? 'action went DOWN: y* is not a minimum' : 'no change at ε = 0'],
+      ['Euler–Lagrange residual', res.toExponential(1), 'd/dx(L_p) − L_y along the curve'], ['Legendre test (L_pp)', lg.kind === 'minimum' ? 'positive' : lg.kind === 'maximum' ? 'negative' : lg.kind === 'zero' ? 'zero' : 'changes sign', `from ${sig(lg.min, 3)} to ${sig(lg.max, 3)}`],
+      ['Solver', `${solved.iters} Newton steps`, Number.isFinite(agree) ? `shooting agrees to ${agree.toExponential(1)}` : 'shooting did not converge']);
+    status = lg.kind === 'minimum' ? 'Stationary curve found. The Legendre test says it is a local minimum.' : lg.kind === 'maximum' ? 'Stationary curve found, but L_pp < 0: it is a maximum of the action, not a minimum.' : 'Stationary curve found. L_pp changes sign or vanishes, so the test cannot say whether it is a minimum.';
+    const kdist = ST.k; void kdist;
+    const eps = 0, E = eMax; const xs: number[] = [], ys: number[] = []; for (let i = 0; i <= 40; i++) { const e = -E + 2 * E * i / 40; xs.push(e); ys.push(C.trialAction(L, solved.x, solved.y, e, ST.k)); } void eps;
+    second = () => drawSecond(xs, ys, ST.eps, 'wiggle size ε', 'action S'); 
+    const cap = $<HTMLElement>('.cv-cap2'); cap.textContent = 'The action as you change ε. At ε = 0 the curve is the stationary one: the slope of this picture is 0 there. A U shape means a minimum, an upside-down U a maximum, a flat line means the action does not depend on the curve.';
+    note = presetNote();
+  }
+  function presetNote(): string {
+    const s = ST.Lsrc.replace(/\s/g, ''); const S0 = solved?.S ?? NaN;
+    if (s === 'sqrt((1+p^2)/y)') return `Cycloid check: the action should be √2 × (θ₂ − θ₁) = ${sig(Math.SQRT2 * 2, 6)} for this arc; the solver gives ${sig(S0, 6)}. Time = action/√(2g).`;
+    if (s === 'sqrt(1/(1-x^2)+(1-x^2)*p^2)') { const z1 = ST.a, z2 = ST.b, d = ST.B - ST.A; return `Great-circle distance between the points: arccos(z₁z₂ + √((1−z₁²)(1−z₂²)) cos Δφ) = ${sig(Math.acos(z1 * z2 + Math.sqrt((1 - z1 * z1) * (1 - z2 * z2)) * Math.cos(d)), 6)}; the solver's action is ${sig(S0, 6)}.`; }
+    if (s === 'y*sqrt(1+p^2)') return `Surface area / (2π) of the film, and the exact catenary y = cosh x: the solver's curve differs from it by at most ${sig(Math.max(...Array.from(solved!.x, (xx, i) => Math.abs(solved!.y[i] - Math.cosh(xx)))), 2)}.`;
+    return '';
+  }
+  function brachMode() {
+    const X = ST.X, Y = ST.Y; if (!(X > 0) || !(Y > 0)) { fail('Enter positive numbers for how far across and how far down the bead goes (metres).'); return; }
+    const g = 9.80665; const cyc = C.cycloidThrough(X, Y, g); const M = 400;
+    const mk = (f: (t: number) => [number, number]) => { const px: number[] = [], py: number[] = []; for (let i = 0; i <= M; i++) { const p = f(i / M); px.push(p[0]); py.push(p[1]); } return { px, py }; };
+    const stra = mk((t) => [X * t, Y * t]); const cy = mk((t) => C.cycloidPoint(cyc, cyc.theta * t));
+    const R = (X * X + Y * Y) / (2 * X); const arcA = Math.atan2(Y, R - X); // from vertical tangent at origin round the centre (R, 0)
+    const arc = mk((t) => { const th = Math.PI - arcA * t * 0 - (Math.PI - Math.atan2(Y, X - R)) * t; return [R + R * Math.cos(th), R * Math.sin(th)]; });
+    const sq = mk((t) => [X * t * t, Y * t]); // x = X (y/Y)^2: a parabola lying on its side, starts vertically
+    const bend = mk((t) => [X * t, Y * t + ST.bend * Y * 0.8 * Math.sin(Math.PI * t) * (1 - 0.5 * t)]);
+    const own = bend.py.every((v) => v >= -1e-9);
+    const items = [{ name: 'Straight chute', ...stra, color: OKABE_ITO[0] }, { name: 'Cycloid', ...cy, color: OKABE_ITO[1] }, { name: 'Circular arc', ...arc, color: OKABE_ITO[2] }, { name: 'Parabola on its side', ...sq, color: OKABE_ITO[3] }, ...(own ? [{ name: 'Your curve', ...bend, color: OKABE_ITO[4] }] : [])];
+    race = items.map((it) => ({ px: it.px, py: it.py, clock: C.pathClock(it.px, it.py, g), name: it.name, color: it.color, time: C.pathTime(it.px, it.py, g) }));
+    curves = items.map((it) => ({ name: it.name, x: it.px, y: it.py, color: it.color }));
+    const tS = C.straightTime(X, Y, g); const sorted = [...race].sort((a, b) => a.time - b.time);
+    facts = race.map((r) => [r.name, sig(r.time, 5) + ' s', r === sorted[0] ? 'fastest' : '+' + ((r.time / sorted[0].time - 1) * 100).toFixed(1) + '%']);
+    facts.push(['Exact cycloid time', sig(cyc.time, 6) + ' s', `θ = ${sig(cyc.theta, 4)}, a = ${sig(cyc.a, 4)} m`]);
+    status = own || ST.bend === 0 ? `The cycloid takes ${sig(cyc.time, 4)} s; the straight chute ${sig(tS, 4)} s (${((tS / cyc.time - 1) * 100).toFixed(1)}% slower).` : 'Your curve dips above the start line, so it is left out.';
+    note = cyc.theta > Math.PI + 1e-6 ? 'The best curve dips below the end point and climbs back up, as it must when X is more than π/2 times Y.' : '';
+    $<HTMLElement>('.cv-cap1').textContent = 'The bead starts at rest at the top left and slides without friction; depth is down the page.';
+    second = () => drawBars(race.map((r) => ({ name: r.name, v: r.time, color: r.color })), 'time (s)');
+    $<HTMLElement>('.cv-cap2').textContent = 'Fall time for each curve. The cycloid is the shortest bar for every end point; the straight line is the shortest path but never the quickest unless the drop is vertical.';
+  }
+  function chainMode() {
+    const d = ST.d, h = ST.h, len = ST.len; if (!(d > 0)) { fail('The gap between the two hooks must be positive.'); return; }
+    const chord = Math.hypot(d, h); const k = C.chain(d, h, len);
+    if (!k) { status = len > 0 && len <= chord * (1 + 1e-12) ? `The chain (${sig(len, 4)}) is not longer than the gap between the hooks (${sig(chord, 4)}): it cannot hang, it would have to stretch.` : 'Enter a chain length.'; curves = [{ name: 'taut line', x: [0, d], y: [0, h], dash: true }]; return; }
+    const M = 300, xs: number[] = [], cy: number[] = []; for (let i = 0; i <= M; i++) { const x = d * i / M; xs.push(x); cy.push(C.chainY(k, x)); }
+    // parabola with the same length: y = h x/d - s x (d - x)/d^2 * 4 ... sag s found by bisection
+    const par = (s: number) => xs.map((x) => h * x / d - 4 * s * x * (d - x) / (d * d)); const lenOf = (ys: number[]) => { let l = 0; for (let i = 1; i < xs.length; i++) l += Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]); return l; };
+    let lo = 0, hi = len; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (lenOf(par(m)) < len) lo = m; else hi = m; } const py = par((lo + hi) / 2);
+    const arcI = C.arcOver(chord, len); const ax: number[] = [], ay: number[] = [];
+    if (arcI) { const ang = Math.atan2(h, d), R = arcI.R, Tx = Math.cos(ang), Ty = Math.sin(ang), Nx = -Math.sin(ang), Ny = Math.cos(ang);
+      for (let i = 0; i <= M; i++) { const t = -arcI.phi + 2 * arcI.phi * i / M; const u = R * Math.sin(t), v = R * Math.cos(arcI.phi) - R * Math.cos(t); ax.push(d / 2 + u * Tx + v * Nx); ay.push(h / 2 + u * Ty + v * Ny); } }
+    const meanY = (X: number[], Y2: number[]) => { let s = 0, l = 0; for (let i = 1; i < X.length; i++) { const dl = Math.hypot(X[i] - X[i - 1], Y2[i] - Y2[i - 1]); s += dl * (Y2[i] + Y2[i - 1]) / 2; l += dl; } return s / l; };
+    curves = [{ name: 'Catenary', x: xs, y: cy, color: OKABE_ITO[0] }, { name: 'Parabola, same length', x: xs, y: py, color: OKABE_ITO[1], dash: true }]; if (ax.length) curves.push({ name: 'Circular arc, same length', x: ax, y: ay, color: OKABE_ITO[2], dash: true });
+    const mc = meanY(xs, cy), mp = meanY(xs, py), ma = ax.length ? meanY(ax, ay) : NaN;
+    facts = [['Catenary a', sig(k.a, 5), 'y = a cosh((x − x₀)/a) + c'], ['Lowest point', sig(Math.min(...cy), 5), `at x = ${sig(Math.max(0, Math.min(d, k.x0)), 4)}`], ['Mean height: catenary', sig(mc, 5), 'lowest of the three'], ['Mean height: parabola', sig(mp, 5), '+' + sig(mp - mc, 3)]]; if (ax.length) facts.push(['Mean height: arc', sig(ma, 5), '+' + sig(ma - mc, 3)]);
+    status = `A chain of length ${sig(len, 4)} hung ${sig(d, 4)} apart sags ${sig(-Math.min(...cy), 4)} below the left hook. The catenary has the lowest centre of mass of any curve of that length.`;
+    $<HTMLElement>('.cv-cap1').textContent = 'Solid: the catenary. Dashed: a parabola and a circular arc of the same length through the same two hooks.'; second = null;
+    $<HTMLElement>('.cv-cap2').textContent = '';
+  }
+  function filmMode() {
+    const q = ST.q; const gs = C.goldschmidt(); const r = 1, h = q * r; const roots = C.catenoids(h, r); const disc = 2 * Math.PI * r * r;
+    $<HTMLElement>('.cv-cap1').textContent = 'Side view of two rings (radius 1) a distance 2h apart, and the soap film between them. Solid: the stable catenoid. Dashed: the unstable one.';
+    const prof = (c: number) => { const xs: number[] = [], ys: number[] = []; for (let i = 0; i <= 200; i++) { const x = -h + 2 * h * i / 200; xs.push(x); ys.push(c * Math.cosh(x / c)); } return { xs, ys }; };
+    if (roots) { const s = prof(roots.stable), u = prof(roots.unstable); curves = [{ name: 'Stable catenoid', x: s.xs, y: s.ys, color: OKABE_ITO[0] }, { name: 'Unstable catenoid', x: u.xs, y: u.ys, color: OKABE_ITO[1], dash: true }]; } else curves = [{ name: 'Disc on the left', x: [-h, -h], y: [0, r], color: OKABE_ITO[3] }, { name: 'Disc on the right', x: [h, h], y: [0, r], color: OKABE_ITO[3] }];
+    curves.push({ name: 'Ring', x: [-h, -h], y: [r, r], color: '#000000' }); curves.push({ name: 'Ring', x: [h, h], y: [r, r], color: '#000000' });
+    const As = roots ? C.catenoidArea(roots.stable, h) : NaN, Au = roots ? C.catenoidArea(roots.unstable, h) : NaN;
+    facts = [['h / r', sig(q, 4), `rings ${sig(2 * h, 4)} apart (radius 1)`], ['Ring-gap limit h/r', sig(gs.exists, 6), 'no catenoid above this (gap 1.3255 r)'], ['Switch to two discs', sig(gs.equalArea, 5), 'discs are smaller above this'], ['Two flat discs', sig(disc, 6), '2 π r²']];
+    if (roots) facts.splice(1, 0, ['Stable waist radius c', sig(roots.stable, 5), `area ${sig(As, 6)}`], ['Unstable waist radius', sig(roots.unstable, 5), `area ${sig(Au, 6)}`]);
+    if (!roots) status = `h/r = ${sig(q, 4)} is above ${sig(gs.exists, 5)}: no catenoid fits between the rings. The film pops into two flat discs (the Goldschmidt solution). Euler–Lagrange finds no smooth surface here.`;
+    else if (q > gs.equalArea) status = `Two catenoids exist, but the flat discs (area ${sig(disc, 5)}) have less area than the stable catenoid (${sig(As, 5)}). The film is only metastable: a small poke makes it collapse to two discs.`;
+    else status = `The stable catenoid (area ${sig(As, 5)}) has less area than two discs (${sig(disc, 5)}), so a real soap film sits there. The narrow one (${sig(Au, 5)}) is unstable: a saddle that a film would never hold.`;
+    second = () => {
+      const pts: [number, number][] = [], pts2: [number, number][] = []; for (let i = 1; i <= 100; i++) { const hh = gs.exists * i / 100; const rt = C.catenoids(hh, 1); if (rt) { pts.push([hh, C.catenoidArea(rt.stable, hh) / disc]); pts2.push([hh, C.catenoidArea(rt.unstable, hh) / disc]); } }
+      drawLines([{ pts, color: OKABE_ITO[0] }, { pts: pts2, color: OKABE_ITO[1], dash: true }, { pts: [[0, 1], [0.8, 1]], color: OKABE_ITO[3] }], 'half-gap ÷ ring radius (h/r)', 'area ÷ two discs', roots ? [q, As / disc] : [q, 1], [[gs.equalArea, 'switch'], [gs.exists, 'limit']]);
+    };
+    $<HTMLElement>('.cv-cap2').textContent = 'Area of each catenoid divided by the area of two flat discs. Blue: stable. Orange dashed: unstable. Green: the discs (1). Below the switch the catenoid wins; above it the discs win; at the limit the two catenoids merge and vanish.';
+  }
+  function isoMode() {
+    const d = ST.d, ratio = ST.ratio; if (!(d > 0)) { fail('The wall length must be positive.'); return; } const len = d * ratio; const a = C.arcOver(d, len); if (!a) { status = 'The rope must be longer than the wall length.'; return; }
+    const M = 300; const ax: number[] = [], ay: number[] = [];
+    for (let i = 0; i <= M; i++) { const t = -a.phi + 2 * a.phi * i / M; ax.push(d / 2 + a.R * Math.sin(t)); ay.push(a.R * Math.cos(t) - a.R * Math.cos(a.phi)); }
+    const tri = C.triangleArea(d, len), th = Math.sqrt(Math.max(0, (len / 2) ** 2 - (d / 2) ** 2));
+    const lenSin = (hh: number) => { let l = 0, px = 0, py = 0; for (let i = 1; i <= 400; i++) { const x = d * i / 400, y = hh * Math.sin(Math.PI * x / d); l += Math.hypot(x - px, y - py); px = x; py = y; } return l; }; let lo = 0, hi = len; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (lenSin(m) < len) lo = m; else hi = m; } const hs = (lo + hi) / 2;
+    const sx: number[] = [], sy: number[] = []; for (let i = 0; i <= M; i++) { const x = d * i / M; sx.push(x); sy.push(hs * Math.sin(Math.PI * x / d)); } const sinArea = hs * d * 2 / Math.PI;
+    curves = [{ name: 'Circular arc', x: ax, y: ay, color: OKABE_ITO[0] }, { name: 'Triangle', x: [0, d / 2, d], y: [0, th, 0], color: OKABE_ITO[1], dash: true }, { name: 'Sine bump', x: sx, y: sy, color: OKABE_ITO[2], dash: true }, { name: 'Wall', x: [-d * 0.1, d * 1.1], y: [0, 0], color: '#888888' }];
+    facts = [['Arc area', sig(a.area, 6), a.phi > Math.PI / 2 ? 'more than a half-disc' : 'less than a half-disc'], ['Triangle area', sig(tri, 6), `${sig(tri / a.area * 100, 3)}% of the arc`], ['Sine bump area', sig(sinArea, 6), `${sig(sinArea / a.area * 100, 3)}% of the arc`], ['Arc radius', sig(a.R, 5), `half-angle ${sig(a.phi, 4)} rad`]];
+    status = `With a rope of length ${sig(len, 4)} against a wall of ${sig(d, 4)}, the circular arc encloses ${sig(a.area, 5)}. No other shape of that length encloses more.`;
+    $<HTMLElement>('.cv-cap1').textContent = 'The wall is the grey line. Each shape has the same rope length. Circular arc (solid), triangle and sine bump (dashed).';
+    second = () => drawBars([{ name: 'Arc', v: a.area, color: OKABE_ITO[0] }, { name: 'Triangle', v: tri, color: OKABE_ITO[1] }, { name: 'Sine bump', v: sinArea, color: OKABE_ITO[2] }], 'area');
+    $<HTMLElement>('.cv-cap2').textContent = 'Area enclosed between the rope and the wall. The arc is always the tallest bar (Dido\'s problem: the isoperimetric inequality).';
+  }
+
+  // ----- drawing -----
+  const fit = (cv: HTMLCanvasElement, r: number) => { const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || cv.parentElement!.clientWidth - 32 || 320))); const h = Math.round(w * r), dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  function axes(ctx: CanvasRenderingContext2D, pal: ReturnType<typeof pagePalette>, w: number, h: number, x0: number, x1: number, y0: number, y1: number, ml = 44, flipY = false, xl = '', yl = '') {
+    const mt = 10, mr = 10, mb = 24; const pw = w - ml - mr, ph = h - mt - mb; const X = (v: number) => ml + (v - x0) / (x1 - x0) * pw, Y = (v: number) => mt + (flipY ? (v - y0) / (y1 - y0) : 1 - (v - y0) / (y1 - y0)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ty = niceTicks(y0, y1, 5), sy = ty.length > 1 ? ty[1] - ty[0] : 1; for (const v of ty) { const y = Y(v); if (y < mt - 1 || y > mt + ph + 1) continue; ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(w - mr, y); ctx.stroke(); ctx.fillText(tickLabel(v, sy), ml - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const tx = niceTicks(x0, x1, 6), sx = tx.length > 1 ? tx[1] - tx[0] : 1; for (const v of tx) { const x = X(v); if (x < ml - 1 || x > ml + pw + 1) continue; ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, mt + ph); ctx.stroke(); ctx.fillText(tickLabel(v, sx), x, mt + ph + 4); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(ml, mt, pw, ph); if (xl) { ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.fillText(xl, w - mr, mt + ph - 14); } void yl;
+    return { X, Y, mt, pw, ph, ml };
+  }
+  function drawMain() {
+    const pal = pagePalette(); const dark = pal.bg !== '#ffffff'; const col = (c?: string, i = 0) => (c && c !== '#000000' ? (dark && c === '#0072B2' ? '#56B4E9' : c) : (dark ? ['#56B4E9', '#E69F00', '#5fd3a8', '#CC79A7'][i % 4] : OKABE_ITO[i % 4]));
+    const geo = mode !== 'el';
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const c of curves) c.x.forEach((v, i) => { if (v < x0) x0 = v; if (v > x1) x1 = v; const y = c.y[i]; if (Number.isFinite(y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; } });
+    if (!Number.isFinite(x0)) { x0 = 0; x1 = 1; y0 = 0; y1 = 1; } if (!(x1 > x0)) x1 = x0 + 1; if (!(y1 > y0)) { y0 -= 0.5; y1 += 0.5; }
+    let px = 0.04 * (x1 - x0), py = 0.08 * (y1 - y0); x0 -= px; x1 += px; y0 -= py; y1 += py;
+    let ratio = 0.62;
+    if (geo) { const wx = x1 - x0, wy = y1 - y0; ratio = Math.max(0.35, Math.min(1.1, wy / wx * 1.0 + 0.1)); }
+    const { ctx, w, h } = fit(cvM, ratio); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (geo) { const ml = 44, mt = 10, mr = 10, mb = 24, pw = w - ml - mr, ph = h - mt - mb; const sc = Math.min(pw / (x1 - x0), ph / (y1 - y0)); const cxm = (x0 + x1) / 2, cym = (y0 + y1) / 2; x0 = cxm - pw / sc / 2; x1 = cxm + pw / sc / 2; y0 = cym - ph / sc / 2; y1 = cym + ph / sc / 2; }
+    const flip = mode === 'brach'; const A = axes(ctx, pal, w, h, x0, x1, y0, y1, 44, flip);
+    view = { x0, x1, y0, y1, ml: A.ml, mt: A.mt, pw: A.pw, ph: A.ph, flipY: flip, equal: geo };
+    ctx.save(); ctx.beginPath(); ctx.rect(A.ml, A.mt, A.pw, A.ph); ctx.clip(); ctx.lineJoin = 'round';
+    curves.forEach((c, i) => { ctx.strokeStyle = col(c.color, i); ctx.lineWidth = c.dash ? 1.8 : 2.4; ctx.setLineDash(c.dash ? [6, 4] : []); ctx.beginPath(); c.x.forEach((v, j) => (j ? ctx.lineTo(A.X(v), A.Y(c.y[j])) : ctx.moveTo(A.X(v), A.Y(c.y[j])))); ctx.stroke(); ctx.setLineDash([]); });
+    if (mode === 'film') { ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; for (const hx of [-ST.q, ST.q]) { ctx.beginPath(); ctx.moveTo(A.X(hx), A.Y(0)); ctx.lineTo(A.X(hx), A.Y(1)); ctx.stroke(); ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(A.X(hx), A.Y(1), 4, 0, 7); ctx.fill(); } }
+    if (mode === 'brach') { ctx.fillStyle = pal.ink; for (const [bx, by] of [[0, 0], [ST.X, ST.Y]]) { ctx.beginPath(); ctx.arc(A.X(bx), A.Y(by), 4, 0, 7); ctx.fill(); } if (raceT >= 0) race.forEach((r) => { const p = C.pointAtTime(r.px, r.py, r.clock, raceT); ctx.fillStyle = r.color; ctx.beginPath(); ctx.arc(A.X(p[0]), A.Y(p[1]), 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke(); }); }
+    if (mode === 'el' && curves.length > 1) { const c = curves[1]; const i = Math.floor(c.x.length / (2 * ST.k)); ctx.fillStyle = col(OKABE_ITO[1], 1); ctx.beginPath(); ctx.arc(A.X(c.x[i]), A.Y(c.y[i]), 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.restore();
+    // legend
+    ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; let ly = A.mt + 10; const named = curves.filter((c) => c.name !== 'Ring' && c.name !== 'Wall'); named.forEach((c, i) => { ctx.strokeStyle = col(c.color, i); ctx.lineWidth = 2.4; ctx.setLineDash(c.dash ? [4, 3] : []); ctx.beginPath(); ctx.moveTo(A.ml + 8, ly); ctx.lineTo(A.ml + 28, ly); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = pal.ink; ctx.fillText(c.name, A.ml + 33, ly); ly += 15; });
+    if (mode === 'el') $<HTMLElement>('.cv-cap1').textContent = 'Blue: the stationary curve the solver found. Orange dashed: your trial curve, the stationary one plus ε times a sine wiggle that is zero at both ends. Drag the dot, or use the slider.';
+  }
+  function drawSecond(xs: number[], ys: number[], cur: number, xl: string, yl: string) {
+    const pal = pagePalette(); const { ctx, w, h } = fit(cvS, 0.55); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    let lo = Math.min(...ys), hi = Math.max(...ys); if (!(hi > lo)) { lo -= 0.5; hi += 0.5; } const p = 0.08 * (hi - lo); const A = axes(ctx, pal, w, h, xs[0], xs[xs.length - 1], lo - p, hi + p, 56, false, xl, yl);
+    ctx.strokeStyle = OKABE_ITO[0]; ctx.lineWidth = 2.4; ctx.beginPath(); xs.forEach((x, i) => (i ? ctx.lineTo(A.X(x), A.Y(ys[i])) : ctx.moveTo(A.X(x), A.Y(ys[i])))); ctx.stroke();
+    const mid = ys[Math.floor(ys.length / 2)]; ctx.fillStyle = pal.muted; ctx.beginPath(); ctx.arc(A.X(0), A.Y(mid), 4, 0, 7); ctx.fill();
+    let cy = mid; { const t = (cur - xs[0]) / (xs[xs.length - 1] - xs[0]) * (xs.length - 1); const i = Math.max(0, Math.min(xs.length - 2, Math.floor(t))); cy = ys[i] + (ys[i + 1] - ys[i]) * (t - i); }
+    ctx.fillStyle = OKABE_ITO[1]; ctx.beginPath(); ctx.arc(A.X(cur), A.Y(cy), 6, 0, 7); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.stroke();
+  }
+  function drawBars(items: { name: string; v: number; color: string }[], label: string) {
+    const pal = pagePalette(); const { ctx, w, h } = fit(cvS, 0.5); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const mx = Math.max(...items.map((i) => i.v)) * 1.15; const left = 135, top = 10, bh = Math.min(26, (h - 30) / items.length - 6);
+    ctx.font = '12px system-ui, sans-serif'; ctx.textBaseline = 'middle'; items.forEach((it, i) => { const y = top + i * (bh + 8); ctx.fillStyle = pal.ink; ctx.textAlign = 'right'; ctx.fillText(it.name, left - 8, y + bh / 2); ctx.fillStyle = it.color; ctx.fillRect(left, y, (w - left - 60) * it.v / mx, bh); ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.fillText(sig(it.v, 4), left + (w - left - 60) * it.v / mx + 6, y + bh / 2); });
+    ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.fillText(label, w - 8, h - 8);
+  }
+  function drawLines(lines: { pts: [number, number][]; color: string; dash?: boolean }[], xl: string, yl: string, mark: [number, number], vlines: [number, string][]) {
+    const pal = pagePalette(); const { ctx, w, h } = fit(cvS, 0.55); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); let lo = Infinity, hi = -Infinity, xh = 0; for (const l of lines) for (const p of l.pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); xh = Math.max(xh, p[0]); }
+    lo = Math.min(lo, 0.9); hi = Math.min(hi, 3); const A = axes(ctx, pal, w, h, 0, 0.8, lo - 0.05, hi + 0.05, 44, false, xl, yl);
+    ctx.save(); ctx.beginPath(); ctx.rect(A.ml, A.mt, A.pw, A.ph); ctx.clip(); for (const l of lines) { ctx.strokeStyle = l.color; ctx.lineWidth = 2.2; ctx.setLineDash(l.dash ? [6, 4] : []); ctx.beginPath(); l.pts.forEach((p, i) => (i ? ctx.lineTo(A.X(p[0]), A.Y(p[1])) : ctx.moveTo(A.X(p[0]), A.Y(p[1])))); ctx.stroke(); } ctx.setLineDash([]);
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; for (const [vx, nm] of vlines) { ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(A.X(vx), A.mt); ctx.lineTo(A.X(vx), A.mt + A.ph); ctx.stroke(); ctx.setLineDash([]); ctx.fillText(nm, A.X(vx), A.mt + 10); }
+    ctx.fillStyle = OKABE_ITO[5]; ctx.beginPath(); ctx.arc(A.X(mark[0]), A.Y(Math.min(mark[1], hi)), 5, 0, 7); ctx.fill(); ctx.restore(); ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(yl, A.ml + 6, h - 8);
+  }
+  function draw() {
+    drawMain(); const sec = cvS; sec.hidden = !second; $<HTMLElement>('.cv-cap2').hidden = !second; if (second) second();
+    $<HTMLElement>('.cv-status').textContent = status; $<HTMLElement>('.cv-note').textContent = note; $<HTMLElement>('.cv-ev').textContent = sig(ST.eps, 3);
+    $<HTMLElement>('.cv-facts').innerHTML = facts.map((f) => `<div><dt>${f[0]}</dt><dd>${f[1]}${f[2] ? `<small>${f[2]}</small>` : ''}</dd></div>`).join('');
+  }
+
+  // ----- interaction -----
+  function toData(e: PointerEvent): [number, number] | null { const r = cvM.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; const u = (px - view.ml) / view.pw, v = (py - view.mt) / view.ph; if (u < 0 || u > 1 || v < 0 || v > 1) return null; return [view.x0 + u * (view.x1 - view.x0), view.flipY ? view.y0 + v * (view.y1 - view.y0) : view.y1 - v * (view.y1 - view.y0)]; }
+  let dragging = false;
+  function onMain(e: PointerEvent) {
+    const p = toData(e); if (!p) return;
+    if (mode === 'el' && solved?.ok && Lfn) {
+      const t = (p[0] - ST.a) / (ST.b - ST.a); const eta = Math.sin(ST.k * Math.PI * t); const i = Math.max(0, Math.min(ST.n, Math.round(t * ST.n)));
+      if (e.type === 'pointerdown') dragging = true; if (dragging && Math.abs(eta) > 0.25) { const eMax = +$<HTMLInputElement>('.cv-eps').max; ST.eps = Math.max(-eMax, Math.min(eMax, (p[1] - solved.y[i]) / eta)); $<HTMLInputElement>('.cv-eps').value = String(ST.eps); compute(); }
+      $<HTMLElement>('.cv-read').textContent = `x = ${sig(p[0], 4)}; stationary y* = ${sig(solved.y[i], 5)}`; if (dragging) e.preventDefault();
+    } else $<HTMLElement>('.cv-read').textContent = `x = ${sig(p[0], 4)}, ${mode === 'brach' ? 'depth' : 'y'} = ${sig(p[1], 4)}`;
+  }
+  cvM.addEventListener('pointerdown', (e) => { onMain(e); if (dragging) cvM.setPointerCapture(e.pointerId); }); cvM.addEventListener('pointermove', onMain);
+  const stop = () => { dragging = false; }; cvM.addEventListener('pointerup', stop); cvM.addEventListener('pointercancel', stop); cvM.style.touchAction = 'pan-y';
+  $<HTMLInputElement>('.cv-eps').addEventListener('input', (e) => { ST.eps = +(e.target as HTMLInputElement).value; compute(); });
+  $<HTMLSelectElement>('.cv-k').addEventListener('change', (e) => { ST.k = +(e.target as HTMLSelectElement).value; compute(); });
+  $<HTMLSelectElement>('.cv-mode').addEventListener('change', (e) => { mode = (e.target as HTMLSelectElement).value as Mode; $<HTMLElement>('.cv-why').textContent = ''; fillParams(); compute(); });
+  $<HTMLSelectElement>('.cv-ex').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v === '') return; const ex = EXS[+v]; mode = ex.mode; Object.assign(ST, { eps: 0, k: 1, bend: 0 }, ex.set); $<HTMLSelectElement>('.cv-k').value = '1'; $<HTMLElement>('.cv-why').textContent = (ex.broken ? 'Broken case. ' : '') + ex.why; fillParams(); compute(); });
+  $<HTMLElement>('.cv-race').addEventListener('click', () => {
+    cancelAnimationFrame(raf); if (!race.length) return; const T = Math.max(...race.map((r) => r.time)); const slow = Math.min(1, 3 / T); const t0 = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { raceT = T; draw(); return; }
+    const tick = (now: number) => { raceT = (now - t0) / 1000 / slow * 1; draw(); if (raceT < T) raf = requestAnimationFrame(tick); else { raceT = T; draw(); } }; raf = requestAnimationFrame(tick);
+  });
+  window.addEventListener('resize', draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $<HTMLElement>('.cv-png').addEventListener('click', () => {
+    const pal = pagePalette(); const parts = [cvM, ...(second ? [cvS] : [])]; const W = Math.max(...parts.map((c) => c.width)), pad = 44; const H = parts.reduce((a, c) => a + c.height, 0) + pad + 28;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(MODES[mode], 10, 10);
+    let y = pad; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; } x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Calculus of variations', 10, H - 22); c.toBlob((b) => b && save(b, fileSafe('variations-' + mode) + '.png', 'image/png'));
+  });
+  $<HTMLElement>('.cv-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['curve', 'x', 'y']]; for (const c of curves) c.x.forEach((v, i) => rows.push([c.name, v, c.y[i]])); save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('variations-' + mode) + '.csv', 'text/csv'); });
+
+  fillExamples(); fillModes(); fillParams(); compute();
+  { const e = parseEq(location.search, 1)[0]; if (e) { mode = 'el'; ST.Lsrc = e; fillParams(); compute(); } }
+  (window as any).__cv = { get solved() { return solved; }, get facts() { return facts; }, get status() { return status; }, get race() { return race; }, ST };
+</script>

@@ -19,4 +19,13 @@ export default async (check) => {
   check('thermo: a ΔCp correction moves ln K at 65 °C by only 0.02', near(T.lnK(dH338 - (338.15 * dS338) / 1000, 338.15), 180.493, 0.002));
   const half = T.reaction([put(-1, 'CO', 'g'), put(-0.5, 'O2', 'g'), put(1, 'CO2', 'g')]);
   check('thermo: written per mole of CO, every reaction value halves', near(half.dH, r.dH / 2, 1e-9) && near(half.dS, r.dS / 2, 1e-9) && near(half.dH, -282.98, 0.005) && near(T.lnK(half.dG, 298.15), T.lnK(r.dG, 298.15) / 2, 1e-9));
+
+  // Blog article uranus-neptune-carbon-monoxide-quench-oxygen-c-o-ratio-thermochemistry-check (Briand et al. 2026, A&A 714, A364):
+  // CO + 3H2 -> CH4 + H2O(g). The table gives -205.90 kJ/mol and -214.56 J/(mol K), turning over at 959.6 K. NIST-JANAF
+  // (tables C-067, C-093, H-064) gives dG = +27.177 kJ/mol at 1000 K (K = 0.0381, turnover near 892 K): the constant-dH,
+  // constant-dS shortcut that the guide states overstates K about ninefold there. This pins both, so the limit stays documented.
+  const m = T.reaction([put(-1, 'CO', 'g'), put(-3, 'H2', 'g'), put(1, 'CH4', 'g'), put(1, 'H2O', 'g')]);
+  check('thermo: CO + 3H₂ → CH₄ + H₂O(g): ΔH −205.90, ΔS −214.56, turns over at 959.6 K', near(m.dH, -205.9, 0.005) && near(m.dS, -214.56, 0.005) && near(T.crossover(m.dH, m.dS), 959.64, 0.05));
+  const k1000 = Math.exp(T.lnK(T.dGat(m.dH, m.dS, 1000), 1000)), kJanaf = Math.exp(T.lnK(19.492 - 192.590 + 200.275, 1000));
+  check('thermo: methanation K at 1000 K is 0.353 with 298 K values held, 9.3 times the JANAF 0.0381', near(k1000, 0.3534, 0.0005) && near(kJanaf, 0.03806, 0.00005) && near(k1000 / kJanaf, 9.29, 0.02));
 };

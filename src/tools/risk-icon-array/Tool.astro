@@ -1,0 +1,110 @@
+---
+// #T2233 Risk icon array maker: 100 or 1000 icons per group to show absolute risk, with SVG and PNG downloads.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax ria">
+  <div class="ax-card">
+    <h2>Risks to show</h2>
+    <p class="ax-help" style="margin-top:0">Type each risk as a percentage (12 %), a proportion (0.12) or "x in N" (12 in 100). Example numbers are made up.</p>
+    <div class="ria-groups">
+      <div class="ax-grid ria-g"><label>Group 1 <input class="ria-l" value="Without treatment" maxlength="40" /></label><label>Risk <input class="ria-p" value="20 %" /></label></div>
+      <div class="ax-grid ria-g"><label>Group 2 (optional) <input class="ria-l" value="With treatment" maxlength="40" /></label><label>Risk <input class="ria-p" value="15 %" /></label></div>
+      <div class="ax-grid ria-g"><label>Group 3 (optional) <input class="ria-l" value="" maxlength="40" /></label><label>Risk <input class="ria-p" value="" /></label></div>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Out of <select class="ria-n"><option value="100" selected>100 people</option><option value="1000">1000 people</option></select></label>
+      <label>The event is <input class="ria-ev" value="cancer comes back in 10 years" maxlength="60" /></label>
+      <label>Icons <select class="ria-shape"><option value="person" selected>People</option><option value="circle">Circles</option><option value="square">Squares</option></select></label>
+      <label>Arrange <select class="ria-ar"><option value="order" selected>Filled first (easier to count)</option><option value="scatter">Scattered (shows chance)</option></select></label>
+    </div>
+    <p class="ax-err ria-err" hidden></p>
+  </div>
+  <div class="ax-card ria-out" hidden>
+    <h2>Icon array</h2>
+    <p class="ria-plain" aria-live="polite"></p>
+    <canvas class="ax-fig ria-fig" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small ria-svg">SVG (for slides and papers)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ria .ria-groups { display: grid; gap: 8px; }
+  .ria .ria-g { grid-template-columns: 2fr 1fr; }
+</style>
+
+<script>
+  import { parseRisk, filled, compare } from '../../lib/sci/iconarray';
+  import { paint, pagePalette, save, wireDownloads, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ria')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const COLS = ['#D55E00', '#0072B2', '#009E73'];
+  let fig: Figure | null = null, svg = '', plain = '';
+  type G = { label: string; p: number };
+
+  // One icon in a unit box at (x, y) of size s, drawn on canvas or as SVG.
+  const personPath = (x: number, y: number, s: number) => `M${x + s * 0.5} ${y + s * 0.05}a${s * 0.16} ${s * 0.16} 0 1 1 0 ${s * 0.32}a${s * 0.16} ${s * 0.16} 0 1 1 0 ${-s * 0.32}zM${x + s * 0.22} ${y + s * 0.95}v${-s * 0.4}q0 ${-s * 0.16} ${s * 0.16} ${-s * 0.16}h${s * 0.24}q${s * 0.16} 0 ${s * 0.16} ${s * 0.16}v${s * 0.4}z`;
+  function layout(groups: G[], n: number) {
+    const cols = n === 100 ? 10 : 40, rows = n / cols, cell = n === 100 ? 22 : 10, gap = 40, w = Math.max(360, cols * cell + 40);
+    const blockH = rows * cell + 46; return { cols, rows, cell, w, h: groups.length * blockH + 10, blockH, gap };
+  }
+  function draw(groups: G[], n: number, shape: string, scatter: boolean, pal: Palette) {
+    const L = layout(groups, n);
+    const items: { x: number; y: number; s: number; col: string }[] = [], texts: { x: number; y: number; t: string; bold: boolean }[] = [];
+    groups.forEach((g, gi) => {
+      const top = gi * L.blockH + 10, on = filled(n, g.p, scatter, 7 + gi), k = Math.round(g.p * n);
+      texts.push({ x: 20, y: top + 16, t: `${g.label}: ${k} in ${n}`, bold: true });
+      for (let i = 0; i < n; i++) { const r = Math.floor(i / L.cols), c = i % L.cols; items.push({ x: 20 + c * L.cell, y: top + 28 + r * L.cell, s: L.cell * 0.86, col: on.has(i) ? COLS[gi] : pal.line }); }
+    });
+    return { L, items, texts };
+  }
+  function toSvg(groups: G[], n: number, shape: string, scatter: boolean) {
+    const pal = { line: '#cfcfcf' } as Palette, d = draw(groups, n, shape, scatter, pal);
+    const el = d.items.map((it) => shape === 'person' ? `<path d="${personPath(it.x, it.y, it.s)}" fill="${it.col}"/>` : shape === 'circle' ? `<circle cx="${it.x + it.s / 2}" cy="${it.y + it.s / 2}" r="${it.s / 2}" fill="${it.col}"/>` : `<rect x="${it.x}" y="${it.y}" width="${it.s}" height="${it.s}" fill="${it.col}"/>`).join('');
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const tx = d.texts.map((t) => `<text x="${t.x}" y="${t.y}" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="${t.bold ? 700 : 400}" fill="#000">${esc(t.t)}</text>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${d.L.w}" height="${d.L.h}" viewBox="0 0 ${d.L.w} ${d.L.h}"><rect width="100%" height="100%" fill="#fff"/>${tx}${el}</svg>`;
+  }
+  function calc() {
+    const err = q('.ria-err');
+    try {
+      const groups: G[] = [];
+      root.querySelectorAll<HTMLElement>('.ria-g').forEach((g, i) => {
+        const l = g.querySelector<HTMLInputElement>('.ria-l')!.value.trim(), ps = g.querySelector<HTMLInputElement>('.ria-p')!.value.trim();
+        if (!ps) return;
+        const p = parseRisk(ps);
+        if (!(p >= 0 && p <= 1)) throw new Error(`Group ${i + 1}: write the risk as 12 %, 0.12 or 12 in 100.`);
+        groups.push({ label: l || `Group ${i + 1}`, p });
+      });
+      if (!groups.length) throw new Error('Type at least one risk.');
+      const n = Number(q<HTMLSelectElement>('.ria-n').value), shape = q<HTMLSelectElement>('.ria-shape').value, scatter = q<HTMLSelectElement>('.ria-ar').value === 'scatter', ev = q<HTMLInputElement>('.ria-ev').value.trim() || 'the event happens';
+      const sentences = groups.map((g) => `${g.label}: ${Math.round(g.p * n)} in ${n} people, ${ev}.`);
+      if (groups.length >= 2) {
+        const c = compare(groups[0].p, groups[1].p, n);
+        sentences.push(`Going from "${groups[0].label}" to "${groups[1].label}" means ${Math.abs(c.diff)} ${c.diff < 0 ? 'fewer' : 'more'} in ${n} (${Math.abs(c.diff / n * 100).toFixed(1)} percentage points). As a relative change that is ${Number.isFinite(c.rel) ? `${Math.abs(c.rel * 100).toFixed(0)} % ${c.rel < 0 ? 'lower' : 'higher'}` : 'not defined'}: the same result sounds bigger in relative terms.`);
+      }
+      plain = sentences.join(' ');
+      q('.ria-plain').textContent = plain;
+      const L = layout(groups, n);
+      fig = { w: L.w, h: L.h, alt: plain, draw: (ctx, W, H, pal) => {
+        const d = draw(groups, n, shape, scatter, pal), k = W / L.w; ctx.save(); ctx.scale(k, H / L.h);
+        ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, L.w, L.h);
+        for (const t of d.texts) { ctx.fillStyle = pal.ink; ctx.font = `${t.bold ? 700 : 400} 14px system-ui, sans-serif`; ctx.fillText(t.t, t.x, t.y); }
+        for (const it of d.items) { ctx.fillStyle = it.col; if (shape === 'person') ctx.fill(new Path2D(personPath(it.x, it.y, it.s))); else if (shape === 'circle') { ctx.beginPath(); ctx.arc(it.x + it.s / 2, it.y + it.s / 2, it.s / 2, 0, 7); ctx.fill(); } else ctx.fillRect(it.x, it.y, it.s, it.s); }
+        ctx.restore();
+      } };
+      paint(q<HTMLCanvasElement>('.ria-fig'), fig, pagePalette());
+      svg = toSvg(groups, n, shape, scatter);
+      err.hidden = true; q('.ria-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.ria-out').hidden = true; fig = null; }
+  }
+  q('.ria-svg').addEventListener('click', () => save(new TextEncoder().encode(svg), 'icon-array.svg', 'image/svg+xml'));
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 200); });
+  root.addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.ria-fig'), fig, pagePalette()); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Icon array', file: 'icon-array', sections: fig ? [{ title: 'Icon array', text: [plain], figure: fig }] : [] }));
+</script>

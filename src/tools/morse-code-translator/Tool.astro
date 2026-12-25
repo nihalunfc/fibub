@@ -1,0 +1,116 @@
+---
+// #T1123 Morse code
+import { ITU, EXTRA } from '../../lib/everyday/morse';
+const rows = [...Object.entries(ITU).map(([k, v]) => [k, v, false]), ...Object.entries(EXTRA).map(([k, v]) => [k, v, true])];
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <label for="mc-text">Text</label>
+    <textarea id="mc-text" class="mc-text" rows="3" spellcheck="false">SOS HELLO WORLD</textarea>
+    <label for="mc-morse">Morse code (dots and dashes; letters apart by a space, words by a slash)</label>
+    <textarea id="mc-morse" class="mc-morse" rows="3" spellcheck="false"></textarea>
+    <p class="mc-say" aria-live="polite"></p>
+    <div class="mc-btns"><button type="button" class="mc-copy-m">Copy Morse</button><button type="button" class="mc-copy-t">Copy text</button><button type="button" class="mc-clear">Clear</button></div>
+  </section>
+  <section class="panel">
+    <h3>Play it</h3>
+    <div class="mc-row">
+      <label>Letter speed (WPM) <input data-k="cw" inputmode="numeric" value="20" /></label>
+      <label>Overall speed (WPM, Farnsworth) <input data-k="ow" inputmode="numeric" value="20" /></label>
+      <label>Pitch (Hz) <input data-k="hz" inputmode="numeric" value="600" /></label>
+    </div>
+    <div class="mc-row mc-checks"><label class="mc-ck"><input type="checkbox" data-k="snd" checked /> Sound</label><label class="mc-ck"><input type="checkbox" data-k="lit" checked /> Flash the light</label></div>
+    <p class="mc-small">Overall speed lower than letter speed keeps each letter fast but adds longer pauses between letters and words, the Farnsworth method for learning.</p>
+    <div class="mc-flash" aria-hidden="true"></div>
+    <div class="mc-btns"><button type="button" class="mc-play">Play</button><button type="button" class="mc-stop" disabled>Stop</button></div>
+  </section>
+  <details class="panel">
+    <summary>Morse code chart (ITU)</summary>
+    <ul class="mc-chart">{rows.map(([k, v, x]) => <li><b>{k}</b> <code>{v}</code>{x ? <i> (extra)</i> : null}</li>)}</ul>
+    <p class="mc-small">Marked "extra" are not in the ITU list but are widely used. Dot = 1 unit, dash = 3 units, gap between parts of a letter = 1, between letters = 3, between words = 7.</p>
+  </details>
+  <p class="mc-fine">Table: ITU-R M.1677-1, International Morse code (checked 2026-12-05); check the official source. Sound and light are made on this page; nothing is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .mc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mc .panel { padding: 16px; }
+  .mc h3 { font-size: 16px; margin: 0 0 10px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .mc textarea, .mc input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .mc .mc-morse { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; letter-spacing: .06em; }
+  .mc textarea:focus, .mc input:focus { border-color: var(--accent); outline: none; }
+  .mc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .mc .mc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .mc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .mc .mc-play { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .mc button:disabled { opacity: .5; cursor: default; }
+  .mc-say, .mc-small, .mc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .mc-flash { height: 70px; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+  .mc-flash.on { background: #fff; }
+  .mc-chart { list-style: none; padding: 0; margin: 10px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; font-size: 14px; }
+  .mc-chart code { letter-spacing: .1em; }
+  .mc summary { cursor: pointer; }
+</style>
+
+<script>
+  import { encode, decode, schedule, totalMs } from '../../lib/everyday/morse';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLTextAreaElement & HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const text = q('mc-text'), morse = q('mc-morse'), say = q('mc-say'), flash = q('mc-flash');
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const info = (extra: string) => {
+    const cw = num(el('cw').value), ow = num(el('ow').value);
+    let s = extra;
+    if (morse.value.trim() && cw > 0 && ow > 0) { const ms = totalMs(schedule(morse.value, cw, ow)); s += (s ? ' ' : '') + `Playing takes about ${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)} s.`; }
+    else if (!(cw > 0 && ow > 0)) s += (s ? ' ' : '') + 'Type the speeds, more than 0.';
+    say.textContent = s;
+  };
+  const fromText = () => { const r = encode(text.value); morse.value = r.morse; info(r.skipped.length ? `Skipped, no Morse for: ${r.skipped.join(' ')}.` : ''); };
+  const fromMorse = () => { const r = decode(morse.value); text.value = r.text; info(r.unknown ? `${r.unknown} code${r.unknown > 1 ? 's' : ''} not recognised, shown as ?.` : ''); };
+  text.addEventListener('input', fromText); morse.addEventListener('input', fromMorse);
+  for (const k of ['cw', 'ow']) el(k).addEventListener('input', () => info(''));
+
+  let ctx: AudioContext | null = null, raf = 0, startAt = 0, segs: ReturnType<typeof schedule> = [], osc: OscillatorNode | null = null;
+  const stop = () => {
+    cancelAnimationFrame(raf); flash.classList.remove('on');
+    try { osc?.stop(); } catch { /* already stopped */ } osc = null;
+    q('mc-play').disabled = false; q('mc-stop').disabled = true;
+  };
+  q('mc-stop').addEventListener('click', stop);
+  q('mc-play').addEventListener('click', () => {
+    stop();
+    const cw = num(el('cw').value), ow = num(el('ow').value), hz = num(el('hz').value);
+    if (!morse.value.trim()) return void (say.textContent = 'Type some text first.');
+    if (!(cw > 0 && ow > 0 && hz >= 100 && hz <= 2000)) return void (say.textContent = 'Type speeds more than 0 and a pitch from 100 to 2000 Hz.');
+    segs = schedule(morse.value, cw, ow);
+    const lead = 0.15; let t = lead;
+    const marks: { s: number; e: number }[] = [];
+    for (const g of segs) { if (g.on) marks.push({ s: t, e: t + g.ms / 1000 }); t += g.ms / 1000; }
+    const end = t;
+    if (el('snd').checked) {
+      try {
+        ctx = ctx || new AudioContext(); if (ctx.state === 'suspended') ctx.resume();
+        osc = ctx.createOscillator(); const gn = ctx.createGain(); osc.frequency.value = hz; osc.connect(gn); gn.connect(ctx.destination);
+        const t0 = ctx.currentTime; gn.gain.setValueAtTime(0, t0);
+        for (const m of marks) { gn.gain.setValueAtTime(0, t0 + m.s); gn.gain.linearRampToValueAtTime(0.4, t0 + m.s + 0.005); gn.gain.setValueAtTime(0.4, t0 + m.e - 0.005); gn.gain.linearRampToValueAtTime(0, t0 + m.e); }
+        osc.start(t0); osc.stop(t0 + end + 0.1);
+      } catch { /* no audio */ }
+    }
+    startAt = performance.now();
+    q('mc-play').disabled = true; q('mc-stop').disabled = false;
+    const loop = () => {
+      const now = (performance.now() - startAt) / 1000;
+      if (el('lit').checked) flash.classList.toggle('on', marks.some((m) => now >= m.s && now < m.e));
+      if (now >= end) return stop();
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  });
+  q('mc-copy-m').addEventListener('click', () => navigator.clipboard?.writeText(morse.value));
+  q('mc-copy-t').addEventListener('click', () => navigator.clipboard?.writeText(text.value));
+  q('mc-clear').addEventListener('click', () => { stop(); text.value = ''; morse.value = ''; say.textContent = ''; });
+  fromText();
+</script>

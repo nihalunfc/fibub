@@ -1,0 +1,81 @@
+---
+// #T2000 Gross-up calculator. Maths in src/lib/everyday/gross-up-calculator.ts.
+---
+<div class="tool-ui gu">
+  <div class="gu-grid">
+    <label>Take-home you want to end up with
+      <input type="text" inputmode="decimal" data-k="net" value="1000" />
+    </label>
+    <label>Tax rate on this payment, %
+      <input type="text" inputmode="decimal" data-k="tax" value="30" />
+    </label>
+    <label>Other deductions taken as a %, e.g. pension, CPP/EI, Social Security
+      <input type="text" inputmode="decimal" data-k="other" value="7.65" />
+    </label>
+    <label>Fixed deductions in money, if any
+      <input type="text" inputmode="decimal" data-k="fixed" value="0" />
+    </label>
+    <label>Employer-side payroll cost, % (optional)
+      <input type="text" inputmode="decimal" data-k="emp" value="7.65" />
+    </label>
+  </div>
+  <div class="gu-res" aria-live="polite">
+    <p class="gu-msg" hidden></p>
+    <div class="gu-ok">
+      <p class="gu-big"><span class="gu-gross"></span> <span class="gu-sub">gross needed</span></p>
+      <dl class="gu-facts">
+        <div><dt>Tax</dt><dd class="gu-tax"></dd></div>
+        <div><dt>Other deductions</dt><dd class="gu-other"></dd></div>
+        <div><dt>You take home</dt><dd class="gu-net"></dd></div>
+        <div><dt>Extra on top of the target</dt><dd class="gu-extra"></dd></div>
+        <div><dt>Total cost to the employer</dt><dd class="gu-emp"></dd></div>
+      </dl>
+      <ol class="gu-steps"></ol>
+    </div>
+    <button type="button" class="btn secondary gu-copy">Copy result</button>
+  </div>
+  <p class="gu-warn">Use the tax rate that applies to the extra money (your marginal rate: income tax plus any state or provincial tax), not your average rate. Rates are yours to type; this tool has no tax tables. A flat rate is an estimate. Check the official source or ask a payroll or tax professional before paying a bonus or reimbursement.</p>
+</div>
+
+<style is:inline>
+  .gu { display: grid; gap: 14px; margin-bottom: 28px; }
+  .gu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .gu label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; align-content: start; }
+  .gu input { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .gu input:focus { border-color: var(--accent); outline: none; }
+  .gu-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .gu-big { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .gu-sub { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .gu-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 0; }
+  .gu-facts dt { font-size: 13px; color: var(--muted); }
+  .gu-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .gu-steps { margin: 0; padding-left: 20px; font-size: 14px; }
+  .gu-warn { margin: 0; font-size: 13px; color: var(--muted); }
+  .gu-msg { margin: 0; color: var(--warn); }
+  .gu [hidden] { display: none !important; }
+  .gu-copy { justify-self: start; }
+  @media (max-width: 480px) { .gu-grid, .gu-facts { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import { grossUp, fm } from '../../lib/everyday/gross-up-calculator';
+  const root = document.querySelector('.gu') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const n = (k: string) => { const t = el(k).value.replace(/,/g, '').trim(); if (t === '') return 0; const v = parseFloat(t); return Number.isFinite(v) ? v : NaN; };
+  let text = '';
+  const run = () => {
+    const r = grossUp({ net: n('net'), taxPct: n('tax'), otherPct: n('other'), fixed: n('fixed'), employerPct: n('emp') });
+    const msg = q('.gu-msg'), ok = q('.gu-ok');
+    msg.hidden = r.ok; ok.hidden = !r.ok;
+    if (!r.ok) { msg.textContent = r.msg; text = ''; return; }
+    q('.gu-gross').textContent = fm(r.gross);
+    q('.gu-tax').textContent = fm(r.tax); q('.gu-other').textContent = fm(r.other);
+    q('.gu-net').textContent = fm(r.net); q('.gu-extra').textContent = fm(r.extra); q('.gu-emp').textContent = fm(r.employerCost);
+    q('.gu-steps').innerHTML = r.steps.map((s) => `<li>${s.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</li>`).join('');
+    text = `To take home ${fm(r.net)}, the gross amount is ${fm(r.gross)} (tax ${fm(r.tax)}, other deductions ${fm(r.other)}). Estimate only.`;
+  };
+  root.addEventListener('input', run);
+  q('.gu-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

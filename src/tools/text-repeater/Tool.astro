@@ -1,0 +1,88 @@
+---
+// #T1486 Text repeater
+---
+<div class="tool-ui tr">
+  <section class="panel">
+    <label class="tr-l">Text to repeat <textarea data-k="text" rows="3" spellcheck="false">Hello</textarea></label>
+    <div class="tr-row">
+      <label>Repeat how many times <input data-k="count" type="number" min="1" max="10000" value="5" inputmode="numeric" /></label>
+      <label>Put between copies <select data-k="sep"><option value="none">Nothing</option><option value="space">A space</option><option value="newline" selected>A new line</option><option value="comma">A comma and space</option><option value="custom">My own text</option></select></label>
+      <label class="tr-custom" hidden>Your separator <input data-k="custom" value=" | " spellcheck="false" /></label>
+      <label class="tr-ck"><input type="checkbox" data-k="num" /> Number each copy (1. 2. 3.)</label>
+    </div>
+    <p class="tr-help">You can repeat up to 10,000 times, and the result is cut off before it passes 5 MB. In your own separator, type \n for a new line and \t for a tab.</p>
+  </section>
+  <section class="panel">
+    <p class="tr-info" aria-live="polite"></p>
+    <textarea class="tr-out" readonly rows="8" aria-label="Repeated text"></textarea>
+    <div class="tr-btns"><button type="button" class="tr-copy">Copy</button><button type="button" class="tr-dl">Download .txt</button></div>
+  </section>
+  <section class="panel">
+    <h3>Blank text (invisible characters)</h3>
+    <p class="tr-help">Some apps do not let you send an empty message or name. These characters look empty but count as text. Press a button to copy one.</p>
+    <div class="tr-blanks">
+      {[['hangul', 'Hangul filler', 'U+3164'], ['braille', 'Braille blank', 'U+2800'], ['zwsp', 'Zero-width space', 'U+200B']].map(([id, n, c]) => <button type="button" data-blank={id}>Copy {n} <small>{c}</small></button>)}
+    </div>
+    <label class="tr-l tr-bl">How many characters <input data-k="bn" type="number" min="1" max="1000" value="1" inputmode="numeric" /></label>
+    <p class="tr-bmsg" aria-live="polite"></p>
+    <ul class="tr-where"></ul>
+    <p class="tr-help">Where each works changes as apps update, and some trim blanks on purpose. Try it where you need it.</p>
+  </section>
+  <p class="tr-fine">Everything is made on this page. Nothing you type leaves your device.</p>
+</div>
+
+<style is:inline>
+  .tr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tr .panel { padding: 16px; }
+  .tr h3 { font-size: 16px; margin: 0 0 8px; }
+  .tr-l, .tr-row label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+  .tr-row label[hidden] { display: none; }
+  .tr label.tr-ck { display: flex; gap: 8px; align-items: center; align-self: end; min-height: 44px; color: var(--ink); }
+  .tr input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .tr input:not([type="checkbox"]), .tr select, .tr textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tr textarea { resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+  .tr input:focus, .tr select:focus, .tr textarea:focus { border-color: var(--accent); outline: none; }
+  .tr-help, .tr-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .tr-info { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+  .tr-btns, .tr-blanks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tr button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .tr button small { color: var(--muted); }
+  .tr-bl { max-width: 220px; margin-top: 12px; }
+  .tr-bmsg { font-weight: 600; margin: 8px 0 0; min-height: 1.2em; }
+  .tr-where { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { repeatText, separator, blankText, sizeLabel, BLANKS, MAX_COUNT, type SepKind } from '../../lib/gaps/text-repeater';
+  const root = document.querySelector('.tr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const out = q('.tr-out') as HTMLTextAreaElement;
+  const PREVIEW = 20000;
+  let full = '';
+  const update = () => {
+    (q('.tr-custom') as HTMLElement).hidden = el('sep').value !== 'custom';
+    const want = +el('count').value || 0;
+    const r = repeatText(el('text').value, want, separator(el('sep').value as SepKind, el('custom').value), el('num').checked);
+    full = r.text;
+    out.value = full.length > PREVIEW ? full.slice(0, PREVIEW) + '\n... (preview only; Copy and Download give the whole text)' : full;
+    q('.tr-info').textContent = !el('text').value ? 'Type some text above.'
+      : `${r.times.toLocaleString()} copies, ${sizeLabel(full.length)}.${r.capped ? (want > MAX_COUNT ? ' Capped at 10,000 copies.' : ' Stopped at 5 MB.') : ''}`;
+  };
+  root.querySelectorAll('[data-k="text"],[data-k="count"],[data-k="sep"],[data-k="custom"],[data-k="num"]').forEach((i) => i.addEventListener('input', update));
+  q('.tr-copy').addEventListener('click', (e) => { navigator.clipboard?.writeText(full); const b = e.currentTarget as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200); });
+  q('.tr-dl').addEventListener('click', () => {
+    const a = document.createElement('a'); const url = URL.createObjectURL(new Blob([full], { type: 'text/plain;charset=utf-8' }));
+    a.href = url; a.download = 'repeated-text.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+  root.querySelectorAll('[data-blank]').forEach((b) => b.addEventListener('click', () => {
+    const id = (b as HTMLElement).dataset.blank!; const n = +el('bn').value || 1;
+    navigator.clipboard?.writeText(blankText(id, n));
+    const info = BLANKS.find((x) => x.id === id)!;
+    q('.tr-bmsg').textContent = `Copied ${Math.min(Math.max(n, 1), 1000)} x ${info.name} (${info.code}). Paste it where you need it.`;
+  }));
+  const ul = q('.tr-where');
+  for (const b of BLANKS) { const li = document.createElement('li'); li.textContent = `${b.name} (${b.code}): ${b.where}`; ul.append(li); }
+  update();
+</script>

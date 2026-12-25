@@ -1,0 +1,134 @@
+---
+// #T1561 Petty cash log. Sums in src/lib/money/petty-cash-log.ts, downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+import { CATS } from '../../lib/money/petty-cash-log';
+---
+<div class="tool-ui pcl">
+  <section class="pcl-card">
+    <h2>Float</h2>
+    <label>Opening float (cash in the box to start) <input type="text" inputmode="decimal" class="pcl-open" value="200" /></label>
+  </section>
+  <section class="pcl-card">
+    <h2>Add an entry</h2>
+    <div class="pcl-grid">
+      <label>Date <input type="date" class="pcl-date" /></label>
+      <label>Type <select class="pcl-kind"><option value="out">Spend (cash out)</option><option value="in">Top-up (cash in)</option></select></label>
+      <label>Amount <input type="text" inputmode="decimal" class="pcl-amt" placeholder="0.00" /></label>
+      <label>Receipt no. <input type="text" class="pcl-rec" placeholder="Optional" /></label>
+      <label>Category <select class="pcl-cat">{CATS.map((c) => <option>{c}</option>)}</select></label>
+      <label>What was it for <input type="text" class="pcl-desc" /></label>
+    </div>
+    <p class="pcl-say" aria-live="polite"></p>
+    <button type="button" class="btn pcl-add">Add entry</button>
+  </section>
+
+  <section class="pcl-card" aria-live="polite">
+    <h2>Balance</h2>
+    <p class="pcl-bal"></p>
+    <p class="pcl-meaning"></p>
+    <div class="pcl-wrap"><table class="pcl-tbl"><thead><tr><th>Date</th><th>Description</th><th>Receipt</th><th>Amount</th><th>Balance</th><th></th></tr></thead><tbody></tbody></table></div>
+    <div class="pcl-cats"></div>
+  </section>
+
+  <section class="pcl-card">
+    <h2>Count the cash</h2>
+    <label>Cash you counted in the box <input type="text" inputmode="decimal" class="pcl-count" placeholder="Leave empty until you count" /></label>
+    <p class="pcl-rc" aria-live="polite"></p>
+  </section>
+
+  <section class="pcl-card">
+    <div class="pcl-actions"><button type="button" class="btn secondary pcl-copy">Copy result</button><button type="button" class="btn secondary pcl-csv">CSV</button></div>
+    <Downloads label="Download" class="pcl-dl" />
+    <label class="pcl-chk"><input type="checkbox" class="pcl-keep" /> Keep this log on this device</label>
+    <p class="pcl-hint">Off by default. When ticked, your entries are saved in this browser only and never sent anywhere; untick it or press Clear to remove them. Otherwise nothing is kept and the log is gone when you close the page.</p>
+    <div class="pcl-actions"><button type="button" class="pcl-link pcl-clear">Clear what is kept</button><button type="button" class="pcl-link pcl-reset">Start a new empty log</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .pcl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pcl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+  .pcl-card h2 { margin: 0; font-size: 18px; }
+  .pcl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .pcl input[type=text], .pcl input[type=date], .pcl select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pcl input:focus, .pcl select:focus { border-color: var(--accent); outline: none; }
+  .pcl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .pcl .pcl-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .pcl .pcl-chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .pcl-say { margin: 0; color: var(--bad); font-size: 14px; min-height: 0; }
+  .pcl-bal { margin: 0; font-size: 26px; font-weight: 700; }
+  .pcl-meaning, .pcl-hint { margin: 0; font-size: 14px; color: var(--muted); }
+  .pcl-rc { margin: 0; font-weight: 600; }
+  .pcl-wrap { overflow-x: auto; }
+  .pcl-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pcl-tbl th, .pcl-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+  .pcl-tbl th:nth-child(-n+3), .pcl-tbl td:nth-child(-n+3) { text-align: left; }
+  .pcl-tbl .neg { color: var(--bad); }
+  .pcl-cats { font-size: 14px; display: grid; gap: 2px; }
+  .pcl-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pcl-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 480px) { .pcl-grid { grid-template-columns: minmax(0, 1fr); } .pcl-tbl .hide-s { display: none; } }
+</style>
+
+<script>
+  import { ledger, money, reconcile, sections, csvOf, toCents, type Entry } from '../../lib/money/petty-cash-log';
+  import { wireDownloads, save } from '../../lib/report';
+  const root = document.querySelector('.pcl') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-petty-cash-v1';
+  let entries: Entry[] = [];
+  const open = q<HTMLInputElement>('.pcl-open'), count = q<HTMLInputElement>('.pcl-count'), keep = q<HTMLInputElement>('.pcl-keep');
+  q<HTMLInputElement>('.pcl-date').value = new Date().toISOString().slice(0, 10);
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const openC = () => { const c = toCents(open.value); return Number.isFinite(c) && c >= 0 ? c : 0; };
+  const countC = () => (count.value.trim() === '' ? NaN : toCents(count.value));
+
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s) { const o = JSON.parse(s); if (Array.isArray(o.entries)) { entries = o.entries; open.value = o.open ?? open.value; keep.checked = true; } }
+  } catch {}
+  const persist = () => {
+    if (!keep.checked) return;
+    try { localStorage.setItem(KEY, JSON.stringify({ open: open.value, entries })); } catch {}
+  };
+
+  const render = () => {
+    const bad = open.value.trim() !== '' && !(toCents(open.value) >= 0);
+    const L = ledger(openC(), entries);
+    q('.pcl-bal').textContent = `Balance in the book: ${money(L.balance)}`;
+    q('.pcl-meaning').textContent = bad ? 'Opening float should be a number of 0 or more; counting it as 0 for now.'
+      : L.balance < 0 ? 'The book says you have spent more than the box held. Check for a missing top-up or a wrong amount.'
+      : `Float ${money(openC())} plus top-ups ${money(L.topups)} minus spends ${money(L.spent)}. To refill to the float, top up ${money(Math.max(0, openC() - L.balance))}.`;
+    q('.pcl-tbl tbody').innerHTML = L.rows.length ? L.rows.map((r, i) => `<tr><td>${esc(r.date)}</td><td>${esc(r.desc || '-')}<br><small>${esc(r.cat)}</small></td><td>${esc(r.receipt || '-')}</td><td>${r.kind === 'in' ? '+' : '-'}${money(r.cents)}</td><td class="${r.balance < 0 ? 'neg' : ''}">${money(r.balance)}</td><td><button type="button" class="pcl-link" data-del="${i}" aria-label="Remove entry ${i + 1}">Remove</button></td></tr>`).join('')
+      : '<tr><td colspan="6">No entries yet. Add a spend or a top-up above.</td></tr>';
+    q('.pcl-cats').innerHTML = L.byCat.length ? '<b>Spent by category</b>' + L.byCat.map(([c, v]) => `<div>${esc(c)}: ${money(v)}</div>`).join('') : '';
+    const c = countC();
+    q('.pcl-rc').textContent = count.value.trim() === '' ? '' : !Number.isFinite(c) ? 'Type the counted cash as a number, like 148.50.' : reconcile(L.balance, c).text;
+  };
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t === open || t === count) { persist(); render(); } });
+  q('.pcl-add').addEventListener('click', () => {
+    const c = toCents(q<HTMLInputElement>('.pcl-amt').value);
+    const say = q('.pcl-say');
+    if (!Number.isFinite(c) || c <= 0) { say.textContent = 'Type an amount above 0, like 12.50.'; return; }
+    if (c > 1e11) { say.textContent = 'That amount is too large for a petty cash entry.'; return; }
+    say.textContent = '';
+    entries.push({ date: q<HTMLInputElement>('.pcl-date').value, kind: q<HTMLSelectElement>('.pcl-kind').value as 'in' | 'out', desc: q<HTMLInputElement>('.pcl-desc').value.trim(), cat: q<HTMLSelectElement>('.pcl-cat').value, receipt: q<HTMLInputElement>('.pcl-rec').value.trim(), cents: c });
+    for (const s of ['.pcl-amt', '.pcl-desc', '.pcl-rec']) q<HTMLInputElement>(s).value = '';
+    persist(); render();
+  });
+  root.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-del]'); if (b) { entries.splice(+b.dataset.del!, 1); persist(); render(); } });
+  keep.addEventListener('change', () => { if (keep.checked) persist(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.pcl-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} keep.checked = false; });
+  q('.pcl-reset').addEventListener('click', () => { entries = []; count.value = ''; persist(); render(); });
+  const report = () => sections(openC(), entries, countC());
+  q('.pcl-copy').addEventListener('click', async (e) => {
+    const L = ledger(openC(), entries);
+    const text = `Petty cash: balance ${money(L.balance)} (float ${money(openC())}, top-ups ${money(L.topups)}, spent ${money(L.spent)})` + (Number.isFinite(countC()) ? `. ${reconcile(L.balance, countC()).text}` : '');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  q('.pcl-csv').addEventListener('click', () => save(new Blob([csvOf(openC(), entries)], { type: 'text/csv' }), 'petty-cash-log.csv', 'text/csv'));
+  wireDownloads(q('.pcl-dl'), () => ({ title: 'Petty cash log', subtitle: new Date().toISOString().slice(0, 10), sections: report(), file: 'petty-cash-log' }));
+  render();
+</script>

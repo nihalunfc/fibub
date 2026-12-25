@@ -1,0 +1,101 @@
+---
+// #T1131 CSV to SQL
+const cs_in = "id,name,price,joined,active\n1,Asha,19.99,2026-01-05,true\n2,O'Neil,5,2026-02-14,false\n3,Zoë,12.5,2026-03-01,true";
+---
+<div class="tool-ui cs">
+  <section class="panel">
+    <label>Paste your CSV or TSV (or choose a file below)
+      <textarea class="in" rows="7" spellcheck="false" autocomplete="off">{cs_in}</textarea>
+    </label>
+    <label>Or choose a file (it is read on this device, never uploaded)
+      <input type="file" class="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
+    </label>
+    <div class="opts">
+      <label>Database
+        <select class="dia"><option value="sqlite" selected>SQLite</option><option value="postgres">PostgreSQL</option><option value="mysql">MySQL / MariaDB</option><option value="sqlserver">SQL Server</option></select>
+      </label>
+      <label>Table name <input type="text" class="tbl" value="people" /></label>
+      <label>Cells are separated by
+        <select class="del"><option value="auto" selected>Find out for me</option><option value=",">Comma</option><option value="&#9;">Tab</option><option value=";">Semicolon</option><option value="|">Bar |</option></select>
+      </label>
+      <label>Rows per INSERT <input type="number" class="bat" value="100" min="1" max="100000" step="1" /></label>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" class="hdr" checked /> First row is the header</label>
+      <label class="chk"><input type="checkbox" class="cre" checked /> Write CREATE TABLE</label>
+      <label class="chk"><input type="checkbox" class="drp" /> Add DROP TABLE IF EXISTS first</label>
+      <label class="chk"><input type="checkbox" class="nul" checked /> Empty cells become NULL</label>
+      <label class="chk"><input type="checkbox" class="snk" checked /> Lower-case column names</label>
+    </div>
+    <p class="hint">Column types are guessed from the values: whole numbers, decimals, true/false, dates, otherwise text. A number with a leading zero, such as a postcode, stays text. Check the types before you run the SQL.</p>
+  </section>
+  <p class="say" aria-live="polite"></p>
+  <section class="panel">
+    <h3>Columns found</h3>
+    <div class="tblwrap"><table class="cols"><thead><tr><th>Column</th><th>Guessed type</th><th>Written as</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section class="panel">
+    <div class="bar"><h3>SQL</h3><span class="btns">
+      <button type="button" class="btn copy">Copy SQL</button>
+      <button type="button" class="btn dl">Download .sql</button>
+      <button type="button" class="btn clr">Clear</button></span></div>
+    <pre class="out"></pre>
+  </section>
+</div>
+
+<style is:inline>
+  .cs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cs .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .cs h3 { margin: 0; font-size: 16px; }
+  .cs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .cs textarea, .cs select, .cs input[type=text], .cs input[type=number], .cs input[type=password], .cs input:not([type]) { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .cs textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; min-height: 0; }
+  .cs textarea:focus, .cs select:focus, .cs input:focus { border-color: var(--accent); outline: none; }
+  .cs .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .cs .opts select { width: auto; }
+  .cs .chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .cs .chk input { width: auto; min-height: 0; }
+  .cs .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cs .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cs .btn:hover { border-color: var(--accent); }
+  .cs .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cs .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .cs .say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .cs .say.err { color: var(--bad); }
+  .cs .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .cs pre.out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .cs .tblwrap { overflow-x: auto; max-width: 100%; }
+  .cs table { border-collapse: collapse; font-size: 13px; }
+  .cs th, .cs td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { csvToSql, detectDelimiter } from '../../lib/dev/csvsql';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.cs') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.in'), say = $('.say'), out = $('.out'), tb = $('.cols tbody');
+  let result = '';
+  const NAMES: Record<string, string> = { int: 'whole number', bigint: 'big whole number', real: 'decimal', bool: 'true / false', date: 'date', timestamp: 'date and time', text: 'text' };
+  function run() {
+    const text = inp.value; tb.innerHTML = ''; result = '';
+    if (!text.trim()) { say.className = 'say'; say.textContent = 'Paste CSV above, or choose a file, and the SQL shows here.'; out.textContent = ''; return; }
+    const dv = $<HTMLSelectElement>('.del').value; const delim = dv === 'auto' ? detectDelimiter(text) : dv;
+    const r = csvToSql(text, { dialect: $<HTMLSelectElement>('.dia').value as any, table: $<HTMLInputElement>('.tbl').value, header: $<HTMLInputElement>('.hdr').checked, create: $<HTMLInputElement>('.cre').checked, drop: $<HTMLInputElement>('.drp').checked, batch: Number($<HTMLInputElement>('.bat').value), emptyNull: $<HTMLInputElement>('.nul').checked, snake: $<HTMLInputElement>('.snk').checked, delim });
+    result = r.sql;
+    r.cols.forEach((c) => { const tr = document.createElement('tr'); [c.name, NAMES[c.type], c.sql].forEach((x) => { const td = document.createElement('td'); td.textContent = x; tr.append(td); }); tb.append(tr); });
+    say.className = 'say' + (r.warn.length && !r.rows ? ' err' : '');
+    say.textContent = `${r.rows} row${r.rows === 1 ? '' : 's'} in ${r.statements} INSERT statement${r.statements === 1 ? '' : 's'}, ${r.cols.length} column${r.cols.length === 1 ? '' : 's'}, separated by ${delim === '\t' ? 'tabs' : delim === ',' ? 'commas' : delim === ';' ? 'semicolons' : 'bars'}. ${r.warn.join(' ')}`;
+    out.textContent = r.sql.length > 200000 ? r.sql.slice(0, 200000) + '\n\n-- ... the rest is in Copy and Download (preview cut at 200,000 characters)' : r.sql;
+  }
+  root.querySelectorAll('textarea,input:not(.file),select').forEach((e) => e.addEventListener('input', run));
+  $<HTMLInputElement>('.file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    if (f.size > 50e6) { say.className = 'say err'; say.textContent = 'That file is over 50 MB, which is too big for this page.'; return; }
+    inp.value = await f.text(); const nm = f.name.replace(/\.[^.]+$/, ''); if (nm) $<HTMLInputElement>('.tbl').value = nm; run();
+  });
+  $('.copy').addEventListener('click', () => { if (result) copyText(result, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.dl').addEventListener('click', () => { if (result) saveText(($<HTMLInputElement>('.tbl').value || 'table').replace(/[^\w-]+/g, '_') + '.sql', result, 'application/sql'); else say.textContent = 'There is nothing to download yet.'; });
+  $('.clr').addEventListener('click', () => { inp.value = ''; run(); });
+  run();
+</script>

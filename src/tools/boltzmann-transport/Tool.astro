@@ -1,0 +1,261 @@
+---
+// #T2077 Boltzmann transport: relaxation-time conductivity, Seebeck, Hall, thermal conductivity and zT for parabolic
+// and tight-binding bands, plus Bloch-Gruneisen resistivity. Runs in the browser; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax bt">
+  <div class="ax-card">
+    <h2>Material and conditions</h2>
+    <div class="ax-grid">
+      <label>Preset
+        <select class="bt-pre">
+          <option value="semi">Thermoelectric semiconductor, n-type (illustrative)</option>
+          <option value="semip">Same semiconductor, p-type</option>
+          <option value="metal">Free-electron metal (illustrative)</option>
+          <option value="tb2">Tight-binding square lattice (2D)</option>
+          <option value="tb3">Tight-binding cubic lattice (3D)</option>
+          <option value="tb1">Tight-binding chain (1D)</option>
+        </select></label>
+      <label>Temperature (K)<input class="bt-T" type="number" value="300" min="5" max="2000" step="any" /></label>
+      <label>Scattering
+        <select class="bt-r">
+          <option value="-0.5">Acoustic phonons (τ ∝ ε^−1/2)</option>
+          <option value="0">Constant τ</option>
+          <option value="1.5">Ionised impurities (τ ∝ ε^3/2)</option>
+          <option value="custom">My own exponent</option>
+        </select></label>
+      <label class="bt-rc">Exponent r<input class="bt-rr" type="number" value="-0.5" step="0.1" /></label>
+      <label class="bt-tau">τ at ε = kT(300 K), fs<input class="bt-tau0" type="number" value="20" min="0.01" step="any" /></label>
+      <label>Lattice thermal conductivity (W/m/K)<input class="bt-kl" type="number" value="1.5" min="0" step="any" /></label>
+    </div>
+    <div class="bt-semi ax-grid" style="margin-top:10px">
+      <label>Band gap (eV)<input class="bt-eg" type="number" value="0.2" min="0.01" step="0.01" /></label>
+      <label>Electron mass m*/mₑ<input class="bt-me" type="number" value="0.2" min="0.01" step="0.01" /></label>
+      <label>Hole mass m*/mₑ<input class="bt-mh" type="number" value="0.3" min="0.01" step="0.01" /></label>
+      <label>Hole τ ÷ electron τ<input class="bt-th" type="number" value="1" min="0.01" step="0.1" /></label>
+    </div>
+    <div class="bt-metal ax-grid" style="margin-top:10px">
+      <label>Effective mass m*/mₑ<input class="bt-mm" type="number" value="1" min="0.01" step="0.1" /></label>
+    </div>
+    <div class="bt-tb ax-grid" style="margin-top:10px">
+      <label>Hopping t (eV)<input class="bt-t" type="number" value="0.5" min="0.01" step="0.05" /></label>
+      <label>Lattice constant a (Å)<input class="bt-a" type="number" value="4" min="0.5" step="0.1" /></label>
+      <label>Layer spacing c (Å)<input class="bt-c" type="number" value="4" min="0.5" step="0.1" /></label>
+    </div>
+    <h3>Where is the Fermi level?</h3>
+    <div class="ax-grid">
+      <label>Set it by
+        <select class="bt-by"><option value="n">carrier density (doping)</option><option value="mu">Fermi level directly</option></select></label>
+      <label class="bt-nl">Net doping (cm⁻³, negative = p-type)<input class="bt-n" type="number" value="3e19" step="any" /></label>
+      <label class="bt-fl" hidden>Electrons per site (0 to 2)<input class="bt-fill" type="number" value="0.6" min="0.01" max="1.99" step="0.05" /></label>
+      <label class="bt-ml" hidden>Fermi level (eV)<input class="bt-mu" type="number" value="0.25" step="0.01" /></label>
+    </div>
+    <p class="ax-help bt-hint"></p>
+    <p class="ax-err bt-err" hidden></p>
+  </div>
+
+  <div class="ax-card bt-out">
+    <h2>At this point</h2>
+    <p class="ax-big bt-big" aria-live="polite"></p>
+    <dl class="ax-facts bt-facts"></dl>
+    <p class="ax-help bt-meth"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small bt-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card bt-sweepc">
+    <h2>Sweep</h2>
+    <div class="ax-grid">
+      <label>Vary
+        <select class="bt-x"><option value="mu">Fermi level</option><option value="n">doping or filling (keeps T)</option><option value="T">temperature (keeps doping)</option></select></label>
+      <label>From<input class="bt-x0" type="number" value="-0.1" step="any" /></label>
+      <label>To<input class="bt-x1" type="number" value="0.5" step="any" /></label>
+      <label>Upper plot
+        <select class="bt-y1"><option value="S">Seebeck S</option><option value="sigma">Conductivity σ</option><option value="PF">Power factor S²σ</option><option value="kappaE">Electronic κ</option><option value="L">Lorenz number</option><option value="RH">Hall coefficient</option><option value="zT">zT</option><option value="n">Carriers</option></select></label>
+      <label>Lower plot
+        <select class="bt-y2"><option value="zT">zT</option><option value="S">Seebeck S</option><option value="sigma">Conductivity σ</option><option value="PF">Power factor S²σ</option><option value="kappaE">Electronic κ</option><option value="L">Lorenz number</option><option value="RH">Hall coefficient</option></select></label>
+    </div>
+    <p class="ax-help bt-xhelp"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bt-run">Run the sweep</button><button type="button" class="btn secondary small bt-stop" hidden>Stop</button><span class="bt-prog ax-help"></span></div>
+    <canvas class="ax-fig bt-fig1" hidden></canvas>
+    <canvas class="ax-fig bt-fig2" hidden></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small bt-csv" hidden>Download sweep (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Metals: Bloch-Grüneisen resistivity</h2>
+    <div class="ax-grid">
+      <label>Debye-like temperature Θ (K)<input class="bg-th" type="number" value="343" min="10" step="any" /></label>
+      <label>Power n<select class="bg-n"><option value="5" selected>5 (electron-phonon)</option><option value="3">3 (s-d scattering)</option><option value="2">2 (electron-electron)</option></select></label>
+      <label>Residual ρ₀ (µΩ cm)<input class="bg-r0" type="number" value="0.02" min="0" step="any" /></label>
+      <label>Phonon part at T = Θ (µΩ cm)<input class="bg-rt" type="number" value="1.8" min="0.001" step="any" /></label>
+    </div>
+    <canvas class="ax-fig bg-fig" style="margin-top:10px"></canvas>
+    <dl class="ax-facts bg-facts" style="margin-top:10px"></dl>
+    <p class="ax-help">ρ(T) = ρ₀ + ρ_ph(T) (Matthiessen's rule). ρ_ph follows (T/Θ)ⁿ ∫₀^(Θ/T) xⁿ/[(eˣ−1)(1−e⁻ˣ)] dx, scaled so that it equals the number you give at T = Θ. The default numbers are illustrative, not a fit to a particular metal; Θ here is a fit parameter, close to but not always equal to the Debye temperature.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small bg-csv">Download ρ(T) (CSV)</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<script>
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+  import * as B from '../../lib/sci/boltzmann-transport';
+
+  const root = document.querySelector<HTMLElement>('.bt')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => Number(q<HTMLInputElement>(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const UNIT: Record<string, string> = { S: 'µV/K', sigma: 'S/m', PF: 'mW/m/K²', kappaE: 'W/m/K', L: '10⁻⁸ W Ω/K²', RH: 'cm³/C', zT: '', n: 'cm⁻³' };
+  const NAME: Record<string, string> = { S: 'Seebeck S', sigma: 'conductivity σ', PF: 'power factor', kappaE: 'electronic κ', L: 'Lorenz number', RH: 'Hall coefficient', zT: 'zT', n: 'carriers' };
+  let figs: Figure[] = [], report: Section[] = [], summary = '', sweepRows: (string | number)[][] = [], bgRows: (string | number)[][] = [];
+  let timer = 0, stopFlag = false, running = false;
+
+  function type(): 'semi' | 'metal' | 'tb' { const p = q<HTMLSelectElement>('.bt-pre').value; return p.startsWith('semi') ? 'semi' : p === 'metal' ? 'metal' : 'tb'; }
+  function rExp() { const v = q<HTMLSelectElement>('.bt-r').value; return v === 'custom' ? val('.bt-rr') : Number(v); }
+  function material(): B.Material | string {
+    const tp = type(), tau = val('.bt-tau0') * 1e-15, r = rExp(), kl = val('.bt-kl');
+    if (!(tau > 0)) return 'The scattering time must be above 0.';
+    if (!Number.isFinite(r)) return 'Type a number for the exponent r.';
+    if (!(val('.bt-T') >= 5)) return 'Use a temperature of at least 5 K.';
+    if (tp === 'semi') {
+      const eg = val('.bt-eg'), me = val('.bt-me'), mh = val('.bt-mh'), th = val('.bt-th');
+      if (!(eg > 0) || !(me > 0) || !(mh > 0) || !(th > 0)) return 'Gap, masses and the τ ratio must all be above 0.';
+      return { type: 'semi', kappaL: kl, bands: [
+        { kind: 'parabolic', dim: 3, m: me, gv: 1, c: 1e-9, tau0: tau, r, edge: eg, dir: 1, name: 'conduction band' },
+        { kind: 'parabolic', dim: 3, m: mh, gv: 1, c: 1e-9, tau0: tau * th, r, edge: 0, dir: -1, name: 'valence band' }] };
+    }
+    if (tp === 'metal') { const m = val('.bt-mm'); if (!(m > 0)) return 'The effective mass must be above 0.'; return { type: 'metal', kappaL: kl, bands: [{ kind: 'parabolic', dim: 3, m, gv: 1, c: 1e-9, tau0: tau, r, edge: 0, dir: 1, name: 'band' }] }; }
+    const dim = Number(q<HTMLSelectElement>('.bt-pre').value.slice(2)) as 1 | 2 | 3, t = val('.bt-t'), a = val('.bt-a'), c = val('.bt-c');
+    if (!(t > 0) || !(a > 0) || !(c > 0)) return 'Hopping, lattice constant and layer spacing must be above 0.';
+    if (B.KB * val('.bt-T') < 0.0026 * t * B.QE) return `Too cold for the energy grid: use T above ${Math.ceil(0.0026 * t * B.QE / B.KB)} K for t = ${t} eV, or a larger t.`;
+    return { type: 'tb', kappaL: kl, bands: [{ kind: 'tb', dim, t, a, c, tau0: tau, r }] };
+  }
+  /** Fermi level in J for the current inputs. */
+  function fermiLevel(mat: B.Material, T: number, nOverride?: number): number | string {
+    if (q<HTMLSelectElement>('.bt-by').value === 'mu' && nOverride === undefined) return val('.bt-mu') * B.QE;
+    const tp = type();
+    if (tp === 'tb') { const b = mat.bands[0] as B.TightBinding, f = nOverride ?? val('.bt-fill'); if (!(f > 0 && f < 2)) return 'Electrons per site must be between 0 and 2.'; const Vc = Math.pow(b.a * 1e-10, b.dim) * Math.pow(b.c * 1e-10, 3 - b.dim); return B.solveMu(mat, T, f / Vc); }
+    const n = (nOverride ?? val('.bt-n')) * 1e6;
+    if (!Number.isFinite(n) || (tp === 'metal' && !(n > 0))) return tp === 'metal' ? 'Type a carrier density above 0 (cm⁻³).' : 'Type a doping level in cm⁻³ (for example 3e19, or −3e19 for p-type).';
+    return B.solveMu(mat, T, n);
+  }
+  const muLabel = (mu: number, mat: B.Material) => { const b = mat.bands[0]; return b.kind === 'tb' ? `${sig(mu / B.QE, 4)} eV from the band centre` : mat.type === 'semi' ? `${sig(mu / B.QE, 4)} eV above the valence-band top` : `${sig(mu / B.QE, 4)} eV above the band bottom`; };
+  function zT(p: B.Point, kl: number) { const k = p.kappaE + kl; return k > 0 ? p.S * p.S * p.sigma * p.T / k : 0; }
+
+  function layout() {
+    const tp = type(), by = q<HTMLSelectElement>('.bt-by').value;
+    q('.bt-semi').hidden = tp !== 'semi'; q('.bt-metal').hidden = tp !== 'metal'; q('.bt-tb').hidden = tp !== 'tb';
+    q('.bt-nl').hidden = by !== 'n' || tp === 'tb'; q('.bt-fl').hidden = by !== 'n' || tp !== 'tb'; q('.bt-ml').hidden = by !== 'mu';
+    q('.bt-rc').hidden = q<HTMLSelectElement>('.bt-r').value !== 'custom';
+    q('.bt-hint').textContent = tp === 'semi' ? 'Two parabolic bands with a gap (valence-band top at 0 eV). The sign of the doping sets n- or p-type; at high temperature electrons and holes both appear and the Seebeck coefficient collapses (the bipolar effect).' : tp === 'metal' ? 'One parabolic band filled up to the chosen density. With constant τ you get the Drude values, Lorenz number π²/3 (k/e)² and R_H = −1/(ne).' : 'A nearest-neighbour tight-binding band E = −2t Σ cos(k a): the transport distribution is found exactly on an energy grid. Fermi level 0 is half filling; each site holds two electrons when full.';
+    const x = q<HTMLSelectElement>('.bt-x').value;
+    q('.bt-xhelp').textContent = x === 'mu' ? 'Fermi level in eV (valence-band top = 0 for semiconductors; band centre = 0 for tight-binding; band bottom for the metal).' : x === 'n' ? (tp === 'tb' ? 'Electrons per site, between 0 and 2.' : 'Net doping in cm⁻³ (a log scale from the From value to the To value, both positive; the sign follows the box above).') : 'Temperature in K; the Fermi level is re-solved at each temperature to keep the carrier density.';
+  }
+  function preset() {
+    const p = q<HTMLSelectElement>('.bt-pre').value, set = (c: string, v: string) => { q<HTMLInputElement>(c).value = v; };
+    q<HTMLSelectElement>('.bt-by').value = 'n';
+    if (p === 'semi' || p === 'semip') { set('.bt-T', '300'); set('.bt-n', p === 'semi' ? '3e19' : '-3e19'); set('.bt-tau0', '20'); set('.bt-kl', '1.5'); q<HTMLSelectElement>('.bt-r').value = '-0.5'; set('.bt-x0', '-0.1'); set('.bt-x1', '0.5'); q<HTMLSelectElement>('.bt-x').value = 'mu'; }
+    else if (p === 'metal') { set('.bt-T', '300'); set('.bt-n', '8.5e22'); set('.bt-tau0', '25'); set('.bt-kl', '0'); q<HTMLSelectElement>('.bt-r').value = '0'; set('.bt-mm', '1'); set('.bt-x0', '50'); set('.bt-x1', '600'); q<HTMLSelectElement>('.bt-x').value = 'T'; }
+    else { set('.bt-T', '300'); set('.bt-tau0', '10'); set('.bt-kl', '1'); q<HTMLSelectElement>('.bt-r').value = '0'; set('.bt-fill', '0.6'); set('.bt-x0', '0.1'); set('.bt-x1', '1.9'); q<HTMLSelectElement>('.bt-x').value = 'n'; }
+    layout();
+  }
+
+  function calc() {
+    const err = q('.bt-err'), out = q('.bt-out'), fail = (m: string) => { err.textContent = m; err.hidden = false; out.hidden = true; report = []; };
+    const mat = material(); if (typeof mat === 'string') return fail(mat);
+    const T = val('.bt-T'), mu = fermiLevel(mat, T); if (typeof mu === 'string') return fail(mu);
+    let p: B.Point; try { p = B.evaluate(mat, mu, T); } catch (e) { return fail((e as Error).message); }
+    if (![p.sigma, p.S, p.kappaE].every(Number.isFinite)) return fail('The numbers did not come out finite: check the inputs.');
+    err.hidden = true; out.hidden = false;
+    const kl = mat.kappaL, z = zT(p, kl);
+    q('.bt-big').textContent = `S = ${sig(p.S * 1e6, 3)} µV/K, σ = ${sig(p.sigma, 3)} S/m${kl > 0 ? `, zT = ${sig(z, 3)}` : ''}`;
+    const nTot = p.n + p.p, cm = (x: number) => x * 1e-6;
+    const f = [
+      fact('Fermi level', muLabel(mu, mat), 'from the carrier density, or as typed'),
+      fact('Electrons / holes', `${sig(cm(p.n), 3)} / ${sig(cm(p.p), 3)} cm⁻³`, mat.type === 'tb' ? 'electrons counted over the whole band' : 'thermally excited holes show the bipolar effect'),
+      fact('Conductivity σ', `${sig(p.sigma, 4)} S/m`, 'e² ∫ Σ(E) τ(E) (−∂f/∂E) dE'),
+      fact('Resistivity', `${sig(1e8 / p.sigma, 4)} µΩ cm`, '1/σ'),
+      fact('Seebeck S', `${sig(p.S * 1e6, 4)} µV/K`, 'negative for electrons, positive for holes'),
+      fact('Mott value of S', `${sig(p.mottS * 1e6, 4)} µV/K`, 'degenerate-limit formula; compare with the full integral above'),
+      fact('Power factor', `${sig(p.PF * 1e3, 4)} mW/m/K²`, 'S² σ'),
+      fact('Electronic κ', `${sig(p.kappaE, 4)} W/m/K`, 'at zero electric current'),
+      fact('Lorenz number', `${sig(p.L * 1e8, 4)} × 10⁻⁸ W Ω/K²`, `Sommerfeld value ${sig(B.L0 * 1e8, 4)}`),
+      ...(Math.abs(p.RH) > 0 ? [fact('Hall coefficient', `${sig(p.RH * 1e6, 4)} cm³/C`, `1/(e R_H) = ${sig(Math.abs(1 / (B.QE * p.RH)) * 1e-6, 3)} cm⁻³ (a Hall carrier density)`)] : []),
+      ...(kl > 0 ? [fact('zT', sig(z, 4), `S² σ T / (κ_e + κ_L), κ_L = ${kl} W/m/K`)] : []),
+    ];
+    q('.bt-facts').replaceChildren(...f);
+    q('.bt-meth').textContent = `Method: constant-energy relaxation time τ(ε) = τ₀ (ε/kT₃₀₀)^${sig(rExp(), 3)}; the transport integrals K_n are evaluated exactly on an energy grid${mat.bands[0].kind === 'tb' ? ' built by FFT convolution of the one-dimensional band' : ' from the parabolic dispersion'}. ${nTot === 0 ? '' : ''}`.trim();
+    summary = `${q('.bt-big').textContent}. ` + f.map((d) => `${d.querySelector('dt')!.textContent} ${d.querySelector('dd')!.childNodes[0].textContent}`).join('; ') + '.';
+    report = [{ title: q('.bt-big').textContent!, text: [q('.bt-meth').textContent!], facts: f.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) }];
+  }
+
+  const valueOf = (p: B.Point, k: string, kl: number): number => k === 'zT' ? zT(p, kl) : k === 'S' ? p.S * 1e6 : k === 'PF' ? p.PF * 1e3 : k === 'L' ? p.L * 1e8 : k === 'RH' ? p.RH * 1e6 : k === 'n' ? (p.n + p.p) * 1e-6 : (p as any)[k];
+  async function sweep() {
+    if (running) return;
+    const mat = material(); if (typeof mat === 'string') { q('.bt-err').textContent = mat; q('.bt-err').hidden = false; return; }
+    const x = q<HTMLSelectElement>('.bt-x').value, x0 = val('.bt-x0'), x1 = val('.bt-x1'), tp = type(), T0 = val('.bt-T');
+    if (!Number.isFinite(x0) || !Number.isFinite(x1) || x0 === x1) { q('.bt-err').textContent = 'Give two different numbers for From and To.'; q('.bt-err').hidden = false; return; }
+    if (x === 'T' && Math.min(x0, x1) < 5) { q('.bt-err').textContent = 'Temperatures must be 5 K or more.'; q('.bt-err').hidden = false; return; }
+    if (x === 'n' && tp !== 'tb' && (x0 <= 0 || x1 <= 0)) { q('.bt-err').textContent = 'For a doping sweep give two positive densities in cm⁻³ (the sign follows the doping box).'; q('.bt-err').hidden = false; return; }
+    if (x === 'n' && tp === 'tb' && (Math.min(x0, x1) <= 0 || Math.max(x0, x1) >= 2)) { q('.bt-err').textContent = 'Electrons per site must stay between 0 and 2.'; q('.bt-err').hidden = false; return; }
+    q('.bt-err').hidden = true; running = true; stopFlag = false; q('.bt-stop').hidden = false; q('.bt-run').setAttribute('disabled', '');
+    const N = tp === 'tb' ? 31 : 41, pts: B.Point[] = [], xs: number[] = [], sign = q<HTMLInputElement>('.bt-n').value.trim().startsWith('-') ? -1 : 1;
+    const sa = Math.min(x0, x1), sb = Math.max(x0, x1);
+    for (let i = 0; i < N && !stopFlag; i++) {
+      const u = i / (N - 1), xv = x === 'n' && tp !== 'tb' ? Math.exp(Math.log(x0) + u * (Math.log(x1) - Math.log(x0))) : x0 + u * (x1 - x0);
+      try {
+        let mu: number | string, T = T0, m = mat;
+        if (x === 'mu') mu = xv * B.QE;
+        else if (x === 'T') { T = xv; if (tp === 'tb' && B.KB * T < 0.0026 * (mat.bands[0] as B.TightBinding).t * B.QE) { continue; } mu = q<HTMLSelectElement>('.bt-by').value === 'mu' ? val('.bt-mu') * B.QE : fermiLevel(m, T); }
+        else mu = fermiLevel(m, T, tp === 'tb' ? xv : sign * xv);
+        if (typeof mu === 'string') { q('.bt-err').textContent = mu; q('.bt-err').hidden = false; break; }
+        const p = B.evaluate(m, mu, T); if ([p.sigma, p.S, p.kappaE].every(Number.isFinite)) { pts.push(p); xs.push(x === 'mu' ? xv : x === 'T' ? T : xv); }
+      } catch { /* skip */ }
+      q('.bt-prog').textContent = `${i + 1} of ${N}`;
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    running = false; q('.bt-stop').hidden = true; q('.bt-run').removeAttribute('disabled'); q('.bt-prog').textContent = '';
+    void sa; void sb;
+    if (pts.length < 2) { if (q('.bt-err').hidden) { q('.bt-err').textContent = 'No points could be computed in that range.'; q('.bt-err').hidden = false; } return; }
+    const kl = mat.kappaL, xl = x === 'mu' ? 'Fermi level (eV)' : x === 'T' ? 'temperature (K)' : tp === 'tb' ? 'electrons per site' : 'net doping (cm⁻³)';
+    const mk = (k: string, id: string) => { const log = k === 'sigma' || k === 'n'; const ys = pts.map((p) => valueOf(p, k, kl)); const fig = chartFigure({ w: 380, h: 240, xLabel: xl, yLabel: `${NAME[k]}${UNIT[k] ? ' (' + UNIT[k] + ')' : ''}`, legend: 'none', xLog: x === 'n' && tp !== 'tb', yLog: log && ys.every((v) => v > 0), series: [{ name: NAME[k], x: xs, y: ys, mode: 'line', width: 2 }], marks: [{ kind: 'hline', at: 0 }] }, `${NAME[k]} against ${xl}`); const c = q<HTMLCanvasElement>(id); c.hidden = false; paint(c, fig); return fig; };
+    const f1 = mk(q<HTMLSelectElement>('.bt-y1').value, '.bt-fig1'), f2 = mk(q<HTMLSelectElement>('.bt-y2').value, '.bt-fig2');
+    figs = [f1, f2]; q('.bt-csv').hidden = false;
+    sweepRows = [[x === 'mu' ? 'fermi_level_eV' : x === 'T' ? 'T_K' : tp === 'tb' ? 'electrons_per_site' : 'doping_cm-3', 'sigma_S_per_m', 'Seebeck_uV_per_K', 'kappa_e_W_per_mK', 'Lorenz_1e-8', 'RH_cm3_per_C', 'n_cm-3', 'p_cm-3', 'zT', 'T_K'], ...pts.map((p, i) => [xs[i], +p.sigma.toPrecision(6), +(p.S * 1e6).toPrecision(6), +p.kappaE.toPrecision(6), +(p.L * 1e8).toPrecision(6), +(p.RH * 1e6).toPrecision(6), +(p.n * 1e-6).toPrecision(6), +(p.p * 1e-6).toPrecision(6), +zT(p, kl).toPrecision(6), p.T])];
+    report = [...report.slice(0, 1), { title: `Sweep over ${xl}`, figure: f1 }, { title: '', figure: f2 }];
+  }
+
+  function bg() {
+    const th = val('.bg-th'), n = Number(q<HTMLSelectElement>('.bg-n').value), r0 = val('.bg-r0'), rt = val('.bg-rt');
+    if (!(th > 0) || !(rt > 0) || !(r0 >= 0)) { q('.bg-facts').textContent = 'Θ and the phonon resistivity must be above 0, ρ₀ must not be negative.'; return; }
+    const Ts: number[] = [], tot: number[] = [], ph: number[] = [];
+    for (let T = 2; T <= 600; T += T < 100 ? 2 : 10) { Ts.push(T); const v = B.blochGruneisen(T, th, n, rt); ph.push(v); tot.push(r0 + v); }
+    const fig = chartFigure({ w: 380, h: 240, xLabel: 'temperature (K)', yLabel: 'resistivity (µΩ cm)', legend: 'below', xMin: 0, series: [{ name: 'ρ₀ + ρ_ph (Matthiessen)', x: Ts, y: tot, mode: 'line', width: 2 }, { name: 'phonon part ρ_ph', x: Ts, y: ph, mode: 'line', width: 1.5, dash: [5, 4] }] }, 'Bloch-Grüneisen resistivity against temperature');
+    paint(q<HTMLCanvasElement>('.bg-fig'), fig); figs[2] = fig;
+    const r300 = r0 + B.blochGruneisen(300, th, n, rt), rrr = r0 > 0 ? r300 / r0 : Infinity, ke = B.L0 * 300 / (r300 * 1e-8);
+    q('.bg-facts').replaceChildren(fact('ρ at 300 K', `${sig(r300, 4)} µΩ cm`), fact('Residual ratio ρ(300 K)/ρ₀', Number.isFinite(rrr) ? sig(rrr, 3) : '∞ (no residual)'), fact('κ_e at 300 K (Wiedemann-Franz)', `${sig(ke, 3)} W/m/K`, 'L₀ T / ρ, valid when scattering is elastic'), fact('Low-T law', `ρ − ρ₀ ∝ Tⁿ, n = ${n}`, 'for T well below Θ'), fact('High-T law', 'ρ ∝ T', 'for T above about Θ/2'));
+    bgRows = [['T_K', 'rho_total_uOhm_cm', 'rho_phonon_uOhm_cm'], ...Ts.map((T, i) => [T, +tot[i].toPrecision(7), +ph[i].toPrecision(7)])];
+  }
+
+  const again = () => { clearTimeout(timer); timer = window.setTimeout(calc, 200); };
+  q('.bt-pre').addEventListener('change', () => { preset(); calc(); });
+  ['.bt-T', '.bt-r', '.bt-rr', '.bt-tau0', '.bt-kl', '.bt-eg', '.bt-me', '.bt-mh', '.bt-th', '.bt-mm', '.bt-t', '.bt-a', '.bt-c', '.bt-by', '.bt-n', '.bt-fill', '.bt-mu'].forEach((c) => q(c).addEventListener('input', () => { layout(); again(); }));
+  q('.bt-x').addEventListener('change', layout);
+  q('.bt-run').addEventListener('click', sweep); q('.bt-stop').addEventListener('click', () => { stopFlag = true; });
+  ['.bg-th', '.bg-n', '.bg-r0', '.bg-rt'].forEach((c) => q(c).addEventListener('input', bg));
+  q('.bt-copy').addEventListener('click', () => { navigator.clipboard?.writeText(summary).catch(() => {}); q('.bt-copy').textContent = 'Copied'; setTimeout(() => { q('.bt-copy').textContent = 'Copy result'; }, 1200); });
+  q('.bt-csv').addEventListener('click', () => save(new Blob([csv(sweepRows)], { type: 'text/csv' }), 'boltzmann-transport-sweep.csv', 'text/csv'));
+  q('.bg-csv').addEventListener('click', () => save(new Blob([csv(bgRows)], { type: 'text/csv' }), 'bloch-gruneisen.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { const c = ['.bt-fig1', '.bt-fig2', '.bg-fig']; figs.forEach((f, i) => { if (f && c[i]) paint(q<HTMLCanvasElement>(c[i]), f); }); });
+  wireDownloads(q('.dl'), () => ({ title: 'Boltzmann transport', subtitle: q('.bt-big').textContent ?? '', file: 'boltzmann-transport', sections: report }));
+  preset(); calc(); bg();
+</script>
+
+<style is:inline>
+  .bt [hidden] { display: none !important; }
+  .bt h3 { margin: 16px 0 8px; font-size: 15px; }
+  .bt canvas.ax-fig { max-width: 620px; margin: 10px auto 0; }
+</style>

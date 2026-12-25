@@ -16,4 +16,7 @@ export default async (check) => {
   check('zooplankton: equation forms', rel(massOf(1000, -2, 2.5, 'log10'), 316227.7660168379, 1e-12) && rel(massOf(1000, 0.02, 2.5, 'power'), 632455.5320336758, 1e-12));
   check('zooplankton: subsample fractions', readFraction('1/16') === 0.0625 && readFraction('6.25 %') === 0.0625 && readFraction('0.5') === 0.5 && Number.isNaN(readFraction('half')));
   check('zooplankton: mean mass is not mass at mean length', r.rows[0].massAtMeanLength < r.rows[0].meanMass);
+  // New with the Daphnia magna article (Ku et al. 2022): three published length-weight equations at 1.866 mm (µg), by hand; a 0.3 m net towed 5 m.
+  check('zooplankton: Daphnia equations at 1.866 mm (43.2527, 37.6757, 29.2121 µg)', rel(massOf(1866, 1.89e-6, 2.25, 'power'), 43.25267708, 1e-8) && rel(massOf(1866, 4.88e-5, 1.80, 'power'), 37.67565167, 1e-8) && rel(massOf(1.866, 1.603, 2.84, 'ln'), 29.21212231, 1e-8));
+  check('zooplankton: 0.3 m net, 5 m tow filters 0.35343 m³; 40 animals is 113.18 per m³', rel(netVolume(0.3, 5, 1), 0.3534291735, 1e-9) && rel(40 / netVolume(0.3, 5, 1), 113.1768484, 1e-9));
 };

@@ -1,0 +1,61 @@
+---
+// #T1400 APR Calculator. Maths in src/lib/gaps/apr-calculator.ts.
+---
+<div class="tool-ui apr">
+  <section class="panel">
+    <div class="apr-row">
+      <label>Loan amount <input data-k="amount" inputmode="decimal" value="10000" /></label>
+      <label>Yearly interest rate % <input data-k="rate" inputmode="decimal" value="6" /></label>
+      <label>Term in months <input data-k="months" inputmode="numeric" value="36" /></label>
+      <label>Fee taken from the loan <input data-k="up" inputmode="decimal" value="300" /></label>
+      <label>Fee added to the loan <input data-k="fin" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="apr-help">A fee taken from the loan means you get less cash than you borrowed. A fee added to the loan makes you borrow, and pay interest on, more. Both push the APR above the plain rate.</p>
+  </section>
+  <section class="panel apr-res" aria-live="polite">
+    <p class="apr-big apr-main"></p>
+    <p class="apr-line apr-l1"></p>
+    <p class="apr-line apr-l2"></p>
+    <p class="apr-line apr-l3"></p>
+    <p class="apr-line apr-l4"></p>
+    <div class="apr-btns"><button type="button" class="apr-copy">Copy result</button></div>
+  </section>
+  <p class="apr-fine">APR here is the monthly rate that makes your payments, discounted, equal the cash you really receive, times 12. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .apr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .apr .panel { padding: 16px; }
+  .apr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .apr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .apr input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .apr input:focus { border-color: var(--accent); outline: none; }
+  .apr-help, .apr-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .apr-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .apr-big { font-size: 24px; font-weight: 700; }
+  .apr button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .apr-btns { margin-top: 10px; }
+</style>
+
+<script>
+  import { apr } from '../../lib/gaps/apr-calculator';
+  const root = document.querySelector('.apr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let summary = '';
+  const calc = () => {
+    const r = apr({ amount: num(el('amount').value), rate: num(el('rate').value), months: num(el('months').value), feeUpfront: num(el('up').value || '0'), feeFinanced: num(el('fin').value || '0') });
+    if (!r.ok) { out('apr-main').textContent = r.why || ''; ['apr-l1', 'apr-l2', 'apr-l3', 'apr-l4'].forEach((c) => (out(c).textContent = '')); summary = ''; return; }
+    out('apr-main').textContent = `APR ${n(r.apr, 2)}%`;
+    out('apr-l1').textContent = `Plain rate ${n(num(el('rate').value), 2)}%. Real yearly cost with fees (APR): ${n(r.apr, 2)}%. With monthly compounding that is ${n(r.effective, 2)}% a year.`;
+    out('apr-l2').textContent = `Monthly payment: ${n(r.payment)}. You borrow ${n(r.borrowed)} and receive ${n(r.received)}.`;
+    out('apr-l3').textContent = `Total you pay back: ${n(r.totalPaid)}.`;
+    out('apr-l4').textContent = `Total cost of the loan (paid back minus cash received): ${n(r.totalCost)}, of which interest ${n(r.totalInterest)}.`;
+    summary = [`APR ${n(r.apr, 2)}%`, `Payment ${n(r.payment)} a month`, `Total paid ${n(r.totalPaid)}`, `Total cost ${n(r.totalCost)}`].join('\n');
+  };
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
+  out('apr-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

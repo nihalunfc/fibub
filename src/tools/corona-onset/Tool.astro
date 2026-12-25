@@ -1,0 +1,240 @@
+---
+// #T1531 Corona onset. Peek's law and the standard high-voltage geometries.
+// Maths in src/lib/sci/corona.ts, checked in tests/sci-tools/corona-onset.mjs.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax co">
+  <div class="ax-card">
+    <h2>Geometry</h2>
+    <div class="ax-grid">
+      <label>Arrangement <select class="co-geom"></select></label>
+      <label>Length unit <select class="co-lu"><option value="mm">mm</option><option value="cm" selected>cm</option><option value="m">m</option><option value="in">inch</option></select></label>
+      <label class="co-lr">Conductor radius r <input class="co-r" type="text" inputmode="decimal" value="0.1" /></label>
+      <label class="co-lR">Outer radius R <input class="co-R" type="text" inputmode="decimal" value="15" /></label>
+      <label class="co-lD" hidden>Spacing between wires D <input class="co-D" type="text" inputmode="decimal" value="100" /></label>
+      <label class="co-ld" hidden>Gap to the plane d <input class="co-d" type="text" inputmode="decimal" value="1" /></label>
+      <label class="co-ln" hidden>Conductors per bundle <select class="co-n"><option value="1" selected>1 (single)</option><option value="2">2 (twin)</option><option value="3">3 (triple)</option><option value="4">4 (quad)</option><option value="6">6</option></select></label>
+      <label class="co-ls" hidden>Spacing inside the bundle s <input class="co-s" type="text" inputmode="decimal" value="40" /></label>
+      <label class="co-lp" hidden>Supply <select class="co-ph"><option value="1" selected>Two wires (single phase)</option><option value="3">Three phase</option></select></label>
+    </div>
+    <p class="ax-help co-geomnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Air and surface</h2>
+    <div class="ax-grid">
+      <label>Surface condition <select class="co-mpre"></select></label>
+      <label>Irregularity factor m <input class="co-m" type="text" inputmode="decimal" value="1" /></label>
+      <label>Air temperature (°C) <input class="co-t" type="text" inputmode="decimal" value="25" /></label>
+      <label>Air pressure <input class="co-p" type="text" inputmode="decimal" value="101.325" /></label>
+      <label>Pressure unit <select class="co-pu"><option value="kpa" selected>kPa</option><option value="mbar">mbar / hPa</option><option value="atm">atm</option><option value="mmhg">mmHg (Torr)</option><option value="inhg">inHg</option><option value="psi">psi</option></select></label>
+      <label>Height above sea level (m) <input class="co-alt" type="text" inputmode="decimal" placeholder="optional" /></label>
+      <label>Reference conditions for δ <select class="co-ref"></select></label>
+      <label>Relative humidity (%) <input class="co-rh" type="text" inputmode="decimal" placeholder="off" /></label>
+    </div>
+    <p class="ax-help">m is Peek's surface irregularity factor: 1 for a clean polished wire, about 0.8 for a stranded conductor, lower again if strands are raised or the surface is pitted. Type a height above sea level and the pressure follows the standard atmosphere. Humidity is optional and applies the IEC 60060-1 correction on top of Peek's law.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Operating voltage (optional)</h2>
+    <div class="ax-grid">
+      <label>Voltage in service (kV) <input class="co-op" type="text" inputmode="decimal" value="20" /></label>
+      <label>Given as <select class="co-opk"><option value="peak" selected>Peak</option><option value="rms">RMS (AC)</option></select></label>
+      <label>Show onset as <select class="co-show"><option value="peak" selected>Peak kV</option><option value="rms">RMS kV</option></select></label>
+    </div>
+    <p class="ax-help">Peek's gradient is a peak value, so the onset voltage comes out as a peak too. For a 50 or 60 Hz supply quoted as RMS, divide by √2 (the tool shows both). For a line, the operating voltage is compared conductor to neutral.</p>
+    <p class="ax-err co-err" hidden></p>
+  </div>
+
+  <div class="ax-card co-out">
+    <h2>Corona onset</h2>
+    <p class="ax-big co-big"></p>
+    <p class="co-pill"></p>
+    <dl class="ax-facts co-facts"></dl>
+    <canvas class="ax-fig co-fig"></canvas>
+    <h3>Onset against conductor radius</h3>
+    <div class="ax-scroll"><table class="co-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small co-csv">Download the table (CSV)</button></div>
+    <h3>Where this stops being valid</h3>
+    <ul class="co-warn"></ul>
+    <p class="ax-help">Peek's law is an empirical fit to corona-cage and spark-gap measurements in air, not a result derived from first principles, and its constants carry their reference conditions with them. Treat the numbers as a design starting point for study and planning, not as a substitute for a test or for an insulation standard.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { REFS, GEOMS, ROUGHNESS, PRESSURE, LENGTH, pressureAtKPa, absHumidity, onset, vsRadius, radiusSweep, refById, type Geom, type Input } from '../../lib/sci/corona';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.co')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => { const t = q<HTMLInputElement>(c).value.trim(); return t ? num(t) : NaN; };
+  const txt = (c: string) => q<HTMLInputElement>(c).value.trim();
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  const gsel = q<HTMLSelectElement>('.co-geom');
+  for (const g of GEOMS) gsel.append(new Option(g.name, g.id));
+  const msel = q<HTMLSelectElement>('.co-mpre');
+  for (const r of ROUGHNESS) msel.append(new Option(`${r.name} (m = ${r.m})`, r.id));
+  msel.append(new Option('My own m', 'own'));
+  const rsel = q<HTMLSelectElement>('.co-ref');
+  for (const r of REFS) rsel.append(new Option(r.name, r.id));
+
+  const NOTES: Record<string, string> = {
+    coax: 'A wire or rod on the axis of a tube: coaxial cable, a bushing, a gas-insulated bus, an electrostatic precipitator tube. Corona starts at the inner conductor, where the field is strongest.',
+    line: 'Two parallel wires in free air, or one phase of an overhead line against the others. The voltage is taken conductor to neutral; the line-to-line figure is shown as well. The proximity effect (each conductor distorting the other’s field) is neglected, as in the usual published form.',
+    spheres: 'A sphere inside a spherical shell. Corona starts on the inner sphere. Peek’s sphere constants are used here, not the cylinder ones.',
+    'sphere-plane': 'A sphere electrode a short way above a flat earthed plate: the standard laboratory and switchgear-clearance case. The field at the point nearest the plane is worked out from the exact image series, so the enhancement factor is not a table look-up.',
+  };
+  const show = () => {
+    const k = gsel.value;
+    const on: Record<string, string[]> = {
+      coax: ['.co-lr', '.co-lR'],
+      line: ['.co-lr', '.co-lD', '.co-ln', '.co-ls', '.co-lp'],
+      spheres: ['.co-lr', '.co-lR'],
+      'sphere-plane': ['.co-lr', '.co-ld'],
+    };
+    for (const c of ['.co-lr', '.co-lR', '.co-lD', '.co-ld', '.co-ln', '.co-ls', '.co-lp']) q(c).hidden = !on[k].includes(c);
+    if (k === 'line') q('.co-ls').hidden = q<HTMLSelectElement>('.co-n').value === '1';
+    q('.co-lR').firstChild!.textContent = k === 'spheres' ? 'Outer shell radius R ' : 'Outer radius R ';
+    q('.co-geomnote').textContent = NOTES[k];
+  };
+
+  let fig: Figure | null = null, report: Section[] = [], rows: (string | number)[][] = [];
+  const kv = (v: number) => (Math.abs(v) >= 1000 ? `${sig(v / 1000, 4)} MV` : Math.abs(v) < 1 ? `${sig(v * 1000, 3)} V` : `${sig(v, 4)} kV`);
+  const len = (cm: number) => (cm >= 100 ? `${sig(cm / 100, 3)} m` : cm >= 1 ? `${sig(cm, 3)} cm` : cm >= 0.1 ? `${sig(cm * 10, 3)} mm` : `${sig(cm * 1e4, 3)} µm`);
+
+  function build(): { i: Input; fail?: string } | { fail: string; i?: undefined } {
+    const u = LENGTH[q<HTMLSelectElement>('.co-lu').value];
+    const r = val('.co-r') * u;
+    if (!(r > 0)) return { fail: 'The conductor radius must be greater than 0.' };
+    const kind = gsel.value;
+    let geom: Geom;
+    if (kind === 'coax' || kind === 'spheres') {
+      const R = val('.co-R') * u;
+      if (!(R > r)) return { fail: 'The outer radius must be larger than the inner one.' };
+      geom = kind === 'coax' ? { kind: 'coax', r, R } : { kind: 'spheres', r, R };
+    } else if (kind === 'line') {
+      const D = val('.co-D') * u, n = +q<HTMLSelectElement>('.co-n').value, s = val('.co-s') * u;
+      if (!(D > 0)) return { fail: 'Give a spacing between the wires greater than 0.' };
+      const req = n > 1 ? s : r;
+      if (n > 1 && !(s > 2 * r)) return { fail: 'The spacing inside the bundle must be more than twice the conductor radius.' };
+      if (!(D > req)) return { fail: 'The spacing between wires must be larger than the conductor (or bundle) size.' };
+      geom = { kind: 'line', r, D, n, s, phases: q<HTMLSelectElement>('.co-ph').value === '3' ? 3 : 1 };
+    } else {
+      const d = val('.co-d') * u;
+      if (!(d > 0)) return { fail: 'The gap to the plane must be greater than 0.' };
+      geom = { kind: 'sphere-plane', r, d };
+    }
+    const m = val('.co-m');
+    if (!(m > 0 && m <= 1.2)) return { fail: 'The irregularity factor m must be between 0 and 1.2 (1 for a polished wire).' };
+    const t = val('.co-t');
+    if (!Number.isFinite(t) || t <= -273.15) return { fail: 'Give an air temperature above −273.15 °C.' };
+    const p = val('.co-p') * PRESSURE[q<HTMLSelectElement>('.co-pu').value];
+    if (!(p > 0)) return { fail: 'Give an air pressure greater than 0.' };
+    const rhTxt = txt('.co-rh'), rh = val('.co-rh');
+    if (rhTxt && !(rh >= 0 && rh <= 100)) return { fail: 'Relative humidity must be between 0 and 100 %, or left blank.' };
+    const opTxt = txt('.co-op'), op = val('.co-op');
+    if (opTxt && !(op > 0)) return { fail: 'The operating voltage must be greater than 0, or left blank.' };
+    return {
+      i: {
+        geom, m, t, p, ref: refById(rsel.value),
+        hAbs: rhTxt ? absHumidity(t, rh) : 0,
+        opV: opTxt ? op : 0, opIsRms: q<HTMLSelectElement>('.co-opk').value === 'rms',
+      },
+    };
+  }
+
+  function calc() {
+    show();
+    const err = q('.co-err'), out = q('.co-out');
+    const b = build();
+    if (b.fail || !b.i) { err.textContent = b.fail!; err.hidden = false; out.hidden = true; report = []; rows = []; return; }
+    err.hidden = true; out.hidden = false;
+    const i = b.i, res = onset(i), peak = q<HTMLSelectElement>('.co-show').value === 'peak';
+    const V = peak ? res.V0peak : res.V0rms, kindTxt = peak ? 'peak' : 'RMS';
+    q('.co-big').textContent = `Corona starts at about ${kv(V)} ${kindTxt}`;
+
+    const pill = q('.co-pill');
+    pill.textContent = '';
+    if (res.margin) {
+      const s = document.createElement('span');
+      s.className = 'ax-pill ' + (res.margin.corona ? 'bad' : res.margin.ratio < 1.15 ? 'warn' : 'good');
+      s.textContent = res.margin.corona
+        ? `In corona: the duty is ${sig(-res.margin.percent, 3)} % above onset`
+        : `${sig(res.margin.percent, 3)} % below onset (ratio ${sig(res.margin.ratio, 3)})`;
+      pill.append(s);
+    }
+
+    const f = [
+      fact('Relative air density δ', sig(res.delta, 5), `(p/p₀)(T₀/T) with ${sig(i.p, 5)} kPa and ${sig(i.t, 4)} °C against ${(i.ref ?? REFS[0]).name}. δ = 1 exactly at the reference.`),
+      fact('Onset surface gradient E₀', `${sig(res.E0, 5)} kV/cm peak`, res.fit === 'cylinder'
+        ? `Peek's cylinder fit, 31 m δ (1 + 0.308/√(δr)), with m = ${sig(i.m, 3)} and r = ${len((i.geom as any).r)}. ${sig(res.E0 / 10, 4)} MV/m.`
+        : `Peek's sphere fit, 27.2 m δ (1 + 0.54/√(δr)), with m = ${sig(i.m, 3)}. ${sig(res.E0 / 10, 4)} MV/m.`),
+      fact('Field per volt applied', `${sig(res.k, 5)} cm⁻¹`, res.note),
+      fact('Onset voltage', `${kv(res.V0peak)} peak`, `${kv(res.V0rms)} RMS for a sinusoid. Onset = E₀ / (field per volt).`),
+    ];
+    if (res.req) f.push(fact('Bundle equivalent radius Req', len(res.req), 'Geometric mean radius (n r A^(n−1))^(1/n) of the bundle; the local curvature stays that of one subconductor, so E₀ does not change.'));
+    if (res.lineToLinePeak) f.push(fact('Line to line', `${kv(res.lineToLinePeak)} peak`, `${kv(res.lineToLineRms!)} RMS; ${(i.geom as any).phases === 3 ? '√3' : '2'} × the conductor-to-neutral onset.`));
+    if (res.humidity) f.push(fact('Humidity correction k₂', sig(res.humidity.k2, 4), `IEC 60060-1 with ${sig(i.hAbs!, 3)} g/m³ absolute humidity: onset ${kv(res.humidity.V0peak)} peak. Fitted for sparkover, so take it as an indication.${res.humidity.valid ? '' : ' Outside the fitted 1 to 15 g/m³ band.'}`));
+    if (res.margin) f.push(fact('Margin on the duty', `${sig(res.margin.ratio, 4)} ×`, `Onset ${kv(res.V0peak)} peak against ${kv(res.margin.opPeak)} peak in service, a surface field of ${sig(res.margin.surfaceField, 4)} kV/cm (${sig(100 * res.margin.surfaceField / res.E0, 3)} % of E₀).`));
+    q('.co-facts').replaceChildren(...f);
+
+    // Onset and surface gradient against radius.
+    const radii = radiusSweep((i.geom as any).r, 48, 25);
+    const sweep = vsRadius(i, radii);
+    const series: Series[] = [
+      { name: `Onset (${kindTxt} kV)`, x: sweep.map((p) => p.r * 10), y: sweep.map((p) => (peak ? p.V0peak : p.V0rms)), mode: 'line', width: 2.5 },
+      { name: 'Your radius', x: [(i.geom as any).r * 10], y: [V], mode: 'points', marker: 'diamond', size: 6 },
+    ];
+    fig = chartFigure({ w: 380, h: 280, xLabel: 'Conductor radius (mm)', yLabel: `Onset voltage (${kindTxt} kV)`, xLog: true, legend: 'below', series }, 'Corona onset voltage against conductor radius');
+    paint(q<HTMLCanvasElement>('.co-fig'), fig);
+
+    const tabRows = sweep.filter((_, j) => j % 6 === 0 || j === sweep.length - 1).map((p) => [
+      sig(p.r * 10, 3), sig(p.E0, 4), sig(peak ? p.V0peak : p.V0rms, 4),
+    ]);
+    const head = ['Radius (mm)', 'E₀ (kV/cm)', `Onset (${kindTxt} kV)`];
+    const tab = q<HTMLTableElement>('.co-tab');
+    tab.innerHTML = `<thead><tr>${head.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${tabRows.map((r) => `<tr>${r.map((c) => `<td class="r">${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    rows = [['radius_mm', 'E0_kV_per_cm', 'onset_peak_kV', 'onset_rms_kV'], ...sweep.map((p) => [+(p.r * 10).toPrecision(6), +p.E0.toPrecision(6), +p.V0peak.toPrecision(6), +p.V0rms.toPrecision(6)])];
+
+    const warn = res.warnings.length ? res.warnings : ['Nothing here is outside the range Peek’s constants were fitted over. The usual limits still apply: radii under about 0.25 mm, δ under 0.6 (roughly 4 km up or higher), gaps so uniform that the gap sparks over as soon as corona starts, and DC or impulse duty, where the onset differs from the AC value.'];
+    q('.co-warn').replaceChildren(...warn.map((w) => { const li = document.createElement('li'); li.textContent = w; return li; }));
+
+    report = [{
+      title: q('.co-big').textContent!,
+      text: [`${GEOMS.find((g) => g.id === gsel.value)!.name}. ${res.note}`, 'Peek, F. W., Dielectric Phenomena in High Voltage Engineering (1929). The constants are empirical for air at the stated reference conditions.'],
+      facts: f.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]),
+      figure: fig,
+      table: { head, rows: tabRows, align: ['r', 'r', 'r'] },
+      note: warn.join(' '),
+    }];
+  }
+
+  // A height above sea level sets the pressure from the standard atmosphere.
+  q('.co-alt').addEventListener('input', () => {
+    const z = val('.co-alt');
+    if (txt('.co-alt') && Number.isFinite(z) && z > -500 && z < 20000) {
+      q<HTMLSelectElement>('.co-pu').value = 'kpa';
+      q<HTMLInputElement>('.co-p').value = sig(pressureAtKPa(z), 5);
+    }
+  });
+  msel.addEventListener('change', () => { const r = ROUGHNESS.find((x) => x.id === msel.value); if (r) q<HTMLInputElement>('.co-m').value = String(r.m); calc(); });
+  q('.co-m').addEventListener('input', () => { const r = ROUGHNESS.find((x) => x.id === msel.value); if (r && val('.co-m') !== r.m) msel.value = 'own'; });
+  root.querySelectorAll('input, select').forEach((i) => { if (i !== msel) { i.addEventListener('input', calc); i.addEventListener('change', calc); } });
+  q('.co-csv').addEventListener('click', () => { if (rows.length > 1) save(new Blob([csv(rows)], { type: 'text/csv' }), 'corona-onset.csv', 'text/csv'); });
+  document.addEventListener('fibub:theme', () => { if (fig && !q('.co-out').hidden) paint(q<HTMLCanvasElement>('.co-fig'), fig); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Corona onset', subtitle: q('.co-big').textContent ?? '', file: 'corona-onset', sections: report }));
+</script>
+
+<style is:inline>
+  .co canvas.ax-fig { margin-top: 12px; }
+  .co h3 { font-size: 1rem; margin: 18px 0 6px; }
+  .co .co-warn { margin: 0; padding-left: 1.2em; font-size: .9rem; color: var(--muted, #5c5c5c); }
+  .co .co-warn li + li { margin-top: 6px; }
+  .co .co-pill { margin: 0 0 10px; }
+</style>

@@ -1,0 +1,94 @@
+---
+// #T1589 Child height predictor. Maths in src/lib/gaps/child-height-predictor.ts.
+const people = [['f', "Father's height"], ['m', "Mother's height"]];
+---
+<div class="tool-ui chp">
+  <section class="panel">
+    <div class="chp-row">
+      <label>Child is a
+        <select class="chp-sex"><option value="boy">Boy</option><option value="girl">Girl</option></select>
+      </label>
+      <label>Units
+        <select class="chp-unit"><option value="cm">Centimetres (cm)</option><option value="ft">Feet and inches</option></select>
+      </label>
+    </div>
+    {people.map(([k, n]) => (
+      <div class="chp-person">
+        <span>{n}</span>
+        <div class="chp-cm"><input class={'chp-' + k + '-cm'} type="number" step="any" min="0" inputmode="decimal" aria-label={n + ' in cm'} value={k === 'f' ? '180' : '165'} /><em>cm</em></div>
+        <div class="chp-ft" hidden><input class={'chp-' + k + '-ft'} type="number" step="1" min="0" inputmode="numeric" aria-label={n + ' feet'} value={k === 'f' ? '5' : '5'} /><em>ft</em><input class={'chp-' + k + '-in'} type="number" step="any" min="0" inputmode="decimal" aria-label={n + ' inches'} value={k === 'f' ? '10.9' : '5'} /><em>in</em></div>
+      </div>
+    ))}
+    <p class="chp-small">Use the parents' full-grown heights, ideally measured. Biological parents give the best estimate.</p>
+  </section>
+  <section class="panel chp-res" aria-live="polite">
+    <h3>Expected adult height</h3>
+    <p class="chp-err"></p>
+    <p class="chp-big"></p>
+    <p class="chp-range"></p>
+    <p class="chp-small">This is the Tanner mid-parental (target) height. About 95 in 100 children end up within 8.5 cm (3.3 in) of it, so the range is wide.</p>
+  </section>
+  <section class="panel">
+    <h3>Doubling rule (optional)</h3>
+    <p class="chp-small chp-rule-help"></p>
+    <div class="chp-person">
+      <span class="chp-rule-lab">Height at that age</span>
+      <div class="chp-cm"><input class="chp-c-cm" type="number" step="any" min="0" inputmode="decimal" aria-label="Child height in cm" placeholder="e.g. 87" /><em>cm</em></div>
+      <div class="chp-ft" hidden><input class="chp-c-ft" type="number" step="1" min="0" inputmode="numeric" aria-label="Child feet" placeholder="2" /><em>ft</em><input class="chp-c-in" type="number" step="any" min="0" inputmode="decimal" aria-label="Child inches" placeholder="10" /><em>in</em></div>
+    </div>
+    <p class="chp-dbl" aria-live="polite"></p>
+  </section>
+  <p class="chp-note"><b>Please note.</b> Genes explain only part of a child's height. Food, sleep, health and when puberty starts all matter, and many children end up outside the range. This is an estimate, not a diagnosis. If you are worried about your child's growth, speak to a doctor or health visitor.</p>
+</div>
+
+<style is:inline>
+  .chp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .chp .panel { padding: 16px; }
+  .chp h3 { font-size: 16px; margin: 0 0 8px; }
+  .chp [hidden] { display: none; }
+  .chp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .chp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .chp select, .chp input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .chp select:focus, .chp input:focus { border-color: var(--accent); outline: none; }
+  .chp-person { display: grid; gap: 4px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+  .chp-cm, .chp-ft { display: flex; align-items: center; gap: 6px; max-width: 320px; }
+  .chp-cm em, .chp-ft em { font-style: normal; font-size: 14px; }
+  .chp-big { font-size: 28px; font-weight: 700; margin: 6px 0; overflow-wrap: anywhere; }
+  .chp-range, .chp-dbl { font-size: 16px; margin: 4px 0; }
+  .chp-err { color: #b00020; font-size: 14px; margin: 0; min-height: 1em; }
+  .chp-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .chp-note { font-size: 14px; border-left: 4px solid var(--accent); padding: 8px 12px; margin: 0; }
+</style>
+
+<script>
+  import { midParental, doubleRule, ruleAgeLabel, ftInToCm, fmtFtIn, validParent } from '../../lib/gaps/child-height-predictor';
+  import type { Sex } from '../../lib/gaps/child-height-predictor';
+  const root = document.querySelector('.chp') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLInputElement;
+  const unitSel = q('chp-unit'), sexSel = q('chp-sex');
+  const feet = () => unitSel.value === 'ft';
+  const read = (k: string): number => feet() ? ftInToCm(Number(q(`chp-${k}-ft`).value) || 0, Number(q(`chp-${k}-in`).value) || 0) : Number(q(`chp-${k}-cm`).value);
+  const show = (cm: number) => feet() ? `${fmtFtIn(cm)} (${cm.toFixed(1)} cm)` : `${cm.toFixed(1)} cm (${fmtFtIn(cm)})`;
+  const update = () => {
+    root.querySelectorAll('.chp-cm').forEach((e) => ((e as HTMLElement).hidden = feet()));
+    root.querySelectorAll('.chp-ft').forEach((e) => ((e as HTMLElement).hidden = !feet()));
+    const sex = sexSel.value as Sex;
+    q('chp-rule-help').textContent = `The old rule of thumb: a ${sex}'s adult height is about double the height at ${ruleAgeLabel(sex)}.`;
+    q('chp-rule-lab').textContent = `Height at ${ruleAgeLabel(sex)}`;
+    const f = read('f'), m = read('m');
+    const err = q('chp-err');
+    if (!validParent(f) || !validParent(m)) {
+      err.textContent = 'Type both parents\' heights between 120 and 250 cm (about 3 ft 11 in to 8 ft 2 in).';
+      q('chp-big').textContent = ''; q('chp-range').textContent = '';
+    } else {
+      err.textContent = '';
+      const r = midParental(sex, f, m);
+      q('chp-big').textContent = show(r.target);
+      q('chp-range').textContent = `Likely range: ${show(r.low)} to ${show(r.high)}`;
+    }
+    const c = read('c');
+    q('chp-dbl').textContent = c > 30 && c < 130 ? `Doubling gives about ${show(doubleRule(c))}.` : '';
+  };
+  for (const e of root.querySelectorAll('input, select')) { e.addEventListener('input', update); e.addEventListener('change', update); }
+  update();
+</script>

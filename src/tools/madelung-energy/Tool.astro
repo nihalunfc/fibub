@@ -1,0 +1,184 @@
+---
+// #T1823 Madelung energy: Ewald sums, Madelung constants, lattice energies and the Born-Haber cycle of any ionic crystal.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax me">
+  <div class="ax-card">
+    <h2>Crystal</h2>
+    <div class="ax-grid">
+      <label>Example <select class="me-pre"></select></label>
+      <label>a (Å) <input class="me-a" inputmode="decimal" /></label>
+      <label>b (Å) <input class="me-b" inputmode="decimal" /></label>
+      <label>c (Å) <input class="me-c" inputmode="decimal" /></label>
+      <label>α (°) <input class="me-al" inputmode="decimal" /></label>
+      <label>β (°) <input class="me-be" inputmode="decimal" /></label>
+      <label>γ (°) <input class="me-ga" inputmode="decimal" /></label>
+    </div>
+    <label style="margin-top:10px">Ions in one cell: name, charge (in units of e), then fractional x y z, one per line
+      <textarea class="me-sites" rows="8" spellcheck="false" autocapitalize="off"></textarea></label>
+    <p class="ax-help">The charges are your choice of oxidation states (Na 1, Cl -1, O -2). Fractions like 1/3 are fine. Lines starting with # are ignored. The cell must hold whole formula units and add up to zero charge.</p>
+    <p class="ax-err me-err" hidden></p>
+  </div>
+
+  <div class="ax-card me-res">
+    <h2>Madelung constant and energy</h2>
+    <p class="ax-big me-big"></p>
+    <dl class="ax-facts me-facts"></dl>
+    <p class="ax-help me-note"></p>
+    <div class="ax-scroll"><table class="me-sp"></table></div>
+    <p class="ax-help">Potential is the electrostatic potential at the ion from all the others, in volts. Its sign is the sign of the charge that the ion feels attracted by: negative at cations.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Lattice energy</h2>
+    <div class="ax-grid">
+      <label>Born exponent n <input class="me-n" inputmode="decimal" /></label>
+      <label>Born-Mayer ρ (Å) <input class="me-rho" inputmode="decimal" /></label>
+      <label>Cation radius (Å) <input class="me-rp" inputmode="decimal" /></label>
+      <label>Anion radius (Å) <input class="me-rm" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">n sets how steeply the short-range repulsion rises: the average of the ions' noble-gas cores (He 5, Ne 7, Ar 9, Kr 10, Xe 12), so 8 for NaCl. ρ is how soft the ions are, 0.345 Å for most salts. The radii feed Kapustinskii's equation, which needs no structure at all (Shannon radii for six neighbours are filled in for the examples).</p>
+    <div class="ax-scroll"><table class="me-lat"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Born-Haber cycle</h2>
+    <div class="ax-grid">
+      <label>Formation ΔHf (kJ/mol) <input class="me-hf" inputmode="decimal" /></label>
+      <label>Sublimation of metal <input class="me-sub" inputmode="decimal" /></label>
+      <label>Ionisation energies, total <input class="me-ie" inputmode="decimal" /></label>
+      <label>Atomising the non-metal <input class="me-at" inputmode="decimal" /></label>
+      <label>Electron affinities, total <input class="me-ea" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">All per formula unit, in kJ/mol, at 298 K. Atomising is the bond energy of the gas for every non-metal atom in the formula (½ Cl₂ for NaCl; O for MgO). Electron affinities are the energy change on adding the electrons (negative when it releases energy; for O²⁻ the total is positive). The values filled in are typical textbook numbers, so check the official source for your own work.</p>
+    <p class="me-bh" style="font-weight:600;margin:12px 0"></p>
+    <canvas class="ax-fig me-f1"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small me-copy">Copy result</button><button type="button" class="btn secondary small me-csv">Download ions and energies (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as M from '../../lib/sci/madelung-energy';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.me')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = q<HTMLSelectElement>('.me-pre');
+  sel.replaceChildren(...M.PRESETS.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o; }));
+  const CELL = ['.me-a', '.me-b', '.me-c', '.me-al', '.me-be', '.me-ga'];
+  let fig: Figure | null = null, copyText = '', csvText = '', report: Section[] = [];
+  const err = (m: string) => { q('.me-err').textContent = m; q('.me-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const table = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[] = []) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+  const W = () => Math.max(300, Math.min(720, root.clientWidth - 40));
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : 'n/a');
+
+  function setPreset(id: string) {
+    const p = M.PRESETS.find((x) => x.id === id)!, c = p.structure.cell;
+    [c.a, c.b, c.c, c.alpha, c.beta, c.gamma].forEach((v, i) => { inp(CELL[i]).value = String(v); });
+    q<HTMLTextAreaElement>('.me-sites').value = M.sitesToText(p.structure.sites);
+    inp('.me-n').value = String(p.born); inp('.me-rho').value = String(p.rho ?? 0.345);
+    inp('.me-rp').value = p.radii ? String(p.radii[0]) : ''; inp('.me-rm').value = p.radii ? String(p.radii[1]) : '';
+    const b = p.cycle; inp('.me-hf').value = b ? String(b.dHf) : ''; inp('.me-sub').value = b ? String(b.sub) : ''; inp('.me-ie').value = b ? String(b.ionisation) : ''; inp('.me-at').value = b ? String(b.atomisation) : ''; inp('.me-ea').value = b ? String(b.affinity) : '';
+  }
+
+  function waterfall(steps: [string, number][], total: number, W_: number): Figure {
+    const h = W_ < 500 ? 280 : 340;
+    return { w: W_, h, alt: 'Born-Haber cycle drawn as steps of energy from the elements to the solid', draw(ctx, w, hh, pal) {
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, hh);
+      const items: { name: string; from: number; to: number; kind: number }[] = []; let run = 0;
+      steps.forEach(([nm, v], i) => { items.push({ name: nm, from: run, to: run + v, kind: i === steps.length - 1 ? 2 : 0 }); run += v; });
+      items.push({ name: 'Formation', from: 0, to: total, kind: 1 });
+      const lo = Math.min(0, ...items.flatMap((i) => [i.from, i.to])), hi = Math.max(0, ...items.flatMap((i) => [i.from, i.to]));
+      const padL = 54, padR = 10, padT = 14, padB = 36, pw = w - padL - padR, ph = hh - padT - padB;
+      const y = (v: number) => padT + ph * (1 - (v - lo) / (hi - lo || 1));
+      ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = pal.muted; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+      const step = (() => { const r = (hi - lo) / 5, p = Math.pow(10, Math.floor(Math.log10(r))); return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= r)!; })();
+      for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) { ctx.beginPath(); ctx.moveTo(padL, y(t)); ctx.lineTo(w - padR, y(t)); ctx.stroke(); ctx.fillText(String(Math.round(t)), padL - 6, y(t)); }
+      ctx.strokeStyle = pal.ink; ctx.beginPath(); ctx.moveTo(padL, y(0)); ctx.lineTo(w - padR, y(0)); ctx.stroke();
+      const bw = pw / items.length;
+      items.forEach((it, i) => {
+        const x = padL + i * bw + bw * 0.15, ww = bw * 0.7, top = y(Math.max(it.from, it.to)), bot = y(Math.min(it.from, it.to));
+        ctx.fillStyle = it.kind === 1 ? pal.ink : it.kind === 2 ? pal.accent2 : it.to >= it.from ? pal.accent : pal.good;
+        ctx.fillRect(x, top, ww, Math.max(2, bot - top));
+        ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(String(Math.round(it.to - it.from)), x + ww / 2, top - 2);
+        ctx.textBaseline = 'top'; ctx.fillStyle = pal.muted; ctx.fillText(it.name, x + ww / 2, hh - padB + 8);
+      });
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.muted; ctx.fillText('kJ/mol', 4, 0);
+    } };
+  }
+
+  function compute() {
+    const cell = { a: num(inp('.me-a').value), b: num(inp('.me-b').value), c: num(inp('.me-c').value), alpha: num(inp('.me-al').value), beta: num(inp('.me-be').value), gamma: num(inp('.me-ga').value) };
+    if (![cell.a, cell.b, cell.c].every((x) => x > 0 && x < 1000)) { err('The cell lengths a, b and c must be positive numbers (in Å).'); return; }
+    if (![cell.alpha, cell.beta, cell.gamma].every((x) => x > 0 && x < 180)) { err('The cell angles must be between 0 and 180 degrees.'); return; }
+    const ps = M.parseSites(q<HTMLTextAreaElement>('.me-sites').value); if (ps.error) { err(ps.error); return; }
+    let a: M.Analysis;
+    try { a = M.analyse({ cell, sites: ps.sites }); } catch (e) { err((e as Error).message); return; }
+    err('');
+    const kj = M.electrostaticKJ(a.eFu), r0 = a.r0;
+    q('.me-big').textContent = Number.isFinite(a.M) ? `Madelung constant M = ${sig(a.M, 7)}` : 'No Madelung constant (no ions of opposite charge)';
+    const facts: [string, string, string][] = [
+      ['Formula', a.formula + (a.Z > 1 ? ` × ${a.Z} per cell` : ''), `${a.species.reduce((s, x) => s + x.count, 0)} ions in the cell`],
+      ['Energy per formula unit', `${sig(a.eFu, 7)} eV`, 'Coulomb energy of the point charges'],
+      ['Electrostatic lattice energy', `${sig(kj, 6)} kJ/mol`, 'before the repulsion at short range is added'],
+      ['M with the cell edge a', fmt(a.Ma, 6), 'same energy, written with a in place of r₀'],
+      ['M without the charge product', fmt(a.Mraw, 6), `E = −M·e²/(4πε₀r₀); charges ${a.zPlus}, ${a.zMinus} give a factor ${a.zz}`],
+      ['Check', `${a.alphaDiff.toExponential(1)} e²/Å`, `second splitting parameter gives the same energy; ${a.ewald.nReal} real and ${a.ewald.nRecip} reciprocal terms`],
+    ];
+    q('.me-facts').replaceChildren(...facts.map((f) => fact(...f)));
+    q('.me-note').textContent = a.warnings.join(' ') || `M is defined here by E per formula unit = −M |z⁺z⁻| e²/(4πε₀ r₀) with r₀ the shortest cation-anion distance (${a.r0Pair.join('-')}). Other books divide by a different length, so check the convention before comparing M values; the energy is unambiguous.`;
+    const spRows = a.species.map((s) => [s.label, String(s.q), String(s.count), sig(s.nearest, 5), sig(s.potential * M.KE_EV_A, 5)]);
+    table(q<HTMLTableElement>('.me-sp'), ['Ion', 'Charge', 'Per cell', 'Nearest ion (Å)', 'Potential (V)'], spRows, [1, 2, 3, 4]);
+
+    // lattice energies
+    const n = num(inp('.me-n').value), rho = num(inp('.me-rho').value), rp = num(inp('.me-rp').value), rm = num(inp('.me-rm').value);
+    const rows: string[][] = [['Ewald (point charges only)', fmt(kj, 5)]];
+    let bm = NaN, bl = NaN, kap = NaN;
+    if (Math.abs(a.ewald.netCharge) < 1e-9 && Number.isFinite(r0)) {
+      if (n > 1) { bl = M.bornLande(kj, n); rows.push([`Born-Landé (n = ${n})`, fmt(bl, 5)]); }
+      if (rho >= 0 && rho < r0) { bm = M.bornMayer(kj, r0, rho); rows.push([`Born-Mayer (ρ = ${rho} Å)`, fmt(bm, 5)]); }
+      if (rp > 0 && rm > 0) { kap = M.kapustinskii(a.nu, a.zPlus, a.zMinus, rp + rm); rows.push([`Kapustinskii (r₊ + r₋ = ${sig(rp + rm, 4)} Å, ν = ${a.nu})`, fmt(kap, 5)]); }
+    }
+    // Born-Haber
+    const bh = { dHf: num(inp('.me-hf').value), sub: num(inp('.me-sub').value), ionisation: num(inp('.me-ie').value), atomisation: num(inp('.me-at').value), affinity: num(inp('.me-ea').value) };
+    const haveBH = Object.values(bh).every(Number.isFinite) && inp('.me-hf').value.trim() !== '';
+    let cyc = NaN;
+    if (haveBH) { cyc = M.latticeFromCycle(bh); rows.push(['From the Born-Haber cycle (measured data)', fmt(cyc, 5)]); }
+    table(q<HTMLTableElement>('.me-lat'), ['Method', 'Lattice energy U (kJ/mol)'], rows, [1]);
+    let bhText = '';
+    if (haveBH) {
+      const model = Number.isFinite(bm) ? bm : Number.isFinite(bl) ? bl : kj;
+      const pred = M.formationFromLattice(bh, model);
+      bhText = `Cycle gives U = ${sig(cyc, 5)} kJ/mol. Using the Born-Mayer lattice energy ${sig(model, 5)} instead, the formation enthalpy would be ${sig(pred, 5)} kJ/mol (measured ${sig(bh.dHf, 5)}), ${Number.isFinite(cyc) ? `a model error of ${sig(Math.abs(model / cyc - 1) * 100, 2)} % in U` : ''}.`;
+      const steps: [string, number][] = [['Sublime', bh.sub], ['Atomise', bh.atomisation], ['Ionise', bh.ionisation], ['Add e⁻', bh.affinity], ['Lattice', cyc]];
+      fig = waterfall(steps, bh.dHf, W()); paint(q<HTMLCanvasElement>('.me-f1'), fig); q('.me-f1').hidden = false;
+    } else { fig = null; q('.me-f1').hidden = true; bhText = 'Fill in the five cycle values to close the Born-Haber cycle.'; }
+    q('.me-bh').textContent = bhText;
+    copyText = [`Madelung energy: ${a.formula}, cell ${cell.a} ${cell.b} ${cell.c} Å, ${cell.alpha} ${cell.beta} ${cell.gamma}°`, `M (relative to r0 = ${sig(r0, 6)} Å) = ${fmt(a.M, 8)}`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...rows.map((r) => `${r[0]}: ${r[1]} kJ/mol`), bhText].join('\n');
+    csvText = csv([['ion', 'charge', 'fx', 'fy', 'fz', 'potential_V'], ...ps.sites.map((s, i) => [s.label, s.q, ...s.frac, a.ewald.potentials[i] * M.KE_EV_A]), [], ['formula_energy_eV', a.eFu], ['Madelung_M', a.M], ['electrostatic_kJ_per_mol', kj]]);
+    report = [{ title: 'Crystal', facts: [['Formula', a.formula], ['Cell (Å, °)', `${cell.a}, ${cell.b}, ${cell.c}, ${cell.alpha}, ${cell.beta}, ${cell.gamma}`], ['Madelung constant', fmt(a.M, 7)], ['Energy per formula unit', `${sig(a.eFu, 7)} eV`]], text: [q('.me-note').textContent!] }, { title: 'Ions', table: { head: ['Ion', 'Charge', 'Per cell', 'Nearest (Å)', 'Potential (V)'], rows: spRows, align: ['l', 'r', 'r', 'r', 'r'] as ('l' | 'r')[] } }, { title: 'Lattice energy', table: { head: ['Method', 'U (kJ/mol)'], rows, align: ['l', 'r'] as ('l' | 'r')[] }, text: [bhText], ...(fig ? { figure: fig } : {}) }];
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 300); };
+  sel.addEventListener('change', () => { setPreset(sel.value); compute(); });
+  [...CELL, '.me-n', '.me-rho', '.me-rp', '.me-rm', '.me-hf', '.me-sub', '.me-ie', '.me-at', '.me-ea'].forEach((c) => inp(c).addEventListener('input', () => { if (CELL.includes(c)) sel.value = 'own'; later(); }));
+  q('.me-sites').addEventListener('input', () => { sel.value = 'own'; later(); });
+  q('.me-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'madelung-energy.csv', 'text/csv'));
+  q('.me-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.me-copy').textContent = 'Copied'; } catch { q('.me-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.me-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.me-f1'), fig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Madelung energy', subtitle: copyText.split('\n')[0] ?? '', file: 'madelung-energy', sections: report }));
+  setPreset('nacl'); sel.value = 'nacl'; compute();
+</script>
+
+<style is:inline>
+  .me .me-big { margin: 0 0 12px; }
+  .me .me-facts { margin-bottom: 12px; }
+  .me td, .me th { white-space: nowrap; }
+</style>

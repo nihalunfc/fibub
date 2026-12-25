@@ -12,7 +12,7 @@ order: 692
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, pvt-correlations, gas-law-calculator, psychrometric-calculator, physical-constants, dimensional-analysis, concentration-converter, lab-unit-converter, scientific-notation-formatter]
+related: [uncertainty-calculator, pvt-correlations, gas-law-calculator, psychrometric-calculator, physical-constants, dimensional-analysis, concentration-converter, lab-unit-converter, scientific-notation-formatter, scientific-calculator, unit-safe-formula-sheet, epoxy-resin-calculator, candle-making-calculator, volume-calculator]
 sources:
   - "SI units and prefixes: BIPM, The International System of Units (SI brochure, 9th edition). Inch, foot, yard, mile and pound: the 1959 international yard and pound agreement. US gallon (231 cubic inches) and imperial gallon (4.54609 litres) by definition; standard gravity 9.80665 m/s² (CGPM 1901); thermochemical calorie 4.184 J; international table calorie and Btu."
   - "Each factor is written by fibub as arithmetic on those definitions. Checked against the Python pint package (BSD licence), used only for testing; no code copied."
@@ -37,6 +37,8 @@ Check that a formula's units balance with the [[dimensional-analysis|dimensional
 ## How to use the expression box
 
 - Multiply with `*`, `·` or a space (`kN m`), divide with `/`, and raise to powers with `^`, `**`, digits or superscripts: `m^2`, `m2`, `m²`, `s-1`.
+- Bracket a divisor when it has more than one part: `1 m^3/s / (2 km^2) to mm/day` gives 43.2. That is how you
+  check a fitted coefficient's units, because the tool names the dimension it works out.
 - Brackets group: `W/(m*K)`. Without brackets, `/` and `*` read left to right, so `W/m*K` means (W/m)·K.
 - Any SI unit takes an SI prefix: km, µm, MPa, kWh, mN, GJ. Units are case-sensitive where it matters: `mm` is a millimetre and `Mm` a megametre; `t` is a tonne and `T` a tesla.
 - Leave out "to" to see the value in SI base units and its dimension.
@@ -55,6 +57,8 @@ Check that a formula's units balance with the [[dimensional-analysis|dimensional
 ## Tips
 
 - Angles are treated as dimensionless, so torque × speed gives power: `100 N*m * 3000 rpm to kW` is 31.42 kW. For a shaft, use rpm or rev/s rather than Hz: 1 rev/s is 60 rpm, while Hz is just 1/s.
+- Because of that, `rpm` already carries the 2π that torque × speed needs. For a *geometric* use, such as a rim speed,
+  divide the revolutions out: `2000 rpm/rev * 0.3 m` is the right rim speed, and `2000 rpm * 0.3 m` is 2π times too big.
 - inH₂O, mmH₂O and inHg use conventional densities (water 1000 kg/m³, mercury 13.5951 g/cm³) and standard gravity; instruments calibrated at another water temperature differ slightly.
 - The year is the Julian year of 365.25 days; the therm is 100,000 IT Btu.
 

@@ -1,0 +1,83 @@
+---
+// #T1540 Ring size
+---
+<div class="tool-ui rs">
+  <div class="rs-row">
+    <label>I know my
+      <select class="rs-mode"><option value="c">Finger circumference</option><option value="d">Inner diameter of a ring</option></select>
+    </label>
+    <label>Unit
+      <select class="rs-unit"><option value="mm">Millimetres (mm)</option><option value="in">Inches (in)</option></select>
+    </label>
+    <label><span class="rs-vl">Circumference</span>
+      <input class="rs-in" inputmode="decimal" value="54.4" />
+    </label>
+  </div>
+  <section class="panel" aria-live="polite">
+    <p class="rs-say"></p>
+    <table class="rs-res"><tbody></tbody></table>
+    <p class="rs-work"></p>
+    <button type="button" class="rs-copy">Copy result</button>
+  </section>
+  <details class="panel" open>
+    <summary>Size chart (US sizes 3 to 13)</summary>
+    <div class="rs-scroll"><table class="rs-tbl"><thead><tr><th>US</th><th>UK</th><th>EU</th><th>India</th><th>Japan</th><th>Circ. mm</th><th>Dia. mm</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <p class="rs-fine">Sizes follow ISO 8653 (EU), US diameter steps and the UK 1.25 mm letter steps; India is circumference minus 40; Japan comes from a published table. Charts vary by jeweller: check the official source or your jeweller's own chart. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rs .panel { padding: 16px; }
+  .rs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rs input, .rs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rs input:focus, .rs select:focus { border-color: var(--accent); outline: none; }
+  .rs button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  .rs-say { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+  .rs-res { border-collapse: collapse; margin-bottom: 8px; }
+  .rs-res td { padding: 5px 14px 5px 0; font-size: 18px; border-bottom: 1px solid var(--line); }
+  .rs-res td:first-child { color: var(--muted); font-size: 15px; }
+  .rs-res td:last-child { font-weight: 700; }
+  .rs-work, .rs-fine { color: var(--muted); font-size: 13px; margin: 6px 0 10px; }
+  .rs summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .rs-scroll { overflow-x: auto; }
+  .rs-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rs-tbl th, .rs-tbl td { text-align: left; padding: 4px 5px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .rs-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+</style>
+
+<script>
+  import { all, circFromDiameter, chartRows, MIN_C, MAX_C } from '../../lib/everyday/ring-size';
+  const root = document.querySelector('.rs') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const mode = q('.rs-mode') as HTMLSelectElement, unit = q('.rs-unit') as HTMLSelectElement, inp = q('.rs-in') as HTMLInputElement;
+  const f = (x: number, d = 1) => x.toLocaleString('en-US', { maximumFractionDigits: d });
+  const rows = chartRows();
+  const tb = q('.rs-tbl tbody');
+  rows.forEach((r) => { const tr = document.createElement('tr'); for (const c of [f(r.us, 1), r.uk ?? '-', r.eu, r.india, r.jp, f(r.circ), f(r.dia)]) { const td = document.createElement('td'); td.textContent = String(c); tr.append(td); } tb.append(tr); });
+  let text = '';
+  const run = () => {
+    const isD = mode.value === 'd', mm = unit.value === 'mm';
+    q('.rs-vl').textContent = (isD ? 'Inner diameter' : 'Circumference') + (mm ? ' (mm)' : ' (in)');
+    const res = q('.rs-res tbody') as HTMLElement; res.innerHTML = ''; text = ''; q('.rs-work').textContent = '';
+    tb.querySelectorAll('tr').forEach((r) => r.classList.remove('now'));
+    const v = inp.value.trim() === '' ? NaN : Number(inp.value);
+    if (!(v > 0) || !Number.isFinite(v)) { q('.rs-say').textContent = 'Type a number above 0 to see your ring size.'; return; }
+    const val = mm ? v : v * 25.4;
+    const c = isD ? circFromDiameter(val) : val;
+    if (c < MIN_C || c > MAX_C) { q('.rs-say').textContent = `${f(c)} mm around is outside the usual ring range (${MIN_C} to ${MAX_C} mm, roughly US 0 to 15). Check the number and the unit (mm or inches).`; return; }
+    const a = all(c);
+    q('.rs-say').textContent = `${isD ? 'Inner diameter' : 'Circumference'} ${f(v, 2)} ${mm ? 'mm' : 'in'}. Your size:`;
+    const lines: [string, string][] = [['US / Canada', f(a.us, 2)], ['UK / Australia', a.uk ?? 'out of range'], ['EU (ISO 8653)', String(a.eu)], ['India', String(a.india)], ['Japan', String(a.jp)], ['Circumference', `${f(a.circ)} mm (${f(a.circ / 25.4, 2)} in)`], ['Inner diameter', `${f(a.dia, 2)} mm (${f(a.dia / 25.4, 3)} in)`]];
+    for (const [k, x] of lines) { const tr = document.createElement('tr'); const t1 = document.createElement('td'), t2 = document.createElement('td'); t1.textContent = k; t2.textContent = x; tr.append(t1, t2); res.append(tr); }
+    text = lines.map(([k, x]) => `${k}: ${x}`).join('\n');
+    q('.rs-work').textContent = `Diameter = circumference / 3.1416 = ${f(a.dia, 2)} mm. US size = (diameter - 11.63) / 0.8128, rounded to a quarter. Wide bands (over 6 mm) fit tighter: consider a bigger size.`;
+    let best = 0, bd = 1e9; rows.forEach((r, i) => { const d = Math.abs(r.circ - c); if (d < bd) { bd = d; best = i; } });
+    if (bd < 1.5) tb.querySelectorAll('tr')[best].classList.add('now');
+  };
+  for (const e of [mode, unit]) e.addEventListener('change', run);
+  inp.addEventListener('input', run);
+  q('.rs-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  run();
+</script>

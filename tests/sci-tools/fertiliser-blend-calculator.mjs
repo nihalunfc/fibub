@@ -29,4 +29,8 @@ export default async (check) => {
     check('fertiliser: without prices the lightest blend is chosen (555.48 kg)', r.cost === null && r.objective === 'mass' && near(r.mass, 555.4820416)); }
   { const r = blend([parseProduct('Urea 46-0-0')], [100, 50, null, null], 'atleast');
     check('fertiliser: a need no product contains has no blend', !r.feasible); }
+  // New with the winter-wheat nano-silicon article: 180-120-90 from urea, DAP and potash is exact (by hand: DAP 120/0.46, potash 90/0.6, urea (180 - 0.18 DAP)/0.46).
+  { const r = blend(['Urea, 46-0-0', 'DAP, 18-46-0', 'Muriate of potash, 0-0-60'].map(parseProduct), [180, 120, 90, null]);
+    check('fertiliser: 180-120-90 from urea, DAP, potash is exact (289.22, 260.87, 150)', r.exact && near(r.x[0], 289.2249527) && near(r.x[1], 260.8695652) && near(r.x[2], 150));
+    check('fertiliser: 120 kg P2O5 is 52.37 kg P and 90 kg K2O is 74.71 kg K', near(120 / P2O5_PER_P, 52.37122, 1e-6) && near(90 / K2O_PER_K, 74.71362, 1e-6)); }
 };

@@ -1,0 +1,14 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/speed-distance-time.ts';
+near(L.fromMs(L.toMs(60, 'mph'), 'kmh'), 96.56064, 1e-4, '60 mph in km/h');
+near(L.fromMs(L.toMs(10, 'kn'), 'kmh'), 18.52, 1e-9, '10 knots');
+const r = L.solve('speed', 0, L.toM(150, 'km'), L.hmsToSec(2, 30, 0));
+near(L.fromMs(r.v, 'kmh'), 60, 1e-9, '150 km in 2:30 is 60 km/h');
+near(L.solve('distance', L.toMs(80, 'kmh'), 0, L.hmsToSec(1, 45, 0)).v, 140000, 1e-6, '80 km/h for 1:45 is 140 km');
+eq(L.fmtHms(L.solve('time', L.toMs(50, 'kmh'), L.toM(120, 'km'), 0).v), '2:24:00', '120 km at 50 km/h is 2:24:00');
+ok(L.solve('time', 0, 5, 0).err, 'speed 0 error'); ok(L.solve('speed', 0, 5, 0).err, 'time 0 error');
+const a = L.average([{ dist: 100, speed: 60 }, { dist: 100, speed: 40 }]);
+near(a.avg, 48, 1e-9, 'harmonic: 60 and 40 over equal distance = 48'); near(a.arith, 50, 1e-9, 'plain mean 50');
+ok(L.average([{ dist: 1, speed: 0 }]).err, 'leg speed error');
+eq(L.fmtPace(L.paceSec(L.toMs(12, 'kmh'), 'km')), '5:00', '12 km/h = 5:00 per km');
+eq(L.fmtPace(L.paceSec(L.toMs(10, 'kmh'), 'mi')), '9:39', '10 km/h per mile');

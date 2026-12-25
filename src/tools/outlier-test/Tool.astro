@@ -1,0 +1,154 @@
+---
+// #T1293 Outlier test: Grubbs, generalised ESD, IQR fences and modified z-score, with a dot plot.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ot">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>One column of numbers (names in the first row are fine). With several columns you pick one below.
+      <textarea class="ot-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ot-data" maxCols={30} maxRows={100000} />
+    <div class="ax-grid" style="margin-top:10px">
+      <label class="ot-collab" hidden>Column <select class="ot-col"></select></label>
+      <label>Test <select class="ot-method">
+        <option value="grubbs" selected>Grubbs (one outlier, normal data)</option>
+        <option value="grubbs-it">Grubbs, repeated until none left</option>
+        <option value="esd">Generalised ESD (several outliers)</option>
+        <option value="iqr">IQR fences (Tukey)</option>
+        <option value="mz">Modified z-score (median and MAD)</option>
+      </select></label>
+      <label class="ot-alpha-l">Significance level α <select class="ot-alpha"><option>0.01</option><option selected>0.05</option><option>0.1</option></select></label>
+      <label class="ot-side-l">Look for <select class="ot-side"><option value="both" selected>Too high or too low</option><option value="high">Only too high</option><option value="low">Only too low</option></select></label>
+      <label class="ot-r-l" hidden>Most outliers to look for <input class="ot-r" inputmode="numeric" value="3" /></label>
+      <label class="ot-k-l" hidden>Fence width <select class="ot-k"><option value="1.5" selected>1.5 × IQR (outliers)</option><option value="3">3 × IQR (far outliers)</option></select></label>
+      <label class="ot-qt-l" hidden>Quartile method <select class="ot-qt"><option value="7" selected>Type 7 (R, Excel INC)</option><option value="6">Type 6 (SPSS, Excel EXC)</option></select></label>
+      <label class="ot-cut-l" hidden>Cut-off for |M| <input class="ot-cut" inputmode="decimal" value="3.5" /></label>
+    </div>
+    <p class="ax-help ot-help"></p>
+    <p class="ax-err ot-err" hidden></p>
+  </div>
+
+  <div class="ax-card ot-out" hidden>
+    <h2>2. Result</h2>
+    <p class="ax-big ot-big"></p>
+    <p class="ot-say"></p>
+    <div class="ax-scroll"><table class="ot-tab"></table></div>
+    <canvas class="ax-fig ot-fig" style="margin-top:14px"></canvas>
+    <div class="ax-card ot-warn" style="background:var(--warn-soft);border-color:transparent">
+      <strong>Do not delete a point just because a test flags it.</strong> A flagged value is a prompt to look: was it a typing slip, a faulty reading or a different sample? If you can show a reason, remove it and say so in your methods. If you cannot, keep it, or report the result with and without it. Rejecting points only because they are extreme biases the mean down and the SD smaller, and real rare events are exactly the ones you might want to see.
+    </div>
+    <h3>Every test on this column</h3>
+    <div class="ax-scroll"><table class="ot-cmp"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ot-csv">Download CSV</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ot h3 { margin: 16px 0 6px; font-size: 15px; }
+  .ot .ot-say { margin: 8px 0 12px; }
+  .ot td, .ot th { white-space: nowrap; }
+  .ot td.ot-hit { font-weight: 650; color: var(--bad); }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { readColumns } from '../../lib/sci/descriptive-stats';
+  import * as O from '../../lib/sci/outlier-test';
+  import { dotPlot } from '../../lib/sci/descriptive-stats-figures';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ot')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLSelectElement | HTMLInputElement>(c).value;
+  const box = q<HTMLTextAreaElement>('.ot-data');
+  box.value = 'Assay result\n10.2\n9.8\n10.5\n10.1\n9.9\n10.4\n10.0\n9.7\n10.3\n10.1\n14.8\n10.2\n9.6\n10.0\n5.9';
+  const NAME: Record<string, string> = { grubbs: 'Grubbs test', 'grubbs-it': 'Grubbs test, repeated', esd: 'Generalised ESD test', iqr: 'IQR fences', mz: 'Modified z-score' };
+  const HELP: Record<string, string> = {
+    grubbs: 'Tests the single most extreme value against the rest. Assumes the rest are roughly normal. Needs at least 3 values.',
+    'grubbs-it': 'Grubbs again and again, taking out the flagged point each time, until the most extreme value is not flagged. Use with care: it can strip a real tail.',
+    esd: 'Rosner\'s test for up to r outliers at once, without the masking problem of repeating Grubbs. Assumes roughly normal data; needs at least 5 values.',
+    iqr: 'Flags points more than k × IQR below Q1 or above Q3. No normality assumption. 1.5 is the usual "outlier", 3 is "far out".',
+    mz: 'Score = 0.6745 × (x − median) / MAD. Flags |score| above 3.5 (Iglewicz and Hoaglin). Robust, and no normality assumption.',
+  };
+  let fig: Figure | null = null, report: Section[] = [], csvText = '';
+  let lastText = '', cols: ReturnType<typeof readColumns>['columns'] = [];
+
+  const f = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(5)) : '–');
+  const pf = (v: number) => (v < 0.0001 ? '< 0.0001' : String(+v.toPrecision(3)));
+  type Res = { flagged: number[]; head: string[]; rows: string[][]; lines?: { y: number; label: string }[]; say: string };
+  function runMethod(m: string, x: number[], rowOf: (i: number) => number): Res {
+    const alpha = Number(val('.ot-alpha')), side = val('.ot-side') as O.Side;
+    const lab = (i: number) => `${f(x[i])} (row ${rowOf(i)})`;
+    if (m === 'grubbs' || m === 'grubbs-it') {
+      const g = O.grubbs(x, alpha, side, m === 'grubbs-it');
+      return { flagged: g.flagged, head: ['Step', 'Most extreme value', 'G', 'Critical G', 'p', 'Verdict'], rows: g.steps.map((s, i) => [String(i + 1), lab(s.index), f(s.stat), f(s.crit), pf(s.p), s.flagged ? 'Outlier' : 'Not an outlier']),
+        say: g.flagged.length ? `${g.flagged.length === 1 ? 'The value' : 'The values'} ${g.flagged.map(lab).join(', ')} ${g.flagged.length === 1 ? 'is' : 'are'} flagged as ${g.flagged.length === 1 ? 'an outlier' : 'outliers'} at α = ${alpha}: G is above the critical value.` : `No outlier at α = ${alpha}: the most extreme value (${lab(g.steps[0].index)}) has G = ${f(g.steps[0].stat)}, below the critical ${f(g.steps[0].crit)}.` };
+    }
+    if (m === 'esd') {
+      const r = Math.floor(Number(val('.ot-r')));
+      if (!(r >= 1)) throw new Error('Enter how many outliers to look for, 1 or more.');
+      const e = O.generalizedEsd(x, r, alpha);
+      return { flagged: e.flagged, head: ['i', 'Value removed', 'R', 'Critical λ', 'Outlier?'], rows: e.rows.map((s, k) => [String(s.i), lab(s.index), f(s.R), f(s.lambda), k < e.count ? 'Yes' : 'No']),
+        say: e.count ? `${e.count} outlier${e.count === 1 ? '' : 's'}: ${e.flagged.map(lab).join(', ')}. The count is the largest i whose R is above its critical λ (so earlier steps count even when their own R is below λ).` : `No outliers at α = ${alpha} (looked for up to ${e.rows.length}).` };
+    }
+    if (m === 'iqr') {
+      const k = Number(val('.ot-k')), r = O.iqrFences(x, k, Number(val('.ot-qt')) as 6 | 7);
+      return { flagged: r.flagged, lines: [{ y: r.lo, label: `Q1 − ${k} IQR` }, { y: r.hi, label: `Q3 + ${k} IQR` }], head: ['Q1', 'Q3', 'IQR', 'Lower fence', 'Upper fence', 'Flagged'], rows: [[f(r.q1), f(r.q3), f(r.iqr), f(r.lo), f(r.hi), r.flagged.length ? r.flagged.map(lab).join(', ') : 'none']],
+        say: r.flagged.length ? `${r.flagged.length} value${r.flagged.length === 1 ? ' lies' : 's lie'} outside ${f(r.lo)} to ${f(r.hi)}: ${r.flagged.map(lab).join(', ')}.` : `Every value lies within ${f(r.lo)} to ${f(r.hi)}.` };
+    }
+    const cut = Number(val('.ot-cut'));
+    if (!(cut > 0)) throw new Error('The cut-off for |M| must be above 0 (3.5 is usual).');
+    const z = O.modifiedZ(x, cut);
+    return { flagged: z.flagged, head: ['Median', 'MAD', 'Flagged value', 'Modified z'], rows: z.flagged.length ? z.flagged.map((i) => [f(z.median), f(z.mad), lab(i), f(z.z[i])]) : [[f(z.median), f(z.mad), 'none', '–']],
+      say: z.flagged.length ? `${z.flagged.length} value${z.flagged.length === 1 ? ' has' : 's have'} |modified z| above ${cut}: ${z.flagged.map(lab).join(', ')}.` : `No value has |modified z| above ${cut}.` };
+  }
+  function table(el: HTMLTableElement, head: string[], rows: string[][], hitCol = -1) {
+    el.replaceChildren(); const hr = el.createTHead().insertRow(); head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    const b = el.createTBody(); rows.forEach((r) => { const tr = b.insertRow(); r.forEach((t, i) => { const td = tr.insertCell(); td.textContent = t; if (i === hitCol && t !== 'none' && t !== 'No' && t !== 'Not an outlier') td.className = 'ot-hit'; }); });
+  }
+
+  function calc() {
+    const err = q('.ot-err'); err.hidden = true;
+    const m = val('.ot-method');
+    q('.ot-help').textContent = HELP[m];
+    q('.ot-alpha-l').hidden = !['grubbs', 'grubbs-it', 'esd'].includes(m); q('.ot-side-l').hidden = !['grubbs', 'grubbs-it'].includes(m);
+    q('.ot-r-l').hidden = m !== 'esd'; q('.ot-k-l').hidden = m !== 'iqr'; q('.ot-qt-l').hidden = m !== 'iqr'; q('.ot-cut-l').hidden = m !== 'mz';
+    try {
+      if (box.value !== lastText) {
+        lastText = box.value; cols = readColumns(box.value).columns.filter((c) => c.values.length);
+        const sel = q<HTMLSelectElement>('.ot-col'); sel.replaceChildren(...cols.map((c, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = `${c.name} (${c.values.length} values)`; return o; }));
+        q('.ot-collab').hidden = cols.length < 2;
+      }
+      if (!cols.length) throw new Error('Paste at least one column of numbers.');
+      const col = cols[Number(val('.ot-col')) || 0], x = col.values;
+      const r = runMethod(m, x, (i) => col.rows[i]);
+      q('.ot-out').hidden = false;
+      q('.ot-big').textContent = r.flagged.length ? `${r.flagged.length} outlier${r.flagged.length === 1 ? '' : 's'} flagged: ${r.flagged.map((i) => f(x[i])).join(', ')}` : 'No outliers flagged';
+      q('.ot-say').textContent = `${NAME[m]} on ${col.name} (n = ${x.length}). ${r.say}`;
+      table(q<HTMLTableElement>('.ot-tab'), r.head, r.rows, r.head.length - 1);
+      const flag = x.map((_, i) => r.flagged.includes(i));
+      fig = dotPlot({ groups: [{ name: col.name, values: x, flagged: flag }], yLabel: 'Value', lines: r.lines }, `Dot plot of ${col.name} with flagged values marked`);
+      paint(q<HTMLCanvasElement>('.ot-fig'), fig);
+      // All tests side by side (default settings from the controls)
+      const cmpHead = ['Test', 'Flags', 'Count'], cmpRows: string[][] = [];
+      for (const k of ['grubbs', 'grubbs-it', 'esd', 'iqr', 'mz']) {
+        try { const z = runMethod(k, x, (i) => col.rows[i]); cmpRows.push([NAME[k], z.flagged.length ? z.flagged.map((i) => f(x[i])).join(', ') : 'none', String(z.flagged.length)]); }
+        catch (e) { cmpRows.push([NAME[k], (e as Error).message.split('.')[0], '–']); }
+      }
+      table(q<HTMLTableElement>('.ot-cmp'), cmpHead, cmpRows, 1);
+      csvText = csv([['Test', NAME[m]], ['Column', col.name], ['n', x.length], [], r.head, ...r.rows, [], ['Row', 'Value', 'Flagged'], ...x.map((v, i) => [col.rows[i], v, flag[i] ? 'yes' : 'no']), [], cmpHead, ...cmpRows]);
+      report = [{ title: `${NAME[m]}: ${col.name}`, text: [q('.ot-big').textContent!, q('.ot-say').textContent!], figure: fig }, { title: 'Details', table: { head: r.head, rows: r.rows } }, { title: 'Every test on this column', table: { head: cmpHead, rows: cmpRows } },
+        { title: 'A caution', text: ['Do not delete a point just because a test flags it. Look for a reason (typing slip, faulty reading, different sample). If you cannot find one, keep the point or report the result with and without it.'] }];
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.ot-out').hidden = true; report = []; }
+  }
+  let tmr = 0;
+  root.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 250); });
+  root.addEventListener('change', () => calc());
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.ot-fig'), fig));
+  q('.ot-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'outlier-test.csv', 'text/csv'); });
+  wireDownloads(q('.dl'), () => ({ title: 'Outlier test', file: 'outlier-test', sections: report }));
+  calc();
+</script>

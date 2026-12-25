@@ -12,7 +12,7 @@ order: 675
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [battery-cycling-analyser, sun-position-calculator, load-flow, solar-pv-yield, lcoe-calculator, battery-solar-sizing, wind-energy-yield]
+related: [battery-cycling-analyser, sun-position-calculator, load-flow, solar-pv-yield, lcoe-calculator, battery-solar-sizing, wind-energy-yield, solar-panel-calculator]
 sources:
   - "Own code: a step-by-step energy balance of load, solar and a battery with round-trip losses split equally between charging and discharging (a common simple battery model)."
   - "Checked against a separate Python re-implementation on a made-up 14-day profile for five batteries (hourly, half-hourly and quarter-hourly steps), plus energy-balance identities."
