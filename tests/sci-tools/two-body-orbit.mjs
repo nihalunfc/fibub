@@ -42,4 +42,8 @@ export default async (check) => {
     const K = semiAmplitude(0.618 * M_SUN, 0.4189, 3590, 0.1898, 81.2);
     check('two-body: Welopō‘ai masses predict the M dwarf wobble K = 8442.7 m/s (paper 8441.4 ± 4.7)', Math.abs(K - 8442.7) < 0.1);
     check('two-body: Welopō‘ai minimum companion mass from K, P, e = 0.6058 M☉', Math.abs(minMass(8441.4, 0.4189, 3590, 0.1898).m / M_SUN - 0.6058) < 1e-4); }
+  // New with the Dimorphos debris article (A&A 715, L2 masses; 11.92148 h and 2.70 mm/s from Nature 616, 2023).
+  { const G = 6.6743e-11, m1 = 5.28e11, m2 = 3.53e9, T = 11.92148 * 3600, a = Math.cbrt(G * (m1 + m2) * (T / (2 * Math.PI)) ** 2), v = (2 * Math.PI * a) / T;
+    const s = system({ m: m1, p: [0, 0], v: [0, 0] }, { m: m2, p: [a, 0], v: [0, v - 2.70e-3] }, G);
+    check('two-body: slowing Dimorphos by 2.70 mm/s shortens its orbit by 31.96 min (measured 33.0 ± 1.0)', Math.abs((T - s.el.T) / 60 - 31.956) < 0.005); }
 };
