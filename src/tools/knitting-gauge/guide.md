@@ -12,7 +12,7 @@ order: 3783
 icon: calculator
 works: offline
 updated: 2026-12-08
-related: [unit-converter, fabric-calculator, percentage-calculator, quilt-calculator, cross-stitch-calculator]
+related: [unit-converter, fabric-calculator, percentage-calculator, quilt-calculator, cross-stitch-calculator, yarn-calculator]
 sources:
   - "Gauge arithmetic is standard knitting practice: stitches per unit = stitches counted ÷ size counted over; stitches needed = stitches per unit × width; a pattern count scales by your gauge ÷ the pattern's gauge. Yarn scales with the area of the swatch. fibub's own calculation; the swatch and your own tension decide the result."
   - "Convention: gauge is written over 10 cm or 4 in. 1 in = 2.54 cm."

@@ -12,7 +12,7 @@ order: 1783
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [fuel-cost, hourly-salary, mileage-log]
+related: [fuel-cost, hourly-salary, mileage-log, taxi-fare-calculator]
 sources:
   - "Net = fares + tips - platform fee - fuel - maintenance per km x km - insurance - phone. The tax set-aside is a rough percentage of net that you choose; real tax depends on your country and income. Check the official source for self-employment tax and sales tax rules."
 flow:

@@ -12,7 +12,7 @@ order: 4504
 icon: coin
 works: offline
 updated: 2026-12-08
-related: [electricity-cost, energy-savings, cleaning-schedule-maker, budget-calculator]
+related: [electricity-cost, energy-savings, cleaning-schedule-maker, budget-calculator, stain-removal-guide]
 seoTitle: "Laundry cost calculator: cost per load"
 seoDescription: "Work out the cost of a laundry load from washer, dryer, hot water, water and detergent, then see savings from cold washing, line-drying and a laundromat."
 sources:

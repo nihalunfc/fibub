@@ -14,7 +14,7 @@ order: 4090
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [flooring-calculator, square-footage-calculator, fabric-calculator]
+related: [flooring-calculator, square-footage-calculator, fabric-calculator, bed-size-chart]
 sources:
   - "Rug-placement rules (18 in of bare floor at walls, 24 in chair pull-out, a bed rug showing 18 to 24 in at the sides and foot, a runner 6 in narrower than the hall each side) are common interior design guidance NOT re-opened on 2026-12-08; every one is editable."
   - "Standard sizes: 2x3, 3x5, 4x6, 5x8, 6x9, 8x10, 9x12, 10x14 and 12x15 ft in the US; 60x90 to 300x400 cm in metric countries. Shops vary: check the label. Bed sizes: US twin 38x75, full 54x75, queen 60x80, king 76x80, California king 72x84 in (check the official source for your market)."

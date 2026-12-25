@@ -12,7 +12,7 @@ order: 3127
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [percentage-calculator, sales-tax-calculator, break-even, unit-price]
+related: [percentage-calculator, sales-tax-calculator, break-even, unit-price, recipe-cost-calculator]
 sources:
   - "Margin and markup are standard definitions (margin = profit ÷ price, markup = profit ÷ cost), worked by fibub. Sales tax rates differ by country and item: use your own rate and check the official source (for example your tax authority's website)."
 flow:

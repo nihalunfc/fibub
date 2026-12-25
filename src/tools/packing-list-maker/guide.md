@@ -12,7 +12,7 @@ order: 3280
 icon: check
 works: offline
 updated: 2026-12-05
-related: [jet-lag-planner, road-trip, grocery-list-maker, planner]
+related: [jet-lag-planner, road-trip, grocery-list-maker, planner, capsule-wardrobe-planner, emergency-kit-builder]
 sources:
   - "Quantities are common packing rules of thumb (one set of clothes per day, a week of clothes when you can wash, about seven nappies a day for a baby). They are guidelines, not official figures; change them to suit you."
 flow:

@@ -12,7 +12,7 @@ order: 1781
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [fuel-cost, ev-vs-petrol, budget-calculator]
+related: [fuel-cost, ev-vs-petrol, budget-calculator, taxi-fare-calculator]
 sources:
   - "Car cost per day = round-trip distance x (fuel use x fuel price + wear per km) + parking + tolls. Transit = monthly pass x 12 + extra per day x days. Time cost = travel hours x the hourly value you choose. All figures are your own inputs; wear per km is your estimate."
 flow:
