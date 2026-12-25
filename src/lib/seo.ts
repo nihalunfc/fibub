@@ -2,7 +2,7 @@
 // data (JSON-LD) that says what a page is. Pages pass these to Base.astro; tests/run.mjs checks every
 // built page keeps within the limits.
 import { existsSync } from 'node:fs';
-import { SITE, shelfById } from '../site';
+import { SITE, AUTHOR, shelfById } from '../site';
 import type { Tool } from './tools';
 import { toolPlace, toolUrl } from './tools';
 
@@ -110,9 +110,12 @@ export const toolLd = (t: Tool) => [
 export const DESK = { name: 'fibub Science Desk', url: '/editorial/' };
 const deskLd = () => ({ '@type': 'Organization', '@id': `${SITE.url}/editorial/#desk`, name: DESK.name, url: abs(DESK.url), parentOrganization: { '@id': ORG_ID } });
 
-/** A Blog article: a NewsArticle for research news (Discoveries), a TechArticle for tool guides, else an
+/** The person who signs the Canada by the numbers articles; their page is /authors/nihal-sulaiman/. */
+export const personLd = () => ({ '@type': 'Person', '@id': `${SITE.url}${AUTHOR.url}#person`, name: AUTHOR.name, url: abs(AUTHOR.url), jobTitle: AUTHOR.job, sameAs: AUTHOR.sameAs });
+
+/** A Blog article: a NewsArticle for research news (Discoveries) and Canada by the numbers, a TechArticle for tool guides, else an
  *  Article; with its image, both dates and its author, as Google News and Discover ask for. */
-export const articleLd = (a: { title: string; summary: string; url: string; updated: Date; published: Date; image: string; kindName: string; kindUrl: string; tech: boolean; news: boolean; about?: string[] }) => [
+export const articleLd = (a: { title: string; summary: string; url: string; updated: Date; published: Date; image: string; kindName: string; kindUrl: string; tech: boolean; news: boolean; person?: boolean; about?: string[] }) => [
   {
     '@type': a.news ? 'NewsArticle' : a.tech ? 'TechArticle' : 'Article',
     headline: a.title.slice(0, 110),
@@ -124,7 +127,7 @@ export const articleLd = (a: { title: string; summary: string; url: string; upda
     dateModified: (a.updated > a.published ? a.updated : a.published).toISOString().slice(0, 10),
     inLanguage: 'en',
     isAccessibleForFree: true,
-    author: deskLd(),
+    author: a.person ? personLd() : deskLd(),
     publisher: { '@id': ORG_ID },
     isPartOf: { '@id': `${SITE.url}/#site` },
     ...(a.about?.length ? { about: a.about.map((u) => ({ '@id': `${abs(u)}#app` })) } : {}),

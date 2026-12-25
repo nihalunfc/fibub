@@ -91,4 +91,13 @@ export default async (check) => {
     const peak = (phi) => { const [I0, X0] = eqm(phi); let a = 1, b = 4e5; for (let k = 0; k < 200; k++) { const m = (a + b) / 2; const [I, X] = sol(m, I0, X0); if (lI * I - lX * X > 0) a = m; else b = m; } return (a + b) / 2 / 3600; };
     check('ode: xenon peaks 11.076 h after shutdown at a flux of 2.74e14 and 3.507 h at 4.42e12', near(peak(2.74e14), 11.076, 5e-4) && near(peak(4.42e12), 3.507, 5e-4) && near(Math.log(lI / lX) / (lI - lX) / 3600, 11.4505, 5e-4));
   }
+  // Added with /blog/discoveries/pds-70-inner-dust-disk-early-solar-system-steady-dust-mass-and-drift-time-checked/:
+  // the dust budget M' = P - M/tau has the exact solution P tau (1 - exp(-t/tau)).
+  {
+    const s = parseSystem("M' = P - M/tau\nP = 0.14\ntau = 0.1"), r = rk45(s.make(), 0, [0], 1, { rtol: 1e-9, atol: 1e-12 });
+    check('ode: a dust budget with P 0.14 and tau 0.1 follows P tau (1 - exp(-t/tau)) to 0.0140', r.t.every((t, i) => Math.abs(r.y[i][0] - 0.014 * (1 - Math.exp(-t / 0.1))) < 1e-9) && Math.abs(r.y.at(-1)[0] - 0.014) < 1e-6);
+    // Balance of gas flow 1.5 a h^2 and dust drift (1/a)(f/c)^2 n, found as the equilibrium of a' = drift - flow.
+    const b = parseSystem("a' = (1/a)*(1/c)^2*n - 1.5*a*h^2\nc = 1500\nn = 1.8e-3\nh = 0.05"), e = equilibria(b.make(), [[3e-4]]);
+    check('ode: gas flow and dust drift balance at alpha 4.619e-4', e.length === 1 && Math.abs(e[0].x[0] - 4.6188e-4) < 1e-8);
+  }
 };

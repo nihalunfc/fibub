@@ -1,7 +1,9 @@
 // Class 8 Maths, A Square and a Cube: live problems (original fibub questions). Ids start with c8m-sq-.
 import { pick, choose, n, steps } from './_util.js';
 
-const MULT = [[72, 2], [108, 3], [200, 2], [243, 3], [450, 2], [90, 10], [588, 3], [1152, 2]]; // number, smallest multiplier for a square
+// number, smallest multiplier for a square: a square times a square-free number (more than 1), kept to four digits.
+const sqFree = (m) => { for (let p = 2; p * p <= m; p++) if (m % (p * p) === 0) return false; return m > 1; };
+const MULT = []; for (const s of [4, 9, 16, 25, 36, 49, 64, 81, 100, 144]) for (let m = 2; m <= 30; m++) if (sqFree(m) && s * m < 2000) MULT.push([s * m, m]);
 const CUBES = [[54, 4], [128, 4], [500, 2], [243, 3], [1500, 18], [320, 25]]; // number, smallest multiplier for a cube
 export default {
   'c8m-sq-root': {

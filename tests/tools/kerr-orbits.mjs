@@ -11,6 +11,9 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   await page.selectOption(R + '.kr-pre', '1'); await wait(); check((await t('.kr-big')) === 'Periapsis advances 105.8° per orbit', 'kerr: non-spinning example gives the Schwarzschild advance');
   await page.selectOption(R + '.kr-pre', '3'); await wait(); { const b = await t('.kr-big'); check(b.includes('59.35°') && b.includes('9.11°'), 'kerr: tilted orbit shows periapsis advance and nodal precession'); }
   await page.selectOption(R + '.kr-pre', '6'); await wait(); check((await t('.kr-big')).startsWith('Circular orbit: period 1.502 ms'), 'kerr: circular orbit period');
+  // S301 around Sgr A*: a very wide orbit with spin, refused before 2026-12-25 because of rounding
+  await set('.kr-m', '4297000'); await set('.kr-a', '0.998'); await set('.kr-rp', '272.11'); await set('.kr-ra', '32122.36');
+  { const b = await t('.kr-big'), f = await t('.kr-facts'); check(b === 'Periapsis advances 1.904° per orbit' && f.includes('2.0191°') && f.includes('3173 days') && f.includes('11.54 au'), 'kerr: S301 wide orbit with spin'); }
   await set('.kr-rp', '4'); await set('.kr-ra', '30'); await set('.kr-a', '0'); check((await t('.kr-err')).includes('plunge') , 'kerr: plunging orbit message');
   await set('.kr-a', '1.5'); check((await t('.kr-err')).includes('0 to 0.998'), 'kerr: bad spin message');
   await set('.kr-a', '0.5'); await set('.kr-rp', '1'); check((await t('.kr-err')).includes('outside the horizon'), 'kerr: orbit inside the horizon message');

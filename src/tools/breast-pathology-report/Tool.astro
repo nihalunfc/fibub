@@ -58,7 +58,7 @@ import Downloads from '../../components/Downloads.astro';
 
 <script>
   import { num } from '../../lib/sci/num';
-  import { erStatus, prStatus, her2, subtype, nottinghamGrade, allredProportion, type Ihc } from '../../lib/sci/breast';
+  import { erStatus, prStatus, her2, subtype, nottinghamGrade, allredProportion, tCategory, type Ihc } from '../../lib/sci/breast';
   import { wireDownloads, type Section } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.bpr')!;
@@ -105,7 +105,7 @@ import Downloads from '../../components/Downloads.astro';
         ...(ki !== null ? [[`Ki-67 ${ki} %`, `The share of cells that are dividing. ${ki < Number(s('.bpr-kicut')) ? 'Lower than the chosen cut-off: slower growth.' : 'At or above the chosen cut-off: faster growth.'} Labs measure Ki-67 differently, so cut-offs vary.`] as [string, string]] : []),
         [`Grade ${grade}${gTxt}`, grade === 1 ? 'Grade 1: cells look fairly like normal cells and grow slowly.' : grade === 2 ? 'Grade 2: in between.' : 'Grade 3: cells look very different from normal cells and tend to grow faster.'],
         ['Type', TYPES[s('.bpr-type')]],
-        [`Size ${size} mm`, `${(size / 10).toFixed(1)} cm of invasive cancer. ${size <= 20 ? 'Up to 2 cm is T1.' : size <= 50 ? 'Between 2 and 5 cm is T2.' : 'Over 5 cm is T3.'}`],
+        [`Size ${size} mm`, size === 0 ? 'No invasive cancer measured. If the report describes only DCIS (in situ), that is Tis; ask your team.' : `${(size / 10).toFixed(1)} cm of invasive cancer: T category ${tCategory(size)} (${(() => { const t = tCategory(size); return t === 'T1mi' ? '1 mm or less' : t.startsWith('T1') ? 'up to 2 cm' : t === 'T2' ? 'over 2 cm, up to 5 cm' : 'over 5 cm'; })()}, sizes rounded to the nearest mm as AJCC does). Skin or chest wall involvement would make it T4.`],
         [`Nodes ${pos} of ${ex}`, pos === 0 ? 'No cancer found in the lymph nodes taken: node negative.' : `Cancer in ${pos} lymph node${pos > 1 ? 's' : ''}: node positive. The number changes the stage and often the treatment.`],
         ['Lymphovascular invasion', s('.bpr-lvi') === 'yes' ? 'Cancer cells were seen inside small blood or lymph vessels near the tumour. It raises the chance of spread a little and can affect treatment choices.' : s('.bpr-lvi') === 'no' ? 'No cancer cells seen in nearby vessels.' : 'Not in the report; you can ask.'],
         ['Margins', s('.bpr-marg') === 'clear' ? 'Clear: no cancer at the edge of the removed tissue.' : s('.bpr-marg') === 'close' ? 'Close: cancer near the edge. Your team will say whether more surgery is advised.' : s('.bpr-marg') === 'involved' ? 'Involved: cancer reaches the edge, so more surgery is often advised.' : 'Not in the report; ask if it was a biopsy or surgery sample.'],

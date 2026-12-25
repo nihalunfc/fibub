@@ -42,4 +42,7 @@ export default async (check) => {
     const m662 = parts(comp, 0.662).total * 4.031, m133 = parts(comp, 1.333).total * 4.031;
     check('gamma: barium borate glass within 6 % of HPGe measurements at 0.662 and 1.333 MeV', near(m662, 0.307, 0.06) && near(m133, 0.208, 0.06));
     check('gamma: typed μ/ρ 0.0763 × 3.932 g/cm³: HVL 2.31 cm, 74.1 % through 1 cm', near(hvl(0.0763 * 3.932), 2.310, 2e-3) && near(transmission(0.0763 * 3.932, 1), 0.7408, 1e-3)); }
+  // ArticlePipeline01 2026-12-20 (Herculaneum lead ink, PLOS ONE e0353485): at 20 keV, above lead's L edges, the
+  // formula gives lead within 1 % of NIST SRD 126 (86.36 cm2/g). Below 20 keV and for light elements it is far off (logged).
+  check('gamma: lead μ/ρ at 20 keV within 1 % of NIST (86.36 cm²/g)', near(massAtten('lead', 0.02), 86.36, 0.01));
 };

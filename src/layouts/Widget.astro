@@ -1,0 +1,66 @@
+---
+// A home screen widget page (/widgets/<id>/): no header, menus or bottom bar, just the widget, with
+// its own web app manifest and icon so a phone installs it as a separate app icon. Kept out of search
+// (the tool page at /everyday/<tool>/ is the page for searches).
+import '../styles/global.css';
+import { SITE } from '../site';
+interface Props { id: string; title: string; short: string; tool: string; description: string }
+const { id, title, short, tool, description } = Astro.props;
+const toolUrl = `/everyday/${tool}/`;
+---
+<!doctype html>
+<html lang="en" data-tool={tool} data-area="tools" class="wpage">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title} | fibub</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(toolUrl, SITE.url).href} />
+    <link rel="manifest" href={`/widgets/${id}/manifest.webmanifest`} />
+    <link rel="icon" href={`/widgets/${id}/icon.svg`} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={`/widgets/${id}/icon-180.png`} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-title" content={short} />
+    <meta name="application-name" content={short} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script is:inline src="/theme.js"></script>
+  </head>
+  <body>
+    <div class="wp">
+      <div class="wp-top">
+        <h1>{short}</h1>
+        <button type="button" class="wg-btn wp-install" hidden>Add to home screen</button>
+        <button type="button" class="wp-theme" aria-label="Switch between light and dark" title="Light or dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /></svg></button>
+      </div>
+      <slot />
+      <p class="wp-foot"><a href={toolUrl}>How this widget works</a> · <a href="/widgets/">More widgets</a> · <a href="/">fibub.com</a>: free tools, nothing stored about you</p>
+    </div>
+    <dialog class="wp-dlg" aria-labelledby="wp-dlg-h">
+      <h2 id="wp-dlg-h">Add {short} to your Home Screen</h2>
+      <ol>
+        <li>Tap the <b>Share</b> button in Safari's bar.</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+        <li>Tap <b>Add</b>. {short} now opens from its own icon, full screen.</li>
+      </ol>
+      <p>Then open it from the icon and set it up there: an iPhone keeps home screen apps separate from Safari.</p>
+      <button type="button" class="wg-btn main wp-ok">OK</button>
+    </dialog>
+    <style is:inline>
+      .wp { width: 100%; max-width: 560px; margin: 0 auto; padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); box-sizing: border-box; display: grid; gap: 10px; }
+      .wp-top { display: flex; align-items: center; gap: 8px; }
+      .wp-top h1 { font-size: 18px; margin: 0; flex: 1; }
+      .wp-theme { min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 18px; cursor: pointer; display: grid; place-items: center; }
+      .wp-foot { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+      .wp-foot a { color: inherit; }
+      html.is-app .wp-install { display: none; }
+      .wp-dlg { max-width: 340px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); }
+      .wp-dlg h2 { font-size: 18px; margin-top: 0; }
+    </style>
+    <script>
+      import '../scripts/widget-page';
+    </script>
+  </body>
+</html>
