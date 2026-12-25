@@ -1,0 +1,30 @@
+// Lesson 4.2: in, on, at and to.
+import { maker } from '../../english/make.js';
+const { pick, best, order, type } = maker('prp');
+export default { title: "In, on, at, to", accent: 'en-IN', items: [
+  pick("The class starts ______ nine o'clock.", "at", ["on", "in"], "Clock time: <b>at</b>."),
+  pick("My birthday is ______ Monday.", "on", ["in", "at"], "Days: <b>on</b>."),
+  pick("Schools open ______ June.", "in", ["on", "at"], "Months: <b>in</b>."),
+  pick("I was born ______ 2012.", "in", ["on", "at"], "Years: <b>in</b>."),
+  pick("The match is ______ 14 August.", "on", ["in", "at"], "A date is a day: <b>on</b>."),
+  pick("I study ______ night.", "at", ["in", "on"], "<b>at night</b>, but in the morning, in the evening."),
+  pick("We play ______ the evening.", "in", ["at", "on"], "<b>in the</b> morning, afternoon, evening."),
+  pick("I'll see you ______ Friday morning.", "on", ["in", "at"], "Once a day is named, the day wins: <b>on</b> Friday morning."),
+  pick("My phone is ______ the table.", "on", ["in", "at"], "It touches the top: <b>on</b>."),
+  pick("The keys are ______ my bag.", "in", ["on", "at"], "Inside: <b>in</b>."),
+  pick("I'm waiting ______ the bus stop.", "at", ["in", "to"], "A point where you stand: <b>at</b>."),
+  pick("She lives ______ Thrissur.", "in", ["at", "on"], "Towns, districts, countries: <b>in</b>."),
+  pick("We are ______ the bus now.", "on", ["at", "to"], "Bus, train, plane: <b>on</b>. Car, auto: <b>in</b>."),
+  pick("They went ______ Munnar last week.", "to", ["at", "in"], "Movement to a place: <b>to</b>."),
+  best("I'm going home.", ["I'm going to home.", "I'm going at home."], "<b>Home</b> takes no <i>to</i>. The same with here and there."),
+  best("I'll call you tomorrow.", ["I'll call you on tomorrow.", "I'll call to you tomorrow."], "No small word before tomorrow, today, yesterday, next, last."),
+  best("We discussed the problem.", ["We discussed about the problem.", "We discussed on the problem."], "<b>Discuss</b> takes no <i>about</i>. Talk about it, or discuss it."),
+  best("She married a pilot.", ["She married with a pilot.", "She married to a pilot."], "<b>Marry</b> somebody: no small word."),
+  best("I reached the station at six.", ["I reached to the station at six.", "I reached at the station at six."], "<b>Reach</b> a place: no small word."),
+  best("Listen to me.", ["Listen me.", "Listen at me."], "<b>listen to</b>."),
+  best("He is good at maths.", ["He is good in maths.", "He is good on maths."], "<b>good at</b> a subject or skill."),
+  type("What time do you get up ______ Sundays?", ["on"], "Days: <b>on</b>."),
+  type("There is a picture ______ the wall.", ["on"], "It touches the wall: <b>on</b>."),
+  order("The shop opens at ten.", "at + clock time."),
+  order("We are going to the beach.", "going to + the place."),
+] };
