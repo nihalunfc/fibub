@@ -116,3 +116,17 @@ RNNoise (https://gitlab.xiph.org/xiph/rnnoise), Copyright (c) 2017-2018 Mozilla,
 Jean-Marc Valin and contributors, BSD 3-Clause License, used for the AI noise removal tool (#T2366). It is compiled to
 WebAssembly in the npm package @shiguredo/rnnoise-wasm by Shiguredo Inc. (https://github.com/shiguredo/rnnoise-wasm),
 Apache License 2.0, and runs on the visitor's own device. Nothing is uploaded.
+
+Transformers.js (@huggingface/transformers, https://github.com/huggingface/transformers.js), Copyright Hugging Face,
+Apache License 2.0, and ONNX Runtime Web (https://github.com/microsoft/onnxruntime), Copyright Microsoft Corporation,
+MIT License, run these models on the visitor's device for the creator AI tools. The runtime's WebAssembly file is
+served by fibub from public/models/ort/ (split in two parts); the models are served from public/models/hf/ and never
+from another site:
+- Whisper tiny and base (https://github.com/openai/whisper), Copyright OpenAI, MIT License, in the timestamped ONNX
+  builds by onnx-community on Hugging Face (auto captions #T2300, filler word remover #T2303).
+- Depth Anything V2 Small (https://github.com/DepthAnything/Depth-Anything-V2), Apache License 2.0, ONNX build by
+  onnx-community (3D photo motion #T2349). The Base and Large models are non-commercial and are not used.
+- Swin2SR lightweight x2 and real-world x4 (https://github.com/mv-lab/swin2sr), Apache License 2.0, ONNX builds by
+  Xenova (photo upscaler #T2343).
+- AnimeGANv2 face_paint_512_v2 from animegan2-pytorch (https://github.com/bryandlee/animegan2-pytorch), Copyright (c)
+  2021 Bryan Lee, MIT License, ONNX export from Hugging Face akhaliq/AnimeGANv2-ONNX (cartoon portrait #T2348).

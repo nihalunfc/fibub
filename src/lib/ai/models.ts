@@ -8,7 +8,8 @@
 // Big models are split into parts under 25 MB (Cloudflare's file limit) and joined here.
 
 export type ModelId =
-  | 'mp-wasm' | 'selfie' | 'selfie-multi' | 'face-detect' | 'face-mesh' | 'magic-touch' | 'pose' | 'deeplab';
+  | 'mp-wasm' | 'selfie' | 'selfie-multi' | 'face-detect' | 'face-mesh' | 'magic-touch' | 'pose' | 'deeplab'
+  | 'hf-runtime' | 'whisper-tiny' | 'whisper-base' | 'depth-small' | 'upscale-x2' | 'upscale-x4' | 'anime-face';
 
 export interface ModelInfo {
   id: ModelId;
@@ -24,6 +25,13 @@ export interface ModelInfo {
 }
 
 const MP = '/models/mp/v1/';
+export const ORT = '/models/ort/1.31.0-dev/';
+const HF = '/models/hf/';
+const W = (dir: string, decoderParts: number) => [
+  'config.json', 'generation_config.json',
+  ...Array.from({ length: decoderParts }, (_, i) => `onnx/decoder_model_merged_quantized.onnx.part${i}`),
+  'onnx/encoder_model_quantized.onnx', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json',
+].map((f) => HF + dir + '/' + f);
 export const MP_WASM = '/models/mediapipe/v1.5.0';
 
 export const MODELS: Record<ModelId, ModelInfo> = {
@@ -34,6 +42,13 @@ export const MODELS: Record<ModelId, ModelInfo> = {
   'face-mesh': { id: 'face-mesh', name: 'Face points', files: [MP + 'face_landmarker.task'], bytes: 3758596, licence: 'Apache-2.0', credit: 'MediaPipe Face Landmarker by Google' },
   'magic-touch': { id: 'magic-touch', name: 'Tap to select an object', files: [MP + 'interactive_segmentation.task.part0', MP + 'interactive_segmentation.task.part1'], bytes: 30525312, licence: 'Apache-2.0', credit: 'MediaPipe Interactive Segmenter v2 (MagicTouch, int8) by Google' },
   pose: { id: 'pose', name: 'Body points', files: [MP + 'pose_landmarker_lite.task'], bytes: 5777746, licence: 'Apache-2.0', credit: 'MediaPipe Pose Landmarker (lite) by Google' },
+  'hf-runtime': { id: 'hf-runtime', name: 'AI runtime', files: [ORT + 'ort-wasm-simd-threaded.asyncify.mjs', ORT + 'ort-wasm-simd-threaded.asyncify.wasm.part0', ORT + 'ort-wasm-simd-threaded.asyncify.wasm.part1'], bytes: 26914834, separate: true, licence: 'MIT', credit: 'ONNX Runtime Web by Microsoft, with Transformers.js by Hugging Face (Apache-2.0)' },
+  'whisper-tiny': { id: 'whisper-tiny', name: 'Speech to text (fast)', files: W('whisper-tiny_timestamped', 2), bytes: 43596876, separate: true, licence: 'MIT', credit: 'Whisper tiny by OpenAI (ONNX build by onnx-community)' },
+  'whisper-base': { id: 'whisper-base', name: 'Speech to text (more accurate)', files: W('whisper-base_timestamped', 3), bytes: 79641437, separate: true, licence: 'MIT', credit: 'Whisper base by OpenAI (ONNX build by onnx-community)' },
+  'depth-small': { id: 'depth-small', name: 'Depth from one photo', files: ['config.json', 'onnx/model_quantized.onnx.part0', 'onnx/model_quantized.onnx.part1', 'preprocessor_config.json'].map((f) => HF + 'depth-anything-v2-small/' + f), bytes: 27259300, separate: true, licence: 'Apache-2.0', credit: 'Depth Anything V2 Small by TikTok and HKU (ONNX build by onnx-community)' },
+  'upscale-x2': { id: 'upscale-x2', name: 'Photo upscaler 2x', files: ['config.json', 'onnx/model_quantized.onnx', 'preprocessor_config.json'].map((f) => HF + 'swin2SR-lightweight-x2-64/' + f), bytes: 7083797, separate: true, licence: 'Apache-2.0', credit: 'Swin2SR lightweight x2 by Conde et al. (ONNX build by Xenova)' },
+  'upscale-x4': { id: 'upscale-x4', name: 'Photo upscaler 4x', files: ['config.json', 'onnx/model_quantized.onnx', 'preprocessor_config.json'].map((f) => HF + 'swin2SR-realworld-sr-x4-64-bsrgan-psnr/' + f), bytes: 21439611, separate: true, licence: 'Apache-2.0', credit: 'Swin2SR real-world x4 by Conde et al. (ONNX build by Xenova)' },
+  'anime-face': { id: 'anime-face', name: 'Cartoon portrait', files: [HF + 'animegan-face-paint-v2/config.json', HF + 'animegan-face-paint-v2/onnx/model.onnx'], bytes: 8595016, separate: true, licence: 'MIT', credit: 'AnimeGANv2 face_paint_512_v2 by Bryan Lee (animegan2-pytorch)' },
   deeplab: { id: 'deeplab', name: 'Everyday objects', files: [MP + 'deeplab_v3.tflite'], bytes: 2780176, licence: 'Apache-2.0', credit: 'DeepLab v3 (MediaPipe build) by Google' },
 };
 
@@ -69,12 +84,31 @@ export async function keptBytes(): Promise<number> {
   return n;
 }
 
+/** A model file's bytes (from this browser's copy or fibub), joining its .part0, .part1 ... when it is split. Null when fibub has no such file. */
+export async function getFile(url: string): Promise<Uint8Array | null> {
+  const parts = SPLIT.get(url);
+  try {
+    if (!parts) return await fetchFile(url, () => {});
+    const bufs = await Promise.all(parts.map((p) => fetchFile(p, () => {})));
+    const out = new Uint8Array(bufs.reduce((s, b) => s + b.length, 0));
+    let at = 0; for (const b of bufs) { out.set(b, at); at += b.length; }
+    return out;
+  } catch (e) { if ((e as Error & { status?: number }).status === 404) return null; throw e; }
+}
+
+/** Split files: the whole file's address and its parts in order. */
+const SPLIT = new Map<string, string[]>();
+for (const m of Object.values(MODELS)) for (const f of m.files) {
+  const k = /^(.*)\.part(\d+)$/.exec(f);
+  if (k) (SPLIT.get(k[1]) ?? SPLIT.set(k[1], []).get(k[1])!)[+k[2]] = f;
+}
+
 async function fetchFile(url: string, onBytes: (n: number) => void): Promise<Uint8Array> {
   const cache = hasCaches() ? await caches.open(CACHE).catch(() => null) : null;
   const hit = cache ? await cache.match(url) : undefined;
   if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); onBytes(b.length); return b; }
   const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`The model file could not be downloaded (${res.status}). Check the connection and try again.`);
+  if (!res.ok || !res.body) throw Object.assign(new Error(`The model file could not be downloaded (${res.status}). Check the connection and try again.`), { status: res.status });
   const reader = res.body.getReader(), parts: Uint8Array[] = [];
   let got = 0;
   for (;;) {

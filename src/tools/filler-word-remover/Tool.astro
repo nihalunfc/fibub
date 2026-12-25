@@ -1,0 +1,140 @@
+---
+// #T2303 Filler word remover: on-device Whisper (src/lib/ai/hf.ts) writes every word with its time; the tool finds
+// um/uh, chosen filler phrases, repeated words and long pauses, lists each as a tickbox, and cuts them with small sound
+// crossfades (joining from src/lib/creator/silence-cutter.ts). Word logic: src/lib/creator/speech.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import ModelGate from '../../components/ai/ModelGate.astro';
+import { FILLERS } from '../../lib/creator/speech.ts';
+---
+<div class="fww">
+  <ModelGate models={['hf-runtime', 'whisper-tiny']} runtime={false} />
+  <FrameJob cls="fwr" go="Cut them out" inputs={[{ key: 'v', label: 'Open a talking video', kind: 'video' }]}>
+    <div class="wide fwr-listen">
+      <label class="check"><input type="checkbox" class="fwr-big" /> More accurate model (downloads 76 MB more, slower)</label>
+      <div class="fj-row">
+        <button type="button" class="btn fwr-go">Find filler words</button>
+        <span class="fwr-say" aria-live="polite">The AI listens on this device and writes down every word.</span>
+      </div>
+      <progress class="fwr-bar" max="1" value="0" hidden></progress>
+    </div>
+    <fieldset class="wide fwr-kinds">
+      <legend>Look for</legend>
+      {FILLERS.map((f) => <label class="check"><input type="checkbox" value={f.label} checked={f.sure} /> {f.label}</label>)}
+      <label class="check"><input type="checkbox" value="repeats" checked /> repeated words (I I think)</label>
+      <label class="check"><input type="checkbox" value="pause" /> long pauses between words</label>
+    </fieldset>
+    <label>Long pause is at least (seconds)
+      <input type="range" class="fwr-gap" min="0.4" max="3" step="0.1" value="1" /> <span class="fwr-val" data-show="gap"></span></label>
+    <label>Extra trim around each cut (seconds)
+      <input type="range" class="fwr-pad" min="0" max="0.15" step="0.01" value="0.03" /> <span class="fwr-val" data-show="pad"></span></label>
+    <div class="wide">
+      <p class="fwr-sum" aria-live="polite"></p>
+      <p class="fwr-cap">Found. Untick any you want to keep; press a line to hear it in the preview.</p>
+      <ul class="fwr-list"></ul>
+      <details class="fwr-tx"><summary>Full transcript</summary><p class="fwr-text"></p></details>
+    </div>
+    <input type="hidden" data-k="cuts" value="" />
+  </FrameJob>
+</div>
+<style is:inline>
+  .fwr .fwr-listen { display: grid; gap: 8px; }
+  .fwr .fwr-bar { width: 100%; }
+  .fwr .fwr-kinds { display: flex; flex-wrap: wrap; gap: 6px 14px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .fwr .fwr-kinds legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .fwr .fwr-say, .fwr .fwr-cap, .fwr .fwr-val, .fwr .fwr-text { margin: 0; color: var(--muted); font-size: 14px; }
+  .fwr .fwr-sum { margin: 0; font-weight: 600; }
+  .fwr .fwr-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+  .fwr .fwr-list label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; min-height: 44px; }
+  .fwr .fwr-list input { width: 22px; height: 22px; flex: none; }
+  .fwr .fwr-text { line-height: 1.6; }
+  .fwr .fwr-text mark { background: rgba(210, 40, 40, .22); color: inherit; border-radius: 3px; }
+</style>
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { keptSegs, segsLength, sourceAt, joinSegs, clock } from '../../lib/creator/silence-cutter.ts';
+  import { findFillers, findGaps, mergeCuts, type Word, type Hit } from '../../lib/creator/speech.ts';
+  import { setupGate } from '../../lib/ai/gate';
+  const wrap = document.querySelector('.fww') as HTMLElement, root = wrap.querySelector('.fwr') as HTMLElement;
+  const gate = setupGate(wrap);
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const say = $<HTMLElement>('.fwr-say'), bar = $<HTMLProgressElement>('.fwr-bar'), go = $<HTMLButtonElement>('.fwr-go');
+  const list = $<HTMLElement>('.fwr-list'), sum = $<HTMLElement>('.fwr-sum'), hidden = $<HTMLInputElement>('[data-k=cuts]');
+  let file: File | null = null, words: Word[] = [], hits: Hit[] = [], on: boolean[] = [], dur = 0;
+  const num = (s: string) => +$<HTMLInputElement>(s).value;
+  const kinds = () => new Set([...root.querySelectorAll<HTMLInputElement>('.fwr-kinds input:checked')].map((i) => i.value));
+  const cuts = () => mergeCuts(hits.filter((_, i) => on[i]), num('.fwr-pad'), dur);
+  const kept = () => { const c = cuts(), s = keptSegs(c, c.map(() => true), dur); return s.length ? s : [{ start: 0, end: dur }]; };
+  const changed = () => { hidden.value = JSON.stringify(cuts()); hidden.dispatchEvent(new Event('input', { bubbles: true })); summary(); };
+
+  function summary() {
+    if (!words.length) { sum.textContent = ''; return; }
+    const n = on.filter(Boolean).length, k = segsLength(kept());
+    sum.textContent = n ? `${n} cut${n === 1 ? '' : 's'}: ${clock(dur)} becomes ${clock(k)}, saving ${(dur - k).toFixed(1)} s.` : hits.length ? 'Everything is unticked, so nothing will be cut.' : 'No filler words found with these choices.';
+  }
+  function transcript() {
+    const p = $<HTMLElement>('.fwr-text'); p.textContent = '';
+    const marked = new Set<number>(); hits.forEach((h) => { if (h.kind !== 'pause') for (let i = h.first; i <= h.last; i++) marked.add(i); });
+    words.forEach((w, i) => { const el = marked.has(i) ? document.createElement('mark') : document.createElement('span'); el.textContent = w.text; p.append(el, ' '); });
+  }
+  function analyse() {
+    root.querySelectorAll<HTMLElement>('[data-show]').forEach((e) => (e.textContent = `${num(e.dataset.show === 'gap' ? '.fwr-gap' : '.fwr-pad').toFixed(2)} s`));
+    const k = kinds();
+    hits = [...findFillers(words, k), ...(k.has('pause') ? findGaps(words, num('.fwr-gap'), 0.25) : [])].sort((a, b) => a.start - b.start);
+    on = hits.map(() => true);
+    list.textContent = '';
+    hits.forEach((h, i) => {
+      const li = document.createElement('li'), lab = document.createElement('label'), cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.checked = true;
+      cb.addEventListener('change', () => { on[i] = cb.checked; changed(); });
+      lab.append(cb, document.createTextNode(` ${clock(h.start)}  "${h.text}"  (${h.kind === 'pause' ? 'pause' : h.kind === 'repeats' ? 'repeat' : 'filler'})`));
+      lab.addEventListener('click', (e) => { if (e.target === cb) return; const sc = root.querySelector('.fj-scrub') as HTMLInputElement | null; if (sc) { sc.value = String(Math.max(0, Math.min(+sc.max, h.start - 0.5))); sc.dispatchEvent(new Event('input', { bubbles: true })); } });
+      li.append(lab); list.append(li);
+    });
+    transcript(); changed();
+  }
+  root.querySelectorAll('.fwr-kinds input, .fwr-gap').forEach((el) => el.addEventListener('change', analyse));
+  $('.fwr-gap').addEventListener('input', analyse);
+  $('.fwr-pad').addEventListener('input', () => { root.querySelectorAll<HTMLElement>('[data-show=pad]').forEach((e) => (e.textContent = `${num('.fwr-pad').toFixed(2)} s`)); changed(); });
+
+  go.addEventListener('click', async () => {
+    if (!file) return;
+    go.disabled = true; bar.hidden = false; bar.removeAttribute('value');
+    const t0 = performance.now();
+    try {
+      const big = $<HTMLInputElement>('.fwr-big').checked;
+      if (!gate.isReady()) { say.textContent = 'Download the AI model first (the button above).'; (wrap.querySelector('.ai-gate-go') as HTMLButtonElement)?.click(); }
+      await gate.ready();
+      const { loadModel, mb, MODELS } = await import('../../lib/ai/models');
+      if (big) await loadModel('whisper-base', (d, t) => { bar.value = d / t; say.textContent = `Downloading the more accurate model… ${Math.round((d / t) * 100)}% of ${mb(MODELS['whisper-base'].bytes)}`; });
+      bar.removeAttribute('value'); say.textContent = 'Reading the sound…';
+      const { audio16k, transcribe } = await import('../../lib/ai/hf');
+      const r = await transcribe(await audio16k(file), { model: big ? 'whisper-base' : 'whisper-tiny', language: 'english', onStatus: (s) => (say.textContent = s) });
+      words = r.words;
+      analyse();
+      say.textContent = words.length ? `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${words.length} words heard.` : 'No speech was found in this video.';
+    } catch (e) {
+      say.textContent = 'Something went wrong: ' + ((e as Error).message || e);
+    } finally { go.disabled = false; bar.hidden = true; }
+  });
+
+  const job = setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a talking video', kind: 'video' }],
+    suffix: 'no-fillers',
+    onOpen: (s) => { file = s.files.v || null; dur = s.videos.v!.duration; words = []; hits = []; on = []; list.textContent = ''; $<HTMLElement>('.fwr-text').textContent = ''; summary(); hidden.value = ''; },
+    plan: (s) => {
+      const v = s.videos.v!, k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const segs = kept();
+      return {
+        width, height, duration: segsLength(segs), sources: [{ key: 'v', time: (t) => sourceAt(segs, t) }],
+        audio: { keep: 0 }, audioFx: (pcm, rate) => joinSegs(pcm, rate, segs, 0.012),
+        draw: (ctx, [f]) => { if (f) { const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height); } },
+      };
+    },
+    describe: (s, p) => p ? (words.length ? `${p.duration.toFixed(1)} s after the cuts, ${p.width} × ${p.height}. Small crossfades hide the joins in the sound.` : 'Press "Find filler words" first.') : '',
+  });
+  (window as unknown as { __fwr: unknown; __fwrSet: (w: Word[]) => void }).__fwr = job;
+  // For the browser check: feed known words without running the model.
+  (window as unknown as { __fwrSet: (w: Word[]) => void }).__fwrSet = (w) => { words = w; analyse(); };
+</script>
