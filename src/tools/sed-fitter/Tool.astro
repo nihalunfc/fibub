@@ -1,0 +1,196 @@
+---
+// #T2073 SED fitter: infrared-radio SED fitting (modified blackbody, mid-IR power law, synchrotron + free-free), L_IR, dust mass, SFR, q_IR.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sf">
+  <div class="ax-card">
+    <h2>Photometry</h2>
+    <div class="ax-row sf-top">
+      <label class="sf-w">Example <select class="sf-ex" aria-label="Example"></select></label>
+      <label class="sf-w">Or open a file <input type="file" class="sf-file" accept=".csv,.txt,.tsv,.dat" aria-label="Open a photometry file (read on this device only)" /></label>
+    </div>
+    <p class="ax-help sf-why"></p>
+    <label class="sf-ta">Wavelength (or frequency), flux, error: one point per line
+      <textarea class="sf-data" rows="9" spellcheck="false" aria-label="Photometry table"></textarea></label>
+    <div class="ax-grid sf-nums">
+      <label>First column is <select class="sf-xu" aria-label="Unit of the first column"><option value="um">wavelength, µm</option><option value="mm">wavelength, mm</option><option value="nm">wavelength, nm</option><option value="GHz">frequency, GHz</option></select></label>
+      <label>Flux unit <select class="sf-fu" aria-label="Flux unit"><option value="Jy">Jy</option><option value="mJy">mJy</option><option value="uJy">µJy</option></select></label>
+      <label>Redshift z <input class="sf-z" inputmode="decimal" aria-label="Redshift" /></label>
+      <label>H₀ (km/s/Mpc) <input class="sf-h0" inputmode="decimal" aria-label="Hubble constant" /></label>
+      <label>Ωm (flat) <input class="sf-om" inputmode="decimal" aria-label="Matter density" /></label>
+    </div>
+    <p class="ax-help">Wavelengths are as observed (not rest frame). Leave out the error column and every point gets 10 %. Lines starting with # are ignored. Nothing is uploaded.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid sf-nums">
+      <label>κ at 850 µm (m²/kg) <input class="sf-k" inputmode="decimal" aria-label="Dust mass absorption coefficient at 850 micron" /></label>
+      <label>β <input class="sf-b" inputmode="decimal" aria-label="Emissivity index beta" /></label>
+      <label>Spectral index α (radio) <input class="sf-ar" inputmode="decimal" aria-label="Radio spectral index" /></label>
+      <label>Free-free fraction at 1.4 GHz <input class="sf-fth" inputmode="decimal" aria-label="Free-free fraction" /></label>
+      <label>Mid-IR slope α <input class="sf-apl" inputmode="decimal" aria-label="Mid infrared power law slope" /></label>
+    </div>
+    <div class="sf-chk">
+      <label><input type="checkbox" class="sf-fb" /> fit β (needs 3 or more points beyond 200 µm)</label>
+      <label><input type="checkbox" class="sf-rad" /> include radio (points longer than 3 mm)</label>
+      <label><input type="checkbox" class="sf-far" /> fit radio index α</label>
+      <label><input type="checkbox" class="sf-pl" /> add mid-IR power law (Casey 2012)</label>
+      <label><input type="checkbox" class="sf-cmb" /> CMB heating and contrast (matters above z ≈ 2)</label>
+    </div>
+    <p class="ax-err sf-err" hidden></p>
+    <p class="sf-read" aria-live="polite"></p>
+    <p class="sf-read2" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Fit</h2>
+    <canvas class="sf-cv" role="img" aria-label="Spectral energy distribution: data, fit and components" width="720" height="420"></canvas>
+    <div class="sm-tw"><table class="sf-tab sf-res" aria-label="Fit results"></table></div>
+    <div class="sm-tw"><table class="sf-tab sf-der" aria-label="Derived quantities"></table></div>
+    <p class="ax-help sf-meth"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sf-csv">CSV of the model</button><button type="button" class="btn secondary sf-png">PNG</button><button type="button" class="btn secondary sf-svg">SVG</button><button type="button" class="btn secondary sf-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sf-top { align-items: end; margin-top: 4px; }
+  .sf-w { flex: 1 1 240px; max-width: 420px; }
+  .sf-ta { display: grid; gap: 4px; margin-top: 8px; font-size: 14px; }
+  .sf-data { width: 100%; box-sizing: border-box; font: 13px ui-monospace, Menlo, Consolas, monospace; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink, inherit); }
+  .sf-nums { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+  .sf-chk { display: grid; gap: 6px; margin-top: 10px; font-size: 14px; }
+  .sf-chk label { display: flex; align-items: flex-start; gap: 6px; }
+  .sf canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); max-width: 760px; margin: 0 auto; }
+  .sf-read { margin: 10px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  .sf-read2 { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .sf-tab { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .sf-tab th, .sf-tab td { padding: 3px 12px 3px 0; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sf-tab td:last-child { white-space: normal; min-width: 180px; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/sed-fitter';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig, csv, parseTable, num } from '../../lib/sci/num';
+
+  const root = document.querySelector('.sf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const chk = (s: string) => inp(s).checked;
+  const nv = (s: string) => Number(inp(s).value.trim().replace(',', '.').replace('−', '-'));
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : 'n/a');
+  const show = (m: string) => { const e = $('.sf-err') as HTMLElement; e.textContent = m; e.hidden = !m; return !m; };
+
+  type Ex = { table?: string; name: string; why: string; z: number; logM: number; T: number; beta: number; lam: number[]; ghz?: number[]; pl?: number; cmb?: boolean; radio?: { logS14: number; alpha: number }; fitBeta?: boolean };
+  const EX: Ex[] = [
+    { name: 'Nearby star-forming galaxy (synthetic, z = 0.02)', why: 'Made-up photometry from a 25 K, β = 1.8 greybody plus a synchrotron tail, with 6 % scatter: the fit should find them again. Replace the numbers with your own flux densities.', z: 0.02, logM: 7.9, T: 25, beta: 1.8, lam: [70, 100, 160, 250, 350, 500, 850], ghz: [1.4, 5], radio: { logS14: 1.2, alpha: 0.8 } },
+    { name: 'Dusty galaxy at z = 2 with a warm mid-IR excess (synthetic)', why: 'At z = 2 the peak of the dust emission is redshifted to about 250 µm. The 24 and 70 µm points lie above the cold greybody: the mid-IR power law (Casey 2012) takes them. At this redshift the CMB also heats and outshines the coldest dust.', z: 2, logM: 9, T: 35, beta: 1.8, lam: [24, 70, 100, 160, 250, 350, 500, 850, 1100], pl: 2, cmb: true, ghz: [1.4, 3], radio: { logS14: -0.3, alpha: 0.8 } },
+    { name: 'Cold dwarf galaxy (synthetic, z = 0.005)', why: 'Cold dust (15 K) peaks beyond 200 µm, so without the long-wavelength points the temperature and the dust mass are badly constrained: look at the large error on T and the dust mass.', z: 0.005, logM: 6.2, T: 15, beta: 2.1, lam: [100, 160, 250, 350, 500, 850] },
+    { name: 'Published case: z = 6.065 galaxy, two ALMA bands (Bakx et al. 2024)', table: '# observed wavelength (um)  flux (mJy)  error (mJy)\n1116.4  0.42  0.05\n621.7  1.16  0.31', why: 'Flux densities of J0842+1218C1 from Bakx et al. (2024, arXiv:2406.19439): 0.42 ± 0.05 mJy at 158 µm and 1.16 ± 0.31 mJy at 88 µm rest frame. With two points and β fixed there is one exact solution (no degrees of freedom, so no error bars). The paper (β = 2, Planck cosmology, CMB on) finds T = 39 K and log L_IR = 11.96; here β = 2, H₀ = 67.4, Ωm = 0.315 gives 37.9 K and 11.95.', z: 6.065, logM: 7, T: 35, beta: 2, lam: [], cmb: true },
+    { name: 'Hot starburst, steep Wien side (synthetic, z = 0.05)', why: 'A warm 45 K galaxy with β = 1.5, fitted with free β: the temperature and β are partly degenerate, which the errors show.', z: 0.05, logM: 7.2, T: 45, beta: 1.5, lam: [24, 70, 100, 160, 250, 350, 500], pl: 2, fitBeta: true },
+  ];
+  $<HTMLSelectElement>('.sf-ex').innerHTML = EX.map((e, i) => `<option value="${i}">${e.name}</option>`).join('');
+  const NOISE = [0.5, -0.8, 0.3, 0.9, -0.4, 0.6, -0.7, 0.2, -0.3, 0.8];
+
+  function loadEx(i: number) {
+    const e = EX[i], p: S.SedPars = { ...S.DEFAULT_SED, z: e.z, logM: e.logM, T: e.T, beta: e.beta, alphaPL: e.pl ?? null, cmb: !!e.cmb, radio: !!e.radio, logS14: e.radio?.logS14 ?? 0, alphaR: e.radio?.alpha ?? 0.8 };
+    const rows: string[] = ['# wavelength_um  flux_Jy  error_Jy'];
+    let k = 0; const lams = [...e.lam, ...(e.ghz ?? []).map((g) => S.lamUmFromGHz(g))];
+    for (const l of lams) { const m = S.modelJy(l, p), v = m * (1 + 0.06 * NOISE[k++ % NOISE.length]); rows.push(`${+l.toPrecision(6)}  ${v.toPrecision(4)}  ${(0.07 * m).toPrecision(3)}`); }
+    $<HTMLTextAreaElement>('.sf-data').value = e.table ?? rows.join('\n'); $<HTMLSelectElement>('.sf-xu').value = 'um'; $<HTMLSelectElement>('.sf-fu').value = e.table ? 'mJy' : 'Jy';
+    inp('.sf-z').value = String(e.z); inp('.sf-h0').value = e.table ? '67.4' : '70'; inp('.sf-om').value = e.table ? '0.315' : '0.3'; inp('.sf-k').value = '0.15'; inp('.sf-b').value = String(e.fitBeta ? 1.8 : e.beta); inp('.sf-ar').value = String(e.radio?.alpha ?? 0.8); inp('.sf-fth').value = '0'; inp('.sf-apl').value = '2';
+    inp('.sf-fb').checked = !!e.fitBeta; inp('.sf-rad').checked = !!e.radio; inp('.sf-far').checked = false; inp('.sf-pl').checked = e.pl != null; inp('.sf-cmb').checked = !!e.cmb;
+    $('.sf-why').textContent = e.why; run();
+  }
+
+  type Cur = { fit: S.SedFit; data: S.Photo[]; der: ReturnType<typeof S.derived>; text: string } | null;
+  let cur: Cur = null;
+  function readData(): S.Photo[] | null {
+    const rows = parseTable($<HTMLTextAreaElement>('.sf-data').value);
+    if (!rows.length) { show('Paste your photometry: wavelength, flux and error, one point per line.'); return null; }
+    const xu = $<HTMLSelectElement>('.sf-xu').value, fu = $<HTMLSelectElement>('.sf-fu').value, fs = fu === 'Jy' ? 1 : fu === 'mJy' ? 1e-3 : 1e-6, out: S.Photo[] = [];
+    for (const r of rows) {
+      const c = r.map((x) => num(x)); if (c.length < 2 || !Number.isFinite(c[0]) || !Number.isFinite(c[1])) { if (out.length === 0 && r.some((x) => Number.isNaN(num(x)))) continue; show(`Could not read the line "${r.join(' ')}": it needs a wavelength and a flux.`); return null; }
+      if (c[0] <= 0) { show('Wavelengths and frequencies must be above zero.'); return null; }
+      const lam = xu === 'um' ? c[0] : xu === 'mm' ? c[0] * 1e3 : xu === 'nm' ? c[0] * 1e-3 : S.lamUmFromGHz(c[0]);
+      const flux = c[1] * fs; let err = Number.isFinite(c[2]) ? c[2] * fs : 0.1 * flux; if (!(err > 0)) err = 0.1 * Math.abs(flux);
+      out.push({ lam, flux, err });
+    }
+    if (out.length < 2) { show('Give at least 2 points (3 or more to see how good the fit is).'); return null; }
+    return out;
+  }
+  function readPars(): S.SedPars | null {
+    const z = nv('.sf-z'), h0 = nv('.sf-h0'), om = nv('.sf-om'), k = nv('.sf-k'), b = nv('.sf-b'), ar = nv('.sf-ar'), fth = nv('.sf-fth'), apl = nv('.sf-apl');
+    if (![z, h0, om, k, b, ar, fth].every(Number.isFinite) || (chk('.sf-pl') && !Number.isFinite(apl))) { show('Type plain numbers in the model boxes.'); return null; }
+    if (z < 0 || z > 15) { show('Redshift must be between 0 and 15.'); return null; }
+    if (h0 < 20 || h0 > 150 || om <= 0 || om > 1) { show('H₀ should be 20 to 150 and Ωm between 0 and 1.'); return null; }
+    if (k <= 0) { show('κ must be above zero.'); return null; }
+    if (b < 0 || b > 4) { show('β should be between 0 and 4.'); return null; }
+    if (fth < 0 || fth >= 1) { show('The free-free fraction must be 0 or more and below 1.'); return null; }
+    if (chk('.sf-pl') && (apl < 0.5 || apl > 4)) { show('The mid-IR slope α should be between 0.5 and 4.'); return null; }
+    return { ...S.DEFAULT_SED, z, H0: h0, Om: om, kappa850: k, beta: b, alphaPL: chk('.sf-pl') ? apl : null, cmb: chk('.sf-cmb'), alphaR: ar, fth, radio: chk('.sf-rad') };
+  }
+  const sigmaOf = (fit: S.SedFit, g: (p: S.SedPars) => number) => {
+    const n = fit.free.length; if (!n) return NaN; const grad: number[] = [];
+    fit.free.forEach((k) => { const p1 = { ...fit.p }, p2 = { ...fit.p }; const d = 1e-4; if (k === 'lnT') { p1.T *= Math.exp(d); p2.T *= Math.exp(-d); } else { (p1 as any)[k] += d; (p2 as any)[k] -= d; } grad.push((g(p1) - g(p2)) / (2 * d)); });
+    let v = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) v += grad[i] * fit.cov[i][j] * grad[j]; return Math.sqrt(Math.max(v, 0));
+  };
+  let timer = 0;
+  function run() {
+    clearTimeout(timer); const pars = readPars(), data = readData(); if (!pars || !data) { return; }
+    const radioPts = data.filter((d) => d.lam > 3000).length;
+    if (chk('.sf-rad') && radioPts < 1) return void show('Radio is on but no point is longer than 3 mm (frequencies below 100 GHz). Add radio points or untick the box.');
+    if (chk('.sf-rad') && chk('.sf-far') && radioPts < 2) return void show('Fitting the radio index needs 2 or more radio points.');
+    if (chk('.sf-fb') && data.filter((d) => d.lam >= 200 && d.lam < 3000).length < 3) return void show('Fitting β needs 3 or more points between 200 µm and 3 mm. Untick "fit β" to fix it.');
+    let fit: S.SedFit;
+    try { fit = S.fitSed(data, pars, { fitBeta: chk('.sf-fb'), fitAlphaR: chk('.sf-far') && chk('.sf-rad'), fitRadio: chk('.sf-rad') }); } catch (e: any) { return void show(e.message); }
+    show(''); const p = fit.p, der = S.derived(p);
+    const sM = fit.se.logM * Math.LN10 * der.M, sT = fit.se.T;
+    const sL = sigmaOf(fit, (q) => S.bandLuminosity(q, 8, 1000)), sSfr = sigmaOf(fit, (q) => S.sfrFromTIR(S.bandLuminosity(q, 3, 1100)));
+    const rows: string[][] = [['Dust temperature T', `${f(p.T, 4)}${Number.isFinite(sT) ? ` ± ${f(sT, 2)}` : ''} K`, 'The greybody temperature (not the mass-weighted one).'], ['Dust mass M', `${der.M.toExponential(3)}${Number.isFinite(sM) ? ` ± ${sM.toExponential(1)}` : ''} M☉`, `log M = ${f(p.logM, 4)}${Number.isFinite(fit.se.logM) ? ` ± ${f(fit.se.logM, 2)}` : ''}. Scales with κ: a different κ changes it by the same factor.`], ['Emissivity index β', `${f(p.beta, 3)}${chk('.sf-fb') ? (Number.isFinite(fit.se.beta) ? ` ± ${f(fit.se.beta, 2)}` : '') : ' (fixed)'}`, 'How steeply dust emission falls at long wavelengths.']];
+    if (p.radio) rows.push(['Radio 1.4 GHz (observed)', `${f(10 ** p.logS14, 4)} mJy`, `Synchrotron index α = ${f(p.alphaR, 3)}${chk('.sf-far') ? ` ± ${f(fit.se.alphaR, 2)}` : ' (fixed)'}, free-free fraction ${f(p.fth, 2)}.`]);
+    rows.push(['χ² / degrees of freedom', `${f(fit.chi2, 4)} / ${fit.dof} = ${f(fit.redchi2, 3)}`, fit.dof < 1 ? 'No degrees of freedom: the errors are not meaningful.' : fit.redchi2 > 3 ? 'Poor fit: check the units, the redshift or add a component.' : fit.redchi2 < 0.3 ? 'Very good (maybe the errors are over-estimated).' : 'Acceptable fit.']);
+    const tab = (el: Element, head: string[], rr: string[][]) => { el.innerHTML = `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rr.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`; };
+    tab($('.sf-res'), ['Fitted', 'Value', 'Meaning'], rows);
+    const drows: string[][] = [['Luminosity distance', `${f(der.Dl, 5)} Mpc`, `Flat ΛCDM, H₀ = ${f(p.H0, 4)}, Ωm = ${f(p.Om, 3)}.`], ['L_IR (8–1000 µm)', `${der.Lir.toExponential(3)} W = ${(der.LirSun).toExponential(3)} L☉`, `${Number.isFinite(sL) ? `± ${f((sL / der.Lir) * 100, 2)} % from the fit. ` : ''}Rest-frame, integrated over the dust model.`], ['L_TIR (3–1100 µm)', `${der.Ltir.toExponential(3)} W`, 'The band the star-formation calibration uses.'], ['L_FIR (42.5–122.5 µm)', `${der.Lfir.toExponential(3)} W`, 'The old IRAS-style far-infrared band.'], ['SFR from L_TIR', `${f(der.sfrIR, 4)}${Number.isFinite(sSfr) ? ` ± ${f(sSfr, 2)}` : ''} M☉/yr`, 'Kennicutt and Evans 2012: log SFR = log L_TIR (erg/s) − 43.41, for dust-obscured star formation lasting 100 Myr.'], ['Peak of the dust emission', `${f(der.peak, 4)} µm (rest)`, 'Wien peak of S_ν of the dust temperature.']];
+    if (p.radio) { drows.push(['L_1.4 GHz (rest)', `${der.L14.toExponential(3)} W/Hz`, 'Radio luminosity with the K-correction for the fitted spectrum.'], ['q_IR', `${f(der.q, 4)}`, 'log of L_IR / 3.75×10¹² Hz over L_1.4GHz (Helou 1985; Bell 2003: about 2.64 for ordinary star-forming galaxies); far lower values hint at a radio-loud AGN.'], ['SFR from radio', `${f(der.sfrRadio, 4)} M☉/yr`, 'Kennicutt and Evans 2012: log SFR = log L_1.4GHz (erg/s/Hz) − 28.20.']); }
+    tab($('.sf-der'), ['Derived', 'Value', 'Meaning'], drows);
+    $('.sf-read').textContent = `T = ${f(p.T, 3)}${Number.isFinite(sT) ? ` ± ${f(sT, 2)}` : ''} K, M_dust = ${der.M.toExponential(2)} M☉, L_IR = ${der.LirSun.toExponential(2)} L☉, SFR = ${f(der.sfrIR, 3)} M☉/yr.`;
+    $('.sf-read2').textContent = `χ²/dof = ${f(fit.redchi2, 3)} for ${data.length} points.${fit.converged ? '' : ' The fit stopped before fully converging: try a different start (change β or the example).'}`;
+    $('.sf-meth').textContent = `Method: S_ν = (1+z) M κ(ν_rest) B_ν(T, ν_rest) / D_L², κ = κ850 (ν/ν850)^β, optically thin; least squares by Levenberg-Marquardt after a grid over T${chk('.sf-pl') ? '; the mid-IR power law N λ^α exp(−(λ/λc)²) joins the greybody where its slope equals α (λc = 0.75 of that wavelength)' : ''}${chk('.sf-cmb') ? '; CMB heating T_z and contrast subtraction after da Cunha et al. (2013)' : ''}. Errors are 1σ from the covariance matrix with your error bars as given.`;
+    cur = { fit, data, der, text: `${$('.sf-read').textContent} ${$('.sf-read2').textContent}` };
+    draw();
+  }
+  const grid = (lo: number, hi: number, n: number) => Array.from({ length: n }, (_, i) => lo * (hi / lo) ** (i / (n - 1)));
+  function chart(w: number, h: number) {
+    if (!cur) return null; const p = cur.fit.p, xs = grid(Math.min(10, ...cur.data.map((d) => d.lam)) * 0.7, Math.max(2e5, ...cur.data.map((d) => d.lam)) * 1.3, 260), series: any[] = [];
+    const ys = cur.data.map((d) => d.flux), lo = Math.min(...ys) * 0.2, hi = Math.max(...ys) * 5;
+    const clip = (v: number[]) => v.map((y) => (y > 0 ? y : NaN));
+    series.push({ name: 'total model', x: xs, y: clip(xs.map((l) => S.modelJy(l, p))), mode: 'line', width: 2.4 });
+    series.push({ name: 'dust (greybody)', x: xs, y: clip(xs.map((l) => S.greybodyJy(l, p))), mode: 'line', width: 1.6, dash: [6, 4] });
+    if (p.alphaPL != null) series.push({ name: 'mid-IR power law', x: xs, y: clip(xs.map((l) => S.powerLawJy(l, p))), mode: 'line', width: 1.6, dash: [2, 3] });
+    if (p.radio) series.push({ name: 'radio', x: xs.filter((l) => l > 3000), y: xs.filter((l) => l > 3000).map((l) => S.radioJy(S.ghzFromLamUm(l), p)), mode: 'line', width: 1.6, dash: [8, 3, 2, 3] });
+    series.push({ name: 'data', x: cur.data.map((d) => d.lam), y: cur.data.map((d) => d.flux), yErr: cur.data.map((d) => d.err), mode: 'points', marker: 'circle', size: 3.5, color: '#000000' });
+    return { w, h, xLabel: 'observed wavelength (µm)', yLabel: 'flux density (Jy)', xLog: true, yLog: true, legend: 'below' as const, yMin: lo, yMax: hi, series };
+  }
+  function pal() { const c = pagePalette(); return { c, cols: c.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#8a0000'] : c.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#009E73', '#CC79A7', '#F0E442', '#D55E00', '#ffffff'] }; }
+  function paintTo(cv: HTMLCanvasElement, w: number, h: number, scale = true) {
+    const ch = chart(w, h); if (!ch) return; const { c, cols } = pal(), d = scale ? Math.min(2, window.devicePixelRatio || 1) : 1; cv.width = Math.round(w * d); cv.height = Math.round(h * d); const x = cv.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0);
+    ch.series.forEach((s: any) => { if (s.name === 'data') s.color = c.ink; });
+    drawChart(canvasPainter(x), { ...ch, ink: c.ink, muted: c.muted, gridColor: c.grid, bg: c.bg, colors: cols });
+  }
+  function draw() { const cv = $<HTMLCanvasElement>('.sf-cv'), w = Math.max(280, Math.min(760, cv.parentElement!.clientWidth - 34)); paintTo(cv, w, Math.round(w * (w < 450 ? 0.9 : 0.58))); }
+
+  for (const s of ['.sf-z', '.sf-h0', '.sf-om', '.sf-k', '.sf-b', '.sf-ar', '.sf-fth', '.sf-apl', '.sf-data']) $(s).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(run, 350); });
+  for (const s of ['.sf-xu', '.sf-fu', '.sf-fb', '.sf-rad', '.sf-far', '.sf-pl', '.sf-cmb']) $(s).addEventListener('change', run);
+  $('.sf-ex').addEventListener('change', () => loadEx(Number(($('.sf-ex') as HTMLSelectElement).value)));
+  $('.sf-file').addEventListener('change', async (e) => { const fl = (e.target as HTMLInputElement).files?.[0]; if (!fl) return; if (fl.size > 2e6) return void show('That file is over 2 MB: paste the photometry table instead.'); $<HTMLTextAreaElement>('.sf-data').value = await fl.text(); run(); });
+  $('.sf-csv').addEventListener('click', () => { if (!cur) return; const xs = grid(5, 3e5, 300), p = cur.fit.p; save(new Blob([csv([['observed_wavelength_um', 'total_Jy', 'dust_Jy', 'midIR_powerlaw_Jy', 'radio_Jy'], ...xs.map((l) => [l, S.modelJy(l, p), S.greybodyJy(l, p), S.powerLawJy(l, p), S.radioJy(S.ghzFromLamUm(l), p)])])], { type: 'text/csv' }), 'sed-fit-model.csv', 'text/csv'); });
+  $('.sf-png').addEventListener('click', () => { const c = document.createElement('canvas'); paintTo(c, 1000, 600, false); c.toBlob((b) => b && save(b, 'sed-fit.png', 'image/png')); });
+  $('.sf-svg').addEventListener('click', () => { const ch = chart(900, 540); if (!ch) return; const P = svgPainter(900, 540); drawChart(P, { ...ch, bg: '#ffffff', ink: '#000', muted: '#555', gridColor: '#e6e6e6', colors: OKABE_ITO, series: ch.series.map((s: any) => (s.name === 'data' ? { ...s, color: '#000000' } : s)) }); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'sed-fit.svg', 'image/svg+xml'); });
+  $('.sf-copy').addEventListener('click', async () => { if (!cur) return; try { await navigator.clipboard.writeText(cur.text); } catch { /* blocked */ } $('.sf-copy').textContent = 'Copied'; setTimeout(() => ($('.sf-copy').textContent = 'Copy result'), 1500); });
+  let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(draw, 150); });
+  loadEx(0);
+</script>

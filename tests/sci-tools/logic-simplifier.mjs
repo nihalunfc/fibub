@@ -79,4 +79,27 @@ export default async (check) => {
     const corners = kmapRects({ value: 0, mask: 0b1010 }, 4); check('logic: the four-corner group B′D′ wraps into 4 pieces', corners.length === 4);
     const L3 = kmapLayout(3); check('logic: 3-variable K-map (A rows, BC columns)', L3.rows.join() === '0,1' && L3.cols.join() === '0,1,3,2' && L3.cell(1, 2) === 7); }
   check('logic: evaluate', evalLogic(parseLogic('A -> B'), { A: true, B: false }) === false && evalLogic(parseLogic('A <-> B'), { A: false, B: false }) === true);
+
+  // --- Added 2026-12-08 with /blog/discoveries/mixed-polarity-reversible-gates-three-input-functions/
+  // (Bandyopadhyay, Majumder and Sharma 2026, Quantum Reports 8(4) 111, doi:10.3390/quantum8040111).
+  // Equation (19) of that paper, as the minterm list of (a, b, c): the published expression is already minimal.
+  { const V = ['a', 'b', 'c'], r = minimise(V, [3, 4, 5, 7]);
+    const lits = r.sop.reduce((s, c) => s + literals(c, 3), 0);
+    const pr = primeImplicants([3, 4, 5, 7], [], 3).primes.map((c) => pattern(c, 3)).sort().join(' ');
+    check("logic: paper Eq (19) ab' + bc is the minimal SOP (2 terms, 4 literals, exact)", sopText(r.sop, V, 'prime') === 'ab′ + bc' && r.sop.length === 2 && lits === 4 && r.exact === true);
+    check('logic: Eq (19) has 3 prime implicants, ac being the redundant one', pr === '-11 10- 1-1'.split(' ').sort().join(' ')); }
+  // Space-wide totals over all 256 functions of three variables: exhaustive integer counts, so they cannot drift.
+  { const V = ['a', 'b', 'c']; let terms = 0, lits = 0, maxTerms = 0, allExact = true;
+    for (let f = 0; f < 256; f++) {
+      const on = []; for (let x = 0; x < 8; x++) if ((f >> x) & 1) on.push(x);
+      const r = minimise(V, on);
+      terms += r.sop.length; lits += r.sop.reduce((s, c) => s + literals(c, 3), 0);
+      if (r.sop.length > maxTerms) maxTerms = r.sop.length;
+      if (!r.exact) allExact = false;
+    }
+    check('logic: all 256 three-variable functions need 591 product terms and 1218 literals in total', terms === 591 && lits === 1218);
+    check('logic: no three-variable function needs more than 4 product terms, and every cover is exact', maxTerms === 4 && allExact); }
+  // Three-way parity is the worst case for AND-OR in that space: 4 terms, 12 literals.
+  { const e = parseLogic('a ^ b ^ c'), V = varsOf(e), r = minimise(V, minterms(e, V));
+    check('logic: three-way XOR costs 4 terms and 12 literals (the maximum for 3 variables)', r.sop.length === 4 && r.sop.reduce((s, c) => s + literals(c, 3), 0) === 12); }
 };

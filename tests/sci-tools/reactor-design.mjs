@@ -25,4 +25,26 @@ export default async (check) => {
     check('reactor: many CSTRs in series approach the PFR', Math.abs(R.seriesVolume(c, 1, 50, 0.9) / R.pfrVolume(c, 1, 0.9) - 1) < 0.03); }
   check('reactor: reversible equilibrium conversion K/(1+K)', R.xMax(cases[3]) === 0.8 && R.cstrConversion(cases[3], 10, 1e9) < 0.8);
   check('reactor: zero order PFR and CSTR are the same size', (() => { const c = { kind: 'power', k: 0.05, n: 0, CA0: 1, eps: 0 }; return near(R.pfrVolume(c, 2, 0.6), R.cstrVolume(c, 2, 0.6), 1e-10); })());
+
+  // --- New with the article ethyl-acetate-esterification-cstr-pfr-equilibrium-limit (2026-11-30).
+  // Bakhtiyorov et al. (2023), Eng. Proc. 56: 236 (CC BY 4.0): 7.9 m3 of reactor on a 13.167 m3/h feed
+  // (7,900 L and 13,167 L/h), with k fitted so the ideal stirred tank reaches the paper's 63.6 % conversion.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference, for values near zero or in per cent
+    const r = { kind: 'reversible', k: 23.0435, K: 2, CA0: 1 }, v0 = 13167, V = 7900;
+    check('reactor: esterification case, stirred tank reaches the paper’s 0.636 in 7,900 L', abs(R.cstrConversion(r, v0, V), 0.63600, 2e-5));
+    check('reactor: the same plug flow reactor is at equilibrium, 0.6667', abs(R.pfrConversion(r, v0, V), 2 / 3, 1e-5) && abs(R.xMax(r), 2 / 3, 1e-12));
+    check('reactor: plug flow needs only 1,173 L for 0.636, and a stirred tank 32,744 L for 0.659',
+      abs(R.pfrVolume(r, v0, 0.636), 1172.9, 0.5) && abs(R.cstrVolume(r, v0, 0.659), 32743.6, 2));
+    check('reactor: two and three equal tanks in 7,900 L give 0.6615 and 0.6653',
+      abs(R.seriesConversions(r, v0, 2, V / 2).at(-1), 0.66151, 2e-5) && abs(R.seriesConversions(r, v0, 3, V / 3).at(-1), 0.66532, 2e-5));
+    check('reactor: three equal tanks need 2,047 L in total for 0.636', abs(R.seriesVolume(r, v0, 3, 0.636), 2046.7, 1));
+    // The paper's printed Arrhenius pair, read as forward over reverse, caps the conversion far below its results.
+    const Kprint = (T) => (4619.43 / 3317.28) * Math.exp(-(60500 - 53740) / (R.RGAS * T));
+    const xeq2 = (K) => Math.sqrt(K) / (1 + Math.sqrt(K));
+    check('reactor: the printed rate pair gives K = 0.1668 at 110 °C and a ceiling of 29.0 %',
+      abs(Kprint(383.15), 0.16676, 1e-4) && abs(xeq2(Kprint(383.15)), 0.28999, 1e-4));
+    check('reactor: inverting the paper’s own conversions gives K = 3.05 and 3.74, and K = 4 gives exactly 2/3',
+      abs((0.636 / 0.364) ** 2, 3.0529, 1e-3) && abs((0.659 / 0.341) ** 2, 3.7350, 1e-3) && abs(xeq2(4), 2 / 3, 1e-12));
+  }
 };

@@ -2,9 +2,10 @@
 // against polynomial fits of NumPy's exact eigenvalues, the x⁴ oscillator against the textbook series
 // 3/4, −21/8, 333/16, and the shared eigen-solvers against numpy.linalg.
 import * as P from '../../src/lib/sci/phpert.ts';
+import { energies } from '../../src/lib/sci/phschro.ts';
 import { fromReal, eigHermitian, eigvalsGeneral, cmadd, dagger } from '../../src/lib/sci/phq.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, t) => Math.abs(a - b) <= t;
   { // Shared Hermitian and general eigen-solvers (reference values from numpy.linalg.eigvalsh and eigvals).
     const A = [[[0.2, 0.1], [-0.4, 0.3], [0.5, -0.2]], [[0.7, -0.6], [0.1, 0.9], [-0.3, 0.4]], [[0.8, 0.2], [-0.5, -0.1], [0.6, 0.6]]];
@@ -34,4 +35,51 @@ export default async (check) => {
     check('pert: degenerate first and second order match fits of exact NumPy levels', [[-0.5, -0.0025], [0, -0.08], [0, 0.145], [0.5, -0.0625]].every((x, i) => near(got[i][0], x[0], 1e-12) && near(got[i][1], x[1], 1e-12)) && d.levels.filter((l) => l.degenerate === 3).length === 3 && d.levels.every((l) => near(l.pt2, l.exact, 3e-5))); }
   { const d = P.perturb(fromReal([[0, 0, 0], [0, 0, 0], [0, 0, 2]]), fromReal([[0, 0, 1], [0, 0, 1], [1, 1, 0]]), 0.01); const e2 = d.levels.slice(0, 2).map((l) => l.E2).sort((a, b) => a - b);
     check('pert: degeneracy left by first order is split at second order (−1 and 0)', near(e2[0], -1, 1e-12) && near(e2[1], 0, 1e-12) && d.levels.slice(0, 2).every((l) => near(l.pt2, l.exact, 1e-5))); }
+
+  // --- New with the article on the polynomial potentials of Open Engineering 10: 415-423
+  // (doi 10.1515/eng-2020-0052). H = -d2/dy2 + v(y), so H0 = -d2/dy2 + y^2 is diag(1, 3, 5, ...)
+  // and V = v(y) - y^2, with lambda = 1. Powers of y are built one size larger and cut, so every
+  // matrix element kept is exact. V is symmetrised as a belt-and-braces step against round-off.
+  {
+    const build = (c, N) => {
+      const Q = N + 8;
+      const yb = Array.from({ length: Q }, (_, i) => Array.from({ length: Q }, (_, j) => (j === i + 1 ? Math.sqrt(j / 2) : i === j + 1 ? Math.sqrt(i / 2) : 0)));
+      const mm = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((s, a, k) => s + a * B[k][j], 0)));
+      const y2b = mm(yb, yb), y3b = mm(y2b, yb), y4b = mm(y2b, y2b);
+      const cut = (A) => A.slice(0, N).map((r) => r.slice(0, N));
+      const y = cut(yb), y2 = cut(y2b), y3 = cut(y3b), y4 = cut(y4b);
+      const Vr = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => c[0] * y[i][j] + (c[1] - 1) * y2[i][j] + c[2] * y3[i][j] + c[3] * y4[i][j]));
+      return {
+        H0: fromReal(Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => (i === j ? 2 * i + 1 : 0)))),
+        V: fromReal(Vr.map((row, i) => row.map((x, j) => (x + Vr[j][i]) / 2))),
+      };
+    };
+    const ground = (c, N = 20) => { const { H0, V } = build(c, N); const r = P.perturb(H0, V, 1); return r.levels.reduce((a, b) => (b.exact < a.exact ? b : a)); };
+    const vf = (c) => (y) => c[0] * y + c[1] * y * y + c[2] * y ** 3 + c[3] * y ** 4;
+
+    // y + y^2 = (y + 1/2)^2 - 1/4, so the exact ground state is 1 - 1/4 = 3/4. An identity, not a fit.
+    h.near('pert: -psi" + (y + y^2) psi has ground state exactly 3/4', ground([1, 1, 0, 0]).exact, 0.75, 1e-9);
+    h.near('pert: the grid solver agrees on 3/4 for y + y^2', energies(vf([1, 1, 0, 0]), -9, 9, 4000, 1, 1)[0], 0.75, 1e-5);
+
+    // Parity: y -> -y is unitary, so flipping the sign of every odd power leaves the spectrum alone.
+    h.rel('pert: y^2 + y^3 + y^4 and y^2 - y^3 + y^4 share a ground state', ground([0, 1, 1, 1]).exact, ground([0, 1, -1, 1]).exact, 1e-10);
+    h.rel('pert: y^3 + y^4 and -y^3 + y^4 share a ground state', ground([0, 0, 1, 1]).exact, ground([0, 0, -1, 1]).exact, 1e-10);
+
+    // Two independent methods: a 20-state basis diagonalisation and a 4,000-point finite-difference grid.
+    for (const [name, c] of [['y + y^2 + y^3 + y^4', [1, 1, 1, 1]], ['y^2 + y^3 + y^4', [0, 1, 1, 1]], ['y^3 + y^4', [0, 0, 1, 1]]])
+      h.near(`pert: basis and grid agree on the ground state of ${name}`, ground(c).exact, energies(vf(c), -9, 9, 4000, 1, 1)[0], 1e-5);
+
+    // First order is <0|V|0> with <0|y^2|0> = 1/2 and <0|y^4|0> = 3/4, odd powers zero:
+    // v6 and v7 give 1 * (1/2 - 1/2) + 3/4 ... written out, 7/4 and 7/4; v8 gives 5/4.
+    h.near('pert: first order for y + y^2 + y^3 + y^4 is 7/4', ground([1, 1, 1, 1]).pt1, 7 / 4, 1e-12);
+    h.near('pert: first order for y^2 + y^3 + y^4 is 7/4', ground([0, 1, 1, 1]).pt1, 7 / 4, 1e-12);
+    h.near('pert: first order for y^3 + y^4 is 5/4', ground([0, 0, 1, 1]).pt1, 5 / 4, 1e-12);
+
+    // perturb() wants the complex matrix form; the plain real arrays that hoX4() returns are refused.
+    let refusedShape = false;
+    try { const ho = P.hoX4(8); P.perturb(ho.H0, ho.V, 0.1); } catch { refusedShape = true; }
+    check('pert: plain real matrices are refused (fromReal is needed)', refusedShape);
+    const ho = P.hoX4(8), conv = P.perturb(fromReal(ho.H0), fromReal(ho.V), 0.1);
+    h.near('pert: hoX4 through fromReal gives the textbook first order 3/4', conv.levels[0].E1, 0.75, 1e-12);
+  }
 };

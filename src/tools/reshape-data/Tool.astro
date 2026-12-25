@@ -1,0 +1,152 @@
+---
+// #T1341 Reshape data. Logic in src/lib/sci/reshape-data.ts (checked in tests/rt2-b1-data.mjs).
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui rd">
+  <div class="ax-card">
+    <h2>Your table</h2>
+    <label>Paste cells with the column names in the first row, or open a file
+      <textarea class="rd-in" rows="6" spellcheck="false" autocapitalize="off" wrap="off" placeholder="Copy cells in your spreadsheet and paste them here"></textarea>
+    </label>
+    <DataFile target=".rd-in" maxMB={20} maxCols={200} maxRows={200000} />
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rd-ex">Use the example</button>
+      <button type="button" class="btn secondary small rd-clear">Clear</button>
+    </div>
+    <p class="ax-err rd-err" hidden></p>
+  </div>
+
+  <div class="ax-card rd-set" hidden>
+    <h2>What to do</h2>
+    <div class="ax-seg rd-mode" role="group" aria-label="Kind of reshape">
+      <button type="button" data-m="long" aria-pressed="true">Wide to long</button>
+      <button type="button" data-m="wide" aria-pressed="false">Long to wide</button>
+      <button type="button" data-m="t" aria-pressed="false">Transpose</button>
+    </div>
+    <p class="ax-help rd-mhelp"></p>
+    <div class="rd-cols"></div>
+    <div class="rd-opts"></div>
+  </div>
+
+  <div class="ax-card rd-res" hidden>
+    <h2>Result</h2>
+    <p class="ax-big rd-big" aria-live="polite"></p>
+    <p class="ax-help rd-warn" hidden></p>
+    <div class="ax-scroll rd-prev"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small dh-csv">Download CSV</button>
+      <button type="button" class="btn secondary small dh-xlsx">Download Excel</button>
+      <button type="button" class="btn secondary small dh-copy">Copy</button>
+      <span class="ax-help dh-done" style="margin:0" aria-live="polite"></span>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .rd-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; margin-top: 12px; }
+  .rd-cols label { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); }
+  .rd-cols b { color: var(--ink); overflow-wrap: anywhere; font-weight: 600; }
+  .rd-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 12px; margin-top: 12px; }
+  .rd-prev table { min-width: 280px; }
+</style>
+
+<script>
+  import { readTable } from '../../lib/sci/tableconv';
+  import { wideToLong, longToWide, transpose, square, type Table, type Agg } from '../../lib/sci/reshape-data';
+  import { preview, wireOutput, debounce } from '../../lib/sci/data-handling-ui';
+
+  const root = document.querySelector<HTMLElement>('.rd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const input = q<HTMLTextAreaElement>('.rd-in');
+  let mode: 'long' | 'wide' | 't' = 'long';
+  let head: string[] = [], body: Table = [];
+  let result: Table | null = null;
+
+  const EXAMPLE = 'plot,mass_2022,mass_2023,mass_2024\nA,12.1,13.4,14.0\nB,9.8,10.2,\nC,15.5,15.9,16.8';
+  const HELP = {
+    long: 'Several columns that hold the same kind of value (a measurement in each year) become one value column, with one row per plot and year. R: tidyr pivot_longer; Excel: Unpivot.',
+    wide: 'One column holds the names of what was measured, another the values. Each name becomes its own column, with one row per ID. R: tidyr pivot_wider; Excel: PivotTable.',
+    t: 'Rows become columns and columns become rows. The first row stays the header of the old table, so it turns into the first column.',
+  };
+
+  function field(label: string, el: HTMLElement) { const l = document.createElement('label'); l.append(label + ' '); l.append(el); return l; }
+  const inp = (cls: string, val: string, ph = '') => { const i = document.createElement('input'); i.type = 'text'; i.className = cls; i.value = val; i.placeholder = ph; i.autocapitalize = 'off'; i.addEventListener('input', go); return i; };
+  const sel = (cls: string, opts: [string, string][], val: string) => { const s = document.createElement('select'); s.className = cls; for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); } s.value = val; s.addEventListener('change', go); return s; };
+  const chk = (cls: string, text: string, on: boolean) => { const l = document.createElement('label'); l.className = 'ax-check'; const c = document.createElement('input'); c.type = 'checkbox'; c.className = cls; c.checked = on; c.addEventListener('change', go); l.append(c, ' ' + text); return l; };
+
+  function buildSettings() {
+    const cols = q('.rd-cols'), opts = q('.rd-opts'); cols.replaceChildren(); opts.replaceChildren();
+    q('.rd-mhelp').textContent = HELP[mode];
+    if (mode === 't') return;
+    const choices: [string, string][] = mode === 'long'
+      ? [['id', 'Keep as ID'], ['val', 'Turn into rows'], ['drop', 'Leave out']]
+      : [['id', 'Row ID'], ['names', 'New column names'], ['val', 'Values'], ['drop', 'Leave out']];
+    head.forEach((h, i) => {
+      const def = mode === 'long' ? (i === 0 ? 'id' : 'val') : i === 0 ? 'id' : i === head.length - 2 ? 'names' : i === head.length - 1 ? 'val' : head.length > 3 && i < head.length - 2 ? 'id' : 'drop';
+      const s = sel('rd-role', choices, def); s.dataset.i = String(i);
+      const l = document.createElement('label'); const b = document.createElement('b'); b.textContent = h || `(column ${i + 1})`; l.append(b, s); cols.append(l);
+    });
+    if (mode === 'long') {
+      opts.append(field('New column for the old column names', inp('rd-namesto', 'name')), field('New column for the values', inp('rd-valuesto', 'value')),
+        field('Split old names at (optional)', inp('rd-sep', '', 'for example _')),
+        field('Order of the rows', sel('rd-order', [['row', 'By input row (tidyr)'], ['column', 'By old column (melt)']], 'row')), chk('rd-drop', 'Leave out rows with an empty value', false));
+      q('.rd-opts').insertAdjacentHTML('beforeend', '<p class="ax-help" style="grid-column:1/-1">To split a name such as wt_2023 into two columns, type two names above separated by a comma (for example "measure, year") and the separator "_" below it.</p>');
+    } else {
+      opts.append(field('If several rows fit one cell', sel('rd-agg', [['first', 'Keep the first'], ['last', 'Keep the last'], ['mean', 'Average'], ['sum', 'Add up'], ['count', 'Count'], ['min', 'Smallest'], ['max', 'Largest']], 'mean')), field('Text for cells with no data', inp('rd-fill', '')));
+    }
+  }
+
+  function go() {
+    const fail = (m: string) => { q('.rd-err').textContent = m; q('.rd-err').hidden = false; q('.rd-set').hidden = !head.length; q('.rd-res').hidden = true; result = null; };
+    q('.rd-err').hidden = true; q('.dh-done').textContent = '';
+    if (!head.length) return;
+    const t: Table = [head, ...body];
+    let warn = '';
+    try {
+      if (mode === 't') result = transpose(t);
+      else {
+        const role = (r: string) => [...root.querySelectorAll<HTMLSelectElement>('.rd-role')].filter((s) => s.value === r).map((s) => Number(s.dataset.i));
+        if (mode === 'long') {
+          const val = role('val');
+          if (!val.length) return fail('Choose at least one column to turn into rows.');
+          const names = q<HTMLInputElement>('.rd-namesto').value.split(',').map((s) => s.trim()).filter(Boolean);
+          const sep = q<HTMLInputElement>('.rd-sep').value;
+          result = wideToLong(t, { idCols: role('id'), valueCols: val, namesTo: names.length ? names : ['name'], valuesTo: q<HTMLInputElement>('.rd-valuesto').value.trim() || 'value', sep, dropBlank: q<HTMLInputElement>('.rd-drop').checked, order: q<HTMLSelectElement>('.rd-order').value as 'row' | 'column' });
+          if (sep && names.length < 2) warn = 'To split the old names, give two or more names for the new columns, separated by commas.';
+        } else {
+          const nm = role('names'), vals = role('val');
+          if (!nm.length || vals.length !== 1) return fail('Choose one or more "New column names" columns and exactly one "Values" column.');
+          const r = longToWide(t, { idCols: role('id'), namesFrom: nm, valuesFrom: vals[0], agg: q<HTMLSelectElement>('.rd-agg').value as Agg, fill: q<HTMLInputElement>('.rd-fill').value });
+          result = r.table;
+          if (r.duplicates) warn = `${r.duplicates} cell${r.duplicates === 1 ? '' : 's'} had more than one row. They were combined with "${q<HTMLSelectElement>('.rd-agg').selectedOptions[0].textContent!.toLowerCase()}"; check this is what you want.`;
+        }
+      }
+    } catch (e) { return fail((e as Error).message); }
+    q('.rd-set').hidden = false; q('.rd-res').hidden = false;
+    const n = result.length - 1, w = result[0]?.length ?? 0;
+    q('.rd-big').textContent = `${n.toLocaleString('en')} row${n === 1 ? '' : 's'}, ${w} column${w === 1 ? '' : 's'} (from ${body.length.toLocaleString('en')} rows, ${head.length} columns)`;
+    const wn = q('.rd-warn'); wn.textContent = warn; wn.hidden = !warn;
+    preview(q('.rd-prev'), result, 12);
+  }
+
+  function load() {
+    q('.rd-err').hidden = true;
+    if (!input.value.trim()) { head = []; body = []; q('.rd-set').hidden = true; q('.rd-res').hidden = true; return; }
+    const { rows } = readTable(input.value);
+    if (rows.length < 2) { head = []; body = []; q('.rd-set').hidden = true; q('.rd-res').hidden = true; q('.rd-err').textContent = 'Add the column names in the first row and at least one row of data.'; q('.rd-err').hidden = false; return; }
+    const sq = square(rows); head = sq[0]; body = sq.slice(1);
+    buildSettings(); go();
+  }
+
+  input.addEventListener('input', debounce(load, 250));
+  root.querySelectorAll<HTMLButtonElement>('.rd-mode button').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.m as typeof mode;
+    root.querySelectorAll<HTMLButtonElement>('.rd-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    buildSettings(); go();
+  }));
+  q('.rd-ex').addEventListener('click', () => { input.value = EXAMPLE; load(); });
+  q('.rd-clear').addEventListener('click', () => { input.value = ''; load(); input.focus(); });
+  wireOutput(root, () => result, 'reshaped');
+  input.value = EXAMPLE; load();
+</script>

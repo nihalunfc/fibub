@@ -12,7 +12,7 @@ order: 6
 icon: camera
 works: offline
 updated: 2026-11-09
-related: [projectile-drag, pendulum-analyser, collision-calculator, graph-digitizer, plot-maker, curve-fitter, uncertainty-calculator, jump-height]
+related: [projectile-drag, pendulum-analyser, collision-calculator, graph-digitizer, plot-maker, curve-fitter, uncertainty-calculator, jump-height, kymograph-maker]
 sources:
   - "Finite differences on uneven time steps (second-order central differences, as in numpy.gradient) and least-squares polynomial fits with standard errors: standard numerical methods."
   - "Checked against numpy.gradient and numpy.polyfit(cov=True), and in the browser against a generated test video of a ball moving at 1.2 m/s sideways and falling at 9.81 m/s²."

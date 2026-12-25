@@ -44,4 +44,7 @@ export default async (check) => {
     const f90 = G.fitHyperbola(xs.map((x) => ({ x, t: cyl(x) }))), s19 = Math.sin((19 * Math.PI) / 180), f19 = G.fitHyperbola(xs.map((x) => ({ x, t: cyl(x * s19) })));
     check('gpr: a 0.3 m pipe fitted as a point gives 0.0959 m/ns (true 0.09) and depth 1.065 m', Math.abs(f90.v - 0.0959) < 5e-5 && Math.abs(f90.depth - 1.065) < 5e-4);
     check('gpr: the same pipe crossed at 19° gives 0.296 m/ns; times sin 19° gives 0.0964', Math.abs(f19.v - 0.2962) < 5e-5 && Math.abs(f19.v * s19 - 0.0964) < 5e-5); }
+  // New with the Europa Clipper REASON article: clean ice ε = 3.15 gives 0.1689 m/ns; a 30 km echo takes 355.21 µs.
+  { const v = 0.299792458 / Math.sqrt(3.15), t = (2 * 30000) / v;
+    check('gpr: REASON clean ice ε 3.15 is 0.1689 m/ns, 30 km two-way 355.21 µs, depthOf gives it back', Math.abs(v - 0.16891) < 1e-5 && Math.abs(G.epsOf(v) - 3.15) < 1e-9 && Math.abs(t / 1000 - 355.21) < 0.005 && Math.abs(G.depthOf(t, v) - 30000) < 1e-6); }
 };

@@ -1,0 +1,82 @@
+---
+// #T1782 Power bank
+---
+<div class="tool-ui pbk">
+  <section class="panel">
+    <h3>Your power bank</h3>
+    <div class="pbk-row">
+      <label>Capacity on the label (mAh) <input data-k="bmah" inputmode="decimal" value="20000" /></label>
+      <label>Label voltage (V) <input data-k="bv" inputmode="decimal" value="3.7" /></label>
+      <label>Share that reaches the device (%) <input data-k="eff" inputmode="decimal" value="70" /></label>
+    </div>
+    <p class="pbk-small">The mAh on a power bank is counted at the cell's 3.7 V, not at the 5 V it delivers. Conversion and cable losses mean roughly 60 to 85% reaches your device; 70% is a safe example. Change it to match your bank.</p>
+  </section>
+  <section class="panel">
+    <h3>Your device</h3>
+    <div class="pbk-row">
+      <label>Device <select data-k="dev"></select></label>
+      <label>Its battery (mAh) <input data-k="dmah" inputmode="decimal" /></label>
+      <label>Its battery voltage (V) <input data-k="dv" inputmode="decimal" /></label>
+    </div>
+  </section>
+  <section class="panel pbk-res" aria-live="polite">
+    <p class="pbk-big pbk-out"></p>
+    <p class="pbk-wh"></p>
+    <p class="pbk-fly"></p>
+    <p class="pbk-say"></p>
+    <div class="pbk-btns"><button type="button" class="pbk-copy">Copy result</button><button type="button" class="pbk-reset">Reset</button></div>
+  </section>
+  <p class="pbk-fine">Flight limits follow the IATA/FAA lithium battery guidance (100 Wh, 100 to 160 Wh with airline approval); airlines and countries can be stricter, so check your airline and the official source before flying. Power banks go in carry-on bags only. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pbk { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pbk .panel { padding: 16px; }
+  .pbk h3 { font-size: 16px; margin: 0 0 10px; }
+  .pbk-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pbk label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pbk input, .pbk select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pbk input:focus, .pbk select:focus { border-color: var(--accent); outline: none; }
+  .pbk-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pbk-big { font-size: 24px; font-weight: 700; }
+  .pbk-small, .pbk-fine, .pbk-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pbk-fly.approval { color: var(--warn, var(--ink)); font-weight: 600; }
+  .pbk-fly.banned { color: var(--bad, var(--ink)); font-weight: 700; }
+  .pbk-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pbk button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { DEVICES, charges, flight, bankWh } from '../../lib/everyday/power-bank-calculator';
+  const root = document.querySelector('.pbk') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const dev = k('dev') as unknown as HTMLSelectElement;
+  for (const d of DEVICES) dev.add(new Option(d.name, d.id));
+  dev.add(new Option('My own device', 'own'));
+  const setDev = () => { const d = DEVICES.find((x) => x.id === dev.value); if (d) { k('dmah').value = String(d.mAh); k('dv').value = String(d.volts); } };
+  let text = '';
+  const calc = () => {
+    for (const c of ['pbk-out', 'pbk-wh', 'pbk-fly', 'pbk-say']) { out(c).textContent = ''; out(c).className = c; }
+    text = '';
+    const bm = num(k('bmah').value), bv = num(k('bv').value), eff = num(k('eff').value), dm = num(k('dmah').value), dvv = num(k('dv').value);
+    if (!(bm > 0) || !(bv > 0)) { out('pbk-say').textContent = 'Type the power bank capacity in mAh and its voltage (3.7 V on most labels).'; return; }
+    const wh = bankWh(bm, bv), f = flight(wh);
+    out('pbk-wh').textContent = `Power bank energy: ${n(bm)} mAh × ${n(bv, 2)} V ÷ 1000 = ${n(wh)} Wh`;
+    out('pbk-fly').textContent = f.text; out('pbk-fly').className = 'pbk-fly ' + f.level;
+    if (!(eff > 0 && eff <= 100)) { out('pbk-say').textContent = 'The share that reaches the device must be above 0 and at most 100%.'; return; }
+    if (!(dm > 0) || !(dvv > 0)) { out('pbk-say').textContent = 'Type your device battery in mAh and volts (it is on the battery or in the spec sheet).'; return; }
+    const c = charges(bm, bv, eff / 100, dm, dvv);
+    out('pbk-out').textContent = `About ${n(c.charges, 1)} full charges`;
+    out('pbk-say').textContent = `${n(c.bank)} Wh × ${n(eff, 0)}% = ${n(c.usable)} Wh usable, ÷ the device's ${n(c.dev, 2)} Wh = ${n(c.charges, 2)}. About ${n(c.lost)} Wh is lost as heat. A device charging from 20% rather than 0% gets more top-ups.`;
+    text = `Power bank ${n(bm)} mAh (${n(wh)} Wh) at ${n(eff, 0)}% gives about ${n(c.charges, 1)} charges of a ${n(c.dev, 1)} Wh device. ${f.text}`;
+  };
+  dev.addEventListener('change', () => { setDev(); calc(); });
+  for (const s of ['bmah', 'bv', 'eff', 'dmah', 'dv']) k(s).addEventListener('input', calc);
+  for (const s of ['dmah', 'dv']) k(s).addEventListener('input', () => (dev.value = 'own'));
+  out('pbk-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('pbk-reset').addEventListener('click', () => { k('bmah').value = '20000'; k('bv').value = '3.7'; k('eff').value = '70'; dev.value = 'phone'; setDev(); calc(); });
+  dev.value = 'phone'; setDev(); calc();
+</script>

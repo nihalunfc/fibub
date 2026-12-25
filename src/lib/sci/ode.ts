@@ -96,7 +96,7 @@ export function rk4(f: Fn, t0: number, y0: number[], t1: number, steps: number):
     const k4 = f(t + h, y.map((v, i) => v + h * k3[i]));
     const yn = new Array<number>(n);
     for (let i = 0; i < n; i++) yn[i] = y[i] + (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
-    if (!finiteAll(yn) || tooBig(yn)) { stopped = `The solution blew up (grew past 10¹² or became undefined) near t = ${+(t + h).toPrecision(4)}.`; break; }
+    if (!finiteAll(yn) || tooBig(yn)) { stopped = `The solution left this tool's range (grew past 10¹² or became undefined) near t = ${+(t + h).toPrecision(4)}. If your variables are counts that start above 10¹², such as atoms per cm³ or molecules, divide them by a constant and scale the rates to match: the shape of the solution does not change.`; break; }
     y = yn; T.push(k === steps - 1 ? t1 : t0 + (k + 1) * h); Y.push(y);
   }
   return { t: T, y: Y, steps: T.length - 1, rejected: 0, evals: 4 * (T.length - 1), stopped, minStep: Math.abs(h), maxStep: Math.abs(h) };
@@ -179,7 +179,7 @@ export function rk45(f: Fn, t0: number, y0: number[], t1: number, o: Rk45Opts = 
       } else { hAbs *= 0.2; wasRejected = true; rejected++; }
     }
     if (!accepted) break;
-    if (!finiteAll(yNew) || tooBig(yNew)) { stopped = `The solution blew up (grew past 10¹² or became undefined) near t = ${+(t + h).toPrecision(4)}.`; break; }
+    if (!finiteAll(yNew) || tooBig(yNew)) { stopped = `The solution left this tool's range (grew past 10¹² or became undefined) near t = ${+(t + h).toPrecision(4)}. If your variables are counts that start above 10¹², such as atoms per cm³ or molecules, divide them by a constant and scale the rates to match: the shape of the solution does not change.`; break; }
     if (ev) {
       // Shampine's quartic interpolant on this step.
       const tOld = t, Q = Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((k) => { let s = 0; for (let j = 0; j < 7; j++) s += K[j][i] * DP_P[j][k]; return s; }));

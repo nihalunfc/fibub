@@ -1,0 +1,315 @@
+---
+// #T1384 Stabilizer codes: tableau simulation, small codes, the surface code, decoders and logical error rates.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax scc">
+  <div class="ax-card">
+    <h2>Code and noise</h2>
+    <div class="ax-grid">
+      <label>Example <select class="sc-pre"></select></label>
+      <label>Code <select class="sc-code">
+        <option value="surface">Rotated surface code</option><option value="rep">Repetition code</option><option value="steane7">Steane code [[7,1,3]]</option><option value="five">Five-qubit code [[5,1,3]]</option><option value="shor9">Shor code [[9,1,3]]</option>
+      </select></label>
+      <label class="sc-w-size">Distance (number of qubits for the repetition code) <input class="sc-size" inputmode="numeric" value="5" /></label>
+      <label>Noise <select class="sc-noise"><option value="X">Bit flips (X errors)</option><option value="Z">Phase flips (Z errors)</option><option value="dep">Depolarising (X, Y, Z equally likely)</option><option value="phenom">Phenomenological (bit flips and wrong measurements, several rounds)</option></select></label>
+      <label>Error rate p <input class="sc-p" inputmode="decimal" value="0.08" /></label>
+      <label class="sc-w-q">Measurement error rate, times p <input class="sc-qf" inputmode="decimal" value="1" /></label>
+      <label>Decoder <select class="sc-dec"><option value="mwpm">Minimum-weight matching (blossom)</option><option value="uf">Union-find</option><option value="lookup">Lookup table (small codes)</option></select></label>
+      <label>Seed <input class="sc-seed" inputmode="numeric" value="1" /></label>
+    </div>
+    <p class="ax-help sc-codehelp"></p>
+    <p class="ax-err sc-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>One shot</h2>
+    <div class="ax-row"><button type="button" class="btn small sc-shot">Draw a new shot</button><span class="ax-help sc-shotinfo" style="margin:0"></span></div>
+    <p class="ax-big sc-big"></p>
+    <canvas class="ax-fig sc-f0" style="max-width:640px"></canvas>
+    <p class="ax-help sc-legend"></p>
+    <dl class="ax-facts sc-facts"></dl>
+    <div class="sc-stabs"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Logical error rate against physical error rate</h2>
+    <div class="ax-grid">
+      <label class="sc-w-ds">Distances <input class="sc-ds" value="3, 5, 7" /></label>
+      <label>p from <input class="sc-p1" inputmode="decimal" value="0.02" /></label>
+      <label>p to <input class="sc-p2" inputmode="decimal" value="0.15" /></label>
+      <label>Points <input class="sc-np" inputmode="numeric" value="9" /></label>
+      <label>Shots per point <input class="sc-shots" inputmode="numeric" value="2000" /></label>
+    </div>
+    <p class="ax-help">Each shot makes random errors, finds the syndrome, decodes and asks whether the stored bit was flipped. The same seed gives the same curves.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small sc-run">Run the sweep</button><button type="button" class="btn secondary small sc-stop" hidden>Stop</button><span class="ax-help sc-prog" style="margin:0"></span></div>
+    <p class="ax-err sc-err2" hidden></p>
+    <div class="sc-sweep" hidden>
+      <p class="ax-big sc-sbig"></p>
+      <canvas class="ax-fig sc-f1"></canvas>
+      <p class="ax-help sc-f1help"></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-csv">Download the data (CSV)</button><button type="button" class="btn secondary small sc-svg">Plot as SVG</button><button type="button" class="btn secondary small sc-png">Plot as PNG</button><button type="button" class="btn secondary small sc-copy">Copy the numbers</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Clifford circuit on a stabilizer tableau</h2>
+    <label>Circuit (one gate per line: H, S, SDG, X, Y, Z, CNOT, CZ, SWAP, M for measure, R for reset)<textarea class="sc-circ" rows="6" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:8px"><label>Shots <input class="sc-cshots" inputmode="numeric" value="200" style="width:90px" /></label><button type="button" class="btn small sc-crun">Run the circuit</button></div>
+    <p class="ax-err sc-cerr" hidden></p>
+    <dl class="ax-facts sc-cfacts"></dl>
+    <h3>Syndrome extraction for the chosen small code, simulated on the tableau</h3>
+    <div class="ax-grid"><label>Error to apply (one letter I, X, Y or Z per qubit) <input class="sc-epauli" value="" placeholder="e.g. IIXIIII" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-trun">Encode, add the error, measure, decode</button></div>
+    <p class="ax-err sc-terr" hidden></p>
+    <ul class="ax-help sc-tout"></ul>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .scc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .scc textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 13px; }
+  .scc table.sc-t { border-collapse: collapse; font-size: 12.5px; margin: 8px 0; }
+  .scc table.sc-t th, .scc table.sc-t td { border: 1px solid var(--line, #cfcfcf); padding: 2px 8px; text-align: left; font-family: ui-monospace, monospace; }
+  .scc .sc-stabs { overflow-x: auto; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/stabilizer-codes';
+  import { sig, csv } from '../../lib/sci/num';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.scc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = ' ' + s; dd.append(e); } return d; }));
+
+  type Preset = { name: string; code: string; size: number; noise: string; p: number; dec: string; ds?: string; p1?: number; p2?: number; shots?: number; note: string };
+  const PRESETS: Preset[] = [
+    { name: 'Surface code threshold (bit flips, matching)', code: 'surface', size: 5, noise: 'X', p: 0.08, dec: 'mwpm', ds: '3, 5, 7', p1: 0.06, p2: 0.14, shots: 3000, note: 'Curves for different distances cross near 10 %: below it, bigger codes are better.' },
+    { name: 'Surface code with depolarising noise', code: 'surface', size: 5, noise: 'dep', p: 0.1, dec: 'mwpm', ds: '3, 5, 7', p1: 0.08, p2: 0.2, shots: 1000, note: 'X and Z parts are decoded separately, so the crossing is near 15 %.' },
+    { name: 'Surface code with noisy measurements', code: 'surface', size: 5, noise: 'phenom', p: 0.02, dec: 'mwpm', ds: '3, 5, 7', p1: 0.015, p2: 0.045, shots: 400, note: 'Measurement errors as likely as data errors: the threshold drops to about 3 %.' },
+    { name: 'Union-find against matching', code: 'surface', size: 7, noise: 'X', p: 0.07, dec: 'uf', ds: '3, 5, 7', p1: 0.04, p2: 0.12, shots: 1500, note: 'A faster decoder with a slightly lower threshold.' },
+    { name: 'Repetition code against its exact formula', code: 'rep', size: 5, noise: 'X', p: 0.1, dec: 'mwpm', ds: '3, 5, 7, 9', p1: 0.02, p2: 0.4, shots: 4000, note: 'Dashed lines are the exact majority-vote result.' },
+    { name: 'Steane code, depolarising', code: 'steane7', size: 3, noise: 'dep', p: 0.1, dec: 'lookup', note: 'A distance-3 code: any single error is fixed.' },
+    { name: 'Five-qubit code, depolarising', code: 'five', size: 3, noise: 'dep', p: 0.1, dec: 'lookup', note: 'The smallest code that fixes every single-qubit error.' },
+    { name: 'Shor code, depolarising', code: 'shor9', size: 3, noise: 'dep', p: 0.1, dec: 'lookup', note: 'The first quantum error-correcting code: bit flips inside blocks, phase flips between blocks.' },
+  ];
+  const pre = sel('.sc-pre'); pre.replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  const own = () => { pre.value = 'own'; };
+  const FILL = { X: '#D55E00', Z: '#0072B2', Y: '#CC79A7' };
+  let figs: Record<string, Figure & { svg?: () => string }> = {}, rows: { d: number; p: number; fails: number; shots: number; defects: number }[] = [], report: Section[] = [], summary = '', shotSeed = 0, sweepNoise = '', sweepCode = '', worker: Worker | null = null, lastShot = '';
+
+  function mkFig(build: (pal: Palette) => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    const cols = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(pal), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: cols(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(LIGHT), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO }); return P.toString(); },
+    };
+  }
+
+  // ---------- state ----------
+  function current() {
+    const id = sel('.sc-code').value, size = Math.round(Number(inp('.sc-size').value));
+    if ((id === 'surface' || id === 'rep') && !Number.isFinite(size)) throw new Error('Type a whole number for the size.');
+    const code = S.getCode(id, size);
+    const p = Number(inp('.sc-p').value.replace(',', '.'));
+    if (!(p >= 0 && p <= 1)) throw new Error('The error rate p must be between 0 and 1.');
+    const noise = sel('.sc-noise').value as S.Noise | 'phenom', dec = sel('.sc-dec').value as S.Decoder;
+    if (code.protect === 'X' && (noise === 'Z' || noise === 'dep')) throw new Error('The repetition code only protects against bit flips: choose bit flips or phenomenological noise.');
+    if (noise === 'phenom' && !(id === 'surface' || id === 'rep')) throw new Error('Phenomenological noise needs the surface or repetition code.');
+    if (dec === 'lookup' && (code.n > 9)) throw new Error('The lookup table is only built for codes of up to 9 qubits: choose union-find or matching.');
+    if ((dec === 'uf' || dec === 'mwpm') && !code.css) throw new Error('The five-qubit code is not a surface-style code: use the lookup table.');
+    if ((dec === 'uf' || dec === 'mwpm') && (id === 'steane7' || id === 'shor9')) throw new Error('Matching decoders need each qubit in at most two checks of a type: use the lookup table for this code.');
+    if (dec === 'lookup' && noise === 'phenom') throw new Error('The lookup table works for code-capacity noise only.');
+    return { id, size, code, p, noise, dec, qf: Math.max(0, Number(inp('.sc-qf').value.replace(',', '.')) || 0), seed: Math.round(Number(inp('.sc-seed').value)) || 1 };
+  }
+  function syncUi() {
+    const id = sel('.sc-code').value, big = id === 'surface' || id === 'rep';
+    q('.sc-w-size').hidden = !big; q('.sc-w-ds').hidden = !big; q('.sc-w-q').hidden = sel('.sc-noise').value !== 'phenom';
+    q('.sc-w-size').firstChild!.textContent = id === 'surface' ? 'Distance (odd, 3 to 11) ' : 'Number of qubits ';
+    const tiny = !big; if (tiny && sel('.sc-dec').value !== 'lookup') sel('.sc-dec').value = 'lookup'; if (!tiny && sel('.sc-dec').value === 'lookup') sel('.sc-dec').value = 'mwpm';
+    q('.sc-codehelp').textContent = { surface: 'Rotated surface code: d² data qubits on a square grid and d²-1 checks (X checks and Z checks in a checkerboard). Distance d means up to (d-1)/2 errors are always fixed.', rep: 'Repetition code: n qubits store one bit by copying it. It fixes bit flips only (not phase flips).', steane7: 'Steane code: 7 qubits, 6 checks, fixes any single-qubit error.', five: 'The five-qubit code: the smallest code that fixes any single-qubit error.', shor9: 'Shor code: 9 qubits, 8 checks; a repetition code of repetition codes.' }[id] ?? '';
+  }
+  function loadPreset(i: number) {
+    const p = PRESETS[i]; sel('.sc-code').value = p.code; inp('.sc-size').value = String(p.size); sel('.sc-noise').value = p.noise; inp('.sc-p').value = String(p.p); sel('.sc-dec').value = p.dec;
+    inp('.sc-ds').value = p.ds ?? '3, 5, 7'; inp('.sc-p1').value = String(p.p1 ?? 0.02); inp('.sc-p2').value = String(p.p2 ?? 0.2); inp('.sc-shots').value = String(p.shots ?? 2000); syncUi();
+  }
+
+  // ---------- one shot ----------
+  function plaqSector(code: S.Code) { const L = code.lattice!; const zi: number[] = [], xi: number[] = []; L.plaq.forEach((p, i) => (p.type === 'Z' ? zi : xi).push(i)); return { zi, xi }; }
+  function drawShot(code: S.Code, shot: S.Shot | null, firedPlaq: Set<number>, note: string): Figure {
+    const L = code.lattice ?? { cols: code.n, rows: 1, pos: Array.from({ length: code.n }, (_, i) => [i, 0] as [number, number]), plaq: [] };
+    const w = 640, cell0 = Math.min((w - 52) / Math.max(1, L.cols - 1), 70), h = Math.round(Math.max(110, 52 + (L.rows - 1) * cell0 + (code.id === 'rep' ? 0 : cell0 * 0.9)));
+    return {
+      w, h, alt: 'Errors, syndromes and correction on the code',
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx), pad = 26, cell = Math.min((W - 2 * pad) / Math.max(1, L.cols - 1 || 1), (H - 2 * pad) / Math.max(1, L.rows - 1 || 1), 70), ox = (W - cell * (L.cols - 1)) / 2, oy = (H - cell * (L.rows - 1)) / 2;
+        const X = (c: number) => ox + c * cell, Y = (r: number) => oy + r * cell, dark = pal.bg !== '#ffffff';
+        const tintX = pal.red ? '#2a0000' : dark ? '#3a2a14' : '#fbe9d8', tintZ = pal.red ? '#1a0000' : dark ? '#14283a' : '#dcecf8';
+        L.plaq.forEach((pl, i) => {
+          const cx = X(pl.pos[0]), cy = Y(pl.pos[1]), fired = firedPlaq.has(i), col = fired ? (pal.red ? '#c00000' : pl.type === 'X' ? '#E69F00' : '#56B4E9') : pl.type === 'X' ? tintX : tintZ;
+          if (code.id === 'rep') { P.line([[X(pl.qubits[0]), Y(0)], [X(pl.qubits[1]), Y(0)]], fired ? col : pal.line, fired ? 6 : 2); return; }
+          const pts = pl.qubits.map((qq) => [X(L.pos[qq][0]), Y(L.pos[qq][1])] as [number, number]);
+          if (pts.length === 4) P.poly([pts[0], pts[1], pts[3], pts[2]], col, pal.line, 1);
+          else { const dx = (cx - (pts[0][0] + pts[1][0]) / 2), dy = (cy - (pts[0][1] + pts[1][1]) / 2); const k = 0.5; const o0: [number, number] = [pts[0][0] + dx * 2 * k * 0 + (dx ? Math.sign(dx) * cell * 0.5 : 0), pts[0][1] + (dy ? Math.sign(dy) * cell * 0.5 : 0)], o1: [number, number] = [pts[1][0] + (dx ? Math.sign(dx) * cell * 0.5 : 0), pts[1][1] + (dy ? Math.sign(dy) * cell * 0.5 : 0)]; P.poly([pts[0], pts[1], o1, o0], col, pal.line, 1); }
+        });
+        const r = Math.max(5, Math.min(14, cell * 0.2));
+        for (let i = 0; i < code.n; i++) {
+          const x = X(L.pos[i][0]), y = Y(L.pos[i][1]); let ch = '';
+          if (shot) { const ex = shot.errors.x[i], ez = shot.errors.z[i]; ch = ex && ez ? 'Y' : ex ? 'X' : ez ? 'Z' : ''; }
+          const corr = shot && (shot.corr.x[i] || shot.corr.z[i]);
+          if (corr) P.circle(x, y, r + 4, null, pal.ink, 2);
+          P.circle(x, y, r, ch ? FILL[ch as 'X' | 'Y' | 'Z'] : pal.bg, pal.ink, 1.2);
+          if (ch) P.text(x, y, ch, Math.round(r * 1.1), '#ffffff', 'middle', 'middle', 0, true);
+        }
+        void note;
+      },
+    };
+  }
+  function shotNow() {
+    try {
+      showErr('.sc-err', '');
+      const c = current(); shotSeed++; const r = S.rng(c.seed * 7919 + shotSeed);
+      const code = c.code; let shot: S.Shot | null = null, fired = new Set<number>(), outcome = '', extra: [string, string, string?][] = [];
+      q('.sc-shotinfo').textContent = `shot ${shotSeed}`;
+      if (c.noise === 'phenom') {
+        const sec = S.sectorsOf(code, code.d)[0], s = S.shotPhenom(sec, c.p, c.p * c.qf, c.dec as 'uf' | 'mwpm', r);
+        outcome = s.fail ? 'Logical error: the stored bit was flipped.' : 'Corrected: the stored bit is intact.';
+        extra = [['Rounds of measurement', String(code.d), 'plus a final perfect readout of the data qubits'], ['Detection events', String(s.defects), 'places where a check changed between two rounds'], ['Result', s.fail ? 'logical error' : 'corrected']];
+        figs.f0 = drawShot(code, null, fired, ''); q('.sc-legend').textContent = 'With noisy measurements the decoder works on a space-and-time graph of detection events, so one picture cannot show it. The counts below are for this shot; run the sweep for rates.';
+      } else if (c.dec === 'lookup') {
+        const T = S.lookupTable(code), St = code.stabs.map(S.pauliFromString), e = S.sampleError(code.n, c.p, c.noise as S.Noise, r), syn = S.syndromeOf(code, e, St), corr = S.lookupDecode(T, syn, code.n), res = S.mul(e, corr), bad = S.isLogical(code, res);
+        shot = { fail: bad, defects: syn.reduce((a, b) => a + b, 0), errors: e, synd: [], corr, failX: false, failZ: false };
+        outcome = bad ? 'Logical error: the decoder left a logical operator behind.' : 'Corrected: the residual is a stabilizer (harmless).';
+        extra = [['Error', S.pauliToString(e), `weight ${S.weight(e)}`], ['Syndrome (one bit per check)', Array.from(syn).join(''), `${syn.reduce((a, b) => a + b, 0)} checks fired`], ['Correction', S.pauliToString(corr), `weight ${S.weight(corr)}`], ['Residual', S.pauliToString(res)]];
+        if (code.lattice) { const { zi, xi } = plaqSector(code); void zi; void xi; syn.forEach((v, i) => { if (v) fired.add(i); }); }
+        // stabilizer table
+        const t = document.createElement('table'); t.className = 'sc-t'; t.innerHTML = '<tr><th>Check</th><th>Acts as</th><th>Result</th></tr>' + code.stabs.map((s, i) => `<tr><td>${i + 1}</td><td>${s}</td><td>${syn[i] ? 'fired (-1)' : '+1'}</td></tr>`).join(''); q('.sc-stabs').replaceChildren(t);
+        figs.f0 = drawShot(code, shot, fired, ''); q('.sc-legend').textContent = 'Circles are data qubits: orange X, blue Z, purple Y errors; a black ring marks qubits the decoder touched. Shaded plaquettes are checks; bright ones fired.';
+      } else {
+        const secs = S.sectorsOf(code, 0); shot = S.shotCapacity(code, secs, c.p, c.noise as S.Noise, c.dec as 'uf' | 'mwpm', r);
+        const { zi, xi } = plaqSector(code); for (const s of shot.synd) { if (s >= 1000) fired.add(xi[s - 1000]); else fired.add(zi[s]); }
+        outcome = shot.fail ? `Logical error${c.noise === 'dep' ? ` (${shot.failX && shot.failZ ? 'both parts' : shot.failX ? 'X part' : 'Z part'})` : ''}: the decoder's guess and the real error together form a logical operator.` : 'Corrected: error and correction together are a stabilizer (harmless).';
+        const nx = shot.errors.x.reduce((a, b) => a + b, 0), nz = shot.errors.z.reduce((a, b) => a + b, 0);
+        extra = [['Errors', `${nx} X-type, ${nz} Z-type`, `${code.n} data qubits`], ['Checks fired', String(shot.synd.length)], ['Correction', `${shot.corr.x.reduce((a, b) => a + b, 0)} X-type, ${shot.corr.z.reduce((a, b) => a + b, 0)} Z-type`], ['Result', shot.fail ? 'logical error' : 'corrected']];
+        figs.f0 = drawShot(code, shot, fired, ''); q('.sc-legend').textContent = 'Circles are data qubits (orange X, blue Z, purple Y errors; a black ring marks qubits the decoder flipped). Orange plaquettes are X checks, blue are Z checks; bright ones fired.';
+        const t = document.createElement('table'); t.className = 'sc-t'; q('.sc-stabs').replaceChildren();
+      }
+      q('.sc-big').textContent = outcome; lastShot = [outcome, ...extra.map(([k, v]) => `${k}: ${v}`)].join('\n');
+      setFacts(q('.sc-facts'), extra); paint(q<HTMLCanvasElement>('.sc-f0'), figs.f0); buildReport();
+    } catch (e) { showErr('.sc-err', (e as Error).message); }
+  }
+
+  // ---------- sweep ----------
+  function parseDs(): number[] {
+    const id = sel('.sc-code').value; if (!(id === 'surface' || id === 'rep')) return [3];
+    const ds = inp('.sc-ds').value.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (!ds.length || ds.some((d) => !Number.isInteger(d))) throw new Error('Type the distances as whole numbers separated by commas, like 3, 5, 7.');
+    if (id === 'surface' && ds.some((d) => d < 3 || d > 11 || d % 2 === 0)) throw new Error('Surface code distances must be odd numbers from 3 to 11.');
+    if (id === 'rep' && ds.some((d) => d < 2 || d > 25)) throw new Error('Repetition code sizes must be from 2 to 25.');
+    return [...new Set(ds)].sort((a, b) => a - b).slice(0, 6);
+  }
+  function runSweep() {
+    try {
+      showErr('.sc-err2', '');
+      const c = current(), ds = parseDs(), p1 = Number(inp('.sc-p1').value.replace(',', '.')), p2 = Number(inp('.sc-p2').value.replace(',', '.')), np = Math.round(Number(inp('.sc-np').value)), shots = Math.round(Number(inp('.sc-shots').value));
+      if (!(p1 > 0 && p2 > p1 && p2 <= 1)) throw new Error('Type p from and p to with 0 < from < to ≤ 1.');
+      if (!(np >= 2 && np <= 30)) throw new Error('Use 2 to 30 points.'); if (!(shots >= 20 && shots <= 200000)) throw new Error('Use 20 to 200 000 shots per point.');
+      const work = ds.reduce((s, d) => s + (c.noise === 'phenom' ? d ** 3 : d * d) * (c.dec === 'mwpm' ? 3 : 1), 0) * np * shots;
+      if (c.noise === 'phenom' && c.dec === 'mwpm' && ds.some((d) => d > 7) && shots > 300) throw new Error('Matching with noisy measurements at distance 9 or more is slow: use at most 300 shots, a smaller distance, or union-find.');
+      if (work > 3e9 && c.dec === 'mwpm') throw new Error('That is too much work for the browser: use fewer shots, fewer distances or union-find.');
+      const ps = Array.from({ length: np }, (_, i) => p1 * Math.pow(p2 / p1, i / (np - 1)));
+      worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      q('.sc-run').setAttribute('disabled', ''); q('.sc-stop').hidden = false; q('.sc-prog').textContent = 'Starting…';
+      sweepNoise = c.noise; sweepCode = c.id;
+      worker.onmessage = (ev) => { const d = ev.data; if (d.kind === 'progress') q('.sc-prog').textContent = `Simulating… ${Math.round((100 * d.done) / d.total)} %`; else if (d.kind === 'error') { showErr('.sc-err2', d.message); endRun(); } else { rows = d.result; endRun(); showSweep(c); } };
+      worker.onerror = (e) => { showErr('.sc-err2', e.message || 'The simulation failed.'); endRun(); };
+      worker.postMessage({ kind: 'sweep', codeId: c.id, ds, ps, noise: c.noise, decoder: c.dec, shots, seed: c.seed, qFactor: c.qf });
+    } catch (e) { showErr('.sc-err2', (e as Error).message); }
+  }
+  function endRun() { q('.sc-run').removeAttribute('disabled'); q('.sc-stop').hidden = true; q('.sc-prog').textContent = ''; }
+  function showSweep(c: ReturnType<typeof current>) {
+    const ds = [...new Set(rows.map((r) => r.d))], series: Series[] = [];
+    const byD = (d: number) => rows.filter((r) => r.d === d).sort((a, b) => a.p - b.p);
+    ds.forEach((d, i) => { const r = byD(d).filter((x) => x.fails > 0); series.push({ name: c.id === 'rep' ? `n = ${d}` : `d = ${d}`, x: r.map((x) => x.p), y: r.map((x) => x.fails / x.shots), yErr: r.map((x) => { const pl = x.fails / x.shots; return Math.sqrt((pl * (1 - pl)) / x.shots); }), mode: 'both', marker: (['circle', 'square', 'triangle', 'diamond', 'open-circle', 'open-square'] as const)[i % 6], width: 1.6 }); });
+    if (c.id === 'rep' && c.noise === 'X') ds.forEach((d) => { if (d % 2 === 1) { const xs = byD(d).map((x) => x.p); series.push({ name: `exact, n = ${d}`, x: xs, y: xs.map((p) => S_rep(d, p)), mode: 'line', dash: [5, 4], width: 1.2 }); } });
+    const pl: Series[] = series;
+    const fig = mkFig(() => ({ title: `${c.id === 'rep' ? 'Repetition code' : c.id === 'surface' ? 'Surface code' : S.getCode(c.id).name}: ${({ X: 'bit flips', Z: 'phase flips', dep: 'depolarising noise', phenom: 'noisy measurements' } as Record<string, string>)[c.noise]}, ${({ mwpm: 'matching', uf: 'union-find', lookup: 'lookup' } as Record<string, string>)[c.dec]}`, xLabel: 'Physical error rate p', yLabel: 'Logical error rate', xLog: true, yLog: true, series: pl, legend: 'below', grid: true }), 720, 440, 'Logical error rate against physical error rate');
+    figs.f1 = fig; q('.sc-sweep').hidden = false; paint(q<HTMLCanvasElement>('.sc-f1'), fig);
+    // thresholds
+    const lines: string[] = [];
+    if (ds.length > 1) for (let i = 0; i + 1 < ds.length; i++) { const A = byD(ds[i]), Bq = byD(ds[i + 1]), x = S.crossing(A.map((r) => r.p), A.map((r) => r.fails / r.shots), Bq.map((r) => r.fails / r.shots)); lines.push(`${ds[i]} and ${ds[i + 1]}: ${x === null ? 'no crossing in this range' : fmt(100 * x, 3) + ' %'}`); }
+    q('.sc-sbig').textContent = ds.length > 1 ? `Curves cross at ${lines.join('; ')}` : 'Add a second distance to see the threshold crossing.';
+    q('.sc-f1help').textContent = 'Below the crossing point larger codes fail less (the lines fan out downwards); above it they fail more. Error bars are one standard deviation of the shot count. Points with no failures are left out of the log plot.';
+    summary = [q('.sc-sbig').textContent, ...rows.map((r) => `d=${r.d} p=${fmt(r.p, 4)} logical=${fmt(r.fails / r.shots, 4)} (${r.fails}/${r.shots})`)].join('\n');
+    buildReport();
+  }
+  const S_rep = (n: number, p: number) => S.repetitionAnalytic(n, p);
+
+  // ---------- circuit ----------
+  function runCircuit() {
+    try {
+      showErr('.sc-cerr', '');
+      const c = S.parseCircuit(q<HTMLTextAreaElement>('.sc-circ').value), shots = Math.round(Number(inp('.sc-cshots').value));
+      if (c.n === 0) throw new Error('Write at least one gate.'); if (!(shots >= 1 && shots <= 5000)) throw new Error('Use 1 to 5000 shots.');
+      const seed = Math.round(Number(inp('.sc-seed').value)) || 1, first = S.runCircuit(c, seed);
+      const meas = first.measurements.length, counts = new Map<string, number>();
+      for (let s = 0; s < shots; s++) { const r = S.runCircuit(c, seed * 100003 + s).measurements.map((m) => m.bit).join(''); counts.set(r, (counts.get(r) ?? 0) + 1); }
+      const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+      const noM = S.parseCircuit(q<HTMLTextAreaElement>('.sc-circ').value); const unitary = { n: noM.n, gates: noM.gates.filter((g) => g.g !== 'M' && g.g !== 'R') }; const st = S.runCircuit(unitary, seed).tableau.stabilizers();
+      const list: [string, string, string?][] = [['Qubits', String(c.n)], ['Stabilizer generators of the state before any measurement', st.join('  '), 'each +/- string is a Pauli operator the state is an eigenstate of']];
+      if (meas) list.push([`Outcomes of ${meas} measurement${meas > 1 ? 's' : ''} over ${shots} shots`, top.map(([k, v]) => `${k} × ${v}`).join(',  '), 'in the order the M gates appear']);
+      setFacts(q('.sc-cfacts'), list);
+    } catch (e) { showErr('.sc-cerr', (e as Error).message); }
+  }
+  function runTableauCode() {
+    try {
+      showErr('.sc-terr', '');
+      const id = sel('.sc-code').value; if (id === 'surface' && Math.round(Number(inp('.sc-size').value)) > 3) throw new Error('Tableau syndrome extraction is shown for the small codes and the distance-3 surface code. Choose one of those.');
+      const code = id === 'surface' ? S.surfaceCode(3) : id === 'rep' ? S.repetitionCode(Math.min(9, Math.round(Number(inp('.sc-size').value)))) : S.getCode(id);
+      let es = inp('.sc-epauli').value.trim().toUpperCase().replace(/[^IXYZ]/g, ''); if (!es) { es = 'I'.repeat(code.n); es = es.slice(0, Math.floor(code.n / 2)) + 'X' + es.slice(Math.floor(code.n / 2) + 1); }
+      if (es.length !== code.n) throw new Error(`Write one letter (I, X, Y or Z) per qubit: ${code.n} letters for this code.`);
+      const seed = Math.round(Number(inp('.sc-seed').value)) || 1, { t, rand } = S.encodeTableau(code, seed), e = S.pauliFromString(es);
+      const T = S.lookupTable(code), out: string[] = [`Code: ${code.name}. Encoded logical zero by measuring the ${code.stabs.length} checks on |0…0⟩ and fixing signs (stabilizers now: ${t.stabilizers().slice(0, 4).join(' ')}${code.stabs.length > 4 ? ' …' : ''}).`];
+      S.applyPauli(t, e); out.push(`Applied the error ${es}.`);
+      const syn = code.stabs.map((s) => S.measurePauli(t, s, code.n, rand)), want = S.syndromeOf(code, e);
+      out.push(`Syndrome measured with an ancilla on the tableau: ${syn.join('')}; algebraic syndrome: ${Array.from(want).join('')} (${syn.every((v, i) => v === want[i]) ? 'agree' : 'DIFFER'}).`);
+      const corr = S.lookupDecode(T, syn, code.n); S.applyPauli(t, corr); out.push(`Lookup correction: ${S.pauliToString(corr)}.`);
+      const lz = S.measurePauli(t, code.logZ, code.n, rand), s2 = code.stabs.map((s) => S.measurePauli(t, s, code.n, rand)); const lx = code.protect === 'all' ? S.measurePauli(t, code.logX, code.n, rand) : null;
+      out.push(`After correction: checks ${s2.every((v) => v === 0) ? 'all +1' : 'not all +1'}; the logical Z-type operator reads ${lz === 0 ? '+1 (bit intact)' : '-1 (logical error)'}${lx === null ? '' : `; the other logical reads ${lx === 0 ? '+1' : '-1 (random for a |0⟩ state)'}`}.`);
+      q('.sc-tout').replaceChildren(...out.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
+    } catch (e) { showErr('.sc-terr', (e as Error).message); }
+  }
+
+  function buildReport() {
+    report = [{ title: 'Setup', text: [`${sel('.sc-code').selectedOptions[0].textContent}, noise: ${sel('.sc-noise').selectedOptions[0].textContent}, p = ${inp('.sc-p').value}`, `Decoder: ${sel('.sc-dec').selectedOptions[0].textContent}`] }];
+    if (figs.f0) report.push({ title: 'One shot', text: lastShot.split('\n'), figure: figs.f0 });
+    if (figs.f1) report.push({ title: 'Logical error rate', text: [q('.sc-sbig').textContent ?? ''], figure: figs.f1 });
+  }
+
+  // ---------- wiring ----------
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); shotSeed = 0; shotNow(); runSweepLater(); } });
+  let timer = 0; const runSweepLater = () => { clearTimeout(timer); timer = window.setTimeout(runSweep, 200); };
+  for (const c of ['.sc-code', '.sc-noise', '.sc-dec']) sel(c).addEventListener('change', () => { own(); syncUi(); shotNow(); });
+  for (const c of ['.sc-size', '.sc-p', '.sc-qf', '.sc-seed']) inp(c).addEventListener('input', () => { own(); clearTimeout(timer); timer = window.setTimeout(shotNow, 300); });
+  q('.sc-shot').addEventListener('click', shotNow); q('.sc-run').addEventListener('click', runSweep);
+  q('.sc-stop').addEventListener('click', () => { worker?.terminate(); worker = null; endRun(); q('.sc-prog').textContent = 'Stopped.'; });
+  q('.sc-crun').addEventListener('click', runCircuit); q('.sc-trun').addEventListener('click', runTableauCode);
+  q('.sc-csv').addEventListener('click', () => { if (rows.length) save(new Blob([csv([['distance_or_n', 'p', 'shots', 'failures', 'logical_error_rate', 'mean_detection_events'], ...rows.map((r) => [r.d, r.p, r.shots, r.fails, r.fails / r.shots, r.defects])])], { type: 'text/csv' }), 'stabilizer-codes.csv', 'text/csv'); });
+  q('.sc-svg').addEventListener('click', () => { const f = figs.f1; if (f?.svg) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'stabilizer-codes.svg', 'image/svg+xml'); });
+  q('.sc-png').addEventListener('click', () => { q<HTMLCanvasElement>('.sc-f1').toBlob((b) => b && save(b, 'stabilizer-codes.png', 'image/png')); });
+  q('.sc-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.sc-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Stabilizer codes', subtitle: q('.sc-big').textContent ?? '', file: 'stabilizer-codes', sections: report }));
+  const redraw = () => { for (const [k, c] of [['f0', '.sc-f0'], ['f1', '.sc-f1']] as const) if (figs[k] && !q(c).closest('[hidden]')) paint(q<HTMLCanvasElement>(c), figs[k]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(redraw).observe(root);
+  q<HTMLTextAreaElement>('.sc-circ').value = 'H 0\nCNOT 0 1\nCNOT 1 2\nM 0\nM 1\nM 2';
+  void sweepNoise; void sweepCode;
+  loadPreset(0); shotNow(); runSweep(); runCircuit(); runTableauCode();
+</script>

@@ -9,7 +9,7 @@ const prng = (n, seed) => { let x = seed >>> 0; const out = new Uint8Array(n); f
 const enc = (s) => new TextEncoder().encode(s);
 const VEC = { empty: enc(''), a: enc('a'), abc: enc('abc'), md: enc('message digest'), alpha: enc('abcdefghijklmnopqrstuvwxyz'), digits: enc('1234567890'.repeat(8)), nine: enc('123456789'), b55: enc('x'.repeat(55)), b56: enc('x'.repeat(56)), b64: enc('x'.repeat(64)), r1: prng(1000003, 2463534242), r2: prng(200000, 99) };
 
-export default async (check) => {
+export default async (check, h) => {
   for (const [k, v] of Object.entries(VEC)) {
     const h = await hashBlob(new Blob([v]), ALGS);
     check(`checksum: ${k} (${v.length} bytes) all five match hashlib/zlib`, ALGS.every((a) => h[a] === EXP[k][a]));
@@ -46,4 +46,31 @@ export default async (check) => {
     check('checksum: verify by plain names', r2.filter((x) => x.status === 'missing').length === 2 && r2[0].status === 'match');
     check('checksum: bare checksum against one file', verify([{ path: '', hash: '5' }], [{ path: 'f.iso', hash: '5' }])[0].status === 'match' && verify([{ path: '', hash: '5' }], [{ path: 'f', hash: '5' }, { path: 'g', hash: '5' }])[0].status === 'missing');
     check('checksum: ambiguous suffix not guessed', verify([{ path: 'x.txt', hash: '1' }], [{ path: 'a/x.txt', hash: '1' }, { path: 'b/x.txt', hash: '1' }])[0].status === 'missing'); }
+
+  // --- The two published SHA-256 test vectors of blog/discoveries/sha256-asic-throughput-and-test-vectors
+  // (Franck et al. 2023, Computers 13(1):9, doi:10.3390/computers13010009, CC BY 4.0), and the padding rule
+  // and avalanche the same article measures.
+  {
+    const sha = async (b) => (await hashBlob(new Blob([b]), ['sha256'])).sha256;
+    const V1 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+    const V2 = '248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1';
+    const clean = 'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq';
+    const spaced = 'abcdbcdecdefdefgefghfghighij   hijkijkljklmklmnlmnomnopnopq';
+    check('checksum: the published SHA-256 test vectors for "abc" and the 56-byte message reproduce', (await sha(enc('abc'))) === V1 && (await sha(enc(clean))) === V2);
+    check('checksum: the same message with the space run printed on the publisher page does NOT give that digest', (await sha(enc(spaced))) !== V2 && clean.length === 56 && spaced.length === 59);
+    check('checksum: CRC32 and MD5 of "abc" are 352441c2 and 900150983cd24fb0d6963f7d28e17f72', new Crc32().update(enc('abc')).digest() === '352441c2' && new Md5().update(enc('abc')).digest() === '900150983cd24fb0d6963f7d28e17f72');
+    // Padding: one 0x80 byte, zeros and a 64-bit length, so L bytes need ceil((L+9)/64) blocks.
+    const blocks = (L) => Math.ceil((L + 9) / 64);
+    check('checksum: the 512-bit block count is ceil((L+9)/64), so 55 bytes cost one block and 56 cost two', blocks(55) === 1 && blocks(56) === 2 && blocks(3) === 1 && blocks(119) === 2 && blocks(120) === 3);
+    // Avalanche: flipping one input bit should move about half of the 256 digest bits. The bound below comes
+    // from the binomial standard deviation of sqrt(256)/2 = 8, not from the measured value.
+    const base = new Uint8Array(64);
+    base.set(enc('fibub.com checks published numbers, one bit at a time. Pad me.').slice(0, 64));
+    const popXor = (a, b) => { let n = 0; for (let i = 0; i < 64; i += 2) { let x = parseInt(a.slice(i, i + 2), 16) ^ parseInt(b.slice(i, i + 2), 16); while (x) { n += x & 1; x >>= 1; } } return n; };
+    const d0 = await sha(base);
+    let total = 0, lo = 256, hi = 0;
+    for (let b = 0; b < 512; b++) { const m = base.slice(); m[b >> 3] ^= 1 << (7 - (b & 7)); const c = popXor(d0, await sha(m)); total += c; lo = Math.min(lo, c); hi = Math.max(hi, c); }
+    check(`checksum: every one of 512 single-bit flips moves 90 to 166 of the 256 digest bits (saw ${lo} to ${hi})`, lo >= 90 && hi <= 166);
+    h.near('checksum: the mean over 512 flips is half the digest', total / 512, 128, 2);
+  }
 };

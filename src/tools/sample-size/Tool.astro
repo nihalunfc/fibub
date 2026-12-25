@@ -12,6 +12,10 @@ import Downloads from '../../components/Downloads.astro';
         <option value="paired">Paired or before-after means</option>
         <option value="one-sample">One mean against a value</option>
         <option value="prop">Two proportions (percentages)</option>
+        <option value="anova">Three or more group means (ANOVA)</option>
+        <option value="corr">A correlation (r)</option>
+        <option value="chisq">Counts in categories (chi-square)</option>
+        <option value="regression">Multiple regression (R²)</option>
         <option value="survey">Survey: margin of error</option>
       </select></label>
     </div>
@@ -22,6 +26,10 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-grid ss-props" style="margin-top:10px" hidden>
       <label>Group 1 (%) <input class="ss-p1" data-k="p1" inputmode="decimal" value="50" /></label>
       <label>Group 2 (%) <input class="ss-p2" data-k="p2" inputmode="decimal" value="75" /></label>
+    </div>
+    <div class="ax-grid ss-gp" style="margin-top:10px" hidden>
+      <label><span class="ss-eflab">Effect size</span> <input class="ss-ef" data-k="effect" inputmode="decimal" value="0.25" /></label>
+      <label class="ss-xwrap"><span class="ss-xlab">Groups</span> <input class="ss-x" data-k="groups" inputmode="numeric" value="4" /></label>
     </div>
     <div class="ax-grid ss-test" style="margin-top:10px">
       <label>Significance level α <select class="ss-a" data-k="alpha"><option>0.01</option><option selected>0.05</option><option>0.1</option></select></label>
@@ -61,7 +69,7 @@ import Downloads from '../../components/Downloads.astro';
 
 <script>
   import { num, sig } from '../../lib/sci/num';
-  import { powerT, powerProp, solveN, solveD, surveyN, surveyMargin, type TDesign } from '../../lib/sci/power';
+  import { powerT, powerProp, powerAnova, powerRegression, powerChisq, powerCorr, solveN, solveD, surveyN, surveyMargin, type TDesign } from '../../lib/sci/power';
   import { chartFigure } from '../../lib/sci/plot';
   import { paint, wireDownloads, type Section, type Figure } from '../../lib/report';
 
@@ -74,6 +82,10 @@ import Downloads from '../../components/Downloads.astro';
     paired: 'The same subjects measured twice, or matched pairs. Use the standard deviation of the differences within pairs, which is usually much smaller than between people.',
     'one-sample': 'One group compared with a fixed value, such as a target or a reference standard.',
     prop: 'The percentage expected in each group, for example 50 % cured with the old treatment and 75 % with the new one.',
+    anova: 'Three or more separate groups compared with a one-way ANOVA. Cohen\'s f is the spread of the group means divided by the SD within groups: 0.10 small, 0.25 medium, 0.40 large. From η² (eta squared): f = √(η² / (1 − η²)). The answer is the total, split equally between groups.',
+    corr: 'Is a correlation different from zero? Type the smallest correlation r worth finding (Cohen: 0.1 small, 0.3 medium, 0.5 large). The answer is the number of pairs (subjects measured on both).',
+    chisq: 'A chi-square test of counts: goodness of fit, or a contingency table. Cohen\'s w: 0.1 small, 0.3 medium, 0.5 large. Degrees of freedom are (rows − 1) × (columns − 1) for a table, or categories − 1 for goodness of fit.',
+    regression: 'Does a set of predictors explain any of the outcome (the overall F test of R²)? Cohen\'s f² = R² / (1 − R²): 0.02 small, 0.15 medium, 0.35 large. The answer is the total number of subjects.',
     survey: 'How many people to ask so that a percentage is within ± the margin, at that confidence. Use 50 % when you do not know what to expect: it gives the largest, safest number. Give the population size only when it is small (a school or a company); it barely matters above about 20,000.',
   };
 
@@ -89,6 +101,15 @@ import Downloads from '../../components/Downloads.astro';
   function calc() {
     const k = q<HTMLSelectElement>('.ss-k').value, err = q('.ss-err');
     q('.ss-means').hidden = !['two-sample', 'paired', 'one-sample'].includes(k);
+    const GP = ['anova', 'corr', 'chisq', 'regression'].includes(k);
+    q('.ss-gp').hidden = !GP; q('.ss-xwrap').hidden = k === 'corr';
+    q('.ss-eflab').textContent = ({ anova: "Cohen's f", corr: 'Correlation r', chisq: "Cohen's w", regression: "Cohen's f²" } as Record<string, string>)[k] ?? 'Effect size';
+    q('.ss-xlab').textContent = ({ anova: 'Number of groups', chisq: 'Degrees of freedom', regression: 'Number of predictors' } as Record<string, string>)[k] ?? '';
+    if (GP && q<HTMLElement>('.ss-gp').dataset.k !== k) {
+      q<HTMLElement>('.ss-gp').dataset.k = k;
+      q<HTMLInputElement>('.ss-ef').value = ({ anova: '0.25', corr: '0.3', chisq: '0.3', regression: '0.15' } as Record<string, string>)[k];
+      q<HTMLInputElement>('.ss-x').value = ({ anova: '4', chisq: '1', regression: '5' } as Record<string, string>)[k] ?? '';
+    }
     q('.ss-props').hidden = k !== 'prop'; q('.ss-test').hidden = k === 'survey'; q('.ss-survey').hidden = k !== 'survey';
     q('.ss-help').textContent = HELP[k];
     const find = q<HTMLSelectElement>('.ss-find').value, sides = Number(q<HTMLSelectElement>('.ss-sides').value) as 1 | 2;
@@ -127,7 +148,20 @@ import Downloads from '../../components/Downloads.astro';
         const a = Number(q<HTMLSelectElement>('.ss-a').value), target = Number(q<HTMLSelectElement>('.ss-pw').value), drop = (val('.ss-drop') || 0) / 100;
         if (!(drop >= 0 && drop < 0.9)) throw new Error('Dropout must be between 0 and 90 %.');
         let pf: (n: number, scale?: number) => number, d = 0, label = '';
-        if (k === 'prop') {
+        let nMin = k === 'prop' ? 1 : 2, step = 1;
+        if (GP) {
+          const ef = val('.ss-ef'), x = Math.round(val('.ss-x'));
+          if (k === 'corr') {
+            if (!(Math.abs(ef) > 0 && Math.abs(ef) < 1)) throw new Error('Type a correlation between −1 and 1, not zero.');
+            pf = (n, s = 1) => powerCorr(n, Math.min(0.999, Math.abs(ef) * s), a, sides); nMin = 4; label = `r = ${sig(ef, 3)}`;
+          } else {
+            if (!(ef > 0)) throw new Error('Type an effect size above zero.');
+            if (!(x >= (k === 'anova' ? 2 : 1)) || x > 1000) throw new Error(k === 'anova' ? 'Type the number of groups, 2 or more.' : k === 'chisq' ? 'Type the degrees of freedom, 1 or more.' : 'Type the number of predictors, 1 or more.');
+            if (k === 'anova') { pf = (n, s = 1) => powerAnova(n, ef * s, x, a); nMin = x + 1; step = x; label = `f = ${sig(ef, 3)}, ${x} groups`; }
+            else if (k === 'chisq') { pf = (n, s = 1) => powerChisq(n, ef * s, x, a); nMin = 1; label = `w = ${sig(ef, 3)}, df = ${x}`; }
+            else { pf = (n, s = 1) => powerRegression(n, ef * s, x, a); nMin = x + 2; label = `f² = ${sig(ef, 3)}, ${x} predictors`; }
+          }
+        } else if (k === 'prop') {
           const p1 = val('.ss-p1') / 100, p2 = val('.ss-p2') / 100;
           if (!(p1 > 0 && p1 < 1 && p2 > 0 && p2 < 1)) throw new Error('Percentages must be between 0 and 100.');
           if (p1 === p2) throw new Error('The two percentages must differ.');
@@ -149,10 +183,10 @@ import Downloads from '../../components/Downloads.astro';
           pf = (n, s = 1) => powerT(n, dd * s, a, k as TDesign, sides);
           label = `effect size d = ${sig(d, 3)}`;
         }
-        const per0 = k === 'two-sample' || k === 'prop' ? 'per group' : k === 'paired' ? 'pairs' : 'subjects';
+        const per0 = k === 'two-sample' || k === 'prop' ? 'per group' : k === 'paired' || k === 'corr' ? 'pairs' : GP ? 'in total' : 'subjects';
         if (find !== 'n') {
           const nn = Math.floor(val('.ss-nn'));
-          if (!(nn >= 2)) throw new Error('Type the sample size you have, 2 or more.');
+          if (!(nn >= nMin)) throw new Error(`Type the sample size you have, ${nMin} or more.`);
           const pw = pf(nn);
           if (find === 'effect') {
             const sd = val('.ss-sd');
@@ -163,21 +197,21 @@ import Downloads from '../../components/Downloads.astro';
             facts = [['Sample size', `${nn.toLocaleString('en')} ${per0}`], ['Effect', label], ['Test', sides === 1 ? 'one-sided' : 'two-sided'], ['Reading', pw >= 0.8 ? 'At least the usual 80 % target.' : 'Below the usual 80 % target; a real effect has a good chance of being missed.']];
           }
           const hi0 = Math.max(10, Math.ceil(nn * 2.5)), xs0: number[] = [];
-          for (let i = 0; i <= 80; i++) xs0.push(Math.max(k === 'prop' ? 1 : 2, Math.round((hi0 * i) / 80)));
+          for (let i = 0; i <= 80; i++) xs0.push(Math.max(nMin, Math.round((hi0 * i) / 80)));
           const u0 = [...new Set(xs0)];
           series = [0.75, 1, 1.25].map((s) => ({ name: s === 1 ? 'As typed' : `Effect × ${s}`, x: u0, y: u0.map((x) => pf(x, s)), mode: 'line' as const }));
           xLabel = `Sample size (${per0})`; yLabel = 'Power'; marks = [{ kind: 'vline', at: nn, label: `n = ${nn}` }];
           return finish(big, facts, series, xLabel, yLabel, marks, k);
         }
-        const nRaw = solveN((n) => pf(n), target, k === 'prop' ? 1 : 2);
+        const nRaw = solveN((n) => pf(n), target, nMin);
         if (!Number.isFinite(nRaw)) throw new Error('That needs more than 10 million: the difference is too small to detect.');
-        const n = Math.ceil(nRaw - 1e-9), nd = Math.ceil(n / (1 - drop) - 1e-9);
-        const per = k === 'two-sample' || k === 'prop' ? 'per group' : k === 'paired' ? 'pairs' : 'subjects';
+        const n = step * Math.ceil((nRaw - 1e-9) / step), nd = step * Math.ceil((n / (1 - drop) - 1e-9) / step);
+        const per = per0;
         big = `${nd.toLocaleString('en')} ${per}`;
-        facts = [['Without dropout', `${n.toLocaleString('en')} ${per} (exactly ${sig(nRaw, 5)})`], ['Total', (k === 'two-sample' || k === 'prop' ? 2 * nd : nd).toLocaleString('en')], ['Power with that n', sig(pf(n), 3)], ['Effect', label], ['Test', sides === 1 ? 'one-sided' : 'two-sided'], ['Method', k === 'prop' ? 'Normal approximation, as R power.prop.test' : 'Exact noncentral t, as R power.t.test and G*Power']];
+        facts = [['Without dropout', `${n.toLocaleString('en')} ${per} (exactly ${sig(nRaw, 5)})`], ['Total', (k === 'two-sample' || k === 'prop' ? 2 * nd : nd).toLocaleString('en') + (k === 'anova' ? ` (${(nd / step).toLocaleString('en')} per group)` : '')], ['Power with that n', sig(pf(n), 3)], ['Effect', label], ['Test', sides === 1 ? 'one-sided' : 'two-sided'], ['Method', k === 'prop' ? 'Normal approximation, as R power.prop.test' : k === 'corr' ? 'Fisher z, as R pwr.r.test' : GP ? (k === 'chisq' ? 'Noncentral chi-square, λ = w²N, as G*Power and R pwr' : 'Noncentral F, λ = effect × N, as G*Power') : 'Exact noncentral t, as R power.t.test and G*Power']];
         if (k !== 'prop' && k !== 'one-sample') facts.push(['Effect size guide', 'Cohen: 0.2 small, 0.5 medium, 0.8 large']);
         const hi = Math.max(10, Math.ceil(n * 2.5)), xs: number[] = [];
-        for (let i = 0; i <= 80; i++) xs.push(Math.max(k === 'prop' ? 1 : 2, Math.round((hi * i) / 80)));
+        for (let i = 0; i <= 80; i++) xs.push(Math.max(nMin, Math.round((hi * i) / 80)));
         const u = [...new Set(xs)];
         series = [0.75, 1, 1.25].map((s) => ({ name: s === 1 ? 'As typed' : `Effect × ${s}`, x: u, y: u.map((x) => pf(x, s)), mode: 'line' as const }));
         xLabel = `Sample size (${per})`; yLabel = 'Power'; marks = [{ kind: 'hline', at: target, label: `power ${target}` }, { kind: 'vline', at: n, label: `n = ${n}` }];

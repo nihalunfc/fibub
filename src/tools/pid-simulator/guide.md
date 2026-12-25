@@ -12,7 +12,7 @@ order: 636
 icon: sliders
 works: offline
 updated: 2026-11-09
-related: [dh-kinematics, reaction-kinetics-fitter, impedance-fitter, pole-placement, kalman-filter-playground, ode-solver, digital-filter-designer]
+related: [dh-kinematics, reaction-kinetics-fitter, impedance-fitter, pole-placement, kalman-filter-playground, ode-solver, digital-filter-designer, root-locus]
 sources:
   - "PID control with a filtered derivative, closed-loop simulation, Bode plots, gain and phase margins and the Ziegler-Nichols tuning rules (ultimate-gain and reaction-curve forms) are standard control textbook material, written out by fibub."
   - "Checked against python-control 0.10.2 (step_response, step_info, margin, poles) on 8 loops, and against an independent numpy simulation for loops with dead time."

@@ -1,0 +1,276 @@
+[
+ {
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "formula": {
+   "C": 9,
+   "H": 8,
+   "O": 4
+  },
+  "charge": 0,
+  "mw": 180.159,
+  "mono": 180.04226
+ },
+ {
+  "smiles": "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+  "formula": {
+   "C": 8,
+   "H": 10,
+   "N": 4,
+   "O": 2
+  },
+  "charge": 0,
+  "mw": 194.194,
+  "mono": 194.08038
+ },
+ {
+  "smiles": "CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O",
+  "formula": {
+   "C": 13,
+   "H": 18,
+   "O": 2
+  },
+  "charge": 0,
+  "mw": 206.285,
+  "mono": 206.13068
+ },
+ {
+  "smiles": "C[C@H](N)C(=O)O",
+  "formula": {
+   "C": 3,
+   "H": 7,
+   "N": 1,
+   "O": 2
+  },
+  "charge": 0,
+  "mw": 89.094,
+  "mono": 89.04768
+ },
+ {
+  "smiles": "CC(C)CCC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3CC=C4C[C@@H](O)CC[C@]4(C)[C@H]3CC[C@]12C",
+  "formula": {
+   "C": 27,
+   "H": 46,
+   "O": 1
+  },
+  "charge": 0,
+  "mw": 386.664,
+  "mono": 386.35487
+ },
+ {
+  "smiles": "c1ccccc1",
+  "formula": {
+   "C": 6,
+   "H": 6
+  },
+  "charge": 0,
+  "mw": 78.114,
+  "mono": 78.04695
+ },
+ {
+  "smiles": "c1ccncc1",
+  "formula": {
+   "C": 5,
+   "H": 5,
+   "N": 1
+  },
+  "charge": 0,
+  "mw": 79.102,
+  "mono": 79.0422
+ },
+ {
+  "smiles": "C[N+](=O)[O-]",
+  "formula": {
+   "C": 1,
+   "H": 3,
+   "N": 1,
+   "O": 2
+  },
+  "charge": 0,
+  "mw": 61.04,
+  "mono": 61.01638
+ },
+ {
+  "smiles": "CC(=O)O",
+  "formula": {
+   "C": 2,
+   "H": 4,
+   "O": 2
+  },
+  "charge": 0,
+  "mw": 60.052,
+  "mono": 60.02113
+ },
+ {
+  "smiles": "[NH4+]",
+  "formula": {
+   "H": 4,
+   "N": 1
+  },
+  "charge": 1,
+  "mw": 18.039,
+  "mono": 18.03383
+ },
+ {
+  "smiles": "ClC(Cl)Cl",
+  "formula": {
+   "C": 1,
+   "H": 1,
+   "Cl": 3
+  },
+  "charge": 0,
+  "mw": 119.369,
+  "mono": 117.91438
+ },
+ {
+  "smiles": "c1ccc2ccccc2c1",
+  "formula": {
+   "C": 10,
+   "H": 8
+  },
+  "charge": 0,
+  "mw": 128.174,
+  "mono": 128.0626
+ },
+ {
+  "smiles": "Cc1ccccc1",
+  "formula": {
+   "C": 7,
+   "H": 8
+  },
+  "charge": 0,
+  "mw": 92.141,
+  "mono": 92.0626
+ },
+ {
+  "smiles": "CS(C)=O",
+  "formula": {
+   "C": 2,
+   "H": 6,
+   "O": 1,
+   "S": 1
+  },
+  "charge": 0,
+  "mw": 78.129,
+  "mono": 78.01394
+ },
+ {
+  "smiles": "OP(=O)(O)O",
+  "formula": {
+   "H": 3,
+   "O": 4,
+   "P": 1
+  },
+  "charge": 0,
+  "mw": 97.9938,
+  "mono": 97.9769
+ },
+ {
+  "smiles": "C#CC",
+  "formula": {
+   "C": 3,
+   "H": 4
+  },
+  "charge": 0,
+  "mw": 40.065,
+  "mono": 40.0313
+ },
+ {
+  "smiles": "c1cc[nH]c1",
+  "formula": {
+   "C": 4,
+   "H": 5,
+   "N": 1
+  },
+  "charge": 0,
+  "mw": 67.091,
+  "mono": 67.0422
+ },
+ {
+  "smiles": "c1ccoc1",
+  "formula": {
+   "C": 4,
+   "H": 4,
+   "O": 1
+  },
+  "charge": 0,
+  "mw": 68.075,
+  "mono": 68.02621
+ },
+ {
+  "smiles": "CC(=O)[O-]",
+  "formula": {
+   "C": 2,
+   "H": 3,
+   "O": 2
+  },
+  "charge": -1,
+  "mw": 59.044,
+  "mono": 59.01385
+ },
+ {
+  "smiles": "BrCCI",
+  "formula": {
+   "C": 2,
+   "H": 4,
+   "Br": 1,
+   "I": 1
+  },
+  "charge": 0,
+  "mw": 234.8625,
+  "mono": 233.85411
+ },
+ {
+  "smiles": "FC(F)(F)c1ccccc1",
+  "formula": {
+   "C": 7,
+   "H": 5,
+   "F": 3
+  },
+  "charge": 0,
+  "mw": 146.1122,
+  "mono": 146.03433
+ },
+ {
+  "smiles": "C1CC1",
+  "formula": {
+   "C": 3,
+   "H": 6
+  },
+  "charge": 0,
+  "mw": 42.081,
+  "mono": 42.04695
+ },
+ {
+  "smiles": "O=C1CCCCC1",
+  "formula": {
+   "C": 6,
+   "H": 10,
+   "O": 1
+  },
+  "charge": 0,
+  "mw": 98.145,
+  "mono": 98.07316
+ },
+ {
+  "smiles": "CCN(CC)CC",
+  "formula": {
+   "C": 6,
+   "H": 15,
+   "N": 1
+  },
+  "charge": 0,
+  "mw": 101.193,
+  "mono": 101.12045
+ },
+ {
+  "smiles": "N#CC",
+  "formula": {
+   "C": 2,
+   "H": 3,
+   "N": 1
+  },
+  "charge": 0,
+  "mw": 41.053,
+  "mono": 41.02655
+ }
+]

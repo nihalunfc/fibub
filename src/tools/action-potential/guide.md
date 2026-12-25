@@ -12,7 +12,7 @@ order: 1128
 icon: target
 works: offline
 updated: 2026-11-09
-related: [cardiac-cycle, hodgkin-huxley-simulator, reaction-time-experiments]
+related: [cardiac-cycle, hodgkin-huxley-simulator, reaction-time-experiments, patch-clamp-analyser]
 sources:
   - "The spike is the Hodgkin and Huxley (1952) squid giant axon model (fibub's hhsim.ts), checked in the tests against a separate Python version."
   - "Speeds use rules of thumb: about √d m/s for an unmyelinated axon of diameter d µm and about 6 × d m/s for a myelinated one (Hursh 1939). They are rounded teaching values; real nerves vary."

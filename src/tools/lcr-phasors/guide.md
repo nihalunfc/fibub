@@ -63,6 +63,8 @@ The page starts with R = 20 Ω, L = 100 mH, C = 10 µF on a 10 V rms supply at 5
 
 ## FAQ
 
+**Can I try mains voltages and large resistances?** In *Solve your own numbers*, yes: type any voltage, frequency, resistance, inductance and capacitance. The sliders above it are deliberately narrower (resistance up to 100 Ω, and 10 V or 230 V) because they are there to show how the phasors move, not to model a real supply. For a circuit with no capacitor, leave the capacitance blank in that card and it says so; the page then treats the reactance as inductive only.
+
 **How do I find the impedance of a series LCR circuit?** Z = √(R² + (X_L − X_C)²), where X_L = 2πfL and X_C = 1/(2πfC); the card above shows each step.
 
 **Are the values rms or peak?** The voltages and currents shown are rms values, as AC meters read. The peak current is √2 times the rms current and is shown too.

@@ -1,0 +1,128 @@
+---
+// #T1253 World clock: live clocks, day or night, offsets, a meeting across time zones, shareable link.
+---
+<div class="tool-ui wc">
+  <section class="panel">
+    <h2>Your cities</h2>
+    <label class="wc-add">Add a city <input class="wc-q" autocomplete="off" placeholder="Type a city, like Mumbai" role="combobox" aria-expanded="false" /></label>
+    <div class="wc-sug" role="listbox"></div>
+    <label class="wc-chk"><input type="checkbox" class="wc-24" /> 24-hour clock</label>
+    <div class="wc-cards" aria-live="off"></div>
+    <p class="wc-btns"><button type="button" class="btn wc-link">Copy link</button> <button type="button" class="btn secondary wc-copy">Copy result</button></p>
+    <p class="wc-help wc-msg" aria-live="polite"></p>
+  </section>
+  <section class="panel wc-res" aria-live="polite">
+    <h2>Meeting time</h2>
+    <div class="wc-grid">
+      <label>Date <input type="date" data-k="date" /></label>
+      <label>Time <input type="time" data-k="time" value="10:00" /></label>
+      <label>Time is in <select data-k="base"></select></label>
+    </div>
+    <p class="wc-say"></p>
+    <div class="wc-wrap"><table class="wc-tbl"><thead><tr><th>City</th><th>Local time</th><th>Fit</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="wc-help">Times come from your browser's own time zone data, so daylight saving is included. Working hours here means 9:00 to 17:00. Nothing about you is sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .wc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .wc > * { min-width: 0; }
+  .wc h2 { margin: 0 0 8px; font-size: 18px; }
+  .wc .panel { padding: 16px; }
+  .wc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wc input, .wc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wc input:focus, .wc select:focus { border-color: var(--accent); outline: none; }
+  .wc-sug { display: grid; gap: 4px; margin: 6px 0; } .wc-sug button { text-align: left; min-height: 44px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .wc-chk { display: flex !important; align-items: center; gap: 10px; color: var(--ink) !important; font-size: 16px !important; margin: 10px 0; } .wc-chk input { width: 22px; height: 22px; accent-color: var(--accent); }
+  .wc-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .wc-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; position: relative; }
+  .wc-card h3 { margin: 0; font-size: 16px; padding-right: 44px; overflow-wrap: anywhere; } .wc-card small { color: var(--muted); font-weight: 400; }
+  .wc-time { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .wc-sub { font-size: 14px; color: var(--muted); margin: 2px 0; }
+  .wc-dp { font-weight: 650; color: var(--ink); }
+  .wc-x { position: absolute; top: 6px; right: 6px; min-height: 40px; min-width: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; cursor: pointer; font-size: 16px; }
+  .wc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .wc-wrap { overflow-x: auto; } .wc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; } .wc-tbl th, .wc-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .wc-ok { color: var(--good, #146c34); font-weight: 650; } .wc-mid { color: var(--warn, #8a5300); font-weight: 650; } .wc-no { color: var(--bad, #b3261e); font-weight: 650; }
+  .wc-btns { display: flex; flex-wrap: wrap; gap: 8px; } .wc-help, .wc-say { font-size: 14px; color: var(--muted); }
+</style>
+
+<script>
+  import { CITIES, byId, offsetMin, zonedToUtc, fmtOffset, relative, dayPart, meetingFit, type City } from '../../lib/world-clock-cities';
+  const root = document.querySelector<HTMLElement>('.wc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const k = (n: string) => q<HTMLInputElement>(`[data-k="${n}"]`);
+  const MY = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const me: City = { id: 'you', name: 'Your place', country: MY.replace(/_/g, ' '), tz: MY };
+  let ids: string[] = [];
+  const fromUrl = new URLSearchParams(location.search).get('c');
+  if (fromUrl) ids = fromUrl.split(',').map((s) => s.trim()).filter((s) => byId(s)).slice(0, 24);
+  if (!ids.length) ids = ['toronto', 'london', 'dubai', 'mumbai'];
+  q<HTMLInputElement>('.wc-24').checked = ['h23', 'h24'].includes(Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || '');
+  const list = () => [me, ...ids.map((i) => byId(i)!).filter(Boolean)];
+  const h24 = () => q<HTMLInputElement>('.wc-24').checked;
+  const fmtT = (d: Date, tz: string, sec: boolean) => new Intl.DateTimeFormat('en-GB' as any, { timeZone: tz, hour: '2-digit', minute: '2-digit', second: sec ? '2-digit' : undefined, hour12: !h24() }).format(d).replace(/^0(?=\d:)/, h24() ? '0' : '');
+  const fmtD = (d: Date, tz: string) => new Intl.DateTimeFormat(undefined, { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+  const hourOf = (d: Date, tz: string) => +new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', hour: 'numeric' }).format(d);
+  const cards = q('.wc-cards');
+  function build() {
+    cards.innerHTML = '';
+    list().forEach((c) => {
+      const el = document.createElement('div'); el.className = 'wc-card'; el.dataset.id = c.id;
+      el.innerHTML = `<h3></h3><div class="wc-time"></div><div class="wc-sub wc-date"></div><div class="wc-sub wc-off"></div>` + (c.id === 'you' ? '' : `<button type="button" class="wc-x" data-rm="${c.id}" aria-label="Remove ${c.name}">×</button>`);
+      el.querySelector('h3')!.innerHTML = ''; el.querySelector('h3')!.append(document.createTextNode(c.name + ' '), Object.assign(document.createElement('small'), { textContent: c.country }));
+      cards.appendChild(el);
+    });
+    const sel = k('base'); const keep = sel.value; sel.innerHTML = '';
+    list().forEach((c) => sel.add(new Option(c.id === 'you' ? 'My own place' : `${c.name} (${c.country})`, c.id)));
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : 'you';
+    tick(); meeting(); link();
+  }
+  function tick() {
+    const now = new Date(), mine = offsetMin(MY, now);
+    cards.querySelectorAll<HTMLElement>('.wc-card').forEach((el) => {
+      const c = el.dataset.id === 'you' ? me : byId(el.dataset.id!)!; const o = offsetMin(c.tz, now);
+      el.querySelector('.wc-time')!.textContent = fmtT(now, c.tz, true);
+      el.querySelector('.wc-date')!.textContent = `${fmtD(now, c.tz)} · ${dayPart(hourOf(now, c.tz))}`;
+      el.querySelector('.wc-off')!.textContent = `${fmtOffset(o)} · ${c.id === 'you' ? 'your time zone' : relative(o - mine)}`;
+    });
+  }
+  let text = '';
+  function meeting() {
+    const say = q('.wc-say'), tb = q('.wc-tbl tbody'); tb.innerHTML = ''; text = '';
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(k('date').value), tm = /^(\d{2}):(\d{2})$/.exec(k('time').value);
+    if (!dm || !tm) { say.textContent = 'Pick a date and a time to compare.'; return; }
+    const base = k('base').value === 'you' ? me : byId(k('base').value) ?? me;
+    const at = zonedToUtc(base.tz, +dm[1], +dm[2], +dm[3], +tm[1], +tm[2]);
+    if (isNaN(+at)) { say.textContent = 'That date is not valid.'; return; }
+    say.textContent = `${fmtT(at, base.tz, false)} on ${fmtD(at, base.tz)} in ${base.id === 'you' ? 'your own place' : base.name} is:`;
+    const lines: string[] = [];
+    list().forEach((c) => {
+      const h = hourOf(at, c.tz), fit = meetingFit(h); const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = c.id === 'you' ? 'My own place' : c.name; const b = document.createElement('td'); b.textContent = `${fmtT(at, c.tz, false)}, ${fmtD(at, c.tz)}`;
+      const f = document.createElement('td'); f.textContent = fit; f.className = fit === 'Working hours' ? 'wc-ok' : fit === 'Night' ? 'wc-no' : 'wc-mid';
+      tr.append(a, b, f); tb.appendChild(tr); lines.push(`${a.textContent}: ${b.textContent} (${fit})`);
+    });
+    text = `${say.textContent}\n${lines.join('\n')}`;
+  }
+  function link() { const u = new URL(location.href); u.search = ids.length ? '?c=' + ids.join(',') : ''; history.replaceState(null, '', u); }
+  // Add a city
+  const inp = q<HTMLInputElement>('.wc-q'), sug = q('.wc-sug');
+  inp.addEventListener('input', () => {
+    const v = inp.value.trim().toLowerCase(); sug.innerHTML = ''; if (!v) return;
+    const hits = CITIES.filter((c) => !ids.includes(c.id) && (c.name.toLowerCase().includes(v) || c.country.toLowerCase().includes(v))).sort((a, b) => +b.name.toLowerCase().startsWith(v) - +a.name.toLowerCase().startsWith(v)).slice(0, 8);
+    if (!hits.length) { sug.innerHTML = '<span class="wc-help">No city by that name. Try a big city in the same time zone.</span>'; return; }
+    hits.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.add = c.id; b.setAttribute('role', 'option'); b.textContent = `${c.name}, ${c.country}`; sug.appendChild(b); });
+  });
+  const msg = (t: string) => (q('.wc-msg').textContent = t);
+  sug.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-add]'); if (!b) return; if (ids.length >= 24) { msg('That is 24 cities, the most this page holds. Remove one first.'); return; } ids.push(b.dataset.add!); inp.value = ''; sug.innerHTML = ''; build(); });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') (sug.querySelector('button') as HTMLElement | null)?.click(); });
+  cards.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rm]'); if (b) { ids = ids.filter((i) => i !== b.dataset.rm); build(); } });
+  q('.wc-24').addEventListener('change', () => { tick(); meeting(); });
+  root.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', meeting));
+  q('.wc-link').addEventListener('click', async (e) => { link(); try { await navigator.clipboard.writeText(location.href); const b = e.target as HTMLElement; b.textContent = 'Link copied'; setTimeout(() => (b.textContent = 'Copy link'), 1500); } catch { msg('Copy this address from the address bar: ' + location.href); } });
+  q('.wc-copy').addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  const t = new Date(); k('date').value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  build();
+  setInterval(() => { if (!document.hidden) tick(); }, 1000);
+</script>

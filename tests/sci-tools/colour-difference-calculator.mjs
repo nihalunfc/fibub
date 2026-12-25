@@ -38,4 +38,27 @@ export default async (check) => {
   check('colour: survey reads hex pairs and flags bad rows', sh.rows.length === 2 && sh.rows[0].label === 'a' && sh.rows[1].label === 'Row 2' && sh.bad.length === 1 && sh.bad[0].startsWith('Line 3'));
   const sx = C.parseSurvey('x;40;50;60;41;50;59', 'xyz', 'D50');
   check('colour: survey in XYZ under D50', sx.rows.length === 1 && near(sx.rows[0].before[0], C.xyzToLab([40, 50, 60], 'D50')[0], 1e-12));
+  // --- Added with /blog/discoveries/product-colour-cluster-centres-lab-gamut-and-quartile-filter/ ---
+  // The exact CIE constants, as closed forms: kappa = 24389/27, epsilon = 216/24389, and the linear branch of the
+  // transfer function has slope kappa/116 = 7.787037..., which is the identity a published 7.87 breaks.
+  const KAPPA = 24389 / 27, EPSL = 216 / 24389;
+  check(`colour: L* on the linear branch is exactly kappa x Y/Yn (kappa/116 = ${(KAPPA / 116).toFixed(6)})`,
+    near(C.xyzToLab([0, 0.005 * 100, 0], 'D65')[0], KAPPA * 0.005, 1e-12) && 0.005 < EPSL);
+  check('colour: a* on the linear branch is exactly 500 x (kappa/116) x the X/Xn difference',
+    near(C.xyzToLab([0.008 * C.whiteXYZ('D65')[0], 0.002 * 100, 0.002 * C.whiteXYZ('D65')[2]], 'D65')[1], (500 * KAPPA * (0.008 - 0.002)) / 116, 1e-10));
+  // The eleven CIELAB cluster centres of E3S Web of Conferences 179, 02064, Table 1: the round trip is exact under
+  // both reference whites, so the gamut verdicts in that article rest on the conversion, not on its accuracy.
+  { const LAB = [[51.17, 54.61, -14.52], [49.94, -6.72, -49.39], [57.49, 44.16, 49.73], [67.06, -15.74, -38.87], [55.02, 70.33, 43.92],
+      [91.88, 19.54, 21.11], [55.21, 14.95, 44.63], [56.40, 69.70, 17.14], [80.75, 9.59, 37.52], [78.64, -22.92, -37.56], [86.41, -29.66, 53.12]];
+    let w = 0;
+    for (const w0 of ['D65', 'D50']) for (const lab of LAB) C.xyzToLab(C.labToXyz(lab, w0), w0).forEach((v, i) => { w = Math.max(w, Math.abs(v - lab[i])); });
+    check(`colour: CIELAB round trip on 11 published triples under D65 and D50 (worst ${w.toExponential(1)})`, w < 1e-10);
+    const g = LAB.map((lab) => C.labToSrgb(lab, 'D65').inGamut);
+    check('colour: 3 of those 11 are outside sRGB under D65 (rows 2, 6 and 10)', g.filter((x) => !x).length === 3 && !g[1] && !g[5] && !g[9]); }
+  // At the hue and chroma of that paper's reddest centre the sRGB gamut stops at L* 59.72, which the flag brackets.
+  { const at = (L) => C.labToSrgb(C.lchToLab([L, 71.78, 13.8]), 'D65').inGamut;
+    check('colour: the gamut flag brackets L* 59.717 at hue 13.8 and chroma 71.78', at(59.707) && !at(59.727)); }
+  // For two neutral greys CIEDE2000 keeps only the lightness term, divided by SL; at a mean L* of 50, SL is exactly
+  // 1, so the difference is exactly the lightness difference.
+  check('colour: CIEDE2000 between greys at L* 45 and 55 is exactly 10', near(C.dE00([45, 0, 0], [55, 0, 0]), 10, 1e-12));
 };

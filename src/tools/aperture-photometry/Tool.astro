@@ -1,0 +1,356 @@
+---
+// Aperture photometry for FITS images: click or auto-detect stars, measure flux with a sky annulus, get magnitudes and CCD-equation
+// signal-to-noise, then track a target and comparison stars through many frames for a differential light curve. All in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax tool-ui ap">
+  <label class="ap-drop">
+    <input type="file" class="ap-in" accept=".fits,.fit,.fts,.fits.gz,.fit.gz,.gz,application/fits,image/fits" multiple hidden />
+    <b>Choose FITS images</b>
+    <span>One image for single measurements, or a whole run (sorted by time) for a light curve. Files never leave your device.</span>
+  </label>
+  <div class="ax-row"><button type="button" class="btn secondary small ap-demo">Load the built-in demo run (synthetic)</button><span class="ax-help ap-files" style="margin:0"></span></div>
+  <p class="ax-err ap-err" hidden></p>
+
+  <div class="ax-card ap-view" hidden>
+    <div class="ax-grid">
+      <label>Frame <input type="range" class="ap-frame" min="1" max="1" value="1" /> <output class="ap-fv"></output></label>
+      <label>Stretch <select class="ap-st"><option value="asinh">Asinh</option><option value="log">Log</option><option value="sqrt">Square root</option><option value="linear">Linear</option></select></label>
+      <label>White point <input type="range" class="ap-hi" min="90" max="100" step="0.05" value="99.7" /></label>
+    </div>
+    <div class="ax-row" style="margin:10px 0">
+      <label>Click to <select class="ap-mode"><option value="T">set the target (T1)</option><option value="C" selected>add a comparison star</option><option value="X">remove a star</option></select></label>
+      <button type="button" class="btn secondary small ap-find">Find stars</button>
+      <label>Detection threshold (σ) <input type="number" class="ap-nsig" min="2" max="50" step="0.5" value="5" style="width:80px" /></label>
+      <button type="button" class="btn secondary small ap-clear">Clear stars</button>
+    </div>
+    <div class="ap-stage"><canvas class="ap-img" aria-label="Image with the star apertures"></canvas></div>
+    <p class="ax-help ap-hint">Click a star to use it. The target is orange; comparison stars are blue with their sky ring. Choose stars that are not saturated and not variable.</p>
+  </div>
+
+  <div class="ax-card ap-set" hidden>
+    <h2>Aperture and detector</h2>
+    <div class="ax-grid">
+      <label>Sizes in <select class="ap-unit"><option value="px">pixels</option><option value="fwhm">× each star's FWHM</option></select></label>
+      <label>Aperture radius <input type="number" class="ap-r" min="0.5" step="0.1" value="7" /></label>
+      <label>Sky ring inner radius <input type="number" class="ap-rin" min="1" step="0.1" value="12" /></label>
+      <label>Sky ring outer radius <input type="number" class="ap-rout" min="2" step="0.1" value="18" /></label>
+      <label>Gain (e⁻/ADU) <input type="number" class="ap-gain" min="0.01" step="any" value="1" /></label>
+      <label>Read noise (e⁻) <input type="number" class="ap-rn" min="0" step="any" value="5" /></label>
+      <label>Dark current (e⁻/pixel/s) <input type="number" class="ap-dark" min="0" step="any" value="0" /></label>
+      <label>Exposure (s) <input type="number" class="ap-exp" min="0" step="any" value="1" /></label>
+      <label>Zero point <input type="number" class="ap-zp" step="any" value="25" /></label>
+      <label>Saturation (ADU) <input type="number" class="ap-sat" min="1" step="any" value="65535" /></label>
+      <label>Centroid box half-width (px) <input type="number" class="ap-box" min="2" max="30" step="1" value="6" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="ap-cen" checked /> Re-centre each star (centroid)</label>
+      <label class="ax-check"><input type="checkbox" class="ap-follow" checked /> Follow pointing shifts between frames</label>
+    </div>
+    <p class="ax-help ap-hdr"></p>
+    <p class="ax-help">Sky is the sigma-clipped median of the ring pixels; flux is the exact-overlap sum in the circle minus the sky per pixel; SNR follows the CCD equation SNR = N*/√(N* + n(1 + n/n<sub>sky</sub>)(S + D·t + R²)) with gain, read noise R, sky S and dark D in electrons. Magnitude is zero point − 2.5 log₁₀(flux ÷ exposure). Where the header has GAIN, RDNOISE, EXPTIME or SATURATE they are filled in; check them. Use calibrated frames (bias, dark and flat corrected): the sky level feeds the noise estimate, and an uncorrected bias level would make the errors too large.</p>
+  </div>
+
+  <div class="ax-card ap-meas" hidden>
+    <h2>Measurements in this frame</h2>
+    <div class="ax-scroll"><table class="ap-tab"></table></div>
+    <p class="ax-help ap-warn" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card ap-lc" hidden>
+    <h2>Light curve (all frames)</h2>
+    <div class="ax-row">
+      <button type="button" class="btn ap-run">Measure all frames</button>
+      <button type="button" class="btn secondary ap-stop" hidden>Stop</button>
+      <progress class="ap-prog" max="100" value="0" hidden style="width:160px"></progress>
+      <span class="ax-help ap-lcstat" style="margin:0" aria-live="polite"></span>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Show <select class="ap-y"><option value="rel">Relative flux</option><option value="mag">Differential magnitude</option></select></label>
+      <label>Time axis <select class="ap-x"><option value="jd">Julian date</option><option value="n">Frame number</option></select></label>
+      <label>Detrend with a polynomial of order <select class="ap-ord"><option value="-1">none</option><option value="0">0 (normalise)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+      <label>Fit the trend to the first and last <input type="number" class="ap-base" min="5" max="50" step="5" value="30" style="width:70px" /> % only <input type="checkbox" class="ap-basech" /></label>
+    </div>
+    <canvas class="ax-fig ap-fig"></canvas>
+    <dl class="ax-facts ap-facts" style="margin-top:12px"></dl>
+    <div class="ax-scroll"><table class="ap-chk" style="margin-top:8px"></table></div>
+    <p class="ax-help ap-lcnote"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ap-csv">Download light curve (CSV)</button><button type="button" class="btn secondary small ap-copy">Copy result</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ap canvas.ax-fig { max-width: 760px; margin: 8px auto 0; }
+  .ap-drop { display: grid; gap: 4px; justify-items: center; text-align: center; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; }
+  .ap-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .ap-drop span { color: var(--muted); font-size: 14px; max-width: 520px; }
+  .ap .ap-stage { background: #000; border-radius: 8px; overflow: hidden; display: grid; place-items: center; max-width: 720px; margin: 0 auto; }
+  .ap .ap-img { width: 100%; height: auto; cursor: crosshair; display: block; image-rendering: auto; }
+  .ap input[type=range] { width: 100%; }
+  .ap .ap-tab td, .ap .ap-tab th, .ap .ap-chk td, .ap .ap-chk th { white-space: nowrap; }
+  .ap .ap-warn { color: var(--warn, #8a5300); }
+</style>
+
+<script>
+  import { readImage, percentiles, stretchFn, type Stretch } from '../../lib/astro/fits';
+  import * as A from '../../lib/sci/aperture-photometry';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.ap')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  type Frame = { name: string; img: A.Img; info: A.FrameInfo };
+  type StarSel = { label: string; role: 'T' | 'C'; x: number; y: number };
+  type Row = { frame: number; ok: boolean; target: A.Measurement; comps: A.Measurement[]; diff: A.DiffPoint; fwhm: number[] };
+  let frames: Frame[] = [], cur = 0, stars: StarSel[] = [], detected: A.Star[] = [], rows: Row[] = [], tracks: { x: number; y: number }[][] = [], stopFlag = false, busy = false, figs: Figure[] = [], report: Section[] = [], lcOut: { jd: number[]; y: number[]; e: number[]; rel: number[]; relErr: number[]; dmag: number[]; dmagErr: number[] } | null = null;
+  const status = (m: string) => { q('.ap-lcstat').textContent = m; };
+  const fail = (m: string) => { const e = q('.ap-err'); e.textContent = m; e.hidden = !m; };
+
+  // ---------- loading ----------
+  async function addFiles(files: File[]) {
+    fail('');
+    if (!files.length) return;
+    if (files.length > 400) { fail('That is a lot of files (over 400). Load a few hundred at a time.'); return; }
+    const out: Frame[] = [], bad: string[] = [];
+    let total = 0;
+    for (const f of files) {
+      try {
+        total += f.size; if (total > 1.5e9) { fail('These files add up to over 1.5 GB, which a browser tab cannot hold. Load fewer frames.'); return; }
+        let b = new Uint8Array(await f.arrayBuffer());
+        if (b[0] === 0x1f && b[1] === 0x8b) { const { gunzipSync } = await import('fflate'); b = gunzipSync(b); }
+        const im = readImage(b);
+        out.push({ name: f.name, img: { w: im.w, h: im.h, data: im.planes[0] }, info: A.frameInfo(im.header, im.bitpix, im.header.num('BZERO')) });
+      } catch (e) { bad.push(`${f.name}: ${(e as Error).message}`); }
+    }
+    if (!out.length) { fail(bad[0] ?? 'No image could be read.'); return; }
+    const w = out[0].img.w, h = out[0].img.h, same = out.filter((o) => o.img.w === w && o.img.h === h);
+    if (same.length !== out.length) bad.push(`${out.length - same.length} file(s) have a different size from the first and were skipped.`);
+    if (same.every((o) => Number.isFinite(o.info.jd))) same.sort((a, b) => a.info.jd - b.info.jd); else same.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    setFrames(same, bad);
+  }
+  function setFrames(fr: Frame[], bad: string[] = []) {
+    frames = fr; cur = 0; stars = []; detected = []; rows = []; tracks = []; lcOut = null;
+    const f0 = fr[0], n = fr.length, t = fr.map((f) => f.info.jd).filter(Number.isFinite);
+    q('.ap-files').textContent = `${n} image${n === 1 ? '' : 's'}, ${f0.img.w} × ${f0.img.h} px${t.length === n && n > 1 ? `, spanning ${sig((Math.max(...t) - Math.min(...t)) * 24, 3)} h` : ''}.${bad.length ? ' ' + bad.join(' ') : ''}`;
+    inp('.ap-frame').max = String(n); inp('.ap-frame').value = '1';
+    for (const c of ['.ap-view', '.ap-set', '.ap-meas']) q(c).hidden = false; q('.ap-lc').hidden = n < 2;
+    const i = f0.info; const notes: string[] = [];
+    if (i.gain) { inp('.ap-gain').value = String(i.gain); notes.push(`gain ${i.gain}`); }
+    if (i.rdnoise !== undefined) { inp('.ap-rn').value = String(i.rdnoise); notes.push(`read noise ${i.rdnoise}`); }
+    if (i.exptime) { inp('.ap-exp').value = String(i.exptime); notes.push(`exposure ${i.exptime} s`); }
+    if (i.sat) { inp('.ap-sat').value = String(i.sat); notes.push(`saturation ${i.sat}`); }
+    q('.ap-hdr').textContent = notes.length ? `From the header of the first image: ${notes.join(', ')}. Time: ${Number.isFinite(i.jd) ? i.timeSource : 'no time keyword found, so frame numbers are used'}.` : `No GAIN, RDNOISE, EXPTIME or SATURATE found in the header: type them in.${Number.isFinite(i.jd) ? '' : ' No time keyword found, so frame numbers are used.'}`;
+    if (!Number.isFinite(i.jd)) sel('.ap-x').value = 'n';
+    show();
+  }
+
+  // ---------- display ----------
+  let scale = 1;
+  function show() {
+    if (!frames.length) return;
+    const f = frames[cur], { w, h, data } = f.img, cv = q<HTMLCanvasElement>('.ap-img');
+    scale = Math.min(1, 900 / Math.max(w, h)); const cw = Math.round(w * scale), ch = Math.round(h * scale);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    const [lo, hi] = percentiles(data, [0.02, +inp('.ap-hi').value / 100]), fn = stretchFn(sel('.ap-st').value as Stretch, lo, hi);
+    const ctx = cv.getContext('2d')!, im = ctx.createImageData(cw, ch);
+    for (let y = 0; y < ch; y++) { const sy = Math.min(h - 1, Math.floor((ch - 1 - y) / scale)); for (let x = 0; x < cw; x++) { const v = fn(data[sy * w + Math.min(w - 1, Math.floor(x / scale))]), o = (y * cw + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; } }
+    ctx.putImageData(im, 0, 0);
+    overlay(ctx, ch);
+    q('.ap-fv').textContent = `${cur + 1} of ${frames.length}: ${f.name}${Number.isFinite(f.info.jd) ? ` (JD ${f.info.jd.toFixed(5)})` : ''}`;
+    measureHere();
+  }
+  const pos = (k: number) => (tracks[cur]?.[k] ?? stars[k]);
+  const cx = (x: number) => (x + 0.5) * scale, cy = (y: number, ch: number) => ch - (y + 0.5) * scale;
+  function overlay(ctx: CanvasRenderingContext2D, ch: number) {
+    ctx.lineWidth = 1.5; ctx.font = '12px sans-serif';
+    ctx.strokeStyle = '#e8d44d'; ctx.setLineDash([3, 3]);
+    for (const s of detected) { ctx.beginPath(); ctx.arc(cx(s.x), cy(s.y, ch), Math.max(5, 6 * scale), 0, 6.283); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const p = params();
+    stars.forEach((s, k) => {
+      const P = pos(k), col = s.role === 'T' ? OKABE_ITO[1] : OKABE_ITO[5]; ctx.strokeStyle = col; ctx.fillStyle = col;
+      const r = p.unit === 'px' ? [p.r, p.rin, p.rout] : [p.r * 4, p.rin * 4, p.rout * 4];
+      ctx.beginPath(); ctx.arc(cx(P.x), cy(P.y, ch), r[0] * scale, 0, 6.283); ctx.stroke();
+      ctx.globalAlpha = 0.55; for (const rr of [r[1], r[2]]) { ctx.beginPath(); ctx.arc(cx(P.x), cy(P.y, ch), rr * scale, 0, 6.283); ctx.stroke(); } ctx.globalAlpha = 1;
+      ctx.fillText(s.label, cx(P.x) + r[0] * scale + 3, cy(P.y, ch) - r[0] * scale);
+    });
+  }
+  function params() {
+    const g = (c: string) => +inp(c).value, unit = sel('.ap-unit').value as 'px' | 'fwhm';
+    return { unit, r: g('.ap-r'), rin: g('.ap-rin'), rout: g('.ap-rout'), gain: g('.ap-gain'), readNoise: g('.ap-rn'), dark: g('.ap-dark'), exptime: g('.ap-exp'), zeroPoint: g('.ap-zp'), saturation: g('.ap-sat'), box: Math.round(g('.ap-box')), centroid: inp('.ap-cen').checked };
+  }
+  function check(p: ReturnType<typeof params>): string {
+    for (const [k, v] of Object.entries(p)) if (typeof v === 'number' && !Number.isFinite(v)) return 'One of the settings is empty or not a number.';
+    if (!(p.r > 0 && p.rin >= p.r && p.rout > p.rin)) return 'The sizes must grow: aperture radius, then the sky ring inner radius, then the outer radius.';
+    if (!(p.gain > 0)) return 'Gain must be above 0 (use 1 if you only know ADU).';
+    if (p.unit === 'px' && p.rout > Math.min(frames[0].img.w, frames[0].img.h) / 2) return 'The sky ring is larger than half the image.';
+    return '';
+  }
+
+  // ---------- measuring ----------
+  function measureStar(img: A.Img, x: number, y: number, p: ReturnType<typeof params>, fwhmGuess = 4) {
+    let X = x, Y = y;
+    const skyG = A.sigmaClip(A.annulusValues(img, x, y, p.unit === 'px' ? p.rin : 12, p.unit === 'px' ? p.rout : 18), 3).median;
+    if (p.centroid) { const c = A.centroid(img, x, y, { box: p.box, fwhm: fwhmGuess, sky: skyG, maxShift: p.box }); if (c.ok) { X = c.x; Y = c.y; } }
+    let fw = NaN, r = p.r, rin = p.rin, rout = p.rout;
+    if (p.unit === 'fwhm' || true) fw = A.fwhmFromGrowth(img, X, Y, skyG, Math.max(8, fwhmGuess * 3));
+    if (p.unit === 'fwhm') { const f = Number.isFinite(fw) ? fw : fwhmGuess; r = p.r * f; rin = p.rin * f; rout = p.rout * f; }
+    const m = A.measure(img, X, Y, { r, rin, rout, gain: p.gain, readNoise: p.readNoise, dark: p.dark, exptime: p.exptime, zeroPoint: p.zeroPoint, saturation: p.saturation });
+    return { m, fw };
+  }
+  function measureHere() {
+    const tab = q<HTMLTableElement>('.ap-tab'), warn = q('.ap-warn');
+    if (!stars.length) { tab.innerHTML = ''; warn.textContent = 'No stars chosen yet. Click a star in the image, or press Find stars.'; return; }
+    const p = params(), msg = check(p); if (msg) { tab.innerHTML = ''; warn.textContent = msg; return; }
+    const head = ['Star', 'x (FITS)', 'y (FITS)', 'FWHM', 'Peak', 'Sky/px', 'Flux', '± flux', 'SNR', 'Mag', '± mag'];
+    tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>'; head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j) th.className = 'r'; tab.tHead!.rows[0].append(th); });
+    const notes: string[] = [];
+    stars.forEach((s, k) => {
+      const P = pos(k), { m, fw } = measureStar(frames[cur].img, P.x, P.y, p);
+      const cells = [s.label + (m.saturated ? ' (saturated)' : ''), (m.x + 1).toFixed(2), (m.y + 1).toFixed(2), Number.isFinite(fw) ? fw.toFixed(2) : '–', Number.isFinite(m.peak) ? sig(m.peak, 5) : '–', Number.isFinite(m.sky) ? sig(m.sky, 5) : '–', Number.isFinite(m.flux) ? sig(m.flux, 6) : '–', Number.isFinite(m.fluxErr) ? sig(m.fluxErr, 3) : '–', Number.isFinite(m.snr) ? sig(m.snr, 4) : '–', Number.isFinite(m.mag) ? m.mag.toFixed(4) : '–', Number.isFinite(m.magErr) ? m.magErr.toFixed(4) : '–'];
+      const tr = tab.tBodies[0].insertRow(); cells.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; });
+      if (m.note) notes.push(`${s.label}: ${m.note}`);
+    });
+    warn.textContent = notes.join(' ');
+  }
+
+  // ---------- star selection ----------
+  const imgPos = (ev: MouseEvent) => { const cv = q<HTMLCanvasElement>('.ap-img'), b = cv.getBoundingClientRect(), px = ((ev.clientX - b.left) / b.width) * cv.width, py = ((ev.clientY - b.top) / b.height) * cv.height; return { x: px / scale - 0.5, y: (cv.height - py) / scale - 0.5 }; };
+  q('.ap-img').addEventListener('click', (ev) => {
+    if (!frames.length) return;
+    const mode = sel('.ap-mode').value, p = imgPos(ev as MouseEvent), near = (a: { x: number; y: number }) => Math.hypot(a.x - p.x, a.y - p.y);
+    if (stars.length && cur !== refFrame) { q('.ap-hint').textContent = `Stars are set on frame ${refFrame + 1} (the reference). Move the slider back to frame ${refFrame + 1} to add or remove stars.`; return; }
+    if (mode === 'X') { let bi = -1, bd = 12 / scale; stars.forEach((s, k) => { const d = near(s); if (d < bd) { bd = d; bi = k; } }); if (bi >= 0) { stars.splice(bi, 1); relabel(); rows = []; tracks = []; } show(); return; }
+    let x = p.x, y = p.y; const d = detected.reduce<A.Star | null>((a, s) => (!a || near(s) < near(a) ? s : a), null);
+    if (d && near(d) < 8 / scale + 3) { x = d.x; y = d.y; } else { const c = A.centroid(frames[cur].img, p.x, p.y, { box: Math.round(+inp('.ap-box').value) || 6, fwhm: 4, maxShift: 10 }); if (c.ok) { x = c.x; y = c.y; } }
+    if (stars.some((s) => Math.hypot(s.x - x, s.y - y) < 3)) { q('.ap-hint').textContent = 'That star is already chosen.'; return; }
+    if (!stars.length) refFrame = cur;
+    if (mode === 'T') { const i = stars.findIndex((s) => s.role === 'T'); if (i >= 0) stars.splice(i, 1); stars.unshift({ label: 'T1', role: 'T', x, y }); }
+    else stars.push({ label: 'C?', role: 'C', x, y });
+    relabel(); rows = []; tracks = []; q('.ap-hint').textContent = 'Click a star to use it. The target is orange; comparison stars are blue with their sky ring. Choose stars that are not saturated and not variable.'; show();
+  });
+  let refFrame = 0;
+  function relabel() { let c = 2; for (const s of stars) if (s.role === 'C') s.label = 'C' + c++; if (!stars.some((s) => s.role === 'T')) q('.ap-hint').textContent = 'Set a target first (choose "set the target" and click the star you want the light curve of).'; }
+  q('.ap-clear').addEventListener('click', () => { stars = []; detected = []; rows = []; tracks = []; show(); });
+  q('.ap-find').addEventListener('click', () => {
+    if (!frames.length) return; const p = params();
+    const fg = p.unit === 'fwhm' ? 4 : Math.max(2.5, p.r / 2);
+    detected = A.detectStars(frames[cur].img, { nsigma: +inp('.ap-nsig').value || 5, fwhm: fg, saturation: p.saturation, maxStars: 80 });
+    q('.ap-hint').textContent = detected.length ? `${detected.length} stars found (dashed yellow). Click one to use it as the target or a comparison star. Median FWHM ${sig(A.median(detected.map((s) => s.fwhm).filter(Number.isFinite)), 3)} px.` : 'No stars found: lower the threshold, or check the stretch to see whether the image has stars.';
+    show();
+  });
+  for (const c of ['.ap-st', '.ap-hi', '.ap-r', '.ap-rin', '.ap-rout', '.ap-gain', '.ap-rn', '.ap-dark', '.ap-exp', '.ap-zp', '.ap-sat', '.ap-box', '.ap-unit', '.ap-cen']) q(c).addEventListener('input', show);
+  q('.ap-frame').addEventListener('input', () => { cur = +inp('.ap-frame').value - 1; show(); });
+  q('.ap-in').addEventListener('change', (ev) => { const f = Array.from((ev.target as HTMLInputElement).files ?? []); addFiles(f); });
+  const drop = q('.ap-drop'); drop.addEventListener('click', () => q<HTMLInputElement>('.ap-in').click());
+  ['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (ev) => addFiles(Array.from((ev as DragEvent).dataTransfer?.files ?? [])));
+  // the label already opens the file box; avoid a double click
+  drop.addEventListener('click', (e) => e.stopPropagation(), true);
+
+  // ---------- all frames ----------
+  async function runAll() {
+    if (busy || !frames.length) return;
+    const p = params(), msg = check(p); if (msg) { status(msg); return; }
+    if (!stars.some((s) => s.role === 'T')) { status('Set a target star first.'); return; }
+    if (stars.filter((s) => s.role === 'C').length < 1) { status('Add at least one comparison star: differential photometry divides the target by them.'); return; }
+    busy = true; stopFlag = false; q('.ap-stop').hidden = false; q('.ap-run').toggleAttribute('disabled', true); const prog = q<HTMLProgressElement>('.ap-prog'); prog.hidden = false;
+    rows = []; tracks = [];
+    const follow = inp('.ap-follow').checked, ref = frames[refFrame].img;
+    const fg = p.unit === 'fwhm' ? 4 : Math.max(2.5, p.r / 2);
+    const refList = follow && frames.length > 1 ? A.detectStars(ref, { fwhm: fg, saturation: p.saturation, maxStars: 25, measureFwhm: false }) : [];
+    let last = { dx: 0, dy: 0 }, lost = 0;
+    for (let k = 0; k < frames.length; k++) {
+      if (stopFlag) break;
+      const img = frames[k].img; let sh = { dx: last.dx, dy: last.dy };
+      if (follow && k !== refFrame && refList.length >= 2) {
+        const l = A.detectStars(img, { fwhm: fg, saturation: p.saturation, maxStars: 25, measureFwhm: false }), e = A.estimateShift(refList, l, Math.min(img.w, img.h) / 3);
+        if (e && e.n >= Math.min(3, refList.length)) sh = { dx: e.dx, dy: e.dy }; else lost++;
+      } else if (k === refFrame) sh = { dx: 0, dy: 0 };
+      last = sh;
+      const pts: { x: number; y: number }[] = [], ms: A.Measurement[] = [], fw: number[] = [];
+      for (const s of stars) { const { m, fw: f } = measureStar(img, s.x + sh.dx, s.y + sh.dy, p, 4); ms.push(m); fw.push(f); pts.push({ x: m.x, y: m.y }); }
+      tracks.push(pts);
+      const ti = stars.findIndex((s) => s.role === 'T'), target = ms[ti], comps = ms.filter((_, i) => i !== ti), d = A.differential({ target, comps });
+      rows.push({ frame: k, ok: d.ok, target, comps, diff: d, fwhm: fw });
+      prog.value = ((k + 1) / frames.length) * 100; status(`Measured ${k + 1} of ${frames.length} frames…`);
+      if (k % 2 === 1 || k === frames.length - 1) { await new Promise((r) => setTimeout(r, 0)); if (k === frames.length - 1 || k % 10 === 9) lcDraw(); }
+    }
+    busy = false; q('.ap-stop').hidden = true; q('.ap-run').toggleAttribute('disabled', false); prog.hidden = true;
+    const good = rows.filter((r) => r.ok).length;
+    status(`${stopFlag ? 'Stopped. ' : ''}${rows.length} frames measured, ${good} usable${lost ? `; pointing could not be matched in ${lost} frame${lost === 1 ? '' : 's'} (clouds?)` : ''}.`);
+    lcDraw(); show();
+  }
+  q('.ap-run').addEventListener('click', runAll);
+  q('.ap-stop').addEventListener('click', () => { stopFlag = true; });
+  for (const c of ['.ap-y', '.ap-x', '.ap-ord', '.ap-base', '.ap-basech']) q(c).addEventListener('input', () => lcDraw());
+
+  function lcDraw() {
+    const good = rows.filter((r) => r.ok); if (good.length < 2) { lcOut = null; return; }
+    const useN = sel('.ap-x').value === 'n' || !frames.every((f) => Number.isFinite(f.info.jd)), t = good.map((r) => (useN ? r.frame + 1 : frames[r.frame].info.jd));
+    const norm = A.median(good.map((r) => r.diff.rel)); let rel = good.map((r) => r.diff.rel / norm); const relErr = good.map((r) => r.diff.relErr / norm);
+    const ord = +sel('.ap-ord').value; let use: boolean[] | undefined;
+    if (ord >= 0) { if (inp('.ap-basech').checked) { const f = (+inp('.ap-base').value || 30) / 100, n = good.length; use = good.map((_, i) => i < n * f || i >= n * (1 - f)); } rel = A.detrend(t, rel, ord, use).y; }
+    const dmag = rel.map((v) => -2.5 * Math.log10(v)), dmagErr = rel.map((v, i) => 1.0857 * relErr[i] / v);
+    lcOut = { jd: t, y: sel('.ap-y').value === 'mag' ? dmag : rel, e: sel('.ap-y').value === 'mag' ? dmagErr : relErr, rel, relErr, dmag, dmagErr };
+    const isMag = sel('.ap-y').value === 'mag', t0 = useN ? 0 : Math.floor(Math.min(...t));
+    const f = chartFigure({ w: 520, h: 322, font: 14, xLabel: useN ? 'Frame number' : `JD − ${t0} (UTC, mid-exposure)`, yLabel: isMag ? 'Differential magnitude (T1 − comparison)' : 'Relative flux (T1 / comparison sum)', yReverse: isMag, legend: 'none', series: [{ name: 'T1', x: t.map((v) => v - t0), y: lcOut.y, yErr: lcOut.e, mode: 'points', marker: 'circle', size: 3, color: OKABE_ITO[0] }] }, 'Differential light curve of the target');
+    paint(q<HTMLCanvasElement>('.ap-fig'), f); figs = [f];
+    // statistics
+    const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length, n = rel.length, oot = rel.filter((_, i) => i < n * 0.2 || i >= n * 0.8);
+    const rms = (a: number[]) => { const m = mean(a); return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / Math.max(1, a.length - 1)); };
+    const dips = Math.min(...rel), pred = mean(relErr), snrT = A.median(good.map((r) => r.target.snr)), sat = rows.filter((r) => r.target.saturated || r.comps.some((c) => c.saturated)).length;
+    const facts = [
+      fact('Usable frames', `${good.length} of ${rows.length}`, 'frames where every star was measured'),
+      fact('Scatter of the points', `${sig(rms(oot) * 1e3, 3)} ppt`, `rms over the first and last 20 % of frames; the noise model predicts ${sig(pred * 1e3, 3)} ppt`),
+      fact('Deepest point', `${sig((1 - dips) * 1e3, 3)} ppt below 1`, 'in relative flux, after any detrending'),
+      fact('Target SNR per frame', sig(snrT, 3), 'median, from the CCD equation'),
+      fact('Median FWHM', `${sig(A.median(rows.map((r) => r.fwhm[0]).filter(Number.isFinite)), 3)} px`, 'target, from the curve of growth'),
+      ...(sat ? [fact('Saturated frames', String(sat), 'a star reached the saturation level: its flux is too low')] : []),
+    ];
+    q('.ap-facts').replaceChildren(...facts);
+    const ck = A.checkStars(rows.filter((r) => r.ok).map((r) => ({ target: r.target, comps: r.comps }))), tb = q<HTMLTableElement>('.ap-chk');
+    if (ck.length) { tb.innerHTML = '<thead><tr><th>Comparison star check</th><th class="r">Scatter (ppt)</th><th class="r">Expected (ppt)</th><th>Verdict</th></tr></thead><tbody></tbody>'; const lab = stars.filter((s) => s.role === 'C').map((s) => s.label);
+      ck.forEach((c) => { const tr = tb.tBodies[0].insertRow(); [lab[c.index], sig(c.rms * 1e3, 3), sig(c.expected * 1e3, 3), c.rms > 3 * c.expected ? 'varies more than noise: drop it?' : 'steady'].forEach((v, j) => { const td = tr.insertCell(); td.textContent = v; if (j === 1 || j === 2) td.className = 'r'; }); }); } else tb.innerHTML = '';
+    q('.ap-lcnote').textContent = `Relative flux = T1 flux ÷ the summed flux of ${stars.filter((s) => s.role === 'C').length} comparison star${stars.filter((s) => s.role === 'C').length === 1 ? '' : 's'}, scaled to a median of 1. Times are ${useN ? 'frame numbers' : 'Julian dates (UTC) at mid-exposure, not BJD_TDB: for timing work convert with a barycentric tool using the target coordinates'}. Errors combine photon, sky, read and dark noise of every star.`;
+    const fr = facts.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    report = [{ title: 'Differential light curve', text: [`${frames[0].info.object ?? ''} ${frames[0].info.filter ? 'filter ' + frames[0].info.filter : ''}`.trim() + ` ${good.length} frames; aperture ${p0().r} ${sel('.ap-unit').value === 'px' ? 'px' : '× FWHM'}.`], facts: fr, figure: f }];
+  }
+  const p0 = () => params();
+
+  // ---------- downloads ----------
+  q('.ap-csv').addEventListener('click', () => {
+    if (!rows.length) return; const ti = stars.findIndex((s) => s.role === 'T'), cl = stars.filter((s) => s.role === 'C'), good = rows.filter((r) => r.ok), ex = lcOut;
+    const head = ['slice', 'JD_UTC', 'rel_flux_T1', 'rel_flux_err_T1', 'rel_flux_SNR_T1', 'dmag_T1', 'dmag_err_T1', ...(ex ? ['rel_flux_detrended_T1'] : []), 'Source-Sky_T1', 'Source_Error_T1', 'Source_SNR_T1', 'Peak_T1', 'Sky/Pixel_T1', 'X(FITS)_T1', 'Y(FITS)_T1', 'FWHM_T1', 'tot_C_cnts', 'tot_C_err', 'N_Cref', ...cl.flatMap((c) => [`Source-Sky_${c.label}`, `Source_Error_${c.label}`, `Source_SNR_${c.label}`, `X(FITS)_${c.label}`, `Y(FITS)_${c.label}`]), 'AIRMASS', 'EXPTIME', 'FILTER', 'FLAGS'];
+    const medN = A.median(good.map((r) => r.diff.rel)), idx = new Map(good.map((r, i) => [r.frame, i]));
+    const lines = rows.map((r) => { const f = frames[r.frame], t = r.target, d = r.diff, gi = idx.get(r.frame), flags = [t.saturated || r.comps.some((c) => c.saturated) ? 'saturated' : '', !r.ok ? 'not usable' : ''].filter(Boolean).join(';');
+      return [r.frame + 1, Number.isFinite(f.info.jd) ? +f.info.jd.toFixed(6) : '', ...[d.rel / medN, d.relErr / medN, d.rel / d.relErr, d.dmag, d.dmagErr].map((v) => (Number.isFinite(v) ? +v.toPrecision(7) : '')), ...(ex ? [gi !== undefined ? +ex.rel[gi].toPrecision(7) : ''] : []),
+        ...[t.flux, t.fluxErr, t.snr, t.peak, t.sky].map((v) => (Number.isFinite(v) ? +v.toPrecision(7) : '')), +(t.x + 1).toFixed(3), +(t.y + 1).toFixed(3), Number.isFinite(r.fwhm[ti]) ? +r.fwhm[ti].toFixed(3) : '', Number.isFinite(d.compSum) ? +d.compSum.toPrecision(7) : '', Number.isFinite(d.compErr) ? +d.compErr.toPrecision(5) : '', r.comps.length,
+        ...r.comps.flatMap((c) => [c.flux, c.fluxErr, c.snr].map((v) => (Number.isFinite(v) ? +v.toPrecision(7) : '')).concat([+(c.x + 1).toFixed(3), +(c.y + 1).toFixed(3)])), f.info.airmass ?? '', f.info.exptime ?? '', f.info.filter ?? '', flags]; });
+    save(new Blob([csv([head, ...lines])], { type: 'text/csv' }), 'aperture-photometry.csv', 'text/csv');
+  });
+  q('.ap-copy').addEventListener('click', async () => { const t = [`Differential photometry, ${rows.filter((r) => r.ok).length} frames`, ...Array.from(q('.ap-facts').children).map((d) => `${d.querySelector('dt')!.textContent}: ${d.querySelector('dd')!.childNodes[0].textContent}`)].join('\n'); try { await navigator.clipboard.writeText(t); status('Copied.'); } catch { status('Your browser did not allow copying.'); } });
+  document.addEventListener('fibub:theme', () => { if (figs[0] && lcOut) paint(q<HTMLCanvasElement>('.ap-fig'), figs[0]); });
+  wireDownloads(q('.dl'), () => ({ title: 'Aperture photometry', subtitle: 'Differential light curve', file: 'aperture-photometry', sections: report }));
+
+  // ---------- demo ----------
+  async function demo() {
+    const d = A.makeDemo(11, 60, 192);
+    setFrames(d.frames.map((f, i) => ({ name: `demo-${String(i + 1).padStart(3, '0')}.fits`, img: f.img, info: f.info })));
+    inp('.ap-r').value = '7'; inp('.ap-rin').value = '12'; inp('.ap-rout').value = '18'; sel('.ap-unit').value = 'px'; refFrame = 0;
+    const t = d.truth.stars; const p = params();
+    stars = [{ label: 'T1', role: 'T', x: t[0].x + d.frames[0].truth[0].x - t[0].x, y: d.frames[0].truth[0].y }];
+    [1, 2, 3, 4].forEach((k, i) => stars.push({ label: 'C' + (i + 2), role: 'C', x: d.frames[0].truth[k].x, y: d.frames[0].truth[k].y }));
+    void p; q('.ap-hint').textContent = 'Demo: a made-up run of 60 frames with a 2 % transit on T1, drifting pointing and changing sky transparency. The comparison stars cancel the transparency.';
+    show(); await runAll();
+  }
+  q('.ap-demo').addEventListener('click', demo);
+  demo();
+</script>

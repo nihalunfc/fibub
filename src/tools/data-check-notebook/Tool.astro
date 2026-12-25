@@ -1,0 +1,183 @@
+---
+// #T1274 Data check notebook
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax dcn">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Paste a table (first row = column names), or open a file
+      <textarea class="dcn-in" rows="7" spellcheck="false"></textarea>
+    </label>
+    <DataFile target=".dcn-in" maxMB={10} maxCols={60} maxRows={50000} label="Open a CSV or Excel file" />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small dcn-ex">Load the example</button></div>
+    <p class="ax-help dcn-info"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Add a step</h2>
+    <p class="ax-help" style="margin-top:0">Each step works on the table the step before it left. They run in the order shown, so the same steps on the same data always give the same result.</p>
+    <label>Kind of step <select class="dcn-type">
+      <option value="filter">Filter rows</option>
+      <option value="sort">Sort</option>
+      <option value="newcol">New column from a formula</option>
+      <option value="group">Group and summarise</option>
+      <option value="plot">Plot</option>
+    </select></label>
+    <div class="ax-grid dcn-fields" style="margin-top:10px"></div>
+    <p class="ax-help dcn-hint"></p>
+    <p class="ax-err dcn-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn dcn-add">Add this step</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Steps log</h2>
+    <ol class="dcn-log"></ol>
+    <p class="ax-help dcn-empty">No steps yet. Add one above and its result appears here.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small dcn-md">Download the log (Markdown)</button>
+      <button type="button" class="btn secondary small dcn-csv">Download the final table (CSV)</button>
+      <button type="button" class="btn secondary small dcn-sj">Save the steps (JSON)</button>
+      <button type="button" class="btn secondary small dcn-oj">Open saved steps</button>
+      <input type="file" class="dcn-jf" accept=".json,application/json" hidden />
+      <button type="button" class="btn secondary small dcn-clear">Clear all steps</button>
+    </div>
+    <label style="margin-top:10px">Name for the log <input class="dcn-title" value="Data check" /></label>
+    <p class="ax-help">Everything runs in this page and nothing is stored. The log lists the input's row and column counts and a SHA-256 fingerprint of the text, then each step in words and as a small JSON line, with the result after it. Formulas use column names; a name with spaces is written with underscores (Unit price becomes Unit_price). Empty cells and NA, N/A, NaN, null, ? and - count as missing.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .dcn textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width: 100%; box-sizing: border-box; }
+  .dcn select, .dcn input:not([type]), .dcn-fields input { min-height: 44px; font: inherit; padding: 6px 10px; width: 100%; box-sizing: border-box; min-width: 0; }
+  .dcn-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .dcn-log li { border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  .dcn-log h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+  .dcn-log .dcn-bad { color: var(--bad); font-weight: 600; }
+  .dcn-log canvas { max-width: 100%; height: auto; }
+  .dcn-log table { border-collapse: collapse; font-size: 13px; }
+  .dcn-log th, .dcn-log td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; white-space: nowrap; }
+  .dcn-fields label { display: grid; gap: 4px; font-weight: 600; }
+</style>
+
+<script>
+  import { readTable, run, describe, alias, toMarkdown, sha256, stepsJson, readSteps, EXAMPLE, OPS, AGGS, type Step, type Agg, type Op, type Out } from '../../lib/sci/data-check-notebook';
+  import { drawChart, canvasPainter } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { toCsvText } from '../../lib/sci/dataset';
+
+  const root = document.querySelector<HTMLElement>('.dcn')!;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const box = q<HTMLTextAreaElement>('.dcn-in'), typeSel = q<HTMLSelectElement>('.dcn-type'), fields = q('.dcn-fields'), errEl = q('.dcn-err'), log = q('.dcn-log');
+  let steps: Step[] = [], head: string[] = [], outs: Out[] = [], input = readTable('');
+  const tableAt = (n: number) => (n === 0 ? input : outs[n - 1]?.table ?? input); // the table the n-th new step will see
+
+  const field = (key: string, label: string, kind: 'col' | 'text' | 'op' | 'dir' | 'plot' | 'agg', cols: string[], val = '') => {
+    const l = document.createElement('label'); l.append(label);
+    let el: HTMLElement;
+    if (kind === 'text') { const i = document.createElement('input'); i.value = val; i.spellcheck = false; el = i; }
+    else {
+      const s = document.createElement('select');
+      const opts: [string, string][] = kind === 'col' ? cols.map((c) => [c, c]) : kind === 'op' ? (Object.entries(OPS) as [string, string][]) : kind === 'dir' ? [['asc', 'Smallest first'], ['desc', 'Largest first']]
+        : kind === 'plot' ? [['scatter', 'Scatter'], ['line', 'Line'], ['histogram', 'Histogram (x only)'], ['bar', 'Bars (x = labels)']] : [['', '(none)'], ...AGGS.map((a) => [a, a] as [string, string])];
+      for (const [v, t] of opts) s.append(new Option(t, v));
+      if (kind === 'agg') s.value = val; el = s;
+    }
+    el.dataset.k = key; l.append(el); fields.append(l);
+  };
+  const buildFields = () => {
+    fields.textContent = ''; const t = typeSel.value, cols = tableAt(steps.length).head, hint = q('.dcn-hint');
+    if (!cols.length) { hint.textContent = 'Add your data first.'; return; }
+    hint.textContent = '';
+    if (t === 'filter') { field('column', 'Column', 'col', cols); field('op', 'Keep rows where it', 'op', cols); field('value', 'Value', 'text', cols); }
+    if (t === 'sort') { field('column', 'Column', 'col', cols); field('dir', 'Order', 'dir', cols); }
+    if (t === 'newcol') { field('name', 'New column name', 'text', cols, 'net'); field('formula', 'Formula', 'text', cols, ''); hint.textContent = `Use column names in the formula: ${cols.map(alias).join(', ')}. Use + - * / ^ ( ) and sqrt(), ln(), abs(), pi.`; }
+    if (t === 'group') { field('by', 'Group by', 'col', cols); field('fn1', 'Summary 1', 'agg', cols, 'count'); field('c1', 'of column', 'col', cols); field('fn2', 'Summary 2', 'agg', cols, ''); field('c2', 'of column', 'col', cols); hint.textContent = 'Count needs no column. Sum, mean, median, min and max use the numbers in the column and skip missing cells.'; }
+    if (t === 'plot') { field('kind', 'Kind', 'plot', cols); field('x', 'x column', 'col', cols); field('y', 'y column', 'col', cols); }
+  };
+  const val = (k: string) => (fields.querySelector(`[data-k="${k}"]`) as HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
+  const build = (): Step => {
+    switch (typeSel.value) {
+      case 'filter': return { type: 'filter', column: val('column'), op: val('op') as Op, value: val('value') };
+      case 'sort': return { type: 'sort', column: val('column'), dir: val('dir') as 'asc' | 'desc' };
+      case 'newcol': return { type: 'newcol', name: val('name'), formula: val('formula') };
+      case 'group': return { type: 'group', by: val('by'), aggs: [[val('fn1'), val('c1')], [val('fn2'), val('c2')]].filter(([f]) => f).map(([f, c]) => ({ fn: f as Agg, column: c })) };
+      default: return { type: 'plot', kind: val('kind') as any, x: val('x'), y: val('y') };
+    }
+  };
+
+  const drawPlot = (cv: HTMLCanvasElement, o: NonNullable<Out['plot']>) => {
+    const pal = pagePalette(), W = 480, H = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = '100%'; cv.style.maxWidth = W + 'px';
+    const ctx = cv.getContext('2d')!; ctx.scale(dpr, dpr); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const P = canvasPainter(ctx), base = { w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, legend: 'none' as const };
+    if (o.kind === 'scatter' || o.kind === 'line') { drawChart(P, { ...base, xLabel: o.x, yLabel: o.y, series: [{ name: o.y, x: o.xs, y: o.ys, mode: o.kind === 'line' ? 'both' : 'points', color: pal.accent }] }); return; }
+    if (o.kind === 'histogram') {
+      const lo = Math.min(...o.xs), hi = Math.max(...o.xs), n = Math.max(1, Math.min(30, Math.ceil(Math.log2(o.xs.length) + 1))), w = (hi - lo) / n || 1, counts = Array(n).fill(0);
+      for (const v of o.xs) counts[Math.min(n - 1, Math.floor((v - lo) / w))]++;
+      const m = drawChart(P, { ...base, xLabel: o.x, yLabel: 'Count', yMin: 0, series: [{ name: '', x: [lo, lo + w * n], y: [0, Math.max(...counts)], marker: 'none' }] });
+      counts.forEach((c, i) => { if (c) { const x0 = m.X(lo + i * w), x1 = m.X(lo + (i + 1) * w), y = m.Y(c); P.poly([[x0, m.Y(0)], [x0, y], [x1, y], [x1, m.Y(0)]], pal.accent, pal.bg, 1); } });
+      return;
+    }
+    const n = o.ys.length;
+    const m = drawChart(P, { ...base, yLabel: o.y, yMin: Math.min(0, ...o.ys), xMin: -0.6, xMax: n - 0.4, series: [{ name: '', x: [0, n - 1], y: [0, Math.max(...o.ys)], marker: 'none' }] });
+    o.ys.forEach((v, i) => { const x0 = m.X(i - 0.35), x1 = m.X(i + 0.35); P.poly([[x0, m.Y(0)], [x0, m.Y(v)], [x1, m.Y(v)], [x1, m.Y(0)]], pal.accent, pal.bg, 1); if (n <= 12) P.text(m.X(i), H - 14, (o.labels?.[i] ?? '').slice(0, 10), 11, pal.ink, 'middle', 'middle'); });
+  };
+
+  const render = () => {
+    const r = run(input, steps); outs = r.outs; log.textContent = '';
+    q('.dcn-empty').hidden = steps.length > 0;
+    steps.forEach((s, i) => {
+      const li = document.createElement('li'), h = document.createElement('h3'), o = outs[i];
+      h.textContent = `Step ${i + 1}: ${describe(s)}`; li.append(h);
+      const p = document.createElement('p'); p.style.margin = '0 0 6px';
+      if (!o) { p.textContent = 'Not run because an earlier step stopped.'; p.className = 'ax-help'; }
+      else if (o.error) { p.textContent = o.error; p.className = 'dcn-bad'; }
+      else p.textContent = `${o.text} The table now has ${o.table.rows.length} rows and ${o.table.head.length} columns.`;
+      li.append(p);
+      if (o?.plot) { const cv = document.createElement('canvas'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', o.text); li.append(cv); drawPlot(cv, o.plot); }
+      else if (o && !o.error) {
+        const w = document.createElement('div'); w.className = 'ax-scroll'; const t = document.createElement('table');
+        const hr = t.insertRow(); o.table.head.forEach((c) => { const th = document.createElement('th'); th.textContent = c; hr.append(th); });
+        o.table.rows.slice(0, 5).forEach((row) => { const tr = t.insertRow(); row.forEach((c) => { tr.insertCell().textContent = c; }); });
+        w.append(t); li.append(w);
+        if (o.table.rows.length > 5) { const m = document.createElement('p'); m.className = 'ax-help'; m.textContent = `First 5 of ${o.table.rows.length} rows. The CSV download has all of them.`; li.append(m); }
+      }
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn secondary small'; rm.textContent = i === steps.length - 1 ? 'Remove this step' : 'Remove this and later steps'; rm.style.marginTop = '8px';
+      rm.addEventListener('click', () => { steps = steps.slice(0, i); render(); buildFields(); });
+      li.append(rm); log.append(li);
+    });
+    buildFields();
+  };
+  const readInput = () => {
+    input = readTable(box.value); head = input.head;
+    q('.dcn-info').textContent = head.length ? `${input.rows.length} rows, ${head.length} columns: ${head.join(', ')}${input.headerGuessed ? ' (no column names found, so they are called Column 1, Column 2 ...)' : ''}.` : 'Paste a table above, or open a file.';
+    render();
+  };
+  box.addEventListener('input', readInput);
+  typeSel.addEventListener('change', buildFields);
+  q('.dcn-ex').addEventListener('click', () => { box.value = EXAMPLE; steps = []; readInput(); });
+  q('.dcn-add').addEventListener('click', () => {
+    errEl.hidden = true;
+    if (!head.length) { errEl.textContent = 'Add your data first.'; errEl.hidden = false; return; }
+    if (outs.some((o) => o.error)) { errEl.textContent = 'Fix or remove the step that stopped before adding another.'; errEl.hidden = false; return; }
+    const s = build();
+    steps = [...steps, s]; render();
+    const last = outs[steps.length - 1];
+    if (last?.error) { errEl.textContent = last.error; errEl.hidden = false; steps = steps.slice(0, -1); render(); }
+  });
+  q('.dcn-clear').addEventListener('click', () => { steps = []; render(); });
+  const title = () => q<HTMLInputElement>('.dcn-title').value.trim() || 'Data check';
+  q('.dcn-md').addEventListener('click', async () => save(new Blob([toMarkdown(title(), input, await sha256(box.value), steps, outs)], { type: 'text/markdown' }), `${fileSafe(title())}-log.md`, 'text/markdown'));
+  q('.dcn-csv').addEventListener('click', () => { const t = outs.length ? outs[outs.length - 1].table : input; save(new Blob([toCsvText(t.head, t.rows)], { type: 'text/csv' }), `${fileSafe(title())}-table.csv`, 'text/csv'); });
+  q('.dcn-sj').addEventListener('click', () => save(new Blob([stepsJson(title(), steps)], { type: 'application/json' }), `${fileSafe(title())}-steps.json`, 'application/json'));
+  const jf = q<HTMLInputElement>('.dcn-jf');
+  q('.dcn-oj').addEventListener('click', () => jf.click());
+  jf.addEventListener('change', async () => {
+    const f = jf.files?.[0]; if (!f) return; errEl.hidden = true;
+    try { const r = readSteps(await f.text()); steps = r.steps; if (r.title) q<HTMLInputElement>('.dcn-title').value = r.title; render(); } catch (e) { errEl.textContent = (e as Error).message; errEl.hidden = false; }
+    jf.value = '';
+  });
+  box.value = EXAMPLE; readInput();
+  steps = [{ type: 'filter', column: 'sales', op: '>', value: '100' }, { type: 'newcol', name: 'net', formula: 'sales - returns' }, { type: 'group', by: 'city', aggs: [{ fn: 'mean', column: 'net' }] }]; render();
+</script>

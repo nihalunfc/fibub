@@ -1,0 +1,125 @@
+---
+// #T1853 Baby teeth chart
+---
+<div class="tool-ui bt">
+  <section class="panel">
+    <div class="bt-row">
+      <label>Child's age: years <input data-k="y" inputmode="numeric" value="1" /></label>
+      <label>and months <input data-k="m" inputmode="numeric" value="6" /></label>
+    </div>
+    <p class="bt-sum" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <p class="bt-hint">Tap a tooth to see its usual ages and to note the date it came in or fell out. Mouth seen from the front: the child's right is on your left.</p>
+    <div class="bt-jaws">
+      <div class="bt-jaw" data-jaw="upper" aria-label="Upper teeth"></div>
+      <div class="bt-jaw" data-jaw="lower" aria-label="Lower teeth"></div>
+    </div>
+    <ul class="bt-key"><li><i class="s-not-yet"></i> not yet</li><li><i class="s-due"></i> due about now</li><li><i class="s-should-be-in"></i> usually in</li><li><i class="s-shedding"></i> may be wobbly</li><li><i class="s-shed-done"></i> usually replaced</li></ul>
+  </section>
+  <section class="panel bt-card" aria-live="polite" hidden>
+    <h3 class="bt-name"></h3>
+    <p class="bt-range"></p>
+    <p class="bt-state"></p>
+    <div class="bt-row">
+      <label>Came in on <input type="date" data-k="in" /></label>
+      <label>Fell out on <input type="date" data-k="out" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <label class="bt-ck"><input type="checkbox" data-k="keep" /> Keep these dates on this device</label>
+    <p class="bt-small">Off by default. When ticked, the dates you note stay in this browser only (never sent anywhere) so they are here next visit.</p>
+    <div class="bt-btns"><button type="button" class="bt-print">Print the chart</button><button type="button" class="bt-copy">Copy log</button><button type="button" class="bt-clear">Clear dates</button></div>
+    <p class="bt-log"></p>
+  </section>
+  <p class="bt-fine">Typical ages follow the American Dental Association's baby teeth chart (MouthHealthy.org); not re-opened on 2026-12-08, so check the official source. Every child is different: teeth a few months early or late are usually normal. This is not dental advice; ask your dentist if you are worried.</p>
+</div>
+
+<style is:inline>
+  .bt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bt .panel { padding: 16px; }
+  .bt-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
+  .bt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bt .bt-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bt input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bt input[type="checkbox"] { width: auto; }
+  .bt-sum { font-weight: 600; margin: 10px 0 0; }
+  .bt-hint, .bt-small, .bt-fine { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .bt-jaws { display: grid; gap: 12px; }
+  .bt-jaw { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .bt-jaw button { font: inherit; font-size: 11px; min-height: 44px; padding: 2px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bt-jaw[data-jaw="upper"] button { border-radius: 4px 4px 14px 14px; }
+  .bt-jaw[data-jaw="lower"] button { border-radius: 14px 14px 4px 4px; }
+  .bt-jaw button.sel { border-color: var(--accent); outline: 2px solid var(--accent); }
+  .bt .s-not-yet, .bt-jaw button.s-not-yet { background: var(--surface); }
+  .bt .s-due, .bt-jaw button.s-due { background: var(--accent-soft); }
+  .bt .s-should-be-in, .bt-jaw button.s-should-be-in { background: var(--bg); border-style: solid; }
+  .bt .s-shedding, .bt-jaw button.s-shedding { background: var(--accent-soft); border-style: dashed; }
+  .bt .s-shed-done, .bt-jaw button.s-shed-done { background: var(--surface); border-style: dotted; opacity: .7; }
+  .bt-jaw button.logged::after { content: " ✓"; }
+  .bt-key { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+  .bt-key i { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 4px; vertical-align: -2px; }
+  .bt h3 { margin: 0 0 6px; font-size: 16px; }
+  .bt-card p { margin: 4px 0 10px; }
+  .bt button { font: inherit; font-size: 14px; }
+  .bt-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bt-btns button { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bt-log { white-space: pre-line; font-size: 14px; margin: 10px 0 0; }
+  .bt [hidden] { display: none; }
+  @media print { .bt .bt-btns, .bt .bt-ck, .bt .bt-small { display: none; } }
+</style>
+
+<script>
+  import { TEETH, expected, STATE_TEXT, rangeText, monthsFrom, count, throughBy } from '../../lib/everyday/baby-teeth-chart';
+  const root = document.querySelector('.bt') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const KEY = 'fibub-baby-teeth-v1';
+  let dates: Record<string, { in?: string; out?: string }> = {};
+  let sel = '';
+  try { const s = localStorage.getItem(KEY); if (s) { dates = JSON.parse(s); el('keep').checked = true; } } catch {}
+  const save = () => { try { if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify(dates)); else localStorage.removeItem(KEY); } catch {} };
+  const label = (t: typeof TEETH[number]) => `${t.jaw} ${t.side === 'R' ? 'right' : 'left'} ${t.kind}`;
+  const short = (t: typeof TEETH[number]) => ({ 'central incisor': 'C', 'lateral incisor': 'L', canine: 'Ca', 'first molar': 'M1', 'second molar': 'M2' } as Record<string, string>)[t.kind];
+  const age = () => monthsFrom(+el('y').value, +el('m').value);
+  const build = () => {
+    for (const jaw of ['upper', 'lower']) {
+      const box = root.querySelector(`.bt-jaw[data-jaw="${jaw}"]`) as HTMLElement; box.innerHTML = '';
+      // Right side of the child on the viewer's left: right teeth first (back to front), then left (front to back).
+      for (const t of TEETH.filter((x) => x.jaw === jaw)) {
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.id = t.id; b.textContent = short(t); b.setAttribute('aria-label', label(t));
+        b.addEventListener('click', () => { sel = t.id; draw(); });
+        box.append(b);
+      }
+    }
+  };
+  const draw = () => {
+    const a = age();
+    const bad = !Number.isFinite(a) || a > 17 * 12 + 11;
+    q('bt-sum').textContent = bad ? 'Type an age (years and months, up to 17).' : (() => { const c = count(a); return `Usually ${throughBy(a)} of 20 baby teeth are in by this age. ${c.due ? c.due + ' due about now. ' : ''}${c.shedding ? c.shedding + ' may be wobbly.' : ''}`; })();
+    root.querySelectorAll('.bt-jaw button').forEach((b) => {
+      const t = TEETH.find((x) => x.id === (b as HTMLElement).dataset.id)!;
+      b.className = bad ? '' : 's-' + expected(t, a);
+      if (t.id === sel) b.classList.add('sel');
+      const d = dates[t.id]; if (d && (d.in || d.out)) b.classList.add('logged');
+    });
+    const card = q('bt-card');
+    const t = TEETH.find((x) => x.id === sel);
+    card.hidden = !t;
+    if (t) {
+      q('bt-name').textContent = label(t).replace(/^./, (c) => c.toUpperCase());
+      q('bt-range').textContent = rangeText(t) + '.';
+      q('bt-state').textContent = bad ? '' : STATE_TEXT[expected(t, a)] + ' at this age.';
+      el('in').value = dates[t.id]?.in ?? ''; el('out').value = dates[t.id]?.out ?? '';
+    }
+    const lines = TEETH.filter((x) => dates[x.id]?.in || dates[x.id]?.out).map((x) => `${label(x)}: ${dates[x.id].in ? 'in ' + dates[x.id].in : ''}${dates[x.id].in && dates[x.id].out ? ', ' : ''}${dates[x.id].out ? 'out ' + dates[x.id].out : ''}`);
+    q('bt-log').textContent = lines.length ? lines.join('\n') : 'No dates noted yet.';
+  };
+  for (const k of ['in', 'out']) el(k).addEventListener('change', () => { if (!sel) return; dates[sel] = { ...dates[sel], [k]: el(k).value }; save(); draw(); });
+  for (const k of ['y', 'm']) el(k).addEventListener('input', draw);
+  el('keep').addEventListener('change', save);
+  q('bt-print').addEventListener('click', () => window.print());
+  q('bt-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(q('bt-log').textContent || ''); q('bt-copy').textContent = 'Copied'; setTimeout(() => (q('bt-copy').textContent = 'Copy log'), 1500); } catch {} });
+  q('bt-clear').addEventListener('click', () => { dates = {}; try { localStorage.removeItem(KEY); } catch {} draw(); });
+  build(); draw();
+</script>

@@ -188,8 +188,11 @@ export function det(A0: M): LP {
   return sign < 0n ? { lo: d.lo, c: d.c.map((x) => -x) } : d;
 }
 /**
- * Alexander polynomial of the closure, normalised: for a knot, symmetric (Δ(t) = Δ(1/t)) with Δ(1) = 1;
- * for a link, lowest power t^0 and a positive leading coefficient (it is defined only up to ±t^k).
+ * Alexander polynomial of the closure, normalised. The polynomial is only defined up to a unit ±t^k, so a convention is needed to compare it with a published one.
+ *  - Knot: CENTRED on t^0, symmetric (Δ(t) = Δ(1/t)), with Δ(1) = +1. For the trefoil this is t − 1 + t^-1; for the figure-eight −t + 3 − t^-1.
+ *    The lowest power is t^-g, g = half the span, so a table that prints positive powers (t² − t + 1 for the trefoil, −t² + 3t − 1 for the figure-eight) is this multiplied by t^g:
+ *    use `alexanderForms` to get both. Some tables also flip the overall sign so the constant term is positive (1 − 3t + t² for the figure-eight); compare up to ±.
+ *  - Link: lowest power t^0 and a positive leading coefficient (it is defined only up to ±t^k).
  */
 export function alexander(b: Braid): LP {
   const B = burau(b);
@@ -210,6 +213,15 @@ export function alexander(b: Braid): LP {
   }
   return D;
 }
+/**
+ * The Alexander polynomial in both conventions: `centred` (what `alexander` returns, symmetric about t^0 for a knot) and `standard` (the same polynomial multiplied by t^g, so the lowest power is t^0
+ * and only non-negative powers appear; Δ(1) = +1 is kept). `shift` is g, the power of t multiplied in (0 for a link, which is already in the standard form).
+ */
+export function alexanderForms(b: Braid): { centred: LP; standard: LP; shift: number } {
+  const centred = alexander(b);
+  if (isZero(centred)) return { centred, standard: centred, shift: 0 };
+  return { centred, standard: { lo: 0, c: centred.c }, shift: centred.lo === 0 ? 0 : -centred.lo };
+}
 /** Alexander polynomials equal up to ±t^k. */
 export function sameUpToUnit(p: LP, q: LP): boolean {
   if (p.c.length !== q.c.length) return false;
@@ -229,6 +241,20 @@ export const NAMED: { id: string; name: string; word: string }[] = [
   { id: '6_3', name: 'Knot 6_3', word: 'σ1^2 σ2^-1 σ1 σ2^-2' },
   { id: '7_1', name: 'Septafoil (7_1)', word: 'σ1^7' },
   { id: '8_19', name: 'Torus knot T(3,4) (8_19)', word: '(σ1 σ2)^4' },
+  // Added 2026-12-08. Each word below is checked in tests/sci-tools/knot-braid-drawer.mjs by two independent routes (see there): the Alexander polynomial from the Burau matrix against a
+  // closed form or a structural rule, and the Jones polynomial from a Kauffman bracket state sum (determinant, span, value at 1). Names that are not catalogue names say how the knot was built.
+  { id: '7_2', name: 'Twist knot 7_2 (5 half-twists)', word: 'σ1^-3 σ2^-1 σ1 σ3^-2 σ2^-1 σ3' },
+  { id: '9_1', name: 'Torus knot T(2,9) (9_1)', word: 'σ1^9' },
+  { id: 'T2_11', name: 'Torus knot T(2,11)', word: 'σ1^11' },
+  { id: '10_124', name: 'Torus knot T(3,5) (10_124)', word: '(σ1 σ2)^5' },
+  { id: 'T3_7', name: 'Torus knot T(3,7)', word: '(σ1 σ2)^7' },
+  { id: 'T4_5', name: 'Torus knot T(4,5)', word: '(σ1 σ2 σ3)^5' },
+  { id: 'alt8-4112', name: 'Alternating 3-braid knot, 8 crossings (4,1,1,2)', word: 'σ1^4 σ2^-1 σ1 σ2^-2' },
+  { id: 'alt10-4114', name: 'Alternating 3-braid knot, 10 crossings (4,1,1,4)', word: 'σ1^4 σ2^-1 σ1 σ2^-4' },
+  { id: 'alt12-4134', name: 'Alternating 3-braid knot, 12 crossings (4,1,3,4)', word: 'σ1^4 σ2^-1 σ1^3 σ2^-4' },
+  { id: 'alt12-5115', name: 'Alternating 3-braid knot, 12 crossings (5,1,1,5)', word: 'σ1^5 σ2^-1 σ1 σ2^-5' },
+  { id: 'alt12-132141', name: 'Alternating 3-braid knot, 12 crossings (1,3,2,1,4,1)', word: 'σ1 σ2^-3 σ1^2 σ2^-1 σ1^4 σ2^-1' },
+  { id: 'alt12-312213', name: 'Alternating 3-braid knot, 12 crossings (3,1,2,2,1,3)', word: 'σ1^3 σ2^-1 σ1^2 σ2^-2 σ1 σ2^-3' },
   { id: 'L2a1', name: 'Hopf link', word: 'σ1^2' },
   { id: 'L4a1', name: 'Solomon link (T(2,4))', word: 'σ1^4' },
   { id: 'L6a4', name: 'Borromean rings', word: '(σ1 σ2^-1)^3' },

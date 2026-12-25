@@ -1,0 +1,20 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/biodata-maker.ts';
+const today = new Date(2026, 11, 7); // 7 Dec 2026
+eq(L.ageOn('1996-03-14', today), 30, 'age after birthday');
+eq(L.ageOn('1996-12-08', today), 29, 'age day before birthday');
+eq(L.ageOn('1996-12-07', today), 30, 'age on birthday');
+eq(L.ageOn('1996-02-30', today), null, 'invalid date');
+eq(L.ageOn('', today), null, 'empty date');
+eq(L.ageOn('2030-01-01', today), null, 'future date');
+eq(L.longDate('1996-03-14'), '14 March 1996', 'long date');
+const s = L.defaultSections();
+ok(!JSON.stringify(s).toLowerCase().match(/religion|caste|community|gotra/), 'no religion or caste rows by default');
+eq(s.map((x) => x.id), ['personal', 'family', 'education', 'career', 'contact'], 'five sections');
+s[0].rows.find((x) => x.key === 'dob').value = '1996-03-14'; s[0].rows.find((x) => x.key === 'name').value = 'Asha Rao';
+s[0].rows.push({ key: 'c1', label: 'Hobbies', value: 'Chess', custom: true });
+const shown = L.shownRows(s, today);
+eq(shown.length, 1, 'empty sections are left out'); eq(shown[0].rows.map((x) => x.label), ['Full name', 'Date of birth', 'Age', 'Hobbies'], 'rows with values only');
+eq(shown[0].rows[2].value, '30 years', 'age fills itself');
+const back = L.restore(L.serialise(s, 'Biodata')); eq(back.sections[0].rows.length, s[0].rows.length, 'round trip');
+eq(L.restore('nonsense'), null, 'bad save rejected'); eq(L.restore('{"v":2}'), null, 'wrong version rejected');

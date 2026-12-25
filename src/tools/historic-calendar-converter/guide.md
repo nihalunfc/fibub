@@ -52,6 +52,8 @@ The list in the example also shows that the Battle of Hastings, 14 October 1066 
 
 **Why can a Hijri date differ by a day from the one I know?** In most countries the Islamic month begins when the new crescent moon is seen, or follows a national calendar such as Saudi Arabia's Umm al-Qura. The tabular calendar here is the standard arithmetic one, often used by historians; it can differ from those by one day, sometimes two. Check against an official source for religious dates.
 
+**Can I enter a date before the Hijra?** Not on the Hijri side: the Islamic calendar here starts at 1 Muharram AH 1 (16 July 622, Julian), and an earlier year is refused. Go the other way round instead — pick the Julian or Gregorian date and read the Islamic line, which continues the same arithmetic backwards and shows the year as a negative AH number (so a date historians would write 51 BH shows as −51 AH).
+
 **When does the day start?** Hebrew and Islamic days begin at sunset, so the evening before the Gregorian date shown already belongs to that day.
 
 **Which countries used which calendar?** Spain, Portugal, Italy and Poland switched in 1582, France in December 1582, the Protestant German states in 1700, Britain and its colonies in 1752, Russia in 1918 and Greece in 1923. For other places, choose Julian or Gregorian yourself.

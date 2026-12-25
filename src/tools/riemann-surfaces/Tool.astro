@@ -1,0 +1,316 @@
+---
+// #T1333 Riemann surfaces: sheets of roots, the logarithm and sqrt((z-a)(z-b)) in 3D, with a walker that shows monodromy.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rs">
+  <div class="ax-card">
+    <div class="ax-row">
+      <label class="rs-exl">Example <select class="rs-ex" aria-label="Example">
+        <optgroup label="Multi-valued functions">
+          <option value="sqrt" selected>√z: two sheets</option>
+          <option value="cbrt">z^(1/3): three sheets</option>
+          <option value="r4">z^(1/4): four sheets</option>
+          <option value="p23">z^(2/3): three sheets, turns twice as fast</option>
+          <option value="log">log z: a spiral staircase of sheets</option>
+          <option value="two">√((z − a)(z − b)): two branch points</option>
+        </optgroup>
+        <optgroup label="Broken or strange">
+          <option value="mod">Plotting |w| hides the sheets</option>
+          <option value="cut">Principal value: the branch cut jumps</option>
+          <option value="same">a = b: the branching disappears</option>
+          <option value="inf">log z has infinitely many sheets</option>
+        </optgroup>
+      </select></label>
+    </div>
+    <p class="ax-help rs-note" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="rs-cv" role="img" aria-label="Riemann surface"></canvas>
+    <p class="ax-help">Drag to turn, pinch or scroll to zoom. The flat floor is the z-plane; the height above it is the part of w you choose. Every colour band is one sheet. The black line is the branch cut where the principal value jumps.</p>
+    <div class="ax-row rs-opts">
+      <label>Height shows <select class="rs-h"><option value="re">Real part of w</option><option value="im" selected>Imaginary part of w</option><option value="abs">Size |w|</option></select></label>
+      <label>Colour <select class="rs-c"><option value="sheet" selected>by sheet</option><option value="phase">by angle of w</option></select></label>
+      <label>Show <select class="rs-s"><option value="all" selected>all sheets</option></select></label>
+      <label class="ax-check"><input type="checkbox" class="rs-spin" /> Turn slowly</label>
+    </div>
+    <div class="rs-params"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Walk round a branch point</h2>
+    <p class="ax-help">A dot walks along a circle in the z-plane. On the surface it climbs from sheet to sheet. Drag the slider, or press Walk.</p>
+    <div class="ax-row">
+      <button type="button" class="btn rs-walk">Walk</button>
+      <label class="rs-wl">Angle walked <input type="range" class="rs-wa" min="0" max="1080" step="1" value="0" aria-label="Angle walked" /><b class="rs-wv">0°</b></label>
+    </div>
+    <div class="ax-row rs-loopsel" hidden><label>Loop goes round <select class="rs-lp"><option value="a">branch point a only</option><option value="both">both branch points</option></select></label></div>
+    <p class="rs-read" aria-live="polite"></p>
+    <p class="ax-help rs-mono"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><button type="button" class="btn secondary small rs-png">Download PNG</button></div>
+    <p class="ax-help">A Riemann surface is the honest domain of a multi-valued function: instead of choosing one value of √z for each z, it lays out all of them as sheets glued along the cuts, so the function becomes single-valued on the surface. The tool draws the surface as a graph over the z-plane; sheets pass through each other in this picture only because 3D has too few directions (the real surface does not cross itself).</p>
+  </div>
+</div>
+
+<style is:inline>
+  .rs-exl { flex: 1 1 260px; max-width: 520px; }
+  .rs-note { min-height: 1.3em; color: var(--ink); margin: 8px 0 0; }
+  .rs-cv { display: block; width: 100%; max-width: 680px; margin: 0 auto; aspect-ratio: 1 / 1; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: grab; background: var(--bg); }
+  .rs-opts { margin-top: 8px; }
+  .rs-params { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-top: 8px; }
+  .ax .rs-p { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 3.6em; gap: 8px; align-items: center; font-size: 15px; min-height: 40px; }
+  .rs-p b { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+  .rs-p input[type=range] { width: 100%; accent-color: var(--accent); }
+  .rs-p span { font-variant-numeric: tabular-nums; text-align: right; }
+  .ax .rs-wl { display: inline-flex; flex-direction: row; gap: 8px; align-items: center; flex: 1 1 240px; }
+  .rs-wl input { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .rs-wl b { min-width: 3.6em; font-variant-numeric: tabular-nums; }
+  .rs-read { margin: 8px 0 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 2.6em; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/riemann-surfaces';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.rs')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const cv = q<HTMLCanvasElement>('.rs-cv');
+  type St = { kind: R.Kind; p: number; q: number; a: R.C; b: R.C; sheets: number; cutAngle: number; rho: number; h: 're' | 'im' | 'abs'; col: 'sheet' | 'phase'; only: number; loop: 'a' | 'both'; R: number };
+  type Ex = Partial<St> & { note: string; broken?: boolean };
+  const EX: Record<string, Ex> = {
+    sqrt: { kind: 'root', p: 1, q: 2, h: 'im', note: 'Two sheets glued: go once round 0 and you arrive on the other sheet with the sign of √z flipped; go round twice and you are home. The surface is one connected piece with a single branch point at 0 (and at ∞).' },
+    cbrt: { kind: 'root', p: 1, q: 3, h: 'im', note: 'Three sheets. One loop round 0 rotates the value by 120 degrees (multiplies by e^(2πi/3)); three loops bring you back.' },
+    r4: { kind: 'root', p: 1, q: 4, h: 'im', note: 'Four sheets; each loop turns w by 90 degrees.' },
+    p23: { kind: 'root', p: 2, q: 3, h: 'im', note: 'z^(2/3) = (z^(1/3))². Still three sheets, but one loop now turns w by 240 degrees (2 × 120).' },
+    log: { kind: 'log', sheets: 3, h: 'im', note: 'The logarithm: Im log z = the total angle turned, so the surface is a helicoid, a spiral staircase. Every loop round 0 adds 2πi and puts you on the next sheet up; the staircase never closes.' },
+    two: { kind: 'sqrt2', a: [-1, 0], b: [1, 0], h: 'im', R: 2.6, note: 'Two branch points at a and b with the cut joining them. A loop round one flips the sign of w; a loop round both comes back to the same sheet. This is the simplest elliptic-like surface and is topologically a sphere.' },
+    mod: { kind: 'root', p: 1, q: 2, h: 'abs', note: 'Broken: if you draw only the size |w| the two sheets of √z lie exactly on top of each other (|−w| = |w|), so the picture shows one surface and hides the second. A picture can lose sheets.' },
+    cut: { kind: 'root', p: 1, q: 2, h: 'im', only: 0, cutAngle: 3.14159, note: 'Broken: one sheet alone is the "principal value". Its edge at the cut (black) jumps from one height to its mirror image, so the function looks discontinuous. The jump is not in the function but in the choice of cut: change Cut angle and the jump moves.' },
+    same: { kind: 'sqrt2', a: [0.5, 0], b: [0.5, 0], h: 'im', R: 2.6, note: 'Broken: when a = b the two branch points merge and cancel: √((z − a)²) = z − a is single-valued. Drag b’s slider away from a and the surface appears again.' },
+    inf: { kind: 'log', sheets: 8, h: 'im', R: 1.6, note: 'log z has infinitely many sheets, one for each 2πi step. The tool can only draw a few (the Sheets slider, up to 10); the staircase actually goes on up and down forever.' },
+  };
+  const DEF: St = { kind: 'root', p: 1, q: 2, a: [-1, 0], b: [1, 0], sheets: 3, cutAngle: Math.PI, rho: 1.2, h: 'im', col: 'sheet', only: -1, loop: 'a', R: 2 };
+  let st: St = { ...DEF };
+
+  // ---- params ----
+  type Def = { label: string; min: number; max: number; step: number; get: () => number; set: (v: number) => void; show: () => boolean };
+  const defs: Def[] = [
+    { label: 'Sheets', min: 2, max: 10, step: 1, get: () => st.sheets, set: (v) => { st.sheets = v; }, show: () => st.kind === 'log' },
+    { label: 'a (real)', min: -2, max: 2, step: 0.05, get: () => st.a[0], set: (v) => { st.a = [v, st.a[1]]; }, show: () => st.kind === 'sqrt2' },
+    { label: 'a (imag)', min: -2, max: 2, step: 0.05, get: () => st.a[1], set: (v) => { st.a = [st.a[0], v]; }, show: () => st.kind === 'sqrt2' },
+    { label: 'b (real)', min: -2, max: 2, step: 0.05, get: () => st.b[0], set: (v) => { st.b = [v, st.b[1]]; }, show: () => st.kind === 'sqrt2' },
+    { label: 'b (imag)', min: -2, max: 2, step: 0.05, get: () => st.b[1], set: (v) => { st.b = [st.b[0], v]; }, show: () => st.kind === 'sqrt2' },
+    { label: 'Cut angle (°)', min: -180, max: 180, step: 5, get: () => Math.round((st.cutAngle * 180) / Math.PI), set: (v) => { st.cutAngle = (v * Math.PI) / 180; }, show: () => st.kind !== 'sqrt2' },
+    { label: 'Loop radius', min: 0.2, max: 2.4, step: 0.05, get: () => st.rho, set: (v) => { st.rho = v; }, show: () => true },
+  ];
+  const pbox = q('.rs-params');
+  const prow = defs.map((d) => {
+    const el = document.createElement('label'); el.className = 'rs-p';
+    el.innerHTML = `<b>${d.label}</b><input type="range" min="${d.min}" max="${d.max}" step="${d.step}" aria-label="${d.label}" /><span></span>`;
+    const r = el.querySelector('input')!, s = el.querySelector('span')!;
+    r.addEventListener('input', () => { d.set(Number(r.value)); s.textContent = r.value; setSheets(); rebuild(); });
+    pbox.append(el); return { d, el, r, s };
+  });
+  const syncParams = () => { for (const x of prow) { x.el.hidden = !x.d.show(); x.r.value = String(x.d.get()); x.s.textContent = String(Math.round(x.d.get() * 100) / 100); } };
+
+  const spec = (): R.Spec => ({ kind: st.kind, p: st.p, q: st.q, a: st.a, b: st.b, sheets: st.sheets });
+  const nSheets = () => R.sheetCount(spec());
+
+  // ---- mesh ----
+  type Quad = { v: [number, number, number][]; w: R.C[]; sheet: number };
+  let quads: Quad[] = [], cutLines: [number, number, number][][] = [], flatNote = '';
+  const heightOf = (w: R.C) => st.h === 're' ? w[0] : st.h === 'im' ? w[1] : R.cabs(w);
+  function point(r: number, t: number, sheet: number): { v: [number, number, number]; w: R.C } {
+    let w: R.C, x: number, y: number;
+    if (st.kind === 'sqrt2') { x = r; y = t; w = R.sqrt2W(st.a, st.b, [r, t]); if (sheet === 1) w = [-w[0], -w[1]]; return { v: [x, y, heightOf(w)], w }; }
+    x = r * Math.cos(t); y = r * Math.sin(t);
+    w = st.kind === 'log' ? R.logW(r, t) : R.rootW(st.p, st.q, r, t);
+    return { v: [x, y, heightOf(w)], w };
+  }
+  function build() {
+    quads = []; cutLines = [];
+    const S = nSheets(), Rm = st.R;
+    if (st.kind === 'sqrt2') {
+      const N = 56, step = (2 * Rm) / N, thr = 1.6 * Math.sqrt(step) + 0.05;
+      for (let sh = 0; sh < 2; sh++) {
+        if (st.only >= 0 && st.only !== sh) continue;
+        const g: ReturnType<typeof point>[][] = [];
+        for (let i = 0; i <= N; i++) { const row = []; for (let j = 0; j <= N; j++) row.push(point(-Rm + i * step, -Rm + j * step, sh)); g.push(row); }
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+          const c = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]];
+          if ((c[0].v[0] ** 2 + c[0].v[1] ** 2) > Rm * Rm * 1.1) continue;
+          let big = false; for (let k = 0; k < 4; k++) { const a = c[k].w, b = c[(k + 1) % 4].w; if (R.cabs(R.csub(a, b)) > thr) big = true; }
+          if (big) continue;
+          quads.push({ v: c.map((p) => p.v), w: c.map((p) => p.w), sheet: sh });
+        }
+      }
+      // the cut: the segment from a to b, drawn on both sheets
+      for (let sh = 0; sh < 2; sh++) { const l: [number, number, number][] = []; for (let k = 0; k <= 30; k++) { const z: R.C = [st.a[0] + (st.b[0] - st.a[0]) * k / 30, st.a[1] + (st.b[1] - st.a[1]) * k / 30]; let w = R.sqrt2W(st.a, st.b, [z[0] + 1e-6 * (st.b[1] - st.a[1]), z[1] - 1e-6 * (st.b[0] - st.a[0])]); if (sh) w = [-w[0], -w[1]]; l.push([z[0], z[1], heightOf(w)]); } cutLines.push(l); }
+      return;
+    }
+    const NR = 26, NT = 64, r0 = 0.03;
+    for (let sh = 0; sh < S; sh++) {
+      if (st.only >= 0 && st.only !== sh) continue;
+      const t0 = st.cutAngle + sh * R.TAU, g: ReturnType<typeof point>[][] = [];
+      for (let i = 0; i <= NR; i++) { const r = r0 + (Rm - r0) * Math.pow(i / NR, 1.4), row = []; for (let j = 0; j <= NT; j++) row.push(point(r, t0 + (R.TAU * j) / NT, sh)); g.push(row); }
+      for (let i = 0; i < NR; i++) for (let j = 0; j < NT; j++) { const c = [g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]]; quads.push({ v: c.map((p) => p.v), w: c.map((p) => p.w), sheet: sh }); }
+      const l: [number, number, number][] = []; for (let i = 0; i <= NR; i++) l.push(g[i][0].v); cutLines.push(l);
+      const l2: [number, number, number][] = []; for (let i = 0; i <= NR; i++) l2.push(g[i][NT].v); if (st.only >= 0) cutLines.push(l2);
+    }
+    // sheets after the last one are not drawn when "only" selects one
+  }
+
+  // ---- drawing ----
+  let yaw = 0.7, pitch = 0.5, zoom = 1, W = 400;
+  const OKI = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8c8c8c', '#F0E442', '#7a3b8e', '#2e6b30'];
+  const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  function proj(p: [number, number, number], zs: number): [number, number, number] {
+    const x = p[0], y = p[2] * zs, z = -p[1]; // z-plane is the floor; world up is the height
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+    const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y1 = cx * y - sx * z1, z2 = sx * y + cx * z1;
+    const d = 9, k = d / (d - z2), s = (W / 2 / (st.R * 1.35)) * zoom;
+    return [W / 2 + x1 * k * s, W / 2 - y1 * k * s - W * 0.02, z2];
+  }
+  let zs = 1;
+  function vscale() { let m = 0; for (const qd of quads) for (const v of qd.v) if (Number.isFinite(v[2])) m = Math.max(m, Math.abs(v[2])); zs = m > 0 ? Math.min(1.3, (st.R * 0.9) / m) : 1; }
+  let walkPts: { z: R.C; w: R.C; sheet: number }[] = [];
+  function draw() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    W = Math.max(240, Math.round(cv.clientWidth || 360)); cv.width = Math.round(W * dpr); cv.height = Math.round(W * dpr);
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const pal = pagePalette(), light = pal.bg === '#ffffff';
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    // floor: circle and axes of the z-plane
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1;
+    for (const [a, b] of [[[-st.R, 0, 0], [st.R, 0, 0]], [[0, -st.R, 0], [0, st.R, 0]]] as [number, number, number][][]) { const p = proj(a, zs), r = proj(b, zs); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(r[0], r[1]); ctx.stroke(); }
+    ctx.beginPath(); for (let k = 0; k <= 72; k++) { const t = (k / 72) * R.TAU, p = proj([st.R * Math.cos(t), st.R * Math.sin(t), 0], zs); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+    const lx = proj([st.R * 1.12, 0, 0], zs), ly = proj([0, -st.R * 1.12, 0], zs); ctx.fillText('Re z', lx[0], lx[1]); ctx.fillText('Im z', ly[0], ly[1]);
+    // quads, far to near
+    const L = [-0.4, 0.8, 0.5], ln = Math.hypot(...L);
+    type Pq = { d: number; pts: [number, number][]; col: string };
+    const list: Pq[] = [];
+    for (const qd of quads) {
+      const P = qd.v.map((v) => proj(Number.isFinite(v[2]) ? v : [v[0], v[1], 0], zs));
+      if (qd.v.some((v) => !Number.isFinite(v[2]))) continue;
+      const d = (P[0][2] + P[1][2] + P[2][2] + P[3][2]) / 4;
+      // shading from the screen-space normal
+      const ax = P[2][0] - P[0][0], ay = P[2][1] - P[0][1], bx = P[3][0] - P[1][0], by = P[3][1] - P[1][1];
+      const nz = ax * by - ay * bx; // sign of the facing
+      // normal in 3D world from the unprojected corners
+      const e1 = [qd.v[2][0] - qd.v[0][0], qd.v[2][2] * zs - qd.v[0][2] * zs, -(qd.v[2][1] - qd.v[0][1])], e2 = [qd.v[3][0] - qd.v[1][0], qd.v[3][2] * zs - qd.v[1][2] * zs, -(qd.v[3][1] - qd.v[1][1])];
+      let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const nl = Math.hypot(...n) || 1; n = n.map((x) => x / nl);
+      const lit = 0.55 + 0.45 * Math.abs((n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / ln); void nz;
+      let rgb: number[];
+      if (st.col === 'sheet') rgb = hex(OKI[qd.sheet % OKI.length]);
+      else { const wc: R.C = [(qd.w[0][0] + qd.w[2][0]) / 2, (qd.w[0][1] + qd.w[2][1]) / 2], h = ((R.carg(wc) * 180) / Math.PI + 360) % 360; rgb = hsl(h, 0.8, 0.5); }
+      const f = light ? lit : lit * 0.9 + 0.1;
+      list.push({ d, pts: P.map((p) => [p[0], p[1]] as [number, number]), col: `rgb(${Math.round(rgb[0] * f)},${Math.round(rgb[1] * f)},${Math.round(rgb[2] * f)})` });
+    }
+    list.sort((a, b) => a.d - b.d);
+    for (const q2 of list) { ctx.beginPath(); ctx.moveTo(q2.pts[0][0], q2.pts[0][1]); for (let k = 1; k < 4; k++) ctx.lineTo(q2.pts[k][0], q2.pts[k][1]); ctx.closePath(); ctx.fillStyle = q2.col; ctx.fill(); ctx.strokeStyle = q2.col; ctx.lineWidth = 0.6; ctx.stroke(); }
+    // cut lines
+    ctx.lineWidth = 3; ctx.strokeStyle = light ? '#000' : '#fff'; ctx.lineJoin = 'round';
+    for (const l of cutLines) { ctx.beginPath(); l.forEach((v, k) => { if (!Number.isFinite(v[2])) return; const p = proj(v, zs); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+    // walker
+    const ang = Number(q<HTMLInputElement>('.rs-wa').value);
+    const upto = Math.floor((walkPts.length - 1) * Math.min(1, ang / (Number(q<HTMLInputElement>('.rs-wa').max))));
+    if (walkPts.length > 1) {
+      const maxA = Number(q<HTMLInputElement>('.rs-wa').max), idx = Math.round((ang / maxA) * (walkPts.length - 1));
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath();
+      for (let k = 0; k <= idx; k++) { const w = walkPts[k]; const p = proj([w.z[0], w.z[1], heightOf(w.w)], zs); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke(); ctx.setLineDash([]);
+      const w = walkPts[idx], pp = proj([w.z[0], w.z[1], heightOf(w.w)], zs), pf = proj([w.z[0], w.z[1], 0], zs);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pf[0], pf[1]); ctx.lineTo(pp[0], pp[1]); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pf[0], pf[1], 4, 0, 7); ctx.fillStyle = pal.muted; ctx.fill();
+      ctx.beginPath(); ctx.arc(pp[0], pp[1], 7, 0, 7); ctx.fillStyle = pal.bg; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = pal.ink; ctx.stroke();
+      reading(idx);
+    }
+    void upto;
+    cv.setAttribute('aria-label', `Riemann surface with ${nSheets()} ${nSheets() === 1 ? 'sheet' : 'sheets'}${st.kind === 'log' ? ' (of infinitely many)' : ''}, ${quads.length} patches`);
+  }
+  function hsl(h: number, s: number, l: number): number[] {
+    const a = s * Math.min(l, 1 - l), f = (n: number) => { const k = (n + h / 30) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [f(0) * 255, f(8) * 255, f(4) * 255];
+  }
+
+  // ---- walker ----
+  const fmt = (x: number) => String(Number((Math.abs(x) < 1e-9 ? 0 : x).toFixed(3)));
+  const fc = (w: R.C) => `${fmt(w[0])} ${w[1] < 0 ? '−' : '+'} ${fmt(Math.abs(w[1]))}i`;
+  function buildWalk() {
+    const maxA = Number(q<HTMLInputElement>('.rs-wa').max), turns = maxA / 360, steps = 360 * turns;
+    let centre: R.C = [0, 0], rho = st.rho;
+    if (st.kind === 'sqrt2') { if (st.loop === 'a') { centre = st.a; rho = Math.min(st.rho, Math.max(0.1, R.cabs(R.csub(st.b, st.a)) * 0.45)); } else { centre = [(st.a[0] + st.b[0]) / 2, (st.a[1] + st.b[1]) / 2]; rho = Math.max(st.rho, R.cabs(R.csub(st.b, st.a)) / 2 * 1.5); } }
+    // start at angle 0 or on the cut so the first sheet is sheet 0
+    const start = st.kind === 'sqrt2' ? (st.loop === 'a' ? R.carg(R.csub(st.a, st.b)) : R.carg(R.csub(st.b, st.a))) : st.cutAngle; // sqrt2: start outside the segment [a, b]
+    const path = R.loop(centre, rho, turns, steps, start);
+    let w0: R.C;
+    if (st.kind === 'sqrt2') w0 = R.sqrt2W(st.a, st.b, path[0]); else if (st.kind === 'log') w0 = R.logW(rho, start + 1e-9); else w0 = R.rootW(st.p, st.q, rho, start + 1e-9);
+    const ws = R.continueAlong(spec(), path, w0);
+    walkPts = path.map((z, k) => {
+      let sheet = 0;
+      if (st.kind === 'sqrt2') { const f1 = R.sqrt2W(st.a, st.b, z); sheet = (ws[k][0] * f1[0] + ws[k][1] * f1[1]) >= 0 ? 0 : 1; }
+      else { const tt = (R.TAU * k * turns) / steps; sheet = Math.floor(tt / R.TAU + 1e-9); if (st.kind === 'root') sheet = sheet % st.q; }
+      return { z, w: ws[k], sheet };
+    });
+    const m = R.monodromy(spec()); q('.rs-mono').textContent = st.kind === 'sqrt2' ? `One loop: ${st.loop === 'a' ? m.text.split(';')[0] : 'round both branch points, w comes back to the same sheet'}.` : `One loop round 0: ${m.text}.`;
+  }
+  function reading(idx: number) {
+    const w = walkPts[idx]; if (!w) return;
+    const loops = (idx / (walkPts.length - 1)) * (Number(q<HTMLInputElement>('.rs-wa').max) / 360);
+    q('.rs-read').textContent = `After ${fmt(loops)} loops: z = ${fc(w.z)}, w = ${fc(w.w)}, on sheet ${w.sheet + 1}${st.kind === 'log' ? ' (counting up from the start)' : ` of ${nSheets()}`}.`;
+  }
+  const wa = q<HTMLInputElement>('.rs-wa');
+  wa.addEventListener('input', () => { q('.rs-wv').textContent = `${wa.value}°`; draw(); });
+  let walking = 0;
+  q('.rs-walk').addEventListener('click', () => {
+    if (walking) { cancelAnimationFrame(walking); walking = 0; q('.rs-walk').textContent = 'Walk'; return; }
+    q('.rs-walk').textContent = 'Stop';
+    if (Number(wa.value) >= Number(wa.max)) wa.value = '0';
+    const tick = () => { wa.value = String(Math.min(Number(wa.max), Number(wa.value) + 3)); q('.rs-wv').textContent = `${wa.value}°`; draw(); if (Number(wa.value) >= Number(wa.max)) { walking = 0; q('.rs-walk').textContent = 'Walk'; return; } walking = requestAnimationFrame(tick); };
+    walking = requestAnimationFrame(tick);
+  });
+
+  // ---- state ----
+  function rebuild() { build(); vscale(); buildWalk(); draw(); }
+  function setSheets() {
+    const sel = q<HTMLSelectElement>('.rs-s'), S = nSheets();
+    sel.innerHTML = '<option value="all">all sheets</option>' + Array.from({ length: S }, (_, k) => `<option value="${k}">sheet ${k + 1} only</option>`).join('');
+    sel.value = st.only >= 0 && st.only < S ? String(st.only) : 'all';
+  }
+  function apply(id: string) {
+    const e = EX[id]; st = { ...DEF, ...e } as St;
+    const n = q('.rs-note'); n.textContent = e.note; n.classList.toggle('rs-broken', !!e.broken);
+    q<HTMLSelectElement>('.rs-h').value = st.h; q<HTMLSelectElement>('.rs-c').value = st.col;
+    q('.rs-loopsel').hidden = st.kind !== 'sqrt2';
+    wa.max = String(st.kind === 'log' ? 1080 : st.kind === 'root' ? 360 * st.q : 720); wa.value = '0'; q('.rs-wv').textContent = '0°';
+    setSheets(); syncParams(); rebuild();
+  }
+  q('.rs-ex').addEventListener('change', (e) => apply((e.target as HTMLSelectElement).value));
+  q('.rs-h').addEventListener('change', (e) => { st.h = (e.target as HTMLSelectElement).value as St['h']; rebuild(); });
+  q('.rs-c').addEventListener('change', (e) => { st.col = (e.target as HTMLSelectElement).value as St['col']; draw(); });
+  q('.rs-s').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; st.only = v === 'all' ? -1 : Number(v); rebuild(); });
+  q('.rs-lp').addEventListener('change', (e) => { st.loop = (e.target as HTMLSelectElement).value as 'a' | 'both'; rebuild(); });
+  q('.rs-png').addEventListener('click', () => { draw(); cv.toBlob((b) => { if (b) save(b, 'riemann-surface.png', 'image/png'); }); });
+
+  // spin + drag
+  const spin = q<HTMLInputElement>('.rs-spin'); let raf = 0;
+  const loopSpin = () => { raf = 0; if (!spin.checked) return; yaw += 0.006; draw(); raf = requestAnimationFrame(loopSpin); };
+  spin.addEventListener('change', () => { if (spin.checked && !raf) raf = requestAnimationFrame(loopSpin); });
+  const pts = new Map<number, { x: number; y: number }>(); let pinch = 0;
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => {
+    const o = pts.get(e.pointerId); if (!o) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom = Math.max(0.5, Math.min(4, zoom * d / pinch)); pinch = d; }
+    else { yaw += (e.clientX - o.x) * 0.01; pitch = Math.max(-1.4, Math.min(1.4, pitch + (e.clientY - o.y) * 0.01)); }
+    draw();
+  });
+  const up = (e: PointerEvent) => { pts.delete(e.pointerId); pinch = 0; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.5, Math.min(4, zoom * Math.exp(-e.deltaY * 0.001))); draw(); }, { passive: false });
+  new ResizeObserver(() => { if (Math.round(cv.clientWidth) !== W) draw(); }).observe(cv);
+  apply('sqrt');
+  void flatNote;
+</script>

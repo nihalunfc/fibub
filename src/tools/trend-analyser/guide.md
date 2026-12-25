@@ -12,7 +12,7 @@ order: 2
 icon: chart
 works: offline
 updated: 2026-11-08
-related: [koppen-climate, reliability-analysis, plot-maker, uncertainty-calculator]
+related: [koppen-climate, reliability-analysis, plot-maker, uncertainty-calculator, interrupted-time-series]
 sources:
   - "Mann-Kendall test with the tie correction: Mann (1945) and Kendall (1975), as described by Gilbert, R. O. (1987), Statistical Methods for Environmental Pollution Monitoring; Sen's slope: Sen (1968), with Gilbert's confidence interval and Conover's intercept."
   - "Autocorrelation correction: Hamed, K. H. and Rao, A. R. (1998), Journal of Hydrology 204, 182 to 196. Seasonal test: Hirsch, Slack and Smith (1982), Water Resources Research 18, 107 to 121. Change point: Pettitt, A. N. (1979), Applied Statistics 28, 126 to 135."

@@ -1,0 +1,18 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/bike-gear-calculator.ts';
+const w = { iso: 622, tyre: 25 };
+eq(L.rollDiameterMm(w), 672, 'rolling diameter');
+near(L.circumferenceM(w), 2.11115, 1e-4, 'circumference');
+const g = L.gears([50], [11], w, 172.5, [90]);
+near(g[0].ratio, 4.54545, 1e-4, 'ratio'); near(g[0].inches, 120.258, 0.01, 'gear inches');
+near(g[0].metres, 9.5961, 1e-3, 'development'); near(g[0].speeds[0], 51.82, 0.02, 'km/h at 90 rpm');
+near(g[0].gain, 8.8538, 1e-3, 'gain ratio');
+eq(L.parseTeeth('50, 34'), [50, 34], 'parse comma'); eq(L.parseTeeth('11 12/13'), [11, 12, 13], 'parse mixed');
+eq(L.parseTeeth('50, x'), null, 'parse bad'); eq(L.parseTeeth('3'), null, 'too small');
+const all = L.gears([50, 34], [11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28], w, 172.5, [90]);
+eq(all.length, 22, '22 gears'); ok(all[0].ratio < all[21].ratio && all[0].ring === 34 && all[0].cog === 28, 'sorted easiest first');
+const s = L.summarise(all);
+near(s.low.ratio, 34 / 28, 1e-9, 'low gear'); near(s.high.ratio, 50 / 11, 1e-9, 'high gear');
+ok(s.overlaps > 0, 'cross-chain overlaps found (50x28 vs 34x19 near)');
+eq(L.summarise(L.gears([40], [10, 12, 14], w, 172.5, [90])).overlaps, 0, 'single ring has no ring overlaps');
+near(L.kmhToMph(16.09344), 10, 1e-6, 'mph');

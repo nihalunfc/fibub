@@ -1,0 +1,105 @@
+---
+// #T1921 Powerlifting score. Maths in src/lib/everyday/powerlifting-score.ts.
+---
+<div class="tool-ui pl">
+  <section class="panel">
+    <h2>Your numbers</h2>
+    <div class="pl-grid">
+      <label>Units <select data-k="unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+      <label>Sex (as the formulas use it) <select data-k="sex"><option value="male">Male</option><option value="female">Female</option></select></label>
+      <label>Bodyweight <input data-k="bw" inputmode="decimal" value="83" /></label>
+      <label><span class="pl-tl">Total (squat + bench + deadlift)</span> <input data-k="total" inputmode="decimal" value="600" /></label>
+      <label>What was lifted <select data-k="lifts"><option value="total">Three-lift total</option><option value="bench">Bench press only</option></select></label>
+      <label>Gear (for IPF GL) <select data-k="gear"><option value="classic">Classic (raw)</option><option value="equipped">Equipped</option></select></label>
+    </div>
+    <details class="pl-add">
+      <summary>Add up three lifts for me</summary>
+      <div class="pl-grid">
+        <label>Squat <input data-k="sq" inputmode="decimal" /></label>
+        <label>Bench <input data-k="bp" inputmode="decimal" /></label>
+        <label>Deadlift <input data-k="dl" inputmode="decimal" /></label>
+      </div>
+      <p class="pl-help">Fill any of these and the total box above becomes their sum.</p>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pl-say"></p>
+    <div class="pl-cards"></div>
+    <p class="pl-note"></p>
+    <p class="pl-actions"><button type="button" class="btn pl-copy">Copy result</button></p>
+  </section>
+  <section class="panel pl-work">
+    <h2>The working</h2>
+    <div class="pl-scroll"><table class="pl-tbl"><thead><tr><th>Formula</th><th>Multiplier at your bodyweight</th><th>Points</th></tr></thead><tbody class="pl-body"></tbody></table></div>
+    <h2 class="pl-h2">Total needed at your bodyweight</h2>
+    <div class="pl-scroll"><table class="pl-tbl"><thead><tr><th>Goal</th><th>Total needed</th></tr></thead><tbody class="pl-goals"></tbody></table></div>
+    <p class="pl-help">Points compare lifters of different sizes. They are a ranking tool, not a measure of health. The formulas are listed with their sources in the guide below. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .pl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pl .panel { padding: 16px; }
+  .pl h2 { font-size: 17px; margin: 0 0 10px; }
+  .pl h2.pl-h2 { margin-top: 18px; }
+  .pl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .pl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pl input, .pl select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .pl-add { margin-top: 12px; } .pl-add summary { cursor: pointer; padding: 8px 0; color: var(--accent); }
+  .pl-cards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+  .pl-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .pl-card b { display: block; font-size: 28px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .pl-card span { color: var(--muted); font-size: 13px; }
+  .pl-say:empty, .pl-note:empty { display: none; }
+  .pl-say { margin: 0 0 8px; } .pl-note { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .pl-scroll { overflow-x: auto; }
+  .pl-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .pl-tbl th, .pl-tbl td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .pl-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .pl-actions { margin: 12px 0 0; }
+</style>
+
+<script>
+  import { score, parseNum, totalFor, dotsCoef, wilksCoef, glCoef } from '../../lib/everyday/powerlifting-score';
+  import type { Sex, Gear, Lifts } from '../../lib/everyday/powerlifting-score';
+  const root = document.querySelector<HTMLElement>('.pl')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const r1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const r2 = (n: number) => n.toFixed(2);
+  let text = '', lastUnit = 'kg';
+  function run(e?: Event) {
+    const target = e?.target as HTMLElement | undefined;
+    const unit = f('unit').value as 'kg' | 'lb';
+    if (unit !== lastUnit) { // convert the numbers on screen when the unit is switched
+      const k = unit === 'lb' ? 1 / 0.45359237 : 0.45359237;
+      for (const id of ['bw', 'total', 'sq', 'bp', 'dl']) { const v = parseNum(f(id).value); if (v > 0) f(id).value = String(Math.round(v * k * 10) / 10); }
+      lastUnit = unit;
+    }
+    const three = ['sq', 'bp', 'dl'].map((k) => parseNum(f(k).value));
+    if (target && ['sq', 'bp', 'dl'].includes(target.dataset.k || '') && three.some((v) => v > 0)) f('total').value = String(Math.round(three.reduce((a, b) => a + Math.max(0, b), 0) * 10) / 10);
+    const lifts = f('lifts').value as Lifts;
+    q('.pl-tl').textContent = lifts === 'bench' ? 'Best bench press' : 'Total (squat + bench + deadlift)';
+    const s = score(parseNum(f('total').value), parseNum(f('bw').value), unit, f('sex').value as Sex, f('gear').value as Gear, lifts);
+    const cards = q('.pl-cards');
+    if (!s.ok) { q('.pl-say').textContent = s.message; cards.innerHTML = ''; q('.pl-note').textContent = ''; q('.pl-body').innerHTML = ''; q('.pl-goals').innerHTML = ''; text = ''; return; }
+    q('.pl-say').textContent = '';
+    cards.innerHTML = [['IPF GL points', s.gl, 'The IPF\'s own formula since 2020'], ['DOTS', s.dots, 'Used by many meets and apps'], ['Wilks (2020)', s.wilks, 'The older favourite, updated in 2020']]
+      .map(([n, v, d]) => `<div class="pl-card"><span>${n}</span><b>${r2(v as number)}</b><span>${d}</span></div>`).join('');
+    q('.pl-note').textContent = s.note;
+    const sexv = f('sex').value as Sex, gear = f('gear').value as Gear;
+    q('.pl-body').innerHTML = [['IPF GL', s.glCoef, s.gl], ['DOTS', s.dotsCoef, s.dots], ['Wilks (2020)', s.wilksCoef, s.wilks]]
+      .map(([n, c, p]) => `<tr><td>${n}</td><td>${(c as number).toFixed(4)} x ${r1(s.totalKg)} kg</td><td>${r2(p as number)}</td></tr>`).join('');
+    const goals: [string, number, number][] = [['DOTS 300', 300, dotsCoef(sexv, s.bwKg)], ['DOTS 400', 400, dotsCoef(sexv, s.bwKg)], ['DOTS 500', 500, dotsCoef(sexv, s.bwKg)], ['IPF GL 60', 60, glCoef(sexv, gear, lifts, s.bwKg)], ['IPF GL 80', 80, glCoef(sexv, gear, lifts, s.bwKg)], ['IPF GL 100', 100, glCoef(sexv, gear, lifts, s.bwKg)]];
+    const show = (kg: number) => unit === 'lb' ? `${Math.round(kg / 0.45359237)} lb (${Math.round(kg)} kg)` : `${Math.round(kg)} kg (${Math.round(kg / 0.45359237)} lb)`;
+    q('.pl-goals').innerHTML = goals.map(([n, p, c]) => `<tr><td>${n}</td><td>${show(totalFor(p, c))}</td></tr>`).join('');
+    text = `Powerlifting score: IPF GL ${r2(s.gl)}, DOTS ${r2(s.dots)}, Wilks (2020) ${r2(s.wilks)} (${sexv}, ${r1(s.bwKg)} kg bodyweight, ${r1(s.totalKg)} kg ${lifts === 'bench' ? 'bench' : 'total'}, ${gear})`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.pl-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.pl-copy').textContent = 'Copied'; } catch { q('.pl-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.pl-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

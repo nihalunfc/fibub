@@ -1,0 +1,168 @@
+---
+// #T1477 Chess clock
+import { PRESETS } from '../../lib/gaps/chess-clock';
+---
+<div class="tool-ui cc">
+  <div class="cc-halves">
+    <button type="button" class="cc-half cc-top" data-side="1" aria-label="Top player: tap after your move">
+      <span class="cc-who">Black</span><span class="cc-time">5:00</span><span class="cc-mv">Moves: 0</span>
+    </button>
+    <button type="button" class="cc-half cc-bot" data-side="0" aria-label="Bottom player: tap after your move">
+      <span class="cc-who">White</span><span class="cc-time">5:00</span><span class="cc-mv">Moves: 0</span>
+    </button>
+  </div>
+  <p class="cc-msg" aria-live="polite">Ready. After your move, tap your own half: that starts your opponent's clock.</p>
+  <div class="cc-bar">
+    <button type="button" class="cc-pause">Pause</button>
+    <button type="button" class="cc-reset">Reset</button>
+  </div>
+
+  <section class="panel">
+    <h3>Time control</h3>
+    <p class="cc-presets" aria-label="Presets">{PRESETS.map((p) => <button type="button" data-min={p.min} data-inc={p.inc}>{p.label}</button>)}</p>
+    <p class="cc-help">Minutes + seconds added per move. Changing anything below restarts the clock.</p>
+    <div class="cc-row">
+      <label>White minutes <input class="cc-m0" type="number" min="0.1" step="any" value="5" inputmode="decimal" /></label>
+      <label>White extra seconds <input class="cc-i0" type="number" min="0" step="1" value="0" inputmode="numeric" /></label>
+      <label>Black minutes <input class="cc-m1" type="number" min="0.1" step="any" value="5" inputmode="decimal" /></label>
+      <label>Black extra seconds <input class="cc-i1" type="number" min="0" step="1" value="0" inputmode="numeric" /></label>
+      <label>Extra time works as
+        <select class="cc-mode">
+          <option value="fischer">Fischer increment (added after each move)</option>
+          <option value="delay">Simple delay (clock waits first)</option>
+          <option value="bronstein">Bronstein delay (gives back time used)</option>
+          <option value="none">None</option>
+        </select>
+      </label>
+    </div>
+    <label class="cc-ck"><input type="checkbox" class="cc-same" checked /> Same for both sides</label>
+    <label class="cc-ck"><input type="checkbox" class="cc-flip" /> Turn the top half upside down (for two people face to face)</label>
+    <label class="cc-ck"><input type="checkbox" class="cc-snd" checked /> Beep when time is low and when it runs out</label>
+    <p class="cc-help"><b>Keys:</b> Left Shift = White's move done, Right Shift = Black's move done, Space = whoever's clock is running, P = pause.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .cc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cc .panel { padding: 16px; }
+  .cc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cc-halves { display: grid; gap: 8px; }
+  .cc-half { font: inherit; display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 36vh; padding: 12px; border: 3px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .cc-half .cc-time { font-size: clamp(56px, 20vw, 140px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .cc-half .cc-who { font-size: 18px; font-weight: 600; }
+  .cc-half .cc-mv { font-size: 14px; color: var(--muted); }
+  .cc-half.cc-on { border-color: var(--accent); background: var(--bg); box-shadow: inset 0 0 0 3px var(--accent); }
+  .cc-half.cc-low { background: #b00020; color: #fff; border-color: #b00020; }
+  .cc-half.cc-low .cc-mv { color: #fff; }
+  .cc-half.cc-lost { background: #7f0016; color: #fff; border-color: #7f0016; }
+  .cc-half.cc-lost .cc-mv { color: #fff; }
+  .cc-flip-on .cc-top { transform: rotate(180deg); }
+  .cc-msg { margin: 0; font-size: 14px; color: var(--muted); }
+  .cc-bar, .cc-presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .cc button:not(.cc-half) { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cc-help { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .cc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc .cc-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; color: var(--ink); }
+  .cc input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .cc input:not([type="checkbox"]), .cc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cc-row label:last-child { grid-column: 1 / -1; }
+</style>
+
+<script>
+  import { newGame, tap, pause, resume, remaining, flagCheck, fmt } from '../../lib/gaps/chess-clock';
+  import type { St, Mode } from '../../lib/gaps/chess-clock';
+  const root = document.querySelector('.cc') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const halves = [q('.cc-bot'), q('.cc-top')];
+  const msg = q('.cc-msg'), pauseBtn = q<HTMLButtonElement>('.cc-pause');
+  const m = [q<HTMLInputElement>('.cc-m0'), q<HTMLInputElement>('.cc-m1')];
+  const inc = [q<HTMLInputElement>('.cc-i0'), q<HTMLInputElement>('.cc-i1')];
+  const modeSel = q<HTMLSelectElement>('.cc-mode'), same = q<HTMLInputElement>('.cc-same'), flip = q<HTMLInputElement>('.cc-flip'), snd = q<HTMLInputElement>('.cc-snd');
+  let st: St;
+  let audio: AudioContext | null = null;
+  let lowBeeped = [-1, -1];
+  let flagBeeped = false;
+
+  const num = (el: HTMLInputElement, min: number) => { const v = Number(el.value); return Number.isFinite(v) && v >= min ? v : min; };
+  function cfg() {
+    const m0 = num(m[0], 0.1), i0 = num(inc[0], 0);
+    const m1 = same.checked ? m0 : num(m[1], 0.1), i1 = same.checked ? i0 : num(inc[1], 0);
+    return { ms: [m0 * 60000, m1 * 60000] as [number, number], inc: [i0 * 1000, i1 * 1000] as [number, number], mode: modeSel.value as Mode };
+  }
+  function restart() {
+    if (same.checked) { m[1].value = m[0].value; inc[1].value = inc[0].value; }
+    m[1].disabled = inc[1].disabled = same.checked;
+    st = newGame(cfg());
+    lowBeeped = [-1, -1]; flagBeeped = false;
+    msg.textContent = "Ready. After your move, tap your own half: that starts your opponent's clock.";
+    pauseBtn.textContent = 'Pause';
+    render();
+  }
+  function beep(freq: number, ms: number) {
+    if (!snd.checked) return;
+    try {
+      audio = audio || new AudioContext();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = freq; g.gain.value = 0.15;
+      o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + ms / 1000);
+    } catch {}
+  }
+  function render() {
+    const now = Date.now();
+    const f = flagCheck(st, now);
+    if (f >= 0 && st.flagged < 0) { st = { ...st, flagged: f, running: false, left: f === 0 ? [0, st.left[1]] : [st.left[0], 0] }; }
+    for (const s of [0, 1] as const) {
+      const r = remaining(st, now, s), el = halves[s];
+      (el.querySelector('.cc-time') as HTMLElement).textContent = fmt(r);
+      (el.querySelector('.cc-mv') as HTMLElement).textContent = 'Moves: ' + st.moves[s];
+      const low = r < 10000 && st.turn === s && st.flagged < 0;
+      el.classList.toggle('cc-on', st.running && st.turn === s);
+      el.classList.toggle('cc-low', low);
+      el.classList.toggle('cc-lost', st.flagged === s);
+      if (low && st.running) { const sec = Math.ceil(r / 1000); if (lowBeeped[s] !== sec) { lowBeeped[s] = sec; beep(880, 80); } }
+    }
+    if (st.flagged >= 0) {
+      msg.textContent = (st.flagged === 0 ? 'White' : 'Black') + ' ran out of time (flag fell).';
+      if (!flagBeeped) { flagBeeped = true; beep(330, 700); }
+    } else if (st.turn >= 0 && !st.running) msg.textContent = 'Paused.';
+    else if (st.running) msg.textContent = (st.turn === 0 ? 'White' : 'Black') + ' to move.';
+  }
+  function press(side: 0 | 1) {
+    const before = st;
+    st = tap(st, side, Date.now());
+    if (st !== before) { lowBeeped[side] = -1; try { navigator.vibrate?.(15); } catch {} }
+    render();
+  }
+  function togglePause() {
+    if (st.turn < 0 || st.flagged >= 0) return;
+    st = st.running ? pause(st, Date.now()) : resume(st, Date.now());
+    pauseBtn.textContent = st.running ? 'Pause' : 'Resume';
+    render();
+  }
+  halves.forEach((el, s) => {
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); press(s as 0 | 1); });
+    el.addEventListener('click', (e) => { if ((e as MouseEvent).detail === 0) press(s as 0 | 1); });
+  });
+  q('.cc-presets').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+    if (!b) return;
+    m[0].value = m[1].value = b.dataset.min!; inc[0].value = inc[1].value = b.dataset.inc!;
+    if (Number(b.dataset.inc) === 0) modeSel.value = 'none'; else if (modeSel.value === 'none') modeSel.value = 'fischer';
+    restart();
+  });
+  [...m, ...inc, modeSel, same].forEach((el) => el.addEventListener('input', restart));
+  flip.addEventListener('change', () => root.classList.toggle('cc-flip-on', flip.checked));
+  pauseBtn.addEventListener('click', togglePause);
+  q('.cc-reset').addEventListener('click', restart);
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.target as HTMLElement).closest('input, select, textarea, button')) return;
+    if (e.code === 'ShiftLeft') press(0);
+    else if (e.code === 'ShiftRight') press(1);
+    else if (e.code === 'Space') { press(st.turn < 0 ? 0 : (st.turn as 0 | 1)); e.preventDefault(); }
+    else if (e.code === 'KeyP') togglePause();
+  });
+  if (matchMedia('(max-width: 700px)').matches) { flip.checked = true; root.classList.add('cc-flip-on'); }
+  restart();
+  setInterval(render, 100);
+</script>

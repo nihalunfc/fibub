@@ -1,0 +1,137 @@
+---
+// #T1415 Email Records
+import { CSP_DIRECTIVES } from '../../lib/gaps/dns-record-maker';
+const cspStart: Record<string, string> = { 'default-src': 'self', 'img-src': 'self data:', 'script-src': 'self', 'object-src': 'none', 'base-uri': 'self', 'frame-ancestors': 'none' };
+---
+<div class="tool-ui dn">
+  <div class="dn-tabs" role="tablist" aria-label="What to make">
+    <button type="button" role="tab" data-t="spf" aria-selected="true">SPF</button>
+    <button type="button" role="tab" data-t="dmarc" aria-selected="false">DMARC</button>
+    <button type="button" role="tab" data-t="csp" aria-selected="false">CSP header</button>
+    <button type="button" role="tab" data-t="sri" aria-selected="false">SRI hash</button>
+  </div>
+
+  <section class="panel" data-p="spf">
+    <h3>SPF record</h3>
+    <p class="dn-small">SPF lists who may send email for your domain. Add it as a TXT record on the domain itself (host @).</p>
+    <div class="dn-row">
+      <label>Include (services that send for you)<textarea data-k="spf-inc" rows="3" spellcheck="false">_spf.google.com</textarea><small>One domain per line, like _spf.google.com or sendgrid.net.</small></label>
+      <label>IPv4 addresses<textarea data-k="spf-ip4" rows="3" spellcheck="false"></textarea><small>One per line, like 203.0.113.5 or 203.0.113.0/24.</small></label>
+      <label>IPv6 addresses<textarea data-k="spf-ip6" rows="3" spellcheck="false"></textarea><small>One per line.</small></label>
+    </div>
+    <label class="dn-ck"><input type="checkbox" data-k="spf-mx" /> Allow my domain's mail servers (mx)</label>
+    <label class="dn-ck"><input type="checkbox" data-k="spf-a" /> Allow my domain's web server (a)</label>
+    <label>For everyone else
+      <select data-k="spf-all"><option value="~all">~all: soft fail (mark as suspicious, a safe start)</option><option value="-all">-all: hard fail (reject)</option><option value="?all">?all: neutral (no opinion)</option><option value="+all">+all: allow anyone (do not use)</option></select>
+    </label>
+  </section>
+
+  <section class="panel" data-p="dmarc" hidden>
+    <h3>DMARC record</h3>
+    <p class="dn-small">DMARC tells receivers what to do with mail that fails SPF and DKIM, and where to send reports. Add it as a TXT record with host _dmarc.</p>
+    <div class="dn-row">
+      <label>Policy (p)<select data-k="dm-p"><option value="none">none: only watch</option><option value="quarantine">quarantine: send to spam</option><option value="reject">reject: refuse</option></select></label>
+      <label>Subdomain policy (sp)<select data-k="dm-sp"><option value="">same as p</option><option value="none">none</option><option value="quarantine">quarantine</option><option value="reject">reject</option></select></label>
+      <label>Percent of mail (pct)<input data-k="dm-pct" type="number" min="0" max="100" value="100" inputmode="numeric" /><small>Use less than 100 to roll out slowly.</small></label>
+      <label>Report address (rua)<input data-k="dm-rua" spellcheck="false" placeholder="dmarc@example.com" /><small>Daily summary reports. Separate several with commas.</small></label>
+      <label>Failure reports (ruf)<input data-k="dm-ruf" spellcheck="false" placeholder="optional" /><small>Copies of failing messages. Few providers send them.</small></label>
+      <label>DKIM alignment (adkim)<select data-k="dm-adkim"><option value="r">relaxed</option><option value="s">strict</option></select></label>
+      <label>SPF alignment (aspf)<select data-k="dm-aspf"><option value="r">relaxed</option><option value="s">strict</option></select></label>
+    </div>
+  </section>
+
+  <section class="panel" data-p="csp" hidden>
+    <h3>Content-Security-Policy header</h3>
+    <p class="dn-small">CSP tells the browser where a page may load scripts, styles and images from. Type sources separated by spaces: self, none, data:, https://cdn.example.com. Leave a row empty to leave it out.</p>
+    <div class="dn-csp">
+      {CSP_DIRECTIVES.map((d) => <label>{d}<input data-csp={d} spellcheck="false" value={cspStart[d] || ''} /></label>)}
+    </div>
+    <label class="dn-ck"><input type="checkbox" data-k="csp-up" checked /> Upgrade insecure requests (http becomes https)</label>
+  </section>
+
+  <section class="panel" data-p="sri" hidden>
+    <h3>SRI hash for a script or style</h3>
+    <p class="dn-small">Subresource Integrity lets the browser check that a file from another site has not been changed. Paste the exact text of the file, then copy the integrity value.</p>
+    <label>File text<textarea data-k="sri-in" rows="6" spellcheck="false" placeholder="Paste the whole script or style file here"></textarea></label>
+    <label>Hash type<select data-k="sri-algo"><option value="SHA-384">SHA-384 (recommended)</option><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option></select></label>
+  </section>
+
+  <section class="panel">
+    <h3 class="dn-rt">Result</h3>
+    <p class="dn-host"></p>
+    <textarea class="dn-out" readonly rows="4" spellcheck="false" aria-live="polite"></textarea>
+    <p class="dn-sub"></p>
+    <ul class="dn-warn" aria-live="polite"></ul>
+    <div class="dn-btns"><button type="button" class="dn-copy">Copy</button><button type="button" class="dn-copy2" hidden>Copy as meta tag</button><span class="dn-msg" aria-live="polite"></span></div>
+  </section>
+  <p class="dn-small">Nothing is looked up or sent: this page only builds text. Rules follow RFC 7208 (SPF), RFC 7489 (DMARC), the W3C CSP and SRI specifications (checked 2026-12-07). Check the official source and test with your mail provider before you publish a record.</p>
+</div>
+
+<style is:inline>
+  .dn { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dn .panel { padding: 16px; }
+  .dn h3 { font-size: 16px; margin: 0 0 8px; }
+  .dn-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dn label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dn small, .dn-small, .dn-sub, .dn-host { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+  .dn-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 10px 0; }
+  .dn-csp { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; margin: 10px 0; }
+  .dn input:not([type="checkbox"]), .dn select, .dn textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dn textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .dn input:focus, .dn select:focus, .dn textarea:focus { border-color: var(--accent); outline: none; }
+  .dn .dn-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .dn input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .dn button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .dn button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .dn-warn { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: #8a5a00; }
+  .dn-btns { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+</style>
+
+<script>
+  import { buildSpf, buildDmarc, buildCsp, sriHash, splitList, CSP_DIRECTIVES } from '../../lib/gaps/dns-record-maker';
+  const root = document.querySelector('.dn') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const out = q('dn-out') as unknown as HTMLTextAreaElement;
+  let tab = 'spf', metaText = '';
+  const set = (title: string, host: string, text: string, warns: string[], sub = '') => {
+    q('dn-rt').textContent = title; q('dn-host').textContent = host; out.value = text; q('dn-sub').textContent = sub;
+    const ul = q('dn-warn'); ul.innerHTML = '';
+    for (const w of warns) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+  };
+  let seq = 0;
+  const render = async () => {
+    root.querySelectorAll('[data-p]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== tab));
+    root.querySelectorAll('[role="tab"]').forEach((b) => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.t === tab)));
+    (q('dn-copy2') as HTMLElement).hidden = tab !== 'csp';
+    if (tab === 'spf') {
+      const r = buildSpf({ includes: splitList(el('spf-inc').value), ip4: splitList(el('spf-ip4').value), ip6: splitList(el('spf-ip6').value), a: el('spf-a').checked, mx: el('spf-mx').checked, all: el('spf-all').value as any });
+      set('SPF record (TXT)', 'Host: @   Type: TXT', r.record, r.warnings, `DNS lookups counted: ${r.lookups} of 10 (include, a and mx each count one).`);
+    } else if (tab === 'dmarc') {
+      const r = buildDmarc({ p: el('dm-p').value as any, sp: el('dm-sp').value as any, pct: Number(el('dm-pct').value || 100), rua: splitList(el('dm-rua').value), ruf: splitList(el('dm-ruf').value), adkim: el('dm-adkim').value as any, aspf: el('dm-aspf').value as any, fo: '1' });
+      set('DMARC record (TXT)', 'Host: _dmarc   Type: TXT', r.record, r.warnings);
+    } else if (tab === 'csp') {
+      const rows = CSP_DIRECTIVES.map((d) => ({ directive: d, values: splitList((root.querySelector(`[data-csp="${d}"]`) as HTMLInputElement).value) }));
+      const r = buildCsp(rows, el('csp-up').checked);
+      metaText = `<meta http-equiv="Content-Security-Policy" content="${r.meta.replace(/"/g, '&quot;')}">`;
+      set('Content-Security-Policy', 'Send as an HTTP response header', 'Content-Security-Policy: ' + r.header, r.warnings, 'A meta tag works for most directives except frame-ancestors, so that one is left out of the meta version.');
+    } else {
+      const my = ++seq, txt = el('sri-in').value;
+      if (!txt) { set('SRI integrity value', 'Add it to your tag', '', []); return; }
+      const algo = el('sri-algo').value as 'SHA-384' | 'SHA-256' | 'SHA-512';
+      const h = await sriHash(txt, algo);
+      if (my !== seq) return;
+      set('SRI integrity value', 'Add to the tag', `integrity="${h}" crossorigin="anonymous"`, ['The text must match the file byte for byte, including line endings. If the file changes by even one character, browsers will refuse to run it.'], 'Example: <script src="https://cdn.example.com/lib.js" integrity="..." crossorigin="anonymous"><\/script>');
+    }
+  };
+  root.querySelectorAll('[role="tab"]').forEach((b) => b.addEventListener('click', () => { tab = (b as HTMLElement).dataset.t!; render(); }));
+  root.addEventListener('input', render); root.addEventListener('change', render);
+  const copy = async (text: string) => {
+    const m = q('dn-msg');
+    try { await navigator.clipboard.writeText(text); m.textContent = 'Copied'; } catch { out.select(); m.textContent = 'Press Ctrl+C to copy'; }
+    setTimeout(() => (m.textContent = ''), 2000);
+  };
+  q('dn-copy').addEventListener('click', () => copy(out.value));
+  q('dn-copy2').addEventListener('click', () => copy(metaText));
+  render();
+</script>

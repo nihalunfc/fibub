@@ -1,6 +1,6 @@
 ---
 // The learner's progress: nothing leaves their device. Ticks last for this tab only, unless they tick
-// "Remember my progress on this device" (localStorage). They can download it as a file and load it back.
+// "Remember my progress on this device" (localStorage). They can move it to another device on /learn/progress/.
 interface Props { total: number }
 ---
 <section class="cs-prog" id="progress" aria-label="Your progress">
@@ -8,9 +8,11 @@ interface Props { total: number }
   <label class="cs-check"><input type="checkbox" data-prog-remember /> Remember my progress on this device</label>
   <p class="cs-small">Without the tick, your progress lasts until you close this tab. Either way it stays in this browser: there is no sign-up and nothing is sent to us.</p>
   <div class="cs-btns">
-    <button type="button" class="btn secondary" data-prog-download>Download progress file</button>
-    <label class="btn secondary cs-upload">Load progress file<input type="file" accept=".json,application/json" data-prog-upload hidden /></label>
+    <button type="button" class="btn" data-prog-share>Share my progress</button>
+    <a class="btn secondary" href="/learn/progress/#save">QR code, code, link or file</a>
+    <a class="btn secondary" href="/learn/progress/#bring">Bring my progress back</a>
     <button type="button" class="btn secondary" data-prog-clear>Clear my progress</button>
   </div>
+  <p class="cs-small inst-hide">Studying on a phone? <a href="/app/" data-install>Keep fibub as an app</a>: it opens from its own icon, works offline, and your progress is safer.</p>
   <p class="cs-small" data-prog-msg role="status"></p>
 </section>

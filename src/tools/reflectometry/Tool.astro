@@ -1,0 +1,256 @@
+---
+// #T1821 X-ray and neutron reflectometry: Parratt recursion, roughness, SLD profile, layer fit to pasted R(Q).
+// Runs in the browser; the data file is read on this device and never uploaded. The example data are synthetic.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { PRESETS } from '../../lib/sci/reflectometry';
+---
+<div class="ax rfc">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <label>Columns: Q (or angle), reflectivity R and (optional) its uncertainty <textarea class="rf-in" rows="6" spellcheck="false"></textarea></label>
+    <DataFile target=".rf-in" maxMB={10} maxCols={10} maxRows={100000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>First column is <select class="rf-qm"><option value="q">Q in 1/Å</option><option value="qnm">Q in 1/nm</option><option value="tth">2θ in degrees</option><option value="th">θ in degrees</option></select></label>
+      <label class="rf-wl" hidden>Wavelength, Å <input class="rf-lam" type="text" inputmode="decimal" value="1.5406" /></label>
+      <label>Weights <select class="rf-wt"><option value="sigma">Use the uncertainty column</option><option value="r10">10 % of each R</option><option value="r5">5 % of each R</option></select></label>
+    </div>
+    <p class="ax-help rf-parse"></p>
+    <p class="ax-help">R should be the normalised specular reflectivity (1 below the critical edge). Lines starting with # are skipped. The built-in example is synthetic: a polymer film on silicon measured with Cu Kα X-rays and 6 % noise.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Layers</h2>
+    <div class="ax-grid">
+      <label>Start from <select class="rf-preset">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}</select></label>
+    </div>
+    <div class="ax-scroll" style="margin-top:10px"><table class="rf-stack"></table></div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small rf-add">Add a layer</button>
+      <button type="button" class="btn secondary small rf-del">Remove the last layer</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Scale <span class="rf-prow"><input class="rf-scale" type="text" inputmode="decimal" value="1" /><input type="checkbox" class="rf-fscale" aria-label="fit scale" /></span></label>
+      <label>Background <span class="rf-prow"><input class="rf-bkg" type="text" inputmode="decimal" value="1e-7" /><input type="checkbox" class="rf-fbkg" aria-label="fit background" /></span></label>
+      <label>Resolution dQ/Q <span class="rf-prow"><input class="rf-dq" type="text" inputmode="decimal" value="0.01" /><input type="checkbox" class="rf-fdq" aria-label="fit resolution" /></span></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small rf-fit">Fit the ticked parameters</button>
+      <button type="button" class="btn secondary small rf-stop" hidden>Stop</button>
+      <button type="button" class="btn secondary small rf-reset">Reset the layers</button>
+      <span class="ax-help rf-status" style="margin:0" aria-live="polite"></span>
+    </div>
+    <p class="ax-help">Layers run from the top (next to the ambient) down to the substrate. SLD is the scattering length density in 10⁻⁶/Å²; the imaginary part (absorption) is positive. Roughness belongs to the interface at the top of the layer. Tick a box to let the fit change that number. Start close: a reflectivity fit finds the nearest minimum, so use the thickness scan below for a first guess of each thickness.</p>
+    <h3>SLD of a material</h3>
+    <div class="ax-grid">
+      <label>Formula <input class="rf-form" type="text" value="SiO2" spellcheck="false" autocomplete="off" /></label>
+      <label>Density, g/cm³ <input class="rf-dens" type="text" inputmode="decimal" value="2.2" /></label>
+    </div>
+    <dl class="ax-facts rf-sld" style="margin-top:8px"></dl>
+    <p class="ax-err rf-serr" hidden></p>
+    <p class="ax-err rf-err" hidden></p>
+  </div>
+
+  <div class="ax-card rf-out">
+    <h2>Result</h2>
+    <p class="ax-big rf-big"></p>
+    <div class="ax-scroll"><table class="rf-tab"></table></div>
+    <dl class="ax-facts rf-facts" style="margin-top:12px"></dl>
+    <div class="ax-grid" style="margin-top:12px"><label>Plot reflectivity as <select class="rf-plot"><option value="r">R against Q (log scale)</option><option value="q4">R·Q⁴ against Q</option></select></label></div>
+    <canvas class="ax-fig rf-fig1"></canvas>
+    <canvas class="ax-fig rf-fig2"></canvas>
+    <canvas class="ax-fig rf-fig3"></canvas>
+    <h3>Thickness scan of the data</h3>
+    <div class="ax-row"><button type="button" class="btn secondary small rf-scan">Find film thicknesses from the fringes</button></div>
+    <p class="rf-scanout" style="margin-top:8px"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small rf-copy">Copy result</button>
+      <button type="button" class="btn secondary small rf-csv">Download curves (CSV)</button>
+      <button type="button" class="btn secondary small rf-csv2">Download SLD profile (CSV)</button>
+      <button type="button" class="btn secondary small rf-svg">Download plot (SVG)</button>
+    </div>
+    <p class="ax-help">Next steps: compare a single film's thickness with the <a href="/science/thin-film-thickness/">thin-film thickness</a> estimate from optical fringes, check crystalline peaks with the <a href="/science/xrd-pattern-match/">XRD pattern matcher</a>, and model coatings with the <a href="/science/thin-film-coating/">thin-film coating</a> designer. Specular reflectivity gives the SLD profile along the depth only; it cannot see in-plane structure.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, reflectivity, criticalQ, profile, toQ, sldFromFormula, thicknessScan, exampleData, cloneStack, type Stack, type Instrument, type QMode, type FitResult, type FitSpec } from '../../lib/sci/reflectometry';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv, numericColumns, pm } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.rfc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  let data: { Q: number[]; R: number[]; s?: number[] } = { Q: [], R: [] };
+  let figs: Figure[] = [], report: Section[] = [], rows: (string | number)[][] = [], rows2: (string | number)[][] = [], summary = '', chart1: unknown = null;
+  let uncert: Record<string, number> = {}, worker: Worker | null = null, jobId = 0, names: string[] = [];
+  let preset = PRESETS[0], qRange: [number, number] = [0.01, 0.35];
+
+  const COLS = [['d', 'Thickness (Å)'], ['rho', 'SLD'], ['irho', 'Imag. SLD'], ['sigma', 'Roughness (Å)']] as const;
+  function buildStack(st: Stack) {
+    const t = q<HTMLTableElement>('.rf-stack'); t.innerHTML = '';
+    const head = t.createTHead().insertRow(); ['Layer', ...COLS.map((c) => c[1])].forEach((h) => { const th = document.createElement('th'); th.textContent = h; head.append(th); });
+    const body = t.createTBody();
+    const cell = (tr: HTMLTableRowElement, key: string, val: number | null, fit: boolean, label: string, fitable = true) => {
+      const td = tr.insertCell();
+      if (val === null) { td.textContent = '–'; return; }
+      const w = document.createElement('span'); w.className = 'rf-prow';
+      const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = String(val); i.dataset.k = key; i.setAttribute('aria-label', label); i.addEventListener('input', () => { uncert = {}; refresh(); });
+      w.append(i);
+      if (fitable) { const c = document.createElement('input'); c.type = 'checkbox'; c.checked = fit; c.dataset.f = key; c.setAttribute('aria-label', `fit ${label}`); w.append(c); }
+      td.append(w);
+    };
+    const nameCell = (tr: HTMLTableRowElement, txt: string, editable: boolean, key = '') => { const td = tr.insertCell(); if (editable) { const i = document.createElement('input'); i.type = 'text'; i.value = txt; i.dataset.k = key; i.setAttribute('aria-label', 'layer name'); i.addEventListener('input', refresh); td.append(i); } else td.textContent = txt; };
+    let tr = body.insertRow(); nameCell(tr, 'Ambient (top)', false); cell(tr, 'amb.d', null, false, ''); cell(tr, 'amb.rho', st.ambient.rho, false, 'ambient SLD', false); cell(tr, 'amb.irho', st.ambient.irho, false, 'ambient imaginary SLD', false); cell(tr, 'amb.s', null, false, '');
+    st.layers.forEach((l, i) => { tr = body.insertRow(); nameCell(tr, l.name || `Layer ${i + 1}`, true, `L${i}.name`); cell(tr, `L${i}.d`, l.d, false, `layer ${i + 1} thickness`); cell(tr, `L${i}.rho`, l.rho, false, `layer ${i + 1} SLD`); cell(tr, `L${i}.irho`, l.irho, false, `layer ${i + 1} imaginary SLD`); cell(tr, `L${i}.sigma`, l.sigma, false, `layer ${i + 1} roughness`); });
+    tr = body.insertRow(); nameCell(tr, 'Substrate', false); cell(tr, 'sub.d', null, false, ''); cell(tr, 'sub.rho', st.substrate.rho, false, 'substrate SLD'); cell(tr, 'sub.irho', st.substrate.irho, false, 'substrate imaginary SLD'); cell(tr, 'sub.sigma', st.substrate.sigma, false, 'substrate roughness');
+  }
+  const kv = (k: string) => num(root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)?.value);
+  const fitOn = (k: string) => !!root.querySelector<HTMLInputElement>(`[data-f="${k}"]`)?.checked;
+  const setKV = (k: string, v: number) => { const e = root.querySelector<HTMLInputElement>(`[data-k="${k}"]`); if (e) e.value = String(+v.toPrecision(6)); };
+  const nLayers = () => root.querySelectorAll('[data-k$=".d"]').length - 0 - 0 === 0 ? 0 : [...root.querySelectorAll('[data-k]')].filter((e) => /^L\d+\.d$/.test((e as HTMLElement).dataset.k!)).length;
+
+  function readStack(): { st: Stack; ins: Instrument } | string {
+    const n = nLayers(), st: Stack = { ambient: { rho: kv('amb.rho'), irho: kv('amb.irho') }, layers: [], substrate: { rho: kv('sub.rho'), irho: kv('sub.irho'), sigma: kv('sub.sigma') } };
+    for (let i = 0; i < n; i++) {
+      const l = { name: root.querySelector<HTMLInputElement>(`[data-k="L${i}.name"]`)!.value, d: kv(`L${i}.d`), rho: kv(`L${i}.rho`), irho: kv(`L${i}.irho`), sigma: kv(`L${i}.sigma`) };
+      const nm = l.name || `Layer ${i + 1}`;
+      if (!(l.d > 0)) return `${nm}: the thickness must be a number above 0 Å.`; if (!Number.isFinite(l.rho) || !(l.irho >= 0) || !(l.sigma >= 0)) return `${nm}: SLD must be a number, the imaginary SLD and roughness must be 0 or more.`;
+      st.layers.push(l);
+    }
+    if (![st.ambient.rho, st.ambient.irho, st.substrate.rho, st.substrate.irho].every(Number.isFinite) || !(st.substrate.sigma >= 0)) return 'Ambient and substrate: type numbers (roughness 0 or more).';
+    const ins = { scale: num(inp('.rf-scale').value), bkg: num(inp('.rf-bkg').value), dq: num(inp('.rf-dq').value) };
+    if (!(ins.scale > 0)) return 'Scale must be above 0.'; if (!(ins.bkg >= 0)) return 'Background must be 0 or more.'; if (!(ins.dq >= 0 && ins.dq <= 0.3)) return 'Resolution dQ/Q must be between 0 and 0.3 (for example 0.03 for 3 %).';
+    return { st, ins };
+  }
+
+  function readData() {
+    const t = numericColumns(q<HTMLTextAreaElement>('.rf-in').value), mode = sel('.rf-qm').value as QMode, lam = num(inp('.rf-lam').value);
+    q('.rf-wl').hidden = mode === 'q' || mode === 'qnm';
+    const d: typeof data = { Q: [], R: [] }, s: number[] = []; let bad = 0;
+    for (let r = 0; r < t.rows; r++) { const x = t.cols[0]?.[r], y = t.cols[1]?.[r]; const Q = (mode === 'tth' || mode === 'th') && !(lam > 0) ? NaN : toQ(x, mode, lam); if (!(Q > 0) || !(y > 0)) { bad++; continue; } d.Q.push(Q); d.R.push(y); s.push(t.cols.length > 2 ? t.cols[2][r] : NaN); }
+    const wt = sel('.rf-wt').value; if (wt === 'sigma' && t.cols.length > 2 && s.every((v) => v > 0)) d.s = s;
+    q('.rf-parse').textContent = t.rows ? `${d.Q.length} usable points of ${t.rows} rows${bad ? ` (${bad} skipped: Q and R must be above 0${(mode === 'tth' || mode === 'th') && !(lam > 0) ? ', and the wavelength must be above 0' : ''})` : ''}${!d.s && wt === 'sigma' ? '; no uncertainty column, so each R is weighted as 10 % of itself' : ''}.` : 'Paste Q and R columns to compare the model with data.';
+    data = d; if (d.Q.length) qRange = [Math.min(...d.Q), Math.max(...d.Q)];
+  }
+  const relErr = () => (sel('.rf-wt').value === 'r5' ? 0.05 : 0.1);
+
+  function refresh() {
+    const err = q('.rf-err'), out = q('.rf-out'), r = readStack();
+    if (typeof r === 'string') { err.textContent = r; err.hidden = false; out.hidden = true; report = []; return; }
+    err.hidden = true; out.hidden = false;
+    const { st, ins } = r, Qm = Array.from({ length: 500 }, (_, i) => qRange[0] + ((qRange[1] - qRange[0]) * i) / 499), Rm = reflectivity(Qm, st, ins), Rd = data.Q.length ? reflectivity(data.Q, st, ins) : [];
+    const Qc = criticalQ(st), total = st.layers.reduce((a, l) => a + l.d, 0);
+    let chi = 0, n = 0; const sg = data.Q.map((_, i) => (data.s ? data.s[i] : relErr() * data.R[i]));
+    data.Q.forEach((_, i) => { if (sg[i] > 0 && Rd[i] > 0) { chi += ((Math.log(data.R[i]) - Math.log(Rd[i])) / (sg[i] / data.R[i])) ** 2; n++; } });
+    const nfree = root.querySelectorAll<HTMLInputElement>('[data-f]:checked').length + ['.rf-fscale', '.rf-fbkg', '.rf-fdq'].filter((c) => inp(c).checked).length;
+    q('.rf-big').textContent = n ? `χ²/dof = ${sig(chi / Math.max(n - nfree, 1), 3)} over ${n} points${data.s ? '' : ' (assumed errors)'}` : `Critical edge at Q = ${Number.isFinite(Qc) ? sig(Qc, 4) + ' 1/Å' : 'none'}`;
+    q('.rf-facts').replaceChildren(fact('Critical wavevector Qc', Number.isFinite(Qc) ? `${sig(Qc, 4)} 1/Å` : 'none', Number.isFinite(Qc) ? `below this R = 1 (no absorption); θc = ${sig((Qc * 1.5406) / (4 * Math.PI) * 180 / Math.PI, 3)}° for 1.5406 Å` : 'the substrate is not denser (in SLD) than the ambient'), fact('Total layer thickness', `${sig(total, 5)} Å`, `${sig(total / 10, 4)} nm`), fact('Fringe spacing of the whole stack', total > 0 ? `ΔQ ≈ ${sig((2 * Math.PI) / total, 3)} 1/Å` : '–', 'Kiessig fringes repeat about every 2π / thickness'), fact('Layers', String(st.layers.length), 'plus the substrate'));
+    const tab = q<HTMLTableElement>('.rf-tab'); tab.innerHTML = '<thead><tr><th>Layer</th><th class="r">Thickness (Å)</th><th class="r">SLD</th><th class="r">Roughness (Å)</th></tr></thead><tbody></tbody>';
+    const nmOf = (i: number) => st.layers[i].name || `Layer ${i + 1}`;
+    const put = (tr: HTMLTableRowElement, vals: string[]) => vals.forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; });
+    const cellv = (key: string, v: number) => (uncert[key] > 0 ? pm(v, uncert[key]) : sig(v, 5));
+    st.layers.forEach((l, i) => put(tab.tBodies[0].insertRow(), [nmOf(i), cellv(`d${i}`, l.d), cellv(`rho${i}`, l.rho), cellv(`sigma${i}`, l.sigma)]));
+    put(tab.tBodies[0].insertRow(), ['Substrate', '–', cellv('subrho', st.substrate.rho), cellv('subsigma', st.substrate.sigma)]);
+    // figures
+    const plot = sel('.rf-plot').value, f = (Q: number, R: number) => (plot === 'q4' ? R * Q ** 4 : R);
+    const ser = [...(data.Q.length ? [{ name: 'Data', x: data.Q, y: data.Q.map((Q, i) => f(Q, data.R[i])), yErr: data.s ? data.s.map((e, i) => f(data.Q[i], e)) : undefined, mode: 'points' as const, marker: 'circle' as const, size: 2.5 }] : []), { name: 'Model', x: Qm, y: Qm.map((Q, i) => f(Q, Rm[i])), mode: 'line' as const, width: 2 }];
+    const yl = plot === 'q4' ? 'R·Q⁴ (1/Å⁴)' : 'Reflectivity R';
+    chart1 = { w: 380, h: 270, xLabel: 'Q (1/Å)', yLabel: yl, legend: 'below', yLog: true, series: ser };
+    const c1 = chartFigure({ w: 380, h: 270, xLabel: 'Q (1/Å)', yLabel: yl, legend: 'below', yLog: true, series: ser }, 'Reflectivity against Q: data and model');
+    const pr = profile(st, 500), c3 = chartFigure({ w: 380, h: 220, xLabel: 'Depth z (Å)', yLabel: 'SLD (10⁻⁶/Å²)', legend: st.layers.some((l) => l.irho > 0) || st.substrate.irho > 0 ? 'below' : 'none', series: [{ name: 'SLD', x: pr.z, y: pr.rho, mode: 'line', width: 2 }, ...(pr.irho.some((v) => v > 0) ? [{ name: 'Imaginary SLD', x: pr.z, y: pr.irho, mode: 'line' as const, width: 1.5, dash: [5, 3] }] : [])] }, 'Scattering length density against depth');
+    figs = [c1, c3]; paint(q<HTMLCanvasElement>('.rf-fig1'), c1); paint(q<HTMLCanvasElement>('.rf-fig3'), c3);
+    const c2el = q<HTMLCanvasElement>('.rf-fig2');
+    if (data.Q.length) { const res = data.Q.map((_, i) => (sg[i] > 0 && Rd[i] > 0 ? (Math.log(data.R[i]) - Math.log(Rd[i])) / (sg[i] / data.R[i]) : NaN)); const c2 = chartFigure({ w: 380, h: 170, xLabel: 'Q (1/Å)', yLabel: 'Residual ÷ σ', legend: 'none', series: [{ name: 'Residuals', x: data.Q, y: res, mode: 'points', marker: 'circle', size: 2.5 }], marks: [{ kind: 'hline', at: 0 }, { kind: 'hline', at: 2, dash: [4, 4] }, { kind: 'hline', at: -2, dash: [4, 4] }] }, 'Residuals of ln R in units of the uncertainty'); figs.splice(1, 0, c2); paint(c2el, c2); c2el.style.display = ''; } else c2el.style.display = 'none';
+    rows = data.Q.length ? [['Q_per_A', 'R_data', 'sigma', 'R_model'], ...data.Q.map((Q, i) => [Q, data.R[i], data.s ? data.s[i] : '', +Rd[i].toPrecision(8)])] : [['Q_per_A', 'R_model'], ...Qm.map((Q, i) => [+Q.toPrecision(8), +Rm[i].toPrecision(8)])];
+    rows2 = [['z_A', 'SLD_1e-6_per_A2', 'imag_SLD_1e-6_per_A2'], ...pr.z.map((z, i) => [+z.toFixed(3), +pr.rho[i].toPrecision(8), +pr.irho[i].toPrecision(8)])];
+    summary = `${q('.rf-big').textContent}. ${st.layers.map((l, i) => `${nmOf(i)}: ${cellv(`d${i}`, l.d)} Å, SLD ${cellv(`rho${i}`, l.rho)}, roughness ${cellv(`sigma${i}`, l.sigma)} Å`).join('; ')}; substrate SLD ${cellv('subrho', st.substrate.rho)}. Critical Q ${Number.isFinite(Qc) ? sig(Qc, 4) : 'none'} 1/Å.`;
+    report = [{ title: q('.rf-big').textContent!, text: [summary], table: { head: ['Layer', 'Thickness (Å)', 'SLD', 'Roughness (Å)'], rows: [...st.layers.map((l, i) => [nmOf(i), cellv(`d${i}`, l.d), cellv(`rho${i}`, l.rho), cellv(`sigma${i}`, l.sigma)]), ['Substrate', '–', cellv('subrho', st.substrate.rho), cellv('subsigma', st.substrate.sigma)]], align: ['l', 'r', 'r', 'r'] }, figure: c1 }, ...(data.Q.length ? [{ title: 'Residuals', figure: figs[1] }] : []), { title: 'SLD profile', figure: figs[figs.length - 1] }];
+    sldCalc();
+  }
+  function sldCalc() {
+    const e = q('.rf-serr'), r = sldFromFormula(inp('.rf-form').value, num(inp('.rf-dens').value));
+    if ('error' in r) { e.textContent = r.error; e.hidden = false; q('.rf-sld').replaceChildren(); return; }
+    e.hidden = true; q('.rf-sld').replaceChildren(fact('Neutron SLD', `${sig(r.neutron, 4)} ×10⁻⁶/Å²`, 'natural abundance, no absorption'), fact('X-ray SLD', `${sig(r.xray, 4)} ×10⁻⁶/Å²`, 'electrons × classical electron radius; no dispersion terms (f′ adds a few %)'), fact('Formula mass', `${sig(r.mass, 5)} g/mol`));
+  }
+
+  function loadPreset(id: string) {
+    preset = PRESETS.find((p) => p.id === id) ?? PRESETS[0]; const st = cloneStack(preset.stack);
+    buildStack(st); inp('.rf-scale').value = String(preset.ins.scale); inp('.rf-bkg').value = String(preset.ins.bkg); inp('.rf-dq').value = String(preset.ins.dq);
+    if (!data.Q.length || id !== 'film') qRange = [preset.qmin, preset.qmax];
+    uncert = {};
+    if (id === 'film') { for (const k of ['L0.d', 'L0.rho', 'L0.sigma', 'L1.d']) { const c = root.querySelector<HTMLInputElement>(`[data-f="${k}"]`); if (c) c.checked = true; } inp('.rf-fbkg').checked = true; }
+  }
+
+  function runFit() {
+    const r = readStack(), stt = q('.rf-status'); if (typeof r === 'string') return;
+    if (!data.Q.length) { stt.textContent = 'Paste data first, then fit.'; return; }
+    const free: FitSpec['free'] = [], freeSub: FitSpec['freeSub'] = [], freeIns: FitSpec['freeIns'] = [];
+    for (let i = 0; i < r.st.layers.length; i++) for (const k of ['d', 'rho', 'irho', 'sigma'] as const) if (fitOn(`L${i}.${k}`)) free.push({ kind: k, layer: i });
+    for (const k of ['rho', 'irho', 'sigma'] as const) if (fitOn(`sub.${k}`)) freeSub.push(k);
+    if (inp('.rf-fscale').checked) freeIns.push('scale'); if (inp('.rf-fbkg').checked) freeIns.push('bkg'); if (inp('.rf-fdq').checked) freeIns.push('dq');
+    if (!free.length && !freeSub.length && !freeIns.length) { stt.textContent = 'Tick at least one parameter to fit.'; return; }
+    worker?.terminate(); worker = new Worker(new URL('../../lib/sci/reflectometry.worker.ts', import.meta.url), { type: 'module' });
+    const id = ++jobId; q('.rf-stop').hidden = false; q<HTMLButtonElement>('.rf-fit').disabled = true; stt.textContent = 'Fitting…';
+    worker.onmessage = (e: MessageEvent) => {
+      if (e.data.id !== id) return;
+      if (e.data.progress) { stt.textContent = `Fitting… step ${e.data.progress.it}, χ² = ${sig(e.data.progress.chi2, 4)}`; return; }
+      done(); const out = e.data.out as FitResult | { error: string };
+      if ('error' in out) { stt.textContent = out.error; return; }
+      uncert = {}; let k = 0;
+      free.forEach((x) => { const key = x.kind === 'd' ? `d${x.layer}` : x.kind === 'rho' ? `rho${x.layer}` : x.kind === 'sigma' ? `sigma${x.layer}` : `irho${x.layer}`; uncert[key] = out.se[k]; setKV(`L${x.layer}.${x.kind}`, out.values[k]); k++; });
+      freeSub.forEach((x) => { uncert[`sub${x}`] = out.se[k]; setKV(`sub.${x}`, out.values[k]); k++; });
+      freeIns.forEach((x) => { const el = inp(x === 'scale' ? '.rf-scale' : x === 'bkg' ? '.rf-bkg' : '.rf-dq'); el.value = String(+out.values[k].toPrecision(5)); k++; });
+      stt.textContent = `Fit finished in ${out.iterations} steps: reduced χ² = ${sig(out.redChi2, 3)}${out.converged ? '' : ' (not fully converged: press Fit again or change the starting values)'}.`;
+      refresh();
+    };
+    worker.onerror = () => { done(); stt.textContent = 'The fit stopped unexpectedly. Try other starting values.'; };
+    const spec: FitSpec = { Q: data.Q, R: data.R, sigma: data.s, relative: relErr(), stack: r.st, ins: r.ins, free, freeIns, freeSub };
+    worker.postMessage({ id, spec });
+  }
+  function done() { q('.rf-stop').hidden = true; q<HTMLButtonElement>('.rf-fit').disabled = false; worker?.terminate(); worker = null; }
+
+  const onData = () => { readData(); refresh(); };
+  q('.rf-in').addEventListener('input', onData); sel('.rf-qm').addEventListener('change', onData); sel('.rf-wt').addEventListener('change', onData); inp('.rf-lam').addEventListener('input', onData);
+  sel('.rf-plot').addEventListener('change', refresh);
+  sel('.rf-preset').addEventListener('change', () => { loadPreset(sel('.rf-preset').value); q('.rf-status').textContent = ''; q('.rf-scanout').textContent = ''; refresh(); });
+  ['.rf-scale', '.rf-bkg', '.rf-dq'].forEach((c) => inp(c).addEventListener('input', () => { uncert = {}; refresh(); }));
+  ['.rf-fscale', '.rf-fbkg', '.rf-fdq'].forEach((c) => inp(c).addEventListener('change', refresh)); q('.rf-stack').addEventListener('change', (e) => { if ((e.target as HTMLElement).dataset.f) refresh(); });
+  ['.rf-form', '.rf-dens'].forEach((c) => inp(c).addEventListener('input', sldCalc));
+  q('.rf-add').addEventListener('click', () => { const r = readStack(); if (typeof r === 'string') { q('.rf-status').textContent = r; return; } if (r.st.layers.length >= 40) return; r.st.layers.push({ name: `Layer ${r.st.layers.length + 1}`, d: 100, rho: 5, irho: 0, sigma: 3 }); buildStack(r.st); uncert = {}; refresh(); });
+  q('.rf-del').addEventListener('click', () => { const r = readStack(); if (typeof r === 'string' || !r.st.layers.length) return; r.st.layers.pop(); buildStack(r.st); uncert = {}; refresh(); });
+  q('.rf-fit').addEventListener('click', runFit);
+  q('.rf-stop').addEventListener('click', () => { done(); q('.rf-status').textContent = 'Stopped. The values shown are the starting values.'; });
+  q('.rf-reset').addEventListener('click', () => { loadPreset(sel('.rf-preset').value); q('.rf-status').textContent = ''; refresh(); });
+  q('.rf-scan').addEventListener('click', () => {
+    const o = q('.rf-scanout'), r = thicknessScan(data.Q, data.R);
+    o.textContent = 'error' in r ? r.error : r.peaks.length ? `Strongest thicknesses in the fringes: ${r.peaks.map((p) => `${sig(p.d, 4)} Å (${Math.round(p.rel * 100)} %)`).join(', ')}. Percentages are relative peak heights; a peak can also be a sum or difference of two layer thicknesses.` : 'No clear fringe period found. The film may be too thin or too rough for fringes, or the Q range too short.';
+  });
+  q('.rf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.rf-copy').textContent = 'Copied'; setTimeout(() => (q('.rf-copy').textContent = 'Copy result'), 1500); } catch { /* ignore */ } });
+  q('.rf-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'reflectivity-curves.csv', 'text/csv'));
+  q('.rf-csv2').addEventListener('click', () => save(new Blob([csv(rows2)], { type: 'text/csv' }), 'sld-profile.csv', 'text/csv'));
+  q('.rf-svg').addEventListener('click', () => { if (!chart1) return; const c = chart1 as { w: number; h: number }, P = svgPainter(c.w, c.h); drawChart(P, { ...c, colors: OKABE_ITO, ink: '#0a0a0a', muted: '#5c5c5c', gridColor: '#ececec', bg: '#ffffff' } as never); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'reflectivity-plot.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.rf-out').hidden) { paint(q<HTMLCanvasElement>('.rf-fig1'), figs[0]); if (data.Q.length) { paint(q<HTMLCanvasElement>('.rf-fig2'), figs[1]); paint(q<HTMLCanvasElement>('.rf-fig3'), figs[2]); } else paint(q<HTMLCanvasElement>('.rf-fig3'), figs[1]); } });
+
+  const EX = exampleData();
+  q<HTMLTextAreaElement>('.rf-in').value = 'Q_per_A\tR\tdR\n' + EX.Q.map((x, i) => `${+x.toPrecision(5)}\t${EX.R[i].toExponential(4)}\t${EX.sigma[i].toExponential(3)}`).join('\n');
+  loadPreset('film'); readData(); refresh();
+  wireDownloads(q('.dl'), () => ({ title: 'X-ray reflectometry', subtitle: q('.rf-big').textContent ?? '', file: 'reflectometry', sections: report }));
+  runFit(); void names; void preset;
+</script>
+
+<style is:inline>
+  .rfc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .rfc canvas.ax-fig { max-width: 640px; }
+  .rfc .rf-out a, .rfc .ax-help a { color: var(--accent); }
+  .rfc .rf-prow { display: flex; align-items: center; gap: 6px; }
+  .rfc .rf-prow input[type=text] { flex: 1; min-width: 0; width: 100%; }
+  .rfc .rf-stack input[type=text] { min-width: 76px; padding: 6px 8px; }
+  .rfc .rf-stack td { padding: 4px 6px; white-space: nowrap; }
+  .rfc .rf-tab td { white-space: nowrap; }
+</style>

@@ -1,0 +1,147 @@
+---
+// #T1623 Knitting gauge
+---
+<div class="tool-ui kg">
+  <section class="panel">
+    <h3>Your gauge swatch</h3>
+    <div class="kg-row">
+      <label>Measure in
+        <select data-k="units"><option value="cm">Centimetres (swatch over 10 cm)</option><option value="in">Inches (swatch over 4 in)</option></select>
+      </label>
+      <label>Stitches in the swatch <input data-k="sts" inputmode="decimal" value="22" /></label>
+      <label>Rows in the swatch <input data-k="rws" inputmode="decimal" value="30" /></label>
+      <label><span class="kg-ol">Swatch size counted over (cm)</span> <input data-k="over" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="kg-gauge" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>1. Cast on for a width</h3>
+    <div class="kg-row">
+      <label><span class="kg-tl">Width you want (cm)</span> <input data-k="tw" inputmode="decimal" value="50" /></label>
+      <label>Stitch multiple (pattern repeat, 1 for none) <input data-k="mul" inputmode="numeric" value="1" /></label>
+      <label>Extra edge stitches <input data-k="edge" inputmode="numeric" value="0" /></label>
+      <label><span class="kg-hl">Length you want (cm), for rows</span> <input data-k="th" inputmode="decimal" value="" placeholder="Optional" /></label>
+    </div>
+    <p class="kg-cast" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>2. Resize a pattern to your gauge</h3>
+    <div class="kg-row">
+      <label>Pattern gauge: stitches over the same size <input data-k="pg" inputmode="decimal" value="20" /></label>
+      <label>Pattern gauge: rows over the same size <input data-k="pr" inputmode="decimal" placeholder="Optional" /></label>
+      <label>A stitch count from the pattern <input data-k="pc" inputmode="decimal" value="100" /></label>
+      <label>A row count from the pattern <input data-k="prc" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+    <p class="kg-resize" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>3. How much yarn</h3>
+    <div class="kg-row">
+      <label><span class="kg-sw">Swatch width (cm)</span> <input data-k="sw" inputmode="decimal" value="15" /></label>
+      <label><span class="kg-sh">Swatch height (cm)</span> <input data-k="sh" inputmode="decimal" value="15" /></label>
+      <label>Swatch weight (g) <input data-k="swg" inputmode="decimal" value="9" /></label>
+      <label>Or yarn used in the swatch (m) <input data-k="swl" inputmode="decimal" placeholder="Optional" /></label>
+      <label><span class="kg-pw">Finished width (cm)</span> <input data-k="pw" inputmode="decimal" value="50" /></label>
+      <label><span class="kg-ph">Finished length (cm)</span> <input data-k="ph" inputmode="decimal" value="150" /></label>
+      <label>Spare for seams and mistakes (%) <input data-k="ex" inputmode="decimal" value="10" /></label>
+      <label>Skein weight (g) <input data-k="skg" inputmode="decimal" value="50" /></label>
+      <label>Skein length (m) <input data-k="skl" inputmode="decimal" value="120" /></label>
+    </div>
+    <p class="kg-yarn" aria-live="polite"></p>
+  </section>
+  <div class="kg-btns"><button type="button" class="kg-copy">Copy results</button><button type="button" class="kg-reset">Reset</button></div>
+  <p class="kg-fine">Swatch in the stitch you will knit, washed and dried like the finished piece, then measured flat. Gauge changes with needles, yarn and your own tension, so check a fresh swatch for every project. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .kg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .kg .panel { padding: 16px; }
+  .kg h3 { font-size: 16px; margin: 0 0 10px; }
+  .kg-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .kg label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .kg input, .kg select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .kg input:focus, .kg select:focus { border-color: var(--accent); outline: none; }
+  .kg p { margin: 10px 0 0; font-size: 15px; }
+  .kg-gauge, .kg-fine { font-size: 14px; color: var(--muted); }
+  .kg-cast, .kg-resize, .kg-yarn { white-space: pre-line; }
+  .kg-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kg button { font: inherit; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .kg .kg-copy { border-color: var(--accent); color: var(--accent); }
+</style>
+
+<script>
+  import { gaugePerUnit, castOn, resize, sizeFollowing, yarnNeeded } from '../../lib/everyday/knitting-gauge';
+  const root = document.querySelector('.kg') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const IN = 2.54;
+  let copyText = '';
+
+  const calc = () => {
+    const inch = el('units').value === 'in', u = inch ? 'in' : 'cm';
+    const sts = num(el('sts').value), rws = num(el('rws').value), over = num(el('over').value);
+    const lines: string[] = [];
+    const say = (c: string, t: string) => { q(c).textContent = t; if (t) lines.push(t); };
+    ['kg-gauge', 'kg-cast', 'kg-resize', 'kg-yarn'].forEach((c) => (q(c).textContent = ''));
+    if (!(over > 0) || !(sts > 0)) { q('kg-gauge').textContent = 'Type the stitches in your swatch and the size you counted them over (both more than 0).'; copyText = ''; return; }
+    const sp = gaugePerUnit(sts, over), rp = rws > 0 ? gaugePerUnit(rws, over) : NaN;
+    q('kg-gauge').textContent = `Your gauge: ${n(sp, 2)} stitches per ${u}` + (Number.isFinite(rp) ? ` and ${n(rp, 2)} rows per ${u}` : '') + ` (${n((sp * (inch ? 4 : 10)), 1)} stitches over ${inch ? '4 in' : '10 cm'}).`;
+    // 1. cast on
+    const tw = num(el('tw').value), th = num(el('th').value), mul = num(el('mul').value) || 1, edge = num(el('edge').value) || 0;
+    if (tw > 0) {
+      const c = castOn(sts, over, tw, mul, edge);
+      let t = `Cast on ${n(c.rounded, 0)} stitches for ${n(tw, 1)} ${u} (${n(c.exact, 1)} worked out` + (mul > 1 || edge ? `, rounded to ${n(edge, 0)} + a multiple of ${n(mul, 0)}` : ', rounded') + `). That knits ${n(c.actual, 1)} ${u} wide.`;
+      if (th > 0 && Number.isFinite(rp)) t += `\nWork about ${n(Math.round(rp * th), 0)} rows for ${n(th, 1)} ${u}.`;
+      say('kg-cast', t);
+    } else if (el('tw').value.trim() !== '') q('kg-cast').textContent = 'Type a width more than 0.';
+    // 2. resize
+    const pg = num(el('pg').value), pc = num(el('pc').value), pr = num(el('pr').value), prc = num(el('prc').value);
+    if (pg > 0 && pc > 0) {
+      const pgp = pg / over; // pattern gauge is counted over the same size as the swatch
+      const nw = resize(pc, pgp, sp);
+      let t = `${n(pc, 0)} stitches in the pattern becomes ${n(Math.round(nw), 0)} for your gauge (${n(nw, 1)} exactly: ${n(pc, 0)} × ${n(sp, 2)} ÷ ${n(pgp, 2)}).`;
+      t += `\nFollowing the pattern's ${n(pc, 0)} stitches as written, your piece comes out ${n(sizeFollowing(pc, sp), 1)} ${u} wide instead of ${n(sizeFollowing(pc, pgp), 1)} ${u}.`;
+      if (pr > 0 && prc > 0 && Number.isFinite(rp)) t += `\n${n(prc, 0)} rows in the pattern becomes ${n(Math.round(resize(prc, pr / over, rp)), 0)} rows.`;
+      say('kg-resize', t);
+    } else q('kg-resize').textContent = 'Type the pattern gauge and a stitch count to resize it.';
+    // 3. yarn
+    const sw = num(el('sw').value), sh = num(el('sh').value), pw = num(el('pw').value), ph = num(el('ph').value);
+    const swg = num(el('swg').value), swl = num(el('swl').value), ex = num(el('ex').value) || 0, skg = num(el('skg').value), skl = num(el('skl').value);
+    if (!(sw > 0 && sh > 0 && pw > 0 && ph > 0)) q('kg-yarn').textContent = 'Type the swatch and finished sizes (all more than 0).';
+    else if (!(swg > 0) && !(swl > 0)) q('kg-yarn').textContent = 'Type the swatch weight in grams, or the metres of yarn it used.';
+    else if (ex < 0) q('kg-yarn').textContent = 'Spare cannot be negative.';
+    else {
+      const y = yarnNeeded({ swatchW: sw, swatchH: sh, swatchGrams: swg, swatchLength: swl, w: pw, h: ph, extra: ex, skeinGrams: skg, skeinLength: skl });
+      if (y.ok) {
+        const bits = [`The piece is ${n(y.factor / (1 + ex / 100), 1)} times the swatch's area; with ${n(ex, 0)}% spare that is ${n(y.factor, 2)} times its yarn.`];
+        const have = [Number.isFinite(y.grams) ? `${n(Math.ceil(y.grams - 1e-6), 0)} g` : '', Number.isFinite(y.length) ? `${n(Math.ceil(y.length - 1e-6), 0)} m` : ''].filter(Boolean).join(' or ');
+        let t = `You need about ${have}.` + (Number.isFinite(y.skeins) ? ` That is ${n(y.skeins, 0)} ${y.skeins === 1 ? 'skein' : 'skeins'} of ${n(skg, 0)} g.` : '') + '\n' + bits[0];
+        say('kg-yarn', t);
+      }
+    }
+    copyText = lines.join('\n');
+  };
+  const labels = () => {
+    const u = el('units').value;
+    q('kg-ol').textContent = `Swatch size counted over (${u})`;
+    q('kg-tl').textContent = `Width you want (${u})`; q('kg-hl').textContent = `Length you want (${u}), for rows`;
+    q('kg-sw').textContent = `Swatch width (${u})`; q('kg-sh').textContent = `Swatch height (${u})`;
+    q('kg-pw').textContent = `Finished width (${u})`; q('kg-ph').textContent = `Finished length (${u})`;
+  };
+  const inputs = ['sts', 'rws', 'over', 'tw', 'mul', 'edge', 'th', 'pg', 'pr', 'pc', 'prc', 'sw', 'sh', 'swg', 'swl', 'pw', 'ph', 'ex', 'skg', 'skl'];
+  for (const k of inputs) el(k).addEventListener('input', calc);
+  el('units').addEventListener('change', () => {
+    const toIn = el('units').value === 'in';
+    for (const k of ['over', 'tw', 'th', 'sw', 'sh', 'pw', 'ph']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = k === 'over' && x === (toIn ? 10 : 4) ? (toIn ? '4' : '10') : String(+(toIn ? x / IN : x * IN).toFixed(2)); }
+    labels(); calc();
+  });
+  q('kg-copy').addEventListener('click', async () => { if (copyText) { try { await navigator.clipboard.writeText(copyText); q('kg-copy').textContent = 'Copied'; setTimeout(() => (q('kg-copy').textContent = 'Copy results'), 1500); } catch { /* clipboard blocked */ } } });
+  const DEF: Record<string, string> = { sts: '22', rws: '30', over: '10', tw: '50', mul: '1', edge: '0', th: '', pg: '20', pr: '', pc: '100', prc: '', sw: '15', sh: '15', swg: '9', swl: '', pw: '50', ph: '150', ex: '10', skg: '50', skl: '120' };
+  q('kg-reset').addEventListener('click', () => { el('units').value = 'cm'; for (const k of inputs) el(k).value = DEF[k]; labels(); calc(); });
+  calc();
+</script>

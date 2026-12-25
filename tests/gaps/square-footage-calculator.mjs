@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/square-footage-calculator.ts';
+const r = L.shapeArea('rect', [12, 10], 'ft');
+near(L.inUnit(r, 'sqft'), 120, 1e-9, '12 x 10 ft = 120 sq ft'); near(L.inUnit(r, 'm2'), 11.1484, 1e-3, 'in m2');
+near(L.inUnit(L.shapeArea('rect', [5, 4], 'm'), 'sqft'), 215.278, 0.01, '5 x 4 m in sq ft');
+near(L.inUnit(L.shapeArea('l', [10, 8, 6, 4], 'ft'), 'sqft'), 104, 1e-9, 'L-shape');
+near(L.inUnit(L.shapeArea('tri', [10, 6], 'ft'), 'sqft'), 30, 1e-9, 'triangle');
+near(L.inUnit(L.shapeArea('circle', [10], 'ft'), 'sqft'), 78.54, 0.01, 'circle');
+near(L.inUnit(L.shapeArea('trap', [8, 12, 5], 'ft'), 'sqft'), 50, 1e-9, 'trapezoid');
+near(L.inUnit(L.shapeArea('rect', [43560, 1], 'ft'), 'acre'), 1, 1e-9, 'an acre');
+near(L.inUnit(L.shapeArea('rect', [33, 33], 'ft'), 'guntha'), 1, 1e-9, '33 x 33 ft = 1 guntha');
+near(L.inUnit(L.shapeArea('rect', [435.6, 1], 'ft'), 'cent'), 1, 1e-9, 'cent');
+near(L.inUnit(L.shapeArea('rect', [12, 12], 'in'), 'sqft'), 1, 1e-9, 'inches');
+near(L.total([{ shape: 'rect', unit: 'ft', v: [20, 15], sign: 1 }, { shape: 'rect', unit: 'ft', v: [5, 4], sign: -1 }]) / L.SQFT_M2, 280, 1e-9, 'subtract a cut-out');
+near(L.cost(r, 'sqft', 2.5), 300, 1e-9, 'cost');
+near(L.inUnit(10000, 'ha'), 1, 1e-12, 'hectare');

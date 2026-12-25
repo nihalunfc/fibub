@@ -62,4 +62,30 @@ export default async (check) => {
     check(`algoviz: knapsack best value matches scipy milp on ${DPC.knap.length} problems, chosen items add up and fit`, ok); }
   check('algoviz: parseList reads commas and spaces, refuses words', JSON.stringify(A.parseList('5, 3 8;1')) === '[5,3,8,1]' && (() => { try { A.parseList('5, x'); return false; } catch (e) { return e.message.includes('"x"'); } })());
   { const a = A.makeList(30, 'random', 7), b = A.makeList(30, 'random', 7); check('algoviz: makeList repeats for the same seed and stays in 1..99', JSON.stringify(a) === JSON.stringify(b) && a.every((v) => v >= 1 && v <= 99)); }
+
+  // Merge sort's best case against the closed-form analysis in /blog/discoveries/mergesort-best-case-comparisons-closed-form-checked/
+  // (Suchenek 2026, doi:10.3390/math14040733): B(1) = 0, B(n) = floor(n/2) + B(floor(n/2)) + B(ceil(n/2)).
+  // This implementation splits ceil(n/2) to the left, so the reverse-sorted list is the one that reaches B(n).
+  {
+    const bm = new Map([[1, 0]]), cm = new Map([[1, 0]]), om = new Map([[1, 0]]);
+    const B = (n) => { if (bm.has(n)) return bm.get(n); const v = Math.floor(n / 2) + B(Math.floor(n / 2)) + B(Math.ceil(n / 2)); bm.set(n, v); return v; };
+    const C = (n) => { if (cm.has(n)) return cm.get(n); const v = Math.ceil(n / 2) + C(Math.floor(n / 2)) + C(Math.ceil(n / 2)); cm.set(n, v); return v; };
+    const ODD = (n) => { if (om.has(n)) return om.get(n); const v = (n % 2) + ODD(Math.floor(n / 2)) + ODD(Math.ceil(n / 2)); om.set(n, v); return v; };
+    const bitsBelow = (n) => { let t = 0; for (let i = 0; i < n; i++) { let x = i; while (x) { t += x & 1; x >>= 1; } } return t; };
+    const cmps = (a) => A.countOps(A.sortOps('merge', a)).comparisons;
+    const upTo = (n) => Array.from({ length: n }, (_, i) => i + 1);
+    let revOk = true, srtOk = true, bitOk = true, gapOk = true;
+    for (let n = 1; n <= 200; n++) {
+      if (cmps(upTo(n).reverse()) !== B(n)) revOk = false;
+      if (cmps(upTo(n)) !== C(n)) srtOk = false;
+      if (bitsBelow(n) !== B(n)) bitOk = false;
+      if (C(n) - B(n) !== ODD(n)) gapOk = false;
+    }
+    check('algoviz: merge sort on a reverse-sorted list makes exactly B(n) comparisons for every n up to 200', revOk);
+    check('algoviz: merge sort on a sorted list makes the ceil(n/2) count for every n up to 200', srtOk);
+    check('algoviz: B(n) equals the number of 1-bits in 0..n-1 (the paper\'s sum-of-digits link)', bitOk);
+    check('algoviz: the sorted and reversed counts differ by the number of odd-length merges', gapOk);
+    check('algoviz: B(100) = 316, B(1000) = 4932, and sorted costs 356 and 5044', B(100) === 316 && B(1000) === 4932 && cmps(upTo(100).reverse()) === 316 && cmps(upTo(100)) === 356 && cmps(upTo(1000).reverse()) === 4932 && cmps(upTo(1000)) === 5044);
+    check('algoviz: at a power of two the two agree (n = 256: 1024 either way)', cmps(upTo(256).reverse()) === 1024 && cmps(upTo(256)) === 1024);
+  }
 };

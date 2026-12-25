@@ -12,7 +12,7 @@ order: 404
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [graph-digitizer, impact-crater-calculator, uncertainty-calculator, harris-matrix-builder]
+related: [graph-digitizer, impact-crater-calculator, uncertainty-calculator, harris-matrix-builder, add-scale-bar]
 sources:
   - "Geometry only: distance, the angle between two vectors (atan2 of the cross and dot products) and the shoelace formula for polygon area. Uncertainty from click placement follows the usual propagation of independent errors (JCGM 100:2008, the GUM)."
   - "Checked against numpy: areas of the example outline and three random polygons, the example angle and perimeter."

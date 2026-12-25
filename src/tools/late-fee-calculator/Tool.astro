@@ -1,0 +1,81 @@
+---
+// #T2021 Late fee calculator
+---
+<div class="tool-ui lfc">
+  <section class="panel">
+    <h2>The overdue invoice</h2>
+    <div class="lfc-grid">
+      <label>Invoice amount <input data-k="amount" inputmode="decimal" value="1000" /></label>
+      <label>Due date <input data-k="due" type="date" value="2026-11-01" /></label>
+      <label>Work out interest up to <input data-k="asof" type="date" value="2026-12-21" /></label>
+      <label>How to charge interest <select data-k="method">
+        <option value="statutory">UK statutory: 8% plus base rate (business to business)</option>
+        <option value="monthly">A percent per month</option>
+        <option value="daily">A percent per day</option>
+        <option value="yearly">A percent per year</option>
+      </select></label>
+      <label class="lfc-stat">Bank of England base rate (%) <input data-k="base" inputmode="decimal" value="0.5" /></label>
+      <label class="lfc-stat">Statutory premium (%) <input data-k="prem" inputmode="decimal" value="8" /></label>
+      <label class="lfc-own">Rate (%) <input data-k="rate" inputmode="decimal" value="1.5" /></label>
+      <label>Extra fixed fee you charge (optional) <input data-k="flat" inputmode="decimal" value="0" /></label>
+      <label class="lfc-stat lfc-chk"><input data-k="fixed" type="checkbox" checked /> Add the UK fixed sum (40, 70 or 100 by debt size)</label>
+    </div>
+    <p class="lfc-help"><button type="button" class="btn lfc-today">Use today's date</button></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="lfc-say"></p>
+    <p class="lfc-big"></p>
+    <ul class="lfc-notes"></ul>
+    <p class="lfc-actions"><button type="button" class="btn lfc-copy">Copy result</button></p>
+  </section>
+  <p class="lfc-help">UK rule: for business-to-business debts, if the contract sets no rate, interest is 8% a year plus the Bank of England base rate (as set on 30 June for debts from July to December, and on 31 December for January to June: from the Late Payment Act, not re-opened here) plus a fixed sum of 40, 70 or 100. Source: GOV.UK, checked 2026-12-08. It does not apply to people buying for personal use. Elsewhere, many countries and US states cap late fees and interest (usury limits), so check the official source or the law where you work before you charge. Simple interest, 365-day year. Not legal advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .lfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lfc .panel { padding: 16px; }
+  .lfc h2 { font-size: 17px; margin: 0 0 10px; }
+  .lfc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  .lfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lfc label.lfc-chk { display: flex; gap: 8px; align-items: center; }
+  .lfc input, .lfc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .lfc input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .lfc-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .lfc-say { margin: 0 0 8px; } .lfc-say:empty, .lfc-notes:empty { display: none; }
+  .lfc-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .lfc-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .lfc-actions { margin: 12px 0 0; }
+  .lfc [hidden] { display: none; }
+</style>
+
+<script>
+  import { lateFee } from '../../lib/everyday/late-fee-calculator';
+  import type { Method } from '../../lib/everyday/late-fee-calculator';
+  const root = document.querySelector<HTMLElement>('.lfc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const n = (k: string) => { const s = f(k).value.replace(/[,£$\s]/g, ''); if (s === '') return 0; const v = Number(s); return Number.isFinite(v) ? v : -1; };
+  const m2 = (v: number) => v.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let text = '';
+  function run() {
+    const method = f('method').value as Method;
+    root.querySelectorAll<HTMLElement>('.lfc-stat').forEach((e) => (e.hidden = method !== 'statutory'));
+    root.querySelectorAll<HTMLElement>('.lfc-own').forEach((e) => (e.hidden = method === 'statutory'));
+    const r = lateFee({ amount: n('amount'), due: f('due').value, asOf: f('asof').value, method, rate: n('rate'), baseRate: n('base'), premium: n('prem'), flatFee: n('flat'), fixedSum: f('fixed').checked });
+    const big = q('.lfc-big'), say = q('.lfc-say'), notes = q('.lfc-notes');
+    big.textContent = ''; say.textContent = ''; notes.innerHTML = ''; text = '';
+    if (!r.ok) { say.textContent = r.message; return; }
+    if (!r.late) { say.textContent = r.message; return; }
+    big.textContent = `Interest ${m2(r.interest)}, total to add ${m2(r.total)}`;
+    notes.innerHTML = `<li>${r.days} days late at ${Math.round(r.annualRate * 1000) / 1000}% a year is about ${m2(r.perDay)} a day: ${m2(r.perDay)} x ${r.days} days (shown rounded; the total uses the exact figure).</li>${r.fee > 0 ? `<li>Fixed fees: ${m2(r.fee)}${r.fixedSum ? ` (including the UK fixed sum of ${m2(r.fixedSum)})` : ''}.</li>` : ''}<li>Invoice ${m2(n('amount'))} plus the above: <strong>${m2(r.owed)}</strong> now owed.</li>`;
+    text = `Late payment: ${r.days} days late on ${m2(n('amount'))}; interest ${m2(r.interest)}, fees ${m2(r.fee)}, total to add ${m2(r.total)}, now owed ${m2(r.owed)}`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.lfc-today').addEventListener('click', () => { f('asof').value = new Date().toISOString().slice(0, 10); run(); });
+  q('.lfc-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.lfc-copy').textContent = 'Copied'; } catch { q('.lfc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.lfc-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

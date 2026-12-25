@@ -26,4 +26,24 @@ export default async (check) => {
     check('harmonics: a missing harmonic is reported as not found; strongest is 0 dB', h.harmonics[2].f === null && h.harmonics[0].rel === 0 && h.harmonics[1].rel < -5 && h.harmonics[6].f === null); }
   check('harmonics: note names (440 = A4, 261.63 = C4, 445 = A4 +19.6 ¢)', H.noteOf(440).name === 'A4' && H.noteOf(261.63).name === 'C4' && near(H.noteOf(445).cents, 19.56, 0.01));
   check('harmonics: short signal is zero-padded into one frame', H.spectrum([1, 0, 0, 0], 8, 16).frames === 1);
+  // New with the differentiable-piano-model article (Simionato, Fasciani and Holm 2024, Front. Signal Process. 3:
+  // 1276748, doi:10.3389/frsip.2023.1276748): the paper's mean inharmonicity B = 8.63e-3, 24 partials, 24 kHz.
+  { const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const B = 8.63e-3, RMSE = Math.sqrt(9.34e-6), FS = 24000, NYQ = FS / 2;
+    const centsFromB = (n, b1, b2) => 600 * Math.log2((1 + b2 * n * n) / (1 + b1 * n * n));
+    check('harmonics: the paper MSE 9.34e-6 is an RMS error of 3.0561e-3 in B, 35.4 % of its mean 8.63e-3', abs(RMSE, 3.056141e-3, 1e-9) && abs((100 * RMSE) / B, 35.413, 1e-3));
+    check('harmonics: that B error moves partial 1 by 2.6 cents, partial 8 by 102.7 and partial 24 by 223.7', abs(centsFromB(1, B, B + RMSE), 2.6188, 0.001) && abs(centsFromB(8, B, B + RMSE), 102.724, 0.002) && abs(centsFromB(24, B, B + RMSE), 223.651, 0.002));
+    const f0of = (m) => 440 * 2 ** ((m - 69) / 12);
+    const fitting = (f0, b) => { let last = 0; for (let n = 1; n <= 24; n++) if (n * f0 * Math.sqrt(1 + b * n * n) < NYQ) last = n; return last; };
+    check('harmonics: at B = 0 all 24 harmonics of C3 to B4 fit under 12 kHz (B4 partial 24 at 11853.2 Hz)', Array.from({ length: 24 }, (_, i) => fitting(f0of(48 + i), 0)).every((v) => v === 24) && abs(24 * f0of(71), 11853.199, 1e-3));
+    check('harmonics: with B = 8.63e-3 the count falls to 23 at MIDI 56, 20 at C4 and 14 at B4', fitting(f0of(56), B) === 23 && fitting(f0of(60), B) === 20 && fitting(f0of(71), B) === 14 && fitting(f0of(48), B) === 24);
+    // The same answers from the spectrum, through the whole tool chain.
+    const run = (m) => { const f0 = f0of(m), x = H.synth(FS, 1.2, f0, { B, count: 24, amp: (n) => 1 / n, noise: 0.001, seed: 11 });
+      const sp = H.spectrum(x, FS, 16384, 'hann', 0, FS), ps = H.peaks(sp, { floorDb: 60 });
+      const fit = H.harmonicSeries(ps, f0, 24, NYQ);
+      return { auto: H.fundamental(ps), f0: fit.f0, B: fit.B, found: Math.max(...fit.harmonics.filter((h) => h.f != null).map((h) => h.n)) }; };
+    const c3 = run(48), b4 = run(71);
+    check('harmonics: a 24 kHz C3 tone at B = 8.63e-3 gives back f0 130.810 Hz, B 8.6305e-3 and all 24 partials', abs(c3.f0, 130.810, 0.01) && abs(c3.B, 8.6305e-3, 2e-6) && c3.found === 24);
+    check('harmonics: the same tone at B4 finds only 14 partials, matching the Nyquist count from the formula', b4.found === 14 && abs(b4.f0, 493.8777, 0.01) && abs(b4.B, 8.6304e-3, 2e-6));
+    check('harmonics: the automatic fundamental reads 23.68 cents sharp on that stiff C3 (its 3 % match window)', abs(1200 * Math.log2(c3.auto / f0of(48)), 23.682, 0.05)); }
 };

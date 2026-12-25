@@ -43,4 +43,36 @@ export default async (check) => {
   check('arithmetic: decimal of 45/128', decimal(45n, 128n, 10) === '0.3515625000');
   check('arithmetic: log2 of huge ratio', Math.abs(log2ratio(1n, 10n ** 400n) + 400 * Math.log2(10)) < 1e-9);
   check('huffman: word tokens when symbols are words', tokens('to be or', ['to', 'be', 'or']).length === 3 && tokens('abc', ['a', 'b', 'c']).length === 3);
+  // New with the word-level adaptive Huffman article (Tokovarov 2017, ITM Web of Conferences 15: 01004,
+  // doi:10.1051/itmconf/20171501004). Its compression-ratio estimate uses the maximum entropy of a 16,384-word
+  // alphabet (14 bits) as if it were the average codeword length.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute difference, for values far from 1
+    const N = 16384, SYMS = Array.from({ length: N }, (_, i) => 'w' + (i + 1));
+    const flat = huffman(SYMS, SYMS.map(() => 1));
+    check('huffman: 16,384 equal weights give entropy, average length, longest codeword and baseline all exactly 14 bits (so 14/32 = 0.4375)',
+      flat.H === 14 && flat.avg === 14 && flat.maxLen === 14 && flat.fixed === 14 && flat.avg / 32 === 0.4375);
+    // Zipf over 16,384 words, exponent fixed so the top 7,000 carry 95 % of the mass (the paper's own statement).
+    const w = (s) => SYMS.map((_, i) => (i + 1) ** -s);
+    const top = (s, k) => { const x = w(s), all = x.reduce((a, b) => a + b, 0); return x.slice(0, k).reduce((a, b) => a + b, 0) / all; };
+    let lo = 0.2, hi = 3; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; top(m, 7000) < 0.95 ? (lo = m) : (hi = m); }
+    const s = (lo + hi) / 2, zipf = huffman(SYMS, w(s));
+    check('huffman: the Zipf exponent for 95 % in the top 7,000 of 16,384 is 1.09817, giving entropy 8.68867, average 8.71654, codewords 3 to 18 bits',
+      abs(s, 1.09817, 5e-6) && abs(zipf.H, 8.68867, 5e-6) && abs(zipf.avg, 8.71654, 5e-6) && zipf.maxLen === 18
+      && Math.min(...zipf.codes.map((c) => c.code.length)) === 3 && zipf.fixed === 14 && abs(zipf.kraft, 1, 1e-12));
+    check('huffman: the fitted-Zipf ratio against 32-bit ASCII words is 0.2724, not the paper’s 0.4375', abs(zipf.avg / 32, 0.272392, 5e-6));
+    // Table 1 of the paper: the eleven most frequent words, their weights and the codewords its tree gave them.
+    const T1 = [['he', 937, '101001001'], ['have', 887, '100111001'], ['as', 866, '100110101'], ['be', 866, '100110100'],
+      ['are', 815, '100011101'], ['from', 796, '100011001'], ['his', 793, '100011000'], ['has', 781, '100010101'],
+      ['at', 770, '100010011'], ['Trump', 755, '100000000'], ['not', 752, '1111111110']];
+    const own = huffman(T1.map((r) => r[0]), T1.map((r) => r[1]));
+    check('huffman: the paper’s eleven word weights give entropy 3.45591, average 3.51530, five 3-bit and six 4-bit codewords, Kraft 1',
+      abs(own.H, 3.455905, 5e-6) && abs(own.avg, 3.515303, 5e-6) && own.fixed === 4 && own.maxLen === 4
+      && own.codes.filter((c) => c.code.length === 3).length === 5 && own.codes.filter((c) => c.code.length === 4).length === 6 && abs(own.kraft, 1, 1e-12));
+    const prefixFree = T1.every(([, , a], i) => T1.every(([, , b], j) => i === j || (!a.startsWith(b) && !b.startsWith(a))));
+    const ordered = T1.every(([, wi, ci]) => T1.every(([, wj, cj]) => !(wi > wj && ci.length > cj.length)));
+    const share = T1.reduce((a, [, , c]) => a + 2 ** -c.length, 0);
+    check('huffman: the paper’s printed codewords are prefix-free, never give a heavier word a longer code, and take 0.0205078125 of the code space',
+      prefixFree && ordered && share === 0.0205078125);
+  }
 };

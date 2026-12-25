@@ -1,0 +1,149 @@
+---
+// #T1120 Kitchen timers
+import { PRESETS } from '../../lib/everyday/kitchentimer';
+---
+<div class="tool-ui kt">
+  <section class="panel">
+    <h3>Start a timer</h3>
+    <p class="kt-presets" aria-label="Presets">
+      {PRESETS.map((p) => <button type="button" data-name={p.name} data-sec={p.sec}>{p.name} · {p.sec / 60} min</button>)}
+    </p>
+    <div class="kt-add">
+      <label>Name <input data-k="name" placeholder="e.g. Potatoes" maxlength="40" /></label>
+      <label>Hours <input data-k="h" inputmode="numeric" value="0" /></label>
+      <label>Minutes <input data-k="m" inputmode="numeric" value="5" /></label>
+      <label>Seconds <input data-k="s" inputmode="numeric" value="0" /></label>
+      <button type="button" class="kt-start">Start timer</button>
+    </div>
+    <p class="kt-err" aria-live="polite"></p>
+    <div class="kt-opts">
+      <label><input type="checkbox" data-k="sound" checked /> Sound</label>
+      <label><input type="checkbox" data-k="vib" checked /> Vibrate (phones)</label>
+      <button type="button" class="kt-test">Test the alarm</button>
+      <button type="button" class="kt-full">Full screen</button>
+    </div>
+  </section>
+  <section class="panel kt-stage">
+    <p class="kt-empty">No timers yet. Pick a preset or press Start timer; you can run as many as you like at once.</p>
+    <div class="kt-list"></div>
+  </section>
+  <p class="kt-fine">Each timer remembers the clock time it ends at, so it stays correct even if this tab is hidden or the screen is off for a while. Keep the page open, though: a web page cannot ring after it is closed. Presets are typical times; check the packet or your recipe. Nothing is saved or sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .kt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .kt .panel { padding: 16px; }
+  .kt h3 { font-size: 16px; margin: 0 0 10px; }
+  .kt-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .kt button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .kt .kt-start { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .kt-add { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: end; }
+  .kt-add label:first-child { grid-column: 1 / -1; }
+  .kt-add .kt-start { grid-column: 1 / -1; }
+  .kt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .kt input[type="checkbox"] { width: auto; }
+  .kt input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .kt input:focus { border-color: var(--accent); outline: none; }
+  .kt-opts { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-top: 12px; }
+  .kt-opts label { display: flex; align-items: center; gap: 6px; color: var(--ink); }
+  .kt-err { color: var(--bad, #b00020); font-size: 14px; margin: 8px 0 0; min-height: 1em; }
+  .kt-list { display: grid; gap: 10px; }
+  .kt-card { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; align-items: center; }
+  .kt-card.done { border-color: #b00020; background: color-mix(in srgb, #b00020 8%, var(--bg)); }
+  .kt-name { font-weight: 700; overflow-wrap: anywhere; }
+  .kt-digits { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; grid-column: 1 / -1; }
+  .kt-card.warn .kt-digits { color: #8a5a00; }
+  .kt-card.done .kt-digits { color: #b00020; }
+  .kt-bar { grid-column: 1 / -1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .kt-bar span { display: block; height: 100%; background: var(--accent); }
+  .kt-btns { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+  .kt-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .kt-stage:fullscreen { background: var(--bg); overflow: auto; padding: 24px; }
+  .kt-stage:fullscreen .kt-digits { font-size: min(22vw, 160px); }
+  .kt-stage:fullscreen .kt-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+</style>
+
+<script>
+  import { fmt, remaining, type KT } from '../../lib/everyday/kitchentimer';
+  const root = document.querySelector('.kt') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const list = q('kt-list'), stage = q('kt-stage');
+  const timers: KT[] = [];
+  let nextId = 1, audio: AudioContext | null = null, wake: any = null;
+
+  const beep = () => {
+    if (!el('sound').checked) return;
+    try {
+      audio = audio || new AudioContext();
+      const t0 = audio.currentTime;
+      for (let i = 0; i < 4; i++) {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+        const s = t0 + i * 0.35;
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.4, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.25);
+        o.start(s); o.stop(s + 0.3);
+      }
+    } catch { /* no audio */ }
+  };
+  const alarm = () => { beep(); if (el('vib').checked && navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); };
+
+  const add = (name: string, sec: number) => {
+    const id = nextId++; // an unnamed timer is called after its own number (was one higher: 'Timer 2' for the first)
+    timers.push({ id, name: name || 'Timer ' + id, total: sec, end: Date.now() + sec * 1000, left: sec, state: 'run' });
+    render(); wl();
+  };
+  const wl = async () => { try { if (!wake && timers.some((t) => t.state === 'run') && (navigator as any).wakeLock) wake = await (navigator as any).wakeLock.request('screen'); wake?.addEventListener?.('release', () => (wake = null)); } catch { wake = null; } };
+  const render = () => {
+    q('kt-empty').hidden = timers.length > 0;
+    list.innerHTML = '';
+    for (const t of timers) {
+      const c = document.createElement('div'); c.className = 'kt-card'; c.dataset.id = String(t.id);
+      c.innerHTML = `<span class="kt-name"></span><span class="kt-st"></span><span class="kt-digits" role="timer"></span><div class="kt-bar"><span></span></div><div class="kt-btns"><button type="button" data-a="pp"></button><button type="button" data-a="plus">+1 min</button><button type="button" data-a="re">Restart</button><button type="button" data-a="rm">Remove</button></div>`;
+      (c.querySelector('.kt-name') as HTMLElement).textContent = t.name;
+      list.append(c);
+    }
+    tick();
+  };
+  const tick = () => {
+    const now = Date.now(); let fired = false;
+    for (const t of timers) {
+      if (t.state === 'run' && t.end <= now) { t.state = 'done'; t.left = 0; fired = true; }
+      const c = list.querySelector(`[data-id="${t.id}"]`) as HTMLElement | null; if (!c) continue;
+      const r = remaining(t, now);
+      (c.querySelector('.kt-digits') as HTMLElement).textContent = fmt(r);
+      (c.querySelector('.kt-bar span') as HTMLElement).style.width = (t.total > 0 ? Math.max(0, Math.min(100, (r / t.total) * 100)) : 0) + '%';
+      (c.querySelector('.kt-st') as HTMLElement).textContent = t.state === 'done' ? 'Time is up' : t.state === 'pause' ? 'Paused' : 'Running';
+      (c.querySelector('[data-a="pp"]') as HTMLElement).textContent = t.state === 'run' ? 'Pause' : t.state === 'pause' ? 'Resume' : 'Dismiss';
+      c.classList.toggle('done', t.state === 'done'); c.classList.toggle('warn', t.state === 'run' && r <= 30);
+    }
+    if (fired) alarm();
+    const live = timers.filter((t) => t.state === 'run');
+    document.title = live.length ? `${fmt(Math.min(...live.map((t) => remaining(t, now))))} · Kitchen timers` : document.title.replace(/^[\d:]+ · /, '');
+  };
+  list.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button[data-a]') as HTMLElement | null; if (!b) return;
+    const id = +((b.closest('.kt-card') as HTMLElement).dataset.id || 0), t = timers.find((x) => x.id === id); if (!t) return;
+    const a = b.dataset.a, now = Date.now();
+    if (a === 'rm') timers.splice(timers.indexOf(t), 1);
+    else if (a === 'pp') { if (t.state === 'run') { t.left = remaining(t, now); t.state = 'pause'; } else if (t.state === 'pause') { t.end = now + t.left * 1000; t.state = 'run'; } else timers.splice(timers.indexOf(t), 1); }
+    else if (a === 'plus') { if (t.state === 'run') t.end += 60000; else if (t.state === 'pause') t.left += 60; else { t.state = 'run'; t.end = now + 60000; } t.total += 60; }
+    else if (a === 're') { t.state = 'run'; t.end = now + t.total * 1000; }
+    render();
+  });
+  root.querySelectorAll('.kt-presets button').forEach((b) => b.addEventListener('click', () => add((b as HTMLElement).dataset.name!, +(b as HTMLElement).dataset.sec!)));
+  q('kt-start').addEventListener('click', () => {
+    const h = Number(el('h').value || 0), m = Number(el('m').value || 0), s = Number(el('s').value || 0);
+    const err = q('kt-err'); err.textContent = '';
+    if (![h, m, s].every((v) => Number.isFinite(v) && v >= 0)) return void (err.textContent = 'Hours, minutes and seconds must be numbers, 0 or more.');
+    const sec = Math.round(h * 3600 + m * 60 + s);
+    if (sec <= 0) return void (err.textContent = 'Type a time more than 0.');
+    if (sec > 99 * 3600) return void (err.textContent = 'That is more than 99 hours; type a smaller time.');
+    add(el('name').value.trim(), sec); el('name').value = '';
+  });
+  q('kt-test').addEventListener('click', alarm);
+  q('kt-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.(); });
+  setInterval(tick, 250);
+  document.addEventListener('visibilitychange', () => { tick(); if (!document.hidden) wl(); });
+  tick();
+</script>

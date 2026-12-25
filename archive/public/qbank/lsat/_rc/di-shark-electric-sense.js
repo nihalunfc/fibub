@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, detail and inference): the electric sense of sharks. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2808');
+export default {
+  group: 'p2808',
+  passage: { title: 'Passage: the sense that finds hidden prey', passage: `<p>Sharks, skates and rays carry a sense that humans lack: they can detect the faint electric fields that all living animals produce. Every muscle contraction, including the beat of a heart or the flick of a gill, generates a tiny voltage in the surrounding water. The detectors are pores clustered around the head, each opening onto a jelly-filled canal that ends in a cluster of sensory cells. Because the jelly conducts electricity well, a field outside the pore creates a small difference in voltage along the canal, and the cells respond to it. The pores were first described in the seventeenth century by an Italian anatomist, though their function was not understood for another three hundred years.</p>
+<p>The function was demonstrated in a series of experiments in the 1960s. Researchers buried a flatfish under sand in a tank and found that a shark could locate it with no help from sight or smell. When the fish was covered with an insulating sheet, the shark ignored it, but when electrodes buried in the sand were switched on, the shark attacked them, as if they were prey. The sense is extremely sensitive: the best estimates suggest that a shark can detect a field of a few billionths of a volt across a centimetre. The range, however, is short. The field weakens quickly with distance, so the sense is useful in the last metre or so of an attack, when sight may fail in murky or dark water and when prey lies buried in the sediment.</p>
+<p>The sense probably serves other purposes. Some researchers believe that sharks that migrate over long distances use it to detect the weak fields that ocean currents produce as water moves through the Earth’s magnetic field, and so to steer. Evidence for this is indirect, and the idea remains debated. Rays that bury themselves in the seabed may use the sense to detect the approach of a predator, and males of some species may use it to find females.</p>
+<p>The discovery has found uses outside biology. Because the electric fields of fish are very small, a shark’s tolerance for stronger ones is limited, and fishing gear that includes a small magnet or electrode has been tested as a way of keeping sharks away from hooks intended for other species. The results so far are mixed, in part because the effect depends on distance and on the species, and no device has yet been shown to work reliably in the open sea.</p>` },
+  items: [
+    it('lsat-rcd-26001', 2, 'detail', 'According to the passage, the detecting pores of sharks are',
+      ['clustered around the head and lead to jelly-filled canals ending in sensory cells', 'located only on the tail', 'filled with air', 'found only in rays', 'connected to the eyes'],
+      '<p>The first paragraph describes "pores clustered around the head, each opening onto a jelly-filled canal that ends in a cluster of sensory cells". {A}.</p>'),
+    it('lsat-rcd-26002', 2, 'detail', 'According to the passage, in the 1960s experiments the shark ignored the buried fish when',
+      ['the fish was covered with an insulating sheet', 'the fish moved quickly', 'electrodes were switched on', 'the water was murky', 'the fish was lifted out of the tank'],
+      '<p>The second paragraph says "When the fish was covered with an insulating sheet, the shark ignored it". {A}. When electrodes were switched on, the shark attacked them.</p>'),
+    it('lsat-rcd-26003', 3, 'inference', 'The passage suggests that the electric sense of a shark is most useful',
+      ['in the final stage of an attack on prey that is buried or hidden by murky water', 'at long range, for finding distant prey', 'only in clear water in daylight', 'only for males seeking females', 'for tasting food'],
+      '<p>The passage says the field weakens quickly, so the sense is useful "in the last metre or so of an attack, when sight may fail". {A}.</p>'),
+    it('lsat-rcd-26004', 3, 'inference', 'It can be inferred from the passage that the experiment with electrodes was designed to show that',
+      ['the shark responds to an electric field even when there is no prey to see or smell', 'sharks cannot see', 'electrodes taste like fish', 'insulating sheets attract sharks', 'sharks prefer flatfish'],
+      '<p>Switching on electrodes with no fish present removed other cues, and the shark attacked, showing that the field itself drew it. {A}. The experiment does not show that sharks cannot see.</p>'),
+    it('lsat-rcd-26005', 4, 'detail', 'The passage says which of the following about the use of the sense for navigation?',
+      ['The evidence for it is indirect and the idea is still debated.', 'It has been proved beyond doubt.', 'It has been rejected by every researcher.', 'It applies only to rays.', 'It depends on the shark’s eyesight.'],
+      '<p>The third paragraph says "Evidence for this is indirect, and the idea remains debated". {A}.</p>'),
+    it('lsat-rcd-26006', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A device that emits a strong electric field could affect a shark’s behaviour at short range even if it does not work reliably at sea.', 'A shark can detect a field of any strength at any distance.', 'No device has ever been tested.', 'Magnets cannot be used in fishing.', 'Sharks are unable to sense fields stronger than those of fish.'],
+      '<p>The last paragraph describes tests of gear using a magnet or electrode, with mixed results because the effect depends on distance. Combined with the short range of the sense, {A} follows. The passage says no device has yet been shown to work reliably, not that none was tested.</p>'),
+    it('lsat-rcd-26007', 5, 'application', 'Which one of the following, if true, would most support the suggestion that long-distance migrants use the electric sense to steer?',
+      ['Sharks fitted with devices that blocked their pores swam off course in open water while untreated sharks held their heading.', 'Sharks have pores around the head.', 'Rays bury themselves in the seabed.', 'The pores were described in the seventeenth century.', 'Prey produces voltage when muscles contract.'],
+      '<p>The suggestion is that the sense helps with steering. Showing that disabling the pores spoils the heading in open water gives direct support. {A}. The others are facts about the pores or prey that do not touch navigation.</p>')
+  ],
+};

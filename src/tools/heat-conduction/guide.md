@@ -12,7 +12,7 @@ order: 5
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [heat-engine-cycles, psychrometric-calculator, heat-exchanger-sizing, diffusion-calculator, random-walk-diffusion, thermal-mismatch-stress, hvac-room-load, numerical-methods]
+related: [heat-engine-cycles, psychrometric-calculator, heat-exchanger-sizing, diffusion-calculator, random-walk-diffusion, thermal-mismatch-stress, hvac-room-load, numerical-methods, fem-solver]
 sources:
   - "Conduction, fin and thermal-resistance formulas, the plane-wall series solution and the critical radius of insulation: standard results, for example Incropera, F. P. et al., Fundamentals of Heat and Mass Transfer; Carslaw, H. S. and Jaeger, J. C., Conduction of Heat in Solids."
   - "Numerical methods: Crank-Nicolson (1947) with two backward-Euler start-up steps; Peaceman-Rachford ADI (1955) for the 2D plate."

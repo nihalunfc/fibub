@@ -1,0 +1,224 @@
+---
+// #T1665 Powder pattern: a powder X-ray diffraction pattern from a CIF or a typed cell, with structure factors, multiplicities,
+// Lorentz-polarisation, Kα doublet and pseudo-Voigt peaks; overlay of a measured pattern. Files are read in this page only.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { GROUPS, PRESETS, RADIATIONS } from '../../lib/sci/powder-pattern';
+---
+<div class="ax ppn">
+  <div class="ax-card">
+    <h2>Crystal structure</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pp-pre">
+        {PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}
+        <option value="own">Your own structure</option>
+      </select></label>
+      <label>Space group <select class="pp-sg">
+        {GROUPS.map((g) => <option value={g.id}>{g.name}</option>)}
+        <option value="typed">Operators typed below (or from a CIF)</option>
+      </select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small pp-open">Open a CIF file</button><input type="file" class="pp-file" accept=".cif,.txt,text/plain" hidden />
+      <span class="ax-help pp-cifmsg" style="margin:0"></span>
+    </div>
+    <details style="margin-top:8px"><summary>Or paste a CIF</summary>
+      <textarea class="pp-cif" rows="6" spellcheck="false" placeholder="data_name&#10;_cell_length_a 5.64 ..."></textarea>
+      <button type="button" class="btn secondary small pp-usecif" style="margin-top:6px">Use this CIF</button>
+    </details>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>a (Å) <input class="pp-a" inputmode="decimal" /></label><label>b (Å) <input class="pp-b" inputmode="decimal" /></label><label>c (Å) <input class="pp-c" inputmode="decimal" /></label>
+      <label>α (°) <input class="pp-al" inputmode="decimal" /></label><label>β (°) <input class="pp-be" inputmode="decimal" /></label><label>γ (°) <input class="pp-ga" inputmode="decimal" /></label>
+    </div>
+    <label style="margin-top:10px">Atoms, one per line: element x y z [occupancy [B in Å²]] <textarea class="pp-atoms" rows="4" spellcheck="false"></textarea></label>
+    <label class="pp-opsbox" style="margin-top:10px" hidden>Symmetry operators, one per line (like x,y,z or -x+1/2,y,z) <textarea class="pp-ops" rows="5" spellcheck="false"></textarea></label>
+    <p class="ax-help pp-note"></p>
+    <p class="ax-help">Coordinates may be fractions like 1/3. The atoms listed are the asymmetric unit; the symmetry operators of the space group fill the cell. B is the isotropic Debye-Waller factor (exp(−B s²), s = sinθ/λ); 0 means no thermal damping. Ion charges are ignored: neutral-atom scattering factors are used.</p>
+    <p class="ax-err pp-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Radiation and peaks</h2>
+    <div class="ax-grid">
+      <label>Radiation <select class="pp-rad">{RADIATIONS.map((r) => <option value={r.id}>{r.name}</option>)}</select></label>
+      <label>Wavelength (Å) <input class="pp-lam" inputmode="decimal" value="1.540562" /></label>
+      <label class="ax-check" style="margin-top:20px"><input type="checkbox" class="pp-ka2" checked /> Add the Kα2 line</label>
+      <label>Kα2 / Kα1 intensity <input class="pp-r21" inputmode="decimal" value="0.5" /></label>
+      <label>Monochromator 2θ (° , 0 = none) <input class="pp-mono" inputmode="decimal" value="0" /></label>
+      <label>2θ from (°) <input class="pp-from" inputmode="decimal" value="20" /></label>
+      <label>2θ to (°) <input class="pp-to" inputmode="decimal" value="90" /></label>
+      <label>Step (°) <input class="pp-step" inputmode="decimal" value="0.02" /></label>
+      <label>Width U <input class="pp-U" inputmode="decimal" value="0.004" /></label>
+      <label>Width V <input class="pp-V" inputmode="decimal" value="-0.002" /></label>
+      <label>Width W <input class="pp-W" inputmode="decimal" value="0.003" /></label>
+      <label>Peak shape η (0 Gaussian, 1 Lorentzian) <input class="pp-eta" inputmode="decimal" value="0.5" /></label>
+      <label>Background (% of the strongest peak) <input class="pp-bg" inputmode="decimal" value="0" /></label>
+      <label>Zero shift (°) <input class="pp-zero" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-help">Peak width follows Caglioti: FWHM² = U tan²θ + V tanθ + W (degrees²). Each peak has unit area before scaling, so a broad peak is lower than a narrow one of the same intensity. The Kα1 wavelength is used for the peak list; the Kα2 line is added to the pattern at its own angle. A graphite monochromator on the diffracted beam is about 26.6° (Cu) and changes the polarisation factor.</p>
+  </div>
+
+  <div class="ax-card pp-out">
+    <h2>Pattern</h2>
+    <dl class="ax-facts pp-facts"></dl>
+    <canvas class="ax-fig pp-fig"></canvas>
+    <p class="ax-help pp-fighelp">Intensity is scaled so the strongest peak is 100. Labels give the Miller indices (h k l) of the strongest lines.</p>
+    <h3>Peak list</h3>
+    <div class="ax-scroll"><table class="pp-tab"></table></div>
+    <p class="ax-help">d is the spacing; |F| the structure-factor magnitude per cell (for merged lines, the intensity-weighted mean); m the multiplicity, the number of equivalent reflections that overlap; I = m |F|² × Lp relative to the strongest Kα1 line. Lines with the same d from different hkl families are merged into one row.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pp-copy">Copy result</button><button type="button" class="btn secondary small pp-pcsv">Peak list (CSV)</button><button type="button" class="btn secondary small pp-gcsv">Pattern (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Compare with your measured pattern</h2>
+    <label>Two columns: 2θ (°) and intensity <textarea class="pp-meas" rows="5" spellcheck="false" placeholder="20.0&#9;132&#10;20.02&#9;140"></textarea></label>
+    <DataFile target=".pp-meas" maxMB={20} maxCols={6} maxRows={200000} />
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="pp-scale" checked /> Scale the measured pattern to the calculated height</label><button type="button" class="btn secondary small pp-mex">Fill with an example (noisy, shifted)</button></div>
+    <p class="ax-help pp-measmsg">Paste or open your data and it is drawn over the calculated pattern. Use "Zero shift" above to line up a sample-displacement error. Background is not subtracted: set a background level above instead.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/powder-pattern';
+  import { cellProblem } from '../../lib/sci/miller';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv, numericColumns } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ppn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), ta = (c: string) => q<HTMLTextAreaElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const err = (m: string) => { q('.pp-err').textContent = m; q('.pp-err').hidden = !m; };
+  const idx = (h: number[]) => h.map((v) => (v < 0 ? '−' + -v : String(v))).join(' ');
+  const CELL = ['.pp-a', '.pp-b', '.pp-c', '.pp-al', '.pp-be', '.pp-ga'];
+
+  function setCell(c: { a: number; b: number; c: number; alpha: number; beta: number; gamma: number }) { [c.a, c.b, c.c, c.alpha, c.beta, c.gamma].forEach((v, i) => { inp(CELL[i]).value = String(+v.toFixed(6)); }); }
+  function setPreset(id: string) {
+    const p = P.PRESETS.find((x) => x.id === id); if (!p) return;
+    setCell(p.cell); sel('.pp-sg').value = p.group; ta('.pp-atoms').value = p.atoms; q('.pp-note').textContent = p.note; q('.pp-cifmsg').textContent = ''; layout();
+  }
+  const layout = () => { const t = sel('.pp-sg').value === 'typed'; q('.pp-opsbox').hidden = !t; };
+  function loadCif(text: string, name: string) {
+    try {
+      const e = P.fromCif(text); setCell(e.cell); sel('.pp-sg').value = 'typed'; ta('.pp-ops').value = e.opsText; ta('.pp-atoms').value = P.atomsText(e.sites);
+      q('.pp-cifmsg').textContent = `${name}: ${e.name}${e.sg ? ', ' + e.sg : ''}, ${e.sites.length} sites, ${e.opsText.split('\n').length} symmetry operators.`; q('.pp-note').textContent = e.warnings.join(' ');
+      sel('.pp-pre').value = 'own'; layout(); update();
+    } catch (er) { q('.pp-cifmsg').textContent = ''; err((er as Error).message); }
+  }
+
+  const radSel = () => P.RADIATIONS.find((r) => r.id === sel('.pp-rad').value)!;
+  function applyRad() { const r = radSel(); if (r.id !== 'custom') inp('.pp-lam').value = String(r.l1); inp('.pp-lam').disabled = r.id !== 'custom'; sel('.pp-rad').dataset.k = r.id; q('.ax-check:has(.pp-ka2)').toggleAttribute('hidden', r.id === 'custom'); }
+
+  let figs: Figure | null = null, report: Section[] = [], copyText = '', pcsv = '', gcsv = '';
+  function update() {
+    const cell = { a: num(inp('.pp-a').value), b: num(inp('.pp-b').value), c: num(inp('.pp-c').value), alpha: num(inp('.pp-al').value), beta: num(inp('.pp-be').value), gamma: num(inp('.pp-ga').value) };
+    const cp = cellProblem(cell); if (cp) return err(cp);
+    let ops;
+    if (sel('.pp-sg').value === 'typed') { const o = P.parseOps(ta('.pp-ops').value); if (typeof o === 'string') return err('Symmetry operators: ' + o); ops = o; }
+    else ops = P.groupOps(P.groupById(sel('.pp-sg').value)!);
+    const sites = P.parseAtoms(ta('.pp-atoms').value); if (typeof sites === 'string') return err(sites);
+    const rad = radSel(), l1 = rad.id === 'custom' ? num(inp('.pp-lam').value) : rad.l1;
+    if (!(l1 > 0.1 && l1 < 10)) return err('Wavelength: a number of ångström between 0.1 and 10.');
+    const ka2 = rad.id !== 'custom' && inp('.pp-ka2').checked, r21 = num(inp('.pp-r21').value);
+    if (ka2 && !(r21 >= 0 && r21 <= 1)) return err('Kα2 / Kα1: a number from 0 to 1 (0.5 is usual).');
+    const mono = num(inp('.pp-mono').value), from = num(inp('.pp-from').value), to = num(inp('.pp-to').value), step = num(inp('.pp-step').value);
+    if (!(mono >= 0 && mono < 90)) return err('Monochromator 2θ: from 0 to 90°.');
+    if (!(from >= 0 && to > from && to <= 170) || !Number.isFinite(from + to)) return err('2θ range: from at least 0 to at most 170°, with "to" above "from".');
+    if (!(step >= 0.001) || (to - from) / step > 60000) return err('Step: at least 0.001° and no more than 60 000 points across the range.');
+    const U = num(inp('.pp-U').value), V = num(inp('.pp-V').value), W = num(inp('.pp-W').value), eta = num(inp('.pp-eta').value), bg = num(inp('.pp-bg').value || '0'), zero = num(inp('.pp-zero').value || '0');
+    if (![U, V, W].every(Number.isFinite)) return err('Width U, V and W must be numbers.');
+    if (!(eta >= 0 && eta <= 1)) return err('η: from 0 to 1.');
+    if (!(bg >= 0 && bg < 100)) return err('Background: from 0 to 100.');
+    if (!Number.isFinite(zero) || Math.abs(zero) > 5) return err('Zero shift: a number of degrees, at most 5 either way.');
+    const prof: P.Profile = { U, V, W, eta, bg: bg };
+    let full, rr, pk: P.Peak[];
+    try {
+      full = P.build(cell, ops, sites);
+      const lam2 = ka2 ? rad.l2 : 0, ttMax = Math.min(170, to - zero), dmin = l1 / (2 * Math.sin((ttMax * Math.PI) / 360));
+      rr = P.reflections(full, dmin);
+      const comps = [{ lambda: l1, weight: 1 }]; if (ka2) comps.push({ lambda: lam2, weight: r21 });
+      pk = P.peaks(rr.lines, comps, to, mono, zero);
+    } catch (e) { return err((e as Error).message); }
+    err('');
+    if (!pk.some((p) => p.comp === 0)) return err('No reflections fall in this 2θ range. Widen the range or check the cell.');
+    const widthBad = pk.some((p) => p.tt > 0 && (U * Math.tan(p.tt * Math.PI / 360) ** 2 + V * Math.tan(p.tt * Math.PI / 360) + W) < 0);
+    const g = P.pattern(pk, from, to, step, prof);
+    const k1 = pk.filter((p) => p.comp === 0);
+    // facts
+    const counts = [...full.counts].map(([e, n]) => `${e}${Number.isInteger(+n.toFixed(4)) && n !== 1 ? n : n === 1 ? '' : +n.toFixed(2)}`).join(' ');
+    const facts: [string, string, string][] = [
+      ['Cell contents', counts, `${full.atoms.length} atoms in the cell`], ['Cell volume', `${fmt(full.volume)} Å³`, ''], ['Calculated density', `${fmt(full.density)} g/cm³`, 'from the atoms listed and their occupancies'],
+      ['Lines in range', String(k1.length), `${rr.absent} reflections are absent by symmetry or vanishingly weak; ${rr.total} hkl within the limit`],
+      ['Strongest line', k1.length ? `${idx(k1.reduce((b, p) => (p.Irel > b.Irel ? p : b)).hkl)} at ${fmt(k1.reduce((b, p) => (p.Irel > b.Irel ? p : b)).tt, 5)}°` : '—', `d = ${fmt(k1.reduce((b, p) => (p.Irel > b.Irel ? p : b)).d, 5)} Å`],
+      ['First line', `${idx(k1[0].hkl)} at ${fmt(k1[0].tt, 5)}°`, `d = ${fmt(k1[0].d, 5)} Å, m = ${k1[0].mult}`],
+    ];
+    q('.pp-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+    q('.pp-fighelp').textContent = widthBad ? 'The widths U, V, W give a negative FWHM² at some angles; the minimum width of 0.001° is used there. ' : 'Intensity is scaled so the strongest peak is 100. Labels give the Miller indices (h k l) of the strongest lines.';
+    // measured overlay
+    const series: any[] = [{ name: 'Calculated', x: g.x, y: g.y, mode: 'line' }];
+    const mtxt = ta('.pp-meas').value; let mmsg = '';
+    if (mtxt.trim()) {
+      const c = numericColumns(mtxt);
+      if (c.headers.length < 2) mmsg = 'The measured pattern needs two columns: 2θ and intensity.';
+      else {
+        const xs: number[] = [], ys: number[] = [];
+        for (let i = 0; i < c.rows; i++) { const a = c.cols[0][i], b = c.cols[1][i]; if (Number.isFinite(a) && Number.isFinite(b) && a >= from - 1 && a <= to + 1) { xs.push(a); ys.push(b); } }
+        if (xs.length < 5) mmsg = 'Fewer than 5 measured points fall inside the 2θ range above.';
+        else { const mx = Math.max(...ys), sc = inp('.pp-scale').checked ? (100 / (mx || 1)) : 1; const stride = Math.max(1, Math.floor(xs.length / 4000)); const px: number[] = [], py: number[] = []; for (let i = 0; i < xs.length; i += stride) { px.push(xs[i]); py.push(ys[i] * sc); } series.push({ name: 'Measured', x: px, y: py, mode: px.length > 1500 ? 'line' : 'points', marker: 'circle', size: 2, color: '#D55E00', width: 1 }); mmsg = `${xs.length} measured points drawn${inp('.pp-scale').checked ? ' (scaled so the highest is 100)' : ''}.`; }
+      }
+    } else mmsg = 'Paste or open your data and it is drawn over the calculated pattern. Use "Zero shift" above to line up a sample-displacement error.';
+    q('.pp-measmsg').textContent = mmsg;
+    const lab = k1.filter((p) => p.Irel >= Math.max(6, [...k1].map((x) => x.Irel).sort((a, b) => b - a)[Math.min(11, k1.length - 1)] - 0.001) - 0.001);
+    series.push({ name: '', x: lab.map((p) => p.tt), y: lab.map((p) => { const i = Math.min(g.x.length - 1, Math.max(0, Math.round((p.tt - from) / step))); return g.y[i] + 2; }), mode: 'points', marker: 'none', labels: lab.map((p) => idx(p.hkl)), color: '#555555' });
+    const fig = chartFigure({ w: 720, h: 400, xLabel: '2θ (degrees)', yLabel: 'Intensity (strongest peak = 100)', yMin: 0, xMin: from, xMax: to, legend: 'inside', series }, 'Calculated powder diffraction pattern' + (series.length > 2 ? ' with a measured pattern' : ''));
+    figs = fig; paint(q<HTMLCanvasElement>('.pp-fig'), fig);
+    // table
+    const body = k1.map((p, i) => `<tr><td>${i + 1}</td><td>${idx(p.hkl)}${p.others.length ? ` <small>+${p.others.length} more</small>` : ''}</td><td class="r">${p.d.toFixed(5)}</td><td class="r">${p.tt.toFixed(4)}</td><td class="r">${fmt(p.F, 4)}</td><td class="r">${p.mult}</td><td class="r">${p.Irel >= 100 ? '100' : p.Irel.toFixed(p.Irel < 1 ? 3 : 1)}</td></tr>`).join('');
+    q<HTMLTableElement>('.pp-tab').innerHTML = `<thead><tr><th>#</th><th>h k l</th><th class="r">d (Å)</th><th class="r">2θ (°)</th><th class="r">|F|</th><th class="r">m</th><th class="r">I (rel.)</th></tr></thead><tbody>${body}</tbody>`;
+    const lamTxt = rad.id === 'custom' ? `${l1} Å` : rad.name;
+    copyText = `Powder pattern: ${counts}, cell ${[cell.a, cell.b, cell.c].map((v) => +v.toFixed(5)).join(' × ')} Å, angles ${cell.alpha}, ${cell.beta}, ${cell.gamma}°; ${lamTxt}${ka2 ? ' with Kα2' : ''}\n` + k1.slice(0, 15).map((p) => `${idx(p.hkl)}  d = ${p.d.toFixed(4)}  2θ = ${p.tt.toFixed(3)}  m = ${p.mult}  I = ${p.Irel.toFixed(1)}`).join('\n');
+    pcsv = csv([['h', 'k', 'l', 'merged_with', 'd_A', 'two_theta_deg', 'F', 'multiplicity', 'I_rel'], ...k1.map((p) => [p.hkl[0], p.hkl[1], p.hkl[2], p.others.map((o) => o.join(' ')).join(' ; '), p.d, p.tt, p.F, p.mult, p.Irel])]);
+    gcsv = csv([['two_theta_deg', 'intensity'], ...g.x.map((x, i) => [x, g.y[i]])]);
+    report = [{ title: 'Powder pattern', text: [copyText.split('\n')[0]], facts: facts.map((f) => [f[0], f[1]] as [string, string]) }, { title: 'Calculated pattern', figure: fig }];
+  }
+  function measExample() {
+    const cur = q<HTMLCanvasElement>('.pp-fig'); void cur;
+    const from = num(inp('.pp-from').value), to = num(inp('.pp-to').value); if (!(to > from)) return;
+    // build from the calculated pattern with 0.08 deg zero shift, extra background and noise; read it back from the CSV the calculator holds
+    const rows = gcsv.split('\n').slice(1).map((l) => l.split(',').map(Number)).filter((r) => r.length === 2);
+    let s = 7; const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+    const out = rows.filter((_, i) => i % 3 === 0).map(([x, y]) => { const v = Math.max(0, 40 * y + 30 + 6 * Math.sqrt(40 * y + 30) * (rnd() + rnd() + rnd() - 1.5) * 1.2); return `${(x + 0.08).toFixed(3)}\t${v.toFixed(1)}`; });
+    ta('.pp-meas').value = out.join('\n'); update();
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 250); };
+  sel('.pp-pre').addEventListener('change', () => { const v = sel('.pp-pre').value; if (v !== 'own') setPreset(v); update(); });
+  [...CELL, '.pp-atoms', '.pp-ops', '.pp-lam', '.pp-r21', '.pp-mono', '.pp-from', '.pp-to', '.pp-step', '.pp-U', '.pp-V', '.pp-W', '.pp-eta', '.pp-bg', '.pp-zero', '.pp-meas'].forEach((c) => q(c).addEventListener('input', () => { if (['.pp-a', '.pp-b', '.pp-c', '.pp-al', '.pp-be', '.pp-ga', '.pp-atoms', '.pp-ops'].includes(c)) sel('.pp-pre').value = 'own'; later(); }));
+  q('.pp-meas').addEventListener('change', later);
+  sel('.pp-sg').addEventListener('change', () => { if (sel('.pp-sg').value === 'typed' && !ta('.pp-ops').value.trim()) ta('.pp-ops').value = 'x,y,z'; sel('.pp-pre').value = 'own'; layout(); update(); });
+  sel('.pp-rad').addEventListener('change', () => { applyRad(); update(); });
+  ['.pp-ka2', '.pp-scale'].forEach((c) => q(c).addEventListener('change', update));
+  q('.pp-open').addEventListener('click', () => q<HTMLInputElement>('.pp-file').click());
+  q<HTMLInputElement>('.pp-file').addEventListener('change', async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; if (f.size > 5e6) return err('That file is over 5 MB; a CIF is normally a few kilobytes.'); loadCif(await f.text(), f.name); (e.target as HTMLInputElement).value = ''; });
+  q('.pp-usecif').addEventListener('click', () => loadCif(ta('.pp-cif').value, 'Pasted CIF'));
+  q('.pp-mex').addEventListener('click', measExample);
+  q('.pp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pp-copy').textContent = 'Copied'; } catch { q('.pp-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pp-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pp-pcsv').addEventListener('click', () => save(new Blob([pcsv], { type: 'text/csv' }), 'powder-peaks.csv', 'text/csv'));
+  q('.pp-gcsv').addEventListener('click', () => save(new Blob([gcsv], { type: 'text/csv' }), 'powder-pattern.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs) paint(q<HTMLCanvasElement>('.pp-fig'), figs); });
+  wireDownloads(q('.dl'), () => ({ title: 'Powder pattern', subtitle: copyText.split('\n')[0] ?? '', file: 'powder-pattern', sections: report }));
+  setPreset('si'); applyRad(); update();
+</script>
+
+<style is:inline>
+  .ppn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .ppn textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+  .ppn table { border-collapse: collapse; font-size: 13px; }
+  .ppn td, .ppn th { padding: 3px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ppn td.r, .ppn th.r { text-align: right; }
+  .ppn .pp-facts dd { font-size: 16px; }
+  .ppn details summary { cursor: pointer; color: var(--accent); }
+</style>

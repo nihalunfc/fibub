@@ -1,0 +1,14 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/child-height-predictor.ts';
+const b = L.midParental('boy', 180, 165);
+near(b.target, 179, 1e-9, 'boy target (180 + 165 + 13) / 2');
+near(b.low, 170.5, 1e-9, 'boy low'); near(b.high, 187.5, 1e-9, 'boy high');
+const g = L.midParental('girl', 180, 165);
+near(g.target, 166, 1e-9, 'girl target (180 + 165 - 13) / 2');
+near(g.high - g.low, 17, 1e-9, 'range is 17 cm wide');
+near(L.doubleRule(87), 174, 1e-9, 'double 87 cm');
+near(L.ftInToCm(5, 10), 177.8, 1e-9, '5 ft 10 in');
+eq(L.cmToFtIn(177.8), { ft: 5, inch: 10 }, '177.8 cm back to 5 ft 10 in');
+eq(L.fmtFtIn(179), '5 ft 10.5 in', '179 cm');
+ok(L.validParent(170) && !L.validParent(50), 'parent height limits');
+eq(L.ruleAgeLabel('girl'), '18 months', 'girl rule age');

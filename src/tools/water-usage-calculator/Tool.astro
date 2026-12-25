@@ -1,0 +1,118 @@
+---
+// #T1983 Water usage
+---
+<div class="tool-ui wuc">
+  <section class="panel">
+    <h3>Your household</h3>
+    <div class="wuc-row">
+      <label>Units <select data-k="units"><option value="us">US gallons</option><option value="m">Litres</option></select></label>
+      <label>People in the home <input data-k="people" inputmode="numeric" value="4" /></label>
+      <label>Showers per person per day <input data-k="showers" inputmode="decimal" value="1" /></label>
+      <label>Minutes per shower <input data-k="smin" inputmode="decimal" value="8" /></label>
+      <label><span class="wuc-l-flow">Shower flow (gallons a minute)</span> <input data-k="sflow" inputmode="decimal" value="2.1" /></label>
+      <label>Baths a week (whole home) <input data-k="baths" inputmode="decimal" value="0" /></label>
+      <label><span class="wuc-l-bath">Water per bath (gallons)</span> <input data-k="bathv" inputmode="decimal" value="30" /></label>
+      <label>Toilet flushes per person per day <input data-k="flush" inputmode="decimal" value="5" /></label>
+      <label><span class="wuc-l-flushv">Water per flush (gallons)</span> <input data-k="flushv" inputmode="decimal" value="1.6" /></label>
+    </div>
+    <details class="wuc-more">
+      <summary>Taps, laundry, dishwasher, garden and cost</summary>
+      <div class="wuc-row">
+        <label>Tap minutes per person per day <input data-k="tmin" inputmode="decimal" value="5" /></label>
+        <label><span class="wuc-l-tflow">Tap flow (gallons a minute)</span> <input data-k="tflow" inputmode="decimal" value="1.5" /></label>
+        <label>Laundry loads a week <input data-k="loads" inputmode="decimal" value="5" /></label>
+        <label><span class="wuc-l-load">Water per load (gallons)</span> <input data-k="loadv" inputmode="decimal" value="25" /></label>
+        <label>Dishwasher loads a week <input data-k="dloads" inputmode="decimal" value="5" /></label>
+        <label><span class="wuc-l-dload">Water per dishwasher load (gallons)</span> <input data-k="dloadv" inputmode="decimal" value="6" /></label>
+        <label><span class="wuc-l-garea">Garden or lawn watered (sq ft)</span> <input data-k="garea" inputmode="decimal" value="0" /></label>
+        <label><span class="wuc-l-gdepth">Watering per week (inches)</span> <input data-k="gdepth" inputmode="decimal" value="1" /></label>
+        <label><span class="wuc-l-other">Other water per person per day (gallons)</span> <input data-k="other" inputmode="decimal" value="4" /></label>
+        <label><span class="wuc-l-price">Water and sewer price per 1,000 gallons</span> <input data-k="price" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+      <p class="wuc-small">Garden figures are for the watering season. Prices are in your own currency; look at your bill for the real rate.</p>
+    </details>
+  </section>
+  <section class="panel wuc-res" aria-live="polite">
+    <p class="wuc-big wuc-out"></p>
+    <p class="wuc-sum"></p>
+    <ul class="wuc-parts"></ul>
+    <p class="wuc-vs"></p>
+    <p class="wuc-cost"></p>
+    <p class="wuc-tip"></p>
+    <p class="wuc-say"></p>
+    <div class="wuc-btns"><button type="button" class="wuc-copy">Copy result</button> <button type="button" class="wuc-reset">Reset</button></div>
+  </section>
+  <p class="wuc-fine">Averages: the US EPA says the average American family uses more than 300 gallons a day at home, about 70% indoors (epa.gov/watersense, checked 2026-12-08). The usage values in the boxes are typical figures chosen by fibub: check your own fixtures and your water bill. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wuc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wuc .panel { padding: 16px; }
+  .wuc h3 { font-size: 16px; margin: 0 0 10px; }
+  .wuc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .wuc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wuc input, .wuc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .wuc input:focus, .wuc select:focus { border-color: var(--accent); outline: none; }
+  .wuc-more { margin-top: 14px; }
+  .wuc-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .wuc-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .wuc-big { font-size: 24px; font-weight: 700; }
+  .wuc-parts { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+  .wuc-parts li { font-size: 14px; }
+  .wuc-parts .bar { height: 8px; border-radius: 999px; background: var(--accent); margin-top: 3px; min-width: 2px; }
+  .wuc-say, .wuc-fine, .wuc-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .wuc button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wuc-btns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { usage, vsEpa, cost, showerSaving, L_GAL, M2_SQFT, MM_IN } from '../../lib/everyday/water-usage-calculator';
+  const root = document.querySelector('.wuc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const US: Record<string, string> = { sflow: '2.1', bathv: '30', flushv: '1.6', tflow: '1.5', loadv: '25', dloadv: '6', garea: '0', gdepth: '1', other: '4' };
+  const MET: Record<string, string> = { sflow: '8', bathv: '110', flushv: '6', tflow: '5.7', loadv: '95', dloadv: '23', garea: '0', gdepth: '25', other: '15' };
+  let summary = '';
+  const labels = (us: boolean) => {
+    const v = us ? 'gallons' : 'litres';
+    const set = (c: string, t: string) => (q(c).textContent = t);
+    set('.wuc-l-flow', `Shower flow (${v} a minute)`); set('.wuc-l-bath', `Water per bath (${v})`); set('.wuc-l-flushv', `Water per flush (${v})`);
+    set('.wuc-l-tflow', `Tap flow (${v} a minute)`); set('.wuc-l-load', `Water per load (${v})`); set('.wuc-l-dload', `Water per dishwasher load (${v})`);
+    set('.wuc-l-garea', us ? 'Garden or lawn watered (sq ft)' : 'Garden or lawn watered (m²)'); set('.wuc-l-gdepth', us ? 'Watering per week (inches)' : 'Watering per week (mm)');
+    set('.wuc-l-other', `Other water per person per day (${v})`); set('.wuc-l-price', us ? 'Water and sewer price per 1,000 gallons' : 'Water and sewer price per cubic metre (1,000 litres)');
+  };
+  const calc = () => {
+    const us = el('units').value === 'us'; labels(us);
+    const f = us ? L_GAL : 1;
+    const g = (k: string) => num(el(k).value);
+    const vals = ['people', 'showers', 'smin', 'sflow', 'baths', 'bathv', 'flush', 'flushv', 'tmin', 'tflow', 'loads', 'loadv', 'dloads', 'dloadv', 'garea', 'gdepth', 'other'].map((k) => g(k));
+    const parts = q('.wuc-parts'); parts.innerHTML = '';
+    const blank = (m: string) => { for (const c of ['.wuc-out', '.wuc-sum', '.wuc-vs', '.wuc-cost', '.wuc-tip']) q(c).textContent = ''; q('.wuc-say').textContent = m; summary = ''; };
+    if (!(g('people') >= 1)) return blank('Type how many people live in the home (1 or more).');
+    if (vals.some((v) => !(v >= 0))) return blank('Every box needs a number of 0 or more (leave 0 for things you do not use).');
+    const i = { people: g('people'), showersPerPerson: g('showers'), showerMin: g('smin'), showerLpm: g('sflow') * f, bathsPerWeek: g('baths'), bathL: g('bathv') * f, flushesPerPerson: g('flush'), flushL: g('flushv') * f,
+      tapMinPerPerson: g('tmin'), tapLpm: g('tflow') * f, laundryPerWeek: g('loads'), laundryL: g('loadv') * f, dishPerWeek: g('dloads'), dishL: g('dloadv') * f,
+      gardenM2: us ? g('garea') * M2_SQFT : g('garea'), gardenMmWeek: us ? g('gdepth') * MM_IN : g('gdepth'), otherLPerPerson: g('other') * f };
+    const o = usage(i);
+    if (!(o.total > 0)) return blank('Everything is 0, so there is nothing to add up. Type some showers, flushes or loads.');
+    const dis = (l: number, d = 0) => us ? `${n(l / L_GAL, d)} gal` : `${n(l, d)} L`, alt = (l: number) => us ? `${n(l)} L` : `${n(l / L_GAL)} gal`;
+    q('.wuc-out').textContent = `About ${dis(o.total)} a day (${alt(o.total)})`;
+    q('.wuc-sum').textContent = `${dis(o.perPerson)} per person a day · ${dis(o.total * 30)} in a 30 day month · ${dis(o.total * 365)} a year`;
+    for (const p of o.parts) { if (p.lPerDay <= 0) continue; const li = document.createElement('li'); li.textContent = `${p.name}: ${dis(p.lPerDay)} a day (${n((p.lPerDay / o.total) * 100)}%)`; const b = document.createElement('div'); b.className = 'bar'; b.style.width = (p.lPerDay / o.total) * 100 + '%'; li.append(b); parts.append(li); }
+    const r = vsEpa(o.total);
+    q('.wuc-vs').textContent = `For comparison, the EPA's average family figure is 300 gallons a day (${n(300 * L_GAL)} L), about 70% indoors. You are at ${n(r * 100)}% of it. The EPA figure also includes leaks and outdoor use, so a lower number here is normal.`;
+    const pr = g('price');
+    q('.wuc-cost').textContent = pr > 0 ? `At ${n(pr, 2)} per ${us ? '1,000 gallons' : 'cubic metre'}: about ${n(cost(o.total * 30, us ? pr / L_GAL * 1 : pr), 2)} a month and ${n(cost(o.total * 365, us ? pr / L_GAL : pr), 0)} a year.` : 'Add your water price under "Taps, laundry, dishwasher, garden and cost" to see the bill.';
+    const save = showerSaving(i, 2);
+    q('.wuc-tip').textContent = save > 0 ? `Tip: two minutes shorter showers would save about ${dis(save)} a day, ${dis(save * 365)} a year.` : '';
+    q('.wuc-say').textContent = 'An estimate from the numbers you typed. Leaks (a dripping toilet can waste hundreds of litres a day) are not included.';
+    summary = `Household water estimate: about ${dis(o.total)} a day (${alt(o.total)}), ${dis(o.perPerson)} per person, ${dis(o.total * 365)} a year.`;
+  };
+  root.addEventListener('input', calc);
+  el('units').addEventListener('change', () => { const d = el('units').value === 'us' ? US : MET; for (const k in d) el(k).value = d[k]; calc(); });
+  q('.wuc-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.wuc-reset').addEventListener('click', () => { el('units').value = 'us'; const d: Record<string, string> = { ...US, people: '4', showers: '1', smin: '8', baths: '0', flush: '5', tmin: '5', loads: '5', dloads: '5', price: '' }; for (const k in d) el(k).value = d[k]; calc(); });
+  calc();
+</script>

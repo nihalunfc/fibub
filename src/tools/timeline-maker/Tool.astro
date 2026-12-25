@@ -1,0 +1,189 @@
+---
+// #T1488 Timeline maker
+---
+<div class="tool-ui tlm">
+  <section class="panel">
+    <h3>Events</h3>
+    <p class="tlm-help">Dates can be a year (1969), a year and month (1969-07), a full date (1969-07-20 or 20 Jul 1969), or a BC year (44 BC). Rows with the same category share a colour.</p>
+    <div class="tlm-scroll">
+      <table class="tlm-rows">
+        <thead><tr><th>Date</th><th>Title</th><th>Note (optional)</th><th>Category</th><th><span class="tlm-sr">Remove</span></th></tr></thead>
+        <tbody class="tlm-body"></tbody>
+      </table>
+    </div>
+    <div class="tlm-btns"><button type="button" class="tlm-add">Add a row</button></div>
+    <p class="tlm-err" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Look</h3>
+    <div class="tlm-opts">
+      <label>Direction
+        <select class="tlm-dir"><option value="h">Horizontal (wide pages)</option><option value="v">Vertical (phones, tall pages)</option></select>
+      </label>
+      <label>Spacing
+        <select class="tlm-sp"><option value="proportional">By date (gaps show real time)</option><option value="even">Even (same gap each)</option></select>
+      </label>
+      <label>Title
+        <input class="tlm-title" type="text" maxlength="80" placeholder="Timeline title (optional)" />
+      </label>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="tlm-btns">
+      <button type="button" class="tlm-png">Download PNG</button>
+      <button type="button" class="tlm-svgdl">Download SVG</button>
+      <button type="button" class="tlm-print">Print</button>
+    </div>
+    <p class="tlm-msg" role="status" aria-live="polite"></p>
+    <div class="tlm-print-area"><div class="tlm-view" tabindex="0" aria-label="Timeline preview, scrolls sideways if it is wide"></div></div>
+  </section>
+  <p class="tlm-fine">Everything stays on this page. Nothing is uploaded or saved.</p>
+</div>
+
+<style is:inline>
+  .tlm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tlm .panel { padding: 14px; min-width: 0; }
+  .tlm h3 { font-size: 16px; margin: 0 0 6px; }
+  .tlm-help, .tlm-fine { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+  .tlm-scroll { overflow-x: auto; }
+  .tlm-rows { border-collapse: collapse; width: 100%; min-width: 560px; }
+  .tlm-rows th { text-align: left; font-size: 13px; color: var(--muted); padding: 2px 4px; font-weight: 600; }
+  .tlm-rows td { padding: 3px 4px; }
+  .tlm-sr { position: absolute; left: -9999px; }
+  .tlm input, .tlm select { font: inherit; font-size: 14px; color: var(--ink); padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tlm input[aria-invalid="true"] { border-color: #b00020; }
+  .tlm-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .tlm-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tlm-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .tlm button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .tlm-err { color: #b00020; font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+  .tlm-msg { font-size: 14px; margin: 4px 0; min-height: 1.2em; }
+  .tlm-view { overflow: auto; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; max-height: 80vh; }
+  .tlm-view svg { display: block; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .tlm-print-area, .tlm-print-area * { visibility: visible !important; }
+    .tlm-print-area { position: absolute; left: 0; top: 0; width: 100%; }
+    .tlm-view { overflow: visible; max-height: none; border: 0; }
+    .tlm-view svg { width: 100% !important; height: auto !important; }
+  }
+</style>
+
+<script>
+  import { prepare, positions, spread, assignLanes, niceTicks, tickLabel, categoryColors, NO_CAT } from '../../lib/gaps/timeline-maker';
+  import type { EventOut } from '../../lib/gaps/timeline-maker';
+  import { wrapText } from '../../lib/gaps/mind-map-maker';
+  const root = document.querySelector('.tlm') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const body = $<HTMLElement>('.tlm-body'), view = $<HTMLElement>('.tlm-view'), err = $<HTMLElement>('.tlm-err'), msg = $<HTMLElement>('.tlm-msg');
+  const dirSel = $<HTMLSelectElement>('.tlm-dir'), spSel = $<HTMLSelectElement>('.tlm-sp'), titleIn = $<HTMLInputElement>('.tlm-title');
+  const FONT = 'system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif';
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  dirSel.value = window.innerWidth < 700 ? 'v' : 'h';
+
+  function addRow(d = '', t = '', n = '', c = '') {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input data-f="d" value="${esc(d)}" aria-label="Date" placeholder="1969-07-20" /></td><td><input data-f="t" value="${esc(t)}" aria-label="Title" /></td><td><input data-f="n" value="${esc(n)}" aria-label="Note" /></td><td><input data-f="c" value="${esc(c)}" aria-label="Category" /></td><td><button type="button" class="tlm-x" aria-label="Remove this row">&times;</button></td>`;
+    body.append(tr);
+  }
+  [['1914', 'First World War begins', '', 'War'], ['1918', 'War ends', 'Armistice on 11 November', 'War'], ['1928', 'Penicillin discovered', '', 'Science'], ['1945', 'Second World War ends', '', 'War'], ['1969', 'Moon landing', 'Apollo 11', 'Science']].forEach((r) => addRow(r[0], r[1], r[2], r[3]));
+
+  const rows = () => [...body.querySelectorAll('tr')].map((tr) => { const g = (f: string) => (tr.querySelector(`[data-f="${f}"]`) as HTMLInputElement).value; return { date: g('d'), title: g('t'), note: g('n'), cat: g('c') }; });
+
+  function card(e: EventOut, wrapAt: number) {
+    const tl = wrapText(e.title, wrapAt), nl = e.note ? wrapText(e.note, wrapAt + 4).slice(0, 4) : [];
+    const lines = 1 + tl.length + nl.length;
+    const longest = Math.max(e.label.length, ...tl.map((l) => l.length), ...nl.map((l) => l.length));
+    return { tl, nl, w: Math.max(90, Math.round(longest * 7.2 + 20)), h: lines * 16 + 14 };
+  }
+  function cardSvg(e: EventOut, c: ReturnType<typeof card>, x: number, y: number, col: string) {
+    let s = `<rect x="${x}" y="${y}" width="${c.w}" height="${c.h}" rx="8" fill="#fff" stroke="${col}" stroke-width="2"/>`;
+    let ty = y + 20;
+    s += `<text x="${x + 10}" y="${ty}" font-family="${FONT}" font-size="12" font-weight="700" fill="${col}">${esc(e.label)}</text>`;
+    c.tl.forEach((l) => { ty += 16; s += `<text x="${x + 10}" y="${ty}" font-family="${FONT}" font-size="13" font-weight="600" fill="#111">${esc(l)}</text>`; });
+    c.nl.forEach((l) => { ty += 16; s += `<text x="${x + 10}" y="${ty}" font-family="${FONT}" font-size="12" fill="#4b5563">${esc(l)}</text>`; });
+    return s;
+  }
+
+  function build(): { svg: string; w: number; h: number } | null {
+    const { events, bad } = prepare(rows());
+    body.querySelectorAll('tr').forEach((tr, i) => (tr.querySelector('[data-f="d"]') as HTMLInputElement).setAttribute('aria-invalid', bad.includes(i + 1) ? 'true' : 'false'));
+    err.textContent = bad.length ? `Row ${bad.join(', ')}: the date is not understood. Try 1969, 1969-07 or 1969-07-20, or add BC.` : '';
+    if (!events.length) return null;
+    const colors = categoryColors(events);
+    const col = (e: EventOut) => colors.get(e.cat) ?? NO_CAT;
+    const pos = positions(events.map((e) => e.p.value), spSel.value as 'proportional' | 'even');
+    const lo = events[0].p.value, hi = events[events.length - 1].p.value;
+    const title = titleIn.value.trim();
+    const M = 30, topPad = title ? 50 : 0;
+    let inner = '', W = 0, H = 0;
+    const horizontal = dirSel.value === 'h';
+    const cards = events.map((e) => card(e, horizontal ? 18 : 40));
+    const legend = [...colors.entries()];
+    if (horizontal) {
+      const minGap = 40, len = Math.max(800, events.length * 60);
+      const sp = spread(pos, len, minGap);
+      const lanes = assignLanes(sp.px, cards.map((c) => c.w), 10);
+      const maxH = Math.max(...cards.map((c) => c.h)) + 18;
+      const nLanes = Math.max(...lanes) + 1;
+      const above = Math.ceil(nLanes / 2), below = Math.floor(nLanes / 2);
+      const axisY = topPad + M + above * maxH + 20;
+      const xs = sp.px.map((x) => x + M + 110);
+      const left = Math.min(...xs.map((x, i) => x - cards[i].w / 2)), right = Math.max(...xs.map((x, i) => x + cards[i].w / 2));
+      const shift = left < M ? M - left : 0;
+      W = Math.max(right + shift, sp.length + M * 2 + 220) + M; H = axisY + below * maxH + 20 + M + (legend.length ? 30 : 0);
+      inner += `<line x1="${M + shift}" y1="${axisY}" x2="${W - M}" y2="${axisY}" stroke="#111" stroke-width="3" stroke-linecap="round"/>`;
+      if (spSel.value === 'proportional' && hi > lo) {
+        for (const t of niceTicks(lo, hi, 6)) { const x = (t - lo) / (hi - lo) * sp.length + M + 110 + shift; if (x < M || x > W) continue; inner += `<line x1="${x}" y1="${axisY - 5}" x2="${x}" y2="${axisY + 5}" stroke="#111" stroke-width="1.5"/>`; }
+      }
+      events.forEach((e, i) => {
+        const x = xs[i] + shift, l = lanes[i], up = l % 2 === 0, lv = Math.floor(l / 2), c = cards[i], cc = col(e);
+        const top = up ? axisY - 20 - lv * maxH - c.h : axisY + 20 + lv * maxH;
+        inner += `<line x1="${x}" y1="${axisY}" x2="${x}" y2="${up ? top + c.h : top}" stroke="${cc}" stroke-width="2"/><circle cx="${x}" cy="${axisY}" r="6" fill="${cc}" stroke="#fff" stroke-width="2"/>`;
+        inner += cardSvg(e, c, Math.round(x - c.w / 2), top, cc);
+      });
+      var legendY = H - 22; var legendX = M;
+    } else {
+      const cw = Math.max(...cards.map((c) => c.w));
+      const maxH = Math.max(...cards.map((c) => c.h));
+      const len = Math.max(400, events.length * (maxH + 20));
+      const sp = spread(pos, len, maxH + 14);
+      const axisX = M + 90;
+      W = axisX + 30 + cw + M; H = topPad + M + sp.length + maxH + M + (legend.length ? 30 : 0);
+      inner += `<line x1="${axisX}" y1="${topPad + M}" x2="${axisX}" y2="${topPad + M + sp.length}" stroke="#111" stroke-width="3" stroke-linecap="round"/>`;
+      if (spSel.value === 'proportional' && hi > lo) {
+        for (const t of niceTicks(lo, hi, 8)) { const y = topPad + M + (t - lo) / (hi - lo) * sp.length; inner += `<line x1="${axisX - 5}" y1="${y}" x2="${axisX + 5}" y2="${y}" stroke="#111" stroke-width="1.5"/><text x="${axisX - 10}" y="${y + 4}" text-anchor="end" font-family="${FONT}" font-size="11" fill="#6b7280">${esc(tickLabel(t))}</text>`; }
+      }
+      events.forEach((e, i) => {
+        const y = topPad + M + sp.px[i], c = cards[i], cc = col(e);
+        inner += `<line x1="${axisX}" y1="${y}" x2="${axisX + 30}" y2="${y}" stroke="${cc}" stroke-width="2"/><circle cx="${axisX}" cy="${y}" r="6" fill="${cc}" stroke="#fff" stroke-width="2"/>`;
+        inner += cardSvg(e, c, axisX + 30, Math.round(y - c.h / 2), cc);
+      });
+      var legendY = H - 22; var legendX = M;
+    }
+    if (legend.length) { let lx = legendX; for (const [name, c] of legend) { inner += `<rect x="${lx}" y="${legendY - 10}" width="12" height="12" rx="3" fill="${c}"/><text x="${lx + 18}" y="${legendY}" font-family="${FONT}" font-size="12" fill="#111">${esc(name)}</text>`; lx += 30 + name.length * 7; } }
+    if (title) inner += `<text x="${M}" y="${M + 18}" font-family="${FONT}" font-size="22" font-weight="700" fill="#111">${esc(title)}</text>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W)}" height="${Math.round(H)}" viewBox="0 0 ${Math.round(W)} ${Math.round(H)}"><rect width="100%" height="100%" fill="#ffffff"/>${inner}</svg>`;
+    return { svg, w: Math.round(W), h: Math.round(H) };
+  }
+  let cur: { svg: string; w: number; h: number } | null = null;
+  function render() { cur = build(); view.innerHTML = cur ? cur.svg : '<p style="padding:14px;margin:0">Add an event with a date to see the timeline.</p>'; }
+
+  body.addEventListener('input', render);
+  body.addEventListener('click', (e) => { const b = (e.target as Element).closest('.tlm-x'); if (b) { b.closest('tr')!.remove(); render(); } });
+  $<HTMLElement>('.tlm-add').addEventListener('click', () => { addRow(); render(); (body.lastElementChild!.querySelector('input') as HTMLInputElement).focus(); });
+  dirSel.addEventListener('change', render); spSel.addEventListener('change', render); titleIn.addEventListener('input', render);
+
+  const dl = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  $<HTMLElement>('.tlm-svgdl').addEventListener('click', () => { if (!cur) { msg.textContent = 'Add an event first.'; return; } dl(new Blob([cur.svg], { type: 'image/svg+xml' }), 'timeline.svg'); msg.textContent = 'SVG downloaded.'; });
+  $<HTMLElement>('.tlm-png').addEventListener('click', () => {
+    if (!cur) { msg.textContent = 'Add an event first.'; return; }
+    const s = Math.min(2, 8000 / Math.max(cur.w, cur.h)); const w = Math.round(cur.w * s), h = Math.round(cur.h * s);
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); c.toBlob((b) => { if (b) { dl(b, 'timeline.png'); msg.textContent = 'PNG downloaded.'; } }, 'image/png'); };
+    img.onerror = () => { msg.textContent = 'Could not make the PNG. Try the SVG download.'; };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(cur.svg);
+  });
+  $<HTMLElement>('.tlm-print').addEventListener('click', () => window.print());
+  render();
+</script>

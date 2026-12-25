@@ -12,7 +12,7 @@ order: 1
 icon: pointer
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, plot-maker, electrostatics-solver, coil-field-designer, capacitor-inductor-calculator, particle-drifts]
+related: [uncertainty-calculator, plot-maker, electrostatics-solver, coil-field-designer, capacitor-inductor-calculator, particle-drifts, vector-field-plotter]
 sources:
   - "Coulomb's law, superposition, the fields of an infinite line charge and of a point dipole, and Gauss's law: standard results, for example Griffiths, D. J., Introduction to Electrodynamics, chapters 2 and 3."
   - "ε₀ = 8.8541878188 × 10⁻¹² F/m (CODATA 2022 recommended value)."

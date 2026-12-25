@@ -1,0 +1,33 @@
+// LSAT RC passage (law, structure and function): the origin of the trust. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p911');
+export default {
+  group: 'p911',
+  passage: { title: 'Passage: ownership split in two', passage: `<p>Suppose that a knight, about to leave on a long journey, transfers his land to a trusted friend, asking him to manage it and to pay the income to the knight’s wife and children until he returns. The friend becomes the legal owner. The law of the time recognised only one owner of land, and if the friend refused to carry out the request, the family had no remedy in the ordinary courts. By the later Middle Ages, the arrangement was common, and the occasional betrayal was met by an unusual response. Petitioners went to the king’s chancellor, who was a churchman, and who decided cases not by rigid rules but by conscience. He held that a man who had promised to hold land for another’s benefit must do so, whatever the common law said.</p>
+<p>From this response grew one of the most flexible institutions in the legal tradition: the trust. A trust divides ownership into two parts. The trustee holds the legal title, and may sell, lease or manage the property, but must do so for the benefit of the beneficiary, who has the right to enjoy it. If the trustee misuses it, the beneficiary can ask a court to compel performance, to recover the property from the trustee or from a third party who took it knowing of the breach, or to require the trustee to repay any profit he made. This division is the whole of the idea, and it explains why the trust has been put to so many uses.</p>
+<p>Its uses are strikingly varied. A parent can leave money for a child who is too young to manage it, a charity can hold its funds separately from the personal affairs of its officers, and an investor can pool money with others under the management of a professional. A family can keep an estate together across generations without giving any one person the right to sell it. In each case, one person has the power over the property, and another has the benefit, and the law polices the gap between them.</p>
+<p>The same flexibility has prompted worry. A trust can be used to put property beyond the reach of creditors or tax collectors, by placing it in the hands of a trustee while the person who created it keeps the benefit. Courts and legislatures have responded with rules to prevent a person from hiding behind a trust, such as the power to set aside transfers made to defeat existing debts. These rules concede that the trust’s flexibility cuts both ways. A tool devised to ensure that a promise made in trust was kept can also serve as a shield for a promise broken, and the law has had to learn to tell the one from the other.</p>` },
+  items: [
+    it('lsat-rcs-7071', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['describe how the trust arose, explain what it is, show its uses and note the abuses it invites', 'argue that trusts should be abolished', 'compare the trust with a lease', 'tell the life story of a chancellor', 'prove that knights were unreliable'],
+      '<p>The passage tells the origin, explains the division of ownership, lists uses and ends with concerns. {A}. It does not argue for abolition ({B}).</p>'),
+    it('lsat-rcs-7072', 2, 'function of a paragraph', 'The first paragraph primarily serves to',
+      ['describe a situation in which the ordinary law gave no remedy and a response developed', 'list the uses of the modern trust', 'warn against hiding property from creditors', 'define the duties of a charity', 'argue that the chancellor was biased'],
+      '<p>It sets out the knight’s arrangement, the gap in the law and the chancellor’s response. {A}. The uses are in paragraph 3 ({B}) and the abuses in paragraph 4 ({C}).</p>'),
+    it('lsat-rcs-7073', 3, 'function of a sentence', 'The sentence “This division is the whole of the idea, and it explains why the trust has been put to so many uses” primarily serves to',
+      ['connect the account of how a trust works to the variety of uses described next', 'introduce an objection to trusts', 'summarise the knight’s journey', 'show that the chancellor made no decisions', 'claim that trustees never act badly'],
+      '<p>It follows the explanation of the two-part ownership and leads into the paragraph on uses. {A}.</p>'),
+    it('lsat-rcs-7074', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['illustrate the range of purposes that the division of ownership can serve', 'explain how the chancellor came to hear petitions', 'argue that trusts are dangerous', 'compare common law and conscience', 'describe how creditors are paid'],
+      '<p>It lists the parent, the charity, the investor and the family estate and states that in each case "one person has the power over the property, and another has the benefit". {A}.</p>'),
+    it('lsat-rcs-7075', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['An origin is narrated, the resulting institution is explained, its uses are illustrated, and its capacity for abuse and the legal response are noted.', 'A theory is stated and then abandoned.', 'Two legal systems are compared and one is preferred.', 'A list of cases is given in order of date.', 'A problem is posed and left unresolved.'],
+      '<p>P1 origin; P2 what a trust is; P3 uses; P4 abuse and response. {A}.</p>'),
+    it('lsat-rcs-7076', 4, 'function of a paragraph', 'The final paragraph functions primarily to',
+      ['qualify the favourable account of the trust by noting how its flexibility can be misused and how the law has responded', 'reject the idea of the trust', 'repeat the story of the knight', 'list further uses of trusts', 'argue that creditors should not be paid'],
+      '<p>It begins "The same flexibility has prompted worry" and describes rules that prevent misuse. {A}. It does not reject trusts ({B}), since it says the law has learned to tell good uses from bad.</p>'),
+    it('lsat-rcs-7077', 5, 'function of a sentence', 'The author’s statement that a trust is “a tool devised to ensure that a promise made in trust was kept” that “can also serve as a shield for a promise broken” primarily serves to',
+      ['sum up how the trust’s flexibility works both for and against good faith', 'argue that trusts were invented to defraud creditors', 'describe the duties of a trustee', 'show that the chancellor was a churchman', 'claim that rules against misuse are unnecessary'],
+      '<p>It closes the paragraph by stating that the flexibility "cuts both ways". {A}. The author says trusts were devised to keep promises, not to defraud ({B}).</p>'),
+  ],
+};

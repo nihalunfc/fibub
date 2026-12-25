@@ -1,0 +1,85 @@
+---
+// #T1735 Ski size calculator
+---
+<div class="tool-ui ssc">
+  <section class="panel">
+    <h2>About the skier</h2>
+    <div class="ssc-grid">
+      <label>Units <select data-k="unit"><option value="metric">cm and kg</option><option value="imperial">feet, inches and lb</option></select></label>
+      <label>Height <input data-k="height" inputmode="decimal" value="178" /></label>
+      <label>Weight (optional) <input data-k="weight" inputmode="decimal" value="70" /></label>
+      <label>Age (optional, for kids) <input data-k="age" inputmode="numeric" placeholder="years" /></label>
+      <label>Ability <select data-k="ability"></select></label>
+      <label>Where and how you ski <select data-k="style"></select></label>
+    </div>
+    <p class="ssc-help ssc-hint"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ssc-say"></p>
+    <p class="ssc-big"></p>
+    <p class="ssc-sub"></p>
+    <ul class="ssc-notes"></ul>
+    <p class="ssc-actions"><button type="button" class="btn ssc-copy">Copy result</button></p>
+  </section>
+  <section class="panel">
+    <h2>How it works</h2>
+    <p class="ssc-help">Skis are sized to your height first: roughly from your chin to the top of your head when stood on their tails, longer for stronger skiers (REI Expert Advice, How to Choose Downhill Skis). Heavier skiers go longer, lighter skiers shorter, and park, moguls and tight trees ask for shorter skis while powder and open terrain ask for longer ones. Pole length is about 70% of height, rounded to 5 cm; you can check it by turning the pole upside down and holding it under the basket: your forearm should be level.</p>
+    <p class="ssc-help">These are rules of thumb. Ski lengths and sizing charts vary by brand and by the ski's width and rocker (evo, REI, K2 and Volkl publish their own), so check the maker's chart and ask a ski shop. Kids: under 6 the tips should not quite reach the chin; under 12 they should reach the middle or upper face.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ssc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ssc .panel { padding: 16px; }
+  .ssc h2 { font-size: 17px; margin: 0 0 10px; }
+  .ssc-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  .ssc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ssc label.ssc-chk { display: flex; gap: 8px; align-items: center; }
+  .ssc input, .ssc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ssc input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+  .ssc-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; color: var(--accent); }
+  .ssc-say { margin: 0 0 8px; } .ssc-say:empty, .ssc-notes:empty { display: none; }
+  .ssc-notes { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+  .ssc table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  .ssc th, .ssc td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  .ssc tr.on td { font-weight: 700; color: var(--accent); }
+  .ssc-help { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ssc-actions { margin: 12px 0 0; }
+  .ssc-sub { margin: 0; color: var(--muted); } .ssc-sub:empty { display: none; }
+</style>
+
+<script>
+  import { parseHeightCm, parseWeightKg, cmToIn } from '../../lib/everyday/bike-size-calculator';
+  import type { Unit } from '../../lib/everyday/bike-size-calculator';
+  import { ABILITY, STYLE, skiSize } from '../../lib/everyday/ski-size-calculator';
+  import type { Ability, Style } from '../../lib/everyday/ski-size-calculator';
+  const root = document.querySelector<HTMLElement>('.ssc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  f('ability').innerHTML = ABILITY.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+  f('style').innerHTML = STYLE.map((a) => `<option value="${a.id}"${a.id === 'allmountain' ? ' selected' : ''}>${a.name}</option>`).join('');
+  f('ability').value = 'intermediate';
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  let text = '';
+  function run() {
+    const unit = f('unit').value as Unit;
+    q('.ssc-hint').textContent = unit === 'imperial' ? 'Type height like 5\'10 or 70 (inches), weight in lb.' : 'Height in cm, weight in kg.';
+    const h = parseHeightCm(f('height').value, unit), w = parseWeightKg(f('weight').value, unit), age = parseInt(f('age').value, 10) || 0;
+    const r = skiSize(h, w, age, f('ability').value as Ability, f('style').value as Style);
+    const big = q('.ssc-big');
+    q('.ssc-notes').innerHTML = '';
+    if (!r.ok) { q('.ssc-say').textContent = r.message; big.textContent = ''; q('.ssc-sub').textContent = ''; text = ''; return; }
+    q('.ssc-say').textContent = '';
+    big.textContent = `Skis about ${r.lengthCm} cm`;
+    q('.ssc-sub').textContent = `Range ${r.minCm} to ${r.maxCm} cm (${Math.round(cmToIn(r.minCm))} to ${Math.round(cmToIn(r.maxCm))} in). Poles about ${r.poleCm} cm.`;
+    q('.ssc-notes').innerHTML = r.notes.map((n) => `<li>${n}</li>`).join('') + (r.kid ? '' : `<li>${STYLE.find((s) => s.id === f('style').value)!.note}</li>`);
+    text = `Ski size: about ${r.lengthCm} cm (range ${r.minCm} to ${r.maxCm} cm), poles ${r.poleCm} cm; height ${r1(h)} cm${w ? ', weight ' + r1(w) + ' kg' : ''}`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.ssc-copy').addEventListener('click', async () => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); q('.ssc-copy').textContent = 'Copied'; } catch { q('.ssc-copy').textContent = 'Copy not allowed here'; }
+    setTimeout(() => (q('.ssc-copy').textContent = 'Copy result'), 1800);
+  });
+  run();
+</script>

@@ -12,7 +12,7 @@ order: 1
 icon: sigma
 works: offline
 updated: 2026-11-08
-related: [molar-mass-calculator, equilibrium-solver, beer-lambert-calculator, isotope-pattern-calculator]
+related: [molar-mass-calculator, equilibrium-solver, beer-lambert-calculator, isotope-pattern-calculator, hartree-fock]
 sources:
   - "Heteroatom parameters h and k: Streitwieser (1961), the standard textbook set."
 flow:

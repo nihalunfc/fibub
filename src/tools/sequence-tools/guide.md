@@ -12,7 +12,7 @@ order: 11
 icon: search
 works: offline
 updated: 2026-11-09
-related: [pcr-master-mix, enzyme-kinetics-fitter, buffer-recipe-calculator]
+related: [pcr-master-mix, enzyme-kinetics-fitter, buffer-recipe-calculator, codon-optimiser]
 sources:
   - "Standard genetic code (NCBI translation table 1) and the IUPAC nucleotide ambiguity codes: general textbook facts."
   - "Reverse complement, six-frame translation, ORF finding and relative synonymous codon usage (RSCU) written by fibub and checked in the tests against Biopython 1.88."

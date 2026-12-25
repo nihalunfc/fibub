@@ -1,0 +1,178 @@
+---
+// #T1535 Cricket calculator
+---
+<div class="tool-ui cc">
+  <section class="panel">
+    <h3>Run rate, strike rate and economy</h3>
+    <div class="cc-row">
+      <label>Runs <input data-k="runs" inputmode="numeric" value="156" /></label>
+      <label>Overs (12.3 means 12 overs and 3 balls) <input data-k="overs" inputmode="decimal" value="18.4" /></label>
+      <label>Wickets (optional) <input data-k="wk" inputmode="numeric" value="4" /></label>
+    </div>
+    <p class="cc-say cc-say1" aria-live="polite"></p>
+    <ul class="cc-res cc-r1" aria-live="polite"></ul>
+    <p class="cc-small">Use it for a batter (runs scored, overs faced, times out) or a bowler (runs conceded, overs bowled, wickets taken). Run rate and economy are the same sum: runs per over.</p>
+  </section>
+
+  <section class="panel">
+    <h3>Required run rate (chasing a target)</h3>
+    <div class="cc-row">
+      <label>Target to win <input data-k="tg" inputmode="numeric" value="160" /></label>
+      <label>Runs scored so far <input data-k="sc" inputmode="numeric" value="82" /></label>
+      <label>Overs bowled so far <input data-k="ob" inputmode="decimal" value="10.2" /></label>
+      <label>Overs in the innings <input data-k="qt" inputmode="numeric" value="20" /></label>
+    </div>
+    <p class="cc-say cc-say2" aria-live="polite"></p>
+    <ul class="cc-res cc-r2" aria-live="polite"></ul>
+  </section>
+
+  <section class="panel">
+    <h3>Net run rate for a tournament</h3>
+    <div class="cc-row">
+      <label>Overs in a full innings (20 for T20, 50 for one-day) <input data-k="nq" inputmode="numeric" value="20" /></label>
+    </div>
+    <p class="cc-small">One row per completed match. Tick "all out" if that side was bowled out (or its innings ended with all wickets down): the ICC counts the full quota of overs for it, not the overs it actually used. Leave abandoned matches out.</p>
+    <div class="cc-rows"></div>
+    <div class="cc-btns"><button type="button" class="cc-add">Add a match</button><button type="button" class="cc-reset">Reset</button></div>
+    <p class="cc-say cc-say3" aria-live="polite"></p>
+    <ul class="cc-res cc-r3" aria-live="polite"></ul>
+    <p class="cc-work"></p>
+    <div class="cc-btns"><button type="button" class="cc-copy">Copy result</button><button type="button" class="cc-csv">Download matches (CSV)</button></div>
+  </section>
+  <p class="cc-fine">Overs counted in balls (6 to an over) and net run rate as in the ICC Men's and Women's playing conditions and tournament regulations. Rain-affected matches (Duckworth-Lewis-Stern) need the revised figures from the match referee: type those in as the match's runs and overs. Check the official source for your competition.</p>
+</div>
+
+<style is:inline>
+  .cc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cc .panel { padding: 16px; }
+  .cc h3 { font-size: 16px; margin: 0 0 10px; }
+  .cc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc label.cc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .cc input[type="text"], .cc input:not([type]) { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cc input:focus { border-color: var(--accent); outline: none; }
+  .cc input[type="checkbox"] { width: 22px; height: 22px; }
+  .cc-res { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+  .cc-res li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--muted); }
+  .cc-res li b { display: block; font-size: 22px; color: var(--ink); }
+  .cc-res li.big { border-color: var(--accent); background: var(--accent-soft); }
+  .cc-say { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+  .cc-small, .cc-work { color: var(--muted); font-size: 13px; margin: 10px 0 0; overflow-wrap: anywhere; }
+  .cc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .cc-rows { display: grid; gap: 10px; margin-top: 10px; }
+  .cc-m { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+  .cc-m .cc-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+  .cc-m h4 { margin: 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .cc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .cc button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cc button.cc-add, .cc button.cc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cc button.cc-del { min-height: 36px; padding: 4px 10px; }
+</style>
+
+<script>
+  import { oversToBalls, ballsToOvers, runRate, strikeRate, required, netRunRate } from '../../lib/sports/cricket-calculator';
+  const root = document.querySelector('.cc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : 'n/a');
+  const int = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s) : NaN);
+  const tiles = (ul: HTMLElement, items: [string, string, boolean?][]) => {
+    ul.innerHTML = '';
+    for (const [l, v, big] of items) { const li = document.createElement('li'); if (big) li.className = 'big'; const b = document.createElement('b'); b.textContent = v; li.append(b, l); ul.append(li); }
+  };
+  const say = (c: string, t: string) => { q(c).textContent = t; };
+
+  const part1 = () => {
+    const runs = int(el('runs').value), balls = oversToBalls(el('overs').value), wk = el('wk').value.trim() === '' ? null : int(el('wk').value);
+    q('.cc-r1').innerHTML = '';
+    if (!Number.isFinite(runs)) return say('.cc-say1', 'Type the runs as a whole number, 0 or more.');
+    if (balls === null) return say('.cc-say1', 'Type overs like 12.3 (12 overs and 3 balls). The part after the point is balls, 0 to 5.');
+    if (balls === 0) return say('.cc-say1', 'Overs must be more than 0 to work out a rate.');
+    if (wk !== null && !Number.isFinite(wk)) return say('.cc-say1', 'Wickets must be a whole number, or leave it blank.');
+    say('.cc-say1', `${el('overs').value.trim()} overs = ${balls} balls. Run rate = ${runs} × 6 ÷ ${balls}.`);
+    const items: [string, string, boolean?][] = [['run rate / economy (runs per over)', f(runRate(runs, balls)), true], ['strike rate (runs per 100 balls)', f(strikeRate(runs, balls))]];
+    if (wk !== null) {
+      items.push(['average (runs per wicket)', wk > 0 ? f(runs / wk) : 'n/a (no wickets)'], ['balls per wicket', wk > 0 ? f(balls / wk) : 'n/a (no wickets)']);
+    }
+    tiles(q('.cc-r1'), items);
+  };
+
+  const part2 = () => {
+    const tg = int(el('tg').value), sc = int(el('sc').value), ob = oversToBalls(el('ob').value), qt = int(el('qt').value);
+    q('.cc-r2').innerHTML = '';
+    if (![tg, sc, qt].every(Number.isFinite) || qt <= 0) return say('.cc-say2', 'Type the target, runs so far and the overs in the innings as whole numbers (overs more than 0).');
+    if (ob === null) return say('.cc-say2', 'Type the overs bowled like 10.2 (10 overs and 2 balls).');
+    const quota = qt * 6;
+    if (ob >= quota) return say('.cc-say2', 'The overs bowled are already the whole innings, so there is no required rate left.');
+    const r = required(tg, sc, ob, quota);
+    if (r.need <= 0) return say('.cc-say2', 'The target has already been reached.');
+    say('.cc-say2', `Needs ${r.need} more from ${r.left} balls (${ballsToOvers(r.left)} overs). Required rate = ${r.need} × 6 ÷ ${r.left}.`);
+    const cur = ob > 0 ? f(runRate(sc, ob)) : 'n/a';
+    tiles(q('.cc-r2'), [['required run rate', f(r.rrr), true], ['current run rate', cur], ['runs needed', String(r.need)], ['balls left', String(r.left)]]);
+  };
+
+  // Net run rate table
+  type Row = { rf: string; of: string; ef: boolean; ra: string; ob: string; eb: boolean };
+  const START: Row[] = [
+    { rf: '176', of: '20', ef: false, ra: '171', ob: '20', eb: false },
+    { rf: '121', of: '15.2', ef: true, ra: '124', ob: '17.4', eb: false },
+    { rf: '150', of: '19.3', ef: false, ra: '98', ob: '16.5', eb: true },
+  ];
+  let rows: Row[] = START.map((r) => ({ ...r }));
+  let last = '';
+  const box = q('.cc-rows');
+  const draw = () => {
+    box.innerHTML = '';
+    rows.forEach((r, i) => {
+      const d = document.createElement('div'); d.className = 'cc-m';
+      d.innerHTML = `<h4><span>Match ${i + 1}</span><button type="button" class="cc-del" aria-label="Remove match ${i + 1}">Remove</button></h4>
+      <div class="cc-row"><label>Runs scored <input data-r="rf" inputmode="numeric" /></label><label>Overs faced <input data-r="of" inputmode="decimal" /></label><label class="cc-ck"><input type="checkbox" data-r="ef" /> All out</label></div>
+      <div class="cc-row"><label>Runs conceded <input data-r="ra" inputmode="numeric" /></label><label>Overs bowled <input data-r="ob" inputmode="decimal" /></label><label class="cc-ck"><input type="checkbox" data-r="eb" /> Opponent all out</label></div>`;
+      d.querySelectorAll('input').forEach((x) => {
+        const k = x.dataset.r as keyof Row;
+        if (x.type === 'checkbox') x.checked = r[k] as boolean; else x.value = r[k] as string;
+        x.addEventListener('input', () => { (r as any)[k] = x.type === 'checkbox' ? x.checked : x.value; part3(); });
+      });
+      (d.querySelector('.cc-del') as HTMLElement).addEventListener('click', () => { rows.splice(i, 1); draw(); part3(); });
+      box.append(d);
+    });
+  };
+  const part3 = () => {
+    q('.cc-r3').innerHTML = ''; q('.cc-work').textContent = ''; last = '';
+    const qt = int(el('nq').value);
+    if (!Number.isFinite(qt) || qt <= 0) return say('.cc-say3', 'Type the overs in a full innings as a whole number more than 0.');
+    if (!rows.length) return say('.cc-say3', 'Add at least one match.');
+    const ms = [];
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], rf = int(r.rf), ra = int(r.ra), bf = oversToBalls(r.of), bb = oversToBalls(r.ob);
+      if (!Number.isFinite(rf) || !Number.isFinite(ra) || bf === null || bb === null) return say('.cc-say3', `Match ${i + 1}: fill in whole-number runs and overs like 15.2 (the part after the point is balls, 0 to 5).`);
+      if ((!r.ef && bf === 0) || (!r.eb && bb === 0)) return say('.cc-say3', `Match ${i + 1}: overs must be more than 0 unless that side was all out.`);
+      if (bf > qt * 6 || bb > qt * 6) return say('.cc-say3', `Match ${i + 1}: overs cannot be more than the ${qt} in a full innings.`);
+      ms.push({ runsFor: rf, ballsFaced: bf, outFor: r.ef, runsAgainst: ra, ballsBowled: bb, outAgainst: r.eb });
+    }
+    const n = netRunRate(ms, qt * 6);
+    const sgn = n.nrr > 0 ? '+' : '';
+    say('.cc-say3', `Net run rate after ${ms.length} match${ms.length > 1 ? 'es' : ''}.`);
+    tiles(q('.cc-r3'), [['net run rate', sgn + f(n.nrr, 3), true], ['scored (runs per over)', f(n.forRate, 3)], ['conceded (runs per over)', f(n.againstRate, 3)]]);
+    const wt = `For: ${n.rf} runs from ${ballsToOvers(n.bf)} overs = ${f(n.forRate, 3)}. Against: ${n.ra} runs from ${ballsToOvers(n.bb)} overs = ${f(n.againstRate, 3)}. All-out sides counted as ${qt} overs. NRR = ${f(n.forRate, 3)} − ${f(n.againstRate, 3)} = ${sgn}${f(n.nrr, 3)}.`;
+    q('.cc-work').textContent = wt;
+    last = `Net run rate ${sgn}${f(n.nrr, 3)}. ${wt}`;
+  };
+
+  const csv = () => {
+    const h = 'match,runs scored,overs faced,all out,runs conceded,overs bowled,opponent all out';
+    const body = rows.map((r, i) => [i + 1, r.rf, r.of, r.ef ? 'yes' : 'no', r.ra, r.ob, r.eb ? 'yes' : 'no'].join(','));
+    const url = URL.createObjectURL(new Blob([[h, ...body].join('\n') + '\n'], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'net-run-rate-matches.csv'; a.click(); URL.revokeObjectURL(url);
+  };
+  q('.cc-add').addEventListener('click', () => { rows.push({ rf: '', of: '', ef: false, ra: '', ob: '', eb: false }); draw(); part3(); });
+  q('.cc-reset').addEventListener('click', () => { rows = START.map((r) => ({ ...r })); draw(); part3(); });
+  q('.cc-csv').addEventListener('click', csv);
+  q('.cc-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(last || q('.cc-say3').textContent || ''); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.dataset.k) { part1(); part2(); part3(); } });
+  draw(); part1(); part2(); part3();
+</script>

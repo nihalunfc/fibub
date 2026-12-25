@@ -1,0 +1,251 @@
+---
+// #T1829 Nonlinear optics: SHG, SFG, OPA and SPDC phase matching from Sellmeier equations, walk-off, acceptance bandwidths and QPM periods.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui nlo">
+  <div class="ax-card">
+    <h2>1. What you want to do</h2>
+    <div class="ax-row nlo-presets">
+      <button type="button" class="btn secondary small" data-p="bbo-shg">BBO doubling 1064</button>
+      <button type="button" class="btn secondary small" data-p="kdp-shg2">KDP type II</button>
+      <button type="button" class="btn secondary small" data-p="lbo-shg">LBO doubling</button>
+      <button type="button" class="btn secondary small" data-p="bbo-sfg">BBO 355 nm</button>
+      <button type="button" class="btn secondary small" data-p="bbo-opa">BBO OPA 355</button>
+      <button type="button" class="btn secondary small" data-p="bbo-spdc">BBO SPDC 405</button>
+      <button type="button" class="btn secondary small" data-p="ln-qpm">LiNbO3 QPM</button>
+      <button type="button" class="btn secondary small" data-p="ln-opo">LiNbO3 OPO</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Process <select class="nlo-mode"><option value="shg">Second harmonic (SHG)</option><option value="sfg">Sum frequency (SFG)</option><option value="opa">Parametric amplifier / difference frequency (OPA, DFG)</option><option value="spdc">Photon pairs (SPDC)</option></select></label>
+      <label>Crystal <select class="nlo-cr"></select></label>
+      <label>Method <select class="nlo-meth"><option value="angle">Angle (birefringent) phase matching</option><option value="qpm">Quasi phase matching (periodic poling)</option></select></label>
+      <label class="nlo-plane-l" hidden>Plane <select class="nlo-plane"></select></label>
+      <label class="nlo-pol-l">Polarisations <select class="nlo-pol"></select></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label><span class="nlo-a-t">Fundamental (nm)</span> <input class="nlo-a" type="number" step="any" min="1" value="1064" inputmode="decimal" /></label>
+      <label class="nlo-b-l" hidden><span class="nlo-b-t">Second input (nm)</span> <input class="nlo-b" type="number" step="any" min="1" value="1064" inputmode="decimal" /></label>
+      <label class="nlo-ang-l" hidden>Crystal cut angle (degrees) <input class="nlo-ang" type="number" step="any" min="0" max="90" value="28.8" inputmode="decimal" /></label>
+      <label>Crystal length (mm) <input class="nlo-L" type="number" step="any" min="0.01" value="10" inputmode="decimal" /></label>
+      <label class="nlo-T-l" hidden>Temperature (deg C) <input class="nlo-T" type="number" step="any" value="25" inputmode="decimal" /></label>
+      <label class="nlo-m-l" hidden>Grating order <select class="nlo-m"><option value="1">1 (first order)</option><option value="3">3 (third order)</option></select></label>
+    </div>
+    <p class="ax-help nlo-note"></p>
+    <p class="ax-err nlo-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card nlo-res">
+    <h2>2. The answer</h2>
+    <p class="ax-big nlo-big" aria-live="polite"></p>
+    <p class="ax-help nlo-meaning"></p>
+    <dl class="ax-facts nlo-facts"></dl>
+    <div class="ax-scroll"><table class="nlo-tab"><thead><tr><th>Wave</th><th class="r">Wavelength (nm)</th><th>Polarisation</th><th class="r">Index n</th><th class="r">Walk-off (mrad)</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help nlo-warn"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small nlo-copy">Copy result</button><button type="button" class="btn secondary small nlo-csv">Tuning curve (CSV)</button><button type="button" class="btn secondary small nlo-png">Figures (PNG)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Figures</h2>
+    <canvas class="nlo-f1 ax-fig" aria-label="Tuning curve"></canvas>
+    <canvas class="nlo-f2 ax-fig" aria-label="Phase-matching acceptance curve" style="margin-top:12px"></canvas>
+    <p class="ax-help nlo-fh"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. The method</h2>
+    <div class="nlo-method"></div>
+  </div>
+</div>
+
+<style is:inline>
+  .nlo canvas { max-width: 100%; }
+  .nlo .nlo-presets .btn { padding: 6px 10px; font-size: 13.5px; }
+  .nlo .nlo-method p { margin: 0 0 8px; font-size: 14px; }
+  .nlo .nlo-method code { font-size: 13px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { CRYSTALS, crystalById, planesOf, planeLabel, wavelengths, solve, acceptance, angleCurve, tuningCurve, pairsAtAngle, qpmPeriod, qpmAcceptance, qpmTuning, qpmDk, lamsVaried, nZ, sinc2, type Setup, type Pol, type Mode } from '../../lib/sci/nonlinear-optics';
+  import { drawChart, canvasPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save, pagePalette } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.nlo')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '-');
+  const nm = (um: number) => fx(um * 1000, 6);
+  const rad = Math.PI / 180;
+  sel('.nlo-cr').innerHTML = CRYSTALS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+
+  const POLS: { v: string; type: string }[] = [{ v: 'ccv', type: 'I' }, { v: 'vvc', type: 'I' }, { v: 'cvv', type: 'II' }, { v: 'vcv', type: 'II' }, { v: 'cvc', type: 'II' }, { v: 'vcc', type: 'II' }];
+  const letter = (p: string, biax: boolean) => (biax ? (p === 'c' ? 'fixed' : 'angle') : p === 'c' ? 'o' : 'e');
+  function polLabel(code: string, mode: Mode, biax: boolean) {
+    const w = code.split('').map((p) => letter(p, biax)), t = POLS.find((x) => x.v === code)!.type;
+    const [a, b, c] = w;
+    return mode === 'opa' || mode === 'spdc' ? `Type ${t}: signal ${a}, idler ${b}, pump ${c}` : mode === 'shg' ? `Type ${t}: ${a} + ${b} gives ${c}` : `Type ${t}: ${a} + ${b} gives ${c}`;
+  }
+  function fillPol() {
+    const mode = sel('.nlo-mode').value as Mode, c = crystalById(sel('.nlo-cr').value), old = sel('.nlo-pol').value;
+    const list = POLS.filter((p) => !(mode === 'shg' && p.v === 'vcv') && !(mode === 'shg' && p.v === 'vcc'));
+    sel('.nlo-pol').innerHTML = list.map((p) => `<option value="${p.v}">${polLabel(p.v, mode, c.biaxial)}</option>`).join('');
+    if (list.some((p) => p.v === old)) sel('.nlo-pol').value = old;
+  }
+  function fillPlane() {
+    const c = crystalById(sel('.nlo-cr').value), old = sel('.nlo-plane').value, ps = planesOf(c);
+    sel('.nlo-plane').innerHTML = ps.map((p) => `<option value="${p}">${planeLabel(p)}</option>`).join(''); if (ps.includes(old)) sel('.nlo-plane').value = old;
+    q('.nlo-plane-l').hidden = !c.biaxial;
+  }
+  function layout() {
+    const mode = sel('.nlo-mode').value as Mode, qpm = sel('.nlo-meth').value === 'qpm', c = crystalById(sel('.nlo-cr').value);
+    const t = { shg: ['Fundamental (nm)', ''], sfg: ['Input 1 (nm)', 'Input 2 (nm)'], opa: ['Pump (nm)', 'Signal (nm), longer than the pump'], spdc: ['Pump (nm)', 'Signal (nm), longer than the pump'] }[mode];
+    q('.nlo-a-t').textContent = t[0]; q('.nlo-b-t').textContent = t[1]; q('.nlo-b-l').hidden = mode === 'shg';
+    q('.nlo-ang-l').hidden = !(mode === 'spdc') || qpm; q('.nlo-pol-l').hidden = qpm; q('.nlo-plane-l').hidden = qpm || !c.biaxial;
+    q('.nlo-T-l').hidden = !(c.hasT && qpm); q('.nlo-m-l').hidden = !qpm;
+    q('.nlo-note').textContent = qpm ? 'Quasi phase matching: all three waves polarised along the optic (z) axis, which uses the biggest nonlinear coefficient (d33). The crystal is poled with a period that supplies the missing momentum. Only congruent LiNbO3 has a temperature-dependent index here.' : 'Angle phase matching: the crystal is cut and turned so the extraordinary wave has the right index. "o" waves keep one index, "e" waves change with angle. Which types the crystal symmetry allows is your call: check the nonlinear coefficient for your cut before ordering.';
+  }
+
+  let state: any = null;
+  const setup = (): Setup => ({ crystal: crystalById(sel('.nlo-cr').value), plane: sel('.nlo-plane').value || planesOf(crystalById(sel('.nlo-cr').value))[0], mode: sel('.nlo-mode').value as Mode, pol: sel('.nlo-pol').value.split('') as [Pol, Pol, Pol], T: crystalById(sel('.nlo-cr').value).hasT ? num('.nlo-T') : 25 });
+  const showErr = (m: string) => { const e = q('.nlo-err'); e.textContent = m; e.hidden = !m; };
+
+  function compute() {
+    const qpm = sel('.nlo-meth').value === 'qpm', S = setup(), L = num('.nlo-L') * 1000;
+    const a = num('.nlo-a') / 1000, b = S.mode === 'shg' ? 0 : num('.nlo-b') / 1000;
+    state = null;
+    if (!(a > 0) || (S.mode !== 'shg' && !(b > 0))) { showErr('Type a wavelength in nanometres for each input.'); blank(); return; }
+    if (!(L > 0)) { showErr('The crystal length must be more than 0.'); blank(); return; }
+    let l = wavelengths(S.mode, a, b);
+    if (!l) { showErr(S.mode === 'opa' || S.mode === 'spdc' ? 'The signal must be longer than the pump wavelength; the idler fills the energy that is left.' : 'Type a wavelength in nanometres for each input.'); blank(); return; }
+    if (S.mode === 'spdc' && !qpm && !(num('.nlo-ang') >= 0 && num('.nlo-ang') <= 90)) { showErr('The cut angle must be between 0 and 90 degrees.'); blank(); return; }
+    if (l.some((x) => x < 0.15 || x > 12)) { showErr('A wave falls outside 150 nm to 12 micrometres, where these Sellmeier equations mean nothing.'); blank(); return; }
+    showErr('');
+    S.pol = qpm ? (['v', 'v', 'v'] as Pol[]) as [Pol, Pol, Pol] : S.pol;
+    const facts: [string, string, string?][] = [], lines: string[] = [], rows: string[] = [];
+    let big = '', meaning = '', fig1: Chart | null = null, fig2: Chart | null = null, csv = 'x,y\n', tuneName = '';
+    const warn: string[] = [];
+    const L1 = l, c = S.crystal;
+    if (!qpm) {
+      const r = solve(S, l);
+      if (r.angles.length === 0) {
+        big = 'No phase-matching angle for this choice.'; meaning = 'Try another type of polarisation, another plane or other wavelengths: the birefringence may be too small to make up for the dispersion.';
+      } else {
+        const ang = r.angles[0], more = r.angles.length > 1 ? ` (also ${r.angles.slice(1).map((x) => x.toFixed(2) + '°').join(', ')})` : '';
+        const axisName = c.biaxial ? (S.plane === 'xy' ? 'phi' : 'theta') : 'theta';
+        big = `${axisName} = ${ang.toFixed(3)}°${more}`;
+        meaning = c.biaxial ? `The beams travel at ${ang.toFixed(3)}° from the ${S.plane === 'xy' ? 'x axis, in the xy plane' : S.plane === 'xz' ? 'z axis, in the xz plane' : 'z axis, in the yz plane'}. At this angle the three waves stay in step.` : `The beams travel at ${ang.toFixed(3)}° from the optic axis, inside the crystal. At this angle the three waves stay in step.`;
+        const wt = r.waves[0], ac = acceptance(S, l, ang, L);
+        const wo = Math.max(...wt.map((w) => w.walk));
+        facts.push(['Phase-matching angle', ang.toFixed(3) + '°', 'inside the crystal']);
+        facts.push(['Largest walk-off', fx(wo * 1000, 3) + ' mrad', `${fx(wo / rad, 3)}°: beams slide apart by ${fx(wo * L / 1000, 3)} mm over ${num('.nlo-L')} mm`]);
+        if (ac.angle) facts.push(['Angle acceptance', fx(ac.angle.width * 1000, 3) + ' mrad', ac.angle.order === 2 ? `second order (non-critical), FWHM, inside, for ${num('.nlo-L')} mm` : `FWHM inside the crystal for ${num('.nlo-L')} mm; ${fx(ac.angle.width * 1000 * L / 10000, 3)} mrad·cm`]);
+        if (ac.lam) facts.push([S.mode === 'shg' ? 'Wavelength acceptance' : S.mode === 'sfg' ? 'Input 1 acceptance' : 'Signal acceptance', fx(ac.lam.width * 1000, 3) + ' nm', `FWHM; ${fx(ac.lam.width * 1000 * L / 10000, 3)} nm·cm` + (ac.lam.order === 2 ? ', second order' : '')]);
+        else if (S.mode !== 'shg') facts.push(['Wavelength acceptance', 'very wide', 'wider than the range tested']);
+        if (ac.temp) facts.push(['Temperature acceptance', fx(ac.temp.width, 3) + ' K', `FWHM; ${fx(ac.temp.width * L / 10000, 3)} K·cm`]);
+        facts.push(['Idler / sum wavelength', nm(S.mode === 'spdc' || S.mode === 'opa' ? l[1] : l[2]) + ' nm', S.mode === 'spdc' || S.mode === 'opa' ? 'idler: the energy left over' : 'from 1/l3 = 1/l1 + 1/l2']);
+        r.waves[0].forEach((w, i) => rows.push(`<tr><td>${w.name}${S.mode === 'shg' && i === 1 ? ' (same photon type)' : ''}</td><td class="r">${nm(w.lam)}</td><td>${w.pol === 'c' ? (c.biaxial ? 'fixed index' : 'ordinary (o)') : c.biaxial ? 'index changes with angle' : 'extraordinary (e)'}</td><td class="r">${fx(w.n, 6)}</td><td class="r">${w.pol === 'v' ? fx(w.walk * 1000, 3) : '0'}</td></tr>`));
+        lines.push(`Phase-matching angle ${ang.toFixed(3)} deg (${c.name}, ${S.mode.toUpperCase()}, ${sel('.nlo-pol').selectedOptions[0].textContent})`);
+        lines.push(`Wavelengths (nm): ${l.map((x) => nm(x)).join(', ')}`); facts.forEach((f) => lines.push(`${f[0]}: ${f[1]}`));
+        // figure 1: tuning curve
+        const lo = Math.max(0.3, l[0] * 0.6), hi = Math.min(3.2, l[0] * (S.mode === 'opa' || S.mode === 'spdc' ? 1.9 : 1.6)), tc = tuningCurve(S, l, S.mode === 'opa' || S.mode === 'spdc' ? l[2] * 1.02 : lo, S.mode === 'opa' || S.mode === 'spdc' ? Math.min(l[2] * 2.6, 3.2) : hi);
+        const xs = tc.x.map((v) => v * 1000);
+        tuneName = S.mode === 'shg' ? 'Fundamental wavelength (nm)' : S.mode === 'sfg' ? 'Input 1 wavelength (nm)' : 'Signal wavelength (nm)';
+        fig1 = { w: 560, h: 320, title: 'Phase-matching angle against wavelength', xLabel: tuneName, yLabel: 'Angle (degrees)', series: [{ name: 'Phase matched', x: xs, y: tc.y, mode: 'both', marker: 'circle', size: 2, color: OKABE_ITO[0] }, { name: 'Your setting', x: [l[0] * 1000], y: [ang], mode: 'points', marker: 'diamond', size: 7, color: OKABE_ITO[1] }], legend: 'below', font: 12 };
+        csv = `${tuneName.replace(/ \(nm\)/, '_nm')},angle_deg\n` + xs.map((x, i) => `${x},${tc.y[i]}`).join('\n');
+        const span = Math.max(ac.angle ? ac.angle.width * 2.5 : 0.005, 1e-4), ca = angleCurve(S, l, ang, L, span);
+        fig2 = { w: 560, h: 280, title: 'Efficiency against angle error', xLabel: 'Angle error (mrad)', yLabel: 'Relative efficiency', series: [{ name: `L = ${num('.nlo-L')} mm`, x: ca.x.map((x) => x * 1000), y: ca.y, mode: 'line', marker: 'none', color: OKABE_ITO[2], width: 1.8 }], legend: 'none', font: 12, yMin: 0, yMax: 1.05 };
+        if (S.mode === 'spdc') {
+          const cut = num('.nlo-ang'), pr = pairsAtAngle(S, l[2], cut, 4);
+          rows.push(`<tr><td colspan="5"><b>Photon pairs that phase-match along the beam at a cut of ${cut}°:</b> ${pr.length ? pr.map((p) => `${nm(p.s)} nm + ${nm(p.i)} nm`).join('; ') : 'none between the pump and 4 micrometres'}</td></tr>`);
+          lines.push(`Pairs at ${cut} deg: ${pr.map((p) => `${nm(p.s)} + ${nm(p.i)} nm`).join('; ') || 'none'}`);
+          const pc = r.angles.length ? r.angles[0] : NaN;
+          meaning += ` Degenerate pairs (both photons at ${nm(2 * l[2])} nm) need ${fx(solve({ ...S }, [2 * l[2], 2 * l[2], l[2]]).angles[0] ?? NaN, 4)}°. Pairs on the table row above leave the crystal in rings around the pump; this tool gives the collinear case only.`;
+          void pc;
+        }
+      }
+    } else {
+      const per = qpmPeriod(c, l, S.T, num('.nlo-m'));
+      if (!(per > 0)) { big = 'No positive period for this choice.'; meaning = 'The waves already phase-match or the sum has the wrong sign: check the wavelengths.'; }
+      else {
+        const m = num('.nlo-m'), acc = qpmAcceptance(S, l, per, m, L);
+        big = `Period = ${fx(per, 5)} µm`; meaning = `Poling period for order ${m} at ${S.crystal.hasT ? S.T + ' °C' : 'room temperature'}. Fine at ${fx(per, 4)} µm: the crystal flips its sign every ${fx(per / 2, 4)} µm.`;
+        facts.push(['Poling period', fx(per, 5) + ' µm', `grating order ${m}`]);
+        if (acc.lam !== null) facts.push(['Wavelength acceptance', fx(acc.lam * 1000, 3) + ' nm', `FWHM for ${num('.nlo-L')} mm`]);
+        if (acc.temp !== null) facts.push(['Temperature acceptance', fx(acc.temp, 3) + ' K', `FWHM; ${fx(acc.temp * L / 10000, 3)} K·cm`]);
+        [0, 1, 2].forEach((i) => rows.push(`<tr><td>${['Wave 1', 'Wave 2', 'Wave 3'][i].replace('Wave 1', S.mode === 'opa' || S.mode === 'spdc' ? 'Signal' : S.mode === 'shg' ? 'Fundamental' : 'Input 1').replace('Wave 2', S.mode === 'opa' || S.mode === 'spdc' ? 'Idler' : S.mode === 'shg' ? 'Fundamental' : 'Input 2').replace('Wave 3', S.mode === 'opa' || S.mode === 'spdc' ? 'Pump' : S.mode === 'shg' ? 'Second harmonic' : 'Sum')}</td><td class="r">${nm(l[i])}</td><td>along z (extraordinary)</td><td class="r">${fx(nZ(c, l[i], S.T), 6)}</td><td class="r">0</td></tr>`));
+        lines.push(`QPM period ${fx(per, 5)} um (${c.name}, ${S.mode.toUpperCase()}, order ${m}, ${S.T} C); wavelengths ${l.map((x) => nm(x)).join(', ')} nm`);
+        facts.forEach((f) => lines.push(`${f[0]}: ${f[1]}`));
+        // fig1: period against wavelength
+        const lo = Math.max(c.range[0] * 2, l[0] * 0.7), hi = Math.min(3.5, l[0] * 1.5), xs: number[] = [], ys: number[] = [];
+        for (let i = 0; i < 80; i++) { const w = lo + ((hi - lo) * i) / 79; if (S.mode !== 'shg' && S.mode !== 'sfg' && !(w > l[2])) continue; const ll = lamsVaried(S, l, w), p = qpmPeriod(c, ll, S.T, m); if (p > 0 && p < 200) { xs.push(w * 1000); ys.push(p); } }
+        tuneName = S.mode === 'shg' ? 'Fundamental wavelength (nm)' : S.mode === 'sfg' ? 'Input 1 wavelength (nm)' : 'Signal wavelength (nm)';
+        fig1 = { w: 560, h: 320, title: 'Poling period against wavelength', xLabel: tuneName, yLabel: 'Period (µm)', series: [{ name: 'Period', x: xs, y: ys, mode: 'line', marker: 'none', color: OKABE_ITO[0], width: 1.8 }, { name: 'Your setting', x: [l[0] * 1000], y: [per], mode: 'points', marker: 'diamond', size: 7, color: OKABE_ITO[1] }], legend: 'below', font: 12 };
+        csv = `${tuneName.replace(/ \(nm\)/, '_nm')},period_um\n` + xs.map((x, i) => `${x},${ys[i]}`).join('\n');
+        if (c.hasT) {
+          const tt = qpmTuning(S, l, per, m, 0, 200);
+          fig2 = { w: 560, h: 280, title: 'Phase-matched wavelength against temperature (fixed period)', xLabel: 'Temperature (°C)', yLabel: tuneName.replace('wavelength ', ''), series: [{ name: 'Phase matched', x: tt.x, y: tt.y.map((v) => v * 1000), mode: 'line', marker: 'none', color: OKABE_ITO[2], width: 1.8 }, { name: 'Your setting', x: [S.T], y: [l[0] * 1000], mode: 'points', marker: 'diamond', size: 7, color: OKABE_ITO[1] }], legend: 'below', font: 12 };
+        } else {
+          const w2 = (acc.lam ?? 0.002) * 2.5, xs2: number[] = [], ys2: number[] = [];
+          for (let i = 0; i < 241; i++) { const d = -w2 + (2 * w2 * i) / 240, ll = lamsVaried(S, l, l[0] + d); xs2.push(d * 1000); ys2.push(sinc2(qpmDk(c, ll, S.T, per, m) * L / 2)); }
+          fig2 = { w: 560, h: 280, title: 'Efficiency against wavelength error', xLabel: 'Wavelength error (nm)', yLabel: 'Relative efficiency', series: [{ name: 'Efficiency', x: xs2, y: ys2, mode: 'line', marker: 'none', color: OKABE_ITO[2], width: 1.8 }], legend: 'none', font: 12, yMin: 0, yMax: 1.05 };
+        }
+      }
+    }
+    if (L1.some((x) => x < c.range[0] || x > c.range[1])) warn.push(`Outside the range the equation was fitted to (${c.range[0] * 1000} to ${c.range[1] * 1000} nm): ${solve(S, l).outOfRange.join(', ')}. Treat the numbers as an estimate.`);
+    q('.nlo-big').textContent = big; q('.nlo-meaning').textContent = meaning;
+    q('.nlo-facts').innerHTML = facts.map((f) => `<div><dt>${f[0]}</dt><dd>${f[1]}${f[2] ? `<small>${f[2]}</small>` : ''}</dd></div>`).join('');
+    q('.nlo-tab tbody').innerHTML = rows.join('');
+    q('.nlo-warn').textContent = warn.join(' ');
+    q('.nlo-fh').textContent = fig1 ? (qpm ? 'The period curve shows how far the grating period must change if you change the wavelength; the second plot shows how fast the output falls when you detune.' : 'Dots are every phase-matching angle at that wavelength. The second plot is sinc squared of (Δk L / 2): the efficiency when the angle is off.') : '';
+    method(S, qpm, l);
+    state = { text: lines.join('\n'), csv, fig1, fig2, id: c.id };
+    paintAll();
+  }
+  function blank() { q('.nlo-big').textContent = ''; q('.nlo-meaning').textContent = ''; q('.nlo-facts').innerHTML = ''; q('.nlo-tab tbody').innerHTML = ''; q('.nlo-warn').textContent = ''; [q<HTMLCanvasElement>('.nlo-f1'), q<HTMLCanvasElement>('.nlo-f2')].forEach((c) => { c.width = 1; c.height = 1; c.style.display = 'none'; }); }
+
+  function method(S: Setup, qpm: boolean, l: number[]) {
+    const c = S.crystal;
+    q('.nlo-method').innerHTML = qpm
+      ? `<p>Energy: 1/λ3 = 1/λ1 + 1/λ2. Momentum with a grating: Δk = 2π [ n3/λ3 − n1/λ1 − n2/λ2 − m/Λ ] = 0, so Λ = m / (n3/λ3 − n1/λ1 − n2/λ2).</p><p>Each index comes from the Sellmeier equation for ${c.name} (${c.source}); all three waves use the extraordinary (z) index.</p><p>Acceptance bandwidths are the full width at half maximum of sinc²(Δk L / 2), found by moving the wavelength (or temperature) until |Δk| L / 2 = 1.392.</p>`
+      : `<p>Energy: 1/λ3 = 1/λ1 + 1/λ2. Momentum: Δk = 2π [ n3/λ3 − n1/λ1 − n2/λ2 ] = 0.</p><p>An ordinary ("o", fixed) wave has index n_c. An extraordinary wave at angle θ has 1/n(θ)² = cos²θ / n_a² + sin²θ / n_b². Indices come from the Sellmeier equation for ${c.name} (${c.source}).</p><p>Walk-off: tan ρ = ½ n(θ)² |1/n_b² − 1/n_a²| sin 2θ. Acceptance bandwidths are the full width at half maximum of sinc²(Δk L / 2), found numerically by moving the angle, wavelength or temperature until |Δk| L / 2 = 1.392.</p><p>This tool does not compute the effective nonlinear coefficient d_eff; check it for your cut.</p>`;
+    void l;
+  }
+
+  const px = (c: HTMLCanvasElement, ch: Chart | null, S2 = 2) => {
+    if (!ch) { c.style.display = 'none'; return; } c.style.display = 'block'; const pal = pagePalette(); c.width = ch.w * S2; c.height = ch.h * S2; const ctx = c.getContext('2d')!; ctx.setTransform(S2, 0, 0, S2, 0, 0);
+    drawChart(canvasPainter(ctx), { ...ch, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg });
+  };
+  function paintAll() { if (!state) return; px(q<HTMLCanvasElement>('.nlo-f1'), state.fig1); px(q<HTMLCanvasElement>('.nlo-f2'), state.fig2); }
+
+  const PRESETS: Record<string, Record<string, string>> = {
+    'bbo-shg': { mode: 'shg', cr: 'bbo', meth: 'angle', pol: 'ccv', a: '1064', L: '10' },
+    'kdp-shg2': { mode: 'shg', cr: 'kdp', meth: 'angle', pol: 'cvv', a: '1064', L: '10' },
+    'lbo-shg': { mode: 'shg', cr: 'lbo', meth: 'angle', plane: 'xy', pol: 'ccv', a: '1064', L: '10' },
+    'bbo-sfg': { mode: 'sfg', cr: 'bbo', meth: 'angle', pol: 'cvv', a: '1064', b: '532', L: '8' },
+    'bbo-opa': { mode: 'opa', cr: 'bbo', meth: 'angle', pol: 'ccv', a: '355', b: '532', L: '10' },
+    'bbo-spdc': { mode: 'spdc', cr: 'bbo', meth: 'angle', pol: 'ccv', a: '405', b: '810', ang: '28.8', L: '2' },
+    'ln-qpm': { mode: 'shg', cr: 'lno', meth: 'qpm', a: '1064', T: '25', L: '20' },
+    'ln-opo': { mode: 'opa', cr: 'lno', meth: 'qpm', a: '1064', b: '1550', T: '25', L: '50' },
+  };
+  function preset(k: string) {
+    const p = PRESETS[k]; sel('.nlo-mode').value = p.mode; sel('.nlo-cr').value = p.cr; sel('.nlo-meth').value = p.meth; fillPlane(); if (p.plane) sel('.nlo-plane').value = p.plane; fillPol(); if (p.pol) sel('.nlo-pol').value = p.pol;
+    inp('.nlo-a').value = p.a; if (p.b) inp('.nlo-b').value = p.b; if (p.ang) inp('.nlo-ang').value = p.ang; if (p.T) inp('.nlo-T').value = p.T; inp('.nlo-L').value = p.L; layout(); compute();
+  }
+  root.querySelectorAll<HTMLElement>('[data-p]').forEach((b) => b.addEventListener('click', () => preset(b.dataset.p!)));
+  ['.nlo-mode', '.nlo-cr'].forEach((c) => sel(c).addEventListener('change', () => { fillPlane(); fillPol(); if (c === '.nlo-mode' && sel('.nlo-mode').value === 'shg') inp('.nlo-b').value = inp('.nlo-a').value; layout(); compute(); }));
+  ['.nlo-meth', '.nlo-plane', '.nlo-pol', '.nlo-m'].forEach((c) => sel(c).addEventListener('change', () => { layout(); compute(); }));
+  ['.nlo-a', '.nlo-b', '.nlo-ang', '.nlo-L', '.nlo-T'].forEach((c) => inp(c).addEventListener('input', compute));
+  q('.nlo-copy').addEventListener('click', async () => { if (!state) return; try { await navigator.clipboard.writeText(state.text); q('.nlo-copy').textContent = 'Copied'; setTimeout(() => (q('.nlo-copy').textContent = 'Copy result'), 1500); } catch { showErr('Copy was blocked by the browser: select the numbers by hand.'); } });
+  q('.nlo-csv').addEventListener('click', () => { if (state) save(new TextEncoder().encode('﻿' + state.csv), 'nonlinear-optics-tuning.csv', 'text/csv'); });
+  q('.nlo-png').addEventListener('click', async () => {
+    if (!state || !state.fig1) return; const pal = pagePalette(), c = document.createElement('canvas'), s = 2, charts = [state.fig1, state.fig2].filter(Boolean) as Chart[];
+    c.width = 560 * s; c.height = charts.reduce((a, x) => a + x.h, 0) * s; const ctx = c.getContext('2d')!; let y = 0;
+    for (const ch of charts) { ctx.save(); ctx.setTransform(s, 0, 0, s, 0, y * s); drawChart(canvasPainter(ctx), { ...ch, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg }); ctx.restore(); y += ch.h; }
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png')); save(blob, 'nonlinear-optics.png', 'image/png');
+  });
+  window.addEventListener('resize', () => paintAll());
+  new MutationObserver(() => paintAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  fillPlane(); fillPol(); preset('bbo-shg');
+</script>

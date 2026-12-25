@@ -9,7 +9,7 @@ const CASES = [{"n": 10, "cpv": 1000000.0, "ml": 1.0, "d": 10, "s": 20, "x": 10,
 const TRICKY = "Freezer,Rack,Box,Box size,Position,Cell line,Passage,Date frozen,Cells per vial,Medium,Frozen by,Notes\r\n\"Tank, north\",R1,\"Box \"\"A\"\"\",10x10,j10,\"Line, with comma\",P4,2026-01-05,2.5e6,\"90 % serum, 10 % DMSO\",A. B.,\"two\nlines \"\"quoted\"\"\"\r\n\"Tank, north\",R1,\"Box \"\"A\"\"\",10x10,B03,Plain,,2026-01-06,,,,\r\n";
 const TRICKY_PARSED = [["Freezer", "Rack", "Box", "Box size", "Position", "Cell line", "Passage", "Date frozen", "Cells per vial", "Medium", "Frozen by", "Notes"], ["Tank, north", "R1", "Box \"A\"", "10x10", "j10", "Line, with comma", "P4", "2026-01-05", "2.5e6", "90 % serum, 10 % DMSO", "A. B.", "two\nlines \"quoted\""], ["Tank, north", "R1", "Box \"A\"", "10x10", "B03", "Plain", "", "2026-01-06", "", "", "", ""]];
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const thrown = (f) => { try { f(); return ''; } catch (e) { return e.message; } };
   // Positions.
@@ -93,4 +93,50 @@ export default async (check) => {
   check('freezing: bad input errors', /whole number/.test(thrown(() => C.freezePlan({ vials: 2.5, cellsPerVial: 1, mlPerVial: 1, dmsoPct: 10, serumPct: 0, extraPct: 0 }))) && /more than 100/.test(thrown(() => C.freezePlan({ vials: 1, cellsPerVial: 1, mlPerVial: 1, dmsoPct: 10, serumPct: 95, extraPct: 0 }))) && /cells per vial/.test(thrown(() => C.freezePlan({ vials: 1, cellsPerVial: 0, mlPerVial: 1, dmsoPct: 10, serumPct: 0, extraPct: 0 }))) && /start temperature/.test(thrown(() => C.freezePlan({ vials: 1, cellsPerVial: 1, mlPerVial: 1, dmsoPct: 10, serumPct: 0, extraPct: 0, startC: -90 }))));
   const sch = C.freezeSchedule('2026-11-09', 24, 7);
   check('freezing: schedule dates (next day, a week later)', sch.map((s) => s.date).join() === '2026-11-09,2026-11-10,2026-11-16' && C.freezeSchedule('2026-12-31', 48, 0)[1].date === '2027-01-02' && /YYYY-MM-DD/.test(thrown(() => C.freezeSchedule('x', 24, 7))));
+
+  // ---------------------------------------------------------------------------
+  // New with /blog/discoveries/cryopreserved-skin-storage-days-need-six-samples/: the published freezing
+  // numbers and storage statistics of Kokubu H, Feghali-Bostwick C (2026), Methods and Protocols 9(6): 169,
+  // doi:10.3390/mps9060169 (CC BY 4.0). One vial, 1 mL of 10 % DMSO in serum, about 1 C per minute.
+  // ---------------------------------------------------------------------------
+  const skin = (ml, rate) => C.freezePlan({ vials: 1, cellsPerVial: 1, mlPerVial: ml, dmsoPct: 10, serumPct: 90, extraPct: 0, startC: 20, endC: -80, rateCPerMin: rate });
+  const sk = skin(1, 1);
+  h.near('cryovial: 1 mL of 10 % DMSO in serum is 0.1 mL of DMSO', sk.dmsoMl, 0.1, 1e-12);
+  h.near('cryovial: and 0.9 mL of serum', sk.serumMl, 0.9, 1e-12);
+  h.near('cryovial: with no carrier medium left', sk.mediumMl, 0, 1e-12);
+  check('cryovial: the mix is named back as the paper writes it', sk.mix === '90 % serum, 10 % DMSO' && C.mixName(10, 90) === sk.mix);
+  check('cryovial: 1 mL in a 2 mL vial raises no warning, 2 mL raises the fill warning', sk.warn.length === 0 && skin(2, 1).warn.some((w) => w.includes('1.8 mL per vial')));
+  h.near('cryovial: 20 C to -80 C at 1 C per minute is 100 min', sk.coolMin, 100, 0);
+  h.near('cryovial: at 0.5 C per minute it is 200 min', skin(1, 0.5).coolMin, 200, 0);
+  h.near('cryovial: at 2 C per minute it is 50 min', skin(1, 2).coolMin, 50, 0);
+  // The four printed storage statistics, and what they allow.
+  const M80 = [9, 106], LN = [2, 99], TOT = [23, 121], MED = 49.5;
+  h.near('cryovial: the two stage ranges allow totals from 11 days', M80[0] + LN[0], 11, 0);
+  h.near('cryovial: to 205 days, while the printed total range stops at 121', M80[1] + LN[1], 205, 0);
+  check('cryovial: no sample can hold both printed maxima, nor both printed minima', M80[1] + LN[1] > TOT[1] && M80[0] + LN[0] < TOT[0]);
+  h.near('cryovial: the 106-day sample has at most 15 days in nitrogen', TOT[1] - M80[1], 15, 0);
+  h.near('cryovial: the 9-day sample has at least 14 days in nitrogen', TOT[0] - M80[0], 14, 0);
+  h.near('cryovial: two distinct samples must each total at least 108 days', Math.min(M80[1] + LN[0], LN[1] + M80[0]), 108, 0);
+  check('cryovial: a median of 49.5 on whole days means an even number of samples', !Number.isInteger(MED));
+  const fourFits = [];
+  for (let t3 = 108; t3 <= TOT[1]; t3++) { const t2 = 2 * MED - t3; if (t2 >= TOT[0] && t2 <= t3) fourFits.push(t3); }
+  check('cryovial: no four-sample set fits the printed minimum, maximum and median', fourFits.length === 0);
+  const SIX = [[9, 14], [21, 2], [30, 10], [50, 9], [106, 2], [22, 99]];
+  const tot6 = SIX.map(([a, b]) => a + b).sort((x, y) => x - y);
+  check('cryovial: a six-sample set does fit all four statistics', Math.min(...SIX.map((s) => s[0])) === M80[0] && Math.max(...SIX.map((s) => s[0])) === M80[1] && Math.min(...SIX.map((s) => s[1])) === LN[0] && Math.max(...SIX.map((s) => s[1])) === LN[1] && tot6[0] === TOT[0] && tot6[5] === TOT[1] && (tot6[2] + tot6[3]) / 2 === MED);
+  // Those six as a real inventory, with dates built by the tool, exported and read back.
+  const skinInv = C.newInventory();
+  const skinBox = C.addBox(skinInv, { freezer: '-80 C freezer', rack: 'Shelf 1', name: 'Skin box 1', rows: 9 });
+  const skinVials = SIX.map(([, ], i) => C.addVials(skinInv, skinBox.id, C.posName(0, i), 1, { line: `Donor ${i + 1}`, frozen: C.addDays('2026-01-05', i), medium: sk.mix, who: 'Study', note: '6 punch biopsies' })[0]);
+  SIX.forEach(([a, b], i) => C.thaw(skinInv, [skinVials[i].id], C.addDays(C.addDays('2026-01-05', i), a + b), 'Study', ''));
+  const span = (v) => Math.round((Date.parse(v.thawed + 'T00:00:00Z') - Date.parse(v.frozen + 'T00:00:00Z')) / 864e5);
+  check('cryovial: the six storage spans read back from the dates', skinInv.vials.map(span).sort((x, y) => x - y).join(',') === '23,23,40,59,108,121');
+  check('cryovial: every date the tool built passes its own date check', skinInv.vials.every((v) => C.isDate(v.frozen) && C.isDate(v.thawed)));
+  const skinBack = C.newInventory(), skinRes = C.importCsv(skinBack, C.toCsv(skinInv));
+  check('cryovial: the thaw log survives a CSV round trip with the same spans', skinRes.added === 6 && skinRes.boxes === 1 && skinRes.thawed === 6 && skinRes.errors.length === 0 && skinBack.vials.map(span).sort((x, y) => x - y).join(',') === '23,23,40,59,108,121');
+  const stillIn = C.newInventory(), inBox = C.addBox(stillIn, { freezer: '-80 C freezer', rack: 'Shelf 1', name: 'Skin box 1', rows: 9 });
+  C.addVials(stillIn, inBox.id, 'A1', 6, { line: 'Donor set', frozen: '2026-01-05', medium: sk.mix, note: '6 punch biopsies' });
+  check('cryovial: six vials fill A1 to A6 and leave 75 free places in an 81-place box', skinVials.map((v) => v.pos).join(',') === 'A1,A2,A3,A4,A5,A6' && C.freePositions(stillIn, inBox).length === 75 && C.boxUse(stillIn, inBox).used === 6);
+  check('cryovial: once every vial of a line is thawed the line summary has no dates, and the thaw log has them all', C.lineSummary(skinInv).every((r) => r.inStock === 0 && r.oldest === '') && C.thawLog(skinInv).length === 6);
+  check('cryovial: 120 biopsies at six to a vial are 20 vials, one 81-place box', Math.ceil(120 / 6) === 20 && Math.ceil(Math.ceil(120 / 6) / 81) === 1 && Math.ceil(Math.ceil(600 / 6) / 81) === 2);
 };

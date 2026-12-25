@@ -1,0 +1,88 @@
+---
+// #T1204 Baby growth
+---
+<div class="tool-ui bgp">
+  <section class="panel">
+    <div class="bgp-row">
+      <label>Baby is <select data-k="sex"><option value="g">a girl</option><option value="b">a boy</option></select></label>
+      <label>Age in months (0 to 24) <input data-k="age" inputmode="decimal" value="6" /></label>
+      <label>Units <select data-k="u"><option value="m">kg and cm</option><option value="i">lb and inches</option></select></label>
+    </div>
+    <div class="bgp-row">
+      <label><span class="bgp-wl">Weight (kg)</span> <input data-k="w" inputmode="decimal" value="7" /></label>
+      <label><span class="bgp-ll">Length lying down (cm)</span> <input data-k="l" inputmode="decimal" value="67.6" /></label>
+      <label><span class="bgp-hl">Head circumference (cm)</span> <input data-k="h" inputmode="decimal" placeholder="Optional" /></label>
+    </div>
+    <p class="bgp-hint">Leave out any box you did not measure. Use age in months from the birth date; for a baby born early, use the age counted from the due date.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bgp-say"></p>
+    <table class="bgp-tbl"><thead><tr><th>Measure</th><th>Percentile</th><th>z-score</th><th>Median</th></tr></thead><tbody></tbody></table>
+    <ul class="bgp-notes"></ul>
+    <div class="bgp-btns"><button type="button" class="bgp-copy">Copy result</button><button type="button" class="bgp-csv">Download CSV</button></div>
+  </section>
+  <p class="bgp-fine">Estimates for learning, not medical advice. Growth is judged over time by a health professional, not from one measurement. Values: WHO Child Growth Standards (who.int, checked 2026-12-05). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bgp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bgp .panel { padding: 16px; }
+  .bgp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .bgp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bgp input, .bgp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bgp input:focus, .bgp select:focus { border-color: var(--accent); outline: none; }
+  .bgp-say { margin: 0 0 8px; font-weight: 700; overflow-wrap: anywhere; }
+  .bgp-hint, .bgp-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .bgp-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bgp-tbl th, .bgp-tbl td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .bgp-notes { margin: 10px 0; padding-left: 18px; font-size: 14px; }
+  .bgp-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bgp button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { assess, LABEL, type Ind } from '../../lib/everyday/growth';
+  const root = document.querySelector('.bgp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const f = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+  let rows: string[][] = [];
+  const pctText = (p: number) => (p < 0.1 ? 'below 0.1' : p > 99.9 ? 'above 99.9' : f(p, p < 10 || p > 90 ? 1 : 0)) + (p < 0.1 || p > 99.9 ? '' : '');
+  const calc = () => {
+    const imp = el('u').value === 'i', sex = el('sex').value as 'b' | 'g';
+    q('bgp-wl').textContent = imp ? 'Weight (lb)' : 'Weight (kg)';
+    q('bgp-ll').textContent = imp ? 'Length lying down (inches)' : 'Length lying down (cm)';
+    q('bgp-hl').textContent = imp ? 'Head circumference (inches)' : 'Head circumference (cm)';
+    const age = num(el('age').value);
+    const tb = root.querySelector('tbody') as HTMLElement; tb.innerHTML = ''; rows = [];
+    const notes = q('bgp-notes'); notes.innerHTML = '';
+    const say = q('bgp-say');
+    if (!Number.isFinite(age) || age < 0 || age > 24) { say.textContent = 'Type an age from 0 to 24 months. The WHO tables used here stop at 24 months.'; return; }
+    const w = num(el('w').value) / (imp ? 2.2046226 : 1), l = num(el('l').value) * (imp ? 2.54 : 1), h = num(el('h').value) * (imp ? 2.54 : 1);
+    const jobs: [Ind, number, number, string][] = [['wfa', w, age, 'kg'], ['lfa', l, age, 'cm'], ['hca', h, age, 'cm'], ['wfl', w, l, 'kg']];
+    const msgs: string[] = [];
+    for (const [ind, x, at, u] of jobs) {
+      const raw = el(ind === 'wfa' || ind === 'wfl' ? 'w' : ind === 'lfa' ? 'l' : 'h').value.trim();
+      if (raw === '') continue;
+      if (!(x > 0) || (ind === 'wfl' && !(num(el('l').value) > 0))) { msgs.push(`${LABEL[ind]}: type a number more than 0.`); continue; }
+      const a = assess(ind, sex, x, at);
+      if (!a) { msgs.push(`${LABEL[ind]}: ${ind === 'wfl' ? 'the WHO table covers lengths from 45 to 110 cm' : 'outside the table'}.`); continue; }
+      const med = imp ? (u === 'kg' ? `${f(a.median * 2.2046226, 2)} lb` : `${f(a.median / 2.54, 1)} in`) : `${f(a.median, u === 'kg' ? 2 : 1)} ${u}`;
+      rows.push([LABEL[ind], `${pctText(a.pct)}`, f(a.z, 2), med]);
+      const tr = document.createElement('tr');
+      for (const c of rows[rows.length - 1]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+      const li = document.createElement('li'); li.textContent = `${LABEL[ind]}: ${a.band}.`; notes.append(li);
+    }
+    for (const m of msgs) { const li = document.createElement('li'); li.textContent = m; notes.append(li); }
+    say.textContent = rows.length ? rows.map((r) => `${r[0]}: ${r[1]}th percentile`).join(' · ') : 'Type at least a weight or a length to see percentiles.';
+  };
+  root.addEventListener('input', calc);
+  q('bgp-copy').addEventListener('click', () => navigator.clipboard?.writeText(rows.map((r) => `${r[0]}: ${r[1]}th percentile, z ${r[2]}, median ${r[3]}`).join('\n') + '\nWHO Child Growth Standards. Not medical advice.'));
+  q('bgp-csv').addEventListener('click', () => {
+    const csv = ['Measure,Percentile,z-score,WHO median', ...rows.map((r) => r.join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'baby-growth.csv'; a.click();
+  });
+  calc();
+</script>

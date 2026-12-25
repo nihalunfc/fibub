@@ -1,0 +1,87 @@
+---
+// #T1418 Shoe Sizes. Maths in src/lib/gaps/shoe-size-converter.ts.
+---
+<div class="tool-ui ssc">
+  <section class="panel">
+    <div class="ssc-row">
+      <label>Whose shoe
+        <select data-k="cat"><option value="men">Men's</option><option value="women">Women's</option><option value="child">Kids, little (US 4 to 13)</option><option value="youth">Kids, big (US 1 to 7)</option></select>
+      </label>
+      <label>I know the
+        <select data-k="sys"><option value="foot-cm">Foot length (cm)</option><option value="foot-in">Foot length (inches)</option><option value="us">US size</option><option value="uk">UK size</option><option value="eu">EU size</option><option value="india">India size</option><option value="jp">Japan size (cm)</option></select>
+      </label>
+      <label>Number <input data-k="val" inputmode="decimal" value="26" /></label>
+    </div>
+    <p class="ssc-small">Kids' sizes are two groups because the numbers start again at 1 after 13.</p>
+  </section>
+  <section class="panel ssc-res" aria-live="polite">
+    <p class="ssc-big"></p>
+    <div class="ssc-scroll"><table class="ssc-tbl"><tbody class="ssc-out"></tbody></table></div>
+    <p class="ssc-warn"></p>
+    <div class="ssc-btns"><button type="button" class="ssc-copy">Copy result</button></div>
+  </section>
+  <section class="panel">
+    <h3>Measure your foot</h3>
+    <ol class="ssc-steps">
+      <li>Measure in the evening, when feet are a little bigger. Wear the socks you will wear with the shoes.</li>
+      <li>Stand on a sheet of paper against a wall with your heel touching the wall.</li>
+      <li>Mark the tip of your longest toe (it is not always the big toe).</li>
+      <li>Measure from the wall to the mark. Do both feet and use the longer one.</li>
+      <li>Type that length above. Choose the larger size if you are between two.</li>
+    </ol>
+    <p class="ssc-small">Brands differ, and the same brand can differ between styles. Check the brand's own chart before you buy.</p>
+  </section>
+  <section class="panel">
+    <h3>Full chart for this group</h3>
+    <div class="ssc-scroll"><table class="ssc-tbl2"><thead><tr><th>Foot cm</th><th>Foot in</th><th>UK</th><th>US</th><th>EU</th><th>India</th><th>Japan cm</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <p class="ssc-fine">Chart built from Mondopoint (foot length in mm), the UK barleycorn (1/3 inch per size) and the Paris point (2/3 cm per EU size), with 1.2 cm of toe room. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ssc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ssc .panel { padding: 16px; }
+  .ssc h3 { font-size: 16px; margin: 0 0 10px; }
+  .ssc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ssc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ssc input, .ssc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ssc input:focus, .ssc select:focus { border-color: var(--accent); outline: none; }
+  .ssc-small, .ssc-fine, .ssc-warn { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ssc-warn { color: var(--warn, #b45309); }
+  .ssc-big { font-size: 22px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .ssc-scroll { overflow-x: auto; }
+  .ssc-tbl, .ssc-tbl2 { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ssc-tbl th, .ssc-tbl td, .ssc-tbl2 th, .ssc-tbl2 td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ssc-tbl2 tr.hit td { background: var(--accent-soft); font-weight: 600; }
+  .ssc-steps { margin: 0; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }
+  .ssc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 10px; }
+  .ssc-fine { margin: 0; }
+</style>
+
+<script>
+  import { convert, chart, CATS, type Cat, type Sys } from '../../lib/gaps/shoe-size-converter';
+  const root = document.querySelector('.ssc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const f = (x: number) => String(+x.toFixed(1));
+  let text = '';
+  const calc = () => {
+    const cat = el('cat').value as Cat, sys = el('sys').value as Sys, v = Number(el('val').value.replace(',', '.'));
+    const rows = chart(cat);
+    q('ssc-tbl2').querySelector('tbody')!.innerHTML = '';
+    if (!el('val').value.trim() || !Number.isFinite(v) || v <= 0 || v > 60) {
+      q('ssc-big').textContent = 'Type a number above.'; q('ssc-out').innerHTML = ''; q('ssc-warn').textContent = ''; text = '';
+    } else {
+      const { sizes: s, warn } = convert(sys, v, cat);
+      q('ssc-big').textContent = `${CATS[cat].label.split(' (')[0]}: UK ${f(s.uk)} · US ${f(s.us)} · EU ${f(s.eu)}`;
+      q('ssc-out').innerHTML = [['Foot length', `${f(s.footCm)} cm (${s.footIn.toFixed(2)} in)`], ['UK', f(s.uk)], ['US', f(s.us)], ['EU', f(s.eu)], ['India', f(s.india)], ['Japan', `${f(s.jp)} cm`], ['Mondopoint', `${s.mondo} mm`]].map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('');
+      q('ssc-warn').textContent = warn;
+      text = `${CATS[cat].label}: foot ${f(s.footCm)} cm, UK ${f(s.uk)}, US ${f(s.us)}, EU ${f(s.eu)}, India ${f(s.india)}, Japan ${f(s.jp)} cm`;
+      var hit = s.footCm;
+    }
+    q('ssc-tbl2').querySelector('tbody')!.innerHTML = rows.map((r) => `<tr${typeof hit === 'number' && Math.abs(r.footCm - hit) <= 0.25 ? ' class="hit"' : ''}><td>${f(r.footCm)}</td><td>${r.footIn.toFixed(2)}</td><td>${f(r.uk)}</td><td>${f(r.us)}</td><td>${f(r.eu)}</td><td>${f(r.india)}</td><td>${f(r.jp)}</td></tr>`).join('');
+  };
+  ['cat', 'sys', 'val'].forEach((k) => el(k).addEventListener('input', calc));
+  q('ssc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

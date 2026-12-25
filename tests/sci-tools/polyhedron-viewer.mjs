@@ -4,7 +4,7 @@
 // face count, including the snub cube (7.8894774) and snub dodecahedron (37.61664996), which have no short closed form.
 import { SOLIDS, build, measure, faceCounts, vertexConfig, dual, TILINGS, patch, polygonArea, interiorAngle, canonicalCycle } from '../../src/lib/sci/polyhedra.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-8) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const s2 = Math.SQRT2, s5 = Math.sqrt(5);
   const want = {
@@ -46,5 +46,28 @@ export default async (check) => {
     }
     const cell = Math.abs(t.a1[0] * t.a2[1] - t.a1[1] * t.a2[0]), filled = t.motif.reduce((s, m) => s + polygonArea(m.n), 0);
     check(`polyhedra: tiling ${t.config}: ${n} vertices all ${t.config}, motif fills the cell`, n > 20 && bad === 0 && near(cell, filled, 1e-12));
+  }
+
+  // Isoperimetric quotients, 36 pi V^2 / A^3 (sphere = 1), pinned to closed forms and to the twelve decimals
+  // printed by Lengyel (2025), Mathematics 13(4): 645, doi:10.3390/math13040645 (CC BY 4.0).
+  // Added with src/blog/discoveries/platonic-solids-folded-volume-isoperimetric-quotient.md (2026-12-08).
+  {
+    const quotient = (id) => { const m = measure(build(id)); return (36 * Math.PI * m.volume ** 2) / m.area ** 3; };
+    const r3 = Math.sqrt(3), r5 = Math.sqrt(5);
+    h.near('polyhedra: IQ of the tetrahedron is pi/(6 sqrt 3)', quotient('tetrahedron'), Math.PI / (6 * r3), 1e-12);
+    h.near('polyhedra: IQ of the cube is pi/6', quotient('cube'), Math.PI / 6, 1e-12);
+    h.near('polyhedra: IQ of the octahedron is pi/(3 sqrt 3)', quotient('octahedron'), Math.PI / (3 * r3), 1e-12);
+    h.near('polyhedra: IQ of the dodecahedron matches its closed form',
+      quotient('dodecahedron'), (36 * Math.PI * ((15 + 7 * r5) / 4) ** 2) / (3 * Math.sqrt(25 + 10 * r5)) ** 3, 1e-12);
+    h.near('polyhedra: IQ of the icosahedron matches its closed form',
+      quotient('icosahedron'), (36 * Math.PI * ((5 * (3 + r5)) / 12) ** 2) / (5 * r3) ** 3, 1e-12);
+    h.near('polyhedra: IQ of the octahedron is exactly twice the tetrahedron\'s', quotient('octahedron') / quotient('tetrahedron'), 2, 1e-13);
+    check('polyhedra: no solid beats the sphere (isoperimetric inequality)', SOLIDS.every((s) => quotient(s.id) < 1));
+    const printed = { tetrahedron: 0.302299894039, cube: 0.523598775598, octahedron: 0.604599788078, dodecahedron: 0.754697399337, icosahedron: 0.828797719252 };
+    for (const [id, want] of Object.entries(printed)) h.near(`polyhedra: IQ of the ${id} matches the twelve printed decimals`, quotient(id), want, 1e-12);
+    // The snub dodecahedron is the roundest of the eighteen, the tetrahedron the least round.
+    const sorted = SOLIDS.map((s) => [s.id, quotient(s.id)]).sort((a, b) => a[1] - b[1]);
+    check('polyhedra: the tetrahedron is the least round and the snub dodecahedron the roundest',
+      sorted[0][0] === 'tetrahedron' && sorted[sorted.length - 1][0] === 'snub-dodecahedron');
   }
 };

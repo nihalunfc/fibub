@@ -45,4 +45,46 @@ export default async (check) => {
   check('watershed: example outline area equals the cells', outline(m, E.w, E.h).reduce((s, r) => s + Math.abs(ringArea2(r)), 0) === 19377);
   check('watershed: example longest flow path', Math.abs(longestFlowPath(Ed, E, m, p) - 2399.3607) < 1e-3 && EF.filled === 6);
   check('watershed: nextUp', nextUp(1) === 1 + Number.EPSILON && nextUp(-1) > -1 && nextUp(0) > 0 && ESRI[2] === 1);
+
+  // --- New with the Lakhdar morphometry article -------------------------------------------------
+  // A tributary catchment on the tool's own example DEM, and the exact shape-index identities that let a published
+  // morphometric table be audited: Re = (2/sqrt(pi)) sqrt(Rf) and Cc = 1/sqrt(Rc), with Rc never above 1.
+  const G = exampleGrid();
+  const GF = fill(G, true), gdir = d8(GF.z, G), gacc = accumulate(gdir, G.w);
+  const gstream = Uint8Array.from(gacc, (a) => (a >= 200 ? 1 : 0));
+  const gord = strahler(gdir, G.w, gstream);
+  const OUT = 11605; // row 49, column 86
+  const gmask = catchment(gdir, G.w, G.h, OUT);
+  const gcells = gmask.reduce((s, x) => s + x, 0);
+  const grings = outline(gmask, G.w, G.h);
+  let per = 0;
+  for (const ring of grings) for (let i = 1; i < ring.length; i++) per += Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]) * G.dx;
+  const glines = streamLines(gdir, G.w, gstream, gord);
+  let slen = 0, segs = 0, top = 0;
+  for (const S of glines) {
+    let inside = false;
+    for (let k = 1; k < S.cells.length; k++) {
+      const a = S.cells[k - 1], b = S.cells[k];
+      if (!gmask[a] || !gmask[b]) continue;
+      inside = true;
+      const ra = Math.floor(a / G.w), rb = Math.floor(b / G.w), ca = a - ra * G.w, cb = b - rb * G.w;
+      slen += ra !== rb && ca !== cb ? Math.hypot(G.dx, G.dy) : ra !== rb ? G.dy : G.dx;
+    }
+    if (inside) { segs++; if (S.order > top) top = S.order; }
+  }
+  const Akm = maskArea(G, gmask) / 1e6, Pkm = per / 1000, Lbkm = longestFlowPath(gdir, G, gmask, OUT) / 1000, Lkm = slen / 1000;
+  const d = (a, b, tol) => Math.abs(a - b) <= tol;
+  check('watershed: the example tributary catchment is 7,650 cells = 0.7650 km² with one ring', gcells === 7650 && d(Akm, 0.765, 1e-6) && grings.length === 1);
+  check('watershed: its perimeter is 4.920 km and its longest flow path 1.952 km', d(Pkm, 4.920, 5e-4) && d(Lbkm, 1.952, 5e-4));
+  check('watershed: it holds 3.088 km of stream in 25 segments, highest Strahler order 3', d(Lkm, 3.088, 5e-4) && segs === 25 && top === 3);
+  const KK = 2 / Math.sqrt(Math.PI);
+  const Rf = Akm / Lbkm ** 2, Rc = (4 * Math.PI * Akm) / Pkm ** 2;
+  const Re = (2 * Math.sqrt(Akm / Math.PI)) / Lbkm, Cc = Pkm / (2 * Math.sqrt(Math.PI * Akm)), Dd = Lkm / Akm, Fs = segs / Akm;
+  check('watershed: the catchment gives Rf 0.2007, Rc 0.3971, Re 0.5055, Cc 1.5868', d(Rf, 0.2007, 5e-5) && d(Rc, 0.3971, 5e-5) && d(Re, 0.5055, 5e-5) && d(Cc, 1.5868, 5e-5));
+  check('watershed: Re = (2/√π)·√Rf and Cc = 1/√Rc hold exactly on the tool\'s own output', d(Re, KK * Math.sqrt(Rf), 1e-12) && d(Cc, 1 / Math.sqrt(Rc), 1e-12));
+  check('watershed: Lo = 1/(2Dd), It = Dd·Fs and Di = Fs/Dd on the same catchment', d(1 / (2 * Dd), 0.1239, 5e-5) && d(Dd * Fs, 131.91, 5e-3) && d(Fs / Dd, 8.0960, 5e-5));
+  check('watershed: the circularity ratio of any catchment is at most 1 (isoperimetric limit)', Rc <= 1 && 1.720 > 1);
+  // The three cells the Lakhdar article flags, from the identities alone.
+  check('watershed: a form factor of 0.334 must give an elongation ratio of 0.65212, not 0.732', d(KK * Math.sqrt(0.334), 0.65212, 5e-6) && !d(KK * Math.sqrt(0.334), 0.732, 0.01));
+  check('watershed: a circularity ratio of 0.188 must give a compactness of 2.30633, and 1.352 implies 0.54708', d(1 / Math.sqrt(0.188), 2.30633, 5e-6) && d(1 / 1.352 ** 2, 0.547075, 1e-6));
 };

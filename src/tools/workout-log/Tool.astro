@@ -1,0 +1,126 @@
+---
+// #T1563 Workout log
+---
+<div class="tool-ui wl">
+  <section class="panel">
+    <form class="wl-form" novalidate>
+      <label>Exercise <input class="wl-ex" list="wl-list" maxlength="60" autocomplete="off" placeholder="Squat" /></label>
+      <datalist id="wl-list"><option value="Squat"></option><option value="Bench press"></option><option value="Deadlift"></option><option value="Overhead press"></option><option value="Barbell row"></option><option value="Pull-up"></option></datalist>
+      <label>Weight <input class="wl-w" type="number" inputmode="decimal" min="0" step="any" value="100" /></label>
+      <label>Reps <input class="wl-r" type="number" inputmode="numeric" min="1" step="1" value="5" /></label>
+      <label>Sets <input class="wl-s" type="number" inputmode="numeric" min="1" step="1" value="3" /></label>
+      <label>Date <input class="wl-d" type="date" /></label>
+      <button type="submit" class="wl-add">Add to log</button>
+    </form>
+    <p class="wl-msg" role="status"></p>
+    <div class="wl-opts">
+      <label>Unit <select class="wl-unit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
+      <label>1RM formula <select class="wl-f"></select></label>
+    </div>
+    <p class="wl-small">"Est. 1RM" is the heaviest single lift you could probably do, worked out from one set. It is a guess and gets less reliable above about 10 reps. Volume is weight x reps x sets.</p>
+  </section>
+  <section class="panel wl-sum" aria-live="polite"></section>
+  <section class="panel">
+    <h3>Your log</h3>
+    <div class="wl-wrap"><table class="wl-tbl"><thead><tr><th>Date</th><th>Exercise</th><th>Set</th><th>Volume</th><th>Est. 1RM</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="wl-empty">Nothing logged yet. Add your first set above.</p>
+    <div class="wl-btns"><button type="button" class="wl-csv">Download CSV</button> <button type="button" class="wl-copy">Copy summary</button> <button type="button" class="wl-clearlog">Empty the log</button></div>
+  </section>
+  <section class="panel wl-keep">
+    <label class="wl-ck"><input type="checkbox" class="wl-keepbox" /> Keep my log on this device</label>
+    <p class="wl-small">Off by default. If you tick it, your log is saved in this browser only, so it is there next time. It is never sent anywhere.</p>
+    <button type="button" class="wl-clear">Clear what is saved on this device</button> <span class="wl-kmsg" role="status"></span>
+  </section>
+</div>
+
+<style is:inline>
+  .wl { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wl .panel { padding: 16px; }
+  .wl h3 { margin: 0 0 8px; font-size: 17px; }
+  .wl-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; align-items: end; }
+  .wl label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wl .wl-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .wl input, .wl select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .wl input[type="checkbox"] { width: 22px; height: 22px; }
+  .wl input:focus, .wl select:focus { border-color: var(--accent); outline: none; }
+  .wl button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wl-add { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .wl-opts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .wl-msg { margin: 8px 0 0; color: #b3261e; font-size: 14px; min-height: 1em; }
+  .wl-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .wl-sum p { margin: 4px 0; overflow-wrap: anywhere; }
+  .wl-sum .wl-total { font-size: 18px; font-weight: 700; }
+  .wl-wrap { overflow-x: auto; }
+  .wl-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .wl-tbl th, .wl-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .wl-tbl td button { min-height: 36px; padding: 2px 10px; }
+  .wl-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .wl-empty { color: var(--muted); margin: 8px 0 0; }
+</style>
+
+<script>
+  import { checkEntry, est1rm, volume, summarise, toCsv, round, parseKept, FORMULA_NAMES, type Entry } from '../../lib/everyday/workout-log';
+  const root = document.querySelector('.wl') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLInputElement;
+  const KEY = 'fibub-workout-log-v1';
+  let entries: Entry[] = [];
+  let nextId = 1;
+  const fmt = (n: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(n);
+  const unit = () => q('wl-unit').value;
+  const formula = () => q('wl-f').value;
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  q('wl-d').value = today();
+  q('wl-f').innerHTML = FORMULA_NAMES.map((n) => `<option>${n}</option>`).join('');
+  const msg = (t: string) => (q('wl-msg').textContent = t);
+  const save = () => { if (q('wl-keepbox').checked) { try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch { /* storage may be blocked */ } } };
+
+  const render = () => {
+    const u = unit(), f = formula();
+    const tb = root.querySelector('.wl-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    for (const e of [...entries].reverse()) {
+      const tr = document.createElement('tr');
+      const r = est1rm(e.w, e.reps, f);
+      const cells = [e.date, e.ex, `${fmt(e.w)} ${u} x ${e.reps} x ${e.sets}`, `${fmt(volume(e))} ${u}`, Number.isFinite(r) ? `${fmt(round(r))} ${u}` : 'n/a'];
+      for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      const td = document.createElement('td'); const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Delete'; b.setAttribute('aria-label', `Delete ${e.ex} ${e.date}`);
+      b.addEventListener('click', () => { entries = entries.filter((x) => x.id !== e.id); save(); render(); });
+      td.append(b); tr.append(td); tb.append(tr);
+    }
+    (root.querySelector('.wl-empty') as HTMLElement).hidden = entries.length > 0;
+    (root.querySelector('.wl-tbl') as HTMLElement).hidden = entries.length === 0;
+    const s = summarise(entries, f), box = root.querySelector('.wl-sum') as HTMLElement; box.innerHTML = '';
+    const add = (t: string, c = '') => { const p = document.createElement('p'); if (c) p.className = c; p.textContent = t; box.append(p); };
+    if (!entries.length) add('Total volume 0 ' + u + ' · 0 sets', 'wl-total');
+    else {
+      add(`Total volume ${fmt(s.volume)} ${u} · ${s.sets} set${s.sets === 1 ? '' : 's'}`, 'wl-total');
+      for (const x of s.perEx) add(`${x.ex}: ${x.sets} sets, volume ${fmt(x.volume)} ${u}${x.best1rm ? `, best set ${fmt(x.bestW)} ${u} x ${x.bestReps} (est. 1RM ${fmt(round(x.best1rm))} ${u})` : ''}`);
+    }
+  };
+  q('wl-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const ex = q('wl-ex').value.trim(), w = Number(q('wl-w').value), reps = Number(q('wl-r').value), sets = Number(q('wl-s').value);
+    const err = q('wl-w').value.trim() === '' ? 'Type the weight (0 for body weight).' : checkEntry(ex, w, reps, sets);
+    if (err) { msg(err); return; }
+    msg(''); entries.push({ id: nextId++, date: q('wl-d').value || today(), ex, w, reps, sets }); save(); render();
+  });
+  for (const k of ['wl-unit', 'wl-f']) q(k).addEventListener('change', render);
+  q('wl-csv').addEventListener('click', () => {
+    if (!entries.length) { msg('Add a set first, then download.'); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(entries, unit(), formula())], { type: 'text/csv' })); a.download = 'workout-log.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  q('wl-copy').addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    const t = Array.from(root.querySelectorAll('.wl-sum p')).map((p) => p.textContent).join('\n');
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+  q('wl-clearlog').addEventListener('click', () => { entries = []; save(); render(); });
+  q('wl-keepbox').addEventListener('change', () => {
+    if (q('wl-keepbox').checked) { save(); q('wl-kmsg').textContent = 'Saved on this device.'; }
+    else q('wl-kmsg').textContent = '';
+  });
+  q('wl-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } q('wl-keepbox').checked = false; q('wl-kmsg').textContent = 'Cleared. Nothing is saved on this device.'; });
+  // Nothing is read unless the visitor kept a log earlier; the box then starts ticked to show it is in use.
+  try { const kept = parseKept(localStorage.getItem(KEY)); if (kept.length) { entries = kept; nextId = Math.max(...kept.map((e) => e.id)) + 1; q('wl-keepbox').checked = true; q('wl-kmsg').textContent = 'Your saved log was loaded from this device.'; } } catch { /* ignore */ }
+  render();
+</script>

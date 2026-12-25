@@ -1,0 +1,100 @@
+---
+// #T1227 Pizza dough calculator
+---
+<div class="tool-ui pz">
+  <section class="panel">
+    <h3>1. Your pizzas</h3>
+    <div class="pz-row">
+      <label>Style <select data-k="style"><option value="ny">New York</option><option value="neapolitan">Neapolitan</option><option value="pan">Pan (thick)</option></select></label>
+      <label>Number of dough balls <input data-k="balls" inputmode="numeric" value="4" /></label>
+      <label>Weight of each ball (g) <input data-k="ball" inputmode="decimal" value="280" /></label>
+    </div>
+    <p class="pz-small">A ball of 250 g makes about a 10 to 12 inch (25 to 30 cm) thin pizza; 1 oz = 28.35 g.</p>
+  </section>
+  <section class="panel">
+    <h3>2. The dough</h3>
+    <div class="pz-row">
+      <label>Hydration: water % of the flour <input data-k="hyd" inputmode="decimal" value="62" /></label>
+      <label>Salt % <input data-k="salt" inputmode="decimal" value="2" /></label>
+      <label>Oil % <input data-k="oil" inputmode="decimal" value="2" /></label>
+      <label>Sugar % <input data-k="sugar" inputmode="decimal" value="1" /></label>
+    </div>
+    <h3 class="pz-h">3. Yeast, by rise time and temperature</h3>
+    <div class="pz-row">
+      <label>Rise time (hours) <input data-k="hours" inputmode="decimal" value="24" /></label>
+      <label>Temperature while it rises <input data-k="temp" inputmode="decimal" value="4" /></label>
+      <label>Temperature unit <select data-k="tu"><option value="c">°C (fridge is about 4)</option><option value="f">°F (fridge is about 39)</option></select></label>
+      <label>Yeast type <select data-k="yeast"><option value="idy">Instant dry</option><option value="ady">Active dry</option><option value="fresh">Fresh (cake)</option></select></label>
+    </div>
+    <p class="pz-small">The yeast amount is a rule of thumb: fibub's own formula, not a standard. It halves for each 10 °C warmer and for each doubling of time, so 24 hours in the fridge needs about 0.3% instant yeast and 24 hours at 20 °C about 0.1%. Flours and yeasts differ, so adjust to taste.</p>
+  </section>
+  <section class="panel pz-res" aria-live="polite">
+    <p class="pz-big pz-sum"></p>
+    <div class="pz-scroll"><table class="pz-tbl"><thead><tr><th>Ingredient</th><th>Grams</th><th>%</th></tr></thead><tbody></tbody></table></div>
+    <p class="pz-small pz-say"></p>
+    <div class="pz-btns">
+      <button type="button" class="btn secondary pz-copy">Copy recipe</button>
+      <button type="button" class="btn secondary pz-reset">Reset</button>
+    </div>
+  </section>
+  <p class="pz-small">Style presets are typical home-baking formulas, not official specifications (Neapolitan pizza has its own protected specification: check it if you need to follow it). Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pz { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pz .panel { padding: 16px; }
+  .pz h3 { font-size: 16px; margin: 0 0 10px; } .pz h3.pz-h { margin-top: 16px; }
+  .pz-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .pz label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pz input, .pz select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pz input:focus, .pz select:focus { border-color: var(--accent); outline: none; }
+  .pz-big { font-size: 20px; font-weight: 700; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .pz-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .pz-scroll { overflow-x: auto; }
+  .pz-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .pz-tbl th, .pz-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .pz-tbl td:nth-child(n+2), .pz-tbl th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+  .pz-tbl tr.tot td { font-weight: 700; }
+  .pz-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .pz .btn { padding: 8px 14px; min-height: 40px; }
+</style>
+
+<script>
+  import { STYLES, recipe, toC, type StyleId, type YeastType } from '../../lib/everyday/pizza-dough-calculator';
+  const root = document.querySelector('.pz') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const fmt = (v: number) => (v < 20 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const pc = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  let lines: string[] = [];
+  const preset = () => {
+    const s = STYLES[el('style').value as StyleId], f = el('tu').value === 'f';
+    el('ball').value = String(s.ball); el('hyd').value = String(s.hyd); el('salt').value = String(s.salt); el('oil').value = String(s.oil); el('sugar').value = String(s.sugar);
+    el('hours').value = String(s.hours); el('temp').value = f ? '39' : String(s.temp);
+  };
+  const calc = () => {
+    const tb = $('.pz-tbl tbody'); tb.innerHTML = ''; lines = []; $('.pz-say').textContent = '';
+    const sum = $('.pz-sum');
+    const v = { balls: num(el('balls').value), ball: num(el('ball').value), hyd: num(el('hyd').value), salt: num(el('salt').value), oil: num(el('oil').value), sugar: num(el('sugar').value), hours: num(el('hours').value) };
+    const t = num(el('temp').value), tempC = el('tu').value === 'f' ? toC(t) : t;
+    if (!(v.balls >= 1) || !(v.ball > 0)) { sum.textContent = 'Type the number of dough balls (1 or more) and the weight of each (more than 0).'; return; }
+    if (v.balls > 500 || v.ball > 5000) { sum.textContent = 'That is a lot of dough. Try up to 500 balls of 5,000 g.'; return; }
+    for (const k of ['hyd', 'salt', 'oil', 'sugar'] as const) if (!Number.isFinite(v[k]) || v[k] < 0 || v[k] > 200) { sum.textContent = 'Type percentages between 0 and 200 for water, salt, oil and sugar.'; return; }
+    if (!(v.hours > 0) || !Number.isFinite(tempC) || tempC < -5 || tempC > 45) { sum.textContent = 'Type a rise time above 0 hours and a temperature between about -5 and 45 °C (23 to 113 °F).'; return; }
+    const r = recipe({ balls: Math.round(v.balls), ball: v.ball, hyd: v.hyd, salt: v.salt, oil: v.oil, sugar: v.sugar, hours: v.hours, tempC, yeast: el('yeast').value as YeastType });
+    sum.textContent = `${Math.round(v.balls)} balls of ${fmt(v.ball)} g = ${fmt(r.dough)} g of dough`;
+    const rows: [string, number, number][] = [['Flour', r.flour, 100], ['Water', r.water, v.hyd], ['Salt', r.salt, v.salt]];
+    if (v.oil > 0) rows.push(['Oil', r.oil, v.oil]); if (v.sugar > 0) rows.push(['Sugar', r.sugar, v.sugar]);
+    rows.push([`Yeast (${({ idy: 'instant dry', ady: 'active dry', fresh: 'fresh' } as const)[el('yeast').value as YeastType]})`, r.yeast, r.yeastPct]);
+    for (const [n, g, p] of rows) { const tr = document.createElement('tr'); for (const x of [n, fmt(g) + ' g', pc(p) + '%']) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); lines.push(`${n}: ${fmt(g)} g`); }
+    const tr = document.createElement('tr'); tr.className = 'tot'; for (const x of ['Total dough', fmt(r.dough) + ' g', pc(r.total) + '%']) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr);
+    $('.pz-say').textContent = `Flour = ${fmt(r.dough)} g ÷ ${pc(r.total / 100)} = ${fmt(r.flour)} g. Yeast: ${pc(r.idyPct)}% instant dry for ${fmt(v.hours)} hours at ${pc(tempC)} °C${el('yeast').value !== 'idy' ? `, shown as ${el('yeast').value === 'ady' ? '1.25' : '3'} times that for this yeast type` : ''}. Mix, rest, shape the balls and let them rise covered; take cold dough out about an hour before baking.`;
+  };
+  el('style').addEventListener('change', () => { preset(); calc(); });
+  el('tu').addEventListener('change', () => { const t = num(el('temp').value); if (Number.isFinite(t)) el('temp').value = String(Math.round(el('tu').value === 'f' ? (t * 9) / 5 + 32 : toC(t))); calc(); });
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener(i.tagName === 'SELECT' ? 'change' : 'input', calc));
+  $('.pz-reset').addEventListener('click', () => { el('style').value = 'ny'; el('tu').value = 'c'; el('balls').value = '4'; el('yeast').value = 'idy'; preset(); calc(); });
+  $('.pz-copy').addEventListener('click', async () => { const b = $('.pz-copy'); try { await navigator.clipboard.writeText($('.pz-sum').textContent + '\n' + lines.join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the table'; } });
+  calc();
+</script>

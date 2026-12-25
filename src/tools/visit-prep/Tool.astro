@@ -1,0 +1,126 @@
+---
+// #T1084 Doctor visit prep: a one-page sheet for a short appointment. Paperwork only, no diagnosis.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import RegionRules from '../../components/health/RegionRules.astro';
+import LocalModel from '../../components/health/LocalModel.astro';
+import { VISIT_TYPES, GOALS, ALWAYS_ASK } from '../../lib/health/visit';
+---
+<div class="ax vp">
+  <p class="note warn vp-warn">Helps you say what matters in a short appointment. It does not diagnose or give advice. If you feel very unwell, do not wait for the visit: call your local emergency number.</p>
+
+  <div class="ax-card">
+    <h2>1. The visit</h2>
+    <label>Who you are seeing <select class="vp-type">{VISIT_TYPES.map((t) => <option value={t.id}>{t.name}</option>)}</select></label>
+    <p class="ax-help vp-tip"></p>
+    <label>Main concern, in one line <input class="vp-concern" type="text" placeholder="e.g. pain in my right knee when I climb stairs" data-nokit /></label>
+    <label>Since when <input class="vp-since" type="text" placeholder="e.g. early October" data-nokit /></label>
+    <fieldset class="vp-goals"><legend>What you hope to get from today</legend>
+      {GOALS.map((g) => <label class="ax-check"><input type="checkbox" value={g} data-nokit /> {g}</label>)}
+    </fieldset>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. What has happened</h2>
+    <div class="vp-events"></div>
+    <button type="button" class="btn secondary small vp-add">Add a line to the timeline</button>
+    <label>What makes it better <input class="vp-better" type="text" data-nokit /></label>
+    <label>What makes it worse <input class="vp-worse" type="text" data-nokit /></label>
+    <label>Already tried (medicines, rest, physio...) and how it went <input class="vp-tried" type="text" data-nokit /></label>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Medicines and allergies</h2>
+    <label>Medicines with doses, including vitamins and over-the-counter ones <textarea class="vp-meds" rows="3" placeholder="e.g. Metformin 500 mg twice a day" data-nokit></textarea></label>
+    <label>Allergies <input class="vp-all" type="text" placeholder="e.g. penicillin (rash), or none" data-nokit /></label>
+  </div>
+
+  <div class="ax-card">
+    <h2>4. Your questions</h2>
+    <p class="ax-help">Put the most important first: you may only get to two or three.</p>
+    <label>Question 1 <input class="vp-q" type="text" data-nokit /></label>
+    <label>Question 2 <input class="vp-q" type="text" data-nokit /></label>
+    <label>Question 3 <input class="vp-q" type="text" data-nokit /></label>
+    <label class="ax-check vp-alwaysl"><input type="checkbox" class="vp-always" checked /> Add the questions worth asking at every visit</label>
+    <ul class="ax-help vp-alist">{ALWAYS_ASK.map((q) => <li>{q}</li>)}</ul>
+    <label>Anything else (forms, work notes, a carer coming with you) <input class="vp-extra" type="text" data-nokit /></label>
+  </div>
+
+  <RegionRules kind="admin" />
+
+  <div class="ax-card" aria-live="polite">
+    <h2>5. Your sheet</h2>
+    <p class="vp-read ax-help"></p>
+    <pre class="vp-out"></pre>
+    <div class="ax-row"><button type="button" class="btn secondary small vp-copy">Copy</button><button type="button" class="btn secondary small vp-print">Print</button><span class="ax-help vp-copied" role="status"></span></div>
+    <Downloads label="Save the sheet" />
+    <p class="ax-help">Nothing you type is saved or sent. Closing the tab clears it, so save or print the sheet first.</p>
+  </div>
+
+  <LocalModel title="Shorten it with MedGemma 2" button="Make a 30-second summary" note="Sends your sheet to the model on your own computer only, and asks for a short summary you can read out at the start of the visit. It is told not to add facts, guess a diagnosis or give advice." />
+</div>
+
+<style is:inline>
+  .vp-warn { margin: 0; }
+  .vp label { margin-top: 8px; }
+  .vp .ax-check { margin-top: 4px; }
+  .vp-goals { border: 0; padding: 0; margin: 10px 0 0; display: grid; gap: 2px; min-width: 0; }
+  .vp-goals legend { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
+  .vp-ev { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .vp .vp-ev label { margin: 0; }
+  .vp-ev .rm { padding: 8px 10px; }
+  @media (max-width: 480px) { .vp-ev { grid-template-columns: 1fr auto; } .vp-ev label:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
+  .vp-alist { margin: 4px 0 0; padding-left: 20px; }
+  .vp-out { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 15px/1.5 system-ui, sans-serif; margin: 8px 0; }
+  @media print { body * { visibility: hidden; } .vp-out, .vp-out * { visibility: visible; } .vp-out { position: absolute; inset: 0; border: 0; } }
+</style>
+
+<script>
+  import { VISIT_TYPES, sheet, readSeconds, type Visit, type VisitType } from '../../lib/health/visit';
+  import { wireDownloads } from '../../lib/report';
+  import { wireLocalModel } from '../../lib/health/ollama';
+
+  const root = document.querySelector<HTMLElement>('.vp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => q<HTMLInputElement>(c).value;
+
+  function addEvent(date = '', text = '') {
+    const row = document.createElement('div'); row.className = 'vp-ev';
+    row.innerHTML = '<label>Date <input type="date" class="vp-ed" data-nokit /></label><label>What happened <input type="text" class="vp-et" data-nokit placeholder="e.g. knee swelled after a walk" /></label><button type="button" class="btn secondary small rm" aria-label="Remove this line">✕</button>';
+    (row.querySelector('.vp-ed') as HTMLInputElement).value = date;
+    (row.querySelector('.vp-et') as HTMLInputElement).value = text;
+    q('.vp-events').append(row);
+  }
+
+  function visit(): Visit {
+    return {
+      type: v('.vp-type') as VisitType, concern: v('.vp-concern'), since: v('.vp-since'),
+      events: [...root.querySelectorAll<HTMLElement>('.vp-ev')].map((r) => ({ date: (r.querySelector('.vp-ed') as HTMLInputElement).value, text: (r.querySelector('.vp-et') as HTMLInputElement).value })),
+      better: v('.vp-better'), worse: v('.vp-worse'), tried: v('.vp-tried'), meds: q<HTMLTextAreaElement>('.vp-meds').value, allergies: v('.vp-all'),
+      goals: [...root.querySelectorAll<HTMLInputElement>('.vp-goals input:checked')].map((c) => c.value),
+      questions: [...root.querySelectorAll<HTMLInputElement>('.vp-q')].map((i) => i.value), extra: v('.vp-extra'), always: q<HTMLInputElement>('.vp-always').checked,
+    };
+  }
+
+  function show() {
+    const s = sheet(visit());
+    q('.vp-tip').textContent = VISIT_TYPES.find((t) => t.id === v('.vp-type'))!.tip;
+    q('.vp-out').textContent = s;
+    const sec = readSeconds(s);
+    q('.vp-read').textContent = `About ${sec < 60 ? sec + ' seconds' : Math.round(sec / 6) / 10 + ' minutes'} for the doctor to read. ${sec > 90 ? 'Consider trimming: a sheet under a minute gets read.' : ''}`;
+    q('.vp-alist').hidden = !q<HTMLInputElement>('.vp-always').checked;
+  }
+
+  q('.vp-add').addEventListener('click', () => { addEvent(); show(); });
+  q('.vp-events').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.rm'); if (b) { b.parentElement!.remove(); show(); } });
+  root.addEventListener('input', show); root.addEventListener('change', show);
+  q('.vp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(q('.vp-out').textContent!); q('.vp-copied').textContent = 'Copied.'; } catch { q('.vp-copied').textContent = 'Copy did not work in this browser.'; } });
+  q('.vp-print').addEventListener('click', () => print());
+  wireDownloads(q('.dl'), () => ({ title: 'Notes for my appointment', file: 'visit-prep', sections: [{ title: 'For my doctor', text: q('.vp-out').textContent!.split('\n') }] }));
+  wireLocalModel(q('.lm'), () => {
+    const s = q('.vp-out').textContent || '';
+    if (!v('.vp-concern').trim()) return { error: 'Write your main concern first.' };
+    return { system: 'Turn a patient’s visit notes into a summary they can read aloud to their doctor in under 30 seconds (under 75 words), first person, plain English. Keep every date, dose and number exactly. Do not add facts, guess a diagnosis, or give advice.', user: s };
+  });
+  addEvent(); show();
+</script>

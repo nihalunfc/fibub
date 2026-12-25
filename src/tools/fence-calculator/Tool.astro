@@ -1,0 +1,165 @@
+---
+// #T1210 Fence calculator
+---
+<div class="tool-ui fc">
+  <section class="panel">
+    <h3>Your fence</h3>
+    <div class="fc-row">
+      <label>Units <select data-k="u"><option value="m">Metric (m, mm)</option><option value="i">Imperial (ft, in)</option></select></label>
+      <label>Layout <select data-k="lay"><option value="line">One continuous line (corners shared)</option><option value="sep">Separate runs</option><option value="loop">Closed loop</option></select></label>
+    </div>
+    <ul class="fc-runs" aria-label="Fence runs"></ul>
+    <button type="button" class="fc-add">Add a run</button>
+    <div class="fc-row">
+      <label><span class="fc-L">Fence height (m)</span> <input data-k="h" inputmode="decimal" value="1.8" /></label>
+      <label><span class="fc-L">Post spacing (m)</span> <input data-k="sp" inputmode="decimal" value="2.4" /></label>
+      <label><span class="fc-L">Gate width (m)</span> <input data-k="gw" inputmode="decimal" value="1" /></label>
+      <label>Rails per bay <input data-k="rails" inputmode="numeric" value="2" /></label>
+      <label><span class="fc-L">Rail length you buy (m)</span> <input data-k="rl" inputmode="decimal" value="2.4" /></label>
+      <label><span class="fc-S">Picket width (mm)</span> <input data-k="pw" inputmode="decimal" value="90" /></label>
+      <label><span class="fc-S">Gap between pickets (mm)</span> <input data-k="pg" inputmode="decimal" value="10" /></label>
+      <label>Waste (%) <input data-k="waste" inputmode="decimal" value="5" /></label>
+      <label class="fc-ck"><input type="checkbox" data-k="pan" /> Use ready-made panels</label>
+      <label><span class="fc-L">Panel width (m)</span> <input data-k="panw" inputmode="decimal" value="1.8" /></label>
+    </div>
+    <details class="fc-more"><summary>Post holes and concrete</summary>
+      <div class="fc-row">
+        <label><span class="fc-S">Hole diameter (mm)</span> <input data-k="hd" inputmode="decimal" value="300" /></label>
+        <label><span class="fc-S">Hole depth (mm)</span> <input data-k="hdp" inputmode="decimal" value="600" /></label>
+        <label><span class="fc-S">Post width (mm)</span> <input data-k="pst" inputmode="decimal" value="100" /></label>
+        <label>Premix bag <select data-k="bag"><option value="16.99">80 lb (36 kg), 0.60 cu ft</option><option value="12.74">60 lb (27 kg), 0.45 cu ft</option><option value="12">25 kg, about 12 L</option></select></label>
+      </div>
+    </details>
+    <details class="fc-more"><summary>Prices (any currency)</summary>
+      <div class="fc-row">
+        <label>Each post <input data-k="c-post" inputmode="decimal" /></label>
+        <label>Each rail <input data-k="c-rail" inputmode="decimal" /></label>
+        <label>Each picket <input data-k="c-pick" inputmode="decimal" /></label>
+        <label>Each panel <input data-k="c-pan" inputmode="decimal" /></label>
+        <label>Each gate <input data-k="c-gate" inputmode="decimal" /></label>
+        <label>Each bag of concrete <input data-k="c-bag" inputmode="decimal" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel fc-res" aria-live="polite">
+    <p class="fc-big fc-posts"></p>
+    <p class="fc-len"></p>
+    <p class="fc-rails"></p>
+    <p class="fc-pick"></p>
+    <p class="fc-conc"></p>
+    <p class="fc-cost"></p>
+    <p class="fc-say"></p>
+  </section>
+  <div class="fc-btns"><button type="button" class="fc-copy">Copy list</button> <button type="button" class="fc-dl">Download CSV</button> <button type="button" class="fc-reset">Reset</button></div>
+  <p class="fc-fine">Counts are fibub's own arithmetic; bag yields from Quikrete product data (checked 2026-12-05); check the bag and the official source for local rules, frost depth and permits. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fc .panel { padding: 16px; }
+  .fc h3 { font-size: 16px; margin: 0 0 10px; }
+  .fc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; margin: 12px 0; }
+  .fc-runs { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 8px; }
+  .fc-runs li { display: grid; grid-template-columns: 1fr 1fr 64px; gap: 6px; align-items: end; }
+  .fc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .fc .fc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); align-self: end; min-height: 44px; }
+  .fc input, .fc select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fc input[type="checkbox"] { width: auto; }
+  .fc input:focus, .fc select:focus { border-color: var(--accent); outline: none; }
+  .fc-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .fc-big { font-size: 24px; font-weight: 700; }
+  .fc-say { color: var(--muted); font-size: 14px; }
+  .fc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .fc-runs button { padding: 0; min-width: 44px; }
+  .fc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fc-more summary { cursor: pointer; font-size: 14px; margin: 10px 0 0; }
+  .fc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.fc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const list = root.querySelector('.fc-runs') as HTMLElement;
+  const FT = 0.3048, IN = 0.0254;
+  let text = '', csv = '';
+  const LEN = ['h', 'sp', 'gw', 'rl', 'panw'], SMALL = ['pw', 'pg', 'hd', 'hdp', 'pst'];
+  const addRun = (len: string, g: string) => {
+    const li = document.createElement('li');
+    const mk = (lab: string, cls: string, v: string) => { const l = document.createElement('label'); const s = document.createElement('span'); s.className = cls === 'fc-rl' ? 'fc-L' : ''; s.textContent = lab; const i = document.createElement('input'); i.inputMode = 'decimal'; i.className = cls; i.value = v; i.addEventListener('input', calc); l.append(s, i); return l; };
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove this run'); rm.addEventListener('click', () => { li.remove(); relabel(); calc(); });
+    li.append(mk('Run length (m)', 'fc-rl', len), mk('Gates in it', 'fc-rg', g), rm); list.append(li); relabel();
+  };
+  const imp = () => el('u').value === 'i';
+  const relabel = () => {
+    const I = imp();
+    root.querySelectorAll('.fc-L').forEach((s) => { s.textContent = s.textContent!.replace(/\((m|ft)\)/, `(${I ? 'ft' : 'm'})`); });
+    root.querySelectorAll('.fc-S').forEach((s) => { s.textContent = s.textContent!.replace(/\((mm|in)\)/, `(${I ? 'in' : 'mm'})`); });
+    list.querySelectorAll('li label:first-child span').forEach((s, i) => (s.textContent = `Run ${i + 1} length (${I ? 'ft' : 'm'})`));
+  };
+  const calc = () => {
+    const I = imp(), lf = I ? FT : 1, sf = I ? IN : 0.001;
+    const L = (k: string) => num(el(k).value) * lf, S = (k: string) => num(el(k).value) * sf;
+    const runs = [...list.children].map((li) => ({ len: num((li.querySelector('.fc-rl') as HTMLInputElement).value) * lf, g: num((li.querySelector('.fc-rg') as HTMLInputElement).value) || 0 }));
+    const names = ['fc-posts', 'fc-len', 'fc-rails', 'fc-pick', 'fc-conc', 'fc-cost'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('fc-say').textContent = m; text = csv = ''; };
+    if (!runs.length) return bad('Add at least one fence run.');
+    if (runs.some((r) => !(r.len > 0))) return bad('Each run needs a length more than 0.');
+    if (runs.some((r) => r.len > 5000 || r.g < 0 || r.g > 20 || r.g !== Math.floor(r.g))) return bad('A run is too long, or the gate count is not a whole number from 0 to 20.');
+    const pan = el('pan').checked;
+    const sp = pan ? L('panw') : L('sp'), gw = L('gw'), h = L('h'), waste = num(el('waste').value);
+    if (!(sp > 0.2) || !(h > 0)) return bad('Type a fence height and post spacing (or panel width) more than 0.');
+    if (!(gw >= 0) || !(waste >= 0) || waste > 100) return bad('Gate width must be 0 or more and waste between 0 and 100%.');
+    const rails = Math.round(num(el('rails').value)), rl = L('rl'), pw = S('pw'), pg = S('pg');
+    const hd = S('hd'), hdp = S('hdp'), pst = S('pst');
+    if (!pan && (!(rails >= 0) || !(rl > 0.2) || !(pw > 0) || !(pg >= 0))) return bad('Check rails, rail length, picket width and gap (width more than 0, gap 0 or more).');
+    if (!(hd > 0) || !(hdp > 0) || !(pst >= 0) || pst > hd) return bad('Check the hole: diameter and depth more than 0, post not wider than the hole.');
+    const eps = 1e-9, up = (v: number) => Math.ceil(v - eps);
+    let posts = 0, net = 0, bays = 0, gates = 0, pickets = 0, panels = 0;
+    for (const r of runs) {
+      const rn = r.len - r.g * gw;
+      if (rn < 0) return bad('The gates are wider than the run they are in.');
+      const sec = r.g + 1, per = rn / sec;
+      const b = per > 0 ? up(per / sp) : 0;
+      posts += sec * (b + 1); bays += sec * b; net += rn; gates += r.g;
+      if (pan) panels += sec * (per > 0 ? up(per / sp) : 0); else pickets += sec * (per > 0 ? up(per / (pw + pg)) : 0);
+    }
+    const shared = el('lay').value === 'line' ? runs.length - 1 : el('lay').value === 'loop' ? runs.length : 0;
+    posts = Math.max(0, posts - shared);
+    const k = 1 + waste / 100;
+    const railLin = rails * net * k, railPcs = pan ? 0 : up(railLin / rl);
+    const pickW = pan ? 0 : up(pickets * k);
+    const hole = (Math.PI / 4) * hd * hd - pst * pst, vol = Math.max(0, hole) * hdp * 1000; // litres per hole (m3 * 1000)
+    const totL = vol * posts, bag = +el('bag').value, bagsN = up(totL / bag);
+    const U = I ? 'ft' : 'm', cv = (m: number) => (I ? m / FT : m);
+    out('fc-posts').textContent = `${posts} post${posts === 1 ? '' : 's'}`;
+    out('fc-len').textContent = `Fence length ${n(cv(net + gates * gw))} ${U} (${n(cv(net))} ${U} of fence plus ${gates} gate${gates === 1 ? '' : 's'}). Each post about ${n(cv(h + hdp), 2)} ${U} long, ${n(cv(hdp), 2)} ${U} of it in the ground.`;
+    out('fc-rails').textContent = pan ? `Panels: ${panels} (width ${n(cv(sp), 2)} ${U}).` : `Rails: ${railPcs} lengths of ${n(cv(rl), 2)} ${U} (${n(cv(railLin))} ${U} in all, ${rails} per bay, ${n(waste, 0)}% waste).`;
+    out('fc-pick').textContent = pan ? '' : `Pickets: ${pickW} (${pickets} plus ${n(waste, 0)}% waste).`;
+    out('fc-conc').textContent = `Concrete: ${n(vol)} litres a hole, ${n(totL, 0)} litres in all = ${bagsN} bag${bagsN === 1 ? '' : 's'} of the size chosen.`;
+    const price = (key: string, q: number) => { const p = num(el(key).value); return p > 0 ? p * q : 0; };
+    const cost = price('c-post', posts) + price('c-rail', railPcs) + price('c-pick', pickW) + price('c-pan', panels) + price('c-gate', gates) + price('c-bag', bagsN);
+    out('fc-cost').textContent = cost > 0 ? `Cost: about ${n(cost, 2)}` : '';
+    out('fc-say').textContent = `Posts: ${runs.length} run${runs.length === 1 ? '' : 's'}, ${bays} bays; ${shared ? shared + ' shared corner post' + (shared === 1 ? '' : 's') + ' not counted twice. ' : ''}Check height limits, boundaries and frost depth with your local authority.`;
+    const rows: [string, number][] = [['Posts', posts], pan ? ['Panels', panels] : ['Rail lengths', railPcs], ['Pickets', pickW], ['Gates', gates], ['Concrete bags', bagsN]];
+    text = rows.filter((r) => r[1] > 0).map(([a, b]) => `${a}: ${b}`).join('\n');
+    csv = 'Item,Quantity\n' + rows.filter((r) => r[1] > 0).map(([a, b]) => `${a},${b}`).join('\n') + '\n';
+  };
+  const defaults = () => { const m: Record<string, string> = { h: '1.8', sp: '2.4', gw: '1', rl: '2.4', panw: '1.8', pw: '90', pg: '10', hd: '300', hdp: '600', pst: '100' }; for (const k in m) el(k).value = m[k]; };
+  el('u').addEventListener('change', () => {
+    const I = imp();
+    for (const k of LEN) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(I ? v / FT : v * FT).toFixed(2)); }
+    for (const k of SMALL) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(I ? v / 25.4 : v * 25.4).toFixed(I ? 2 : 0)); }
+    list.querySelectorAll('.fc-rl').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+(I ? v / FT : v * FT).toFixed(2)); });
+    relabel(); calc();
+  });
+  root.querySelectorAll('input,select').forEach((e) => { if (!(e as HTMLElement).dataset.k) return; e.addEventListener('input', calc); e.addEventListener('change', calc); });
+  root.querySelector('.fc-add')!.addEventListener('click', () => { addRun('5', '0'); calc(); });
+  out('fc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('fc-copy').textContent = 'Copied'; setTimeout(() => (out('fc-copy').textContent = 'Copy list'), 1500); } catch { out('fc-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('fc-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'fence-list.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { el('u').value = 'm'; el('lay').value = 'line'; el('rails').value = '2'; el('waste').value = '5'; el('pan').checked = false; el('bag').value = '16.99'; defaults(); for (const k of ['c-post', 'c-rail', 'c-pick', 'c-pan', 'c-gate', 'c-bag']) el(k).value = ''; list.innerHTML = ''; addRun('12', '0'); addRun('8', '0'); relabel(); calc(); };
+  out('fc-reset').addEventListener('click', reset);
+  reset();
+</script>

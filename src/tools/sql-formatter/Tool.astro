@@ -1,0 +1,91 @@
+---
+// #T1128 SQL formatter
+const sf_in = "select u.id, u.name, count(o.id) as orders, sum(o.total) as spent from users u left join orders o on o.user_id = u.id and o.status = 'paid' where u.created_at >= '2026-01-01' and u.country in ('CA','IN','GB') group by u.id, u.name having count(o.id) > 0 order by spent desc limit 10;";
+---
+<div class="tool-ui sf">
+  <section class="panel">
+    <label>Paste your SQL
+      <textarea class="in" rows="8" spellcheck="false" autocomplete="off">{sf_in}</textarea>
+    </label>
+    <div class="opts">
+      <label>Keywords
+        <select class="kw"><option value="upper" selected>UPPER CASE</option><option value="lower">lower case</option><option value="keep">Leave as typed</option></select>
+      </label>
+      <label>Commas
+        <select class="cm"><option value="after" selected>At the end of a line</option><option value="before">At the start of a line</option></select>
+      </label>
+      <label>Indent
+        <select class="ind"><option value="2" selected>2 spaces</option><option value="4">4 spaces</option><option value="tab">Tab</option></select>
+      </label>
+    </div>
+    <div class="btns" role="group" aria-label="What to do">
+      <button type="button" class="btn m on" data-m="fmt">Format</button>
+      <button type="button" class="btn m" data-m="min">Minify</button>
+    </div>
+    <p class="hint">Format puts each clause on its own line and indents the lists. Minify removes comments and every space that is not needed. Strings and quoted names are never changed.</p>
+  </section>
+  <p class="say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="bar"><h3>Result</h3><span class="btns">
+      <button type="button" class="btn copy">Copy result</button>
+      <button type="button" class="btn dl">Download .sql</button>
+      <button type="button" class="btn ex">Example</button>
+      <button type="button" class="btn clr">Clear</button></span></div>
+    <pre class="out"></pre>
+  </section>
+</div>
+
+<style is:inline>
+  .sf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sf .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .sf h3 { margin: 0; font-size: 16px; }
+  .sf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .sf textarea, .sf select, .sf input[type=text], .sf input[type=number], .sf input[type=password], .sf input:not([type]) { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .sf textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; min-height: 0; }
+  .sf textarea:focus, .sf select:focus, .sf input:focus { border-color: var(--accent); outline: none; }
+  .sf .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: end; }
+  .sf .opts select { width: auto; }
+  .sf .chk { display: flex; align-items: center; gap: 6px; color: var(--ink); min-height: 44px; }
+  .sf .chk input { width: auto; min-height: 0; }
+  .sf .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sf .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sf .btn:hover { border-color: var(--accent); }
+  .sf .btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sf .hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .sf .say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .sf .say.err { color: var(--bad); }
+  .sf .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .sf pre.out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+  .sf .tblwrap { overflow-x: auto; max-width: 100%; }
+  .sf table { border-collapse: collapse; font-size: 13px; }
+  .sf th, .sf td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { formatSql, minifySql } from '../../lib/dev/sql';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.sf') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.in'), say = $('.say'), out = $('.out');
+  const kw = $<HTMLSelectElement>('.kw'), cm = $<HTMLSelectElement>('.cm'), ind = $<HTMLSelectElement>('.ind');
+  let mode = 'fmt', result = '';
+  const EX = inp.value;
+  const bytes = (s: string) => new Blob([s]).size;
+  function run() {
+    const text = inp.value;
+    if (!text.trim()) { say.textContent = 'Paste or type SQL above and the result shows here.'; out.textContent = ''; result = ''; return; }
+    result = mode === 'min' ? minifySql(text) : formatSql(text, { keywords: kw.value as any, comma: cm.value as any, indent: ind.value === 'tab' ? 'tab' : Number(ind.value) });
+    out.textContent = result;
+    const a = bytes(text), b = bytes(result);
+    say.textContent = mode === 'min'
+      ? `Minified: ${a} bytes became ${b}${a > b ? ` (${Math.round((1 - b / a) * 100)}% smaller)` : ''}.`
+      : `Formatted into ${result.split('\n').length} line${result.includes('\n') ? 's' : ''}.`;
+  }
+  root.querySelectorAll<HTMLElement>('.m').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; root.querySelectorAll('.m').forEach((x) => x.classList.toggle('on', x === b)); run(); }));
+  [inp, kw, cm, ind].forEach((e) => e.addEventListener('input', run));
+  $('.copy').addEventListener('click', () => { if (result) copyText(result, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.dl').addEventListener('click', () => { if (result) saveText('query.sql', result, 'application/sql'); else say.textContent = 'There is nothing to download yet.'; });
+  $('.ex').addEventListener('click', () => { inp.value = EX; run(); });
+  $('.clr').addEventListener('click', () => { inp.value = ''; run(); });
+  run();
+</script>

@@ -1,0 +1,388 @@
+---
+// #T1806 Random graphs: Erdos-Renyi, small world, preferential attachment and configuration model.
+import '../../styles/astro.css';
+---
+<div class="ax tool-ui rg">
+  <div class="ax-card">
+    <div class="ax-row rg-top">
+      <label class="rg-exl">Example <select class="rg-ex"></select></label>
+    </div>
+    <div class="ax-seg rg-models" role="group" aria-label="Which random graph">
+      <button type="button" data-m="er" aria-pressed="true">Random (G(n, p))</button>
+      <button type="button" data-m="ws" aria-pressed="false">Small world</button>
+      <button type="button" data-m="ba" aria-pressed="false">Rich get richer</button>
+      <button type="button" data-m="cm" aria-pressed="false">Chosen degrees</button>
+    </div>
+    <div class="ax-grid rg-par">
+      <label>Vertices n <input class="rg-n" type="number" min="2" max="20000" step="1" inputmode="numeric" /></label>
+      <label data-for="er">Mean degree c <input class="rg-c" type="number" min="0" max="8" step="0.05" inputmode="decimal" /></label>
+      <label data-for="ws">Neighbours k (even) <input class="rg-k" type="number" min="2" max="30" step="2" inputmode="numeric" /></label>
+      <label data-for="ba">Links per newcomer m <input class="rg-mm" type="number" min="1" max="12" step="1" inputmode="numeric" /></label>
+      <label data-for="cm">Degrees <select class="rg-ck">
+        <option value="poisson">Poisson (same as G(n, p))</option><option value="regular">All the same</option>
+        <option value="power">Power law</option><option value="list">I type them</option></select></label>
+      <label data-for="cm" class="rg-ca-l"><span class="rg-ca-t">Mean</span> <input class="rg-ca" type="number" step="0.1" inputmode="decimal" /></label>
+      <label data-for="cm" class="rg-cb-l">Smallest degree <input class="rg-cb" type="number" min="1" max="20" step="1" inputmode="numeric" /></label>
+    </div>
+    <label data-for="er" class="rg-slider">c from 0 to 5 <input class="rg-cr" type="range" min="0" max="5" step="0.01" /></label>
+    <label data-for="ws" class="rg-slider">Rewiring chance β: <b class="rg-bt"></b> <input class="rg-b" type="range" min="0" max="100" step="1" /></label>
+    <label data-for="cm" class="rg-list" hidden>One degree per vertex, for example <code>3 3 2 1 1 1</code> <textarea class="rg-ct" rows="2" spellcheck="false">3 3 2 2 2 1 1 1 1 1 1 1</textarea></label>
+    <p class="ax-err rg-err" hidden></p>
+    <div class="ax-row rg-act"><button type="button" class="btn rg-new">New random graph</button><span class="rg-seed ax-help"></span></div>
+    <p class="rg-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The graph</h2>
+    <canvas class="rg-cv ax-fig" role="img" aria-label="The random graph"></canvas>
+    <p class="rg-read" aria-live="polite">Tap a vertex to read it.</p>
+    <p class="ax-help rg-legend"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers, and what theory says</h2>
+    <p class="rg-verdict" aria-live="polite"></p>
+    <dl class="ax-facts rg-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="rg-ch">The curve</h2>
+    <label class="rg-expl" data-for="er">Experiment <select class="rg-exp">
+      <option value="sweep">Giant piece against mean degree c</option>
+      <option value="scale">Largest piece against n (c = 0.5, 1, 2)</option>
+      <option value="conn">Connected or not, against np − ln n</option></select></label>
+    <p class="ax-help rg-expnote"></p>
+    <canvas class="rg-cv2 ax-fig" role="img" aria-label="Chart"></canvas>
+    <p class="rg-chartnote" aria-live="polite"></p>
+    <div class="ax-row rg-act"><button type="button" class="btn secondary rg-run" hidden>Run the experiment</button></div>
+    <div class="ax-row rg-dl"><span class="ax-help">Download</span>
+      <button type="button" class="btn secondary rg-png1">Graph PNG</button>
+      <button type="button" class="btn secondary rg-png2">Chart PNG</button>
+      <button type="button" class="btn secondary rg-csv">Chart CSV</button>
+      <button type="button" class="btn secondary rg-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .rg .rg-exl { max-width: 460px; }
+  .rg .rg-models { margin: 12px 0 10px; }
+  .rg .rg-models button { min-height: 42px; }
+  .rg [hidden] { display: none !important; }
+  .rg .rg-slider { margin-top: 10px; }
+  .rg .rg-slider input { width: 100%; }
+  .rg .rg-list textarea { width: 100%; }
+  .rg .rg-act { margin-top: 10px; }
+  .rg .rg-why { margin: 10px 0 0; font-size: 15px; }
+  .rg .rg-why:empty { display: none; }
+  .rg .rg-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: pointer; }
+  .rg .rg-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .rg .rg-verdict { margin: 0 0 12px; font-size: 15px; }
+  .rg .rg-chartnote { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .rg .rg-expl { max-width: 460px; margin-bottom: 4px; }
+  .rg .rg-dl { margin-top: 12px; }
+  .rg .rg-dl button { min-height: 40px; }
+</style>
+
+<script>
+  import {
+    rng, erdosRenyi, erdosRenyiCoupled, pairUniforms, components, giantFraction, triangles, expectedTriangles, expectedIsolated, pConnectedLimit,
+    connectivityShift, clustering, avgPath, wattsStrogatz, ringClustering, clusteringTheory, ringPathExact, barabasiAlbert, baDegreeLaw,
+    powerLawFit, logBins, poissonSample, powerLawSample, makeEven, configurationModel, molloyReed, configGiant, edgeCount, degrees, meanDegree, type G,
+  } from '../../lib/sci/random-graphs';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, save, fileSafe, type Figure } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.rg') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.rg-cv'), cv2 = $<HTMLCanvasElement>('.rg-cv2'), errEl = $('.rg-err'), readEl = $('.rg-read');
+  const inN = $<HTMLInputElement>('.rg-n'), inC = $<HTMLInputElement>('.rg-c'), inCr = $<HTMLInputElement>('.rg-cr'), inK = $<HTMLInputElement>('.rg-k'), inB = $<HTMLInputElement>('.rg-b'),
+    inM = $<HTMLInputElement>('.rg-mm'), selCk = $<HTMLSelectElement>('.rg-ck'), inCa = $<HTMLInputElement>('.rg-ca'), inCb = $<HTMLInputElement>('.rg-cb'), inCt = $<HTMLTextAreaElement>('.rg-ct'),
+    selExp = $<HTMLSelectElement>('.rg-exp'), exSel = $<HTMLSelectElement>('.rg-ex');
+  const f = (x: number, d = 4) => sig(x, d);
+  const betaOf = (t: number) => (t <= 0 ? 0 : 10 ** (-4 + 0.04 * t));
+  const LIMIT: Record<string, [number, number]> = { er: [2, 20000], ws: [8, 2000], ba: [3, 20000], cm: [10, 20000] };
+  const DRAW = 400;
+
+  type Ex = { label: string; model: string; n: number; c?: number; k?: number; t?: number; m?: number; ck?: string; ca?: number; cb?: number; ct?: string; exp?: string; why: string; broken?: boolean };
+  const EXS: Ex[] = [
+    { label: 'Random graph with mean degree 0.5 (no giant piece)', model: 'er', n: 300, c: 0.5, why: 'Below c = 1 every piece is a small tree: you see a dust of little clusters and the biggest one has only about ln n vertices.' },
+    { label: 'Random graph with mean degree 1.5 (a giant has appeared)', model: 'er', n: 300, c: 1.5, why: 'Past c = 1 one piece takes a share S of all vertices, where S solves S = 1 − e^(−cS). For c = 1.5 that is about 58%.' },
+    { label: 'Random graph with mean degree 3 (giant covers 94%)', model: 'er', n: 300, c: 3, why: 'The giant keeps growing with c but never covers everything until c reaches about ln n: a few isolated vertices and tiny pieces are left.' },
+    { label: 'Connectivity threshold: p = ln n / n', model: 'er', n: 200, c: Math.log(200), why: 'At c = ln n the chance that the whole graph is one piece is about 1/e = 37%. The last thing to join is almost always an isolated vertex.' },
+    { label: 'Ring lattice (β = 0): clustered but long paths', model: 'ws', n: 200, k: 6, t: 0, why: 'Each vertex knows only its 6 nearest neighbours on a ring. Friends of friends are friends (clustering 0.6), but the way round is about n / 2k = 17 steps.' },
+    { label: 'Small world (β about 0.05): short paths, still clustered', model: 'ws', n: 200, k: 6, t: 67, why: 'A few random shortcuts cut the path length a lot while clustering barely falls. This is the Watts and Strogatz small-world window.' },
+    { label: 'Fully random rewiring (β = 1)', model: 'ws', n: 200, k: 6, t: 100, why: 'Every edge is rewired, so the graph is an ordinary random graph: short paths, but the clustering has fallen to about k / n.' },
+    { label: 'Rich get richer (m = 2): hubs appear', model: 'ba', n: 300, m: 2, why: 'Each newcomer links to 2 older vertices, chosen in proportion to their degree. Early vertices become hubs, and the degree distribution has a straight-line tail on log-log axes with slope about −3.' },
+    { label: 'Rich get richer with m = 1 (a tree)', model: 'ba', n: 250, m: 1, why: 'One link per newcomer makes a tree with no triangles and no cycles. The hubs are even more dramatic.' },
+    { label: 'Chosen degrees: power law with γ = 2.5, 5000 vertices', model: 'cm', n: 5000, ck: 'power', ca: 2.5, cb: 1, why: 'The configuration model draws the degrees first and then wires stubs together at random. Heavy tails (γ below 3) give a giant component however sparse the graph is, and a very short path length.' },
+    { label: 'Chosen degrees: Poisson with mean 3 (matches G(n, p))', model: 'cm', n: 300, ck: 'poisson', ca: 3, cb: 1, why: 'With Poisson degrees the configuration model and G(n, p) are the same thing, and the giant should be close to 94% (the tool also predicts it from the degrees actually drawn, which differ a little at n = 300).' },
+    { label: 'Broken: exactly c = 1, the largest piece is about n^(2/3) and jumps around', model: 'er', n: 2000, c: 1, exp: 'scale', broken: true, why: 'At the critical point there is no typical size. The largest piece grows like n^(2/3) (about 160 of 2000 here), far bigger than the ln n of c below 1 and far smaller than the n of c above 1, and it differs wildly from graph to graph. Press New random graph a few times, then run the experiment below.' },
+    { label: 'Broken: every vertex has degree 2 (no giant, only loops)', model: 'cm', n: 300, ck: 'regular', ca: 2, cb: 1, broken: true, why: 'The Molloy–Reed test needs the mean of k(k−2) above 0. With every degree 2 it is exactly 0: the graph falls apart into cycles of all sizes instead of one giant piece, so the formula for the giant gives 0 and the graph is not connected.' },
+    { label: 'Broken: a power-law fit on only 100 vertices', model: 'ba', n: 100, m: 2, broken: true, why: 'The tail has only a handful of vertices, so the fitted exponent bounces around 3 by a large margin each time you press New random graph. Slopes read off small graphs mean very little.' },
+    { label: 'Broken: γ = 2.1 power law, many loops and repeated edges', model: 'cm', n: 2000, ck: 'power', ca: 2.1, cb: 2, broken: true, why: 'Hubs with huge degree must pair up with each other many times, so wiring stubs at random makes loops and repeated edges. The tool erases them, so the graph is simpler than the degrees you asked for.' },
+    { label: 'Broken: tiny graphs do not follow the large-n curve', model: 'er', n: 12, c: 2, broken: true, why: 'The giant-size formula is a limit for large n. With 12 vertices the largest piece can be anything from 2 to 12, so one graph says little about the curve.' },
+  ];
+
+  let model = 'er', seed = 1, g: G = { n: 0, adj: [] }, pos = new Float32Array(0), cmInfo = { loops: 0, multi: 0, deg: [] as number[] };
+  let uCache: { n: number; seed: number; u: Float32Array } | null = null, exWhy = '', timer = 0, lay = 0;
+  let fig1: Figure | null = null, fig2: Figure | null = null, lastCsv: (string | number)[][] = [], lastText = '';
+  const expCache = new Map<string, any>();
+
+  // ---- inputs ----
+  const num = (el: HTMLInputElement, lo: number, hi: number, d: number) => { const v = Number(el.value); return el.value.trim() === '' || !Number.isFinite(v) ? d : Math.min(hi, Math.max(lo, v)); };
+  function params() {
+    const [lo, hi] = LIMIT[model]; let msg = '';
+    let n = Math.round(num(inN, lo, hi, 300)); if (Number(inN.value) !== n && inN.value !== '') msg = `n is kept between ${lo} and ${hi.toLocaleString('en-US')}.`;
+    const kind = selCk.value; let list: number[] = [];
+    if (model === 'cm' && kind === 'list') {
+      list = inCt.value.split(/[\s,;]+/).filter(Boolean).map(Number);
+      if (!list.length || list.some((x) => !Number.isInteger(x) || x < 0 || x > 5000)) { msg = 'Type whole numbers (0 or more) separated by spaces or commas.'; list = []; }
+      else if (list.length > 20000) { list = list.slice(0, 20000); msg = 'Only the first 20,000 degrees are used.'; }
+      if (list.length) n = list.length;
+    }
+    errEl.textContent = msg; (errEl as HTMLElement).hidden = !msg;
+    return { n, c: num(inC, 0, 8, 1.5), k: Math.max(2, 2 * Math.round(num(inK, 2, 30, 6) / 2)), t: num(inB, 0, 100, 50), m: Math.round(num(inM, 1, 12, 2)), kind, a: num(inCa, kind === 'power' ? 2.05 : 0, kind === 'power' ? 6 : 200, 2), b: Math.round(num(inCb, 1, 20, 1)), list };
+  }
+  let P = params();
+
+  function show() {
+    root.querySelectorAll<HTMLElement>('[data-for]').forEach((e) => { e.hidden = !e.dataset.for!.split(' ').includes(model); });
+    const kind = selCk.value; $('.rg-list').hidden = !(model === 'cm' && kind === 'list');
+    $('.rg-ca-l').hidden = !(model === 'cm' && kind !== 'list'); $('.rg-cb-l').hidden = !(model === 'cm' && kind === 'power'); $('.rg-n').closest('label')!.hidden = model === 'cm' && kind === 'list';
+    $('.rg-ca-t').textContent = kind === 'poisson' ? 'Mean degree' : kind === 'regular' ? 'Degree' : 'Exponent γ';
+    $('.rg-bt').textContent = betaOf(+inB.value) === 0 ? '0' : f(betaOf(+inB.value), 3);
+    root.querySelectorAll<HTMLButtonElement>('.rg-models button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === model)));
+  }
+
+  // ---- building the graph ----
+  function build() {
+    P = params(); const rand = rng(seed * 7919 + 13); const n = P.n;
+    if (model === 'er') {
+      const p = n > 1 ? Math.min(1, P.c / (n - 1)) : 0;
+      if (n <= DRAW) { if (!uCache || uCache.n !== n || uCache.seed !== seed) uCache = { n, seed, u: pairUniforms(n, rng(seed * 104729 + 7)) }; g = erdosRenyiCoupled(n, p, uCache.u); }
+      else g = erdosRenyi(n, p, rand);
+    } else if (model === 'ws') g = wattsStrogatz(n, P.k, betaOf(P.t), rand);
+    else if (model === 'ba') g = barabasiAlbert(n, P.m, rand);
+    else {
+      let deg: number[];
+      if (P.kind === 'list') deg = P.list.length ? P.list : [1, 1];
+      else if (P.kind === 'regular') deg = new Array(n).fill(Math.round(P.a));
+      else if (P.kind === 'power') deg = Array.from({ length: n }, () => powerLawSample(P.a, P.b, n - 1, rand));
+      else deg = Array.from({ length: n }, () => poissonSample(P.a, rand));
+      deg = makeEven(deg, rand); const r = configurationModel(deg, rand); g = r.g; cmInfo = { loops: r.loops, multi: r.multi, deg };
+    }
+  }
+
+  // ---- layout ----
+  function layout(iters: number, keep: boolean) {
+    const n = g.n; if (n > DRAW) return;
+    if (!keep || pos.length !== 2 * n) { pos = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n; pos[2 * i] = 0.5 + 0.4 * Math.cos(a) + (model === 'ws' ? 0 : 0.05 * Math.sin(i * 12.9898)); pos[2 * i + 1] = 0.5 + 0.4 * Math.sin(a) + (model === 'ws' ? 0 : 0.05 * Math.cos(i * 78.233)); } }
+    if (model === 'ws') { for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n - Math.PI / 2; pos[2 * i] = 0.5 + 0.45 * Math.cos(a); pos[2 * i + 1] = 0.5 + 0.45 * Math.sin(a); } return; }
+    const k = Math.sqrt(0.6 / Math.max(n, 1)), fx = new Float32Array(n), fy = new Float32Array(n); let temp = keep ? 0.03 : 0.12;
+    for (let it = 0; it < iters; it++) {
+      fx.fill(0); fy.fill(0);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let dx = pos[2 * i] - pos[2 * j], dy = pos[2 * i + 1] - pos[2 * j + 1]; const d2 = dx * dx + dy * dy + 1e-6, s = (k * k) / d2; dx *= s; dy *= s; fx[i] += dx; fy[i] += dy; fx[j] -= dx; fy[j] -= dy; }
+      for (let i = 0; i < n; i++) for (const j of g.adj[i]) if (j > i) { const dx = pos[2 * i] - pos[2 * j], dy = pos[2 * i + 1] - pos[2 * j + 1], d = Math.sqrt(dx * dx + dy * dy) + 1e-6, s = d / k; fx[i] -= dx * s / d * d; fy[i] -= dy * s / d * d; fx[j] += dx * s / d * d; fy[j] += dy * s / d * d; }
+      for (let i = 0; i < n; i++) { fx[i] -= (pos[2 * i] - 0.5) * 0.4; fy[i] -= (pos[2 * i + 1] - 0.5) * 0.4; const m = Math.hypot(fx[i], fy[i]) || 1, s = Math.min(m, temp) / m; pos[2 * i] += fx[i] * s; pos[2 * i + 1] += fy[i] * s; }
+      temp *= 0.97;
+    }
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, pos[2 * i]); x1 = Math.max(x1, pos[2 * i]); y0 = Math.min(y0, pos[2 * i + 1]); y1 = Math.max(y1, pos[2 * i + 1]); }
+    const sx = x1 - x0 || 1, sy = y1 - y0 || 1, s = Math.max(sx, sy);
+    for (let i = 0; i < n; i++) { pos[2 * i] = 0.04 + 0.92 * ((pos[2 * i] - x0) / s + (1 - sx / s) / 2); pos[2 * i + 1] = 0.04 + 0.92 * ((pos[2 * i + 1] - y0) / s + (1 - sy / s) / 2); }
+  }
+
+  // ---- drawing the graph ----
+  let comp = components({ n: 0, adj: [] });
+  function drawGraph() {
+    const pal = pagePalette(), W = Math.max(240, Math.min(560, cv.clientWidth || 340)), H = Math.round(W * 0.92), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const draw = g.n <= DRAW; cv.hidden = !draw; if (!draw) { $('.rg-legend').textContent = `With more than ${DRAW} vertices the picture would be a black blob, so only the numbers and curves are shown.`; return; }
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    cv.style.aspectRatio = `${W} / ${H}`;
+    const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const X = (i: number) => 12 + pos[2 * i] * (W - 24), Y = (i: number) => 12 + pos[2 * i + 1] * (H - 24), deg = degrees(g), giant = comp.sizes[0] > 1;
+    ctx.lineWidth = g.n > 150 ? 0.7 : 1.1;
+    for (let i = 0; i < g.n; i++) for (const j of g.adj[i]) if (j > i) { const inG = giant && comp.label[i] === 0; ctx.strokeStyle = inG ? pal.accent : pal.muted; ctx.globalAlpha = inG ? 0.55 : 0.8; ctx.beginPath(); ctx.moveTo(X(i), Y(i)); ctx.lineTo(X(j), Y(j)); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    const base = g.n > 200 ? 2.2 : g.n > 80 ? 3.2 : 4.5, hub = model === 'ba' || (model === 'cm' && P.kind === 'power');
+    for (let i = 0; i < g.n; i++) {
+      const r = hub ? base + Math.min(7, Math.sqrt(deg[i]) * 0.9) : base, inG = giant && comp.label[i] === 0;
+      ctx.beginPath(); ctx.arc(X(i), Y(i), r, 0, 7);
+      if (deg[i] === 0) { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.3; ctx.stroke(); } else { ctx.fillStyle = inG ? pal.accent : pal.muted; ctx.fill(); }
+    }
+    $('.rg-legend').textContent = (giant ? 'Blue: the largest piece. Grey: every other piece. Open rings: vertices with no edges.' : 'Grey: pieces. Open rings: vertices with no edges.') + (hub ? ' Bigger dots have more edges.' : '') + (model === 'ws' ? ' Vertices sit on a ring in order, so you can see the shortcuts.' : '');
+  }
+
+  // ---- facts ----
+  const fact = (dt: string, dd: string, small = '') => `<div><dt>${dt}</dt><dd>${dd}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+  const pct = (x: number) => f(100 * x, 4) + '%';
+  function facts() {
+    const n = g.n, m = edgeCount(g), rand = rng(seed + 99), cap = n > 20000 ? 20000 : n; void cap;
+    comp = components(g); const out: string[] = []; let verdict = '', text = '';
+    out.push(fact('Vertices', n.toLocaleString('en-US')), fact('Edges', m.toLocaleString('en-US'), 'mean degree ' + f(meanDegree(g), 3)));
+    const giantObs = comp.largest / Math.max(1, n);
+    const path = n >= 2 ? avgPath(g, rand, 40) : { mean: 0, reach: 1, diameter: 0 };
+    if (model === 'er') {
+      const c = P.c, S = giantFraction(c), p = n > 1 ? Math.min(1, c / (n - 1)) : 0, x = connectivityShift(n, p);
+      out.push(fact('Largest piece', `${comp.largest.toLocaleString('en-US')} (${pct(giantObs)})`, c > 1 ? `theory ${pct(S)} for n large` : 'theory: none (about ln n)'),
+        fact('Second largest', String(comp.second), 'small next to the giant above c = 1'), fact('Pieces', comp.count.toLocaleString('en-US')),
+        fact('Isolated vertices', String(comp.isolated), `expected ${f(expectedIsolated(n, p), 3)}`),
+        fact('Triangles', n <= 3000 || m < 40000 ? String(triangles(g)) : 'skipped', `expected ${f(expectedTriangles(n, p), 3)} = C(n,3) p³`),
+        fact('Connected?', comp.count === 1 ? 'yes' : 'no', `chance near p = (ln n + x) / n: ${pct(pConnectedLimit(x))} (x = ${f(x, 3)})`),
+        fact('Average path', f(path.mean, 3), c > 1 ? `ln n / ln c = ${f(Math.log(n) / Math.log(c), 3)}` : 'among connected pairs'));
+      verdict = c < 0.9 ? `Below c = 1: every piece is a small tree. The biggest has ${comp.largest} of ${n} vertices (it grows only like ln n).` : c <= 1.1 ? `Near c = 1, the critical point: the largest piece should be of order n^(2/3) ≈ ${f(n ** (2 / 3), 3)} and it changes wildly from graph to graph. This one has ${comp.largest}.` : `Above c = 1: a giant piece holds ${pct(giantObs)} of the vertices. The formula S = 1 − e^(−cS) says ${pct(S)} as n grows.`;
+      text = `G(${n}, c=${c}): largest ${comp.largest} (${pct(giantObs)}), theory ${pct(S)}, ${comp.count} pieces, ${comp.isolated} isolated, ${m} edges`;
+    } else if (model === 'ws') {
+      const b = betaOf(P.t), C = clustering(g), C0 = ringClustering(P.k), L0 = ringPathExact(n, P.k), Lr = Math.log(n) / Math.log(Math.max(2, P.k - 1)), Cr = P.k / n;
+      const sigma = path.mean > 0 && Cr > 0 ? (C / Cr) / (path.mean / Lr) : 0;
+      out.push(fact('Rewiring β', b === 0 ? '0' : f(b, 3)), fact('Clustering C', f(C, 3), `ring ${f(C0, 3)}; theory C0(1−β)³ = ${f(clusteringTheory(P.k, b), 3)}`),
+        fact('Average path L', f(path.mean, 3), `ring ${f(L0, 3)}; random about ${f(Lr, 3)}`), fact('Diameter', String(path.diameter)), fact('Small-world index σ', f(sigma, 3), 'above 1 means small world'), fact('Pieces', String(comp.count)));
+      verdict = b === 0 ? `A pure ring lattice: clustering ${f(C, 3)} (formula 3(k−2)/4(k−1) = ${f(C0, 3)}) but a long average path of ${f(path.mean, 3)}.` : `β = ${f(b, 3)}: paths are ${f(path.mean / L0, 2)} of the ring's length while clustering is still ${f(C / C0, 2)} of the ring's. The index σ = (C / C_random) / (L / L_random) = ${f(sigma, 3)}.`;
+      text = `Watts-Strogatz n=${n}, k=${P.k}, beta=${f(b, 3)}: C=${f(C, 3)}, L=${f(path.mean, 3)}`;
+    } else if (model === 'ba') {
+      const deg = degrees(g), fit = powerLawFit(deg, Math.max(2 * P.m, 3)), kmax = Math.max(...deg);
+      out.push(fact('Largest degree', String(kmax), `about m √n = ${f(P.m * Math.sqrt(n), 3)} expected`), fact('Smallest degree', String(Math.min(...deg)), 'at least m by construction'),
+        fact('Fitted exponent γ', Number.isFinite(fit.gamma) ? f(fit.gamma, 3) : 'too few', `theory 3, from ${fit.n} vertices with degree ≥ ${Math.max(2 * P.m, 3)}`), fact('Clustering', f(clustering(g), 3), 'small, and falls as n grows'), fact('Average path', f(path.mean, 3), `ln n / ln ln n ≈ ${f(Math.log(n) / Math.log(Math.max(2.72, Math.log(n))), 3)} scale`), fact('Pieces', String(comp.count)));
+      verdict = `Newcomers pick old vertices in proportion to their degree, so the biggest hub has ${kmax} edges against a mean of ${f(meanDegree(g), 3)}. The tail of the degree distribution follows k^(−3) (fit ${Number.isFinite(fit.gamma) ? f(fit.gamma, 3) : 'not possible'}).`;
+      text = `Barabasi-Albert n=${n}, m=${P.m}: max degree ${kmax}, fitted gamma ${Number.isFinite(fit.gamma) ? f(fit.gamma, 3) : 'n/a'}`;
+    } else {
+      const deg = cmInfo.deg, mr = molloyReed(deg), pred = configGiant(deg), kmax = Math.max(...deg);
+      out.push(fact('Largest degree', String(kmax)), fact('Mean degree ⟨k⟩', f(mr.mean, 3)), fact('⟨k²⟩ − 2⟨k⟩', f(mr.q, 3), mr.q > 1e-9 ? 'above 0: a giant should exist' : 'at or below 0: no giant'),
+        fact('Largest piece', `${comp.largest.toLocaleString('en-US')} (${pct(giantObs)})`, `predicted ${pct(pred)}`), fact('Pieces', comp.count.toLocaleString('en-US')),
+        fact('Loops and repeats erased', `${cmInfo.loops} + ${cmInfo.multi}`, 'stub pairs that joined a vertex to itself or doubled an edge'), fact('Average path', f(path.mean, 3), 'among connected pairs'));
+      verdict = mr.q > 1e-9 ? `Molloy–Reed: ⟨k²⟩ − 2⟨k⟩ = ${f(mr.q, 3)} is positive, so a giant piece exists. Its predicted size is ${pct(pred)}; this graph has ${pct(giantObs)}.` : `Molloy–Reed: ⟨k²⟩ − 2⟨k⟩ = ${f(mr.q, 3)} is not above 0, so there is no giant piece: the graph breaks into many small ones (${comp.count} here).`;
+      text = `Configuration model n=${n}: largest ${pct(giantObs)}, predicted ${pct(pred)}, ${comp.count} pieces`;
+    }
+    $('.rg-facts').innerHTML = out.join(''); $('.rg-verdict').textContent = verdict; lastText = text;
+  }
+
+  // ---- charts ----
+  const nextTick = () => new Promise<void>((r) => setTimeout(r, 0));
+  function setChart(c: Parameters<typeof chartFigure>[0], alt: string, title: string, note = '') {
+    fig2 = chartFigure(c, alt); paint(cv2, fig2); $('.rg-ch').textContent = title; $('.rg-chartnote').textContent = note;
+    lastCsv = [['series', 'x', 'y'], ...c.series.flatMap((s) => s.x.map((x, i) => [s.name, x, s.y[i]]))];
+  }
+  const W2 = () => Math.max(300, Math.min(720, cv2.clientWidth || 340));
+
+  function sweepEr() {
+    const n = Math.min(P.n, 5000), key = `sweep:${n}:${seed}`; let data = expCache.get(key);
+    if (!data) { const cs: number[] = [], ys: number[] = []; for (let i = 0; i <= 35; i++) { const c = i / 10; let s = 0; for (let r = 0; r < 3; r++) s += components(erdosRenyi(n, Math.min(1, c / (n - 1)), rng(seed * 31 + i * 7 + r))).largest / n; cs.push(c); ys.push(s / 3); } data = { cs, ys }; expCache.set(key, data); }
+    const th = Array.from({ length: 71 }, (_, i) => i / 20);
+    setChart({ w: W2(), h: 320, xLabel: 'mean degree c', yLabel: 'largest piece / n', yMin: 0, yMax: 1, xMin: 0, xMax: 3.5, legend: 'below',
+      series: [{ name: 'theory S = 1 − e^(−cS)', x: th, y: th.map(giantFraction), mode: 'line', width: 2 }, { name: `measured, n = ${n}`, x: data.cs, y: data.ys, mode: 'points', marker: 'circle', size: 3 }, { name: 'this graph', x: [P.c], y: [comp.largest / Math.max(1, g.n)], mode: 'points', marker: 'diamond', size: 6, color: '#D55E00' }],
+      marks: [{ kind: 'vline', at: 1, dash: [4, 4], label: 'c = 1' }] },
+      `Giant component fraction against mean degree for n = ${n}: zero below c = 1 and rising to 1 above`, 'The giant piece against mean degree', `Each blue dot is the average of 3 graphs with ${n.toLocaleString('en-US')} vertices${P.n > 5000 ? ' (capped at 5,000 to stay fast)' : ''}. The curve switches on at c = 1; the smaller n is, the more it is smoothed out near 1.`);
+  }
+  function sweepWs() {
+    const n = Math.min(P.n, 1000), k = P.k, key = `ws:${n}:${k}:${seed}`; let data = expCache.get(key);
+    if (!data) {
+      const bs: number[] = [], Ls: number[] = [], Cs: number[] = []; let L0 = 1, C0 = 1;
+      for (let i = 0; i <= 16; i++) { const b = i === 0 ? 0 : 10 ** (-4 + (i - 1) * 0.25), gg = wattsStrogatz(n, k, b, rng(seed * 17 + i)), L = avgPath(gg, rng(i + 1), 30, 0).mean, C = clustering(gg); if (i === 0) { L0 = L; C0 = C; } if (i > 0) { bs.push(b); Ls.push(L / L0); Cs.push(C / C0); } }
+      data = { bs, Ls, Cs }; expCache.set(key, data);
+    }
+    const bt = betaOf(P.t);
+    setChart({ w: W2(), h: 320, xLog: true, xLabel: 'rewiring chance β (log scale)', yLabel: 'relative to the ring (β = 0)', yMin: 0, yMax: 1.05, xMin: 1e-4, xMax: 1, legend: 'below',
+      series: [{ name: 'path length L(β) / L(0)', x: data.bs, y: data.Ls, mode: 'both', marker: 'circle', size: 3 }, { name: 'clustering C(β) / C(0)', x: data.bs, y: data.Cs, mode: 'both', marker: 'square', size: 3 }, { name: '(1 − β)³ theory for C', x: data.bs, y: data.bs.map((b: number) => (1 - b) ** 3), mode: 'line', dash: [5, 4], width: 1.5 }],
+      marks: bt > 0 ? [{ kind: 'vline', at: bt, dash: [2, 3], label: 'yours' }] : [] },
+      `Path length falls at tiny β while clustering stays high until β is near 1; n = ${n}, k = ${k}`, 'Path length and clustering against β', `Watts and Strogatz's picture for ${n} vertices and k = ${k}: the path length collapses long before clustering does, and between them is the small-world window.${P.n > 1000 ? ' (n capped at 1,000 for this curve.)' : ''}`);
+  }
+  function degreeChart(deg: number[], theory: ((k: number) => number) | null, name: string) {
+    const lb = logBins(deg, 4), series: any[] = [{ name: 'this graph (log bins)', x: lb.x, y: lb.y, mode: 'points', marker: 'circle', size: 4 }];
+    if (theory) { const kmax = Math.max(...deg), xs: number[] = []; for (let k = Math.max(1, Math.min(...deg)); k <= kmax; k = Math.ceil(k * 1.15 + 0.01)) xs.push(k); series.push({ name, x: xs, y: xs.map(theory), mode: 'line', width: 2 }); }
+    setChart({ w: W2(), h: 320, xLog: true, yLog: true, xLabel: 'degree k (log scale)', yLabel: 'share of vertices with degree k (log)', legend: 'below', series },
+      'Degree distribution on log-log axes', 'Degree distribution, log-log', model === 'ba' ? 'A straight line of slope −3 means P(k) ∝ k^(−3). The curve is the exact large-n law 2m(m+1) / (k(k+1)(k+2)).' : 'Straight lines on log-log axes mean a power law. For Poisson or equal degrees the points fall away steeply instead.');
+  }
+
+  async function runScale() {
+    const btn = $<HTMLButtonElement>('.rg-run'); btn.disabled = true; btn.textContent = 'Running...'; const note = $('.rg-chartnote'); note.textContent = 'Growing random graphs from 100 to 25,600 vertices...';
+    const ns = [100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600], cs = [0.5, 1, 2], reps = 8, ser: any[] = [], slopes: string[] = [];
+    for (const c of cs) {
+      const ys: number[] = [];
+      for (const n of ns) { let s = 0; for (let r = 0; r < reps; r++) s += components(erdosRenyi(n, c / (n - 1), rng(seed * 101 + n + r * 13 + c * 1000))).largest; ys.push(s / reps); await nextTick(); }
+      ser.push({ name: `c = ${c}`, x: ns, y: ys, mode: 'both', marker: c === 1 ? 'diamond' : 'circle', size: 3 });
+      const sl = (Math.log(ys[ys.length - 1] / ys[1])) / Math.log(ns[ns.length - 1] / ns[1]); slopes.push(`c = ${c}: slope ${f(sl, 2)}`);
+    }
+    ser.push({ name: 'reference n^(2/3)', x: ns, y: ns.map((n) => 1.0 * n ** (2 / 3)), mode: 'line', dash: [5, 4], width: 1.5 });
+    const rand = Array.from({ length: 20 }, (_, i) => components(erdosRenyi(P.n, 1 / Math.max(1, P.n - 1), rng(seed * 313 + i))).largest).sort((a, b) => a - b);
+    expCache.set('scale', { ser, slopes, rand, n: P.n });
+    btn.disabled = false; btn.textContent = 'Run the experiment again'; showScale();
+  }
+  function showScale() {
+    const d = expCache.get('scale'); if (!d) { fig2 = null; lastCsv = []; paint(cv2, chartFigure({ w: W2(), h: 220, series: [] }, 'Empty chart')); $('.rg-chartnote').textContent = 'Press "Run the experiment" to grow graphs from 100 to 25,600 vertices at three mean degrees.'; return; }
+    setChart({ w: W2(), h: 340, xLog: true, yLog: true, xLabel: 'n (log scale)', yLabel: 'largest piece (log scale)', legend: 'below', series: d.ser },
+      'Largest piece against n at c = 0.5, 1 and 2', 'Largest piece against n', `Log-log slopes: ${d.slopes.join('; ')}. A slope of 2/3 at c = 1 is the critical scaling; about 0 means a slow ln n (below 1); 1 means a giant that is a fixed share of n (above 1). 20 graphs with n = ${d.n} at c = 1 had largest pieces from ${d.rand[0]} to ${d.rand[19]} (median ${f((d.rand[9] + d.rand[10]) / 2, 3)}): ${d.rand.join(', ')}.`);
+  }
+  async function runConn() {
+    const btn = $<HTMLButtonElement>('.rg-run'); btn.disabled = true; btn.textContent = 'Running...'; const n = Math.max(20, Math.min(P.n, 400)), xs: number[] = [], ys: number[] = [], reps = 120;
+    for (let i = 0; i <= 18; i++) { const x = -3 + i * 0.5, p = Math.min(1, Math.max(0, (Math.log(n) + x) / n)); let ok = 0; for (let r = 0; r < reps; r++) if (components(erdosRenyi(n, p, rng(seed * 997 + i * 131 + r))).count === 1) ok++; xs.push(x); ys.push(ok / reps); await nextTick(); }
+    expCache.set('conn', { xs, ys, n }); btn.disabled = false; btn.textContent = 'Run the experiment again'; showConn();
+  }
+  function showConn() {
+    const d = expCache.get('conn'); if (!d) { paint(cv2, chartFigure({ w: W2(), h: 220, series: [] }, 'Empty chart')); lastCsv = []; $('.rg-chartnote').textContent = 'Press "Run the experiment" to test 2,000+ random graphs.'; return; }
+    const th = Array.from({ length: 61 }, (_, i) => -3 + i * 0.1);
+    setChart({ w: W2(), h: 320, xLabel: 'x = np − ln n', yLabel: 'chance the graph is connected', yMin: 0, yMax: 1, legend: 'below',
+      series: [{ name: 'theory exp(−e^(−x))', x: th, y: th.map(pConnectedLimit), mode: 'line', width: 2 }, { name: `measured, n = ${d.n}`, x: d.xs, y: d.ys, mode: 'points', marker: 'circle', size: 3 }] },
+      'Chance of being connected against np − ln n', 'Connected or not', `Each dot is 120 random graphs with ${d.n} vertices (n is capped at 400 for this test). Connection switches on within a narrow window around p = ln n / n, and the theory curve is Erdős and Rényi's limit exp(−e^(−x)).`);
+  }
+
+  function chart() {
+    const run = $<HTMLButtonElement>('.rg-run'), ex = selExp.value, isEr = model === 'er';
+    run.hidden = !(isEr && (ex === 'scale' || ex === 'conn')); $('.rg-expnote').textContent = '';
+    if (model === 'er') { if (ex === 'sweep') sweepEr(); else if (ex === 'scale') { run.textContent = expCache.has('scale') ? 'Run the experiment again' : 'Run the experiment'; showScale(); } else { run.textContent = expCache.has('conn') ? 'Run the experiment again' : 'Run the experiment'; showConn(); } }
+    else if (model === 'ws') sweepWs();
+    else if (model === 'ba') degreeChart(degrees(g), (k) => baDegreeLaw(P.m, k), 'theory 2m(m+1) / (k(k+1)(k+2))');
+    else degreeChart(cmInfo.deg, null, '');
+  }
+
+  function render(relayout = false) {
+    if (relayout || pos.length !== 2 * g.n) layout(g.n > 250 ? 90 : 150, false);
+    facts(); drawGraph(); chart(); $('.rg-why').textContent = exWhy; $('.rg-seed').textContent = `Random seed ${seed}`;
+  }
+  function update(relayout: boolean, soft = false) {
+    show(); build(); render(relayout && !soft);
+    if (soft) { clearTimeout(lay); lay = window.setTimeout(() => { layout(70, true); drawGraph(); }, 250); }
+  }
+
+  // ---- interaction ----
+  cv.addEventListener('pointerup', (ev) => {
+    const r = cv.getBoundingClientRect(), W = r.width, H = r.height, x = ev.clientX - r.left, y = ev.clientY - r.top; let best = -1, bd = 22 * 22;
+    for (let i = 0; i < g.n; i++) { const px = 12 + pos[2 * i] * (W - 24), py = 12 + pos[2 * i + 1] * (H - 24), d = (px - x) ** 2 + (py - y) ** 2; if (d < bd) { bd = d; best = i; } }
+    readEl.textContent = best < 0 ? 'Tap a vertex to read it.' : `Vertex ${best + 1}: ${g.adj[best].length} neighbour${g.adj[best].length === 1 ? '' : 's'}, in a piece of ${comp.sizes[comp.label[best]]} vertices${comp.label[best] === 0 && comp.sizes[0] > 1 ? ' (the largest)' : ''}.`;
+  });
+  root.querySelectorAll<HTMLButtonElement>('.rg-models button').forEach((b) => b.addEventListener('click', () => { model = b.dataset.m!; exWhy = ''; setDefaults(); selExp.value = 'sweep'; update(true); }));
+  function setDefaults() {
+    const d: Record<string, number> = { er: 300, ws: 200, ba: 300, cm: 1000 }; inN.value = String(d[model]); inC.value = '1.5'; inCr.value = '1.5'; inK.value = '6'; inB.value = '50'; inM.value = '2';
+    selCk.value = 'poisson'; inCa.value = '3'; inCb.value = '1';
+  }
+  const live = (soft: boolean) => { exWhy = ''; clearTimeout(timer); timer = window.setTimeout(() => update(true, soft), soft ? 30 : 250); };
+  inN.addEventListener('input', () => { uCache = null; live(false); }); inK.addEventListener('input', () => live(false)); inM.addEventListener('input', () => live(false));
+  inC.addEventListener('input', () => { inCr.value = inC.value; live(true); }); inCr.addEventListener('input', () => { inC.value = inCr.value; live(true); });
+  inB.addEventListener('input', () => live(false)); inCa.addEventListener('input', () => live(false)); inCb.addEventListener('input', () => live(false));
+  selCk.addEventListener('change', () => { if (selCk.value === 'power') { inCa.value = '2.5'; } else if (selCk.value === 'regular') inCa.value = '3'; else inCa.value = '3'; live(false); });
+  inCt.addEventListener('input', () => live(false));
+  selExp.addEventListener('change', () => chart());
+  $('.rg-run').addEventListener('click', () => { if (selExp.value === 'scale') void runScale(); else void runConn(); });
+  $('.rg-new').addEventListener('click', () => { seed++; uCache = null; exWhy = ''; update(true); });
+  EXS.forEach((e, i) => exSel.append(new Option(e.label, String(i))));
+  function loadEx(i: number) {
+    const e = EXS[i]; model = e.model; setDefaults(); inN.value = String(e.n);
+    if (e.c != null) { inC.value = String(+e.c.toFixed(3)); inCr.value = inC.value; } if (e.k) inK.value = String(e.k); if (e.t != null) inB.value = String(e.t); if (e.m) inM.value = String(e.m);
+    if (e.ck) { selCk.value = e.ck; inCa.value = String(e.ca ?? 3); inCb.value = String(e.cb ?? 1); } if (e.ct) inCt.value = e.ct;
+    selExp.value = e.exp ?? 'sweep'; seed = 1; uCache = null; show(); update(true); exWhy = e.why; $('.rg-why').textContent = exWhy;
+    if (e.exp === 'scale' && !expCache.has('scale')) void runScale();
+  }
+  exSel.addEventListener('change', () => loadEx(+exSel.value));
+
+  $('.rg-png1').addEventListener('click', () => { if (g.n > DRAW) { readEl.textContent = 'There is no picture to save above 400 vertices. Use Chart PNG.'; return; } cv.toBlob((b) => b && save(b, 'random-graph.png', 'image/png')); });
+  $('.rg-png2').addEventListener('click', () => cv2.toBlob((b) => b && save(b, 'random-graph-chart.png', 'image/png')));
+  $('.rg-csv').addEventListener('click', () => { if (!lastCsv.length) { $('.rg-chartnote').textContent = 'Run the experiment first, then download its numbers.'; return; } save(new Blob([csv(lastCsv)], { type: 'text/csv' }), fileSafe('random-graphs') + '.csv', 'text/csv'); });
+  $('.rg-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(lastText); readEl.textContent = 'Copied: ' + lastText; } catch { readEl.textContent = 'Copying is blocked here. Select the numbers and copy by hand.'; } });
+  window.addEventListener('resize', () => { drawGraph(); chart(); });
+  document.addEventListener('fibub:theme', () => { drawGraph(); chart(); });
+  new MutationObserver(() => { drawGraph(); chart(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  (window as any).__rg = { get g() { return g; }, get comp() { return comp; }, get model() { return model; } };
+  void fig1;
+  loadEx(1);
+</script>

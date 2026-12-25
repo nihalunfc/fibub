@@ -1,0 +1,169 @@
+---
+// #T1255 Random number generator
+---
+<div class="tool-ui rn">
+  <div class="rn-tabs" role="tablist" aria-label="What to pick">
+    <button type="button" role="tab" data-m="num" aria-selected="true">Numbers</button>
+    <button type="button" role="tab" data-m="list" aria-selected="false">From my list</button>
+  </div>
+  <section class="panel rn-p" data-p="num">
+    <div class="rn-fields">
+      <label>Lowest<input data-k="min" type="number" inputmode="decimal" step="any" value="1" /></label>
+      <label>Highest<input data-k="max" type="number" inputmode="decimal" step="any" value="100" /></label>
+      <label>How many<input data-k="count" type="number" inputmode="numeric" min="1" max="10000" step="1" value="5" /></label>
+      <label>Decimal places (0 = whole numbers)<input data-k="dp" type="number" inputmode="numeric" min="0" max="6" step="1" value="0" /></label>
+    </div>
+    <p class="rn-checks">
+      <label class="rn-check"><input type="checkbox" data-k="uniq" /> No repeats</label>
+      <label class="rn-check"><input type="checkbox" data-k="sort" /> Sort smallest first</label>
+    </p>
+  </section>
+  <section class="panel rn-p" data-p="list" hidden>
+    <label class="rn-wide">One item per line
+      <textarea data-k="items" rows="6" spellcheck="false">Asha
+Ben
+Chen
+Dara
+Eli</textarea></label>
+    <div class="rn-fields">
+      <label>How many to pick<input data-k="pick" type="number" inputmode="numeric" min="1" max="10000" step="1" value="2" /></label>
+    </div>
+    <p class="rn-checks"><label class="rn-check"><input type="checkbox" data-k="all" /> Shuffle the whole list (ignore "how many")</label></p>
+  </section>
+  <p class="rn-btns">
+    <button type="button" class="btn rn-go">Pick again</button>
+    <button type="button" class="btn secondary rn-copy">Copy result</button>
+    <button type="button" class="btn secondary rn-csv">Download CSV</button>
+  </p>
+  <section class="panel rn-out">
+    <p class="rn-err" aria-live="polite"></p>
+    <ol class="rn-res" aria-live="polite"></ol>
+    <p class="rn-sum"></p>
+    <p class="rn-say"></p>
+  </section>
+  <p class="rn-fine">Picks come from your browser's secure random generator (crypto.getRandomValues), the same one used for passwords. Nothing is saved or sent anywhere.</p>
+</div>
+
+<style is:inline>
+  .rn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rn .panel { padding: 16px; }
+  .rn-tabs { display: flex; gap: 6px; }
+  .rn-tabs button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rn-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .rn-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rn-fields label, .rn-wide { display: grid; gap: 4px; font-size: 14px; min-width: 0; }
+  .rn input[type="number"], .rn textarea { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .rn-checks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 0; }
+  .rn-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
+  .rn-check input { width: 20px; height: 20px; }
+  .rn-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .rn-res { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  .rn-res li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--bg); overflow-wrap: anywhere; }
+  .rn-sum { margin: 12px 0 0; font-weight: 600; }
+  .rn-say { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+  .rn-err { margin: 0; color: var(--bad); font-weight: 600; min-height: 0; }
+  .rn-fine { font-size: 13px; color: var(--muted); margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.rn') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  let mode: 'num' | 'list' = 'num';
+  let result: string[] = [];
+
+  // Fair random whole number from 0 to n-1 (n up to 2^32), no modulo bias.
+  const below = (n: number) => {
+    const buf = new Uint32Array(1);
+    const limit = 4294967296 - (4294967296 % n);
+    do crypto.getRandomValues(buf); while (buf[0] >= limit);
+    return buf[0] % n;
+  };
+
+  const fmt = (n: number, dp: number) => n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp, useGrouping: false });
+
+  const pickNumbers = () => {
+    const lo = parseFloat(inp('min').value), hi = parseFloat(inp('max').value);
+    const count = Math.floor(+inp('count').value), dp = Math.floor(+inp('dp').value || 0);
+    const uniq = inp('uniq').checked, sort = inp('sort').checked;
+    if (!isFinite(lo) || !isFinite(hi)) return { err: 'Type a lowest and a highest number.' };
+    if (lo > hi) return { err: 'The lowest number must not be above the highest. Swap them.' };
+    if (!(count >= 1)) return { err: 'Ask for at least 1 number.' };
+    if (count > 10000) return { err: 'Ask for 10,000 numbers or fewer.' };
+    if (dp < 0 || dp > 6) return { err: 'Use 0 to 6 decimal places.' };
+    if (Math.abs(lo) > 1e9 || Math.abs(hi) > 1e9) return { err: 'Keep both numbers between -1,000,000,000 and 1,000,000,000.' };
+    const step = Math.pow(10, dp);
+    const a = Math.ceil(lo * step - 1e-9), b = Math.floor(hi * step + 1e-9); // in steps of 1/10^dp
+    if (b < a) return { err: 'No number with ' + dp + ' decimal places fits between those two. Widen the range or allow more decimals.' };
+    const span = b - a + 1;
+    if (span > 4294967296) return { err: 'That range has too many values. Use fewer decimal places or a narrower range.' };
+    if (uniq && count > span) return { err: `Only ${span.toLocaleString('en-US')} different values fit between ${lo} and ${hi}, so ${count} without repeats is not possible.` };
+    let ints: number[] = [];
+    if (uniq && span <= 1e6) {
+      const pool = new Map<number, number>();
+      for (let i = 0; i < count; i++) {
+        const j = i + below(span - i);
+        const vi = pool.has(i) ? pool.get(i)! : i, vj = pool.has(j) ? pool.get(j)! : j;
+        pool.set(j, vi); pool.set(i, vj); ints.push(vj);
+      }
+    } else if (uniq) {
+      const seen = new Set<number>();
+      while (seen.size < count) seen.add(below(span));
+      ints = [...seen];
+    } else for (let i = 0; i < count; i++) ints.push(below(span));
+    const vals = ints.map((k) => (a + k) / step);
+    if (sort) vals.sort((x, y) => x - y);
+    return { vals, dp, lo, hi };
+  };
+
+  const run = () => {
+    const err = $('.rn-err'), res = $('.rn-res'), sum = $('.rn-sum'), say = $('.rn-say');
+    res.innerHTML = ''; sum.textContent = ''; say.textContent = ''; err.textContent = ''; result = [];
+    if (mode === 'num') {
+      const r: any = pickNumbers();
+      if (r.err) { err.textContent = r.err; return; }
+      result = r.vals.map((v: number) => fmt(v, r.dp));
+      const total = r.vals.reduce((s: number, v: number) => s + v, 0);
+      const shown = result.slice(0, 500);
+      res.innerHTML = shown.map((s: string) => `<li>${s}</li>`).join('') + (result.length > 500 ? `<li>and ${result.length - 500} more (all are in Copy and CSV)</li>` : '');
+      sum.textContent = `Sum ${fmt(total, r.dp)} · smallest ${fmt(Math.min(...r.vals), r.dp)} · largest ${fmt(Math.max(...r.vals), r.dp)} · average ${fmt(total / r.vals.length, Math.max(r.dp, 2))}`;
+      say.textContent = `${result.length} ${r.dp ? 'decimal' : 'whole'} number${result.length === 1 ? '' : 's'} between ${r.lo} and ${r.hi}${inp('uniq').checked ? ', none repeated' : ', repeats allowed'}. Every value in the range is equally likely.`;
+    } else {
+      const items = inp('items').value.split('\n').map((s) => s.trim()).filter(Boolean);
+      if (!items.length) { err.textContent = 'Type at least one item, one per line.'; return; }
+      let n = inp('all').checked ? items.length : Math.floor(+inp('pick').value);
+      if (!(n >= 1)) { err.textContent = 'Pick at least 1 item.'; return; }
+      if (n > items.length) { err.textContent = `Your list has ${items.length} item${items.length === 1 ? '' : 's'}, so you cannot pick ${n}.`; return; }
+      const a = items.slice();
+      for (let i = a.length - 1; i > 0; i--) { const j = below(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+      result = a.slice(0, n);
+      res.innerHTML = result.map((s) => `<li></li>`).join('');
+      res.querySelectorAll('li').forEach((li, i) => (li.textContent = result[i]));
+      say.textContent = inp('all').checked ? `Your ${n} items in a fresh random order.` : `${n} of ${items.length} picked at random, none twice.`;
+    }
+  };
+
+  root.querySelectorAll('.rn-tabs button').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.m as 'num' | 'list';
+    root.querySelectorAll('.rn-tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    root.querySelectorAll('.rn-p').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== mode));
+    run();
+  }));
+  root.addEventListener('input', run);
+  $('.rn-go').addEventListener('click', run);
+  $('.rn-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(result.join(mode === 'num' ? ', ' : '\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  $('.rn-csv').addEventListener('click', () => {
+    if (!result.length) return;
+    const q = (s: string) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+    const csv = 'number,value\n' + result.map((v, i) => `${i + 1},${q(v)}`).join('\n') + '\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = mode === 'num' ? 'random-numbers.csv' : 'random-picks.csv';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  run();
+</script>

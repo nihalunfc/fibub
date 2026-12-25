@@ -1,0 +1,256 @@
+---
+// #T1824 MHD solver: 1D ideal magnetohydrodynamics with Rusanov, HLL and HLLD fluxes, wave speeds and the Alfvén wave test.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax ms">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-seg ms-mode" role="group" aria-label="Problem type"><button type="button" data-m="riemann" aria-pressed="true">Two plasmas (Riemann problem)</button><button type="button" data-m="alfven" aria-pressed="false">Alfvén wave</button></div>
+    <div class="ms-rie">
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Example <select class="ms-pre"></select></label>
+        <label>Field along x, Bₓ (constant) <input class="ms-bx" inputmode="decimal" /></label>
+        <label>Ratio of specific heats γ <input class="ms-g" inputmode="decimal" /></label>
+        <label>Discontinuity position x₀ (box is 0 to 1) <input class="ms-x0" inputmode="decimal" /></label>
+      </div>
+      <h3 style="margin:14px 0 8px;font-size:15px">Left state</h3>
+      <div class="ax-grid ms-left">
+        <label>ρ <input data-k="rho" inputmode="decimal" /></label><label>uₓ <input data-k="u" inputmode="decimal" /></label><label>u_y <input data-k="v" inputmode="decimal" /></label><label>u_z <input data-k="w" inputmode="decimal" /></label><label>B_y <input data-k="By" inputmode="decimal" /></label><label>B_z <input data-k="Bz" inputmode="decimal" /></label><label>p <input data-k="p" inputmode="decimal" /></label>
+      </div>
+      <h3 style="margin:14px 0 8px;font-size:15px">Right state</h3>
+      <div class="ax-grid ms-right">
+        <label>ρ <input data-k="rho" inputmode="decimal" /></label><label>uₓ <input data-k="u" inputmode="decimal" /></label><label>u_y <input data-k="v" inputmode="decimal" /></label><label>u_z <input data-k="w" inputmode="decimal" /></label><label>B_y <input data-k="By" inputmode="decimal" /></label><label>B_z <input data-k="Bz" inputmode="decimal" /></label><label>p <input data-k="p" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">Two uniform plasmas meet at x₀ at time 0. Units are arbitrary but consistent, and the magnetic pressure is B²/2 (the convention of Athena and PLUTO; to use Gaussian units divide B by √(4π)). The field component Bₓ along the tube is the same everywhere in one dimension, so ∇·B = 0 is built in.</p>
+    </div>
+    <div class="ms-alf" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>Amplitude of B⊥ <input class="ms-aamp" inputmode="decimal" /></label>
+        <label>Bₓ <input class="ms-abx" inputmode="decimal" /></label>
+        <label>Density ρ <input class="ms-arho" inputmode="decimal" /></label>
+        <label>Pressure p <input class="ms-ap" inputmode="decimal" /></label>
+        <label>γ <input class="ms-ag" inputmode="decimal" /></label>
+        <label>Periods to run <input class="ms-aper" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">A circularly polarised wave of wavelength 1 that travels along the field at the Alfvén speed Bₓ/√ρ is an exact solution of the nonlinear equations at any amplitude. Any change in its amplitude or shape after a number of periods is therefore the numerical scheme's error.</p>
+    </div>
+    <h3 style="margin:14px 0 8px;font-size:15px">Numerical method</h3>
+    <div class="ax-grid">
+      <label class="ms-trow">Time to run to <input class="ms-t" inputmode="decimal" /></label>
+      <label>Cells <input class="ms-n" inputmode="numeric" /></label>
+      <label>Scheme <select class="ms-sc"></select></label>
+      <label>Slope limiter <select class="ms-lim"></select></label>
+      <label>CFL number <input class="ms-cfl" inputmode="decimal" /></label>
+    </div>
+    <label class="ax-check ms-refrow" style="margin-top:10px"><input type="checkbox" class="ms-ref" checked /> Also run a finer reference (HLLD, MC limiter) and compare the three schemes against it</label>
+    <p class="ax-help">Scheme: how the flux between two cells is worked out. HLLD keeps the Alfvén and slow waves apart as well as the contact; HLL joins them into one smeared fan; Rusanov is the most diffusive and the most robust. Limiter: "none" is first order; the others make it second order (MUSCL) and stop wiggles. CFL: the time step as a fraction of the time the fastest wave takes to cross a cell.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small ms-run">Run</button><button type="button" class="btn secondary small ms-stop" hidden>Stop</button><span class="ms-prog ax-help" aria-live="polite"></span></div>
+    <p class="ax-err ms-err" hidden></p>
+  </div>
+
+  <div class="ax-card ms-res">
+    <h2>Result</h2>
+    <p class="ax-big ms-big"></p>
+    <dl class="ax-facts ms-facts"></dl>
+    <p class="ax-help ms-note"></p>
+    <div class="ax-scroll"><table class="ms-waves"></table></div>
+    <p class="ax-help ms-whelp">Linear wave speeds of each initial state: fast and slow magnetosonic waves, Alfvén waves, and the entropy (contact) wave that moves with the plasma. β is the gas pressure over the magnetic pressure.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="ms-figtitle">Profiles at the final time</h2>
+    <div class="ms-figs">
+      <canvas class="ax-fig ms-f1"></canvas><canvas class="ax-fig ms-f2"></canvas><canvas class="ax-fig ms-f3"></canvas><canvas class="ax-fig ms-f4"></canvas><canvas class="ax-fig ms-f5"></canvas><canvas class="ax-fig ms-f6"></canvas>
+    </div>
+    <p class="ax-help ms-fighelp">Dots are the chosen scheme; the line is the finer reference run (there is no exact solution for general MHD).</p>
+    <canvas class="ax-fig ms-f7" style="margin-top:10px"></canvas>
+    <p class="ax-help ms-f7help">Wave diagram: the linear characteristic speeds of the left (left-going waves) and right (right-going waves) states, drawn from the discontinuity. Nonlinear waves such as shocks run faster than these lines.</p>
+  </div>
+
+  <div class="ax-card ms-cmpcard">
+    <h2 class="ms-cmptitle">Which scheme is best here?</h2>
+    <div class="ax-scroll"><table class="ms-cmp"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ms-copy">Copy result</button><button type="button" class="btn secondary small ms-csv">Download profiles (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as H from '../../lib/sci/mhd-solver';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ms')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const KEYS = ['rho', 'u', 'v', 'w', 'By', 'Bz', 'p'] as const;
+  let mode: 'riemann' | 'alfven' = 'riemann';
+  const fill = (s: HTMLSelectElement, items: [string, string][]) => { s.replaceChildren(...items.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; })); };
+  fill(sel('.ms-pre'), [...H.PRESETS.map((p) => [p.id, p.name] as [string, string]), ['', 'Your own']]);
+  fill(sel('.ms-sc'), Object.entries(H.SCHEMES) as [string, string][]);
+  fill(sel('.ms-lim'), Object.entries(H.LIMITERS) as [string, string][]);
+  const side = (cls: string) => KEYS.map((k) => q<HTMLInputElement>(`${cls} [data-k=${k}]`));
+  const setSide = (cls: string, s: H.State) => side(cls).forEach((el, i) => { el.value = String(+(s as any)[KEYS[i]].toPrecision(6)); });
+  const readSide = (cls: string): H.State => { const v = side(cls).map((el) => num(el.value)); return { rho: v[0], u: v[1], v: v[2], w: v[3], By: v[4], Bz: v[5], p: v[6] }; };
+  const setPre = (p: H.MhdPreset) => { setSide('.ms-left', p.L); setSide('.ms-right', p.R); inp('.ms-bx').value = String(+p.Bx.toPrecision(6)); inp('.ms-g').value = String(+p.gamma.toPrecision(6)); inp('.ms-x0').value = String(p.x0); inp('.ms-t').value = String(p.tEnd); q('.ms-note').textContent = p.note; };
+
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '', job = 0, raf = 0;
+  const err = (m: string) => { q('.ms-err').textContent = m; q('.ms-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const table = (el: HTMLTableElement, head: string[], rows: string[][], rc: number[] = []) => {
+    el.innerHTML = '<thead><tr>' + head.map((h, i) => `<th${rc.includes(i) ? ' class="r"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody></tbody>';
+    rows.forEach((r) => { const tr = el.tBodies[0].insertRow(); r.forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (rc.includes(j)) td.className = 'r'; }); });
+  };
+  const wide = () => root.clientWidth > 760;
+  const CW = () => { const w = Math.max(300, Math.min(900, root.clientWidth - 40)); return wide() ? Math.floor((w - 12) / 2) : w; };
+  const CH = () => (CW() < 500 ? 230 : 260);
+
+  // run several simulations one after another in small chunks so the page stays responsive
+  function runJobs(runs: H.MhdRun[], label: string[], done: () => void) {
+    const id = ++job; cancelAnimationFrame(raf);
+    q('.ms-run').hidden = true; q('.ms-stop').hidden = false;
+    let k = 0;
+    const tick = () => {
+      if (id !== job) return;
+      const t0 = performance.now();
+      while (k < runs.length && performance.now() - t0 < 22) { runs[k].advance(8); if (runs[k].done) k++; }
+      const frac = k >= runs.length ? 1 : (k + runs[k].t / runs[k].S.tEnd) / runs.length;
+      q('.ms-prog').textContent = k >= runs.length ? '' : `${label[Math.min(k, runs.length - 1)]}: ${Math.round(frac * 100)} %`;
+      if (k < runs.length) raf = requestAnimationFrame(tick); else { q('.ms-run').hidden = false; q('.ms-stop').hidden = true; done(); }
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  q('.ms-stop').addEventListener('click', () => { job++; cancelAnimationFrame(raf); q('.ms-run').hidden = false; q('.ms-stop').hidden = true; q('.ms-prog').textContent = 'Stopped.'; });
+
+  function common() {
+    const tEnd = num(inp('.ms-t').value), n = Math.round(num(inp('.ms-n').value)), cfl = num(inp('.ms-cfl').value);
+    if (!(tEnd > 0) || !(tEnd < 1e4)) { err('Time to run to: above 0.'); return null; }
+    if (!(n >= 16 && n <= 4000)) { err('Cells: a whole number from 16 to 4000.'); return null; }
+    if (!(cfl > 0 && cfl <= 0.8)) { err('CFL number: above 0 and at most 0.8 (the second-order scheme is unstable above that).'); return null; }
+    return { tEnd, n, cfl, scheme: sel('.ms-sc').value as H.Scheme, limiter: sel('.ms-lim').value as H.Limiter };
+  }
+  const fmtV = (x: number) => (Number.isFinite(x) ? sig(x, 5) : 'n/a');
+
+  function computeRiemann() {
+    const c = common(); if (!c) return;
+    const L = readSide('.ms-left'), R = readSide('.ms-right'), Bx = num(inp('.ms-bx').value), g = num(inp('.ms-g').value), x0 = num(inp('.ms-x0').value);
+    if (![...Object.values(L), ...Object.values(R), Bx].every(Number.isFinite)) { err('Every state value must be a number.'); return; }
+    if (!(L.rho > 0 && R.rho > 0)) { err('Densities must be above 0.'); return; }
+    if (!(L.p > 0 && R.p > 0)) { err('Pressures must be above 0.'); return; }
+    if (!(g > 1 && g <= 10)) { err('γ must be above 1 (5/3 for a monatomic plasma, 2 in the Brio-Wu test).'); return; }
+    if (!(x0 > 0 && x0 < 1)) { err('Discontinuity position: between 0 and 1.'); return; }
+    err('');
+    const mk = (n: number, scheme: H.Scheme, limiter: H.Limiter) => new H.MhdRun({ init: H.riemannInit(L, R, x0), Bx, gamma: g, xmin: 0, xmax: 1, n, cfl: c.cfl, tEnd: c.tEnd, scheme, limiter, periodic: false });
+    const wantRef = inp('.ms-ref').checked, ratio = Math.max(2, Math.floor(800 / c.n));
+    const main = mk(c.n, c.scheme, c.limiter);
+    const others = (['rusanov', 'hll', 'hlld'] as H.Scheme[]).filter((s) => s !== c.scheme).map((s) => mk(c.n, s, c.limiter));
+    const ref = wantRef ? mk(c.n * ratio, 'hlld', 'mc') : null;
+    const runs = [main, ...(wantRef ? [...others, ref!] : [])], labels = ['Main run', ...(wantRef ? [...others.map((o) => o.S.scheme.toUpperCase() + ' for comparison'), 'Reference run'] : [])];
+    q('.ms-prog').textContent = 'Running...';
+    runJobs(runs, labels, () => {
+      const res = main.result(); if (res.failed) err(res.failed);
+      const rr = ref ? ref.result() : null;
+      const refc = rr ? Object.fromEntries(KEYS.map((k) => [k, H.coarsen((rr as any)[k], ratio)])) as Record<string, number[]> : null;
+      const e1 = refc ? H.l1Error(res.rho, refc.rho) : NaN;
+      q('.ms-big').textContent = res.failed ? 'The run stopped early' : refc ? `Mean density difference from the reference ${sig(e1, 3)}` : `Run complete: ${res.steps} time steps`;
+      const lw = H.characteristics(L, Bx, g), rw = H.characteristics(R, Bx, g);
+      const facts: [string, string, string][] = [['Time steps', String(res.steps), `to t = ${sig(res.t, 5)}`], ['Mass kept', `${sig((res.mass / res.mass0) * 100, 10)} %`, 'exact while waves stay inside the box'], ['Energy kept', `${sig((res.energy / res.energy0) * 100, 10)} %`, 'total energy incl. magnetic'], ['Density range', `${fmtV(Math.min(...res.rho))} to ${fmtV(Math.max(...res.rho))}`, 'ρ over the box'], ['Plasma β left, right', `${fmtV(H.plasmaBeta(L, Bx))}, ${fmtV(H.plasmaBeta(R, Bx))}`, 'gas pressure / magnetic pressure']];
+      q('.ms-facts').replaceChildren(...facts.map((f) => fact(...f)));
+      const names = ['fast left', 'Alfvén left', 'slow left', 'entropy / contact', 'slow right', 'Alfvén right', 'fast right'];
+      table(q<HTMLTableElement>('.ms-waves'), ['Wave', 'Speed from left state', 'Speed from right state'], names.map((nm, i) => [nm, fmtV(lw[i].speed), fmtV(rw[i].speed)]), [1, 2]);
+      const labs = ['density ρ', 'pressure p', 'velocity uₓ', 'velocity u_y', 'field B_y', 'field B_z'], ks = ['rho', 'p', 'u', 'v', 'By', 'Bz'] as const;
+      const lab = H.SCHEMES[c.scheme].split(' (')[0] + (c.limiter !== 'none' ? ' + ' + c.limiter : '');
+      ks.forEach((k, i) => {
+        const series: any[] = [{ name: lab, x: res.x, y: (res as any)[k], mode: 'points', marker: 'circle', size: 2.4, color: OKABE_ITO[0] }];
+        if (rr) series.push({ name: 'reference', x: rr.x, y: (rr as any)[k], mode: 'line', color: '#000000', width: 1.3 });
+        const f = chartFigure({ w: CW(), h: CH(), xLabel: 'position x', yLabel: labs[i], series, legend: i === 0 ? 'inside' : 'none' }, `${labs[i]} at t = ${c.tEnd}`);
+        figs[i] = f; paint(q<HTMLCanvasElement>('.ms-f' + (i + 1)), f);
+      });
+      // wave diagram
+      const ser: any[] = [], colour = (nm: string) => (nm.startsWith('fast') ? OKABE_ITO[0] : nm.startsWith('Alfv') ? OKABE_ITO[2] : OKABE_ITO[1]);
+      const addLine = (nm: string, sp: number, leftSide: boolean) => {
+        if (leftSide ? sp > 0 && !nm.startsWith('entropy') : false) return;
+        const xe = Math.max(0, Math.min(1, x0 + sp * c.tEnd)), te = sp === 0 ? c.tEnd : Math.min(c.tEnd, (xe - x0) / sp);
+        ser.push({ name: nm, x: [x0, xe], y: [0, te], mode: 'line', color: nm.startsWith('entropy') ? '#555555' : colour(nm), dash: nm.startsWith('Alfv') ? [5, 3] : nm.startsWith('slow') ? [2, 3] : nm.startsWith('entropy') ? [1, 3] : undefined, width: 1.8 });
+      };
+      lw.slice(0, 3).forEach((w) => addLine(w.name, w.speed, true)); addLine('entropy / contact', 0.5 * (lw[3].speed + rw[3].speed), false); rw.slice(4).forEach((w) => addLine(w.name, w.speed, false));
+      const f7 = chartFigure({ w: Math.max(300, Math.min(900, root.clientWidth - 40)), h: 300, xLabel: 'position x', yLabel: 'time t', xMin: 0, xMax: 1, yMin: 0, yMax: c.tEnd, series: ser, marks: [{ kind: 'vline', at: x0, color: '#888888', dash: [4, 3] }], legend: 'below' }, 'Wave diagram: fast, Alfvén and slow wave paths in position and time');
+      figs[6] = f7; paint(q<HTMLCanvasElement>('.ms-f7'), f7);
+      // comparison table
+      const rows: string[][] = [];
+      const cmp = [main, ...others];
+      cmp.forEach((r0) => { const r = r0.result(); const e = refc && !r.failed ? KEYS.slice(0, 1).map((k) => H.l1Error((r as any)[k], refc[k])) : []; const eb = refc && !r.failed ? H.l1Error(r.By, refc.By) : NaN; rows.push([H.SCHEMES[r0.S.scheme].split(' (')[0] + (r0 === main ? ' (shown)' : ''), r.failed ? 'failed' : e.length ? sig(e[0], 3) : 'n/a', r.failed ? '' : Number.isFinite(eb) ? sig(eb, 3) : 'n/a', String(r.steps)]); });
+      q('.ms-cmpcard .ax-scroll').hidden = !wantRef;
+      if (wantRef) table(q<HTMLTableElement>('.ms-cmp'), [`Scheme (${H.LIMITERS[c.limiter]})`, 'Mean ρ difference', 'Mean B_y difference', 'Steps'], rows, [1, 2, 3]);
+      copyText = [`MHD solver: left (rho, u, v, w, By, Bz, p) = (${KEYS.map((k) => L[k]).join(', ')}), right = (${KEYS.map((k) => R[k]).join(', ')}), Bx = ${Bx}, gamma = ${g}, x0 = ${x0}, t = ${c.tEnd}`, `${H.SCHEMES[c.scheme]}, limiter ${c.limiter}, ${c.n} cells, CFL ${c.cfl}`, ...facts.map((f) => `${f[0]}: ${f[1]}`), ...names.map((nm, i) => `${nm}: left ${fmtV(lw[i].speed)}, right ${fmtV(rw[i].speed)}`)].join('\n');
+      csvText = csv([['x', 'rho', 'u', 'v', 'w', 'By', 'Bz', 'p', ...(rr ? KEYS.map((k) => k + '_ref') : [])], ...res.x.map((x, i) => [x, res.rho[i], res.u[i], res.v[i], res.w[i], res.By[i], res.Bz[i], res.p[i], ...(refc ? KEYS.map((k) => refc[k][i]) : [])])]);
+      report = [{ title: 'Problem', facts: [['Left state', KEYS.map((k) => `${k} ${L[k]}`).join(', ')], ['Right state', KEYS.map((k) => `${k} ${R[k]}`).join(', ')], ['Bx, γ, x0', `${Bx}, ${g}, ${x0}`], ['Method', `${H.SCHEMES[c.scheme]}, ${c.limiter}, ${c.n} cells, CFL ${c.cfl}, t = ${c.tEnd}`]] }, { title: 'Linear wave speeds', table: { head: ['Wave', 'Left state', 'Right state'], rows: names.map((nm, i) => [nm, fmtV(lw[i].speed), fmtV(rw[i].speed)]), align: ['l', 'r', 'r'] as ('l' | 'r')[] } }, ...ks.map((_, i) => ({ title: `Profile: ${labs[i]}`, figure: figs[i]! })), { title: 'Wave diagram', figure: f7 }, ...(wantRef ? [{ title: 'Schemes compared', table: { head: ['Scheme', 'Mean ρ difference', 'Mean B_y difference', 'Steps'], rows, align: ['l', 'r', 'r', 'r'] as ('l' | 'r')[] } }] : [])];
+    });
+  }
+
+  function computeAlfven() {
+    const c = common(); if (!c) return;
+    const A = { amp: num(inp('.ms-aamp').value), Bx: num(inp('.ms-abx').value), rho: num(inp('.ms-arho').value), p: num(inp('.ms-ap').value), gamma: num(inp('.ms-ag').value) }, per = num(inp('.ms-aper').value);
+    if (!(A.amp > 0) || !(A.Bx !== 0 && Number.isFinite(A.Bx)) || !(A.rho > 0) || !(A.p > 0) || !(A.gamma > 1)) { err('Amplitude, density, pressure above 0, Bₓ not 0, γ above 1.'); return; }
+    if (!(per > 0 && per <= 50)) { err('Periods: above 0 and at most 50.'); return; }
+    err('');
+    const sc: H.Scheme[] = ['rusanov', 'hll', 'hlld'];
+    const runs = sc.map((s) => new H.MhdRun(H.alfvenSetup(A, c.n, per, s, c.limiter, c.cfl)));
+    runJobs(runs, sc.map((s) => H.SCHEMES[s].split(' (')[0]), () => {
+      const T = H.alfvenPeriod(A), mainI = sc.indexOf(c.scheme), main = runs[mainI], res = main.result(); if (res.failed) err(res.failed);
+      const exact = res.x.map((x) => H.alfvenState(A, x, res.t));
+      const e = H.l1Error(res.By, exact.map((s) => s.By)) / A.amp;
+      q('.ms-big').textContent = res.failed ? 'The run stopped early' : `Amplitude kept after ${sig(per, 3)} periods: ${sig((main.history[main.history.length - 1].amp / main.history[0].amp) * 100, 5)} %`;
+      const dec = runs.map((r) => H.decayPerPeriod(r.history, T));
+      q('.ms-facts').replaceChildren(fact('Alfvén speed', sig(Math.abs(A.Bx) / Math.sqrt(A.rho), 6), 'Bₓ / √ρ'), fact('One period', sig(T, 6), 'time to cross one wavelength'), fact('Mean error in B_y', `${sig(e * 100, 3)} %`, 'of the amplitude, against the exact wave'), fact('Damping per period', sig(dec[mainI], 3), 'e-folding rate of the amplitude, per period'), fact('Time steps', String(res.steps), `${c.n} cells`));
+      q('.ms-note').textContent = 'The exact wave keeps its shape and its amplitude forever; every scheme damps it a little, and HLLD with a good limiter damps it least.';
+      table(q<HTMLTableElement>('.ms-waves'), ['Scheme', 'Amplitude kept', 'Damping per period'], sc.map((s, i) => [H.SCHEMES[s].split(' (')[0], runs[i].failed ? 'failed' : `${sig((runs[i].history[runs[i].history.length - 1].amp / runs[i].history[0].amp) * 100, 5)} %`, runs[i].failed ? '' : sig(dec[i], 3)]), [1, 2]);
+      const xf = Array.from({ length: 401 }, (_, i) => i / 400);
+      const mk = (k: 'By' | 'Bz', nm: string): Figure => chartFigure({ w: CW(), h: CH(), xLabel: 'position x', yLabel: nm, series: [{ name: H.SCHEMES[c.scheme].split(' (')[0], x: res.x, y: (res as any)[k], mode: 'points', marker: 'circle', size: 2.4, color: OKABE_ITO[0] }, { name: 'exact', x: xf, y: xf.map((x) => (H.alfvenState(A, x, res.t) as any)[k]), mode: 'line', color: '#000000', width: 1.3 }], legend: k === 'By' ? 'inside' : 'none' }, `${nm} after ${per} periods`);
+      figs = [mk('By', 'field B_y'), mk('Bz', 'field B_z')];
+      figs.forEach((f, i) => paint(q<HTMLCanvasElement>('.ms-f' + (i + 1)), f!));
+      const f3 = chartFigure({ w: CW(), h: CH(), xLabel: 'time (Alfvén periods)', yLabel: 'rms of B⊥', yMin: 0, series: sc.map((s, i) => ({ name: H.SCHEMES[s].split(' (')[0], x: runs[i].history.map((h) => h.t / T), y: runs[i].history.map((h) => h.amp), mode: 'line' as const, color: OKABE_ITO[i], width: 1.8 })).concat([{ name: 'exact', x: [0, per], y: [A.amp, A.amp], mode: 'line' as const, color: '#000000', width: 1.2 }]), legend: 'below' }, 'Amplitude of the Alfvén wave against time for each scheme');
+      figs[2] = f3; paint(q<HTMLCanvasElement>('.ms-f3'), f3);
+      q('.ms-cmpcard .ax-scroll').hidden = true;
+      copyText = `Alfvén wave: amplitude ${A.amp}, Bx ${A.Bx}, rho ${A.rho}, p ${A.p}, ${c.n} cells, ${per} periods, ${H.SCHEMES[c.scheme]}, limiter ${c.limiter}\n${q('.ms-big').textContent}\nDamping per period: ${sc.map((s, i) => `${s} ${sig(dec[i], 3)}`).join(', ')}`;
+      csvText = csv([['x', 'By', 'Bz', 'By_exact', 'Bz_exact'], ...res.x.map((x, i) => [x, res.By[i], res.Bz[i], exact[i].By, exact[i].Bz])]);
+      report = [{ title: 'Problem', facts: [['Wave', `amplitude ${A.amp}, Bx ${A.Bx}, rho ${A.rho}, p ${A.p}, gamma ${A.gamma}`], ['Method', `${c.n} cells, ${per} periods, ${H.SCHEMES[c.scheme]}, ${c.limiter}`], ['Damping per period', sig(dec[mainI], 3)]] }, { title: 'B_y', figure: figs[0]! }, { title: 'B_z', figure: figs[1]! }, { title: 'Amplitude against time', figure: f3 }];
+    });
+  }
+
+  const compute = () => { try { mode === 'riemann' ? computeRiemann() : computeAlfven(); } catch (e) { err('Something went wrong with these numbers. Try an example again.'); q('.ms-run').hidden = false; q('.ms-stop').hidden = true; } };
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 500); };
+  const setMode = (m: 'riemann' | 'alfven') => {
+    mode = m; root.querySelectorAll<HTMLButtonElement>('.ms-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.ms-rie').hidden = m !== 'riemann'; q('.ms-alf').hidden = m !== 'alfven'; q('.ms-trow').hidden = m !== 'riemann'; q('.ms-refrow').hidden = m !== 'riemann'; q('.ms-whelp').hidden = m !== 'riemann'; q('.ms-f7').hidden = m !== 'riemann'; q('.ms-f7help').hidden = m !== 'riemann';
+    ['.ms-f4', '.ms-f5', '.ms-f6'].forEach((c) => { q(c).hidden = m !== 'riemann'; }); q('.ms-cmptitle').hidden = m !== 'riemann';
+    q('.ms-fighelp').textContent = m === 'riemann' ? 'Dots are the chosen scheme; the line is the finer reference run (there is no exact solution for general MHD).' : 'Dots are the chosen scheme; the line is the exact wave. The third plot shows the amplitude of every scheme against time.';
+    if (m === 'riemann') { setPre(H.PRESETS.find((p) => p.id === sel('.ms-pre').value) ?? H.PRESETS[0]); inp('.ms-n').value = '200'; sel('.ms-sc').value = 'hlld'; sel('.ms-lim').value = 'mc'; }
+    else { inp('.ms-aamp').value = '0.1'; inp('.ms-abx').value = '1'; inp('.ms-arho').value = '1'; inp('.ms-ap').value = '0.1'; inp('.ms-ag').value = String(5 / 3); inp('.ms-aper').value = '3'; inp('.ms-n').value = '64'; sel('.ms-sc').value = 'hlld'; sel('.ms-lim').value = 'mc'; q('.ms-note').textContent = ''; }
+    compute();
+  };
+  root.querySelectorAll<HTMLButtonElement>('.ms-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as any)));
+  sel('.ms-pre').addEventListener('change', () => { const p = H.PRESETS.find((x) => x.id === sel('.ms-pre').value); if (p) { setPre(p); compute(); } });
+  root.querySelectorAll('.ms-left input, .ms-right input, .ms-bx, .ms-g, .ms-x0').forEach((el) => el.addEventListener('input', () => { sel('.ms-pre').value = ''; later(); }));
+  ['.ms-t', '.ms-n', '.ms-cfl', '.ms-aamp', '.ms-abx', '.ms-arho', '.ms-ap', '.ms-ag', '.ms-aper'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.ms-sc', '.ms-lim'].forEach((c) => sel(c).addEventListener('change', later));
+  inp('.ms-ref').addEventListener('change', later);
+  q('.ms-run').addEventListener('click', compute);
+  q('.ms-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'mhd-solver-profiles.csv', 'text/csv'));
+  q('.ms-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ms-copy').textContent = 'Copied'; } catch { q('.ms-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ms-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { for (let i = 0; i < 7; i++) if (figs[i]) paint(q<HTMLCanvasElement>('.ms-f' + (i + 1)), figs[i]!); });
+  wireDownloads(q('.dl'), () => ({ title: 'MHD solver', subtitle: copyText.split('\n')[0] ?? '', file: 'mhd-solver', sections: report }));
+  inp('.ms-cfl').value = '0.4'; setPre(H.PRESETS[0]); sel('.ms-pre').value = 'briowu'; setMode('riemann');
+</script>
+
+<style is:inline>
+  .ms .ms-big { margin: 0 0 12px; }
+  .ms .ms-facts { margin-bottom: 12px; }
+  .ms .ms-figs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 761px) { .ms .ms-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ms .ms-waves td { white-space: normal; }
+  .ms .ms-trow[hidden], .ms .ms-refrow[hidden] { display: none; }
+</style>

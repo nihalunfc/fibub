@@ -1,0 +1,260 @@
+---
+// #T1767 Competing risks: cumulative incidence (Aalen-Johansen), Gray's test, cause-specific Cox.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax cr">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="cr-ex"><option value="ex" selected>Relapse or death without relapse after two treatments</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="cr-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".cr-data" maxMB={5} maxCols={30} maxRows={50000} />
+    <p class="ax-help">One row per person: the follow-up time, a status (0 = censored, 1, 2, 3 … = the type of event that ended follow-up) and, if you like, a group column and numeric covariates for the Cox models. Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Columns and options</h2>
+    <div class="ax-grid">
+      <label>Time <select class="cr-t"></select></label>
+      <label>Status (0 = censored) <select class="cr-s"></select></label>
+      <label>Group (optional) <select class="cr-g"></select></label>
+      <label>Cause of interest <select class="cr-cause"></select></label>
+      <label>Confidence level <select class="cr-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+      <label>Interval type <select class="cr-ci"><option value="loglog" selected>Log-log (stays inside 0 to 1)</option><option value="plain">Plain (estimate ± z SE)</option></select></label>
+    </div>
+    <label style="margin-top:10px">Names of the event types, in order of status code (optional, for example Relapse, Death)
+      <input class="cr-names" spellcheck="false" value="Relapse, Death" style="width:100%;box-sizing:border-box" /></label>
+    <label style="margin-top:10px">Report the cumulative incidence at these times (same unit as time)
+      <input class="cr-times" spellcheck="false" value="12, 24, 36" style="width:100%;box-sizing:border-box" /></label>
+    <fieldset>
+      <legend>Covariates for the cause-specific Cox models (optional numeric columns)</legend>
+      <div class="cr-xs"></div>
+    </fieldset>
+    <p class="ax-help">With competing events, a person who has one type of event can never have the other. The cumulative incidence is the real chance of seeing each event type by a given time. Do not use 1 − Kaplan-Meier for it: that overstates it (shown below).</p>
+    <p class="ax-err cr-err" hidden></p>
+  </div>
+
+  <div class="ax-card cr-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big cr-big" aria-live="polite"></p>
+    <p class="cr-say"></p>
+    <h3>Who had what</h3>
+    <div class="ax-scroll"><table class="cr-counts"></table></div>
+    <h3>Cumulative incidence at chosen times</h3>
+    <div class="ax-scroll"><table class="cr-at"></table></div>
+    <p class="ax-help cr-athelp"></p>
+    <h3 class="cr-grayh">Gray’s test: do the groups differ?</h3>
+    <p class="cr-graysay"></p>
+    <div class="ax-scroll cr-grayw"><table class="cr-gray"></table></div>
+    <h3>Cause-specific Cox models</h3>
+    <div class="ax-scroll"><table class="cr-cox"></table></div>
+    <p class="ax-help cr-coxhelp"></p>
+    <h3>Why not 1 − Kaplan-Meier?</h3>
+    <p class="cr-naivesay"></p>
+    <div class="ax-scroll"><table class="cr-naive"></table></div>
+    <h3>Plots</h3>
+    <div class="ax-grid" style="max-width:640px"><label>Plot <select class="cr-plot"><option value="cif" selected>Cumulative incidence by group (dashed = interval)</option><option value="stack">Stacked by event type (one group)</option><option value="naive">Naive 1 − KM against cumulative incidence</option></select></label><label class="cr-pgl" hidden>Group <select class="cr-pg"></select></label></div>
+    <canvas class="ax-fig cr-fig" role="img" aria-label="Cumulative incidence plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small cr-svg">Plot as SVG</button></div>
+    <details class="cr-work"><summary>Show the method</summary><div class="cr-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small cr-copy">Copy result</button>
+      <button type="button" class="btn secondary small cr-csv">Tables CSV</button>
+      <button type="button" class="btn secondary small cr-csvc">Curves CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cr h3 { margin: 16px 0 6px; font-size: 15px; }
+  .cr fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .cr legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .cr .cr-xs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .cr .cr-xs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .cr td, .cr th { white-space: nowrap; }
+  .cr .cr-say, .cr .cr-graysay, .cr .cr-naivesay { margin: 6px 0; }
+  .cr .cr-work summary { cursor: pointer; padding: 4px 0; }
+  .cr .cr-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .cr canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .cr canvas.ax-fig, html.red-mode .cr canvas.ax-fig { background: transparent; }
+</style>
+
+<script>
+  import { csv, num } from '../../lib/sci/num';
+  import * as C from '../../lib/sci/competing-risks';
+  import { g, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.cr-data');
+  box.value = C.EXAMPLE;
+  type St = { d: C.Data; steps: C.Step[][]; cifs: C.Cif[][]; causeNames: string[]; conf: number };
+  let table: { head: string[]; rows: string[][] } | null = null, st: St | null = null, fig: Figure | null = null, drawFn: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, report: Section[] = [], csvRows: (string | number)[][] = [], curveRows: (string | number)[][] = [], copyText = '';
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 3) : '–');
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+  const pct = (v: number) => `${(100 * v).toFixed(1)} %`;
+  const tint = (hex: string, k: number) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return '#' + c.map((v) => Math.round(v + (255 - v) * k).toString(16).padStart(2, '0')).join(''); };
+
+  function numericCol(j: number) { const v = table!.rows.map((r) => r[j]).filter((x) => x !== '' && !/^(na|nan)$/i.test(x)); return v.length > 0 && v.every((x) => !Number.isNaN(num(x))); }
+  function readData(pre?: boolean) {
+    try { const t = C.tableFrom(box.value); table = t; } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.head, find = (re: RegExp, d: number) => { const i = h.findIndex((x) => re.test(x)); return i >= 0 ? i : Math.min(d, h.length - 1); };
+    const keep = (c: string, d: string) => (h.includes(sel(c).value) ? sel(c).value : d);
+    const tcol = pre ? 'time' : keep('.cr-t', h[find(/time|day|month|year|follow|surv/i, 0)]), scol = pre ? 'status' : keep('.cr-s', h[find(/status|event|cause|type/i, 1)]);
+    sel('.cr-t').replaceChildren(...h.map((c) => new Option(c, c, false, c === tcol)));
+    sel('.cr-s').replaceChildren(...h.map((c) => new Option(c, c, false, c === scol)));
+    const gcol = pre ? 'group' : h.includes(sel('.cr-g').value) && sel('.cr-g').value !== tcol && sel('.cr-g').value !== scol ? sel('.cr-g').value : '';
+    sel('.cr-g').replaceChildren(new Option('none', '', false, gcol === ''), ...h.map((c) => new Option(c, c, false, c === gcol)));
+    refreshXs(pre ? ['age'] : undefined);
+    calc();
+  }
+  function refreshXs(keep?: string[]) {
+    const h = table!.head, bad = [sel('.cr-t').value, sel('.cr-s').value, sel('.cr-g').value], prev = keep ?? checked(q('.cr-xs'));
+    const cand = h.filter((c, i) => numericCol(i) && !bad.includes(c));
+    checkList(q('.cr-xs'), cand, prev.filter((c) => cand.includes(c)));
+  }
+  function showError(m: string) { const e = q('.cr-err'); e.textContent = m; e.hidden = false; q('.cr-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    const h = table.head;
+    try {
+      const ti = h.indexOf(sel('.cr-t').value), si = h.indexOf(sel('.cr-s').value), gname = sel('.cr-g').value, gi = gname ? h.indexOf(gname) : -1, xs = checked(q('.cr-xs')), xi = xs.map((c) => h.indexOf(c));
+      if (new Set([ti, si, gi]).size < (gi >= 0 ? 3 : 2)) throw new Error('Time, status and group must be three different columns.');
+      const d = C.readData(table.rows, { time: ti, status: si, group: gi, covs: xi, names: xs });
+      const conf = Number(sel('.cr-conf').value), ct = sel('.cr-ci').value as 'loglog' | 'plain';
+      const labels = q<HTMLInputElement>('.cr-names').value.split(',').map((s) => s.trim());
+      const causeNames = d.causes.map((c, k) => labels[c - 1] || labels[k] || `Event ${c}`);
+      const cur = sel('.cr-cause').value;
+      sel('.cr-cause').replaceChildren(...d.causes.map((c, k) => new Option(causeNames[k], String(k), false, String(k) === cur)));
+      const pgv = sel('.cr-pg').value; sel('.cr-pg').replaceChildren(...d.groups.map((x) => new Option(x, x, false, x === pgv)));
+      const steps = d.groups.map((gname2) => { const idx = d.group.map((x, k) => (x === gname2 ? k : -1)).filter((k) => k >= 0); return C.steps(idx.map((k) => d.time[k]), idx.map((k) => d.status[k]), d.causes); });
+      const cifs = steps.map((s) => d.causes.map((_, k) => C.cuminc(s, k, conf, ct)));
+      st = { d, steps, cifs, causeNames, conf };
+      q('.cr-err').hidden = true; q('.cr-out').hidden = false;
+      render();
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function render() {
+    const { d, steps, cifs, causeNames, conf } = st!, lvl = `${Math.round(conf * 100)} %`, ci = Number(sel('.cr-cause').value) || 0, multi = d.groups.length > 1;
+    const times = q<HTMLInputElement>('.cr-times').value.split(/[,;\s]+/).map(Number).filter((v) => Number.isFinite(v) && v >= 0);
+    const tmax = Math.max(...d.time);
+    // counts
+    const nh = ['Group', 'People', 'Censored', ...causeNames.map((c) => c)], nr = d.groups.map((gname, gi) => [gname, String(steps[gi][0].n), String(steps[gi].reduce((s, x) => s + x.c, 0)), ...d.causes.map((_, k) => String(steps[gi].reduce((s, x) => s + x.d[k], 0)))]);
+    fillTable(q('.cr-counts'), nh, nr); q('.cr-counts').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    // at times
+    const ah = ['Group', 'Event', ...times.map((t) => `By ${t}`)], ar: string[][] = [];
+    d.groups.forEach((gname, gi) => d.causes.forEach((_, k) => { const v = C.atTimes(cifs[gi][k], times); ar.push([k === 0 ? gname : '', causeNames[k], ...v.map((x, i) => (times[i] > tmax ? 'beyond follow-up' : `${pct(x.est)} (${pct(x.lo)} to ${pct(x.hi)})`))]); }));
+    fillTable(q('.cr-at'), ah, ar); q('.cr-at').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[1] as HTMLElement).className = ''; });
+    q('.cr-athelp').textContent = `Estimated chance of each event type having happened by that time (Aalen-Johansen), with ${lvl} intervals. The chances add up to the chance of any event.`;
+    // gray
+    let gr: { cause: number; r: C.GrayResult | null }[] = [];
+    q('.cr-grayh').hidden = q('.cr-graysay').hidden = q('.cr-grayw').hidden = !multi;
+    let grh = ['Event', 'Gray’s χ²', 'df', 'p'], grr: string[][] = [];
+    if (multi) {
+      gr = d.causes.map((_, k) => ({ cause: k, r: C.grayTest(steps, k) }));
+      grr = gr.map((x) => [causeNames[x.cause], x.r ? f3(x.r.stat) : '–', x.r ? String(x.r.df) : '–', x.r ? pv(x.r.p) : '–']);
+      fillTable(q('.cr-gray'), grh, grr); q('.cr-gray').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+      const sg = gr.filter((x) => x.r && x.r.p < 0.05).map((x) => causeNames[x.cause]);
+      q('.cr-graysay').textContent = sg.length ? `The cumulative incidence differs between the groups for: ${sg.join(', ')} (p < 0.05).` : 'No clear difference between the groups in the cumulative incidence of any event type.';
+    }
+    // cox
+    const useG = multi, coxH = ['Event', 'Term', 'Hazard ratio', `${lvl} CI`, 'p'], coxR: string[][] = [];
+    d.causes.forEach((c, k) => { const r = C.causeCox(d, c, useG, d.xNames.length > 0); if (r) r.res.terms.forEach((t, i) => coxR.push([i === 0 ? causeNames[k] : '', t.name, f3(t.hr), `${f3(t.lo)} to ${f3(t.hi)}`, pv(t.p)])); else coxR.push([causeNames[k], 'too few events or no term to fit', '', '', '']); });
+    fillTable(q('.cr-cox'), coxH, coxR); q('.cr-cox').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[1] as HTMLElement).className = ''; });
+    q('.cr-coxhelp').textContent = 'Each event type gets its own Cox model in which the other event types are treated as censored. A hazard ratio above 1 means a higher rate of that event at any moment (it is not the same as a higher cumulative incidence). ' + (multi ? `Groups are compared with ${d.groups[0]}.` : '');
+    // naive
+    const nvh = ['Group', 'Event', 'Time', '1 − KM (naive)', 'Cumulative incidence', 'Overstated by'], nvr: string[][] = [], tN = times.filter((t) => t <= tmax);
+    const tt = tN.length ? tN[tN.length - 1] : tmax;
+    d.groups.forEach((gname, gi) => { const nk = C.naiveKm(steps[gi], ci), a = C.stepAt(nk.t, nk.est, tt), b = C.stepAt(cifs[gi][ci].t, cifs[gi][ci].est, tt); nvr.push([gname, causeNames[ci], String(tt), pct(a), pct(b), b > 0 ? `${((a / b - 1) * 100).toFixed(0)} %` : '–']); });
+    fillTable(q('.cr-naive'), nvh, nvr); q('.cr-naive').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[1] as HTMLElement).className = ''; });
+    q('.cr-naivesay').textContent = 'Treating the other event types as censored and computing 1 − Kaplan-Meier assumes those people could still have this event later. They cannot, so the naive curve is too high whenever a competing event happens. The gap grows with the number of competing events.';
+    // headline
+    const first = nvr[0];
+    q('.cr-big').textContent = `${causeNames[ci]}: ${pct(C.stepAt(cifs[0][ci].t, cifs[0][ci].est, tt))} by ${tt}${multi ? ` in ${d.groups[0]}` : ''}` + (multi && gr.length ? `; Gray’s test p ${pv(gr[ci].r?.p ?? NaN).startsWith('<') ? pv(gr[ci].r?.p ?? NaN) : '= ' + pv(gr[ci].r?.p ?? NaN)}` : '');
+    q('.cr-say').textContent = `N = ${d.time.length}${d.dropped ? ` (${d.dropped} row${d.dropped === 1 ? '' : 's'} with a missing value left out)` : ''}; ${d.causes.length} event type${d.causes.length === 1 ? '' : 's'}. Status codes: ${d.causes.map((c, k) => `${c} = ${causeNames[k]}`).join(', ')}. The naive estimate for the first group is ${first[3]} against the true ${first[4]}.`;
+    plot();
+    q('.cr-workbody').replaceChildren(...[
+      'Cumulative incidence of event type k: F_k(t) = Σ over event times tj ≤ t of S(tj−) · d_kj / n_j, where S is the Kaplan-Meier survival for any event (the Aalen-Johansen estimator), n_j the number still at risk and d_kj the events of type k. The variance is the delta-method recursion of Aalen (1978) used by R cmprsk; intervals use the log(−log) transformation or the plain normal form.',
+      'Gray’s test compares the cumulative incidence of one event type across groups. The statistic is the weighted logrank-type score Σ [d1k − Rk · D1 / R], where the “risk set” Rk keeps people who had a competing event in the risk set (Rk = nk (1 − Fk) / Sk). Its variance is worked out by the delta method on the hazard increments, treating the number at risk as moving with them; it follows Gray (1988) and agrees with R cmprsk within about 2 % on the χ².',
+      'Cause-specific Cox models treat the other event types as censored (Efron’s method for ties). They describe how the rate of one event changes with the group or a covariate; they are not the Fine-Gray model for the cumulative incidence.',
+      'Checked against R cmprsk (cuminc) and survival (coxph, survfit).',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    // curves csv
+    curveRows = [['group', 'event', 'time', 'cumulative incidence', 'se', 'lower', 'upper']];
+    d.groups.forEach((gname, gi) => d.causes.forEach((_, k) => { const c = cifs[gi][k]; c.t.forEach((t, i) => curveRows.push([gname, causeNames[k], t, c.est[i], c.se[i], c.lo[i], c.hi[i]])); }));
+    csvRows = [nh, ...nr, [], ah, ...ar, [], ...(multi ? [grh, ...grr, []] : []), coxH, ...coxR, [], nvh, ...nvr];
+    copyText = [q('.cr-big').textContent, q('.cr-say').textContent, '', ah.join('\t'), ...ar.map((r) => r.join('\t')), '', ...(multi ? [grh.join('\t'), ...grr.map((r) => r.join('\t')), ''] : []), coxH.join('\t'), ...coxR.map((r) => r.join('\t'))].join('\n');
+    report = [
+      { title: 'Competing risks', text: [q('.cr-big').textContent!, q('.cr-say').textContent!] },
+      { title: 'Counts', table: { head: nh, rows: nr, align: nh.map((_, i) => (i ? 'r' : 'l')) as any } },
+      { title: 'Cumulative incidence at chosen times', table: { head: ah, rows: ar, align: ah.map((_, i) => (i > 1 ? 'r' : 'l')) as any }, text: [q('.cr-athelp').textContent!] },
+      ...(multi ? [{ title: 'Gray’s test', text: [q('.cr-graysay').textContent!], table: { head: grh, rows: grr, align: ['l', 'r', 'r', 'r'] as any } }] : []),
+      { title: 'Cause-specific Cox models', table: { head: coxH, rows: coxR, align: ['l', 'l', 'r', 'r', 'r'] as any }, text: [q('.cr-coxhelp').textContent!] },
+      { title: 'Naive 1 − Kaplan-Meier', table: { head: nvh, rows: nvr, align: ['l', 'l', 'r', 'r', 'r', 'r'] as any }, text: [q('.cr-naivesay').textContent!] },
+      ...(fig ? [{ title: 'Plot', figure: fig }] : []),
+    ] as Section[];
+  }
+
+  const stepPts = (t: number[], v: number[], x1: number): [number, number][] => { const p: [number, number][] = [[0, 0]]; let last = 0; t.forEach((x, i) => { if (v[i] !== last) { p.push([x, last]); p.push([x, v[i]]); last = v[i]; } }); p.push([x1, last]); return p; };
+  function plot() {
+    const { d, steps, cifs, causeNames } = st!, kind = sel('.cr-plot').value, ci = Number(sel('.cr-cause').value) || 0, tmax = Math.max(...d.time);
+    q('.cr-pgl').hidden = kind !== 'stack';
+    const gcol = (i: number) => OKABE_ITO[i % 8];
+    if (kind === 'cif') {
+      const series: any[] = [];
+      d.groups.forEach((gname, gi) => { const c = cifs[gi][ci], pts = stepPts(c.t, c.est, tmax), lo = stepPts(c.t, c.lo, tmax), hi = stepPts(c.t, c.hi, tmax); series.push({ name: gname, x: pts.map((p) => p[0]), y: pts.map((p) => p[1]), mode: 'line', color: gcol(gi), width: 2.2 }, { name: '', x: lo.map((p) => p[0]), y: lo.map((p) => p[1]), mode: 'line', color: gcol(gi), dash: [4, 3], width: 1 }, { name: '', x: hi.map((p) => p[0]), y: hi.map((p) => p[1]), mode: 'line', color: gcol(gi), dash: [4, 3], width: 1 }); });
+      const ch = { xLabel: 'Time', yLabel: `Cumulative incidence of ${causeNames[ci]}`, h: 360, yMin: 0, xMin: 0, xMax: tmax, legend: 'below' as const, series };
+      drawFn = (P, w, h, pal) => { drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }); };
+    } else if (kind === 'stack') {
+      const gi = Math.max(0, d.groups.indexOf(sel('.cr-pg').value)), cs = cifs[gi], stp = steps[gi], tgrid = [0, ...stp.filter((s) => s.d.some((x) => x > 0)).map((s) => s.t)], at = (k: number, t: number) => C.stepAt(cs[k].t, cs[k].est, t);
+      const total = tgrid.map((t) => d.causes.reduce((s, _, k) => s + at(k, t), 0));
+      const ch = { xLabel: 'Time', yLabel: `Share of ${d.groups[gi]} with each event (stacked)`, h: 360, yMin: 0, yMax: Math.min(1, Math.max(0.05, Math.max(...total) * 1.08)), xMin: 0, xMax: tmax, legend: 'none' as const, series: [{ name: 'any', x: [0, tmax], y: [0, 0], mode: 'line' as const, color: '#000000', width: 0.1 }] };
+      drawFn = (P, w, h, pal) => {
+        const r = drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null }) as any;
+        let lower: number[] = tgrid.map(() => 0);
+        d.causes.forEach((_, k) => {
+          const upper = lower.map((v, i) => v + at(k, tgrid[i])), top: [number, number][] = [], bot: [number, number][] = [];
+          tgrid.forEach((t, i) => { if (i) { top.push([t, upper[i - 1]]); bot.push([t, lower[i - 1]]); } top.push([t, upper[i]]); bot.push([t, lower[i]]); });
+          top.push([tmax, upper[upper.length - 1]]); bot.push([tmax, lower[lower.length - 1]]);
+          const poly = [...top, ...bot.reverse()].map(([x, y]) => [r.X(x), r.Y(y)] as [number, number]);
+          P.poly(poly, tint(OKABE_ITO[k % 8], pal.bg === '#ffffff' ? 0.45 : 0.1), OKABE_ITO[k % 8], 1.2);
+          const mid = (upper[upper.length - 1] + lower[lower.length - 1]) / 2; P.text(r.X(tmax) - 6, r.Y(mid), causeNames[k], 12, pal.ink, 'end', 'middle', 0, true);
+          lower = upper;
+        });
+      };
+    } else {
+      const series: any[] = [];
+      d.groups.forEach((gname, gi) => { const nk = C.naiveKm(steps[gi], ci), a = stepPts(nk.t, nk.est, tmax), c = stepPts(cifs[gi][ci].t, cifs[gi][ci].est, tmax); series.push({ name: `${gname}: naive 1 − KM`, x: a.map((p) => p[0]), y: a.map((p) => p[1]), mode: 'line', color: gcol(gi), dash: [6, 4], width: 2 }, { name: `${gname}: cumulative incidence`, x: c.map((p) => p[0]), y: c.map((p) => p[1]), mode: 'line', color: gcol(gi), width: 2.4 }); });
+      const ch = { xLabel: 'Time', yLabel: `${causeNames[ci]}`, h: 360, yMin: 0, xMin: 0, xMax: tmax, legend: 'below' as const, series };
+      drawFn = (P, w, h, pal) => { drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }); };
+    }
+    const fn = drawFn;
+    fig = { w: 720, h: 360, alt: 'Cumulative incidence plot', draw: (ctx, W, H, pal) => fn!(canvasPainter(ctx), W, H, pal) };
+    paint(q<HTMLCanvasElement>('.cr-fig'), fig);
+    report = report.filter((s) => s.title !== 'Plot'); report.push({ title: 'Plot', figure: fig } as Section);
+  }
+
+  sel('.cr-ex').addEventListener('change', () => { if (sel('.cr-ex').value === 'ex') { box.value = C.EXAMPLE; q<HTMLInputElement>('.cr-names').value = 'Relapse, Death'; readData(true); } });
+  let tmr = 0;
+  box.addEventListener('input', () => { sel('.cr-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readData(), 400); });
+  for (const c of ['.cr-t', '.cr-s', '.cr-g']) sel(c).addEventListener('change', () => { refreshXs(); calc(); });
+  for (const c of ['.cr-conf', '.cr-ci', '.cr-cause']) sel(c).addEventListener('change', calc);
+  sel('.cr-plot').addEventListener('change', plot); sel('.cr-pg').addEventListener('change', plot);
+  for (const c of ['.cr-names', '.cr-times']) q(c).addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(calc, 450); });
+  q('.cr-xs').addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.cr-fig'), fig));
+  q('.cr-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'competing-risks.csv', 'text/csv'));
+  q('.cr-csvc').addEventListener('click', () => curveRows.length > 1 && save(new TextEncoder().encode(csv(curveRows)), 'cumulative-incidence-curves.csv', 'text/csv'));
+  q('.cr-svg').addEventListener('click', () => { if (!drawFn) return; const P = svgPainter(720, 360); P.poly([[0, 0], [720, 0], [720, 360], [0, 360]], '#ffffff', null); drawFn(P, 720, 360, { bg: '#ffffff', ink: '#000000', muted: '#555555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'cumulative-incidence.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.cr-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Competing risks', subtitle: q('.cr-big').textContent ?? '', file: 'competing-risks', sections: report }));
+  readData(true);
+</script>

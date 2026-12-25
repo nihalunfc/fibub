@@ -1,0 +1,104 @@
+---
+// #T1089 Config converter
+const cc_in = "{\n  \"name\": \"demo\",\n  \"version\": 1.5,\n  \"debug\": false,\n  \"db\": { \"host\": \"localhost\", \"ports\": [5432, 5433] },\n  \"servers\": [ { \"name\": \"a\", \"ip\": \"10.0.0.1\" }, { \"name\": \"b\", \"ip\": \"10.0.0.2\" } ]\n}";
+---
+<div class="tool-ui cc">
+  <section class="panel">
+    <div class="cc-row">
+      <label>From
+        <select class="cc-from"><option value="auto" selected>Detect it</option><option value="json">JSON</option><option value="yaml">YAML</option><option value="toml">TOML</option><option value="xml">XML</option><option value="csv">CSV</option></select>
+      </label>
+      <label>To
+        <select class="cc-to"><option value="json">JSON</option><option value="yaml" selected>YAML</option><option value="toml">TOML</option><option value="xml">XML</option><option value="csv">CSV</option></select>
+      </label>
+    </div>
+    <label>Paste your text
+      <textarea class="cc-in" rows="9" spellcheck="false" autocomplete="off">{cc_in}</textarea>
+    </label>
+    <div class="cc-btns"><button type="button" class="btn cc-swap">Swap From and To</button><button type="button" class="btn cc-clear">Clear</button></div>
+    <p class="cc-hint">Each format is read into plain data (keys, lists, text, numbers, true/false) and written out in the other one.</p>
+  </section>
+  <p class="cc-say" aria-live="polite"></p>
+  <section class="panel">
+    <div class="cc-bar"><h3>Result</h3><span class="cc-btns"><button type="button" class="btn cc-copy">Copy result</button><button type="button" class="btn cc-dl">Download file</button></span></div>
+    <pre class="cc-out"></pre>
+    <ul class="cc-notes"></ul>
+  </section>
+</div>
+
+<style is:inline>
+  .cc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cc .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .cc h3 { margin: 0; font-size: 16px; }
+  .cc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cc textarea, .cc select { font: inherit; font-size: 14px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; }
+  .cc textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; resize: vertical; }
+  .cc textarea:focus, .cc select:focus { border-color: var(--accent); outline: none; }
+  .cc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cc .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cc .btn:hover { border-color: var(--accent); }
+  .cc-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .cc-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .cc-say.err { color: var(--bad); }
+  .cc-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .cc-out { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 460px; overflow: auto; }
+  .cc-notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+  .cc-notes:empty { display: none; }
+</style>
+
+<script>
+  import { parseAs, dumpAs, ConfigError, type Fmt } from '../../lib/dev/config';
+  import { parseJson, JsonError, lineCol } from '../../lib/dev/json';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.cc') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.cc-in'), from = $<HTMLSelectElement>('.cc-from'), to = $<HTMLSelectElement>('.cc-to');
+  const say = $('.cc-say'), out = $('.cc-out'), notes = $('.cc-notes');
+  let result = '';
+  const MIME: Record<string, string> = { json: 'application/json', yaml: 'text/yaml', toml: 'application/toml', xml: 'application/xml', csv: 'text/csv' };
+  const NAME: Record<string, string> = { json: 'JSON', yaml: 'YAML', toml: 'TOML', xml: 'XML', csv: 'CSV' };
+  function detect(t: string): Fmt {
+    const s = t.trim();
+    if (/^[\[{]/.test(s)) return 'json';
+    if (/^<(\?xml|[A-Za-z_!])/.test(s)) return 'xml';
+    if (/^\[\[?[\w."' -]+\]\]?\s*$/m.test(s) && /^[\w."-]+\s*=/m.test(s) || /^[A-Za-z0-9_.-]+\s*=\s*\S/m.test(s) && !/^[\w.-]+:\s/m.test(s)) return 'toml';
+    const first = s.split('\n')[0];
+    if (!/^[\w"-]+\s*:(\s|$)/.test(first) && !s.startsWith('- ') && first.split(/[,;\t]/).length > 1) return 'csv';
+    return 'yaml';
+  }
+  function run() {
+    const text = inp.value; notes.textContent = '';
+    if (!text.trim()) { say.className = 'cc-say'; say.textContent = 'Paste some JSON, YAML, TOML, XML or CSV above.'; out.textContent = ''; result = ''; return; }
+    const f = (from.value === 'auto' ? detect(text) : from.value) as Fmt, t = to.value as Fmt;
+    try {
+      const data = parseAs(f, text);
+      result = dumpAs(t, data);
+      out.textContent = result; say.className = 'cc-say';
+      say.textContent = `Read as ${NAME[f]}${from.value === 'auto' ? ' (detected)' : ''}, written as ${NAME[t]}: ${result.split('\n').length} line${result.includes('\n') ? 's' : ''}.`;
+      const n: string[] = [];
+      if (t === 'toml' && /null/.test(JSON.stringify(data))) n.push('TOML has no null, so empty values were written as "".');
+      if (t === 'xml') n.push('XML: keys starting with @ become attributes, #text is the text inside an element, and a list becomes repeated elements.');
+      if (f === 'xml') n.push('From XML: attributes are read as keys starting with @, and numbers and true/false are turned into real numbers and booleans.');
+      if (t === 'csv') n.push('CSV: nested keys are joined with dots (db.host), and lists are written as JSON text in one cell.');
+      if (f === 'csv') n.push('From CSV: the first row is the column names; numbers and true/false are read as such.');
+      if (f === 'yaml') n.push('YAML: anchors, aliases and tags are not supported, and comments are dropped.');
+      n.forEach((x) => { const li = document.createElement('li'); li.textContent = x; notes.append(li); });
+    } catch (e: any) {
+      result = ''; out.textContent = ''; say.className = 'cc-say err';
+      if (e instanceof JsonError) { const p = lineCol(text, e.pos); say.textContent = `Could not read the ${NAME[f]}: mistake at line ${p.line}, column ${p.col}: ${e.message}.`; }
+      else say.textContent = `Could not read the ${NAME[f]}: ${e.message}${e instanceof ConfigError || /valid/.test(e.message) ? '' : ''}`;
+      if (from.value === 'auto') say.textContent += ' (If it is another format, choose it in From.)';
+    }
+  }
+  [inp, from, to].forEach((e) => e.addEventListener('input', run));
+  $('.cc-swap').addEventListener('click', () => {
+    const f = from.value === 'auto' ? detect(inp.value) : from.value;
+    if (result) inp.value = result;
+    from.value = to.value; to.value = f; run();
+  });
+  $('.cc-clear').addEventListener('click', () => { inp.value = ''; run(); inp.focus(); });
+  $('.cc-copy').addEventListener('click', () => { if (result) copyText(result, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.cc-dl').addEventListener('click', () => { if (result) saveText('converted.' + to.value, result, MIME[to.value]); else say.textContent = 'There is nothing to download yet.'; });
+  run();
+</script>

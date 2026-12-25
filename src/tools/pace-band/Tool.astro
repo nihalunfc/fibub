@@ -1,0 +1,102 @@
+---
+// #T1546 Pace band
+---
+<div class="tool-ui pb">
+  <section class="panel">
+    <div class="pb-quick" role="group" aria-label="Race distances">
+      <button type="button" data-d="5">5 km</button><button type="button" data-d="10">10 km</button><button type="button" data-d="21.0975">Half marathon</button><button type="button" data-d="42.195">Marathon</button>
+    </div>
+    <div class="pb-fields">
+      <label>Distance <span class="pb-row"><input data-k="dist" inputmode="decimal" value="10" /><select data-k="unit"><option value="km">km</option><option value="mi">miles</option></select></span></label>
+      <label>Goal time (h:mm:ss or mm:ss) <input data-k="time" value="50:00" /></label>
+      <label>Splits plan
+        <select data-k="plan"><option value="even">Even pace</option><option value="neg">Negative split (second half faster)</option></select>
+      </label>
+      <label class="pb-shift" hidden>Seconds faster in the second half, per <span class="pb-su">km</span>
+        <input data-k="shift" inputmode="decimal" value="5" />
+      </label>
+      <label>Split markers every
+        <select data-k="per"><option value="km">kilometre</option><option value="mi">mile</option></select>
+      </label>
+    </div>
+    <button type="button" class="btn secondary pb-reset">Reset</button>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <p class="pb-big"></p>
+    <p class="pb-say"></p>
+    <p class="pb-work pb-fine"></p>
+    <div class="pb-scroll"><table class="pb-tbl"><thead><tr><th class="pb-u">km</th><th>Split</th><th>Total time</th></tr></thead><tbody></tbody></table></div>
+    <div class="pb-actions">
+      <button type="button" class="btn pb-pdf">Download band (PDF)</button>
+      <button type="button" class="btn secondary pb-png">Download band (PNG)</button>
+      <button type="button" class="btn secondary pb-copy">Copy result</button>
+    </div>
+    <p class="pb-fine">The band is a narrow card for the wrist: print it at 100%, cut it out and tape or sleeve it. Nothing you type leaves this page. For a plain pace from time and distance use the <a href="/everyday/pace-calculator/">pace calculator</a>.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .pb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pb .panel { padding: 16px; min-width: 0; }
+  .pb-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pb button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pb .btn { font-size: 15px; }
+  .pb-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 12px 0; }
+  .pb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .pb-row { display: flex; gap: 6px; }
+  .pb-row select { width: auto; flex: 0 0 auto; }
+  .pb input, .pb select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pb input:focus, .pb select:focus { border-color: var(--accent); outline: none; }
+  .pb-big { font-size: 24px; font-weight: 700; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .pb-say { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+  .pb-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .pb-scroll { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+  .pb table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pb th, .pb td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .pb th { font-size: 13px; color: var(--muted); }
+  .pb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+</style>
+
+<script>
+  import { splits, fmt, parseT, MI, type Split } from '../../lib/everyday/pace-band';
+  import { layout, bandPdf, bandPng } from '../../lib/everyday/pace-band-pdf';
+  const root = document.querySelector('.pb') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const DEF: Record<string, string> = { dist: '10', unit: 'km', time: '50:00', plan: 'even', shift: '5', per: 'km' };
+  let sp: Split[] | null = null; let title = ''; let sub = ''; let text = '';
+  const unitName = () => (el('per').value === 'mi' ? 'mile' : 'km');
+  const num = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const calc = () => {
+    const out = (m: string) => { sp = null; q('.pb-big').textContent = ''; q('.pb-say').textContent = m; q('.pb-work').textContent = ''; q('.pb-tbl tbody').innerHTML = ''; text = ''; };
+    q('.pb-shift').hidden = el('plan').value !== 'neg';
+    const per = el('per').value; q('.pb-su').textContent = unitName(); q('.pb-u').textContent = per === 'mi' ? 'mile' : 'km';
+    const d0 = parseFloat(el('dist').value.replace(',', '.')); const t = parseT(el('time').value); const shiftIn = parseFloat(el('shift').value.replace(',', '.'));
+    if (!(d0 > 0)) return out('Type a distance above 0.');
+    if (!(t > 0)) return out('Type a goal time such as 50:00 or 1:45:00.');
+    const km = d0 * (el('unit').value === 'mi' ? MI : 1);
+    if (km > 200) return out('That distance is too long for a band. Try 200 km or less.');
+    const dist = per === 'mi' ? km / MI : km;
+    const plan = el('plan').value as 'even' | 'neg'; const shift = plan === 'neg' ? (Number.isFinite(shiftIn) ? Math.abs(shiftIn) : 0) : 0;
+    const pace = t / dist;
+    if (pace - shift <= 0) return out('The shift is bigger than the pace. Use a smaller number of seconds.');
+    sp = splits(dist, t, plan, shift); if (!sp) return out('Those numbers do not make a band. Check the distance and time.');
+    const u = unitName();
+    q('.pb-big').textContent = `${fmt(pace)} per ${u} on average`;
+    q('.pb-say').textContent = plan === 'neg' && shift > 0 ? `Negative split: first half ${fmt(pace + shift)} per ${u}, second half ${fmt(pace - shift)} per ${u}. Finish ${fmt(t)}.` : `Even pace: every ${u} in ${fmt(pace)}. Finish ${fmt(t)}.`;
+    q('.pb-work').textContent = `Working: ${fmt(t)} ÷ ${num(dist, 3)} ${u}s = ${fmt(pace)} per ${u}.`;
+    const tb = q('.pb-tbl tbody'); tb.innerHTML = '';
+    for (const s of sp) { const tr = document.createElement('tr'); for (const c of [num(s.at, 2), fmt(s.split), fmt(s.total)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+    title = `${num(d0, 3)} ${el('unit').value === 'mi' ? 'mi' : 'km'} in ${fmt(t)}`; sub = plan === 'neg' && shift > 0 ? `Negative split, per ${u}` : `Even pace ${fmt(pace)} per ${u}`;
+    text = `${title}: ${sub}. ` + sp.map((s) => `${num(s.at, 2)} ${fmt(s.total)}`).join(', ');
+  };
+  const save = (b: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  q('.pb-pdf').addEventListener('click', async () => { if (!sp) return; save(new Blob([(await bandPdf(layout(sp, unitName(), title, sub))) as BlobPart], { type: 'application/pdf' }), 'pace-band.pdf'); });
+  q('.pb-png').addEventListener('click', async () => { if (!sp) return; save(await bandPng(layout(sp, unitName(), title, sub)), 'pace-band.png'); });
+  q('.pb-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.pb-copy').textContent = 'Copied'; setTimeout(() => (q('.pb-copy').textContent = 'Copy result'), 1500); } catch {} });
+  root.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', calc));
+  root.querySelectorAll('.pb-quick button').forEach((b) => b.addEventListener('click', () => { const km = +(b as HTMLElement).dataset.d!; el('dist').value = String(+(el('unit').value === 'mi' ? km / MI : km).toFixed(4)); calc(); }));
+  q('.pb-reset').addEventListener('click', () => { for (const k in DEF) el(k).value = DEF[k]; calc(); });
+  calc();
+</script>

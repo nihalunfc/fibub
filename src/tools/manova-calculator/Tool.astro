@@ -1,0 +1,238 @@
+---
+// #T1764 MANOVA: one-way and two-way multivariate analysis of variance on pasted data.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax mv">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <label>Example <select class="mv-ex"><option value="ex" selected>Test scores: 3 teaching methods, 2 school types, 3 subjects</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="mv-data" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".mv-data" maxMB={5} maxCols={30} maxRows={20000} />
+    <p class="ax-help">One row per subject: one or two group columns (text or codes) and two or more numeric outcome columns. Rows with an empty cell in a used column are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Factor A (group) <select class="mv-a"></select></label>
+      <label>Factor B (optional) <select class="mv-b"></select></label>
+      <label>Plot discriminant scores of <select class="mv-term"></select></label>
+      <label>Significance level <select class="mv-alpha"><option value="0.05" selected>0.05</option><option value="0.01">0.01</option><option value="0.1">0.10</option></select></label>
+    </div>
+    <fieldset>
+      <legend>Outcomes (2 or more numeric columns)</legend>
+      <div class="mv-dvs"></div>
+    </fieldset>
+    <p class="ax-help">MANOVA tests whether the groups differ on the outcomes taken together, which controls the false alarms you would get from running one ANOVA per outcome. With two factors, each effect is tested after the others (Type III, sum-to-zero coding, the SPSS default).</p>
+    <p class="ax-err mv-err" hidden></p>
+  </div>
+
+  <div class="ax-card mv-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big mv-big" aria-live="polite"></p>
+    <p class="mv-say"></p>
+    <h3>Multivariate tests</h3>
+    <div class="ax-scroll"><table class="mv-tests"></table></div>
+    <p class="ax-help">Pillai’s trace is the most robust to unequal groups and non-normal data; Wilks’ lambda is the most quoted; Roy’s root is the most powerful when one dimension carries the effect but only gives an upper-bound F. Effect size is the multivariate partial η² (share of the combined outcome explained).</p>
+    <h3>Follow-up ANOVA for each outcome</h3>
+    <div class="ax-scroll"><table class="mv-uni"></table></div>
+    <p class="ax-help">One ordinary F test per outcome and effect. “p (Holm)” corrects for the number of outcomes: use it, not the raw p, to say which outcomes differ.</p>
+    <h3>Group means (SD)</h3>
+    <div class="ax-scroll"><table class="mv-cells"></table></div>
+    <h3>Assumption checks</h3>
+    <p class="mv-box"></p>
+    <div class="ax-scroll"><table class="mv-lev"></table></div>
+    <p class="ax-help">Box’s M compares the covariance matrices of the groups (it is very sensitive: p below 0.001 is the usual alarm). Levene’s test checks equal spread for each outcome (centred on the group mean, as SPSS). Pooled within-group correlations between the outcomes are below.</p>
+    <div class="ax-scroll"><table class="mv-corr"></table></div>
+    <h3>Discriminant functions</h3>
+    <p class="ax-help mv-dfnote"></p>
+    <div class="ax-scroll"><table class="mv-canon"></table></div>
+    <div class="ax-scroll"><table class="mv-coef"></table></div>
+    <p class="ax-help">Standardised coefficients show which outcomes carry the group difference (compare their size, ignoring sign). Structure correlations are how each outcome correlates with the function inside the groups.</p>
+    <canvas class="ax-fig mv-fig" role="img" aria-label="Discriminant scores"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small mv-svg">Plot as SVG</button></div>
+    <details class="mv-work"><summary>Show the method</summary><div class="mv-workbody"></div></details>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small mv-copy">Copy result</button>
+      <button type="button" class="btn secondary small mv-csv">Tables CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .mv h3 { margin: 16px 0 6px; font-size: 15px; }
+  .mv fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .mv legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .mv .mv-dvs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .mv .mv-dvs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .mv td, .mv th { white-space: nowrap; }
+  .mv .mv-say, .mv .mv-box { margin: 6px 0; }
+  .mv .mv-work summary { cursor: pointer; padding: 4px 0; }
+  .mv .mv-workbody p { margin: 8px 0 0; font-size: 14px; }
+  .mv canvas.ax-fig { max-width: 760px; margin-top: 10px; background: #fff; border: 1px solid var(--line); }
+  html[data-theme=dark] .mv canvas.ax-fig, html.red-mode .mv canvas.ax-fig { background: transparent; }
+  .mv td.hit { font-weight: 700; }
+</style>
+
+<script>
+  import { csv, num } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import * as M from '../../lib/sci/manova-calculator';
+  import { g, fp, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { drawChart, canvasPainter, svgPainter, OKABE_ITO, type Series } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.mv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.mv-data');
+  let table: Table | null = null, fig: Figure | null = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '', figSpec: any = null;
+  box.value = M.EXAMPLE;
+
+  function readData(pre?: boolean) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, numCols = h.filter((_, i) => table!.numeric[i]), txt = h.filter((_, i) => !table!.numeric[i]);
+    const oa = sel('.mv-a').value, ob = sel('.mv-b').value;
+    const a = pre ? 'method' : h.includes(oa) ? oa : txt[0] ?? h[0];
+    const b = pre ? 'school' : h.includes(ob) && ob !== a ? ob : '';
+    sel('.mv-a').replaceChildren(...h.map((c) => new Option(c, c, false, c === a)));
+    sel('.mv-b').replaceChildren(new Option('none (one-way)', '', false, b === ''), ...h.map((c) => new Option(c, c, false, c === b)));
+    refreshDvs(pre ? ['maths', 'reading', 'science'] : undefined);
+    calc();
+  }
+  function refreshDvs(keep?: string[]) {
+    const a = sel('.mv-a').value, b = sel('.mv-b').value, prev = keep ?? checked(q('.mv-dvs'));
+    const nums = table!.headers.filter((c, i) => table!.numeric[i] && c !== a && c !== b);
+    const chosen = prev.filter((c) => nums.includes(c));
+    checkList(q('.mv-dvs'), nums, chosen.length ? chosen : nums.slice(0, 4));
+  }
+  function showError(m: string) { const e = q('.mv-err'); e.textContent = m; e.hidden = false; q('.mv-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    const h = table.headers, ai = h.indexOf(sel('.mv-a').value), bn = sel('.mv-b').value, bi = bn ? h.indexOf(bn) : -1;
+    const dvs = checked(q('.mv-dvs')), di = dvs.map((c) => h.indexOf(c));
+    try {
+      if (bi === ai) throw new Error('Factor A and Factor B must be different columns.');
+      if (dvs.length < 2) throw new Error('Tick at least two numeric outcome columns. For one outcome, use the ANOVA calculator.');
+      const used = [ai, ...(bi >= 0 ? [bi] : []), ...di];
+      const rows = table.rows.filter((r) => used.every((j) => !isMissing(r[j])));
+      const dropped = table.rows.length - rows.length;
+      const fit = M.manova({ y: rows.map((r) => di.map((j) => num(r[j]))), dvNames: dvs, a: rows.map((r) => r[ai]), b: bi >= 0 ? rows.map((r) => r[bi]) : undefined, nameA: h[ai], nameB: bn || undefined });
+      q('.mv-err').hidden = true; q('.mv-out').hidden = false;
+      render(fit, dropped);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  const pv = (p: number) => (Number.isFinite(p) ? (p < 0.001 ? '< 0.001' : String(Number(p.toPrecision(2)) < 0.1 ? Number(p.toPrecision(2)) : Number(p.toFixed(3)))) : '–');
+  const f3 = (v: number) => (Number.isFinite(v) ? g(v, 4) : '–');
+
+  function render(f: M.Fit, dropped: number) {
+    const alpha = Number(sel('.mv-alpha').value), tbl = (c: string) => q(c);
+    const termSel = sel('.mv-term'), prevTerm = termSel.value;
+    termSel.replaceChildren(...f.terms.map((t, i) => new Option(t.name, String(i), false, t.name === prevTerm || (!prevTerm && i === 0))));
+    // main headline: Pillai and Wilks for every term
+    const sayParts = f.terms.map((t) => { const w = t.stats[1], pl = t.stats[0]; return `${t.name}: Wilks’ Λ = ${f3(w.value)}, F(${f3(w.df1)}, ${f3(w.df2)}) = ${f3(w.F)}, p ${pv(w.p) .startsWith('<') ? pv(w.p) : '= ' + pv(w.p)}`; void pl; });
+    q('.mv-big').textContent = sayParts[0];
+    const sig = f.terms.filter((t) => t.stats[0].p < alpha), non = f.terms.filter((t) => !(t.stats[0].p < alpha));
+    q('.mv-say').textContent = `N = ${f.n}${dropped ? ` (${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out)` : ''}, ${f.p} outcomes. ` + (sig.length ? `Significant at ${alpha}: ${sig.map((t) => t.name).join(', ')}. ` : 'No effect is significant on the combined outcomes. ') + (non.length && sig.length ? `Not significant: ${non.map((t) => t.name).join(', ')}.` : '') + (f.terms.length > 1 ? ` ${sayParts.slice(1).join('; ')}.` : '');
+    // tests table
+    const th = ['Effect', 'Test', 'Value', 'F', 'df1', 'df2', 'p', 'Partial η²'], tr: string[][] = [];
+    f.terms.forEach((t) => t.stats.forEach((s, i) => tr.push([i === 0 ? t.name : '', s.name, f3(s.value), f3(s.F), f3(s.df1), f3(s.df2), pv(s.p), f3(s.eta2)])));
+    fillTable(tbl('.mv-tests'), th, tr);
+    tbl('.mv-tests').querySelectorAll('tbody tr').forEach((r) => { const c0 = r.children[0] as HTMLElement, c1 = r.children[1] as HTMLElement; c0.className = ''; c1.className = ''; });
+    // univariate
+    const uh = ['Effect', 'Outcome', 'SS effect', 'SS error', 'F', 'df', 'p', 'p (Holm)', 'Partial η²'], ur: string[][] = [];
+    f.terms.forEach((t) => t.uni.forEach((u, i) => ur.push([i === 0 ? t.name : '', u.dv, f3(u.ssH), f3(u.ssE), f3(u.F), `${u.df1}, ${u.df2}`, pv(u.p), pv(u.pAdj), f3(u.eta2)])));
+    fillTable(tbl('.mv-uni'), uh, ur);
+    tbl('.mv-uni').querySelectorAll('tbody tr').forEach((r) => { (r.children[0] as HTMLElement).className = ''; (r.children[1] as HTMLElement).className = ''; });
+    // cells
+    const ch = ['Group', 'n', ...f.dvNames.map((d) => `${d} mean (SD)`)], cr = f.cells.map((c) => [c.label, String(c.n), ...c.means.map((m, j) => `${g(m, 4)} (${f3(c.sds[j])})`)]);
+    fillTable(tbl('.mv-cells'), ch, cr); tbl('.mv-cells').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    // assumptions
+    q('.mv-box').textContent = f.boxM ? `Box’s M = ${f3(f.boxM.M)}, χ²(${f.boxM.df}) = ${f3(f.boxM.chi2)}, p ${pv(f.boxM.p).startsWith('<') ? pv(f.boxM.p) : '= ' + pv(f.boxM.p)}. ${f.boxM.p < 0.001 ? 'The groups have clearly different covariance matrices: prefer Pillai’s trace and keep group sizes similar.' : 'No strong sign that the covariance matrices differ.'}` : f.boxNote;
+    const lh = ['Outcome', 'Levene F', 'df', 'p'], lr = f.levene.map((l) => [l.dv, f3(l.F), `${l.df1}, ${l.df2}`, pv(l.p)]);
+    fillTable(tbl('.mv-lev'), lh, lr); tbl('.mv-lev').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    const wc = M.withinCorrelations(f), rh = ['Within-group correlation', ...f.dvNames], rr = wc.map((r, i) => [f.dvNames[i], ...r.map((v) => v.toFixed(2).replace('-', '−'))]);
+    fillTable(tbl('.mv-corr'), rh, rr); tbl('.mv-corr').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    // discriminant
+    const ti = Number(termSel.value) || 0, T = f.terms[ti];
+    q('.mv-dfnote').textContent = `Discriminant functions for ${T.name}: the combinations of outcomes that separate the groups best. The chi-square tests whether this function and all later ones add anything.`;
+    const kh = ['Function', 'Eigenvalue', '% of variance', 'Canonical r', 'χ² (this and later)', 'df', 'p'], kr = T.canon.map((c, k) => [String(k + 1), f3(c.eigen), c.pct.toFixed(1), f3(c.corr), f3(c.chi2), String(c.df), pv(c.p)]);
+    fillTable(tbl('.mv-canon'), kh, kr);
+    const dh = ['Outcome', ...T.canon.flatMap((_, k) => [`Std. coef ${k + 1}`, `Raw coef ${k + 1}`, `Structure r ${k + 1}`])];
+    const dr = f.dvNames.map((d, j) => [d, ...T.canon.flatMap((_, k) => [f3(T.stdCoef[k][j]), f3(T.rawCoef[k][j]), f3(T.structure[k][j])])]);
+    fillTable(tbl('.mv-coef'), dh, dr); tbl('.mv-coef').querySelectorAll('tbody tr').forEach((r) => ((r.children[0] as HTMLElement).className = ''));
+    drawScores(f, ti);
+    q('.mv-workbody').replaceChildren(...[
+      'The model is Y = X B + E, with Y holding all outcomes, fitted by least squares with sum-to-zero coding. For an effect, H is the between-groups (hypothesis) cross-product matrix and E the error matrix. The eigenvalues λ of E⁻¹H drive every statistic.',
+      'Pillai V = Σ λ/(1+λ); Wilks Λ = Π 1/(1+λ); Hotelling-Lawley T = Σ λ; Roy = largest λ. With p outcomes, q effect df and v error df, s = min(p, q), m = (|p − q| − 1)/2 and n = (v − p − 1)/2, Pillai F = (2n+s+1)/(2m+s+1) · V/(s − V); Wilks uses Rao’s F; Hotelling-Lawley F = 2(sn+1)T / (s²(2m+s+1)); Roy F = λ (v − r + q)/r with r = max(p, q), an upper bound.',
+      'Discriminant coefficients are the eigenvectors of E⁻¹H scaled so each function has pooled within-group variance 1; scores are those combinations of the centred outcomes. Dimension tests use Bartlett’s chi-square, −(v − (p+q+1)/2) ln Π(1+λ)⁻¹.',
+      'Box’s M = (N−g) ln|S pooled| − Σ(nᵢ−1) ln|Sᵢ| with Box’s chi-square approximation. Follow-up F tests use the diagonal of H and E; Holm’s step-down method adjusts across outcomes within each effect.',
+      'Checked against R manova() on balanced data and statsmodels MANOVA with sum coding on unbalanced data.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    csvRows = [th, ...tr, [], uh, ...ur, [], ch, ...cr, [], kh, ...kr, [], dh, ...dr, [], lh, ...lr];
+    copyText = [q('.mv-say').textContent, '', th.join('\t'), ...tr.map((r) => r.join('\t')), '', uh.join('\t'), ...ur.map((r) => r.join('\t'))].join('\n');
+    report = [
+      { title: 'MANOVA', text: [q('.mv-say').textContent!], note: 'Type III tests with sum-to-zero coding.' },
+      { title: 'Multivariate tests', table: { head: th, rows: tr, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Follow-up ANOVAs', table: { head: uh, rows: ur, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r', 'r', 'r'] } },
+      { title: 'Group means', table: { head: ch, rows: cr, align: ch.map((_, i) => (i ? 'r' : 'l')) as any } },
+      { title: 'Assumptions', text: [q('.mv-box').textContent!], table: { head: lh, rows: lr, align: ['l', 'r', 'r', 'r'] } },
+      { title: 'Discriminant functions', table: { head: dh, rows: dr, align: dh.map((_, i) => (i ? 'r' : 'l')) as any } },
+      ...(fig ? [{ title: 'Discriminant scores', figure: fig }] : []),
+    ] as Section[];
+  }
+
+  function drawScores(f: M.Fit, ti: number) {
+    const T = f.terms[ti], sc = f.scores[ti], grp = f.groupOf[ti], labels = [...new Set(grp)], two = T.canon.length >= 2;
+    const series: Series[] = [];
+    const ell: [number, number][][] = [];
+    labels.forEach((lb, i) => {
+      const idx = grp.map((x, k) => (x === lb ? k : -1)).filter((k) => k >= 0);
+      const xs = idx.map((k) => sc[k][0]), ys = idx.map((k) => (two ? sc[k][1] : 0));
+      const col = OKABE_ITO[i % 6];
+      series.push({ name: lb, x: xs, y: ys, mode: 'points', color: col, marker: ['circle', 'square', 'triangle', 'diamond', 'open-circle', 'open-square'][i % 6] as any, size: 4 });
+      const mx = xs.reduce((s, v) => s + v, 0) / xs.length, my = ys.reduce((s, v) => s + v, 0) / ys.length;
+      series.push({ name: lb + ' mean', x: [mx], y: [my], mode: 'points', color: col, marker: 'cross', size: 9 });
+      if (two) ell.push(M.ellipse(xs, ys));
+    });
+    const chart = { xLabel: `Function 1 (${T.canon[0].pct.toFixed(0)} % of the separation)`, yLabel: two ? `Function 2 (${T.canon[1].pct.toFixed(0)} %)` : '', h: 380, legend: 'below' as const, title: `Discriminant scores: ${T.name}`, series: series.map((s) => ({ ...s })) };
+    figSpec = { chart, ell, two };
+    const mk = (extra: boolean) => ({ ...chart, series: chart.series.filter((s) => !s.name.endsWith(' mean') || extra) });
+    void mk;
+    const f2: Figure = {
+      w: 720, h: 380, alt: 'Scatter of discriminant function scores by group with group means',
+      draw: (ctx, W, H, pal) => {
+        const P = canvasPainter(ctx);
+        const r = drawChart(P, { ...chart, w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'] }) as any;
+        if (r && r.X && two) ell.forEach((e, i) => { if (e.length) P.line(e.map(([x, y]) => [r.X(x), r.Y(y)] as [number, number]), OKABE_ITO[i % 6], 1.2, [4, 3]); });
+      },
+    };
+    fig = f2; paint(q<HTMLCanvasElement>('.mv-fig'), f2);
+  }
+
+  sel('.mv-term').addEventListener('change', (e) => { e.stopPropagation(); calc(); });
+  sel('.mv-ex').addEventListener('change', () => { if (sel('.mv-ex').value === 'ex') { box.value = M.EXAMPLE; readData(true); } });
+  box.addEventListener('input', () => { sel('.mv-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readData(), 350); });
+  let tmr = 0;
+  sel('.mv-a').addEventListener('change', () => { refreshDvs(); calc(); });
+  sel('.mv-b').addEventListener('change', () => { refreshDvs(); calc(); });
+  sel('.mv-alpha').addEventListener('change', calc);
+  q('.mv-dvs').addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.mv-fig'), fig));
+  q('.mv-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'manova.csv', 'text/csv'));
+  q('.mv-svg').addEventListener('click', () => {
+    if (!figSpec) return; const S = svgPainter(720, 380); S.poly([[0, 0], [720, 0], [720, 380], [0, 380]], '#ffffff', null);
+    const r = drawChart(S, { ...figSpec.chart, w: 720, h: 380 }) as any;
+    if (r && r.X && figSpec.two) figSpec.ell.forEach((e: [number, number][], i: number) => { if (e.length) S.line(e.map(([x, y]) => [r.X(x), r.Y(y)] as [number, number]), OKABE_ITO[i % 6], 1.2, [4, 3]); });
+    save(new Blob([S.toString()], { type: 'image/svg+xml' }), 'manova-scores.svg', 'image/svg+xml');
+  });
+  wireCopy(q<HTMLButtonElement>('.mv-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'MANOVA', subtitle: q('.mv-say').textContent ?? '', file: 'manova', sections: report }));
+  readData(true);
+</script>

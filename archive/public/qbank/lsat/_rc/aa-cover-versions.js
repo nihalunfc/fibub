@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, author's attitude): cover versions of songs. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p807');
+export default {
+  group: 'p807',
+  passage: { title: 'Passage: singing someone else’s song', passage: `<p>In popular music the cover version has long been regarded with suspicion. A singer who records a song written and first recorded by someone else is seen, by many critics, as a lesser figure than the singer-songwriter who makes everything from scratch. The suspicion is old, and it rests on a notion of authenticity that this essay will question.</p>
+<p>The prejudice would have puzzled earlier generations. In the early decades of recorded music, songs were published as sheet music and recorded by any number of performers, and the public knew a song as a piece that existed apart from any one version. The singer who gave a song its best performance was admired, and being the first to record it conferred no special claim. The idea that a performer must be the author of the material is a product of the late twentieth century, when rock musicians who wrote their own songs were taken to be more sincere, and the industry organised itself around the performer who writes. Record companies, critics and prize committees followed, until the habit of crediting the writer first came to seem like a natural law of music.</p>
+<p>There are reasons to doubt the creed. Writing a song and singing it are different skills, and it is no insult to a singer to admit that someone else may have written better words. Some of the most admired recordings in the popular repertoire are covers, in which a singer found in a song something that its author had not intended. A slow version of a fast song can turn a boast into a lament; a woman singing a song first sung by a man can change the meaning of every pronoun. The cover thus does what a good performance of a play does: it interprets. To call this derivative is to forget that no one thinks a director lacks talent for staging a text that someone else has written. A pianist who plays a sonata written two centuries ago is called an artist, not a copyist, and no one asks her to compose it first.</p>
+<p>It would be too much to say that all covers are equal. Many are pale copies, made to profit from a familiar name, and these deserve the criticism they receive. The test, however, should be what the performer does, not whose name appears under the title. A cover that adds nothing is poor, but so is an original song that adds nothing. The listener who is willing to apply the same standard to both will find that the line between creation and interpretation is blurrier than the critics supposed, and that much of the pleasure of popular music lies in hearing familiar words made new.</p>` },
+  items: [
+    it('lsat-raa-6043', 2, 'attitude', 'The author’s attitude toward cover versions is best described as',
+      ['favourable toward covers that interpret a song, while critical of those that add nothing', 'hostile to every cover', 'uncritical admiration of every cover', 'indifference to the subject', 'regret that songs are ever recorded twice'],
+      '<p>The author defends covers as interpretation but says "Many are pale copies" that deserve criticism. {A}.</p>'),
+    it('lsat-raa-6044', 2, 'detail', 'According to the passage, in the early decades of recorded music',
+      ['songs were treated as pieces that existed apart from any one version and were recorded by many performers', 'only the writer of a song could record it', 'covers were forbidden', 'rock musicians wrote most songs', 'the first singer to record a song held a special claim'],
+      '<p>Paragraph 2: songs were recorded by "any number of performers", and first recording "conferred no special claim". {A}.</p>'),
+    it('lsat-raa-6045', 3, 'function', 'The author mentions a director staging a text that someone else has written primarily to',
+      ['suggest that interpreting another person’s work is a creative act and not a lesser one', 'argue that plays are better than songs', 'show that directors write their own plays', 'prove that all covers are good', 'criticise the theatre'],
+      '<p>The sentence follows "it interprets" and says no one thinks the director lacks talent. {A}.</p>'),
+    it('lsat-raa-6046', 3, 'inference', 'The author would most likely agree that a cover made only to profit from a familiar name',
+      ['deserves criticism because it adds nothing', 'is as valuable as any other recording', 'proves that covers are always poor', 'was common only before recording began', 'is better than an original song'],
+      '<p>Paragraph 4: "Many are pale copies, made to profit from a familiar name, and these deserve the criticism they receive". {A}. {C} overgeneralises, since the author defends other covers.</p>'),
+    it('lsat-raa-6047', 4, 'attitude', 'The author’s attitude toward the notion of authenticity that favours performers who write their own songs is best described as',
+      ['sceptical, treating it as a relatively recent development and not an enduring truth', 'respectful and unquestioning', 'unaware of it', 'convinced that it applies in all arts', 'indifferent to its history'],
+      '<p>The author says it is "a product of the late twentieth century" and that "There are reasons to doubt the creed". {A}.</p>'),
+    it('lsat-raa-6048', 4, 'inference', 'The passage most strongly suggests that the belief that a performer should write her own songs gained ground when',
+      ['rock musicians who wrote their own songs came to be seen as more sincere', 'recorded music was first invented', 'sheet music was no longer published', 'covers became rare among all singers', 'directors began staging plays'],
+      '<p>Paragraph 2: it arose "when rock musicians who wrote their own songs were taken to be more sincere". {A}.</p>'),
+    it('lsat-raa-6049', 5, 'weaken', 'Which one of the following, if true, would most weaken the author’s claim that the preference for performers who write their own songs is a late-twentieth-century development?',
+      ['Records show that audiences and critics in the early decades of recording consistently ranked singers who wrote their own songs above all others and treated covers as inferior.', 'Some covers have sold more than the originals.', 'Rock musicians often write their own songs.', 'Slow versions of fast songs can change a song’s meaning.', 'Sheet music was sold to the public.'],
+      '<p>The claim is about when the preference arose. If the same ranking existed in the early decades, the author’s history is wrong. {A}. {B}, {C}, {D} and {E} do not bear on that history.</p>'),
+  ],
+};

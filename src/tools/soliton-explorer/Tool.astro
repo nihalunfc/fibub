@@ -1,0 +1,323 @@
+---
+// #T1370 Soliton explorer: exact solitons, collisions and evolution of any start (KdV, NLS, sine-Gordon).
+import '../../styles/astro.css';
+---
+<div class="ax se">
+  <div class="ax-card">
+    <div class="ax-row se-top">
+      <label class="se-w">Example <select class="se-ex"></select></label>
+      <label class="se-w">Equation <select class="se-eq"></select></label>
+      <label class="se-w">Start <select class="se-start"></select></label>
+    </div>
+    <p class="se-eqn" aria-live="polite"></p>
+    <div class="se-params"></div>
+    <p class="ax-err se-err" hidden></p>
+    <p class="se-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row se-ctl">
+      <button type="button" class="btn small se-play">Pause</button>
+      <button type="button" class="btn secondary small se-reset">Restart</button>
+      <label class="se-sp">Speed <select class="se-speed"><option value="0.25">×¼</option><option value="1" selected>×1</option><option value="4">×4</option></select></label>
+    </div>
+    <p class="se-cap se-cap1"></p>
+    <canvas class="se-cv se-plot" role="img" aria-label="The wave now"></canvas>
+    <p class="se-cap">Space-time picture: position across, time down the page. Straight bright stripes are solitons; where they cross you see the collision.</p>
+    <canvas class="se-cv se-st" role="img" aria-label="Wave over time"></canvas>
+    <p class="se-read" aria-live="polite">Tap or hover on a picture to read a value.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary se-png">PNG</button>
+      <button type="button" class="btn secondary se-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="se-status"></p>
+    <dl class="ax-facts se-facts"></dl>
+    <p class="se-note"></p>
+    <canvas class="se-cv se-hist" role="img" aria-label="Conserved totals over time"></canvas>
+    <p class="ax-help">Change of each conserved total since the start, as a fraction of its start value. Flat lines near 0 mean the solver is behaving.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .se-top { align-items: end; }
+  .se-w { flex: 1 1 200px; max-width: 340px; }
+  .se-eqn { font-size: 15px; margin: 10px 0 0; font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .se-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px 14px; margin-top: 12px; }
+  .se-params:empty { display: none; }
+  .se-params input[type=range] { width: 100%; accent-color: var(--accent); }
+  .se-params input[type=text] { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .se-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .se-hist { max-width: 520px; }
+  .se-cap { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .se-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .se-sp { display: flex; flex-direction: row !important; align-items: center; gap: 6px !important; }
+  .se-status { margin: 0 0 10px; }
+  .se-why, .se-note { margin: 10px 0 0; font-size: 15px; }
+  .se-why:empty, .se-note:empty { display: none; }
+</style>
+
+<script>
+  import { parseEq } from '../../lib/eq-param';
+  import * as S from '../../lib/sci/soliton-explorer';
+  import { VIRIDIS, DIVERGING, colour } from '../../lib/sci/pde-explorer';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.se') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cvPlot = $<HTMLCanvasElement>('.se-plot'), cvSt = $<HTMLCanvasElement>('.se-st'), cvHist = $<HTMLCanvasElement>('.se-hist');
+
+  type Eq = 'kdv' | 'nls' | 'nlsd' | 'sg';
+  type Ctl = { k: string; label: string; min: number; max: number; step: number; val: number };
+  type Start = { name: string; ctl: Ctl[]; typed?: string };
+  const EQS: Record<Eq, { name: string; eqn: string; L: number; N: number; rate: number; tEnd: number; win: number; starts: Record<string, Start> }> = {
+    kdv: { name: 'KdV (shallow water waves)', eqn: 'u_t + 6 u u_x + u_xxx = 0', L: 60, N: 512, rate: 2, tEnd: 12, win: 12,
+      starts: {
+        one: { name: 'One soliton', ctl: [{ k: 'c', label: 'Speed c (height c/2)', min: 0.5, max: 8, step: 0.25, val: 3 }] },
+        two: { name: 'Two solitons collide (exact)', ctl: [{ k: 'k1', label: 'Fast soliton k₁ (speed k₁²)', min: 1.1, max: 2.2, step: 0.05, val: 1.5 }, { k: 'k2', label: 'Slow soliton k₂ (speed k₂²)', min: 0.5, max: 1.4, step: 0.05, val: 1 }] },
+        typed: { name: 'Your own hump u0(x)', ctl: [], typed: '6/cosh(x)^2' },
+      } },
+    nls: { name: 'Nonlinear Schrödinger (bright, light in fibre)', eqn: 'i ψ_t + ψ_xx/2 + |ψ|² ψ = 0', L: 60, N: 512, rate: 1, tEnd: 20, win: 20,
+      starts: {
+        one: { name: 'One soliton', ctl: [{ k: 'eta', label: 'Height η (width 1/η)', min: 0.4, max: 2.5, step: 0.05, val: 1 }, { k: 'v', label: 'Speed v', min: -2, max: 2, step: 0.1, val: 0.5 }] },
+        two: { name: 'Two solitons collide', ctl: [{ k: 'e1', label: 'Height of the left one', min: 0.5, max: 2, step: 0.05, val: 1 }, { k: 'e2', label: 'Height of the right one', min: 0.5, max: 2, step: 0.05, val: 1 }, { k: 'v', label: 'Approach speed of each', min: 0.2, max: 2, step: 0.1, val: 0.8 }, { k: 'ph', label: 'Phase between them (turns of π)', min: 0, max: 2, step: 0.05, val: 0 }] },
+        sech: { name: 'A sech(x) pulse (breaks into N solitons)', ctl: [{ k: 'A', label: 'Height A', min: 0.4, max: 4.5, step: 0.05, val: 2 }] },
+        typed: { name: 'Your own start ψ0(x)', ctl: [], typed: '1.5*exp(-x^2/4)' },
+      } },
+    nlsd: { name: 'Nonlinear Schrödinger (dark, defocusing)', eqn: 'i ψ_t + ψ_xx/2 − |ψ|² ψ = 0', L: 60, N: 512, rate: 1, tEnd: 20, win: 20,
+      starts: {
+        one: { name: 'One dark soliton', ctl: [{ k: 'v', label: 'Speed v (|v| < 1; depth 1 − v²)', min: -0.95, max: 0.95, step: 0.05, val: 0.4 }] },
+        typed: { name: 'Your own dip ψ0(x) on background 1', ctl: [], typed: '1 - 0.9*exp(-x^2)' },
+      } },
+    sg: { name: 'Sine-Gordon (kinks)', eqn: 'u_tt − u_xx + sin u = 0', L: 60, N: 1201, rate: 4, tEnd: 20, win: 20,
+      starts: {
+        kink: { name: 'One kink', ctl: [{ k: 'v', label: 'Speed v (light speed = 1)', min: -0.95, max: 0.95, step: 0.05, val: 0.5 }] },
+        pair: { name: 'Kink meets antikink (exact)', ctl: [{ k: 'v', label: 'Approach speed v', min: 0.1, max: 0.95, step: 0.05, val: 0.5 }] },
+        breather: { name: 'Breather (a kink and antikink in orbit)', ctl: [{ k: 'w', label: 'Frequency ω (0 to 1)', min: 0.1, max: 0.95, step: 0.05, val: 0.6 }] },
+        typed: { name: 'Your own start u(x), at rest', ctl: [], typed: '4*atan(exp(x))-4*atan(exp(x-6))' },
+      } },
+  };
+  const DEF_START: Record<Eq, string> = { kdv: 'two', nls: 'one', nlsd: 'one', sg: 'pair' };
+  type Ex = { label: string; eq: Eq; start: string; vals?: Record<string, number>; typed?: string; broken?: boolean; why: string; tEnd?: number };
+  const EXS: Ex[] = [
+    { label: 'KdV: one soliton, speed = 2 × height', eq: 'kdv', start: 'one', tEnd: 8, why: 'A taller KdV soliton is narrower and faster: its speed is exactly twice its height. The solver carries it with an error far below a pixel.' },
+    { label: 'KdV: two solitons pass through and come out shifted', eq: 'kdv', start: 'two', why: 'The tall one jumps ahead and the short one is thrown back by amounts given by a closed formula (see Numbers). They keep their shapes: that is what makes them solitons.' },
+    { label: 'KdV: a 6 sech²(x) hump splits into two solitons (heights 8 and 2)', eq: 'kdv', start: 'typed', typed: '6/cosh(x)^2', tEnd: 3, why: 'The number and heights of the solitons are fixed by the bound states of the Schrödinger equation with this hump as potential: 8 and 2 here, found before the run starts.' },
+    { label: 'KdV: a smooth hump sheds solitons and a ripple tail', eq: 'kdv', start: 'typed', typed: '3*exp(-x^2/8)', tEnd: 10, why: 'Not every hump is reflectionless. The extra energy goes into a train of small waves that spreads out behind the solitons.' },
+    { label: 'NLS: one bright soliton drifts without changing shape', eq: 'nls', start: 'one', why: 'Dispersion spreads a pulse out and the nonlinear term squeezes it in; the sech shape is where the two balance exactly. In optical fibres this is a pulse that does not widen.' },
+    { label: 'NLS: two solitons collide and pass through', eq: 'nls', start: 'two', why: 'With equal phase they attract and swing round each other; change the phase to π and they repel. Each one keeps its height and speed afterwards.' },
+    { label: 'NLS: 2 sech(x) is a breathing pair of solitons', eq: 'nls', start: 'sech', vals: { A: 2 }, tEnd: 8, why: 'A = 2 contains exactly two solitons at the same speed, so the pulse squeezes to twice its height and relaxes again, with period π/2.' },
+    { label: 'NLS: a dark soliton on a background', eq: 'nlsd', start: 'one', why: 'In the defocusing equation a soliton is a dip in a steady background. Slower dips are deeper and black (zero) when v = 0.' },
+    { label: 'Sine-Gordon: a kink and an antikink pass through each other', eq: 'sg', start: 'pair', why: 'A kink turns the field from 0 to 2π, an antikink back again. They meet, the field pokes out, and they come out the other side at their old speed.' },
+    { label: 'Sine-Gordon: a breather', eq: 'sg', start: 'breather', why: 'A kink-antikink pair bound together that oscillates in place. Its energy 16√(1 − ω²) is less than the 16 of two free kinks.' },
+    { label: 'Sine-Gordon: a fast kink is squeezed (Lorentz contraction)', eq: 'sg', start: 'kink', vals: { v: 0.9 }, tEnd: 20, why: 'The kink gets narrower and heavier as it nears the speed of light, with energy 8/√(1 − v²), exactly like a relativistic particle.' },
+    { label: 'Broken: a KdV step has no solitons, only a spreading wave train', eq: 'kdv', start: 'typed', typed: '(1+tanh(-x))/2', tEnd: 8, broken: true, why: 'A step down is not a pulse, so no bound state exists and nothing forms a soliton. The edge becomes an expanding train of oscillations (a dispersive shock). Note too that the periodic box has a jump at its ends.' },
+    { label: 'Broken: NLS with a too-large pulse (A = 4) never settles', eq: 'nls', start: 'sech', vals: { A: 4 }, tEnd: 4, broken: true, why: 'A = 4 holds four solitons moving together. The pulse breathes violently, with a very narrow spike, and a coarse grid or a large time step cannot follow it; the picture is accurate here only because the step is small.' },
+    { label: 'Broken: dark-soliton equation with a bright start', eq: 'nlsd', start: 'typed', typed: '1.5*exp(-x^2)', broken: true, why: 'In the defocusing equation a bump on nothing has no soliton: it just spreads out and fades, with no sech shape left behind. Solitons here are only dips in a background.' },
+    { label: 'Broken: a sine-Gordon kink run past the walls', eq: 'sg', start: 'kink', vals: { v: 0.9 }, tEnd: 60, broken: true, why: 'This solver holds the two ends at their starting values. When the kink reaches the end of the box it bounces back as an energy-conserving but unphysical reflection. Pause before it gets there.' },
+  ];
+
+  // ----- state -----
+  let eq: Eq = 'kdv', start = 'two', vals: Record<string, number> = {}, typedSrc = '', tEnd = 12, speed = 1, playing = true, raf = 0, why = '';
+  let explicitT = false;
+  let k1sim: S.KdV | null = null, nlsSim: S.NLS | null = null, sgSim: S.SineGordon | null = null, tOff = 0;
+  let exact: ((x: number, t: number) => number | [number, number]) | null = null;
+  const ROWS = 200; let ring = new Float32Array(0), rowT = new Float32Array(0), rows = 0, nextRow = 0;
+  let hist: { t: number; a: number; b: number; c: number }[] = [], base = { a: 1, b: 1, c: 1 };
+  let predicted: { kappa: number; height: number; speed: number }[] = [], maxErr = NaN, errMsg = '';
+  const E = () => EQS[eq];
+
+  function setStart(s: string) { start = s; vals = {}; for (const c of E().starts[s].ctl) vals[c.k] = c.val; typedSrc = E().starts[s].typed ?? ''; }
+  function fillEq() { const sel = $<HTMLSelectElement>('.se-eq'); sel.innerHTML = ''; for (const [k, d] of Object.entries(EQS)) sel.append(new Option(d.name, k)); sel.value = eq; }
+  function fillStarts() { const sel = $<HTMLSelectElement>('.se-start'); sel.innerHTML = ''; for (const [k, d] of Object.entries(E().starts)) sel.append(new Option(d.name, k)); sel.value = start; $<HTMLElement>('.se-eqn').textContent = E().eqn; }
+  function fillExamples() { const sel = $<HTMLSelectElement>('.se-ex'); sel.innerHTML = ''; sel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => sel.append(new Option(e.label, String(i)))); }
+  function fillParams() {
+    const box = $<HTMLElement>('.se-params'); box.innerHTML = '';
+    for (const c of E().starts[start].ctl) {
+      const lab = document.createElement('label'); const out = document.createElement('b'); out.textContent = String(vals[c.k]); lab.append(c.label + ': ', out);
+      const r = document.createElement('input'); r.type = 'range'; r.min = String(c.min); r.max = String(c.max); r.step = String(c.step); r.value = String(vals[c.k]);
+      r.addEventListener('input', () => { vals[c.k] = +r.value; out.textContent = r.value; rebuild(); }); lab.append(r); box.append(lab);
+    }
+    if (E().starts[start].typed !== undefined) {
+      const lab = document.createElement('label'); lab.append(eq === 'sg' ? 'Start u(x), at rest: ' : eq === 'kdv' ? 'Start hump u0(x): ' : 'Start ψ0(x) (real): ');
+      const i = document.createElement('input'); i.type = 'text'; i.value = typedSrc; i.spellcheck = false; i.autocapitalize = 'off'; i.autocomplete = 'off'; i.className = 'se-typed';
+      let tm = 0; i.addEventListener('input', () => { typedSrc = i.value; clearTimeout(tm); tm = window.setTimeout(rebuild, 300); }); lab.append(i); box.append(lab);
+    }
+  }
+
+  // ----- building -----
+  function typedFn(): ((x: number) => number) | null {
+    const el = $<HTMLElement>('.se-err'); const fail = (m: string) => { el.textContent = m; el.hidden = false; return null; };
+    const src = typedSrc.trim(); if (!src) return fail('Type a start shape in x, for example 6/cosh(x)^2.');
+    try {
+      const node = parse(src); const bad = variables(node).find((v) => v !== 'x'); if (bad) return fail(`"${bad}" is not known here. Use x and numbers (pi is built in).`);
+      const fn = compile(node, ['x']); for (let i = 0; i <= 40; i++) { const v = fn([-E().L / 2 + E().L * i / 40]); if (!Number.isFinite(v)) return fail('That formula gives a value that is not a number somewhere in the box.'); }
+      el.hidden = true; return (x) => fn([x]);
+    } catch (e) { return fail(e instanceof ExprError ? e.message : 'That formula could not be read.'); }
+  }
+  function rebuild() {
+    $<HTMLElement>('.se-err').hidden = true; k1sim = nlsSim = sgSim = null; exact = null; predicted = []; maxErr = NaN; errMsg = ''; tOff = 0;
+    const d = E(), L = d.L, N = d.N, v = vals; tEnd = curTEnd;
+    const cap = (c: number) => { if (!explicitT) tEnd = Math.min(tEnd, Math.max(1, c)); };
+    if (eq === 'kdv') {
+      let u0: (x: number) => number;
+      if (start === 'one') { const c = v.c; cap(28 / c); u0 = (x) => S.kdv1(x, 0, c, -10); exact = (x, t) => S.kdv1(x, t, c, -10); }
+      else if (start === 'two') { const a = v.k1, b = v.k2; if (a <= b + 0.05) { const el = $<HTMLElement>('.se-err'); el.textContent = 'Make the first (fast) soliton clearly faster than the second.'; el.hidden = false; return; } cap(40 / (a * a)); u0 = (x) => S.kdv2(x, 0, a, b, -12, -4); exact = (x, t) => S.kdv2(x, t, a, b, -12, -4); }
+      else { const f = typedFn(); if (!f) return; u0 = f; try { predicted = S.kdvSolitonContent(f, L); } catch { predicted = []; } }
+      k1sim = new S.KdV(N, L, u0);
+    } else if (eq === 'nls' || eq === 'nlsd') {
+      let p0: (x: number) => [number, number];
+      if (eq === 'nls' && start === 'one') { const eta = v.eta, vv = v.v; if (vv) cap(36 / Math.abs(vv)); p0 = (x) => S.nlsBright(x, 0, eta, vv, -8 * Math.sign(vv || 1)); exact = (x, t) => S.nlsBright(x, t, eta, vv, -8 * Math.sign(vv || 1)); }
+      else if (eq === 'nls' && start === 'two') { const e1 = v.e1, e2 = v.e2, vv = v.v, ph = v.ph * Math.PI; p0 = (x) => { const a = S.nlsBright(x, 0, e1, vv, -8), b = S.nlsBright(x, 0, e2, -vv, 8); const c = Math.cos(ph), s = Math.sin(ph); return [a[0] + b[0] * c - b[1] * s, a[1] + b[0] * s + b[1] * c]; }; }
+      else if (eq === 'nls' && start === 'sech') { const A = v.A; p0 = (x) => [A / Math.cosh(x), 0]; }
+      else if (eq === 'nlsd' && start === 'one') { const vv = v.v; p0 = (x) => S.nlsDark(x, 0, vv, 0); exact = (x, t) => S.nlsDark(x, t, vv, 0); }
+      else { const f = typedFn(); if (!f) return; p0 = (x) => [f(x), 0]; }
+      nlsSim = new S.NLS(N, L, eq === 'nls' ? 1 : -1, p0);
+    } else {
+      let u0: (x: number) => number, ut0: (x: number) => number = () => 0; const t0 = -10;
+      if (start === 'kink') { const vv = v.v; cap((L / 2 - L / 4 - 3) / Math.abs(vv || 1e-9)); u0 = (x) => S.sgKink(x, 0, vv, 1, -L / 4 * Math.sign(vv || 1)); exact = (x, t) => S.sgKink(x, t, vv, 1, -L / 4 * Math.sign(vv || 1)); }
+      else if (start === 'pair') { const vv = v.v; u0 = (x) => S.sgKinkAntikink(x, t0, vv); ut0 = (x) => { const e = 1e-5; return (S.sgKinkAntikink(x, t0 + e, vv) - S.sgKinkAntikink(x, t0 - e, vv)) / (2 * e); }; tOff = t0; exact = (x, t) => S.sgKinkAntikink(x, t + t0, vv); }
+      else if (start === 'breather') { const w = v.w; u0 = (x) => S.sgBreather(x, 0, w); ut0 = (x) => { const e = 1e-5; return (S.sgBreather(x, e, w) - S.sgBreather(x, -e, w)) / (2 * e); }; exact = (x, t) => S.sgBreather(x, t, w); }
+      else { const f = typedFn(); if (!f) return; u0 = f; }
+      sgSim = new S.SineGordon(N, L, u0, ut0);
+    }
+    rows = 0; nextRow = 0; ring = new Float32Array(ROWS * N); rowT = new Float32Array(ROWS); hist = [];
+    base = { a: 1, b: 1, c: 1 }; const m = invariants(); base = { a: m[0] || 1, b: m[1] || 1, c: m[2] || 1 }; if (Math.abs(m[0]) < 1e-9) base.a = 1; if (Math.abs(m[1]) < 1e-9) base.b = 1; if (Math.abs(m[2]) < 1e-9) base.c = 1;
+    pushRow(); sample(); draw();
+  }
+  function invariants(): number[] {
+    if (k1sim) return [k1sim.mass(), k1sim.l2(), k1sim.energy()];
+    if (nlsSim) return [nlsSim.mass(), nlsSim.energy(), nlsSim.momentum()];
+    if (sgSim) return [sgSim.energy(), 0, 0]; return [0, 0, 0];
+  }
+  const simT = () => (k1sim ? k1sim.t : nlsSim ? nlsSim.t : sgSim ? sgSim.t : 0);
+  const field = (): ArrayLike<number> => (k1sim ? k1sim.u : nlsSim ? Float64Array.from(nlsSim.re, (a, i) => Math.hypot(a, nlsSim!.im[i])) : sgSim ? sgSim.u : new Float64Array(0));
+  const xs = (): ArrayLike<number> => (k1sim ? k1sim.x : nlsSim ? nlsSim.x : sgSim ? sgSim.x : new Float64Array(0));
+  let curTEnd = 12;
+  function pushRow() {
+    const f = field(), N = f.length; if (!N) return; if (rows === ROWS) { ring.copyWithin(0, N); rowT.copyWithin(0, 1); rows--; }
+    for (let i = 0; i < N; i++) ring[rows * N + i] = f[i]; rowT[rows] = simT(); rows++;
+  }
+  function sample() { const m = invariants(); hist.push({ t: simT(), a: m[0] / base.a - 1, b: m[1] / base.b - 1, c: m[2] / base.c - 1 }); if (hist.length > 600) hist = hist.filter((_, i) => i % 2 === 0); }
+  function frame() {
+    raf = 0; if (!playing) return; const d = E(); const t0 = performance.now();
+    const target = simT() + d.rate * speed / 60; let steps = 0;
+    const done = () => simT() >= tEnd - 1e-9;
+    while (simT() < target && !done() && performance.now() - t0 < 14) {
+      if (k1sim) k1sim.step(Math.min(k1sim.dtFor(), Math.max(1e-6, target - simT())));
+      else if (nlsSim) nlsSim.step(0.004);
+      else if (sgSim) sgSim.step();
+      steps++; if (simT() >= nextRow) { pushRow(); nextRow = simT() + d.win / ROWS; }
+    }
+    sample(); draw();
+    if (done()) { playing = false; $<HTMLElement>('.se-play').textContent = 'Play'; return; }
+    raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+  // ----- drawing -----
+  const fit = (cv: HTMLCanvasElement, r: number) => { const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || cv.parentElement!.clientWidth - 32 || 320))); const h = Math.round(w * r), dpr = Math.min(2, window.devicePixelRatio || 1); if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); } cv.style.aspectRatio = `${w} / ${h}`; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h }; };
+  const off = document.createElement('canvas');
+  let yl = -1, yh = 1;
+  function draw() {
+    const pal = pagePalette(); const dark = pal.bg !== '#ffffff'; const col = dark ? ['#56B4E9', '#E69F00', '#5fd3a8'] : OKABE_ITO;
+    const d = E(), f = field(), x = xs(), N = f.length; if (!N) { $<HTMLElement>('.se-status').textContent = 'Fix the start shape above to see the wave.'; return; }
+    const { ctx, w, h } = fit(cvPlot, 0.5); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const m = { l: 44, r: 10, t: 10, b: 24 }; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+    let lo = Infinity, hi = -Infinity; for (let i = 0; i < N; i++) { if (f[i] < lo) lo = f[i]; if (f[i] > hi) hi = f[i]; }
+    if (nlsSim && eq === 'nls') { lo = -hi; } if (nlsSim) for (let i = 0; i < N; i++) { lo = Math.min(lo, nlsSim.re[i]); hi = Math.max(hi, nlsSim.re[i]); }
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = -1; hi = 1; }
+    const span = Math.max(hi - lo, 1e-6); const tl = lo - 0.1 * span, th = hi + 0.1 * span;
+    // keep the vertical range from jumping: only grow
+    yl = Math.min(yl, tl); yh = Math.max(yh, th); if (simT() === 0 || rows <= 1) { yl = tl; yh = th; }
+    const X = (v: number) => m.l + ((v + d.L / 2) / d.L) * pw, Y = (v: number) => m.t + (1 - (v - yl) / (yh - yl)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const ts = niceTicks(yl, yh, 5), st = ts.length > 1 ? ts[1] - ts[0] : 1; for (const v of ts) { const y = Y(v); ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText(tickLabel(v, st), m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; const xt = niceTicks(-d.L / 2, d.L / 2, 6), xs2 = xt.length > 1 ? xt[1] - xt[0] : 1; for (const v of xt) { const xx = X(v); ctx.beginPath(); ctx.moveTo(xx, m.t); ctx.lineTo(xx, m.t + ph); ctx.stroke(); ctx.fillText(tickLabel(v, xs2), xx, m.t + ph + 4); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph); ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    const line = (arr: ArrayLike<number>, c: string, wd: number, dash = false) => { ctx.strokeStyle = c; ctx.lineWidth = wd; ctx.setLineDash(dash ? [5, 4] : []); ctx.beginPath(); for (let i = 0; i < N; i++) { const px = X(x[i]), py = Y(arr[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.setLineDash([]); };
+    const t = simT();
+    if (exact) { const ex = new Float64Array(N); for (let i = 0; i < N; i++) { const q = exact(x[i], t); ex[i] = Array.isArray(q) ? Math.hypot(q[0], q[1]) : (q as number); } line(ex, pal.ink, 1.3, true);
+      let e = 0; if (nlsSim) { for (let i = 0; i < N; i++) { const q = exact(x[i], t) as [number, number]; e = Math.max(e, Math.hypot(nlsSim.re[i] - q[0], nlsSim.im[i] - q[1])); } } else for (let i = 0; i < N; i++) e = Math.max(e, Math.abs(f[i] - (ex[i]))); maxErr = e; } else maxErr = NaN;
+    if (nlsSim) { ctx.globalAlpha = 0.2; ctx.fillStyle = col[0]; ctx.beginPath(); ctx.moveTo(X(x[0]), Y(0)); for (let i = 0; i < N; i++) ctx.lineTo(X(x[i]), Y(f[i])); ctx.lineTo(X(x[N - 1]), Y(0)); ctx.fill(); ctx.globalAlpha = 1; line(f, col[0], 2); line(nlsSim.re, col[1], 1.2); }
+    else line(f, col[0], 2);
+    ctx.restore();
+    ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText(`t = ${sig(t, 4)}`, m.l + 6, m.t + 4);
+    $<HTMLElement>('.se-cap1').textContent = (nlsSim ? 'Blue: |ψ| (the height of the pulse). Orange: Re ψ (the wiggles inside it).' : sgSim ? 'Blue: the field u. A kink is a step of 2π.' : 'Blue: the wave u.') + (exact ? ' Dashed black: the exact solution.' : '');
+    // space-time
+    const s2 = fit(cvSt, 0.5), c2 = s2.ctx; c2.fillStyle = pal.bg; c2.fillRect(0, 0, s2.w, s2.h);
+    const rr = Math.max(rows, 1); const signed = eq === 'sg'; let a = Infinity, b = -Infinity; const arr = ring.subarray(0, rr * N); for (let i = 0; i < arr.length; i++) { if (arr[i] < a) a = arr[i]; if (arr[i] > b) b = arr[i]; }
+    if (signed) { a = Math.min(a, 0); b = Math.max(b, 2 * Math.PI * (start === 'kink' || start === 'typed' ? 1 : 0.0001)); } if (!(b > a)) b = a + 1;
+    off.width = N; off.height = rr; const oc = off.getContext('2d')!; const img = oc.createImageData(N, rr), map = signed ? DIVERGING : VIRIDIS;
+    for (let j = 0; j < rr; j++) for (let i = 0; i < N; i++) { const k = colour(map, arr[j * N + i], a, b), o = (j * N + i) * 4; img.data[o] = k[0]; img.data[o + 1] = k[1]; img.data[o + 2] = k[2]; img.data[o + 3] = 255; }
+    oc.putImageData(img, 0, 0); c2.imageSmoothingEnabled = true; c2.drawImage(off, 0, 0, N, rr, 0, 0, s2.w, Math.round(s2.h * rr / ROWS));
+    c2.fillStyle = pal.ink; c2.font = '11px system-ui, sans-serif'; c2.textAlign = 'right'; c2.textBaseline = 'top'; c2.fillText(`t = ${sig(rowT[0], 3)} (top) to ${sig(rowT[Math.max(0, rows - 1)], 3)}`, s2.w - 6, 4);
+    const bw = Math.min(160, s2.w * 0.4), x0 = s2.w - bw - 8, y0 = s2.h - 16; for (let i = 0; i < bw; i++) { const k = colour(map, a + (b - a) * i / bw, a, b); c2.fillStyle = `rgb(${k[0]},${k[1]},${k[2]})`; c2.fillRect(x0 + i, y0, 1, 7); }
+    c2.fillStyle = pal.ink; c2.textBaseline = 'bottom'; c2.textAlign = 'left'; c2.fillText(sig(a, 2), x0, y0 - 1); c2.textAlign = 'right'; c2.fillText(sig(b, 2), x0 + bw, y0 - 1);
+    drawHist(pal, col); stats();
+  }
+  function drawHist(pal: ReturnType<typeof pagePalette>, col: string[]) {
+    const { ctx, w, h } = fit(cvHist, 0.5); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const m = { l: 52, r: 10, t: 10, b: 22 }; const pw = w - m.l - m.r, ph = h - m.t - m.b;
+    let mx = 1e-12; for (const q of hist) mx = Math.max(mx, Math.abs(q.a), Math.abs(q.b), Math.abs(q.c)); const T0 = hist.length ? hist[0].t : 0, T1 = hist.length ? hist[hist.length - 1].t : 1;
+    const X = (t: number) => m.l + (T1 > T0 ? (t - T0) / (T1 - T0) : 0) * pw, Y = (v: number) => m.t + (1 - (v + mx) / (2 * mx)) * ph;
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const v of [-mx, 0, mx]) { ctx.beginPath(); ctx.moveTo(m.l, Y(v)); ctx.lineTo(w - m.r, Y(v)); ctx.stroke(); ctx.fillText(v === 0 ? '0' : (v > 0 ? '+' : '−') + mx.toExponential(0), m.l - 4, Y(v)); }
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph);
+    const names = eq === 'kdv' ? ['∫u', '∫u²', 'energy'] : eq === 'sg' ? ['energy'] : ['∫|ψ|²', 'energy', 'momentum']; const keys: ('a' | 'b' | 'c')[] = ['a', 'b', 'c'];
+    names.forEach((nm, j) => { ctx.strokeStyle = col[j]; ctx.lineWidth = 1.8; ctx.beginPath(); hist.forEach((q, i) => { const px = X(q.t), py = Y(q[keys[j]]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.stroke(); ctx.fillStyle = col[j]; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(nm, m.l + 6 + j * 70, m.t + 4); });
+  }
+  function stats() {
+    const f = $<HTMLElement>('.se-facts'), st = $<HTMLElement>('.se-status'), note = $<HTMLElement>('.se-note'); const m = invariants(); const items: [string, string, string?][] = [];
+    if (k1sim) {
+      items.push(['∫u dx', sig(m[0], 6), 'start ' + sig(base.a, 6)], ['∫u² dx', sig(m[1], 6), 'start ' + sig(base.b, 6)]);
+      const pk = S.peaks(k1sim.x, k1sim.u, 0.3).slice(0, 4); pk.forEach((p, i) => items.push([`Peak ${i + 1}`, `height ${sig(p.h, 4)}`, `speed 2 × height = ${sig(2 * p.h, 4)}`]));
+      if (start === 'two') { const sh = S.kdvShifts(vals.k1, vals.k2); items.push(['Predicted shifts', `+${sig(sh.fast, 4)} / ${sig(sh.slow, 4)}`, 'tall one forward / short one back']); }
+      if (predicted.length) items.push(['Solitons it will make', String(predicted.length), predicted.map((p) => sig(p.height, 3)).join(', ') + ' (heights, found from the start)']);
+    } else if (nlsSim) { items.push(['∫|ψ|² dx', sig(m[0], 6), 'start ' + sig(base.a, 6)], ['Energy', sig(m[1], 6), 'start ' + sig(base.b, 6)], ['Momentum', sig(m[2], 5), '']); if (eq === 'nls' && start === 'one') items.push(['Soliton mass', sig(2 * vals.eta, 5), '= 2 η']); }
+    else if (sgSim) { items.push(['Energy', sig(m[0], 6), 'start ' + sig(base.a, 6)]); if (start === 'kink') items.push(['Kink energy', sig(S.sgKinkEnergy(vals.v), 6), '8/√(1 − v²)']); if (start === 'pair') items.push(['Two kinks', sig(2 * S.sgKinkEnergy(vals.v), 6), '2 × 8/√(1 − v²)']); if (start === 'breather') items.push(['Breather', sig(S.sgBreatherEnergy(vals.w), 6), '16√(1 − ω²)']); }
+    if (exact && Number.isFinite(maxErr)) items.push(['Error vs exact', maxErr.toExponential(1), 'largest gap on the grid now']);
+    f.innerHTML = items.map((i) => `<div><dt>${i[0]}</dt><dd>${i[1]}${i[2] ? `<small>${i[2]}</small>` : ''}</dd></div>`).join('');
+    const dr = Math.max(Math.abs(hist.length ? hist[hist.length - 1].a : 0), Math.abs(hist.length ? hist[hist.length - 1].c : 0));
+    st.textContent = (simT() >= tEnd - 1e-9 ? `Run finished at t = ${sig(simT(), 4)} (before the wave wraps round the box). Press Restart to run again. ` : '') + (dr < 1e-3 ? 'The conserved totals are holding steady.' : 'A conserved total has drifted: the solver is losing accuracy, or the wave has reached the wall.');
+    note.textContent = '';
+  }
+
+  // ----- wiring -----
+  function applyExample(i: number) {
+    const e = EXS[i]; eq = e.eq; fillEq(); setStart(e.start); if (e.vals) Object.assign(vals, e.vals); if (e.typed !== undefined) typedSrc = e.typed; curTEnd = e.tEnd ?? EQS[eq].tEnd; explicitT = e.tEnd !== undefined && e.broken === true; fillStarts(); fillParams(); yl = 1e9; yh = -1e9;
+    $<HTMLElement>('.se-why').textContent = (e.broken ? 'Broken case. ' : '') + e.why; rebuild(); playing = true; $<HTMLElement>('.se-play').textContent = 'Pause'; kick();
+  }
+  $<HTMLSelectElement>('.se-ex').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== '') applyExample(+v); });
+  $<HTMLSelectElement>('.se-eq').addEventListener('change', (e) => { eq = (e.target as HTMLSelectElement).value as Eq; setStart(DEF_START[eq]); curTEnd = E().tEnd; explicitT = false; fillStarts(); fillParams(); $<HTMLElement>('.se-why').textContent = ''; yl = 1e9; yh = -1e9; rebuild(); playing = true; $<HTMLElement>('.se-play').textContent = 'Pause'; kick(); });
+  $<HTMLSelectElement>('.se-start').addEventListener('change', (e) => { setStart((e.target as HTMLSelectElement).value); explicitT = false; fillParams(); $<HTMLElement>('.se-why').textContent = ''; yl = 1e9; yh = -1e9; rebuild(); playing = true; $<HTMLElement>('.se-play').textContent = 'Pause'; kick(); });
+  $<HTMLSelectElement>('.se-speed').addEventListener('change', (e) => { speed = +(e.target as HTMLSelectElement).value; });
+  $<HTMLElement>('.se-play').addEventListener('click', (e) => { playing = !playing; (e.target as HTMLElement).textContent = playing ? 'Pause' : 'Play'; if (playing) { if (simT() >= tEnd - 1e-9) { yl = 1e9; yh = -1e9; rebuild(); } kick(); } });
+  $<HTMLElement>('.se-reset').addEventListener('click', () => { yl = 1e9; yh = -1e9; rebuild(); playing = true; $<HTMLElement>('.se-play').textContent = 'Pause'; kick(); });
+  const onPoint = (cv: HTMLCanvasElement, e: PointerEvent) => {
+    const r = cv.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; const N = field().length; if (!N) return; const d = E();
+    if (cv === cvPlot) { const mx = 44 / r.width, my = 10 / r.height; const u = (fx - mx) / (1 - mx - 10 / r.width); if (u < 0 || u > 1) return; const i = Math.max(0, Math.min(N - 1, Math.round(u * (N - 1)))); $<HTMLElement>('.se-read').textContent = `x = ${sig(xs()[i], 4)}, ${nlsSim ? '|ψ|' : 'u'} = ${sig(field()[i], 5)}`; void my; void d; }
+    else { const i = Math.max(0, Math.min(N - 1, Math.round(fx * (N - 1)))), j = Math.max(0, Math.min(rows - 1, Math.floor((e.clientY - r.top) / r.height * ROWS))); if (j < rows) $<HTMLElement>('.se-read').textContent = `x = ${sig(xs()[i], 4)}, t = ${sig(rowT[j], 4)}: ${sig(ring[j * N + i], 5)}`; }
+  };
+  for (const cv of [cvPlot, cvSt]) { cv.addEventListener('pointermove', (e) => onPoint(cv, e)); cv.addEventListener('pointerdown', (e) => onPoint(cv, e)); }
+  window.addEventListener('resize', draw); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $<HTMLElement>('.se-png').addEventListener('click', () => {
+    const pal = pagePalette(); const parts = [cvPlot, cvSt]; const W = Math.max(...parts.map((c) => c.width)), pad = 44; const H = parts.reduce((a, c) => a + c.height, 0) + pad + 28;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`${E().name}: ${E().eqn}, t = ${sig(simT(), 4)}`, 10, 10);
+    let y = pad; for (const p of parts) { x.drawImage(p, 0, y); y += p.height; } x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Soliton explorer', 10, H - 22); c.toBlob((b) => b && save(b, fileSafe('soliton-' + eq) + '.png', 'image/png'));
+  });
+  $<HTMLElement>('.se-csv').addEventListener('click', () => {
+    const f = field(), x = xs(); const rowsOut: (string | number)[][] = [nlsSim ? ['x', 'abs_psi', 're_psi', 'im_psi'] : ['x', 'u']]; for (let i = 0; i < f.length; i++) rowsOut.push(nlsSim ? [x[i], f[i], nlsSim.re[i], nlsSim.im[i]] : [x[i], f[i]]);
+    save(new Blob([csv(rowsOut)], { type: 'text/csv' }), fileSafe('soliton-' + eq) + '.csv', 'text/csv');
+  });
+  fillExamples(); fillEq(); setStart(start); curTEnd = E().tEnd; fillStarts(); fillParams(); yl = 1e9; yh = -1e9; rebuild();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { playing = false; $<HTMLElement>('.se-play').textContent = 'Play'; for (let i = 0; i < 60; i++) { const sv = playing; playing = true; frame(); playing = sv; } playing = false; draw(); } else kick();
+  { const e = parseEq(location.search, 1)[0]; if (e) { eq = 'kdv'; fillEq(); setStart('typed'); typedSrc = e; fillStarts(); fillParams(); rebuild(); } }
+  (window as any).__se = { get t() { return simT(); }, get err() { return maxErr; }, get kdv() { return k1sim; }, get nls() { return nlsSim; }, get sg() { return sgSim; }, get pred() { return predicted; } };
+</script>

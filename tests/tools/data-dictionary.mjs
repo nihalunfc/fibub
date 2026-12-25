@@ -33,6 +33,7 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   await page.uncheck('.ddg .ddg-head'); await page.waitForTimeout(200);
   check((await page.textContent('.ddg .ddg-col code')) === 'column_1' && (await page.textContent('.ddg .ddg-big')).startsWith('4 rows'), 'datadict: no header row');
   await page.check('.ddg .ddg-head');
+  { const [d] = await Promise.all([page.waitForEvent('download'), page.click('.ddg .ddg-pdf')]); const f = OUT + 'dd.pdf'; await d.saveAs(f); check(d.suggestedFilename() === 'Bird-survey-codebook.pdf' && readFileSync(f).subarray(0, 5).toString() === '%PDF-', 'datadict: PDF codebook download'); }
   // Bad input.
   await page.click('.ddg .ddg-clear'); await page.waitForTimeout(300);
   check((await page.textContent('.ddg .ddg-err')) === 'Paste a table or open a file first.' && await page.isHidden('.ddg .ddg-res'), 'datadict: empty box');

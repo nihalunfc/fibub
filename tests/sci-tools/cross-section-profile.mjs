@@ -6,7 +6,7 @@ import { parseAsciiGrid, demFromTiff, bilinear, step, profileFromDem, zAt, azAt,
 import { writeTiff } from '../../src/lib/sci/tiff.ts';
 import { num } from '../../src/lib/sci/num.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, t = 1e-9) => Math.abs(a - b) <= t * Math.max(1, Math.abs(b));
   // ASCII grid: corner and centre registration, nodata.
   const g = parseAsciiGrid('ncols 3\nnrows 2\nxllcorner 100\nyllcorner 200\ncellsize 10\nNODATA_value -9999\n1 2 3\n4 5 -9999\n');
@@ -55,4 +55,43 @@ export default async (check) => {
   const P = { line: () => calls.line++, poly: () => calls.poly++, circle() {}, text: () => calls.text++, measure: (s) => s.length * 6, clip() {}, unclip() {} };
   drawSection(P, { p: flat, ve: 1, base: 0, top: 120, contacts: [{ name: 'A', d: 100, strike: 0, dip: 45, line: c.at, alpha: 45 }], lowest: 'B', units: u, title: 'T', dUnit: 'm', zUnit: 'm' }, { ink: '#000', muted: '#555', grid: '#eee', fills: ['#f00', '#0f0'], line: '#00f' });
   check('xs: drawing makes two unit fills and the frame', calls.poly === 3 && calls.line > 3);
+
+  // --- Romanian Black Sea borehole image log (Niculescu and Andrei 2019, E3S 133, 01001; CC BY 4.0).
+  // Blog: borehole-image-log-vertical-well-true-thicknesses-and-fracture-strike-audit
+  {
+    const { normalUp, borehole } = await import('../../src/lib/sci/apparentdip.ts');
+    const DEG = Math.PI / 180, n360 = (a) => ((a % 360) + 360) % 360;
+    // 1. The six printed depth pairs, and the inclination a 0.05 m tolerance allows over the logged interval.
+    const PAIRS = [[93.5, 68.5], [565, 540], [773, 748], [1139, 1114], [1244, 1219], [1275, 1250]];
+    check('xs: all six printed measured/vertical depth pairs differ by exactly 25.0 m', PAIRS.every(([md, tv]) => Math.abs(md - tv - 25) < 1e-9));
+    h.near('xs: a 0.05 m tolerance over 1181.5 m allows an average inclination of 0.527 deg', Math.acos(1 - 0.05 / (1275 - 93.5)) / DEG, 0.527, 5e-4);
+    // 2. For a vertical hole the measured length per unit true thickness is exactly 1/cos(dip).
+    const factor = (dip) => borehole({ plane: { strike: 0, dip }, dist: 1000, trend: 0, rise: 0, holeTrend: 0, holePlunge: 90, T: 1 }).through;
+    h.rel('xs: a vertical hole cuts 1/cos(10 deg) per unit true thickness', factor(10), 1 / Math.cos(10 * DEG), 1e-12);
+    h.rel('xs: and 1/cos(19 deg)', factor(19), 1 / Math.cos(19 * DEG), 1e-12);
+    h.near('xs: so the paper\'s 133 m reservoir interval is 130.98 m true at 10 deg', 133 / factor(10), 130.98, 5e-3);
+    // 3. Each printed dip azimuth: full dip down the azimuth, nothing along strike.
+    for (const [az, dip] of [[28, 31], [14, 38], [296, 38]]) {
+      const strike = n360(az - 90);
+      h.near(`xs: ${dip} deg to ${az} shows its full dip in a section towards ${az}`, apparent(strike, dip, az), dip, 1e-9);
+      h.near(`xs: and nothing in a section along its strike ${strike}`, apparent(strike, dip, strike), 0, 1e-9);
+    }
+    // 4. The strike each printed dip azimuth implies, against the strike the paper printed.
+    const gap = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+    // A strike is a line, not a direction, so compare it modulo 180 degrees.
+    const agap = (a, b) => Math.min(gap(a, b), gap(a, b + 180));
+    check('xs: dip azimuth 14 gives the printed strike 104/284 exactly, 28 misses the printed 120/300 by 2 deg, and 296 is 78 deg away',
+      agap(n360(14 - 90), 104) < 1e-9 && Math.abs(agap(n360(28 - 90), 120) - 2) < 1e-9 && Math.abs(agap(n360(296 - 90), 104) - 78) < 1e-9);
+    // 5. Two planes of equal dip meet on the exact bisector of their dip azimuths, and the apparent dip of
+    // either one in that section is the line's plunge.
+    const n1 = normalUp({ strike: n360(14 - 90), dip: 38 }), n2 = normalUp({ strike: n360(296 - 90), dip: 38 });
+    const cr = [n1[1] * n2[2] - n1[2] * n2[1], n1[2] * n2[0] - n1[0] * n2[2], n1[0] * n2[1] - n1[1] * n2[0]];
+    const len = Math.hypot(...cr), tr = n360(Math.atan2(cr[1] / len, cr[0] / len) / DEG);
+    const trend = cr[2] < 0 ? n360(tr + 180) : tr, plunge = Math.asin(Math.abs(cr[2]) / len) / DEG;
+    h.near('xs: the two closed-fracture modes meet on the bisector of 014 and 296, that is 335', gap(trend, 335), 0, 1e-9);
+    h.near('xs: the pair meets along a line plunging 31.265 deg', plunge, 31.2650, 5e-4);
+    h.near('xs: and that plunge is the apparent dip of either plane in the 335 section', apparent(n360(14 - 90), 38, 335), plunge, 1e-9);
+    h.near('xs: for the other mode too', apparent(n360(296 - 90), 38, 335), plunge, 1e-9);
+    h.near('xs: the two modes are 45.59 deg apart', Math.acos(Math.abs(n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2])) / DEG, 45.59, 5e-3);
+  }
 };

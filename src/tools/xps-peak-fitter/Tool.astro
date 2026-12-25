@@ -1,0 +1,246 @@
+---
+// #T1770 XPS peak fitter: backgrounds, constrained doublets, fitted components and atomic percent. Data never leaves the browser.
+import '../../styles/astro.css';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui xp">
+  <div class="ax-card">
+    <h2>1. Your spectra</h2>
+    <label>Paste binding energy and intensity (two columns). Several regions can follow each other: a line of text (for example C 1s) above each block of numbers names it, and a blank line ends it.
+      <textarea class="xp-in" rows="6" spellcheck="false" wrap="off" placeholder="C 1s&#10;281.0&#9;640&#10;281.1&#9;655"></textarea></label>
+    <DataFile target=".xp-in" maxMB={20} maxCols={4} maxRows={200000} />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small xp-ex">Use the made-up example</button><span class="ax-help xp-parse" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err xp-err" hidden></p>
+  </div>
+
+  <div class="ax-card xp-main" hidden>
+    <h2>2. Region, background and charge correction</h2>
+    <div class="ax-seg xp-tabs" role="group" aria-label="Region"></div>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Fit from (eV) <input class="xp-lo" type="number" step="any" inputmode="decimal" /></label>
+      <label>to (eV) <input class="xp-hi" type="number" step="any" inputmode="decimal" /></label>
+      <label>Background <select class="xp-bg"><option value="shirley">Shirley</option><option value="tougaard">Tougaard</option><option value="linear">Linear</option><option value="none">None</option></select></label>
+      <label>Points averaged at each end <input class="xp-na" type="number" min="1" max="20" step="1" value="3" inputmode="numeric" /></label>
+      <label class="xp-tg" hidden>Tougaard C (eV²) <input class="xp-C" type="number" step="any" value="1643" inputmode="decimal" /></label>
+      <label class="xp-tg" hidden>Tougaard D (eV²) <input class="xp-D" type="number" step="any" value="1" inputmode="decimal" /></label>
+      <label>Fit weights <select class="xp-w"><option value="poisson">Counts (1 / intensity)</option><option value="none">Equal</option></select></label>
+    </div>
+    <p class="ax-help xp-bgh"></p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Charge shift applied (eV) <input class="xp-shift" type="number" step="any" value="0" inputmode="decimal" /></label>
+      <label>Align peak # <input class="xp-an" type="number" min="1" step="1" value="1" inputmode="numeric" /></label>
+      <label>to (eV) <input class="xp-ar" type="number" step="any" value="284.8" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small xp-align">Align and shift all regions</button></div>
+    <p class="ax-help">Charge correction: insulating samples charge, so every peak sits a little off. Fit the adventitious carbon C-C peak, then press Align (it sets the chosen peak of this region to 284.8 eV and moves all regions and all peaks by the same amount). You can also type the shift directly.</p>
+    <p class="ax-err xp-err2" hidden></p>
+  </div>
+
+  <div class="ax-card xp-pk" hidden>
+    <h2>3. Peaks</h2>
+    <div class="ax-row"><button type="button" class="btn secondary small xp-auto">Find peaks</button><button type="button" class="btn secondary small xp-add">Add peak</button>
+      <label>Doublet <select class="xp-dt"><option value="p">p (area 2 : 1)</option><option value="d">d (area 3 : 2)</option><option value="f">f (area 4 : 3)</option></select></label>
+      <button type="button" class="btn secondary small xp-addd">Add doublet</button><button type="button" class="btn secondary small xp-clear">Remove all</button></div>
+    <p class="ax-help">Each peak has a position, a width (FWHM) and a height. Tick "fix" to hold a value while fitting. The shape: GL(m) multiplies a Gaussian and a Lorentzian (m = % Lorentzian, as CasaXPS GL(m)); SGL(m) adds them; DS is an asymmetric Doniach-Sunjic line for metals (alpha = asymmetry, Gaussian FWHM = instrument and phonon broadening). A doublet partner follows its main peak: it sits the splitting above it, with the area ratio and width you set.</p>
+    <div class="xp-list"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn xp-fit">Fit this region</button><button type="button" class="btn secondary xp-fitall">Fit all regions</button><span class="ax-help xp-prog" style="margin:0" aria-live="polite"></span></div>
+    <p class="ax-err xp-err3" hidden></p>
+  </div>
+
+  <div class="ax-card xp-res" hidden>
+    <h2>4. Fit</h2>
+    <canvas class="xp-cv" aria-label="XPS spectrum with background, fitted components and residuals"></canvas>
+    <p class="xp-verdict" style="font-weight:700;margin:8px 0 6px"></p>
+    <div class="ax-scroll"><table class="xp-tab"></table></div>
+    <p class="ax-help xp-note"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small xp-csv">Components CSV</button><button type="button" class="btn secondary small xp-curve">Curves CSV</button><button type="button" class="btn secondary small xp-copy">Copy table</button><button type="button" class="btn secondary small xp-png">Plot PNG</button></div>
+  </div>
+
+  <div class="ax-card xp-q" hidden>
+    <h2>5. Atomic percent</h2>
+    <p class="ax-help">Atomic % = (area / sensitivity factor) divided by the sum over regions. Type the relative sensitivity factor (RSF) for each line from your instrument's or software's table, including any transmission and escape-depth correction you use. The example values are for illustration only. Areas come from the fitted peaks of each region (or from the background-subtracted data if the region has no peaks).</p>
+    <div class="ax-scroll"><table class="xp-qt"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small xp-qcsv">Atomic percent CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .xp textarea { min-height: 6em; }
+  .xp .xp-cv { display: block; width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  .xp .xp-tab td, .xp .xp-tab th, .xp .xp-qt td, .xp .xp-qt th { text-align: right; white-space: nowrap; }
+  .xp .xp-tab td:first-child, .xp .xp-tab th:first-child, .xp .xp-qt td:first-child, .xp .xp-qt th:first-child { text-align: left; }
+  .xp .xp-peak { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+  .xp .xp-peak h3 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .xp .xp-peak .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+  .xp .xp-peak label.f { font-size: 13px; }
+  .xp .xp-peak .fx { display: inline-flex; gap: 4px; font-size: 12px; color: var(--muted); align-items: center; }
+  .xp .xp-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+</style>
+
+<script>
+  import { parseSpectra, background, resolve, newComp, fitComps, findPeaks, compValue, compArea, compFwhm, atomicPercent, exampleXps, DOUBLET_RATIO, type Region, type Comp, type FitResult, type BgKind } from '../../lib/sci/xps-peak-fitter';
+  import { sig, csv } from '../../lib/sci/num';
+  import { niceTicks, OKABE_ITO } from '../../lib/sci/plot';
+  import { save, pagePalette, LIGHT, type Palette } from '../../lib/report';
+
+  type RS = { name: string; be0: number[]; y: number[]; lo: number; hi: number; bg: BgKind; nAvg: number; C: number; D: number; comps: Comp[]; fit: FitResult | null; rsf: number };
+  const root = document.querySelector<HTMLElement>('.xp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fx = (v: number, d = 4) => (Number.isFinite(v) ? sig(v, d) : '–');
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const err = (m: string, c = '.xp-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  let rs: RS[] = [], cur = 0, shift = 0, timer = 0;
+  const RSF_EX: Record<string, number> = { 'C 1s': 1, 'O 1s': 2.93, 'Si 2p': 0.817 };
+  const COL = OKABE_ITO;
+  const R = () => rs[cur];
+
+  function parse() {
+    err(''); const r = parseSpectra(inp('.xp-in').value);
+    const hide = () => ['.xp-main', '.xp-pk', '.xp-res', '.xp-q'].forEach((c) => (q(c).hidden = true));
+    if (!r.regions.length) { hide(); q('.xp-parse').textContent = ''; if (inp('.xp-in').value.trim()) err('I could not find rows of numbers. Use two columns: binding energy, then intensity (at least 5 rows per region).'); return; }
+    const old = new Map(rs.map((x) => [x.name + x.be0.length, x]));
+    shift = 0; inp('.xp-shift').value = '0';
+    rs = r.regions.map((g: Region) => old.get(g.name + g.be.length) ?? { name: g.name, be0: g.be, y: g.y, lo: g.be[0], hi: g.be[g.be.length - 1], bg: 'shirley', nAvg: 3, C: 1643, D: 1, comps: [], fit: null, rsf: RSF_EX[g.name] ?? 0 });
+    cur = Math.min(cur, rs.length - 1);
+    q('.xp-parse').textContent = `${rs.length} region${rs.length > 1 ? 's' : ''}: ${rs.map((x) => `${x.name} (${x.be0.length} points)`).join(', ')}. ${r.notes.join(' ')}`;
+    ['.xp-main', '.xp-pk', '.xp-res', '.xp-q'].forEach((c) => (q(c).hidden = false)); tabs(); loadRegion(); refresh();
+  }
+  const tabs = () => { q('.xp-tabs').innerHTML = rs.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === cur}">${esc(x.name)}</button>`).join(''); };
+  q('.xp-tabs').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; cur = Number(b.dataset.i); tabs(); loadRegion(); refresh(); });
+  function loadRegion() { const r = R(); inp('.xp-lo').value = String(+r.lo.toFixed(3)); inp('.xp-hi').value = String(+r.hi.toFixed(3)); q<HTMLSelectElement>('.xp-bg').value = r.bg; inp('.xp-na').value = String(r.nAvg); inp('.xp-C').value = String(r.C); inp('.xp-D').value = String(r.D); list(); }
+  function readRegion() { const r = R(); r.lo = val('.xp-lo'); r.hi = val('.xp-hi'); r.bg = q<HTMLSelectElement>('.xp-bg').value as BgKind; r.nAvg = Math.max(1, Math.round(val('.xp-na') || 3)); r.C = val('.xp-C') || 1643; r.D = val('.xp-D') || 1; }
+  const BGH: Record<string, string> = {
+    shirley: 'Shirley: a step-like background whose height at each point follows the peak area to its low binding energy side (iterated). The usual choice for most core levels.',
+    tougaard: 'Tougaard: built from the universal energy-loss cross-section B T / ((C - T²)² + D T²) and scaled to meet the data at the high binding energy end. Use for broad, structured backgrounds and wide scans.',
+    linear: 'Linear: a straight line between the two ends. Good for narrow windows with little step.',
+    none: 'None: no background is removed. Use only for spectra that were already corrected.',
+  };
+  function view() {
+    const r = R(), x: number[] = [], y: number[] = [];
+    r.be0.forEach((b, i) => { const e = b + shift; if (e >= Math.min(r.lo, r.hi) && e <= Math.max(r.lo, r.hi)) { x.push(e); y.push(r.y[i]); } });
+    return { x, y };
+  }
+
+  // ---------- peak editor ----------
+  const NUMS: [keyof Comp, string, number][] = [['pos', 'Position (eV)', 3], ['fwhm', 'FWHM (eV)', 3], ['height', 'Height', 5]];
+  function list() {
+    const r = R(); const html = r.comps.map((c, i) => {
+      const col = COL[i % COL.length];
+      if (c.link) return `<div class="xp-peak" data-i="${i}"><h3><span><span class="xp-swatch" style="background:${col}"></span>${i + 1}. <input class="n" value="${esc(c.name)}" style="width:12em" aria-label="Name"> doublet partner of peak ${c.link.to + 1}</span><button type="button" class="btn secondary small rm">Remove</button></h3>
+        <div class="ax-grid"><label class="f">Splitting (eV) <input class="lk" data-k="split" type="number" step="any" value="${c.link.split}" /></label><label class="f">Area ratio <input class="lk" data-k="ratio" type="number" step="any" value="${+c.link.ratio.toFixed(4)}" /></label><label class="f">FWHM × <input class="lk" data-k="fwhmScale" type="number" step="any" value="${c.link.fwhmScale}" /></label></div></div>`;
+      const nums = NUMS.map(([k, l, d]) => `<label class="f">${l} <input class="v" data-k="${k}" type="number" step="any" value="${+(c[k] as number).toFixed(d + 2)}" /></label><span class="fx"><input type="checkbox" class="fixc" data-k="${k}" ${c.fix[k as 'pos'] ? 'checked' : ''} aria-label="Fix ${l}" />fix</span>`).join('');
+      const mlab = c.shape === 'DS' ? 'Asymmetry α (0-0.45)' : '% Lorentzian (m)';
+      return `<div class="xp-peak" data-i="${i}"><h3><span><span class="xp-swatch" style="background:${col}"></span>${i + 1}. <input class="n" value="${esc(c.name)}" style="width:12em" aria-label="Name"></span><button type="button" class="btn secondary small rm">Remove</button></h3>
+        <div class="ax-grid"><label class="f">Shape <select class="sh"><option value="GL"${c.shape === 'GL' ? ' selected' : ''}>GL(m) product</option><option value="SGL"${c.shape === 'SGL' ? ' selected' : ''}>SGL(m) sum</option><option value="DS"${c.shape === 'DS' ? ' selected' : ''}>DS asymmetric</option></select></label>${nums}
+        <label class="f">${mlab} <input class="v" data-k="m" type="number" step="any" value="${c.m}" /></label><span class="fx"><input type="checkbox" class="fixc" data-k="m" ${c.fix.m ? 'checked' : ''} aria-label="Fix m" />fix</span>
+        ${c.shape === 'DS' ? `<label class="f">Gaussian FWHM (eV) <input class="v" data-k="g" type="number" step="any" value="${c.g}" /></label><span class="fx"><input type="checkbox" class="fixc" data-k="g" ${c.fix.g ? 'checked' : ''} aria-label="Fix g" />fix</span>` : ''}</div></div>`;
+    }).join('');
+    q('.xp-list').innerHTML = html || '<p class="ax-help">No peaks yet. Press Find peaks, Add peak or Add doublet.</p>';
+  }
+  q('.xp-list').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement, box = t.closest('.xp-peak') as HTMLElement | null; if (!box) return; const r = R(), i = Number(box.dataset.i), c = r.comps[i];
+    if (t.classList.contains('n')) { c.name = t.value; r.fit = null; resultTable(); return; }
+    if (t.classList.contains('v')) { (c as any)[t.dataset.k!] = Number(t.value); } else if (t.classList.contains('lk') && c.link) { (c.link as any)[t.dataset.k!] = Number(t.value); } else if (t.classList.contains('fixc')) { (c.fix as any)[t.dataset.k!] = t.checked; return; } else return;
+    r.fit = null; later(refresh);
+  });
+  q('.xp-list').addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('sh')) { const box = t.closest('.xp-peak') as HTMLElement, c = R().comps[Number(box.dataset.i)]; c.shape = (t as HTMLSelectElement).value as Comp['shape']; if (c.shape === 'DS') { c.m = 0.1; c.g = 0.4; c.fix.m = false; c.fix.g = true; } else { c.m = 25; c.fix.m = true; } R().fit = null; list(); refresh(); } });
+  q('.xp-list').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('.rm'); if (!b) return; const r = R(), i = Number((b.closest('.xp-peak') as HTMLElement).dataset.i); r.comps = r.comps.filter((_, k) => k !== i).map((c) => (c.link ? { ...c, link: { ...c.link, to: c.link.to > i ? c.link.to - 1 : c.link.to } } : c)).filter((c) => !c.link || c.link.to !== i); r.comps.forEach((c) => { if (c.link && c.link.to === i) c.link = undefined; }); r.fit = null; list(); refresh(); });
+  const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 150); };
+
+  const cropped = () => { const v = view(); if (v.x.length < 5) throw new Error('Fewer than 5 points are inside the fitting range: widen it.'); const r = R(); return { ...v, bg: background(v.x, v.y, { kind: r.bg, nAvg: r.nAvg, C: r.C, D: r.D }) }; };
+  function seedPeaks() {
+    const r = R(); err('', '.xp-err3'); try { const v = cropped(), idx = findPeaks(v.x, v.y, v.bg), top = Math.max(...v.y.map((a, i) => a - v.bg[i]));
+      if (!idx.length) { err('No peaks were found. Add one by hand with Add peak.', '.xp-err3'); return; }
+      r.comps = idx.slice(0, 8).map((i, k) => newComp({ name: `Peak ${k + 1}`, pos: v.x[i], fwhm: 1.2, height: Math.max(1, v.y[i] - v.bg[i]), m: 25 })); void top; r.fit = null; list(); refresh();
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not find peaks.', '.xp-err3'); }
+  }
+  q('.xp-auto').addEventListener('click', seedPeaks);
+  q('.xp-add').addEventListener('click', () => { const r = R(); try { const v = cropped(), t = v.y.map((a, i) => a - v.bg[i]); let k = 0; t.forEach((a, i) => { if (a > t[k]) k = i; }); const used = r.comps.filter((c) => !c.link).map((c) => c.pos); let pos = (v.x[0] + v.x[v.x.length - 1]) / 2; if (used.length === 0) pos = v.x[k]; else { let best = -1, bi = 0; t.forEach((a, i) => { const d = Math.min(...used.map((u) => Math.abs(u - v.x[i]))); if (d > 0.8 && a - best > 0) { best = a; bi = i; } }); pos = v.x[bi]; } r.comps.push(newComp({ name: `Peak ${r.comps.length + 1}`, pos, fwhm: 1.2, height: Math.max(1, t[v.x.findIndex((x) => x >= pos)] ?? 1), m: 25 })); r.fit = null; list(); refresh(); } catch (e) { err(e instanceof Error ? e.message : 'Could not add a peak.', '.xp-err3'); } });
+  q('.xp-addd').addEventListener('click', () => { const r = R(), kind = q<HTMLSelectElement>('.xp-dt').value; try { const v = cropped(), t = v.y.map((a, i) => a - v.bg[i]); let k = 0; t.forEach((a, i) => { if (a > t[k]) k = i; }); const used = r.comps.filter((c) => !c.link).map((c) => c.pos); let bi = k; if (used.length) { let best = -Infinity; t.forEach((a, i) => { if (Math.min(...used.map((u) => Math.abs(u - v.x[i]))) > 1.5 && a > best) { best = a; bi = i; } }); }
+      const split = kind === 'p' ? 0.6 : kind === 'd' ? 1.5 : 1.2; const n = r.comps.length; r.comps.push(newComp({ name: `${kind}3/2-like ${n + 1}`, pos: v.x[bi], fwhm: 0.9, height: Math.max(1, t[bi]), m: 25 }), newComp({ name: `${kind}1/2-like ${n + 2}`, link: { to: n, split, ratio: DOUBLET_RATIO[kind], fwhmScale: 1 } })); r.fit = null; list(); refresh();
+      q('.xp-prog').textContent = 'Set the splitting for your element (for example Si 2p 0.61 eV, Au 4f 3.67 eV, Cu 2p 19.75 eV). The partner sits at the higher binding energy.'; } catch (e) { err(e instanceof Error ? e.message : 'Could not add a doublet.', '.xp-err3'); } });
+  q('.xp-clear').addEventListener('click', () => { R().comps = []; R().fit = null; list(); refresh(); });
+
+  // ---------- fit ----------
+  async function fitRegion(r: RS) {
+    const keep = cur; cur = rs.indexOf(r); try { const v = cropped(); if (!r.comps.length) { cur = keep; return false; } const f = fitComps(v.x, v.y, v.bg, r.comps, { weights: val('.xp-w') === 0 && false ? 'none' : (q<HTMLSelectElement>('.xp-w').value as 'poisson' | 'none'), maxIter: 300 });
+      // the fitted values go back into the editable peaks (linked partners keep their link)
+      r.comps = r.comps.map((c, i) => (c.link ? c : { ...c, pos: f.comps[i].pos, fwhm: f.comps[i].fwhm, height: f.comps[i].height, m: f.comps[i].m, g: f.comps[i].g })); r.fit = f; cur = keep; return true; } finally { cur = keep; }
+  }
+  q('.xp-fit').addEventListener('click', async () => { err('', '.xp-err3'); q('.xp-prog').textContent = 'Fitting...'; await new Promise((r) => setTimeout(r, 20)); try { if (!(await fitRegion(R()))) err('Add at least one peak first.', '.xp-err3'); q('.xp-prog').textContent = ''; list(); refresh(); } catch (e) { q('.xp-prog').textContent = ''; err(e instanceof Error ? e.message : 'The fit failed.', '.xp-err3'); } });
+  q('.xp-fitall').addEventListener('click', async () => { err('', '.xp-err3'); for (const [i, r] of rs.entries()) { q('.xp-prog').textContent = `Fitting ${r.name} (${i + 1} of ${rs.length})...`; await new Promise((x) => setTimeout(x, 20)); try { await fitRegion(r); } catch (e) { err(`${r.name}: ${e instanceof Error ? e.message : 'the fit failed.'}`, '.xp-err3'); } } q('.xp-prog').textContent = 'Done.'; list(); refresh(); });
+
+  // ---------- drawing ----------
+  let lastPlot: { x: number[]; y: number[]; bg: number[]; parts: number[][]; model: number[]; env: number[]; resid: number[]; comps: Comp[] } | null = null;
+  function curves() {
+    const r = R(), v = cropped(), cs = resolve(r.comps), parts = cs.map((c) => v.x.map((x) => compValue(c, x))), model = v.x.map((_, i) => parts.reduce((s, a) => s + a[i], 0)), env = model.map((m, i) => m + v.bg[i]);
+    return { x: v.x, y: v.y, bg: v.bg, parts, model, env, resid: v.y.map((a, i) => a - env[i]), comps: cs };
+  }
+  function drawPlot(c: HTMLCanvasElement, W: number, H: number, pal: Palette, sc: number) {
+    const d = lastPlot; if (!d) return; c.width = Math.round(W * sc); c.height = Math.round(H * sc); const ctx = c.getContext('2d')!; ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    const ML = W < 420 ? 50 : 62, MR = 10, MT = 10, MB = 36, pw = W - ML - MR, hasM = d.comps.length > 0, ph = H - MT - MB, hr = hasM ? ph * 0.2 : 0, hm = ph - hr - (hasM ? 8 : 0);
+    const x0 = Math.min(...d.x), x1 = Math.max(...d.x); let lo = Math.min(...d.y, ...d.bg), hi = Math.max(...d.y, ...d.env); const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+    const tx = (x: number) => ML + ((x1 - x) / (x1 - x0)) * pw, ty = (v: number) => MT + hm - ((v - lo) / (hi - lo)) * hm;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); ctx.font = '12px system-ui, sans-serif'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of niceTicks(lo, hi, 5)) { const y = ty(v); if (y < MT || y > MT + hm) continue; ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(ML + pw, y); ctx.stroke(); ctx.fillText(String(+v.toPrecision(4)), ML - 5, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of niceTicks(x0, x1, 7)) { if (v < x0 || v > x1) continue; ctx.beginPath(); ctx.strokeStyle = pal.grid; ctx.moveTo(tx(v), MT); ctx.lineTo(tx(v), MT + hm + (hasM ? hr + 8 : 0)); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.fillText(String(+v.toPrecision(5)), tx(v), MT + ph + 4); }
+    ctx.fillStyle = pal.ink; ctx.fillText('Binding energy (eV)', ML + pw / 2, H - 16); ctx.save(); ctx.translate(12, MT + hm / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('Intensity', 0, 0); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(ML, MT, pw, hm); ctx.clip();
+    d.parts.forEach((p, k) => { ctx.fillStyle = COL[k % COL.length] + '66'; ctx.beginPath(); d.x.forEach((x, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(x), ty(d.bg[i] + p[i]))); for (let i = d.x.length - 1; i >= 0; i--) ctx.lineTo(tx(d.x[i]), ty(d.bg[i])); ctx.closePath(); ctx.fill(); ctx.strokeStyle = COL[k % COL.length]; ctx.lineWidth = 1.2; ctx.beginPath(); d.x.forEach((x, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(x), ty(d.bg[i] + p[i]))); ctx.stroke(); });
+    ctx.strokeStyle = pal.warn; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]); ctx.beginPath(); d.x.forEach((x, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(x), ty(d.bg[i]))); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.muted; for (let i = 0; i < d.x.length; i++) { ctx.beginPath(); ctx.arc(tx(d.x[i]), ty(d.y[i]), 1.8, 0, 7); ctx.fill(); }
+    if (hasM) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.8; ctx.beginPath(); d.x.forEach((x, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(x), ty(d.env[i]))); ctx.stroke(); }
+    ctx.restore(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(ML, MT, pw, hm);
+    if (hasM) { const rm = Math.max(...d.resid.map(Math.abs), 1e-9) * 1.15, y0 = MT + hm + 8, ry = (v: number) => y0 + hr / 2 - (v / rm) * (hr / 2); ctx.strokeStyle = pal.ink; ctx.strokeRect(ML, y0, pw, hr); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(ML, ry(0)); ctx.lineTo(ML + pw, ry(0)); ctx.stroke(); ctx.strokeStyle = COL[1]; ctx.lineWidth = 1.2; ctx.beginPath(); d.x.forEach((x, i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, tx(x), ry(d.resid[i]))); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('resid.', ML - 5, y0 + hr / 2); }
+    ctx.lineWidth = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.ink; ctx.fillText(R().name, ML + 6, MT + 4);
+  }
+  const redraw = () => { if (!lastPlot) return; const c = q<HTMLCanvasElement>('.xp-cv'); drawPlot(c, c.clientWidth || 600, c.clientHeight || 420, pagePalette(), Math.min(3, window.devicePixelRatio || 1)); };
+  window.addEventListener('resize', redraw);
+
+  // ---------- results ----------
+  function resultTable() {
+    const r = R(), f = r.fit; if (!lastPlot) return; const cs = f ? f.comps : lastPlot.comps, areas = cs.map((c) => compArea(c, lastPlot!.x[0], lastPlot!.x[lastPlot!.x.length - 1])), tot = areas.reduce((a, b) => a + b, 0), fw = cs.map(compFwhm);
+    q('.xp-verdict').textContent = !r.comps.length ? 'No peaks yet: the plot shows the data and the background.' : f ? `Fitted: reduced chi-square ${fx(f.chi2red, 3)}, R² ${fx(f.r2, 5)}, residual RMS ${fx(f.rms, 3)}, ${f.df} degrees of freedom${f.converged ? '' : ' (did not fully converge: try other start values)'}.` : 'These are your start values, not a fit yet. Press Fit this region.';
+    q('.xp-tab').innerHTML = '<thead><tr><th>Peak</th><th>Position (eV)</th><th>FWHM (eV)</th><th>Height</th><th>Area</th><th>Area %</th></tr></thead><tbody>' + cs.map((c, i) => { const se = (k: string) => (f && f.se.has(`${i}.${k}`) ? ` ± ${fx(f.se.get(`${i}.${k}`)!, 2)}` : ''); return `<tr><td><span class="xp-swatch" style="background:${COL[i % COL.length]}"></span>${esc(c.name)}</td><td>${fx(c.pos, 5)}${se('pos')}</td><td>${fx(fw[i], 4)}${c.shape === 'DS' ? '' : se('fwhm')}</td><td>${fx(c.height, 5)}${se('height')}</td><td>${fx(areas[i], 5)}</td><td>${fx(tot > 0 ? (100 * areas[i]) / tot : NaN, 4)}</td></tr>`; }).join('') + '</tbody>';
+    q('.xp-note').textContent = 'Areas are the integral of each component over the fitted range, with the background removed. ± values are one standard error from the fit (Poisson weights unless you chose equal). For DS lines the FWHM shown is measured on the curve. A doublet partner is not fitted on its own: it follows its main peak.';
+  }
+  function quant() {
+    const items = rs.map((g, i) => { let area: number; if (g.fit) area = g.fit.areas.reduce((a, b) => a + b, 0); else { const save = cur; cur = i; try { const v = cropped(); area = 0; for (let k = 1; k < v.x.length; k++) area += 0.5 * (v.x[k] - v.x[k - 1]) * ((v.y[k] - v.bg[k]) + (v.y[k - 1] - v.bg[k - 1])); } catch { area = NaN; } cur = save; } return { name: g.name, area, rsf: g.rsf, fitted: !!g.fit }; });
+    const qs = atomicPercent(items);
+    q('.xp-qt').innerHTML = '<thead><tr><th>Region</th><th>Area</th><th>RSF</th><th>Area / RSF</th><th>Atomic %</th></tr></thead><tbody>' + qs.map((x, i) => `<tr><td>${esc(x.name)}${items[i].fitted ? '' : ' <small>(data - background)</small>'}</td><td>${fx(x.area, 5)}</td><td><input class="rsf" data-i="${i}" type="number" min="0" step="any" value="${x.rsf || ''}" style="width:6em" aria-label="RSF for ${esc(x.name)}" /></td><td>${fx(x.norm, 5)}</td><td>${fx(x.atomic, 4)}</td></tr>`).join('') + '</tbody>';
+    return qs;
+  }
+  q('.xp-qt').addEventListener('input', (e) => { const t = e.target as HTMLInputElement; if (!t.classList.contains('rsf')) return; rs[Number(t.dataset.i)].rsf = Number(t.value) || 0; const y = t.selectionStart; later(() => { quant(); const el = q<HTMLInputElement>(`.rsf[data-i="${t.dataset.i}"]`); if (el) { el.focus(); try { el.setSelectionRange(y, y); } catch { /* number input */ } } }); });
+  function refresh() {
+    readRegionSafe(); q('.xp-bgh').textContent = BGH[R().bg]; root.querySelectorAll<HTMLElement>('.xp-tg').forEach((e) => (e.hidden = R().bg !== 'tougaard'));
+    err('', '.xp-err2'); try { lastPlot = curves(); } catch (e) { lastPlot = null; err(e instanceof Error ? e.message : 'Could not draw.', '.xp-err2'); return; }
+    if (R().fit) { const f = R().fit!; lastPlot.parts = f.parts; lastPlot.model = f.model; lastPlot.env = f.envelope; lastPlot.resid = f.resid; lastPlot.comps = f.comps; }
+    redraw(); resultTable(); quant();
+  }
+  function readRegionSafe() { try { readRegion(); } catch { /* keep */ } }
+
+  // ---------- wiring ----------
+  ['.xp-lo', '.xp-hi', '.xp-bg', '.xp-na', '.xp-C', '.xp-D'].forEach((c) => { q(c).addEventListener('input', () => { R().fit = null; later(refresh); }); q(c).addEventListener('change', () => { R().fit = null; later(refresh); }); });
+  q('.xp-w').addEventListener('change', () => { R().fit = null; });
+  function setShift(nv: number) { const d = nv - shift; if (!Number.isFinite(d) || d === 0) return; for (const g of rs) { g.lo += d; g.hi += d; g.comps.forEach((c) => { c.pos += d; }); g.fit = null; } shift = nv; inp('.xp-shift').value = String(+nv.toFixed(4)); loadRegion(); refresh(); }
+  inp('.xp-shift').addEventListener('change', () => setShift(val('.xp-shift') || 0));
+  q('.xp-align').addEventListener('click', () => { const r = R(), i = Math.round(val('.xp-an')) - 1, c = r.comps[i]; if (!c) { err('There is no peak with that number in this region yet. Add or fit the C-C peak first.', '.xp-err2'); return; } const ref = val('.xp-ar'); if (!Number.isFinite(ref)) return; const cp = r.fit ? r.fit.comps[i].pos : c.pos; setShift(shift + (ref - cp)); });
+  inp('.xp-in').addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(parse, 400); }); inp('.xp-in').addEventListener('change', parse);
+  q('.xp-ex').addEventListener('click', async () => {
+    rs = []; cur = 0; inp('.xp-in').value = exampleXps().text; parse();
+    for (const [i, g] of rs.entries()) { cur = i; loadRegion(); if (g.name === 'Si 2p') { g.lo = 97; g.hi = 107; const v = cropped(), t = v.y.map((a, k) => a - v.bg[k]), idx = findPeaks(v.x, v.y, v.bg).slice(0, 2); g.comps = []; idx.forEach((k, j) => { const n = g.comps.length; g.comps.push(newComp({ name: j === 0 ? 'Si 2p3/2 (Si)' : 'Si 2p3/2 (SiO2)', pos: v.x[k] - 0.2, fwhm: j ? 1.6 : 0.7, height: t[k] * 0.9, m: 20 }), newComp({ name: j === 0 ? 'Si 2p1/2 (Si)' : 'Si 2p1/2 (SiO2)', link: { to: n, split: 0.61, ratio: 0.5, fwhmScale: 1 } })); }); } else seedPeaks(); try { await fitRegion(g); } catch { /* shown later */ } }
+    cur = 0; tabs(); loadRegion(); list(); refresh();
+  });
+
+  // ---------- downloads ----------
+  const bom = (t: string) => new TextEncoder().encode('﻿' + t);
+  q('.xp-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['region', 'peak', 'position_eV', 'fwhm_eV', 'height', 'area', 'area_percent_in_region', 'shape', 'mix_or_alpha']]; for (const g of rs) { if (!g.comps.length) continue; const cs = g.fit ? g.fit.comps : resolve(g.comps), ar = g.fit ? g.fit.areas : cs.map((c) => compArea(c, g.lo, g.hi)), tot = ar.reduce((a, b) => a + b, 0); cs.forEach((c, i) => rows.push([g.name, c.name, c.pos, compFwhm(c), c.height, ar[i], tot ? (100 * ar[i]) / tot : '', c.shape, c.m])); } save(bom(csv(rows)), 'xps-components.csv', 'text/csv'); });
+  q('.xp-curve').addEventListener('click', () => { if (!lastPlot) return; const d = lastPlot, nm = d.comps.map((c) => c.name); save(bom(csv([['binding_energy_eV', 'intensity', 'background', 'envelope', 'residual', ...nm], ...d.x.map((x, i) => [x, d.y[i], d.bg[i], d.env[i], d.resid[i], ...d.parts.map((p) => p[i])])])), `xps-${R().name.replace(/\W+/g, '-')}-curves.csv`, 'text/csv'); });
+  q('.xp-copy').addEventListener('click', async () => { if (!lastPlot) return; const cs = R().fit ? R().fit!.comps : lastPlot.comps; const txt = ['peak\tposition_eV\tFWHM_eV\theight\tarea', ...cs.map((c, i) => [c.name, fx(c.pos, 5), fx(compFwhm(c), 4), fx(c.height, 5), fx(R().fit ? R().fit!.areas[i] : compArea(c, lastPlot!.x[0], lastPlot!.x[lastPlot!.x.length - 1]), 5)].join('\t'))].join('\n'); try { await navigator.clipboard.writeText(txt); q('.xp-copy').textContent = 'Copied'; setTimeout(() => (q('.xp-copy').textContent = 'Copy table'), 1500); } catch { /* no clipboard */ } });
+  q('.xp-png').addEventListener('click', () => { if (!lastPlot) return; const c = document.createElement('canvas'); drawPlot(c, 900, 560, LIGHT, 2); c.toBlob((b) => b && save(b, `xps-${R().name.replace(/\W+/g, '-')}.png`, 'image/png')); });
+  q('.xp-qcsv').addEventListener('click', () => { const qs = quant(); save(bom(csv([['region', 'area', 'rsf', 'area_over_rsf', 'atomic_percent'], ...qs.map((x) => [x.name, x.area, x.rsf, x.norm, x.atomic])])), 'xps-atomic-percent.csv', 'text/csv'); });
+
+  q('.xp-ex').dispatchEvent(new Event('click'));
+</script>

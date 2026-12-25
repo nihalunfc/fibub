@@ -1,0 +1,276 @@
+---
+// #T1672 Wigner function: phase-space portraits of one-mode quantum states (Fock, coherent, squeezed, cat, thermal,
+// typed amplitudes or density matrix), with Husimi Q, marginals, negativity, Kerr and loss evolution. Runs in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const PRESETS = [
+  ['cat', 'Even cat state, α = 2'], ['ocat', 'Odd cat state, α = 2'], ['fock1', 'Single photon |1>'], ['fock3', 'Fock state |3>'], ['coh', 'Coherent state, α = 1.5 + 0.5i'],
+  ['sq', 'Squeezed vacuum, r = 1'], ['dsq', 'Displaced squeezed state'], ['thermal', 'Thermal state, mean 1'], ['decay', 'Cat state losing photons'], ['kerr', 'Kerr cat from a coherent state'],
+  ['sup', 'Superposition (|0> + |3>)/√2'], ['mix', 'Mixture of |0> and |1>'],
+];
+---
+<div class="ax wfc">
+  <div class="ax-card">
+    <h2>State</h2>
+    <div class="ax-grid">
+      <label>Example <select class="wf-pre">{PRESETS.map(([v, l]) => <option value={v}>{l}</option>)}<option value="own">My own settings</option></select></label>
+      <label>State <select class="wf-kind">
+        <option value="fock">Fock state |n></option><option value="coh">Coherent state |α></option><option value="sq">Squeezed vacuum</option>
+        <option value="dsq">Displaced squeezed state</option><option value="cat">Cat state (|α> + e^iθ |−α>)</option><option value="thermal">Thermal state</option>
+        <option value="amp">Fock amplitudes (typed)</option><option value="rho">Density matrix (typed)</option></select></label>
+      <label>Fock levels kept, N <input class="wf-N" type="number" min="4" max="80" step="1" value="50" /></label>
+    </div>
+    <div class="ax-grid wf-params" style="margin-top:10px">
+      <label data-k="fock">n <input class="wf-n" type="number" min="0" step="1" value="1" /></label>
+      <label data-k="coh dsq cat">α, real part <input class="wf-ar" type="number" step="any" value="2" /></label>
+      <label data-k="coh dsq cat">α, imaginary part <input class="wf-ai" type="number" step="any" value="0" /></label>
+      <label data-k="cat">Phase θ (degrees) <input class="wf-th" type="number" step="any" value="0" /></label>
+      <label data-k="sq dsq">Squeezing r <input class="wf-r" type="number" step="any" value="1" /></label>
+      <label data-k="sq dsq">Squeezing angle φ (degrees) <input class="wf-phi" type="number" step="any" value="0" /></label>
+      <label data-k="thermal">Mean photons n̄ <input class="wf-nbar" type="number" min="0" step="any" value="1" /></label>
+    </div>
+    <label class="wf-text" data-k="amp" style="margin-top:10px">Amplitudes of |0>, |1>, |2>, ... (complex allowed, such as 0.5i or 1+i; normalised for you)<textarea class="wf-amp" rows="2" spellcheck="false">1, 0, 0, 1</textarea></label>
+    <label class="wf-text" data-k="rho" style="margin-top:10px">Density matrix, one row per line (entries separated by spaces)<textarea class="wf-rho" rows="4" spellcheck="false">0.5 0
+0 0.5</textarea></label>
+    <p class="ax-help wf-note"></p>
+    <h3>Time evolution</h3>
+    <div class="ax-grid">
+      <label>Kerr strength K (H = K/2 a†a†aa) <input class="wf-K" type="number" step="any" value="0" /></label>
+      <label>Photon loss rate γ <input class="wf-g" type="number" min="0" step="any" value="0" /></label>
+      <label>Time t <input class="wf-t" type="number" min="0" step="any" value="0" /></label>
+    </div>
+    <input class="wf-ts" type="range" min="0" max="10" step="0.01" value="0" aria-label="Time" style="width:100%;margin-top:8px" />
+    <h3>View</h3>
+    <div class="ax-grid">
+      <label>Axes <select class="wf-conv"><option value="x">x and p (QuTiP g = √2)</option><option value="a">Re α and Im α (g = 2)</option></select></label>
+      <label>Half width of the plot (blank = automatic) <input class="wf-R" type="number" min="0.5" step="any" placeholder="auto" /></label>
+      <label>Grid points per side <select class="wf-grid"><option>61</option><option selected>101</option><option>141</option><option>201</option></select></label>
+      <label>Quadrature angle θ (degrees) <input class="wf-qa" type="number" step="any" value="0" /></label>
+    </div>
+    <p class="ax-help">Units: ħ = 1, x = (a + a†)/√2, p = (a − a†)/(i√2), α = (x + ip)/√2, so the vacuum has W = exp(−x² − p²)/π and the vacuum variance of x and p is 1/2. Loss is zero-temperature amplitude damping (η = e^(−γt)). Kerr and loss are solved together in small steps. Nothing leaves your device.</p>
+    <p class="ax-err wf-err" hidden></p>
+  </div>
+
+  <div class="ax-card wf-out">
+    <h2>Result</h2>
+    <p class="ax-big wf-big"></p>
+    <div class="wf-figs">
+      <canvas class="ax-fig wf-f1"></canvas><canvas class="ax-fig wf-f2"></canvas>
+      <canvas class="ax-fig wf-f3"></canvas><canvas class="ax-fig wf-f4"></canvas>
+      <canvas class="ax-fig wf-f5"></canvas>
+    </div>
+    <dl class="ax-facts wf-facts" style="margin-top:14px"></dl>
+    <p class="ax-help wf-trunc" hidden></p>
+    <h3>Watch it decohere</h3>
+    <p class="ax-help">Follows this state from t = 0 to the time t above (to t = 5 if t is 0), using the K and γ above, and plots the negativity volume, the purity and the parity W(0)·π against time.</p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small wf-curve">Trace it against time</button><button type="button" class="btn secondary small wf-stop" hidden>Stop</button><span class="ax-help wf-prog"></span></div>
+    <canvas class="ax-fig wf-f6" style="margin-top:10px" hidden></canvas>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small wf-copy">Copy result</button><button type="button" class="btn secondary small wf-csv">Download W and Q grid (CSV)</button><button type="button" class="btn secondary small wf-png">Download W heat map (PNG)</button></div>
+    <p class="ax-help">Next steps: follow the same state under a Hamiltonian in <a href="/science/quantum-dynamics/">quantum dynamics</a>, or see a two-level system on the <a href="/science/bloch-sphere/">Bloch sphere</a>. Method: Wigner function by a Laguerre expansion summed with Clenshaw's recurrence, as in QuTiP.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as WF from '../../lib/sci/wigner-function';
+  import { heatFigure, surfaceFigure, barsFigure } from '../../lib/sci/wigner-function-figs';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.wfc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => parseFloat(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const deg = Math.PI / 180;
+
+  type P = Record<string, string>;
+  const PRE: Record<string, P> = {
+    cat: { kind: 'cat', ar: '2', ai: '0', th: '0' }, ocat: { kind: 'cat', ar: '2', ai: '0', th: '180' }, fock1: { kind: 'fock', n: '1' }, fock3: { kind: 'fock', n: '3' },
+    coh: { kind: 'coh', ar: '1.5', ai: '0.5' }, sq: { kind: 'sq', r: '1', phi: '0' }, dsq: { kind: 'dsq', ar: '1.5', ai: '0', r: '0.8', phi: '0' },
+    thermal: { kind: 'thermal', nbar: '1' }, decay: { kind: 'cat', ar: '2', ai: '0', th: '0', K: '0', g: '1', t: '0.3' },
+    kerr: { kind: 'coh', ar: '2', ai: '0', K: '1', g: '0', t: String(+Math.PI.toFixed(3)) }, sup: { kind: 'amp', amp: '1, 0, 0, 1' },
+    mix: { kind: 'rho', rho: '0.5 0\n0 0.5' },
+  };
+  const setP = (p: P) => {
+    const map: Record<string, string> = { kind: '.wf-kind', n: '.wf-n', ar: '.wf-ar', ai: '.wf-ai', th: '.wf-th', r: '.wf-r', phi: '.wf-phi', nbar: '.wf-nbar', amp: '.wf-amp', rho: '.wf-rho', K: '.wf-K', g: '.wf-g', t: '.wf-t' };
+    const full: P = { ar: '2', ai: '0', th: '0', r: '1', phi: '0', n: '1', nbar: '1', K: '0', g: '0', t: '0', ...p };
+    for (const k in map) if (full[k] !== undefined) (q(map[k]) as HTMLInputElement).value = full[k];
+    inp('.wf-ts').value = full.t; showKind();
+  };
+  function showKind() {
+    const k = (q('.wf-kind') as HTMLSelectElement).value;
+    root.querySelectorAll<HTMLElement>('[data-k]').forEach((e) => { e.hidden = !e.dataset.k!.split(' ').includes(k); });
+  }
+
+  let rho0: WF.Rho | null = null, figs: Figure[] = [], report: Section[] = [], gridCsv: (string | number)[][] = [], summary = '', stop = false;
+  const fail = (m: string) => { const e = q('.wf-err'); e.textContent = m; e.hidden = false; q('.wf-out').hidden = true; report = []; rho0 = null; };
+
+  function buildState(): { rho: WF.Rho; note: string } | string {
+    const N = Math.round(val('.wf-N'));
+    if (!(N >= 4 && N <= 80)) return 'Fock levels N must be a whole number between 4 and 80.';
+    const kind = (q('.wf-kind') as HTMLSelectElement).value, note: string[] = [];
+    const nums = (...c: string[]) => c.every((x) => Number.isFinite(val(x)));
+    let rho: WF.Rho;
+    if (kind === 'fock') {
+      const n = Math.round(val('.wf-n')); if (!(n >= 0)) return 'n must be a whole number, 0 or more.';
+      if (n >= N) return `|${n}> needs N of at least ${n + 1}: raise the number of Fock levels.`;
+      rho = WF.pureRho(WF.fock(N, n));
+    } else if (kind === 'coh') {
+      if (!nums('.wf-ar', '.wf-ai')) return 'Type numbers for the real and imaginary part of α.';
+      const p = WF.coherent(N, val('.wf-ar'), val('.wf-ai')), nr = WF.normalisePsi(p);
+      if (nr < 0.999) note.push(`N = ${N} is too small for this α: ${(100 * (1 - nr * nr)).toFixed(1)} % of the probability lies above level ${N - 1}. Raise N.`);
+      rho = WF.pureRho(p);
+    } else if (kind === 'sq') {
+      if (!nums('.wf-r', '.wf-phi')) return 'Type numbers for the squeezing r and angle φ.';
+      const p = WF.squeezedVacuum(N, val('.wf-r'), val('.wf-phi') * deg), nr = WF.normalisePsi(p);
+      if (nr < 0.999) note.push(`N = ${N} is too small for this squeezing: about ${(100 * (1 - nr * nr)).toFixed(1)} % is cut off. Raise N.`);
+      rho = WF.pureRho(p);
+    } else if (kind === 'dsq') {
+      if (!nums('.wf-r', '.wf-phi', '.wf-ar', '.wf-ai')) return 'Type numbers for r, φ and α.';
+      const s = WF.squeezedVacuum(N, val('.wf-r'), val('.wf-phi') * deg), d = WF.displace(s, val('.wf-ar'), val('.wf-ai'));
+      WF.normalisePsi(d.psi);
+      if (d.kept < 0.999) note.push(`N = ${N} is too small for this state: ${(100 * (1 - d.kept)).toFixed(1)} % of it lies above level ${N - 1}. Raise N.`);
+      rho = WF.pureRho(d.psi);
+    } else if (kind === 'cat') {
+      if (!nums('.wf-ar', '.wf-ai', '.wf-th')) return 'Type numbers for α and θ.';
+      const p = WF.cat(N, val('.wf-ar'), val('.wf-ai'), val('.wf-th') * deg);
+      if (!p) return 'With these settings the two parts cancel (an odd cat needs α other than 0): there is no state to draw.';
+      if (Math.hypot(val('.wf-ar'), val('.wf-ai')) ** 2 > N * 0.5) note.push(`α is large for N = ${N}; raise N if the picture looks cut off.`);
+      rho = WF.pureRho(p);
+    } else if (kind === 'thermal') {
+      const nb = val('.wf-nbar'); if (!(nb >= 0)) return 'The mean photon number must be 0 or more.';
+      rho = WF.thermal(N, nb);
+      const lost = 1 - rho.re.reduce((a, _v, i) => a + (i % (N + 1) === 0 ? rho.re[i] : 0), 0);
+      if (lost > 1e-3) note.push(`N = ${N} is too small for n̄ = ${nb}: ${(100 * lost).toFixed(1)} % of the probability is cut off. Raise N.`);
+    } else if (kind === 'amp') {
+      const r = WF.parseAmplitudes(inp('.wf-amp').value, N); if ('error' in r) return r.error;
+      rho = WF.pureRho(r.psi);
+    } else {
+      const r = WF.parseRho(inp('.wf-rho').value, N); if ('error' in r) return r.error;
+      rho = r.rho; note.push(...r.notes);
+    }
+    return { rho, note: note.join(' ') };
+  }
+
+  const AX = () => ((q('.wf-conv') as HTMLSelectElement).value === 'x' ? { g: WF.SQ2, x: 'x', p: 'p' } : { g: 2, x: 'Re α', p: 'Im α' });
+
+  function calc() {
+    const err = q('.wf-err'), out = q('.wf-out');
+    const b = buildState(); if (typeof b === 'string') return fail(b);
+    const K = val('.wf-K'), gam = val('.wf-g'), t = val('.wf-t');
+    if (!Number.isFinite(K) || !Number.isFinite(gam) || !Number.isFinite(t)) return fail('Type numbers for K, γ and t.');
+    if (gam < 0 || t < 0) return fail('The loss rate γ and the time t cannot be negative.');
+    const ax = AX(), n = +(q('.wf-grid') as HTMLSelectElement).value;
+    rho0 = b.rho;
+    const rho = WF.evolve(b.rho, K, gam, t, Math.max(30, Math.min(300, Math.ceil(Math.abs(K * t) * 20 + gam * t * 10))));
+    err.hidden = true; out.hidden = false;
+    q('.wf-note').textContent = b.note;
+    const R = (() => { const v = val('.wf-R'); return Number.isFinite(v) && v >= 0.5 ? v : Math.max(2.5, WF.autoRange(rho, ax.g)); })();
+    const xs = WF.linspace(-R, R, n), d = xs[1] - xs[0];
+    const Wg = WF.wignerGrid(rho, xs, xs, ax.g), Qg = WF.husimiGrid(rho, xs, xs, ax.g), gs = WF.gridStats(Wg, d);
+    const st = WF.stats(rho);
+    // marginals along the chosen quadrature angle and the one 90 degrees on, in the chosen axes
+    const th = (Number.isFinite(val('.wf-qa')) ? val('.wf-qa') : 0) * deg, scaleQ = ax.g === WF.SQ2 ? 1 : 1 / WF.SQ2;
+    const xq = WF.linspace(-R, R, 241), xe = Array.from(xq, (v) => v / scaleQ);
+    const P1 = WF.quadratureDistribution(rho, xe, th), P2 = WF.quadratureDistribution(rho, xe, th + Math.PI / 2);
+    const lbl = (a: number) => (ax.g === WF.SQ2 ? (a === 0 ? 'x' : a === 90 ? 'p' : `x(θ = ${a}°)`) : (a === 0 ? 'Re α' : a === 90 ? 'Im α' : `Re α(θ = ${a}°)`));
+    const ta = Math.round((th / deg) * 100) / 100;
+
+    const nmax = WF.effectiveLevels(rho, 1e-12), shown = Math.min(rho.n, Math.max(8, nmax + 2));
+    const probs = st.probs.slice(0, shown);
+    const top5 = st.probs.slice(-5).reduce((a, v) => a + v, 0);
+    const trunc = q('.wf-trunc');
+    if (top5 > 1e-4) { trunc.textContent = `Warning: ${(100 * top5).toFixed(2)} % of the probability sits in the top five Fock levels, so the cut-off at N = ${rho.n} may distort the picture. Raise N.`; trunc.hidden = false; } else trunc.hidden = true;
+
+    const alt = (w: string) => `${w} of the state`;
+    const f1 = heatFigure({ grid: Wg, n, lo: -R, hi: R, title: 'Wigner function W', xLabel: ax.x, yLabel: ax.p, diverging: true, barLabel: 'W', alt: alt('Wigner function heat map') });
+    const f2 = surfaceFigure({ grid: Wg, n, lo: -R, hi: R, title: 'Wigner function as a surface', alt: alt('Wigner surface') });
+    const f3 = heatFigure({ grid: Qg, n, lo: -R, hi: R, title: 'Husimi Q function', xLabel: ax.x, yLabel: ax.p, diverging: false, barLabel: 'Q', alt: alt('Husimi Q heat map') });
+    const f4 = chartFigure({ w: 440, h: 400, title: 'Quadrature distributions', xLabel: 'quadrature value', yLabel: 'probability density', legend: 'below', series: [
+      { name: lbl(ta), x: Array.from(xq), y: Array.from(P1), mode: 'line', width: 2 },
+      { name: lbl(ta + 90), x: Array.from(xq), y: Array.from(P2), mode: 'line', width: 2 },
+    ] }, alt('Marginal distributions'));
+    const f5 = barsFigure({ values: probs, title: 'Photon-number distribution', xLabel: 'photon number n', yLabel: 'probability', alt: alt('Photon number distribution'), h: 240 });
+    figs = [f1, f2, f3, f4, f5];
+    ['.wf-f1', '.wf-f2', '.wf-f3', '.wf-f4', '.wf-f5'].forEach((c, i) => paint(q<HTMLCanvasElement>(c), figs[i]));
+
+    const sw = (x: number) => (Math.abs(x) < 5e-13 ? '0' : sig(x, 4));
+    const pure = st.purity > 1 - 1e-6;
+    q('.wf-big').textContent = `W ranges from ${sig(gs.min, 3)} to ${sig(gs.max, 3)}; negativity volume ${sig(gs.negativity, 3)}${gs.negativity > 0.005 ? ': the state is non-classical' : ': W is non-negative (classical-looking)'}`;
+    const sqz = Number.isFinite(st.squeezeDb) ? `${st.squeezeDb.toFixed(2)} dB` : 'perfect';
+    const facts = [
+      fact('Purity Tr ρ²', st.purity.toFixed(5), pure ? 'a pure state' : 'a mixed state (1 is pure)'),
+      fact('Negativity volume', sig(gs.negativity, 4), '(∫|W| − 1)/2: how much of W is negative'),
+      fact('W(0) = parity/π', sw(st.parityW0), `average of (−1)^n over the photon numbers is ${sw(st.parityW0 * Math.PI)}`),
+      fact('∫W over the grid', gs.integral.toFixed(5), 'should be 1; lower if the plot cuts the state off'),
+      fact('Mean photons ⟨n⟩', sig(st.photonMean, 4), `variance ${sig(st.photonVar, 4)}`),
+      fact('Mandel Q', sig(st.mandelQ, 3), 'below 0: sub-Poissonian; 0: coherent; above 0: bunched'),
+      fact('⟨x⟩, ⟨p⟩', `${sw(st.meanX)}, ${sw(st.meanP)}`, `⟨α⟩ = ${sw(st.meanX / WF.SQ2)} + ${sw(st.meanP / WF.SQ2)}i`),
+      fact('Var x, Var p', `${sig(st.varX, 4)}, ${sig(st.varP, 4)}`, 'the vacuum has 0.5 and 0.5'),
+      fact('Δx·Δp', sig(st.product, 4), 'at least 0.5 (Heisenberg); 0.5 only for Gaussian pure states'),
+      fact('Best quadrature squeezing', sqz, 'relative to the vacuum; negative means squeezed'),
+      fact('Levels used', `${nmax} of ${rho.n}`, `evolved to t = ${sig(t, 3)}`),
+    ];
+    q('.wf-facts').replaceChildren(...facts);
+
+    gridCsv = [[ax.x, ax.p, 'W', 'Q'], ...Array.from(Wg, (v, i) => [+xs[i % n].toPrecision(6), +xs[Math.floor(i / n)].toPrecision(6), +v.toPrecision(8), +Qg[i].toPrecision(8)] as (string | number)[])];
+    const fr = facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    summary = `Wigner function (hbar = 1, x = (a + a†)/√2, axes ${ax.x}, ${ax.p}); ` + fr.map(([a, b2]) => `${a} = ${b2}`).join('; ') + `; W(min) = ${sig(gs.min, 4)}, W(max) = ${sig(gs.max, 4)}.`;
+    report = [{ title: q('.wf-big').textContent!, text: [`Single mode, ${rho.n} Fock levels, ħ = 1; K = ${K}, γ = ${gam}, t = ${t}.`], facts: fr, figure: f1 }, { title: 'Surface and Husimi Q', figure: f2 }, { title: 'Husimi Q function', figure: f3 }, { title: 'Quadrature distributions', figure: f4 }, { title: 'Photon-number distribution', figure: f5 }];
+  }
+
+  // time curve
+  async function curve() {
+    if (!rho0) return;
+    const K = val('.wf-K'), gam = val('.wf-g');
+    const tmax = val('.wf-t') > 0 ? val('.wf-t') : 5, np = 31, ts: number[] = [], neg: number[] = [], pur: number[] = [], par: number[] = [];
+    stop = false;
+    q('.wf-stop').hidden = false; (q('.wf-curve') as HTMLButtonElement).disabled = true;
+    const ax = AX(), R = Math.max(3, WF.autoRange(rho0, ax.g));
+    for (let i = 0; i < np && !stop; i++) {
+      const t = (tmax * i) / (np - 1), r = WF.evolve(rho0, K, gam, t, 80), s = WF.stats(r);
+      ts.push(t); neg.push(WF.negativityVolume(r, R, 61, ax.g)); pur.push(s.purity); par.push(s.parityW0 * Math.PI);
+      q('.wf-prog').textContent = `${i + 1} of ${np} times`;
+      await new Promise((res) => requestAnimationFrame(() => res(null)));
+    }
+    q('.wf-stop').hidden = true; (q('.wf-curve') as HTMLButtonElement).disabled = false;
+    if (!ts.length) return;
+    const f6 = chartFigure({ w: 440, h: 300, xLabel: 'time t', yLabel: 'value', legend: 'below', series: [
+      { name: 'Negativity volume', x: ts, y: neg, mode: 'both', size: 2.5 }, { name: 'Purity Tr ρ²', x: ts, y: pur, mode: 'both', size: 2.5 }, { name: 'Parity ⟨(−1)^n⟩', x: ts, y: par, mode: 'both', size: 2.5 },
+    ] }, 'Negativity volume, purity and parity against time');
+    const c = q<HTMLCanvasElement>('.wf-f6'); c.hidden = false; paint(c, f6); figs[5] = f6;
+    report = report.filter((s) => s.title !== 'Against time'); report.push({ title: 'Against time', figure: f6, text: [`K = ${K}, γ = ${gam}, t up to ${sig(tmax, 3)}.`] });
+    q('.wf-prog').textContent = stop ? 'Stopped.' : 'Done.';
+  }
+
+  const redo = () => { try { calc(); } catch (e) { fail(`Could not compute this state: ${(e as Error).message}`); } };
+  q('.wf-pre').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (PRE[v]) { setP(PRE[v]); redo(); } });
+  const own = () => { (q('.wf-pre') as HTMLSelectElement).value = 'own'; redo(); };
+  q('.wf-kind').addEventListener('change', () => { showKind(); own(); });
+  ['.wf-N', '.wf-n', '.wf-ar', '.wf-ai', '.wf-th', '.wf-r', '.wf-phi', '.wf-nbar', '.wf-amp', '.wf-rho', '.wf-K', '.wf-g'].forEach((c) => q(c).addEventListener('input', own));
+  q('.wf-t').addEventListener('input', () => { const v = val('.wf-t'); if (Number.isFinite(v)) inp('.wf-ts').value = String(Math.min(v, 10)); redo(); });
+  q('.wf-ts').addEventListener('input', () => { inp('.wf-t').value = inp('.wf-ts').value; redo(); });
+  ['.wf-conv', '.wf-grid', '.wf-R', '.wf-qa'].forEach((c) => q(c).addEventListener('input', redo));
+  q('.wf-curve').addEventListener('click', curve); q('.wf-stop').addEventListener('click', () => { stop = true; });
+  q('.wf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.wf-copy').textContent = 'Copied'; setTimeout(() => (q('.wf-copy').textContent = 'Copy result'), 1500); } catch { q('.wf-prog').textContent = 'Copy did not work here; select the numbers by hand.'; } });
+  q('.wf-csv').addEventListener('click', () => { if (gridCsv.length) save(new Blob([csv(gridCsv)], { type: 'text/csv' }), 'wigner-function.csv', 'text/csv'); });
+  q('.wf-png').addEventListener('click', () => {
+    if (!figs[0]) return; const c = document.createElement('canvas'), f = figs[0], s = 3; c.width = f.w * s; c.height = f.h * s;
+    const ctx = c.getContext('2d')!; ctx.scale(s, s); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, f.w, f.h);
+    f.draw(ctx, f.w, f.h, { bg: '#ffffff', ink: '#0a0a0a', muted: '#5c5c5c', line: '#cfcfcf', grid: '#ececec', accent: '#1f5fae', accent2: '#c26a00', good: '#146c34', warn: '#8a5300', bad: '#b3261e', night: '', twilight: '', day: '', red: false });
+    c.toBlob((b) => b && save(b, 'wigner-function.png', 'image/png'), 'image/png');
+  });
+  document.addEventListener('fibub:theme', () => { if (!q('.wf-out').hidden) ['.wf-f1', '.wf-f2', '.wf-f3', '.wf-f4', '.wf-f5', '.wf-f6'].forEach((c, i) => { if (figs[i] && !q(c).hidden) paint(q<HTMLCanvasElement>(c), figs[i]); }); });
+  setP(PRE.cat); redo();
+  wireDownloads(q('.dl'), () => ({ title: 'Wigner function', subtitle: q('.wf-big').textContent ?? '', file: 'wigner-function', sections: report }));
+</script>
+
+<style is:inline>
+  .wfc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .wfc .wf-out a { color: var(--accent); }
+  .wfc .wf-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+  .wfc [hidden] { display: none !important; }
+  .wfc .wf-text textarea { width: 100%; }
+</style>

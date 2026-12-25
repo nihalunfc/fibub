@@ -1,0 +1,195 @@
+---
+// #T1963 Spatial trees: quadtree and k-d tree, nearest-neighbour and range search, Barnes-Hut, Z-order, depth and high dimensions.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax st">
+  <div class="ax-card">
+    <label>Ready-made example <select class="st-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help st-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Points <select class="st-kind" aria-label="Kind of points">
+        <option value="mine">My own (tap the picture)</option><option value="uniform">Random, spread evenly</option><option value="clusters">Random clusters</option><option value="line">On a diagonal line, in order</option><option value="dupes">Few spots, many repeats</option><option value="grid">Tidy grid, in row order</option></select></label>
+      <label>How many <input class="st-n" type="text" value="300" inputmode="numeric" /></label>
+      <label>Tree <select class="st-tree" aria-label="Kind of tree"><option value="quad">Quadtree (point region)</option><option value="kd">k-d tree, balanced (median splits)</option><option value="kdi">k-d tree, inserted one by one</option></select></label>
+      <label class="st-capl">Points per quadtree cell <select class="st-cap" aria-label="Quadtree capacity"><option>1</option><option>2</option><option>4</option><option>8</option><option>16</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small st-new">New random points</button><button type="button" class="btn secondary small st-clear">Clear</button></div>
+    <p class="ax-err st-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-seg st-modes" role="group" aria-label="What to show"><button type="button" data-m="tree" aria-pressed="true">Tree</button><button type="button" data-m="nn" aria-pressed="false">Nearest</button><button type="button" data-m="range" aria-pressed="false">Range</button><button type="button" data-m="bh" aria-pressed="false">Barnes-Hut</button><button type="button" data-m="z" aria-pressed="false">Z-order</button></div>
+    <label class="st-slw" hidden>Box half-width <input class="st-rw" type="range" min="0.02" max="0.4" step="0.01" value="0.12" style="width:100%" /></label>
+    <label class="st-slt" hidden>Accuracy knob θ = <span class="st-thv">0.5</span> <input class="st-th" type="range" min="0" max="1.5" step="0.05" value="0.5" style="width:100%" /></label>
+    <label class="st-slb" hidden>Grid bits per axis = <span class="st-bv">3</span> <input class="st-bits" type="range" min="1" max="6" step="1" value="3" style="width:100%" /></label>
+    <canvas class="st-cv" width="360" height="360" role="img" aria-label="Points and the spatial tree"></canvas>
+    <p class="ax-help st-tap"></p>
+    <dl class="ax-facts" style="margin-top:12px">
+      <div><dt>Points</dt><dd class="st-fn">0</dd></div><div><dt>Tree depth</dt><dd class="st-fd">0<small class="st-fdl"></small></dd></div>
+      <div><dt>Nodes</dt><dd class="st-fnodes">0</dd></div><div><dt>Leaf cells</dt><dd class="st-fl">0</dd></div>
+    </dl>
+    <p class="st-say" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="st-bhtbl"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary st-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How deep does it grow?</h2>
+    <p class="ax-help">Depth decides search time. Balanced trees keep it near log₂ n. Press the button to build trees for n = 50 to 2,000 points of different kinds and see which ones stay shallow.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small st-depth">Plot depth against n</button></div>
+    <canvas class="st-dcv" width="640" height="380" role="img" aria-label="Tree depth against number of points" hidden></canvas>
+    <div class="ax-scroll"><table class="st-dtbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>When the tree stops helping: many dimensions</h2>
+    <p class="ax-help">A k-d tree splits one coordinate at a time. With 3,000 random points, how many must a nearest-neighbour search look at, on average, as the number of dimensions grows? Brute force always looks at all of them.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small st-hd">Measure (2, 4, 8, 16, 32 dimensions)</button></div>
+    <div class="ax-scroll"><table class="st-hdtbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .st-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 10px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .st-dcv { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .st-modes button { min-height: 40px; }
+  .st-say { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .st-say:empty { display: none; }
+  .st-slw, .st-slt, .st-slb { display: block; margin-top: 10px; }
+  .st-bhtbl td, .st-bhtbl th, .st-dtbl td, .st-dtbl th, .st-hdtbl td, .st-hdtbl th { white-space: nowrap; text-align: right; padding: 4px 8px; }
+  .st-bhtbl td:first-child, .st-dtbl td:first-child, .st-hdtbl td:first-child { text-align: left; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/spatial-trees';
+  import { drawChart, canvasPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.st') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.st-cv'), kindSel = q<HTMLSelectElement>('.st-kind'), nIn = q<HTMLInputElement>('.st-n'), treeSel = q<HTMLSelectElement>('.st-tree'), capSel = q<HTMLSelectElement>('.st-cap');
+  const rw = q<HTMLInputElement>('.st-rw'), th = q<HTMLInputElement>('.st-th'), bitsIn = q<HTMLInputElement>('.st-bits');
+  const fmt = (n: number) => Math.round(n).toLocaleString('en');
+  type Mode = 'tree' | 'nn' | 'range' | 'bh' | 'z';
+  let P: S.P2[] = [], seed = 1, mode: Mode = 'tree', quad: S.Quad, kd: S.Kd, qpt: S.P2 = [0.62, 0.37], rc: S.P2 = [0.5, 0.5], sel = 0, bhRoot: ReturnType<typeof S.buildBH> | null = null, sweepFor: S.P2[] | null = null;
+
+  function readN() { const v = Math.round(Number(nIn.value)); const err = q('.st-err'); if (!Number.isFinite(v) || v < 2) { err.textContent = 'Enter a whole number of points, at least 2.'; err.hidden = false; return 2; } if (v > 2000) { err.textContent = 'Up to 2,000 points here; using 2,000.'; err.hidden = false; return 2000; } err.hidden = true; return v; }
+  function newSet() { const k = kindSel.value; if (k === 'mine') return; seed = (seed * 7 + 13) % 99991; P = S.makePoints(k as S.Kind, readN(), seed); rebuild(); }
+  function rebuild() {
+    const t = treeSel.value; q('.st-capl').toggleAttribute('hidden', t !== 'quad');
+    quad = S.buildQuad(P, +capSel.value); kd = t === 'kdi' ? S.buildKdInsert(P) : S.buildKdMedian(P); bhRoot = null; sweepFor = null;
+    sel = Math.min(sel, Math.max(0, P.length - 1));
+    const depth = t === 'quad' ? quad.depth : kd.depth, nodes = t === 'quad' ? quad.nodes : kd.nodes, leaves = t === 'quad' ? quad.leaves : null;
+    q('.st-fn').textContent = fmt(P.length); q('.st-fd').firstChild!.textContent = String(depth); q('.st-fdl').textContent = P.length > 1 ? `log₂ n = ${Math.log2(P.length).toFixed(1)}` : '';
+    q('.st-fnodes').textContent = fmt(nodes); q('.st-fl').textContent = leaves === null ? 'every node holds a point' : fmt(leaves);
+    q('.st-tap').textContent = mode === 'tree' || mode === 'z' ? 'Tap the picture to add a point.' : mode === 'nn' ? 'Tap to move the query point (the red cross).' : mode === 'range' ? 'Tap to move the box.' : 'Tap near a point to choose the body whose force is computed.';
+    update();
+  }
+  // ---------- drawing ----------
+  function render(ctx: CanvasRenderingContext2D, W: number, pal: Palette) {
+    const X = (x: number) => x * W, Y = (y: number) => (1 - y) * W, k = W / 360, t = treeSel.value;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W);
+    const rect = (b: S.Box, fill?: string, stroke?: string, lw = 1, dash: number[] = []) => { const x0 = X(b[0]), y0 = Y(b[3]), w = X(b[2]) - x0, h = Y(b[1]) - y0; if (fill) { ctx.fillStyle = fill; ctx.fillRect(x0, y0, w, h); } if (stroke) { ctx.setLineDash(dash.map((d) => d * k)); ctx.strokeStyle = stroke; ctx.lineWidth = lw * k; ctx.strokeRect(x0, y0, w, h); ctx.setLineDash([]); } };
+    const res = mode === 'nn' && P.length ? (t === 'quad' ? S.nnQuad(quad, P, qpt, true) : S.nnKd(kd, P, qpt, true)) : null;
+    if (res) { res.prunedBoxes.forEach((b) => rect(b, pal.grid + '', undefined)); res.visitedBoxes.forEach((b) => rect(b, undefined, pal.accent2, 1)); }
+    // tree structure
+    ctx.lineWidth = 1 * k;
+    if (t === 'quad') { ctx.strokeStyle = pal.line; S.quadLeaves(quad).forEach((l) => rect(l.box, undefined, pal.line, 1)); }
+    else if (P.length) { const walk = (n: S.KNode | null) => { if (!n) return; const p = P[n.idx]; ctx.strokeStyle = n.axis === 0 ? pal.accent : pal.accent2; ctx.beginPath(); if (n.axis === 0) { ctx.moveTo(X(p[0]), Y(n.lo[1])); ctx.lineTo(X(p[0]), Y(n.hi[1])); } else { ctx.moveTo(X(n.lo[0]), Y(p[1])); ctx.lineTo(X(n.hi[0]), Y(p[1])); } ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1; walk(n.left); walk(n.right); }; walk(kd.root); }
+    if (mode === 'range' && P.length) { const h = +rw.value, r = rangeNow(); rect([rc[0] - h, rc[1] - h, rc[0] + h, rc[1] + h], pal.accent + '22', pal.accent, 2); r.inside.forEach((i) => { ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(X(P[i][0]), Y(P[i][1]), 4 * k, 0, 7); ctx.fill(); }); }
+    let bh: S.Force | null = null;
+    if (mode === 'bh' && P.length > 1) { bhRoot ||= S.buildBH(P); bh = S.bhForce(bhRoot, P, sel, +th.value, true); bh.cells.forEach((c) => { if (!c.leaf) { rect(c.box, pal.accent + '26', pal.accent, 1.4); ctx.strokeStyle = pal.accent; ctx.beginPath(); ctx.moveTo(X(c.cx) - 4 * k, Y(c.cy)); ctx.lineTo(X(c.cx) + 4 * k, Y(c.cy)); ctx.moveTo(X(c.cx), Y(c.cy) - 4 * k); ctx.lineTo(X(c.cx), Y(c.cy) + 4 * k); ctx.stroke(); } }); }
+    if (mode === 'z' && P.length) { const b = +bitsIn.value, g = 2 ** b; ctx.strokeStyle = pal.grid; ctx.lineWidth = 1 * k; if (b <= 5) for (let i = 1; i < g; i++) { ctx.beginPath(); ctx.moveTo(X(i / g), 0); ctx.lineTo(X(i / g), W); ctx.moveTo(0, Y(i / g)); ctx.lineTo(W, Y(i / g)); ctx.stroke(); }
+      const ord = S.mortonOrder(P, b); ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.4 * k; ctx.beginPath(); ord.forEach((i, j) => (j ? ctx.lineTo(X(P[i][0]), Y(P[i][1])) : ctx.moveTo(X(P[i][0]), Y(P[i][1])))); ctx.stroke(); }
+    const rad = (P.length > 800 ? 1.4 : P.length > 250 ? 2 : 3) * k; ctx.fillStyle = pal.ink;
+    for (const p of P) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), rad, 0, 7); ctx.fill(); }
+    if (res) { res.visitedNodes.forEach((i) => { ctx.strokeStyle = pal.accent2; ctx.lineWidth = 1.6 * k; ctx.beginPath(); ctx.arc(X(P[i][0]), Y(P[i][1]), rad + 2 * k, 0, 7); ctx.stroke(); });
+      if (res.best >= 0) { ctx.strokeStyle = pal.good; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(X(qpt[0]), Y(qpt[1]), Math.sqrt(res.d2) * W, 0, 7); ctx.stroke(); ctx.fillStyle = pal.good; ctx.beginPath(); ctx.arc(X(P[res.best][0]), Y(P[res.best][1]), rad + 3 * k, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = pal.bad; ctx.lineWidth = 2.4 * k; ctx.beginPath(); ctx.moveTo(X(qpt[0]) - 6 * k, Y(qpt[1]) - 6 * k); ctx.lineTo(X(qpt[0]) + 6 * k, Y(qpt[1]) + 6 * k); ctx.moveTo(X(qpt[0]) + 6 * k, Y(qpt[1]) - 6 * k); ctx.lineTo(X(qpt[0]) - 6 * k, Y(qpt[1]) + 6 * k); ctx.stroke(); }
+    if (bh) { bh.cells.filter((c) => c.leaf).forEach((c) => { ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.2 * k; ctx.beginPath(); ctx.arc(X(c.cx), Y(c.cy), rad + 2 * k, 0, 7); ctx.stroke(); }); ctx.fillStyle = pal.bad; ctx.beginPath(); ctx.arc(X(P[sel][0]), Y(P[sel][1]), rad + 3 * k, 0, 7); ctx.fill(); }
+  }
+  function rangeNow() { const h = +rw.value, lo: S.P2 = [rc[0] - h, rc[1] - h], hi: S.P2 = [rc[0] + h, rc[1] + h]; return treeSel.value === 'quad' ? S.rangeQuad(quad, P, lo, hi) : S.rangeKd(kd, P, lo, hi); }
+  function update() {
+    render(cv.getContext('2d')!, 360, pagePalette());
+    const say = q('.st-say'), tb = q('.st-bhtbl'), n = P.length; tb.innerHTML = '';
+    q('.st-slw').toggleAttribute('hidden', mode !== 'range'); q('.st-slt').toggleAttribute('hidden', mode !== 'bh'); q('.st-slb').toggleAttribute('hidden', mode !== 'z');
+    q('.st-thv').textContent = (+th.value).toFixed(2); q('.st-bv').textContent = bitsIn.value;
+    if (n < 2) { say.textContent = 'Add at least two points (tap the picture).'; return; }
+    const t = treeSel.value;
+    if (mode === 'tree') {
+      say.textContent = t === 'quad' ? (quad.overfull ? `${quad.overfull} cell(s) hold more than ${quad.cap} point(s) because they hit the depth limit of ${S.MAX_DEPTH}: points sitting at (nearly) the same place can never be split apart.` : `Each cell splits into four equal quarters as soon as it holds more than ${quad.cap} point(s). Deepest cell: level ${quad.depth}.`)
+        : t === 'kd' ? `Each point splits its region in two along x (blue) or y (orange) in turn, taking the middle point first, so the depth is always ceil(log₂(n + 1)) = ${Math.ceil(Math.log2(n + 1))}.`
+        : `Points are added in the order they were made, each going left or right of the ones before. Depth ${kd.depth} for ${fmt(n)} points${kd.depth > 6 * Math.log2(n) ? ': a long chain, since neighbouring points arrived in sorted order. Search time grows with the depth.' : '.'}`;
+    } else if (mode === 'nn') {
+      const r = t === 'quad' ? S.nnQuad(quad, P, qpt) : S.nnKd(kd, P, qpt), b = S.bruteNN(P, qpt);
+      say.textContent = `Nearest point found (green) at distance ${Math.sqrt(r.d2).toFixed(3)} (brute force agrees: ${Math.abs(r.d2 - b.d2) < 1e-15 ? 'yes' : 'NO'}). The tree measured ${fmt(r.dists)} distances against ${fmt(b.dists)} for brute force (${((100 * r.dists) / b.dists).toFixed(1)}%) and skipped ${fmt(r.pruned)} whole branches (grey), because their region is farther away than the best point so far. Orange circles are the points it examined.`;
+    } else if (mode === 'range') {
+      const r = rangeNow(); say.textContent = `${fmt(r.inside.length)} points in the box. The tree visited ${fmt(r.visited)} nodes; checking every point would take ${fmt(n)}.`;
+    } else if (mode === 'bh') {
+      bhRoot ||= S.buildBH(P); const f = S.bhForce(bhRoot, P, sel, +th.value, false), d = S.directForce(P, sel), nd = Math.hypot(d.fx, d.fy), e = nd > 0 ? Math.hypot(f.fx - d.fx, f.fy - d.fy) / nd : 0;
+      say.textContent = `Force on the red point from the other ${fmt(n - 1)}: ${fmt(f.interactions)} interactions (blue boxes stand in for all the points inside them, each acting from its centre of mass). Error against the exact sum: ${(100 * e).toFixed(2)}%. A box is used as one lump when its width divided by its distance is below θ = ${(+th.value).toFixed(2)}; θ = 0 opens every box and is exact.`;
+      if (sweepFor !== P) { sweepFor = P; const rows = [0, 0.3, 0.5, 0.7, 1, 1.5].map((x) => { const s = S.bhSweep(P, x, 150); return `<tr><td>θ = ${x}</td><td>${fmt(s.interactions)}</td><td>${(s.direct / Math.max(1, s.interactions)).toFixed(1)}×</td><td>${(100 * s.err).toFixed(2)}%</td><td>${(100 * s.maxErr).toFixed(0)}%</td></tr>`; }); tb.innerHTML = `<tr><th>Setting</th><th>Interactions per body</th><th>Speed-up</th><th>Mean error</th><th>Worst error</th></tr>${rows.join('')}`; tbCache = tb.innerHTML; } else tb.innerHTML = tbCache;
+    } else {
+      const b = +bitsIn.value, loc = S.mortonLocality(P, b), codes = S.mortonOrder(P, b);
+      say.textContent = `Each point's cell on the ${2 ** b} × ${2 ** b} grid gets a Z-order number by weaving the bits of x and y together; sorting by that number gives the orange path. A point's true nearest neighbour is right next to it in this order for ${(100 * loc).toFixed(0)}% of the points. Space-filling curves keep most neighbours close but must jump at the seams of the Z.${codes.length ? '' : ''}`;
+    }
+  }
+  let tbCache = '';
+  // ---------- events ----------
+  q('.st-modes').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.m as Mode); }));
+  function setMode(m: Mode) { mode = m; q('.st-modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === m))); rebuild(); }
+  kindSel.addEventListener('change', () => { if (kindSel.value === 'mine') { P = []; rebuild(); } else newSet(); });
+  nIn.addEventListener('change', () => { if (kindSel.value !== 'mine') newSet(); else readN(); });
+  treeSel.addEventListener('change', rebuild); capSel.addEventListener('change', rebuild);
+  q('.st-new').addEventListener('click', () => { if (kindSel.value === 'mine') kindSel.value = 'uniform'; newSet(); });
+  q('.st-clear').addEventListener('click', () => { kindSel.value = 'mine'; P = []; rebuild(); });
+  [rw, th, bitsIn].forEach((e) => e.addEventListener('input', update));
+  cv.addEventListener('click', (e) => {
+    const b = cv.getBoundingClientRect(), x = Math.min(0.999, Math.max(0.001, (e.clientX - b.left) / b.width)), y = Math.min(0.999, Math.max(0.001, 1 - (e.clientY - b.top) / b.height));
+    if (mode === 'nn') { qpt = [x, y]; update(); return; }
+    if (mode === 'range') { rc = [x, y]; update(); return; }
+    if (mode === 'bh') { let bi = 0, bd = Infinity; P.forEach((p, i) => { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }); sel = bi; update(); return; }
+    if (P.length >= 2000) return; kindSel.value = 'mine'; P = [...P, [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]]; rebuild();
+  });
+  q('.st-depth').addEventListener('click', () => {
+    const ns = [50, 100, 200, 500, 1000, 2000], d = S.depthStudy(ns, 4), c = q<HTMLCanvasElement>('.st-dcv'), pal = pagePalette();
+    const cols: [string, keyof typeof d[0]][] = [['k-d tree, median splits', 'kdMedian'], ['quadtree, random points', 'quad'], ['k-d inserted, random order', 'kdRandom'], ['k-d inserted, grid in row order', 'kdGrid'], ['k-d inserted, points on a line', 'kdLine'], ['quadtree, repeated points', 'quadDup']];
+    c.hidden = false; const ctx = c.getContext('2d')!; ctx.clearRect(0, 0, 640, 380);
+    drawChart(canvasPainter(ctx), { w: 640, h: 380, xLog: true, yLog: true, xLabel: 'points n', yLabel: 'depth', legend: 'below', ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg, colors: OKABE_ITO, font: 12, series: cols.map(([name, key]) => ({ name, x: d.map((r) => r.n), y: d.map((r) => r[key] as number), mode: 'both' as const })) });
+    q('.st-dtbl').innerHTML = `<tr><th>n</th><th>log₂ n</th>${cols.map(([nm]) => `<th>${nm}</th>`).join('')}</tr>${d.map((r) => `<tr><td>${fmt(r.n)}</td><td>${r.log2.toFixed(1)}</td>${cols.map(([, k]) => `<td>${fmt(r[k] as number)}</td>`).join('')}</tr>`).join('')}`;
+  });
+  q('.st-hd').addEventListener('click', () => {
+    const rows = [2, 4, 8, 16, 32].map((d) => { const f = S.highDimStudy(d, 3000, 40, 3); return `<tr><td>${d}</td><td>${(100 * f).toFixed(1)}%</td><td>${fmt(f * 3000)}</td><td>${f > 0.5 ? 'little better than brute force' : f > 0.1 ? 'modest saving' : 'big saving'}</td></tr>`; });
+    q('.st-hdtbl').innerHTML = `<tr><th>Dimensions</th><th>Points examined</th><th>of 3,000</th><th></th></tr>${rows.join('')}`;
+  });
+  q('.st-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 980);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, LIGHT); x.drawImage(t, 0, 80);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText(`${treeSel.selectedOptions[0].text}: ${fmt(P.length)} points`, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText(`depth ${treeSel.value === 'quad' ? quad.depth : kd.depth}`, 16, 66); x.fillText('fibub.com', 790, 66);
+    c.toBlob((b) => { if (b) save(b, 'spatial-trees.png', 'image/png'); });
+  });
+  // ---------- examples ----------
+  const set = (kind: string, n: number, tree: string, m: Mode, o: { cap?: number; th?: number; bits?: number; rw?: number; click?: string } = {}) => () => {
+    kindSel.value = kind; nIn.value = String(n); treeSel.value = tree; capSel.value = String(o.cap ?? 1); if (o.th !== undefined) th.value = String(o.th); if (o.bits) bitsIn.value = String(o.bits); if (o.rw) rw.value = String(o.rw);
+    mode = m; q('.st-modes').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === m))); seed = 3; newSet(); if (o.click) q(o.click).dispatchEvent(new Event('click'));
+  };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Quadtree on 200 random points', note: 'Every cell with more than one point splits into four quarters, so crowded places get small cells and empty places stay big.', go: set('uniform', 200, 'quad', 'tree') },
+    { name: 'Quadtree on clusters, 8 points per cell', note: 'A larger cell capacity gives a shallower tree with fewer cells.', go: set('clusters', 400, 'quad', 'tree', { cap: 8 }) },
+    { name: 'k-d tree with median splits', note: 'Split at the middle point along x, then y, then x again. Always balanced: depth is ceil(log2(n + 1)).', go: set('uniform', 300, 'kd', 'tree') },
+    { name: 'Nearest neighbour in a k-d tree', note: 'Tap to move the red cross. The tree measures a few dozen distances out of 1,000; grey regions were skipped because they cannot hold anything closer than the best point so far.', go: set('uniform', 1000, 'kd', 'nn') },
+    { name: 'Nearest neighbour in a quadtree (clusters)', note: 'Boxes are visited nearest first and skipped when their closest corner is farther than the best point so far.', go: set('clusters', 800, 'quad', 'nn', { cap: 4 }) },
+    { name: 'Range query: points in a box', note: 'Only branches that overlap the box are opened. Make the box bigger with the slider and watch visited nodes grow with the answer, not with n.', go: set('uniform', 800, 'kd', 'range') },
+    { name: 'Barnes-Hut with θ = 0.5', note: 'Distant groups of points act as one lump at their centre of mass: about 100 interactions instead of 1,000, for an error of about a percent.', go: set('clusters', 1000, 'quad', 'bh', { th: 0.5 }) },
+    { name: 'Z-order curve on 3 bits', note: 'Weave the bits of x and y into one number; sorting by it threads the points along a Z-shaped path that keeps most neighbours together.', go: set('uniform', 200, 'quad', 'z', { bits: 3 }) },
+    { name: 'Broken: repeated points make the quadtree very deep', note: 'Copies of the same point can never be separated, so the quadtree keeps splitting until it hits its depth limit of 24.', go: set('dupes', 120, 'quad', 'tree') },
+    { name: 'Broken: points in order on a line make a chain', note: 'Fed in sorted order along a diagonal, the naive k-d tree is a chain as deep as n. The balanced version of the same points has depth 8.', go: set('line', 150, 'kdi', 'tree') },
+    { name: 'Broken: a tidy grid inserted row by row', note: 'Neighbouring points arrive in sorted order, so the naive k-d tree grows to about 2√n deep instead of log₂ n.', go: set('grid', 400, 'kdi', 'tree') },
+    { name: 'Broken: in many dimensions the tree gives up', note: 'Press the measure button in the last card: by 16 dimensions a nearest-neighbour search looks at nearly every point, no better than brute force.', go: set('uniform', 300, 'kd', 'tree', { click: '.st-hd' }) },
+  ];
+  const exSel = q<HTMLSelectElement>('.st-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.st-exnote').textContent = e.note; e.go(); });
+  q('.st-exnote').textContent = EX[0].note; EX[0].go();
+  new MutationObserver(() => update()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__st = { get quad() { return quad; }, get kd() { return kd; }, get P() { return P; } };
+</script>

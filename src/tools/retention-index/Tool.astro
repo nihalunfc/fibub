@@ -1,0 +1,174 @@
+---
+// #T1891 Retention index: Kovats and van den Dool and Kratz indices from an n-alkane ladder. Data never leaves the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax tool-ui ri">
+  <div class="ax-card">
+    <h2>1. Your n-alkane run</h2>
+    <div class="ax-grid">
+      <label>Index type
+        <select class="ri-mode"><option value="vdk" selected>Programmed (linear)</option><option value="kovats">Isothermal (Kovats)</option></select></label>
+      <label>Dead time t0 (same unit as the times) <input class="ri-t0" type="number" step="any" min="0" value="1.2" inputmode="decimal" /></label>
+    </div>
+    <p class="ri-modehelp ax-help"></p>
+    <label style="margin-top:8px">Alkane ladder: carbon number, retention time (one per line; "C10" works too)
+      <textarea class="ri-ladder" rows="7" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ri-ladder" maxMB={2} maxCols={4} maxRows={500} />
+    <label style="margin-top:8px">Your peaks: name, retention time (the name is optional)
+      <textarea class="ri-peaks" rows="6" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ri-peaks" maxMB={2} maxCols={4} maxRows={5000} />
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ri-ex">Use the made-up example</button></div>
+    <p class="ax-err ri-err" hidden></p>
+    <p class="ax-help">The example is a made-up temperature-programmed run in minutes. Nothing you type or open leaves this page.</p>
+  </div>
+
+  <div class="ax-card ri-res" hidden>
+    <h2>2. Retention indices</h2>
+    <p class="ri-big" style="font-weight:700;margin:0 0 6px"></p>
+    <div class="ax-scroll"><table class="ri-tab"></table></div>
+    <p class="ax-help ri-note"></p>
+    <canvas class="ri-cv" aria-label="Retention time against carbon number, with the peaks marked"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ri-csv">Table CSV</button><button type="button" class="btn secondary small ri-copy">Copy table</button><button type="button" class="btn secondary small ri-png">Plot PNG</button><button type="button" class="btn secondary small ri-svg">Plot SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card ri-lib-card" hidden>
+    <h2>3. Match against your own list</h2>
+    <label>Library: name, index (optionally a third number, the tolerance for that entry)
+      <textarea class="ri-lib" rows="5" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ri-lib" maxMB={5} maxCols={4} maxRows={50000} />
+    <div class="ax-grid" style="margin-top:8px"><label>Window ± (index units) <input class="ri-tol" type="number" step="any" min="0" value="10" inputmode="decimal" /></label></div>
+    <p class="ax-help">Matches are compounds in your list whose index lies within the window of the measured one. A match is a hint, not an identification: confirm with the mass spectrum or a standard.</p>
+    <div class="ax-scroll"><table class="ri-mtab"></table></div>
+  </div>
+
+  <div class="ax-card ri-back-card" hidden>
+    <h2>4. Where should a compound come out?</h2>
+    <div class="ax-grid"><label>Index from a library <input class="ri-bi" type="number" step="any" value="1100" inputmode="decimal" /></label></div>
+    <p class="ri-back" style="font-weight:700;margin:8px 0 0"></p>
+    <p class="ax-help">The inverse of the index formula with your ladder: the retention time at which a compound of that index should appear on this column and program.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>5. Move indices to another column</h2>
+    <label>Compounds measured on both columns: name, index on column A, index on column B
+      <textarea class="ri-pairs" rows="5" spellcheck="false" wrap="off"></textarea></label>
+    <DataFile target=".ri-pairs" maxMB={2} maxCols={4} maxRows={5000} />
+    <label style="margin-top:8px">Convert these column A indices (one per line or separated by spaces)
+      <textarea class="ri-conv" rows="2" spellcheck="false">1000 1050 1150</textarea></label>
+    <p class="ri-convout ax-help" style="margin-top:6px"></p>
+    <div class="ax-scroll"><table class="ri-ctab"></table></div>
+    <p class="ax-err ri-err2" hidden></p>
+    <p class="ax-help">A straight line I(B) = slope · I(A) + intercept is fitted to the pairs and applied to your list. It is good within one compound class and over the range of the pairs; polar compounds move differently from hydrocarbons, so use pairs of similar chemistry.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ri textarea { min-height: 5em; }
+  .ri .ri-cv { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin-top: 10px; }
+  .ri table td, .ri table th { text-align: right; white-space: nowrap; }
+  .ri table td:first-child, .ri table th:first-child { text-align: left; }
+  .ri .warn { color: var(--warn, #8a5300); }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/retention-index';
+  import { g, fillTable, wireCopy } from '../../lib/sci/glm-calculator-ui';
+  import { csv } from '../../lib/sci/num';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ri')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(c).value;
+  const disp = (el: HTMLElement, f: Figure): Figure => { const w = Math.max(300, Math.min(720, Math.round((el.parentElement?.clientWidth ?? 720) - 34))); return { ...f, w, h: f.h }; };
+  const err = (m: string, c = '.ri-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const HELP = {
+    vdk: 'van den Dool and Kratz (1963): I = 100 [ n + (t(x) - t(n)) / (t(n+1) - t(n)) ]. Linear in time, for temperature-programmed runs. The dead time cancels, so it is not used.',
+    kovats: 'Kovats (1958): I = 100 [ n + (log t\'(x) - log t\'(n)) / (log t\'(n+1) - log t\'(n)) ] with adjusted times t\' = t - t0. For isothermal runs. The dead time matters here.',
+  };
+  let rows: { name: string; t: number; r: R.IndexResult; fit?: number }[] = [], fitInfo: R.Fit | null = null, ladder: R.Ladder = [], drawFn: ((P: Painter, w: number, h: number, pal: Palette) => void) | null = null, fig: Figure | null = null, report: Section[] = [], copyText = '', t0 = 0, mode: R.Mode = 'vdk';
+  const fx = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '–');
+
+  function calc() {
+    err(''); mode = val('.ri-mode') as R.Mode; q('.ri-modehelp').textContent = HELP[mode]; t0 = Number(val('.ri-t0')) || 0;
+    const L = R.parseLadder(val('.ri-ladder')); ladder = L.ladder;
+    const peaks = R.parsePeaks(val('.ri-peaks'));
+    const hide = () => { ['.ri-res', '.ri-lib-card', '.ri-back-card'].forEach((c) => (q(c).hidden = true)); };
+    if (!ladder.length) { hide(); drawFn = null; if (val('.ri-ladder').trim()) err('I could not find rows of numbers. Use carbon number, then retention time, one alkane per line.'); return; }
+    try {
+      rows = []; fitInfo = null;
+      if (mode === 'kovats' && ladder.length >= 3) { try { fitInfo = R.ladderFit(ladder, t0); } catch { /* shown by the index step */ } }
+      for (const p of peaks) { const r = R.retentionIndex(p.t, ladder, t0, mode); rows.push({ name: p.name, t: p.t, r, fit: fitInfo && p.t > t0 ? R.indexFromFit(p.t, t0, fitInfo) : undefined }); }
+      if (!peaks.length) R.retentionIndex(ladder[0].t, ladder, t0, mode); // validates the ladder
+    } catch (e) { hide(); drawFn = null; err(e instanceof Error ? e.message : 'Could not work out the indices.'); return; }
+    ['.ri-res', '.ri-lib-card', '.ri-back-card'].forEach((c) => (q(c).hidden = false));
+    const hasFit = mode === 'kovats' && fitInfo;
+    const head = ['Peak', 'Time', 'Index', 'Between', ...(hasFit ? ['Fit index'] : []), 'Library'];
+    const lib = R.parseLibrary(val('.ri-lib')), tol = Number(val('.ri-tol')) || 0;
+    const table = rows.map((x) => {
+      const m = lib.length ? R.matchLibrary(x.r.index, lib, tol) : [];
+      return [x.name, g(x.t, 5), fx(x.r.index, 1) + (x.r.extrapolated ? ' *' : ''), `C${x.r.lower} and C${x.r.upper}`, ...(hasFit ? [fx(x.fit ?? NaN, 1)] : []), m.length ? m.slice(0, 3).map((k) => `${k.name} (${k.diff >= 0 ? '+' : ''}${fx(k.diff, 1)})`).join('; ') : lib.length ? 'no match' : ''];
+    });
+    fillTable(q('.ri-tab'), head, table); q('.ri-tab').querySelectorAll('td:last-child,th:last-child').forEach((e) => { (e as HTMLElement).style.textAlign = 'left'; (e as HTMLElement).style.whiteSpace = 'normal'; });
+    const ex = rows.some((x) => x.r.extrapolated);
+    q('.ri-big').textContent = rows.length ? `${rows.length} peak${rows.length > 1 ? 's' : ''} indexed from ${ladder.length} alkanes (C${ladder[0].n} to C${ladder[ladder.length - 1].n}).` : `${ladder.length} alkanes read (C${ladder[0].n} to C${ladder[ladder.length - 1].n}). Add peaks to get their indices.`;
+    q('.ri-note').textContent = (ex ? '* The peak lies outside the ladder, so the index is extrapolated from the two nearest alkanes: less reliable, add a longer or shorter alkane. ' : '') + (hasFit ? `Fit index: one line log t' = ${g(fitInfo!.intercept, 5)} + ${g(fitInfo!.slope, 5)} n through all ${ladder.length} alkanes (R² ${g(fitInfo!.r2, 5)}): a smoother alternative when the ladder is noisy; the default index uses the two alkanes on either side. ` : '') + L.notes.join(' ');
+    // dead time hint for the isothermal case
+    if (mode === 'kovats' && ladder.length >= 3) { try { const k = Math.floor(ladder.length / 2), d = R.deadTimeFromAlkanes(ladder[k - 1].t, ladder[k].t, ladder[k + 1].t); if (Number.isFinite(d) && d > 0 && d < ladder[0].t) q('.ri-note').textContent += ` Dead time estimated from C${ladder[k - 1].n}, C${ladder[k].n} and C${ladder[k + 1].n}: ${g(d, 4)} (compare with your t0).`; } catch { /* none */ } }
+    copyText = [head.join('\t'), ...table.map((r) => r.join('\t'))].join('\n');
+    plot(); matches(); back(); report = [
+      { title: 'Retention indices', text: [q('.ri-big').textContent!, HELP[mode]], table: { head, rows: table, align: head.map((_, i) => (i === 0 || i === head.length - 1 ? 'l' : 'r')) as any }, note: q('.ri-note').textContent! },
+      { title: 'Alkane ladder', table: { head: ['Carbon number', 'Time'], rows: ladder.map((a) => [`C${a.n}`, g(a.t, 5)]), align: ['l', 'r'] } },
+      ...(fig ? [{ title: 'Plot', figure: fig }] : []),
+    ] as Section[];
+  }
+
+  function plot() {
+    const lx = ladder.map((a) => a.n), ly = ladder.map((a) => (mode === 'kovats' ? a.t - t0 : a.t));
+    const series: any[] = [{ name: 'n-alkanes', x: lx, y: ly, mode: 'both', color: OKABE_ITO[0], marker: 'circle', width: 1.6 }];
+    if (rows.length) series.push({ name: 'your peaks', x: rows.map((x) => x.r.index / 100), y: rows.map((x) => (mode === 'kovats' ? x.t - t0 : x.t)), mode: 'points', color: OKABE_ITO[1], marker: 'diamond', size: 6, labels: rows.map((x) => x.name) });
+    const ch = { xLabel: 'Carbon number (index / 100)', yLabel: mode === 'kovats' ? "Adjusted time t' (log scale)" : 'Retention time', h: 340, yLog: mode === 'kovats', legend: 'below' as const, series };
+    drawFn = (P, w, h, pal) => { drawChart(P, { ...ch, w, h, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'] }); };
+    const fn = drawFn; fig = { w: 720, h: 340, alt: 'Retention time against carbon number', draw: (ctx, W, H, pal) => fn(canvasPainter(ctx), W, H, pal) };
+    paint(q<HTMLCanvasElement>('.ri-cv'), disp(q<HTMLCanvasElement>('.ri-cv'), fig));
+  }
+  function matches() {
+    const lib = R.parseLibrary(val('.ri-lib')), tol = Number(val('.ri-tol')) || 0, t = q('.ri-mtab');
+    if (!lib.length) { t.innerHTML = ''; return; }
+    const out: string[][] = [];
+    for (const x of rows) { const m = R.matchLibrary(x.r.index, lib, tol); if (!m.length) out.push([x.name, fx(x.r.index, 1), 'no match', '', '']); else m.forEach((k, i) => out.push([i ? '' : x.name, i ? '' : fx(x.r.index, 1), k.name, fx(k.index, 1), (k.diff >= 0 ? '+' : '') + fx(k.diff, 1)])); }
+    fillTable(t, ['Peak', 'Index', 'Library compound', 'Library index', 'Difference'], out);
+  }
+  function back() {
+    const I = Number(val('.ri-bi')); const e = q('.ri-back');
+    if (!Number.isFinite(I) || !ladder.length) { e.textContent = ''; return; }
+    try { const t = R.expectedTime(I, ladder, t0, mode), lo = ladder[0].n * 100, hi = ladder[ladder.length - 1].n * 100; e.textContent = `An index of ${g(I, 5)} should elute at about ${g(t, 5)}${I < lo || I > hi ? ' (extrapolated: outside your ladder)' : ''}.`; } catch (x) { e.textContent = x instanceof Error ? x.message : ''; }
+  }
+  function conv() {
+    err('', '.ri-err2'); const t = q('.ri-ctab'); t.innerHTML = ''; q('.ri-convout').textContent = '';
+    const pairs = R.parsePairs(val('.ri-pairs')); if (!pairs.length) { if (val('.ri-pairs').trim()) err('I could not find rows of numbers. Use: name, index on column A, index on column B.', '.ri-err2'); return; }
+    try {
+      const f = R.columnConversion(pairs), xs = val('.ri-conv').split(/[\s,;]+/).map(Number).filter((v) => Number.isFinite(v));
+      q('.ri-convout').textContent = `I(B) = ${g(f.slope, 5)} × I(A) + ${g(f.intercept, 5)}   (R² ${g(f.r2, 5)}, RMS error ${g(f.rmse, 3)} index units, ${f.n} compounds)`;
+      const rowsC = pairs.map((p) => [p.name, fx(p.a, 1), fx(p.b, 1), fx(f.intercept + f.slope * p.a, 1), fx(p.b - (f.intercept + f.slope * p.a), 1)]);
+      fillTable(t, ['Compound', 'Column A', 'Column B', 'Fitted B', 'Residual'], [...rowsC, ...xs.map((x) => ['(your list)', fx(x, 1), '', fx(f.intercept + f.slope * x, 1), ''])]);
+    } catch (e) { err(e instanceof Error ? e.message : 'Could not fit the conversion.', '.ri-err2'); }
+  }
+
+  const later = (() => { let id = 0; return (f: () => void) => { clearTimeout(id); id = window.setTimeout(f, 250); }; })();
+  for (const c of ['.ri-ladder', '.ri-peaks', '.ri-t0', '.ri-mode', '.ri-lib', '.ri-tol']) { q(c).addEventListener('input', () => later(calc)); q(c).addEventListener('change', () => later(calc)); }
+  q('.ri-bi').addEventListener('input', () => later(back));
+  for (const c of ['.ri-pairs', '.ri-conv']) q(c).addEventListener('input', () => later(conv));
+  q('.ri-ex').addEventListener('click', () => { const E = R.EXAMPLE; q<HTMLSelectElement>('.ri-mode').value = 'vdk'; q<HTMLInputElement>('.ri-t0').value = String(E.t0); q<HTMLTextAreaElement>('.ri-ladder').value = E.ladder; q<HTMLTextAreaElement>('.ri-peaks').value = E.peaks; q<HTMLTextAreaElement>('.ri-lib').value = E.library; q<HTMLTextAreaElement>('.ri-pairs').value = E.pairs; calc(); conv(); });
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.ri-cv'), disp(q<HTMLCanvasElement>('.ri-cv'), fig)));
+  window.addEventListener('resize', () => fig && paint(q<HTMLCanvasElement>('.ri-cv'), disp(q<HTMLCanvasElement>('.ri-cv'), fig)));
+  q('.ri-csv').addEventListener('click', () => { if (!rows.length) return; save(new TextEncoder().encode('﻿' + csv([['peak', 'time', 'index', 'lower_alkane', 'upper_alkane', 'extrapolated', 'regression_index'], ...rows.map((x) => [x.name, x.t, x.r.index, x.r.lower, x.r.upper, x.r.extrapolated ? 'yes' : 'no', x.fit ?? ''])])), 'retention-indices.csv', 'text/csv'); });
+  q('.ri-png').addEventListener('click', () => { if (!drawFn) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 680; const ctx = c.getContext('2d')!; ctx.scale(2, 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 340); drawFn(canvasPainter(ctx), 720, 340, { bg: '#ffffff', ink: '#000000', muted: '#555555', grid: '#e6e6e6' } as Palette); c.toBlob((b) => b && save(b, 'retention-index-plot.png', 'image/png')); });
+  q('.ri-svg').addEventListener('click', () => { if (!drawFn) return; const P = svgPainter(720, 340); P.poly([[0, 0], [720, 0], [720, 340], [0, 340]], '#ffffff', null); drawFn(P, 720, 340, { bg: '#ffffff', ink: '#000000', muted: '#555555', grid: '#e6e6e6' } as Palette); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'retention-index-plot.svg', 'image/svg+xml'); });
+  wireCopy(q<HTMLButtonElement>('.ri-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'Retention index', subtitle: q('.ri-big').textContent ?? '', file: 'retention-index', sections: report }));
+  q('.ri-ex').dispatchEvent(new Event('click'));
+</script>

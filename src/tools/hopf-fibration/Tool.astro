@@ -1,0 +1,274 @@
+---
+// #T1391 Hopf fibration: fibres of S3 over points of S2, seen in R3 by stereographic projection.
+import '../../styles/astro.css';
+---
+<div class="ax hf">
+  <div class="ax-card">
+    <div class="ax-row hf-top">
+      <label class="hf-exl">Example <select class="hf-ex"></select></label>
+      <label class="ax-check"><input type="checkbox" class="hf-spin" /> Spin slowly</label>
+      <label class="ax-check"><input type="checkbox" class="hf-tor" checked /> Show the torus of the last ring or point</label>
+    </div>
+    <p class="hf-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="hf-cv hf-view" role="img" aria-label="Circles of the Hopf fibration in 3D. Drag to turn them."></canvas>
+    <p class="ax-help">Drag to turn the picture. Each circle is one fibre. Every pair of circles is linked once, like two links of a chain.</p>
+    <div class="ax-row hf-zoomrow">
+      <label class="hf-zoom">Zoom <input type="range" class="hf-z" min="0.5" max="3" step="0.05" value="1" /></label>
+      <button type="button" class="btn secondary small hf-reset">Reset view</button>
+    </div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary hf-png">PNG</button>
+      <button type="button" class="btn secondary hf-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Pick points on the sphere S²</h2>
+    <p class="ax-help">Each point of the small sphere has one circle above it. Tap the sphere to add a point (up to 40), or drag a point to move it. The sphere is seen from a bit above; use Turn over to see the back.</p>
+    <canvas class="hf-cv hf-pick" role="img" aria-label="The sphere S2 with your points on it. Tap to add a point."></canvas>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small hf-flip">Turn over</button>
+      <button type="button" class="btn secondary small hf-undo">Remove last</button>
+      <button type="button" class="btn secondary small hf-clear">Clear all</button>
+    </div>
+    <div class="hf-ring">
+      <label><span>Latitude ring at colatitude <b><span class="hf-av"></span>°</b></span> <input type="range" class="hf-a" min="5" max="175" step="1" value="60" /></label>
+      <label><span>Number of fibres on the ring <b class="hf-nv"></b></span> <input type="range" class="hf-n" min="2" max="24" step="1" value="12" /></label>
+      <button type="button" class="btn small hf-addring">Add the ring</button>
+    </div>
+    <p class="ax-help hf-list"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="hf-status"></p>
+    <dl class="ax-facts hf-facts"></dl>
+    <p class="hf-note"></p>
+    <p class="ax-help">A solid-torus view of the same idea is the <a href="/science/four-d-viewer/">4D viewer</a>; the quaternions behind it are in the <a href="/science/quaternion-julia/">quaternion Julia set</a>.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .hf-top { align-items: end; }
+  .hf-exl { flex: 1 1 240px; max-width: 420px; }
+  .hf-why { margin: 10px 0 0; font-size: 15px; }
+  .hf-why:empty, .hf-note:empty { display: none; }
+  .hf-cv { display: block; width: 100%; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: grab; }
+  .hf-view { max-width: 620px; }
+  .hf-pick { max-width: 340px; touch-action: none; cursor: crosshair; }
+  .hf-zoomrow { margin-top: 8px; align-items: end; }
+  .hf-zoom { flex: 1 1 180px; max-width: 320px; }
+  .hf-zoom input, .hf-ring input[type=range] { width: 100%; accent-color: var(--accent); }
+  .hf-ring { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px 14px; margin-top: 12px; align-items: end; }
+  .hf-list { overflow-wrap: anywhere; }
+  .hf-status { margin: 0 0 10px; }
+  .hf-note { margin: 10px 0 0; font-size: 15px; }
+  .hf-chip { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .hf-del { border: 0; background: none; color: var(--accent); font: inherit; padding: 4px 8px; min-height: 36px; cursor: pointer; }
+</style>
+
+<script>
+  import { fibre, project, anglesToSphere, sphereAngles, torusRadii, fibreLinking, sphereGap, type V3 } from '../../lib/sci/hopf-fibration';
+  import { pagePalette, save } from '../../lib/report';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.hf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.hf-view'), pk = $<HTMLCanvasElement>('.hf-pick');
+  type P = { a: number; b: number; col: string };
+  const DEG = Math.PI / 180, MAXP = 40, CLIP = 6;
+  let pts: P[] = [], yaw = 0.7, pitch = 0.45, zoom = 1, flipped = false, spin = false, showTorus = true, ringOf: { a: number } | null = null, why = '', brokenKind = '';
+  const colFor = (i: number) => OKABE_ITO[i % 7];
+  const rad = (d: number) => d * DEG;
+
+  type Ex = { name: string; pts: [number, number][]; ring?: [number, number]; why?: string; kind?: string; yaw?: number; pitch?: number };
+  const FIB = (n: number): [number, number][] => Array.from({ length: n }, (_, i) => { const z = 1 - (2 * (i + 0.5)) / n; return [Math.acos(z) / DEG, ((i * 137.50776405) % 360)] as [number, number]; });
+  const EXS: Ex[] = [
+    { name: 'Two fibres, linked once', pts: [[60, 20], [100, 170]], why: 'Two different points of the sphere give two circles of S³. Seen in 3D they are always linked once, like two rings of a chain. The linking number below is worked out numerically from the picture.' },
+    { name: 'Three fibres, every pair linked', pts: [[70, 0], [70, 120], [70, 240]], why: 'Three points, three circles, and each pair is linked once (three linked pairs in all). Every two fibres of the Hopf fibration link, whatever points you pick.' },
+    { name: 'One ring of points: a torus of fibres', pts: [], ring: [60, 12], why: 'Points on one latitude circle of S² give circles that all lie on one doughnut (a torus). Each circle goes once round the long way and once round the short way.' },
+    { name: 'Nested tori: four latitude rings', pts: [], ring: [-1, 8], why: 'Each latitude of the sphere gives its own torus, and the tori sit inside each other like onion skins, all around the same central circle.' },
+    { name: 'The Clifford torus (the equator)', pts: [], ring: [90, 16], why: 'The equator of S² gives the most even torus: its two radii are R = √2 and r = 1, and R² − r² = 1 for every torus in the family.' },
+    { name: 'A Villarceau circle', pts: [[80, 30]], why: 'A single fibre is a perfectly round circle that lies on its torus. It is a Villarceau circle: the one you get by slicing a doughnut with a plane that touches it in two places.', yaw: 0.2, pitch: 0.9 },
+    { name: 'A strip of fibres along a meridian', pts: [[20, 0], [40, 0], [60, 0], [80, 0], [100, 0], [120, 0], [140, 0], [160, 0]], why: 'Points along a meridian of S² (one half great circle) give circles that sweep out a twisted band: neighbouring circles stay linked as they slide past each other.' },
+    { name: 'A fibre for 40 directions', pts: FIB(40), why: '40 points spread evenly over S² give 40 circles. Between them they fill the picture the way all of S³ is filled by circles: every point of S³ lies on exactly one fibre.' },
+    { name: 'Broken: the fibre through the projection pole is a straight line', pts: [[180, 0], [60, 30], [120, 200]], kind: 'pole', why: 'We draw S³ by projecting from the point (0, 0, 0, 1). Any circle through that point is flung out to infinity and lands as a straight line, here the vertical axis. The circle is perfectly fine in S³; the picture is what breaks. The line is still linked once with every other fibre.' },
+    { name: 'Broken: points near the pole give huge circles', pts: [[160, 0], [168, 120], [174, 240], [60, 60]], kind: 'near', why: 'The closer a point is to the south pole of S², the closer its circle passes to the projection point, and the bigger its picture becomes (radius 1/cos(α/2), which goes to infinity at α = 180°). The picture cuts them off at the edge; they are still ordinary circles, just stretched.' },
+  ];
+  for (const [i, e] of EXS.entries()) { const o = document.createElement('option'); o.value = String(i); o.textContent = e.name; $<HTMLSelectElement>('.hf-ex').appendChild(o); }
+
+  function fit(c: HTMLCanvasElement, ratio: number) {
+    const w = Math.max(240, Math.min(620, Math.round(c.getBoundingClientRect().width || 320))), h = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    c.style.aspectRatio = `${w} / ${h}`; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h };
+  }
+  const rotView = (p: V3): V3 => { // yaw about z, then tip the top toward the viewer by `pitch`; returns [screen x, screen up, depth toward the viewer]
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const x1 = cy * p[0] - sy * p[1], y1 = sy * p[0] + cy * p[1], z1 = p[2];
+    return [x1, cp * z1 + sp * y1, -cp * y1 + sp * z1];
+  };
+  const mix = (hex: string, a: number, bg: string) => { // blend colour toward the background by 1 - a
+    const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const c = p(hex), b = p(bg.length === 7 ? bg : '#ffffff');
+    return `rgb(${c.map((v, i) => Math.round(b[i] + (v - b[i]) * a)).join(',')})`;
+  };
+
+  function polyline(ctx: CanvasRenderingContext2D, P: V3[], col: string, width: number, X: (p: V3) => [number, number, number], bg: string, closed = true) {
+    // draw segment by segment with depth fade; break where points leave the clip radius
+    const n = P.length;
+    for (let i = 0; i < n; i++) {
+      const a = P[i], b = P[(i + 1) % n]; if (!closed && i === n - 1) break;
+      if (!isFinite(a[0] + a[1] + a[2] + b[0] + b[1] + b[2])) continue;
+      if (Math.hypot(a[0], a[1], a[2]) > CLIP || Math.hypot(b[0], b[1], b[2]) > CLIP) continue;
+      const A = X(a), B = X(b), d = (A[2] + B[2]) / 2; // depth about -CLIP..CLIP
+      ctx.strokeStyle = mix(col, 0.35 + 0.65 * Math.max(0, Math.min(1, 0.5 + d / 8)), bg); ctx.lineWidth = width * (0.8 + 0.5 * Math.max(0, Math.min(1, 0.5 + d / 8)));
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+    }
+  }
+  let cache: { key: string; f: V3[][] } = { key: '', f: [] };
+  function fibres(): V3[][] {
+    const key = pts.map((p) => p.a.toFixed(4) + ',' + p.b.toFixed(4)).join(';'); if (cache.key === key) return cache.f;
+    const f = pts.map((p) => fibre(p.a, p.b, 200).map((q) => project(q))); cache = { key, f }; return f;
+  }
+  function drawView() {
+    const pal = pagePalette(); const { ctx, w, h } = fit(cv, 0.95); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const sc = (Math.min(w, h) / (2 * 4)) * zoom, cx = w / 2, cy = h / 2;
+    const X = (p: V3): [number, number, number] => { const r = rotView(p); return [cx + r[0] * sc, cy - r[1] * sc, r[2]]; };
+    // axes hint: the vertical axis (the pole fibre lives there)
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); { const a = X([0, 0, -CLIP]), b = X([0, 0, CLIP]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } ctx.setLineDash([]);
+    // torus of the last point
+    const last = pts[pts.length - 1];
+    if (showTorus && last && last.a > 0.02 && last.a < Math.PI - 0.02) {
+      const { R, r } = torusRadii(last.a); if (R + r < CLIP) {
+        ctx.lineWidth = 1; const U = 28, V = 40;
+        for (let i = 0; i < U; i++) { const u = (2 * Math.PI * i) / U; const ring: V3[] = Array.from({ length: V }, (_, j) => { const v = (2 * Math.PI * j) / V; return [(R + r * Math.cos(v)) * Math.cos(u), (R + r * Math.cos(v)) * Math.sin(u), r * Math.sin(v)] as V3; }); polyline(ctx, ring, pal.line, 1, X, pal.bg); }
+        for (let j = 0; j < 8; j++) { const v = (2 * Math.PI * j) / 8; const ring: V3[] = Array.from({ length: 80 }, (_, i) => { const u = (2 * Math.PI * i) / 80; return [(R + r * Math.cos(v)) * Math.cos(u), (R + r * Math.cos(v)) * Math.sin(u), r * Math.sin(v)] as V3; }); polyline(ctx, ring, pal.line, 1, X, pal.bg); }
+      }
+    }
+    const F = fibres(); const dark = pal.bg !== '#ffffff';
+    // draw the fibres far to near by mean depth
+    const order = F.map((f, i) => { let d = 0, k = 0; for (const p of f) { if (isFinite(p[0]) && Math.hypot(p[0], p[1], p[2]) < CLIP) { d += rotView(p)[2]; k++; } } return { i, d: k ? d / k : 0 }; }).sort((a, b) => a.d - b.d);
+    for (const o of order) polyline(ctx, F[o.i], dark ? lighten(pts[o.i].col) : pts[o.i].col, 2.2, X, pal.bg);
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(`${pts.length} fibre${pts.length === 1 ? '' : 's'}`, 8, 8);
+  }
+  const lighten = (hex: string) => hex === '#000000' ? '#dddddd' : hex === '#0072B2' ? '#56B4E9' : hex;
+
+  // ----- the small sphere -----
+  const PK = { tilt: 0.38 };
+  function toView(n: V3): V3 {
+    const a = flipped ? Math.PI : 0, ca = Math.cos(a), sa = Math.sin(a); const x = ca * n[0] - sa * n[1], y = sa * n[0] + ca * n[1], z = n[2];
+    const ct = Math.cos(PK.tilt), st = Math.sin(PK.tilt);
+    // viewer looks along -y' after tilting down by `tilt`: depth = -y*ct + z*st... keep: up = z*ct + y*st, toward = -y*ct + z*st
+    return [x, z * ct + y * st, -y * ct + z * st];
+  }
+  function fromView(u: number, v: number): V3 | null {
+    const d = 1 - u * u - v * v; if (d < 0) return null; const t = Math.sqrt(d); const ct = Math.cos(PK.tilt), st = Math.sin(PK.tilt);
+    // invert: up = z ct + y st, toward = -y ct + z st
+    const z = v * ct + t * st, y = v * st - t * ct; const a = flipped ? Math.PI : 0, ca = Math.cos(-a), sa = Math.sin(-a);
+    return [ca * u - sa * y, sa * u + ca * y, z];
+  }
+  function drawPick() {
+    const pal = pagePalette(); const { ctx, w, h } = fit(pk, 1); const g = { R: w * 0.42, cx: w / 2, cy: h / 2 };
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = pal.line; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, 2 * Math.PI); ctx.stroke();
+    const line = (f: (t: number) => V3, close: boolean) => { for (const front of [false, true]) { ctx.strokeStyle = front ? pal.line : pal.grid; ctx.setLineDash(front ? [] : [2, 3]); ctx.lineWidth = 1; ctx.beginPath(); let pen = false; for (let i = 0; i <= 120; i++) { const v = toView(f((i / 120) * (close ? 2 * Math.PI : Math.PI))); const vis = v[2] >= 0; if (vis === front) { const x = g.cx + v[0] * g.R, y = g.cy - v[1] * g.R; pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } else pen = false; } ctx.stroke(); } ctx.setLineDash([]); };
+    for (const lat of [-60, -30, 0, 30, 60]) line((t) => [Math.cos(lat * DEG) * Math.cos(t), Math.cos(lat * DEG) * Math.sin(t), Math.sin(lat * DEG)], true);
+    for (let k = 0; k < 6; k++) line((t) => [Math.sin(t) * Math.cos((k * Math.PI) / 6), Math.sin(t) * Math.sin((k * Math.PI) / 6), Math.cos(t)], true);
+    // north and south marks
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const [lab, nv] of [['N', [0, 0, 1]], ['S', [0, 0, -1]]] as [string, V3][]) { const v = toView(nv); if (v[2] > 0) ctx.fillText(lab, g.cx + v[0] * g.R, g.cy - v[1] * g.R - (lab === 'N' ? 10 : -10)); }
+    pts.forEach((p, i) => { const v = toView(anglesToSphere(p.a, p.b)); const x = g.cx + v[0] * g.R, y = g.cy - v[1] * g.R; ctx.globalAlpha = v[2] >= 0 ? 1 : 0.35; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(x, y, pts.length > 14 ? 4 : 6, 0, 2 * Math.PI); ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.5; ctx.stroke(); if (pts.length <= 14) { ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(String(i + 1), x + 10, y - 8); } ctx.globalAlpha = 1; });
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(flipped ? 'back view' : 'front view', 8, 8);
+  }
+  let drag = -1;
+  function pickAt(ev: PointerEvent): { n: V3 | null; near: number } {
+    const r = pk.getBoundingClientRect(); const w = r.width, R = w * 0.42, u = ((ev.clientX - r.left) - w / 2) / R, v = -((ev.clientY - r.top) - r.height / 2) / R;
+    let near = -1, best = 18 / R; pts.forEach((p, i) => { const q = toView(anglesToSphere(p.a, p.b)); if (q[2] < -0.05) return; const d = Math.hypot(q[0] - u, q[1] - v); if (d < best) { best = d; near = i; } });
+    return { n: fromView(u, v), near };
+  }
+  pk.addEventListener('pointerdown', (ev) => {
+    const { n, near } = pickAt(ev); pk.setPointerCapture(ev.pointerId);
+    if (near >= 0) { drag = near; return; }
+    if (!n) return; if (pts.length >= MAXP) { why = `That is the most fibres the picture holds (${MAXP}). Remove some first.`; refresh(); return; }
+    const s = sphereAngles(n); pts.push({ a: s.alpha, b: s.beta, col: colFor(pts.length) }); drag = pts.length - 1; ringOf = null; brokenKind = ''; why = ''; refresh();
+  });
+  pk.addEventListener('pointermove', (ev) => { if (drag < 0) return; const { n } = pickAt(ev); if (!n) return; const s = sphereAngles(n); pts[drag].a = s.alpha; pts[drag].b = s.beta; brokenKind = ''; refresh(); });
+  const up = () => { drag = -1; }; pk.addEventListener('pointerup', up); pk.addEventListener('pointercancel', up);
+
+  // ----- turning the big view -----
+  let dr: { x: number; y: number } | null = null;
+  cv.addEventListener('pointerdown', (e) => { dr = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!dr) return; yaw += (e.clientX - dr.x) * 0.01; pitch = Math.max(-1.55, Math.min(1.55, pitch + (e.clientY - dr.y) * 0.01)); dr = { x: e.clientX, y: e.clientY }; drawView(); });
+  const end = () => { dr = null; cv.style.cursor = 'grab'; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom = Math.max(0.5, Math.min(3, zoom * (e.deltaY < 0 ? 1.08 : 0.93))); $<HTMLInputElement>('.hf-z').value = String(zoom); drawView(); }, { passive: false });
+  let raf = 0;
+  const tick = () => { if (!spin) return; yaw += 0.006; drawView(); raf = requestAnimationFrame(tick); };
+
+  // ----- numbers -----
+  let lastText = '';
+  function numbers() {
+    const facts = $<HTMLElement>('.hf-facts'), st = $<HTMLElement>('.hf-status'), note = $<HTMLElement>('.hf-note');
+    const row = (k: string, v: string, s = '') => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`;
+    if (!pts.length) { facts.innerHTML = ''; st.innerHTML = '<span class="ax-pill warn">No points yet</span> Tap the small sphere, add a ring or pick an example.'; note.textContent = ''; lastText = ''; return; }
+    let h = row('Fibres', String(pts.length), 'one circle of S³ above each point');
+    const L = pts[pts.length - 1], deg = (x: number) => (x / DEG).toFixed(1);
+    h += row('Last point', `colatitude ${deg(L.a)}°, longitude ${deg(L.b)}°`, 'colatitude is measured from the north pole');
+    const poleish = Math.PI - L.a < 1e-6;
+    if (poleish) h += row('Its circle', 'a straight line', 'through the projection point, so it runs off to infinity');
+    else { const t = torusRadii(L.a); h += row('Its circle: radius R', sig(t.R, 4), 'R = 1 / cos(α/2); it is a Villarceau circle'); if (L.a > 1e-6) h += row('Its torus', `R = ${sig(t.R, 4)}, r = ${sig(t.r, 4)}`, `R² − r² = ${sig(t.R * t.R - t.r * t.r, 3)}`); }
+    // linking: the last two points, then every pair among up to 8
+    let msg = '';
+    if (pts.length >= 2) {
+      const A = anglesToSphere(pts[pts.length - 2].a, pts[pts.length - 2].b), B = anglesToSphere(L.a, L.b), gap = sphereGap(A, B);
+      if (gap < 0.5) msg = 'The last two points are almost the same point, so their circles almost coincide and the linking number is not meaningful.';
+      else { const r = fibreLinking(A, B); h += row(`Linking of fibres ${pts.length - 1} and ${pts.length}`, Number.isFinite(r.lk) ? `${r.lk > 0 ? '+' : ''}${r.lk}` : '?', `Gauss integral ${Number.isFinite(r.raw) ? r.raw.toFixed(3) : '-'}; the points are ${gap.toFixed(1)}° apart`); }
+      const m = Math.min(8, pts.length); let all = 0, cnt = 0, signs = new Set<number>();
+      for (let i = 0; i < m; i++) for (let j = i + 1; j < m; j++) { const a = anglesToSphere(pts[i].a, pts[i].b), b = anglesToSphere(pts[j].a, pts[j].b); if (sphereGap(a, b) < 0.5) continue; const r = fibreLinking(a, b, 160); cnt++; if (Math.abs(r.lk) === 1) all++; signs.add(r.lk); }
+      if (cnt) h += row(`Pairs among the first ${m}`, `${all} of ${cnt} linked exactly once`, signs.size === 1 ? 'all with the same sign' : 'signs differ (an error)');
+    }
+    facts.innerHTML = h;
+    if (brokenKind === 'pole') st.innerHTML = '<span class="ax-pill bad">Picture breaks</span> One circle passes through the projection point and is drawn as an infinite straight line (the dashed vertical axis).';
+    else if (brokenKind === 'near' || pts.some((p) => 1 / Math.cos(p.a / 2) + Math.tan(p.a / 2) >= CLIP && Math.PI - p.a > 1e-6)) st.innerHTML = '<span class="ax-pill warn">Cut at the edge</span> Some circles are too big for the picture and are cut off where they leave the view. They are still round circles.';
+    else st.innerHTML = '<span class="ax-pill good">All circles shown</span> Every circle is a true circle in 3D.';
+    note.textContent = msg;
+    lastText = `Hopf fibration: ${pts.length} fibres. ` + (note.textContent || '') + [...facts.querySelectorAll('div')].map((d) => d.textContent).join('; ');
+  }
+  function list() {
+    const el = $<HTMLElement>('.hf-list'); el.innerHTML = '';
+    if (pts.length > 12) { el.textContent = `${pts.length} points. Use Remove last or Clear all to change them.`; return; }
+    pts.forEach((p, i) => { const s = document.createElement('span'); s.innerHTML = `<span class="hf-chip" style="background:${p.col}"></span>${i + 1}: ${(p.a / DEG).toFixed(0)}°, ${(p.b / DEG).toFixed(0)}° `; const b = document.createElement('button'); b.className = 'hf-del'; b.type = 'button'; b.textContent = 'remove'; b.setAttribute('aria-label', `Remove point ${i + 1}`); b.onclick = () => { pts.splice(i, 1); pts.forEach((q, k) => (q.col = colFor(k))); brokenKind = ''; refresh(); }; s.appendChild(b); s.append('  '); el.appendChild(s); });
+  }
+  function refresh() { drawView(); drawPick(); numbers(); list(); $<HTMLElement>('.hf-why').textContent = why; }
+
+  function load(i: number) {
+    const e = EXS[i]; pts = e.pts.map(([a, b], k) => ({ a: a * DEG, b: b * DEG, col: colFor(k) })); brokenKind = e.kind || ''; why = e.why || ''; ringOf = null;
+    if (e.ring) { const [a, n] = e.ring; const lats = a < 0 ? [40, 75, 110, 140] : [a]; lats.forEach((la, li) => { for (let k = 0; k < n; k++) pts.push({ a: la * DEG, b: (2 * Math.PI * k) / n, col: colFor(li + (a < 0 ? 0 : 0)) }); }); if (a >= 0) ringOf = { a: a * DEG }; }
+    // a ring has one colour for the whole ring; lone points get their own
+    if (!e.ring) pts.forEach((p, k) => (p.col = colFor(k)));
+    yaw = e.yaw ?? 0.7; pitch = e.pitch ?? 0.45; zoom = 1; $<HTMLInputElement>('.hf-z').value = '1'; flipped = false; refresh();
+  }
+  $<HTMLSelectElement>('.hf-ex').addEventListener('change', (e) => load(+(e.target as HTMLSelectElement).value));
+  $<HTMLInputElement>('.hf-spin').addEventListener('change', (e) => { spin = (e.target as HTMLInputElement).checked; cancelAnimationFrame(raf); if (spin && !matchMedia('(prefers-reduced-motion: reduce)').matches) tick(); else spin = false, ((e.target as HTMLInputElement).checked = false); });
+  $<HTMLInputElement>('.hf-tor').addEventListener('change', (e) => { showTorus = (e.target as HTMLInputElement).checked; drawView(); });
+  $<HTMLInputElement>('.hf-z').addEventListener('input', (e) => { zoom = +(e.target as HTMLInputElement).value; drawView(); });
+  $<HTMLElement>('.hf-reset').addEventListener('click', () => { yaw = 0.7; pitch = 0.45; zoom = 1; $<HTMLInputElement>('.hf-z').value = '1'; drawView(); });
+  $<HTMLElement>('.hf-flip').addEventListener('click', () => { flipped = !flipped; drawPick(); });
+  $<HTMLElement>('.hf-undo').addEventListener('click', () => { pts.pop(); brokenKind = ''; refresh(); });
+  $<HTMLElement>('.hf-clear').addEventListener('click', () => { pts = []; brokenKind = ''; why = ''; refresh(); });
+  const av = $<HTMLInputElement>('.hf-a'), nv = $<HTMLInputElement>('.hf-n');
+  const sl = () => { $<HTMLElement>('.hf-av').textContent = av.value; $<HTMLElement>('.hf-nv').textContent = nv.value; }; av.addEventListener('input', sl); nv.addEventListener('input', sl); sl();
+  $<HTMLElement>('.hf-addring').addEventListener('click', () => { const n = +nv.value, a = +av.value * DEG; if (pts.length + n > MAXP) { why = `A ring of ${n} would pass the limit of ${MAXP} fibres. Remove some first.`; refresh(); return; } const col = colFor(Math.floor(pts.length / 3)); for (let k = 0; k < n; k++) pts.push({ a, b: (2 * Math.PI * k) / n, col }); brokenKind = ''; why = ''; refresh(); });
+  window.addEventListener('resize', refresh);
+  new MutationObserver(() => refresh()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+
+  $<HTMLElement>('.hf-png').addEventListener('click', () => { const pal = pagePalette(); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + 56; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '600 20px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`Hopf fibration: ${pts.length} fibres`, 10, 10); x.drawImage(cv, 0, 40); x.font = '14px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Hopf fibration', 10, c.height - 22); c.toBlob((b) => b && save(b, 'hopf-fibration.png', 'image/png')); });
+  $<HTMLElement>('.hf-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(lastText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+
+  load(0);
+  (window as any).__hf = { get pts() { return pts; }, get yaw() { return yaw; } };
+</script>

@@ -1,0 +1,81 @@
+---
+// #T1797 3D print cost
+---
+<div class="tool-ui pc3">
+  <section class="panel">
+    <h3>The print</h3>
+    <div class="pc3-row">
+      <label>Filament used (grams) <input data-k="g" inputmode="decimal" value="85" /></label>
+      <label>Print time (hours) <input data-k="h" inputmode="decimal" value="5" /></label>
+      <label>Prints in the batch <input data-k="b" inputmode="numeric" value="4" /></label>
+    </div>
+    <p class="pc3-small">Your slicer shows grams and time. Prices can be in any currency.</p>
+  </section>
+  <section class="panel">
+    <h3>Your costs</h3>
+    <div class="pc3-row">
+      <label>Spool price <input data-k="sp" inputmode="decimal" value="20" /></label>
+      <label>Spool weight (grams) <input data-k="sg" inputmode="decimal" value="1000" /></label>
+      <label>Extra for supports, purge and skirt (%) <input data-k="w" inputmode="decimal" value="5" /></label>
+      <label>Printer power (watts, average) <input data-k="pw" inputmode="decimal" value="120" /></label>
+      <label>Electricity price per kWh <input data-k="kp" inputmode="decimal" value="0.15" /></label>
+      <label>Wear per hour (nozzle, belts, printer value) <input data-k="wr" inputmode="decimal" value="0.10" /></label>
+      <label>Failed prints (%) <input data-k="f" inputmode="decimal" value="5" /></label>
+      <label>Markup for selling (%) <input data-k="m" inputmode="decimal" value="50" /></label>
+    </div>
+    <p class="pc3-small">Failed prints: cost is spread over the good ones, so 5% failure adds about 5.3%. Wear: for example a 400 printer lasting 4,000 hours is 0.10 an hour. Defaults are examples: change them to your own.</p>
+  </section>
+  <section class="panel pc3-res" aria-live="polite">
+    <p class="pc3-big pc3-out"></p>
+    <p class="pc3-sell"></p>
+    <p class="pc3-batch"></p>
+    <ul class="pc3-parts"></ul>
+    <p class="pc3-say"></p>
+    <div class="pc3-btns"><button type="button" class="pc3-copy">Copy result</button><button type="button" class="pc3-reset">Reset</button></div>
+  </section>
+  <p class="pc3-fine">Plain arithmetic, no outside rates. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pc3 { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pc3 .panel { padding: 16px; }
+  .pc3 h3 { font-size: 16px; margin: 0 0 10px; }
+  .pc3-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pc3 label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pc3 input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pc3 input:focus { border-color: var(--accent); outline: none; }
+  .pc3-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pc3-big { font-size: 24px; font-weight: 700; }
+  .pc3-small, .pc3-fine, .pc3-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .pc3-parts { margin: 8px 0; padding-left: 18px; font-size: 15px; }
+  .pc3-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .pc3 button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { cost } from '../../lib/everyday/3d-print-cost';
+  const root = document.querySelector('.pc3') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const DEF: Record<string, string> = { g: '85', h: '5', b: '4', sp: '20', sg: '1000', w: '5', pw: '120', kp: '0.15', wr: '0.10', f: '5', m: '50' };
+  let text = '';
+  const calc = () => {
+    for (const c of ['pc3-out', 'pc3-sell', 'pc3-batch', 'pc3-say']) out(c).textContent = '';
+    out('pc3-parts').innerHTML = ''; text = '';
+    const r = cost({ grams: num(k('g').value), wastePct: num(k('w').value), spoolPrice: num(k('sp').value), spoolGrams: num(k('sg').value), hours: num(k('h').value), watts: num(k('pw').value), kwhPrice: num(k('kp').value), wearPerHour: num(k('wr').value), failPct: num(k('f').value), markupPct: num(k('m').value), batch: num(k('b').value) });
+    if (!r.ok) { out('pc3-say').textContent = r.msg; return; }
+    out('pc3-out').textContent = `Cost to make: ${n(r.cost)} per print`;
+    out('pc3-sell').textContent = `Selling price with ${n(num(k('m').value) || 0, 0)}% markup: ${n(r.price)} (profit ${n(r.profit)})`;
+    out('pc3-batch').textContent = `Batch of ${n(num(k('b').value), 0)}: cost ${n(r.batchCost)}, sell for ${n(r.batchPrice)}`;
+    const parts: [string, number][] = [[`Filament (${n(r.grams, 1)} g)`, r.filament], [`Electricity (${n(r.kwh, 2)} kWh)`, r.power], ['Wear', r.wear], ['Failed prints', r.failure]];
+    for (const [l, v] of parts) { const li = document.createElement('li'); li.textContent = `${l}: ${n(v)}`; out('pc3-parts').append(li); }
+    out('pc3-say').textContent = 'Your own time (design, cleaning, packing) is not included: add it in the markup.';
+    text = `3D print cost ${n(r.cost)} per print (filament ${n(r.filament)}, electricity ${n(r.power)}, wear ${n(r.wear)}, failures ${n(r.failure)}); sell at ${n(r.price)}; batch of ${n(num(k('b').value), 0)} costs ${n(r.batchCost)}.`;
+  };
+  for (const s of Object.keys(DEF)) k(s).addEventListener('input', calc);
+  out('pc3-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('pc3-reset').addEventListener('click', () => { for (const [s, v] of Object.entries(DEF)) k(s).value = v; calc(); });
+  calc();
+</script>

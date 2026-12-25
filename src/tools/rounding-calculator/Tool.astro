@@ -1,0 +1,85 @@
+---
+// #T1872 Rounding calculator
+---
+<div class="tool-ui rnd">
+  <section class="panel">
+    <div class="rnd-row">
+      <label>Number <input type="text" data-k="x" value="2.675" inputmode="decimal" autocomplete="off" /></label>
+      <label>Round to
+        <select data-k="to">
+          <option value="p:3">Nearest 1000</option><option value="p:2">Nearest 100</option><option value="p:1">Nearest 10</option>
+          <option value="p:0">Nearest whole number</option><option value="p:-1">Nearest 0.1</option><option value="p:-2">Nearest 0.01</option><option value="p:-3">Nearest 0.001</option>
+          <option value="dp" selected>Decimal places</option><option value="sf">Significant figures</option>
+        </select>
+      </label>
+      <label class="rnd-nlab">How many <input type="number" data-k="n" value="2" min="0" max="30" step="1" inputmode="numeric" /></label>
+    </div>
+    <label class="rnd-meth">Rule for halves and direction
+      <select data-k="method"></select>
+    </label>
+    <p class="rnd-hint rnd-meaning"></p>
+    <p class="rnd-err" aria-live="polite"></p>
+    <div aria-live="polite"><p class="rnd-big"></p><p class="rnd-note"></p></div>
+    <details open class="rnd-steps"><summary>Show the working</summary><ol class="rnd-ol"></ol></details>
+    <button type="button" class="rnd-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h3>Every rule side by side</h3>
+    <p class="rnd-hint">The same number and place, rounded each way. They only differ on halves and when the direction matters.</p>
+    <table class="rnd-tbl"><tbody></tbody></table>
+  </section>
+</div>
+
+<style is:inline>
+  .rnd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rnd .panel { padding: 16px; }
+  .rnd h3 { font-size: 16px; margin: 0 0 6px; }
+  .rnd-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { .rnd-row { grid-template-columns: 1fr 1.2fr 100px; } }
+  .rnd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rnd-meth { margin-top: 10px; }
+  .rnd input, .rnd select { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .rnd input:focus, .rnd select:focus { border-color: var(--accent); outline: none; }
+  .rnd-hint { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .rnd-err { color: var(--bad, #b3261e); font-size: 14px; margin: 4px 0; }
+  .rnd-big { font-size: 28px; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+  .rnd-note { font-size: 14px; margin: 4px 0; }
+  .rnd-steps { margin: 10px 0; }
+  .rnd-steps summary { cursor: pointer; font-size: 14px; }
+  .rnd-ol { padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+  .rnd-ol li { margin: 4px 0; }
+  .rnd-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rnd-tbl td { border-top: 1px solid var(--line); padding: 8px 4px; overflow-wrap: anywhere; }
+  .rnd-tbl td:last-child { text-align: right; font-weight: 600; }
+  .rnd-tbl tr.pick td { background: var(--accent-soft); }
+  .rnd button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+</style>
+
+<script>
+  import { roundNumber, compareAll, METHODS, type Mode, type Method } from '../../lib/everyday/rounding-calculator';
+  const root = document.querySelector('.rnd') as HTMLElement;
+  const k = (n: string) => root.querySelector(`[data-k="${n}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const sel = k('method') as unknown as HTMLSelectElement;
+  METHODS.forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; sel.append(o); });
+  let copyText = '';
+  const mode = (): Mode => { const v = k('to').value; return v === 'dp' ? { kind: 'dp', n: Number(k('n').value) } : v === 'sf' ? { kind: 'sf', n: Number(k('n').value) } : { kind: 'place', e: Number(v.slice(2)) }; };
+  function run() {
+    const v = k('to').value; (root.querySelector('.rnd-nlab') as HTMLElement).style.display = v === 'dp' || v === 'sf' ? '' : 'none';
+    const method = sel.value as Method, m = METHODS.find((x) => x.id === method)!;
+    q('.rnd-meaning').textContent = m.line;
+    const ol = q('.rnd-ol'); ol.innerHTML = ''; const tb = q('.rnd-tbl tbody'); tb.innerHTML = '';
+    const r = roundNumber(k('x').value, mode(), method);
+    if ('error' in r) { q('.rnd-err').textContent = r.error; q('.rnd-big').textContent = ''; q('.rnd-note').textContent = ''; copyText = ''; return; }
+    q('.rnd-err').textContent = '';
+    q('.rnd-big').textContent = `${k('x').value.trim()} → ${r.text}`;
+    q('.rnd-note').textContent = r.exact ? 'Already exact at this place, so nothing changed.' : r.tie ? 'This is exactly half way, so the rule you chose decides.' : '';
+    r.steps.forEach((s) => { const li = document.createElement('li'); li.textContent = s; ol.append(li); });
+    const all = compareAll(k('x').value, mode());
+    if (!('error' in all)) all.forEach((a) => { const tr = document.createElement('tr'); if (a.method === method) tr.className = 'pick'; const c1 = document.createElement('td'), c2 = document.createElement('td'); c1.textContent = a.name; c2.textContent = a.text; tr.append(c1, c2); tb.append(tr); });
+    copyText = `${k('x').value.trim()} rounded = ${r.text} (${m.name.toLowerCase()})`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  q('.rnd-copy').addEventListener('click', async (e) => { if (!copyText) return; await navigator.clipboard?.writeText(copyText); const b = e.target as HTMLElement; b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1200); });
+  run();
+</script>

@@ -1,0 +1,10 @@
+import { near, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/marketing-metrics.ts';
+const r = L.compute({ spend: 500, impressions: 100000, clicks: 2000, conversions: 50, revenue: 2500, otherCosts: 0, engagements: 3000, audience: 60000 });
+near(r.cpm, 5, 1e-9, 'CPM'); near(r.cpc, 0.25, 1e-9, 'CPC'); near(r.ctr, 2, 1e-9, 'CTR');
+near(r.cvr, 2.5, 1e-9, 'conversion rate'); near(r.cpa, 10, 1e-9, 'CPA'); near(r.roas, 5, 1e-9, 'ROAS');
+near(r.roi, 400, 1e-9, 'ROI'); near(r.engagement, 5, 1e-9, 'engagement');
+const p = L.compute({ spend: 500, impressions: NaN, clicks: NaN, conversions: NaN, revenue: 2500, otherCosts: 500, engagements: NaN, audience: NaN });
+near(p.roi, 150, 1e-9, 'ROI with other costs');
+ok(Number.isNaN(p.cpm) && Number.isNaN(p.ctr), 'missing inputs stay blank');
+ok(Number.isNaN(L.compute({ spend: 0, impressions: 10, clicks: 0, conversions: 0, revenue: 5, otherCosts: 0, engagements: 0, audience: 0 }).roas), 'zero spend gives no ROAS');

@@ -12,7 +12,7 @@ order: 652
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [load-combination-helper, rebar-calculator, uncertainty-calculator, concrete-mix-design, beam-calculator, truss-solver, stress-strain-analyser]
+related: [load-combination-helper, rebar-calculator, uncertainty-calculator, concrete-mix-design, beam-calculator, truss-solver, stress-strain-analyser, elastica]
 sources:
   - "Euler's buckling formula P = π²EI/(KL)², ideal effective length factors from elastic stability theory, and the Johnson parabola σ = fy − (fy/2π)² λ²/E for intermediate columns, as in mechanics of materials textbooks such as Timoshenko and Gere, Theory of Elastic Stability, and Gere and Goodno, Mechanics of Materials (formulas only)."
   - "Section properties from the standard formulas for area and second moment of area."

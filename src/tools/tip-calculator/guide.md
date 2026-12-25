@@ -12,7 +12,7 @@ order: 1717
 icon: coin
 works: offline
 updated: 2026-11-10
-related: [percentage-calculator, budget-calculator]
+related: [percentage-calculator, budget-calculator, tip-pool-calculator]
 sources:
   - "Standard percentage arithmetic. Tipping customs differ by country and venue; check what is usual where you are."
 flow:

@@ -1,0 +1,235 @@
+---
+// #T1388 Nuclear levels: Woods-Saxon single-particle levels with spin-orbit and Coulomb terms, shell closures, the oscillator for comparison,
+// the semi-empirical mass formula and a nuclear chart of binding energy per nucleon with drip lines. Everything is computed in this page.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax nlv">
+  <div class="ax-card">
+    <h2>Nucleus and potential</h2>
+    <div class="ax-grid">
+      <label>Example <select class="nl-pre">
+        <option value="208,82,126">Lead-208 (Z 82, N 126)</option>
+        <option value="48,20,28">Calcium-48 (Z 20, N 28)</option>
+        <option value="40,20,20">Calcium-40 (Z 20, N 20)</option>
+        <option value="56,28,28">Nickel-56 (Z 28, N 28)</option>
+        <option value="132,50,82">Tin-132 (Z 50, N 82)</option>
+        <option value="16,8,8">Oxygen-16 (Z 8, N 8)</option>
+        <option value="">Your own</option>
+      </select></label>
+      <label>Protons Z <input class="nl-z" inputmode="numeric" value="82" /></label>
+      <label>Neutrons N <input class="nl-n" inputmode="numeric" value="126" /></label>
+      <label>Parameter set <select class="nl-set"></select></label>
+    </div>
+    <p class="ax-help nl-src"></p>
+    <details style="margin-top:8px"><summary>Potential parameters (edit any)</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>V₀ (MeV) <input class="nl-v0" inputmode="decimal" /></label>
+        <label>Symmetry term κ (MeV) <input class="nl-kap" inputmode="decimal" /></label>
+        <label>r₀ (fm) <input class="nl-r0" inputmode="decimal" /></label>
+        <label>Surface a (fm) <input class="nl-a" inputmode="decimal" /></label>
+        <label>Spin-orbit V<sub>so</sub> (MeV fm²) <input class="nl-vso" inputmode="decimal" /></label>
+        <label>r<sub>so</sub> (fm) <input class="nl-rso" inputmode="decimal" /></label>
+        <label>a<sub>so</sub> (fm) <input class="nl-aso" inputmode="decimal" /></label>
+        <label>Coulomb radius r<sub>c</sub> (fm) <input class="nl-rc" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-help">Depth: V = V₀ ∓ κ(N−Z)/A for neutrons and protons. Radius R = r₀A^⅓. The spin-orbit term is V<sub>so</sub> (1/r) df/dr ⟨l·s⟩ and the protons also feel the Coulomb potential of a uniformly charged sphere.</p>
+    </details>
+    <div class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="nl-zm" checked /> Protons feel Z − 1 charges (not themselves)</label><label>Smallest gap that counts as a shell closure (MeV) <input class="nl-gap" inputmode="decimal" value="2" style="max-width:90px" /></label></div>
+    <p class="ax-err nl-err" hidden></p>
+  </div>
+
+  <div class="ax-card nl-out">
+    <h2>Levels</h2>
+    <dl class="ax-facts nl-facts"></dl>
+    <div class="ax-row" style="margin-top:12px"><label>Show <select class="nl-show"><option value="np">Neutrons and protons (with spin-orbit)</option><option value="cmp-n">Neutrons: with and without spin-orbit, and the oscillator</option><option value="cmp-p">Protons: with and without spin-orbit, and the oscillator</option></select></label></div>
+    <canvas class="ax-fig nl-f1" style="margin-top:10px"></canvas>
+    <p class="ax-help nl-fhelp">Each bar is a level (name: shell number, letter for l, subscript j); number of particles it holds is 2j+1. Solid bars are full, half-solid partly filled, outlined empty. Numbers in the margin are the particle counts at the gaps (shell closures).</p>
+    <h3>Level table</h3>
+    <div class="ax-row"><label>Species <select class="nl-tsp"><option value="n">Neutrons</option><option value="p">Protons</option></select></label></div>
+    <div class="ax-scroll"><table class="nl-tab"></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small nl-copy">Copy result</button><button type="button" class="btn secondary small nl-csv">Download levels (CSV)</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Binding energy: semi-empirical mass formula</h2>
+    <div class="ax-grid">
+      <label>Coefficient set <select class="nl-cset"></select></label>
+      <label>a<sub>V</sub> <input class="nl-av" inputmode="decimal" /></label>
+      <label>a<sub>S</sub> <input class="nl-as" inputmode="decimal" /></label>
+      <label>a<sub>C</sub> <input class="nl-ac" inputmode="decimal" /></label>
+      <label>a<sub>A</sub> <input class="nl-aa" inputmode="decimal" /></label>
+      <label>a<sub>P</sub> <input class="nl-ap" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help nl-csrc"></p>
+    <p class="ax-help">B = a<sub>V</sub>A − a<sub>S</sub>A<sup>2/3</sup> − a<sub>C</sub>Z(Z−1)/A<sup>1/3</sup> − a<sub>A</sub>(A−2Z)²/A ± a<sub>P</sub>/√A (plus for even Z and N, minus for odd both, zero otherwise). Coefficients in MeV. This is the liquid-drop picture; the school version is in <a href="/learn/binding-energy/">Binding energy</a>.</p>
+    <dl class="ax-facts nl-sfacts" style="margin-top:10px"></dl>
+    <h3>Binding energy per nucleon along the valley of stability</h3>
+    <canvas class="ax-fig nl-f2"></canvas>
+    <h3>Chart of nuclei: binding energy per nucleon (computed)</h3>
+    <canvas class="ax-fig nl-f3"></canvas>
+    <p class="ax-help">Each square is a nucleus between the proton and neutron drip lines of the formula (where adding two protons or two neutrons stops releasing energy). Darker is more tightly bound; the highest values lie near iron and nickel. Dotted lines mark the magic numbers 2, 8, 20, 28, 50, 82, 126; the black dots are the most bound nucleus at each mass number; a cross marks your nucleus. The formula has no shell effects, so it cannot show the magic numbers.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small nl-ccsv">Download chart data (CSV)</button></div>
+  </div>
+</div>
+
+<script>
+  import * as L from '../../lib/sci/nuclear-levels';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.nlv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const PF: [string, keyof L.WSParams][] = [['.nl-v0', 'V0'], ['.nl-kap', 'kappa'], ['.nl-r0', 'r0'], ['.nl-a', 'a'], ['.nl-vso', 'Vso'], ['.nl-rso', 'rso'], ['.nl-aso', 'aso'], ['.nl-rc', 'rc']];
+  const CF: [string, 'aV' | 'aS' | 'aC' | 'aA' | 'aP'][] = [['.nl-av', 'aV'], ['.nl-as', 'aS'], ['.nl-ac', 'aC'], ['.nl-aa', 'aA'], ['.nl-ap', 'aP']];
+  let figs: Figure[] = [], report: Section[] = [], copyText = '', csvText = '', chartCsv = '';
+  let data: { n: L.Level[]; p: L.Level[]; nOff: L.Level[]; pOff: L.Level[]; Z: number; N: number } | null = null;
+
+  L.PARAM_SETS.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel('.nl-set').append(o); });
+  L.SEMF_SETS.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; sel('.nl-cset').append(o); });
+  const fillParams = () => { const s = L.PARAM_SETS.find((x) => x.id === sel('.nl-set').value)!; PF.forEach(([c, k]) => { inp(c).value = String(s.p[k]); }); q('.nl-src').textContent = s.source; };
+  const fillCoef = () => { const s = L.SEMF_SETS.find((x) => x.id === sel('.nl-cset').value)!; CF.forEach(([c, k]) => { inp(c).value = String(s[k]); }); q('.nl-csrc').textContent = s.source; };
+  const err = (m: string) => { q('.nl-err').textContent = m; q('.nl-err').hidden = !m; return !!m; };
+  const readParams = (): L.WSParams | null => {
+    const p: any = { chargeMinusOne: inp('.nl-zm').checked };
+    for (const [c, k] of PF) { const v = num(inp(c).value); if (!Number.isFinite(v)) { err(`Parameter ${k}: type a number.`); return null; } p[k] = v; }
+    if (!(p.V0 > 0 && p.r0 > 0 && p.a > 0.1 && p.aso > 0.1 && p.rso > 0 && p.rc > 0)) { err('V₀, r₀, rso and rc must be above 0, and the diffuseness values a and aso at least 0.1 fm.'); return null; }
+    if (p.V0 < p.kappa * 0.6 || p.V0 > 200) { err('V₀ should be between about 20 and 200 MeV.'); return null; }
+    if (p.Vso < 0 || p.Vso > 200) { err('Spin-orbit strength: between 0 and 200 MeV fm².'); return null; }
+    return p;
+  };
+  const coef = () => { const c: any = { id: 'custom', name: 'custom', source: '' }; for (const [e, k] of CF) c[k] = num(inp(e).value); return Object.values(c).slice(3).every((v) => Number.isFinite(v as number)) ? (c as L.SEMFSet) : null; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+
+  function compute() {
+    const Z = num(inp('.nl-z').value), N = num(inp('.nl-n').value);
+    if (!Number.isInteger(Z) || !Number.isInteger(N) || Z < 1 || N < 1) return err('Z and N: whole numbers of 1 or more.');
+    if (Z > 120 || N > 200 || Z + N > 300) return err('Up to Z = 120 and N = 200 (A up to 300).');
+    const gap = num(inp('.nl-gap').value); if (!(gap > 0 && gap < 20)) return err('Smallest shell gap: a number between 0 and 20 MeV.');
+    const P = readParams(); if (!P) return; err('');
+    data = { Z, N, n: L.levels(P, Z, N, 'n'), p: L.levels(P, Z, N, 'p'), nOff: L.levels(P, Z, N, 'n', false), pOff: L.levels(P, Z, N, 'p', false) };
+    const A = Z + N, fn = L.fill(data.n, N), fp = L.fill(data.p, Z);
+    const c = coef(); const facts: [string, string, string][] = [];
+    const lab = (f: ReturnType<typeof L.fill>) => f.levels.filter((l) => l.occ > 0).pop()?.label ?? '–';
+    facts.push(['Mass number A', String(A), `(N − Z)/A = ${sig((N - Z) / A, 3)}; R = ${sig(P.r0 * Math.cbrt(A), 3)} fm`]);
+    facts.push(['Neutron Fermi level', fn.fermi === null ? 'none' : `${sig(fn.fermi, 4)} MeV`, `last filled: ${lab(fn)}; single-particle S_n ≈ ${fn.fermi === null ? '–' : sig(-fn.fermi, 3) + ' MeV'}`]);
+    facts.push(['Proton Fermi level', fp.fermi === null ? 'none' : `${sig(fp.fermi, 4)} MeV`, `last filled: ${lab(fp)}; single-particle S_p ≈ ${fp.fermi === null ? '–' : sig(-fp.fermi, 3) + ' MeV'}`]);
+    if (fn.gapAbove !== null) facts.push(['Gap above the neutron Fermi level', `${sig(fn.gapAbove, 3)} MeV`, 'large gap: a closed shell']);
+    if (fp.gapAbove !== null) facts.push(['Gap above the proton Fermi level', `${sig(fp.gapAbove, 3)} MeV`, 'large gap: a closed shell']);
+    const cl = (lv: L.Level[]) => L.closures(lv, gap).map((x) => x.n).join(', ') || 'none';
+    facts.push(['Shell closures, neutron levels', cl(data.n), 'with spin-orbit']); facts.push(['Shell closures, proton levels', cl(data.p), 'with spin-orbit']);
+    facts.push(['Without spin-orbit (neutrons)', cl(data.nOff), 'the oscillator-like numbers 2, 8, 20, 40, 70, 112…']);
+    const warn: string[] = [];
+    if (fn.short > 0) warn.push(`Only ${N - fn.short} of ${N} neutrons fit in bound levels: this potential does not bind that many neutrons (beyond the neutron drip line).`);
+    if (fp.short > 0) warn.push(`Only ${Z - fp.short} of ${Z} protons fit in bound levels with the Coulomb barrier: the potential does not bind that many protons.`);
+    if (c) { const t = L.semf(Z, N, c); facts.push(['Mass formula: B and B/A', `${sig(t.B, 5)} MeV, ${sig(t.B / A, 4)}`, 'volume, surface, Coulomb, asymmetry and pairing terms']); facts.push(['Mass formula S_n, S_p, S_2n', `${sig(L.sn(Z, N, c), 3)}, ${sig(L.sp(Z, N, c), 3)}, ${sig(L.s2n(Z, N, c), 3)} MeV`, 'energy to remove one neutron, one proton, two neutrons']); }
+    q('.nl-facts').replaceChildren(...facts.map((f) => fact(...f)), ...warn.map((w) => { const d = document.createElement('div'); d.style.gridColumn = '1 / -1'; const p = document.createElement('p'); p.className = 'ax-err'; p.textContent = w; d.append(p); return d; }));
+    drawLevels(); table(); semf();
+    const lines = facts.map((f) => `${f[0]}: ${f[1]} (${f[2]})`);
+    copyText = `Nuclear levels for Z = ${Z}, N = ${N} (${sel('.nl-set').selectedOptions[0].textContent})\n` + lines.join('\n');
+    const rows: (string | number)[][] = [['species', 'spin_orbit', 'level', 'l', 'j', 'E_MeV', 'capacity', 'occupancy']];
+    ([['n', data.n, fn, 'on'], ['p', data.p, fp, 'on'], ['n', data.nOff, L.fill(data.nOff, N), 'off'], ['p', data.pOff, L.fill(data.pOff, Z), 'off']] as const).forEach(([s, , f, so]) => f.levels.forEach((l) => rows.push([s, so, l.label, l.l, so === 'on' ? `${l.j2}/2` : '', l.E, l.deg, l.occ])));
+    csvText = csv(rows);
+    report = [{ title: 'Nucleus', text: [copyText.split('\n')[0]] }, { title: 'Key numbers', facts: facts.map((f) => [f[0], `${f[1]} (${f[2]})`] as [string, string]) }, { title: 'Level diagram', figure: figs[0] }, ...(figs[2] ? [{ title: 'Binding energy per nucleon', figure: figs[1] }, { title: 'Chart of nuclei', figure: figs[2] }] : [])];
+  }
+
+  // ---- level diagram ----
+  const NAMEF = (f: ReturnType<typeof L.fill>) => f;
+  function colsFor(): { title: string; lv: L.Filled[]; so: boolean }[] {
+    const d = data!, mode = sel('.nl-show').value;
+    if (mode === 'np') return [{ title: 'Neutrons', lv: NAMEF(L.fill(d.n, d.N)).levels, so: true }, { title: 'Protons', lv: L.fill(d.p, d.Z).levels, so: true }];
+    const sp = mode === 'cmp-n' ? 'n' : 'p', cnt = sp === 'n' ? d.N : d.Z;
+    const on = L.fill(sp === 'n' ? d.n : d.p, cnt).levels, off = L.fill(sp === 'n' ? d.nOff : d.pOff, cnt).levels;
+    const A = d.Z + d.N, hw = L.hbarOmega(A), e0 = on.length ? on[0].E : -40, sh = L.oscillator(A, 8).map((s) => ({ n: s.N, l: 0, j2: 0, E: e0 + hw * (s.N), deg: s.deg, label: `N=${s.N}`, species: sp as L.Species, occ: 0, cum: s.cum })).filter((s) => s.E < 0);
+    let left = cnt; sh.forEach((s) => { s.occ = Math.max(0, Math.min(s.deg, left)); left -= s.occ; });
+    return [{ title: sp === 'n' ? 'Neutrons, spin-orbit on' : 'Protons, spin-orbit on', lv: on, so: true }, { title: 'Spin-orbit off', lv: off, so: false }, { title: `Oscillator ħω = ${sig(hw, 3)} MeV`, lv: sh as L.Filled[], so: false }];
+  }
+  function levelsFigure(): Figure {
+    const cols = colsFor(), gap = num(inp('.nl-gap').value) || 2;
+    const all = cols.flatMap((c) => c.lv.map((l) => l.E)), emin = Math.min(-10, ...all) - 3, emax = 3, w = 720, h = 520;
+    return { w, h, alt: 'Energy levels of the nucleus drawn as bars, with their filling and the shell closures', draw: (ctx, W, H, pal) => {
+      const T = 34, B = 14, Lm = 52, Y = (e: number) => T + ((emax - e) / (emax - emin)) * (H - T - B), colW = (W - Lm - 10) / cols.length;
+      ctx.font = '11px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'right';
+      for (let e = Math.ceil(emin / 10) * 10; e <= 0; e += 10) { ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(Lm, Y(e)); ctx.lineTo(W - 4, Y(e)); ctx.stroke(); ctx.fillText(String(e), Lm - 6, Y(e)); }
+      ctx.strokeStyle = pal.ink; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(Lm, Y(0)); ctx.lineTo(W - 4, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.save(); ctx.translate(12, H / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = pal.ink; ctx.fillText('energy (MeV)', 0, 0); ctx.restore();
+      cols.forEach((c, ci) => {
+        const x0 = Lm + ci * colW + 22, x1 = x0 + colW * 0.34;
+        ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillText(c.title, x0 - 16, 14); ctx.font = '11px system-ui, sans-serif';
+        let lastY = -99, slot = 0; const closed = new Map(L.closures(c.lv, gap).map((g) => [g.n, g.gap]));
+        c.lv.forEach((l) => {
+          const y = Y(l.E), frac = l.occ / l.deg;
+          ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(x0, y - 2, x1 - x0, 4);
+          if (frac > 0) { ctx.fillStyle = pal.ink; ctx.fillRect(x0, y - 2, (x1 - x0) * frac, 4); }
+          slot = Math.abs(y - lastY) < 11 ? slot + 1 : 0; lastY = y;
+          ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(`${l.label}${c.so || l.j2 === 0 ? '' : ''}`, x1 + 5 + slot * 42, y);
+          if (closed.has(l.cum)) { ctx.fillStyle = pal.accent; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(l.cum), x0 - 4, y + (Y(c.lv[c.lv.indexOf(l) + 1]?.E ?? l.E) - y) / 2); ctx.font = '11px system-ui, sans-serif'; }
+        });
+      });
+    } };
+  }
+  function drawLevels() { const f = levelsFigure(); figs[0] = f; paint(q<HTMLCanvasElement>('.nl-f1'), f); }
+  function table() {
+    if (!data) return; const sp = sel('.nl-tsp').value, lv = sp === 'n' ? data.n : data.p, f = L.fill(lv, sp === 'n' ? data.N : data.Z), tb = q<HTMLTableElement>('.nl-tab');
+    tb.innerHTML = '<thead><tr><th>Level</th><th class="r">E (MeV)</th><th class="r">Holds</th><th class="r">Filled</th><th class="r">Total so far</th></tr></thead><tbody></tbody>';
+    f.levels.forEach((l) => { const tr = tb.tBodies[0].insertRow(); if (l.occ === 0) tr.className = 'dim'; [l.label, sig(l.E, 4), String(l.deg), String(l.occ), String(l.cum)].forEach((t, j) => { const td = tr.insertCell(); td.textContent = t; if (j) td.className = 'r'; }); });
+  }
+
+  // ---- mass formula and chart ----
+  const RAMP = (t: number, dark: boolean) => { const v = Math.max(0, Math.min(1, t)); const a = dark ? [18, 24, 40] : [236, 242, 250], b = dark ? [127, 178, 240] : [10, 60, 140]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * v)).join(',')})`; };
+  function semf() {
+    const c = coef(); if (!c || !data) return; const { Z, N } = data, A = Z + N, t = L.semf(Z, N, c);
+    q('.nl-sfacts').replaceChildren(fact('Volume', `+${sig(t.volume, 4)} MeV`, 'every nucleon binds to its neighbours'), fact('Surface', `${sig(t.surface, 4)} MeV`, 'surface nucleons have fewer neighbours'), fact('Coulomb', `${sig(t.coulomb, 4)} MeV`, 'proton repulsion'), fact('Asymmetry', `${sig(t.asymmetry, 4)} MeV`, 'unequal numbers of protons and neutrons'), fact('Pairing', `${t.pairing >= 0 ? '+' : ''}${sig(t.pairing, 3)} MeV`, 'even-even gain, odd-odd loss'), fact('Total B and B/A', `${sig(t.B, 5)} MeV, ${sig(t.B / A, 4)}`, 'per nucleon'));
+    // B/A along the valley
+    const As: number[] = [], ba: number[] = [], zs: number[] = []; for (let a = 4; a <= 300; a++) { const z = L.mostBound(a, c); As.push(a); zs.push(z); ba.push(L.semf(z, a - z, c).B / a); }
+    let pk = 0; ba.forEach((v, i) => { if (v > ba[pk]) pk = i; });
+    const f2 = chartFigure({ w: 720, h: 340, xLabel: 'Mass number A', yLabel: 'B/A (MeV)', yMin: 0, series: [{ name: 'most bound nucleus at each A', x: As, y: ba, mode: 'line' }, { name: 'your nucleus', x: [A], y: [t.B / A], mode: 'points', marker: 'circle', size: 5 }], marks: [{ kind: 'vline', at: As[pk], color: '#888888', dash: [4, 3], label: `peak at A = ${As[pk]}` }], legend: 'inside' }, 'Binding energy per nucleon against mass number from the mass formula');
+    // chart of nuclei
+    const Zmax = 118, Nmax = 190, dl = L.dripLines(c, Zmax, Nmax), nMax: number[] = new Array(Zmax + 1).fill(0), zMax: number[] = new Array(Nmax + 1).fill(0);
+    dl.nLine.forEach((p) => { nMax[p.Z] = p.N; }); dl.pLine.forEach((p) => { zMax[p.N] = p.Z; });
+    for (let n = 1; n <= Nmax; n++) if (!zMax[n]) zMax[n] = zMax[n - 1];
+    const cells: { Z: number; N: number; v: number }[] = []; let vmax = 0;
+    for (let z = 1; z <= Zmax; z++) for (let n = 1; n <= nMax[z]; n++) { if (z > zMax[n] && n > 4) continue; const v = L.semf(z, n, c).B / (z + n); if (v <= 0) continue; cells.push({ Z: z, N: n, v }); vmax = Math.max(vmax, v); }
+    const f3: Figure = { w: 720, h: 520, alt: 'Chart of nuclei coloured by binding energy per nucleon with the drip lines', draw: (ctx, W, H, pal) => {
+      const Lm = 44, T = 10, Rm = 56, B = 40, s = Math.min((W - Lm - Rm) / (Nmax + 2), (H - T - B) / (Zmax + 2)), X = (n: number) => Lm + n * s, Y = (z: number) => H - B - (z + 1) * s, dark = pal.bg !== '#ffffff';
+      cells.forEach((cc) => { ctx.fillStyle = RAMP((cc.v - 4) / Math.max(0.1, vmax - 4), dark); ctx.fillRect(X(cc.N), Y(cc.Z), s + 0.4, s + 0.4); });
+      ctx.strokeStyle = pal.muted; ctx.setLineDash([2, 3]); ctx.lineWidth = 1; [2, 8, 20, 28, 50, 82, 126].forEach((m) => { if (m <= Nmax) { ctx.beginPath(); ctx.moveTo(X(m), T); ctx.lineTo(X(m), H - B); ctx.stroke(); } if (m <= Zmax) { ctx.beginPath(); ctx.moveTo(Lm, Y(m)); ctx.lineTo(W - Rm, Y(m)); ctx.stroke(); } }); ctx.setLineDash([]);
+      ctx.fillStyle = pal.ink; zs.forEach((z, i) => { const a = As[i]; if (a % 2 === 0 && a - z <= Nmax && z <= Zmax && z > 0) ctx.fillRect(X(a - z) + s / 2 - 1, Y(z) + s / 2 - 1, 2, 2); });
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(N) - 5, Y(Z) + s / 2); ctx.lineTo(X(N) + s + 5, Y(Z) + s / 2); ctx.moveTo(X(N) + s / 2, Y(Z) - 5); ctx.lineTo(X(N) + s / 2, Y(Z) + s + 5); ctx.stroke();
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 1; ctx.strokeRect(Lm, T, (Nmax + 2) * s, (Zmax + 2) * s);
+      ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (let n = 0; n <= Nmax; n += 50) ctx.fillText(String(n), X(n), H - B + 4); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (let z = 0; z <= Zmax; z += 20) ctx.fillText(String(z), Lm - 5, Y(z) + s / 2);
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('neutrons N', Lm + ((Nmax + 2) * s) / 2, H - 4); ctx.save(); ctx.translate(11, T + ((Zmax + 2) * s) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText('protons Z', 0, 0); ctx.restore();
+      const bx = W - Rm + 14, by = T + 20, bh = 160; for (let i = 0; i < bh; i++) { ctx.fillStyle = RAMP(1 - i / bh, dark); ctx.fillRect(bx, by + i, 12, 2); }
+      ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(sig(vmax, 3), bx + 15, by + 4); ctx.fillText('4', bx + 15, by + bh - 4); ctx.fillStyle = pal.ink; ctx.fillText('B/A', bx, by - 10);
+    } };
+    figs[1] = f2; figs[2] = f3; paint(q<HTMLCanvasElement>('.nl-f2'), f2); paint(q<HTMLCanvasElement>('.nl-f3'), f3);
+    chartCsv = csv([['Z', 'N', 'A', 'B_over_A_MeV'], ...cells.map((x) => [x.Z, x.N, x.Z + x.N, x.v])]);
+    if (report.length > 2) report = report.slice(0, 3).concat([{ title: 'Binding energy per nucleon', figure: f2 }, { title: 'Chart of nuclei', figure: f3 }]);
+  }
+
+  // ---- wiring ----
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 250); };
+  sel('.nl-pre').addEventListener('change', () => { const v = sel('.nl-pre').value; if (v) { const [, z, n] = v.split(','); inp('.nl-z').value = z; inp('.nl-n').value = n; compute(); } });
+  ['.nl-z', '.nl-n'].forEach((c) => inp(c).addEventListener('input', () => { sel('.nl-pre').value = ''; later(); }));
+  sel('.nl-set').addEventListener('change', () => { fillParams(); compute(); });
+  PF.forEach(([c]) => inp(c).addEventListener('input', later)); inp('.nl-zm').addEventListener('change', compute); inp('.nl-gap').addEventListener('input', later);
+  sel('.nl-cset').addEventListener('change', () => { fillCoef(); semf(); }); CF.forEach(([c]) => inp(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(() => { semf(); compute(); }, 250); }));
+  sel('.nl-show').addEventListener('change', drawLevels); sel('.nl-tsp').addEventListener('change', table);
+  q('.nl-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'nuclear-levels.csv', 'text/csv'));
+  q('.nl-ccsv').addEventListener('click', () => save(new Blob([chartCsv], { type: 'text/csv' }), 'nuclear-chart.csv', 'text/csv'));
+  q('.nl-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.nl-copy').textContent = 'Copied'; } catch { q('.nl-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.nl-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.nl-f1', '.nl-f2', '.nl-f3'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i])); });
+  wireDownloads(q('.dl'), () => ({ title: 'Nuclear levels', subtitle: copyText.split('\n')[0] ?? '', file: 'nuclear-levels', sections: report }));
+  fillParams(); fillCoef(); compute();
+</script>
+
+<style is:inline>
+  .nlv h3 { margin: 18px 0 8px; font-size: 15px; }
+  .nlv .nl-facts dd { font-size: 16px; }
+  .nlv .nl-tab td, .nlv .nl-tab th { white-space: nowrap; }
+  .nlv summary { cursor: pointer; color: var(--accent); font-size: 15px; }
+</style>

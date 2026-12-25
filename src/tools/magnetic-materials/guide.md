@@ -12,7 +12,7 @@ order: 1410
 icon: compass
 works: offline
 updated: 2026-11-09
-related: [magnetic-field-mapper, electromagnet-builder, biot-savart, magnetic-circuit]
+related: [magnetic-field-mapper, electromagnet-builder, biot-savart, magnetic-circuit, micromagnetics]
 sources:
   - "M = χ H, B = μ₀ (H + M), μᵣ = 1 + χ, Curie's law χ = C / T, the Curie–Weiss law above the Curie temperature, and the Langevin function for the alignment of free dipoles: standard physics results."
   - "Hysteresis from a Preisach model: 360 small two-state 'hysterons' with Gaussian-weighted switching fields, which gives remanence, coercivity and minor loops."

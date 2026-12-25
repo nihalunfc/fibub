@@ -1,0 +1,116 @@
+---
+// #T1474 Click speed test
+---
+<div class="tool-ui cst">
+  <section class="panel">
+    <div class="cst-row">
+      <div class="cst-seg" role="group" aria-label="Test type">
+        <button type="button" data-mode="click" aria-pressed="true">Click</button>
+        <button type="button" data-mode="space" aria-pressed="false">Spacebar</button>
+      </div>
+    </div>
+    <div class="cst-row cst-dur" role="group" aria-label="How long">
+      {[1, 5, 10, 30, 60].map((s) => <button type="button" data-s={s} aria-pressed={s === 5 ? 'true' : 'false'}>{s} s</button>)}
+    </div>
+    <p class="cst-help">Pick how long the test runs. The timer starts on your first click (or first press of the space bar) and stops by itself.</p>
+    <div class="cst-stats">
+      <div><b class="cst-time">5.00</b><small>seconds left</small></div>
+      <div><b class="cst-clicks">0</b><small class="cst-unit">clicks</small></div>
+      <div><b class="cst-cps">0.00</b><small>per second</small></div>
+    </div>
+    <div class="cst-pad" role="button" tabindex="0" aria-label="Click here as fast as you can" data-state="idle"><span class="cst-padtxt">Click here to start</span></div>
+    <p class="cst-result" aria-live="polite"></p>
+    <p class="cst-best" aria-live="polite"></p>
+  </section>
+  <p class="cst-fine">Your scores stay on this page for this visit only. Nothing is saved or sent. Only real clicks, taps and key presses count; held-down keys are ignored in spacebar mode.</p>
+</div>
+
+<style is:inline>
+  .cst { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cst .panel { padding: 16px; }
+  .cst-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .cst button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cst button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .cst-help, .cst-fine { color: var(--muted); font-size: 13px; margin: 4px 0 10px; }
+  .cst-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin-bottom: 10px; }
+  .cst-stats b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .cst-stats small { color: var(--muted); font-size: 13px; }
+  .cst-pad { display: flex; align-items: center; justify-content: center; min-height: 220px; border: 2px dashed var(--accent); border-radius: 14px; background: var(--surface); font-size: 20px; font-weight: 700; text-align: center; padding: 12px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .cst-pad[data-state="run"] { border-style: solid; }
+  .cst-pad[data-state="done"] { opacity: .75; }
+  .cst-pad:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .cst-result { font-size: 18px; font-weight: 700; margin: 12px 0 4px; min-height: 1.4em; }
+  .cst-best { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+
+<script>
+  import { cps, rating, updateBest, countsAsSpace } from '../../lib/gaps/click-speed-test';
+  const root = document.querySelector('.cst') as HTMLElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const pad = q('.cst-pad');
+  let mode = 'click', secs = 5, clicks = 0, start = 0, running = false, done = false, timer = 0;
+  let best: Record<number, number> = {}, doneAt = 0;
+
+  const show = (left: number) => {
+    q('.cst-time').textContent = Math.max(0, left).toFixed(2);
+    q('.cst-clicks').textContent = String(clicks);
+    const el = running ? Math.max(0.05, performance.now() - start) / 1000 : secs;
+    q('.cst-cps').textContent = (done ? cps(clicks, secs) : clicks && running ? cps(clicks, Math.min(el, secs)) : 0).toFixed(2);
+  };
+  const reset = () => {
+    clearInterval(timer); running = false; done = false; clicks = 0;
+    pad.dataset.state = 'idle';
+    q('.cst-padtxt').textContent = mode === 'click' ? 'Click here to start' : 'Press the space bar to start';
+    q('.cst-unit').textContent = mode === 'click' ? 'clicks' : 'presses';
+    q('.cst-result').textContent = '';
+    show(secs);
+  };
+  const finish = () => {
+    clearInterval(timer); running = false; done = true; doneAt = performance.now(); pad.dataset.state = 'done';
+    const c = cps(clicks, secs);
+    const r = updateBest(best, secs, c); best = r.best;
+    q('.cst-result').textContent = `${c.toFixed(2)} ${mode === 'click' ? 'clicks' : 'presses'} per second (${clicks} in ${secs} s). ${rating(c)}.`;
+    q('.cst-best').textContent = `${r.isBest ? 'New best' : 'Best'} for ${secs} s this visit: ${best[secs].toFixed(2)} per second.`;
+    q('.cst-padtxt').textContent = 'Done. Click or press to try again';
+    show(0);
+  };
+  const hit = () => {
+    if (done) { reset(); return; }
+    if (!running) {
+      running = true; start = performance.now(); pad.dataset.state = 'run'; q('.cst-padtxt').textContent = mode === 'click' ? 'Keep clicking!' : 'Keep pressing!';
+      timer = window.setInterval(() => {
+        const left = secs - (performance.now() - start) / 1000;
+        if (left <= 0) finish(); else show(left);
+      }, 30);
+    }
+    clicks++;
+    show(secs - (performance.now() - start) / 1000);
+  };
+  pad.addEventListener('pointerdown', (e) => {
+    if (mode !== 'click' || !e.isTrusted) return;
+    e.preventDefault();
+    if (done) return; // a finished test is restarted by a second tap after the result shows
+    hit();
+  });
+  pad.addEventListener('click', (e) => { if (mode === 'click' && done && e.isTrusted && performance.now() - doneAt > 500) reset(); });
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    if (mode === 'click' && e.key === 'Enter' && t === pad && !e.repeat && e.isTrusted) { done && performance.now() - doneAt > 500 ? reset() : hit(); return; }
+    if (mode !== 'space' || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
+    if (e.code === 'Space' || e.key === ' ') e.preventDefault();
+    if (countsAsSpace(e)) hit();
+  });
+  root.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+    secs = +(b as HTMLElement).dataset.s!; (b as HTMLElement).blur();
+    root.querySelectorAll('[data-s]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    reset();
+  }));
+  root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.mode!;
+    root.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    (b as HTMLElement).blur();
+    reset();
+  }));
+  reset();
+</script>

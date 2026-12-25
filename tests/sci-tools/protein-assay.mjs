@@ -26,6 +26,29 @@ export default async (check) => {
   check('protein assay: flags (lysate ok, extract CV, purified above, wash below)', Q.unks.map((u) => u.flags.join('+')).join(',') === 'ok,cv,above,below');
   check('protein assay: a straight line that reads below zero is flagged, with no concentration', L.unks[3].flags[0] === 'blank' && Number.isNaN(L.unks[3].conc));
   check('protein assay: buffer to a final volume (25 − 3.39 = 21.61 µL)', near(Q.unks[0].buffer, 25 - 3.3898407307738285, 1e-7) && Q.unks[3].buffer < 0);
+  // New with /blog/discoveries/r21-malaria-vaccine-bradford-assay-bsa-standard-reads-24-percent-high/: the two
+  // Bradford curves of Jena et al. (2025), Vaccines 14(1): 25 (CC BY 4.0). Printed read-backs 13.31 (homologous
+  // R21 standard) and 16.46 µg/mL (BSA) for one sample fix the ratio of the two slopes; the absolute slope is
+  // the article's own assumption. Reference values worked by hand.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol;
+    const SLOPE = 0.03, RATIO = 13.31 / 16.46, A = +(13.31 * SLOPE).toFixed(4);
+    const std = (s) => parseStandards(['Protein (µg/mL), A1', '0, 0.000', ...[4, 8, 12, 16, 20].map((c) => `${c}, ${(c * s).toFixed(5)}`)].join('\n'));
+    const unk = parseUnknowns(`Sample, Dilution, A1\nVaccine lot, 1, ${A}\nAt the LOQ, 1, 0.0600`);
+    check('protein assay: the paper\'s 4 to 20 µg/mL curve parses as 6 standards (the blank plus five levels)', std(SLOPE).rows.length === 6 && !std(SLOPE).errors.length && unk.rows.length === 2 && !unk.errors.length);
+    const R = assay(std(SLOPE).rows, unk.rows, { blank: 'zero', fit: 'linear', unit: 'ug/mL' });
+    const B = assay(std(SLOPE * RATIO).rows, unk.rows, { blank: 'zero', fit: 'linear', unit: 'ug/mL' });
+    check('protein assay: R21 curve slope 0.030000, BSA curve slope 0.024259 A per µg/mL', abs(R.curve.coef[1], 0.03, 1e-9) && abs(B.curve.coef[1], 0.0242588, 1e-6) && abs(R.curve.r2, 1, 1e-12) && abs(B.curve.r2, 1, 1e-8));
+    check('protein assay: one absorbance reads 13.31 on the R21 curve and 16.46 on the BSA curve', abs(R.unks[0].conc, 13.31, 5e-3) && abs(B.unks[0].conc, 16.46, 5e-3));
+    check('protein assay: the BSA curve is 80.86 % as steep, so it reads 23.7 % high', abs((100 * B.curve.coef[1]) / R.curve.coef[1], 80.863, 0.01) && abs(100 * (R.curve.coef[1] / B.curve.coef[1] - 1), 23.666, 0.01));
+    check('protein assay: a 2 µg/mL sample on a 4 to 20 curve is flagged below the lowest standard', abs(R.unks[1].conc, 2, 1e-9) && R.unks[1].flags.includes('below') && R.lo === 4 && R.hi === 20);
+    // The paper never states the nominal concentration; each printed pair of (measured, recovery) recovers it.
+    const nom = [[13.31, 102.41], [16.46, 126.62], [19.72, 151.69]].map(([c, r]) => c / (r / 100));
+    check('protein assay: three printed recoveries all recover a nominal of 13.00 µg/mL', nom.every((v) => abs(v, 13, 5e-3)));
+    // Intermediate precision: CV 5.02 % over 13.20 to 14.59 is about two standard deviations wide.
+    const m = meanSd([13.2, 13.895, 14.59]);
+    check('protein assay: CV 5.02 % at 13.90 µg/mL is an SD near 0.70, and 13.20 to 14.59 spans 2 SD', abs((5.02 / 100) * 13.895, 0.6975, 1e-3) && abs(m.cv, 5.0, 0.01) && abs((14.59 - 13.2) / ((5.02 / 100) * 13.895), 1.99, 0.01));
+  }
   // Exact curves worked by hand.
   const xs = [0, 0, 200, 200, 600, 1000], line = fitCurve(xs, xs.map((x) => 0.05 + 0.001 * x), 'linear');
   check('protein assay: exact line y = 0.05 + 0.001x: 0.55 reads 500, R² 1', near(line.inverse(0.55).x, 500) && near(line.r2, 1));

@@ -13,7 +13,7 @@ order: 1740
 icon: piggy
 works: offline
 updated: 2026-11-10
-related: [sip-calculator, compound-interest, india-income-tax]
+related: [sip-calculator, compound-interest, india-income-tax, sukanya-samriddhi-calculator, post-office-savings-calculator]
 sources:
   - "PPF rate 7.1% for 1 October to 31 December 2026, unchanged from the previous quarter: Ministry of Finance, Department of Economic Affairs, office memorandum of 30 September 2026 (copy at https://www.staffnews.in/wp-content/uploads/2026/10/ECE_15533.pdf; rate as reported at https://www.businesstoday.in/personal-finance/story/small-savings-scheme-interest-rates-unchanged-for-q3-fy27-check-ppf-scss-ssy-rates-558892-2026-09-30) (checked 2026-11-10). Check the official source: https://www.nsiindia.gov.in"
   - "Deposit limits (Rs 500 to Rs 1,50,000 a year), monthly interest on the lowest balance between the 5th and the month end credited at the year end, 15-year term and 5-year extensions: Public Provident Fund Scheme, 2019, G.S.R. 915(E), 12 December 2019 (summary at https://taxguru.in/income-tax/public-provident-fund-scheme-2019.html, checked 2026-11-10)"

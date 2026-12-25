@@ -12,7 +12,7 @@ order: 1183
 icon: compass
 works: offline
 updated: 2026-11-16
-related: [derivative-slope, function-grapher, riemann-sums]
+related: [derivative-slope, function-grapher, riemann-sums, eulers-formula]
 sources:
   - "Standard trigonometry: the unit circle definitions of sine, cosine and tangent, radian measure, quadrant signs, the transformations of y = a sin(bx + c) + d and the principal value branches of the inverse functions. Written for fibub; no textbook text, figures or exercises are used."
   - "Checked against sympy 1.14: exact values of sin, cos and tan at all multiples of 30° and 45° from 0° to 330°, radian forms, and principal values of asin, acos and atan."

@@ -9,7 +9,7 @@ summary: "Plan extra payments on a home, car or personal loan, as lump sums or r
 status: live
 ads: true
 order: 30
-related: [budget-calculator, bill-calendar, inflation-calculator, npv-irr-calculator]
+related: [budget-calculator, bill-calendar, inflation-calculator, npv-irr-calculator, student-loan-repayment-calculator]
 icon: bank
 works: offline
 updated: 2026-11-07

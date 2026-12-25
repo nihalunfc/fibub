@@ -1,0 +1,183 @@
+---
+// #T1358 Black hole imager: ray-traced images of a Schwarzschild or Kerr black hole with a disk, rings and lensed stars, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax bhi">
+  <div class="ax-card">
+    <h2>Black hole and view</h2>
+    <div class="ax-grid">
+      <label>Example <select class="bh-pre"></select></label>
+      <label title="Spin a = J / M from 0 (Schwarzschild) to 0.998. The spin axis points up in the picture.">Spin a/M <input class="bh-a" inputmode="decimal" /></label>
+      <label title="Angle between the spin axis and your line of sight: 0 = looking down on the disk, 90 = edge-on">Inclination (degrees) <input class="bh-i" inputmode="decimal" /></label>
+      <label title="Half-width of the picture in units of GM/c^2">Field of view ± (M) <input class="bh-fov" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label title="Outer edge of the disk in units of GM/c^2 (the inner edge is the ISCO)">Disk outer radius (M) <input class="bh-rout" inputmode="decimal" /></label>
+      <label title="How the disk brightness depends on the frequency shift g: g^4 for total (bolometric) brightness, g^3 for brightness at one observing frequency">Beaming <select class="bh-beam"><option value="4">g^4 (total brightness)</option><option value="3">g^3 (one frequency)</option></select></label>
+      <label title="Temperature at the hottest part of the disk, which sets the colours">Peak disk temperature (K) <input class="bh-T" inputmode="decimal" value="12000" /></label>
+      <label title="More pixels make a sharper picture and take longer">Picture size <select class="bh-res"><option value="128">128 x 128</option><option value="192">192 x 192</option><option value="256" selected>256 x 256</option><option value="384">384 x 384</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="bh-disk" /> Accretion disk</label>
+      <label class="ax-check" title="Opaque: the disk hides what is behind it. Unticked: light from every crossing of the disk plane is added, so the faint photon rings show"><input type="checkbox" class="bh-opq" /> Opaque disk</label>
+      <label class="ax-check"><input type="checkbox" class="bh-stars" /> Star field</label>
+      <label class="ax-check" title="A bright star exactly behind the hole, stretched into an Einstein ring"><input type="checkbox" class="bh-rs" /> Star behind the hole</label>
+    </div>
+    <p class="ax-help bh-note"></p>
+    <p class="ax-err bh-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small bh-run">Render</button><button type="button" class="btn secondary small bh-stop" hidden>Stop</button><span class="ax-help bh-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Real object and telescope</h2>
+    <div class="ax-grid">
+      <label>Object <select class="bh-src"></select></label>
+      <label>Mass (solar masses) <input class="bh-m" inputmode="decimal" /></label>
+      <label>Distance <input class="bh-d" inputmode="decimal" /></label>
+      <label>Distance unit <select class="bh-du"><option value="kpc">kiloparsec</option><option value="Mpc">megaparsec</option><option value="ly">light years</option></select></label>
+      <label title="Full width at half maximum of the telescope's beam. The Event Horizon Telescope at 230 GHz reaches about 20 microarcseconds.">Telescope resolution (µas) <input class="bh-fwhm" inputmode="decimal" value="20" /></label>
+    </div>
+    <p class="ax-help bh-srcnote"></p>
+    <label class="ax-check" style="margin-top:6px"><input type="checkbox" class="bh-edge" /> Mark the shadow edge (Bardeen's curve)</label>
+    <dl class="ax-facts bh-facts" style="margin-top:12px"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Pictures</h2>
+    <div class="ax-grid" style="max-width:420px"><label>Show <select class="bh-view"><option value="colour">The image</option><option value="orders">Disk crossings (rings by order)</option><option value="g">Frequency shift g</option></select></label></div>
+    <h3>Ideal image</h3>
+    <canvas class="bh-c1" style="width:100%;max-width:560px;display:block;border-radius:8px;image-rendering:auto"></canvas>
+    <p class="ax-help bh-c1h"></p>
+    <h3>As a telescope would see it</h3>
+    <canvas class="bh-c2" style="width:100%;max-width:560px;display:block;border-radius:8px"></canvas>
+    <p class="ax-help bh-c2h"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small bh-png1">Ideal image (PNG)</button><button type="button" class="btn secondary small bh-png2">Blurred image (PNG)</button><button type="button" class="btn secondary small bh-csv">Brightness along the middle (CSV)</button><button type="button" class="btn secondary small bh-copy">Copy results</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .bhi h3 { margin: 18px 0 8px; font-size: 15px; }
+  .bhi canvas { background: #000; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/black-hole-imager';
+  import { sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.bhi')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c), chk = (c: string) => q<HTMLInputElement>(c).checked;
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const num = (c: string) => Number(inp(c).value.replace(',', '.'));
+  const showErr = (m: string) => { const e = q('.bh-err'); e.textContent = m; e.hidden = !m; };
+
+  const pre = sel('.bh-pre'); pre.replaceChildren(...B.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  const src = sel('.bh-src'); src.replaceChildren(...B.SOURCES.map((s) => new Option(`${s.name} (typical values)`, s.id)), new Option('My own object', 'own'));
+  function loadPreset(i: number) {
+    const p = B.PRESETS[i]; inp('.bh-a').value = String(p.a); inp('.bh-i').value = String(p.incl); inp('.bh-fov').value = String(p.fov); inp('.bh-rout').value = String(p.rOut);
+    q<HTMLInputElement>('.bh-disk').checked = p.disk; q<HTMLInputElement>('.bh-opq').checked = p.opaque; q<HTMLInputElement>('.bh-stars').checked = p.stars; q<HTMLInputElement>('.bh-rs').checked = p.ringStar; q('.bh-note').textContent = p.note; src.value = p.source; loadSource();
+  }
+  function loadSource() { const s = B.SOURCES.find((x) => x.id === src.value); if (s) { inp('.bh-m').value = String(s.mass); inp('.bh-d').value = String(s.dist); sel('.bh-du').value = s.unit; q('.bh-srcnote').textContent = s.note + ' You can change the numbers.'; } else q('.bh-srcnote').textContent = 'Type any mass and distance: the picture is the same, only the angular scale changes.'; }
+  pre.addEventListener('change', () => { if (pre.value !== 'own') { loadPreset(Number(pre.value)); render(); } });
+  src.addEventListener('change', () => { loadSource(); facts(); redrawBlur(); });
+  for (const c of ['.bh-m', '.bh-d', '.bh-fwhm']) inp(c).addEventListener('input', () => { if (c !== '.bh-fwhm') src.value = 'own'; facts(); redrawBlur(); });
+  sel('.bh-du').addEventListener('change', () => { src.value = 'own'; facts(); redrawBlur(); });
+  for (const c of ['.bh-a', '.bh-i', '.bh-fov', '.bh-rout', '.bh-T', '.bh-beam', '.bh-res', '.bh-disk', '.bh-opq', '.bh-stars', '.bh-rs']) q(c).addEventListener('change', () => { pre.value = 'own'; });
+  sel('.bh-view').addEventListener('change', () => drawIdeal()); q('.bh-edge').addEventListener('change', () => { drawIdeal(); redrawBlur(); });
+
+  let cfg: B.Cfg | null = null, frame: { res: number; rgb: Float32Array; ring: Uint8Array; captured: Uint8Array; gmap: Float32Array } | null = null, final = false, worker: Worker | null = null, summary = '';
+  const c1 = q<HTMLCanvasElement>('.bh-c1'), c2 = q<HTMLCanvasElement>('.bh-c2'); let blurRGB: Float32Array | null = null, white = 1;
+
+  function readCfg(): B.Cfg {
+    const a = num('.bh-a'), incl = num('.bh-i'), fov = num('.bh-fov'), rOut = num('.bh-rout'), Tp = num('.bh-T'), res = Number(sel('.bh-res').value);
+    if (!(a >= 0 && a <= 0.998)) throw new Error('Spin a must be between 0 and 0.998.');
+    if (!(incl >= 0 && incl <= 180)) throw new Error('Inclination must be between 0 and 180 degrees.');
+    if (!(fov >= 3 && fov <= 60)) throw new Error('Field of view must be between 3 and 60 (units of GM/c²).');
+    const rIn = B.isco(a); if (chk('.bh-disk') && !(rOut > rIn + 0.5)) throw new Error(`The disk outer radius must be larger than the inner edge (the ISCO, ${fmt(rIn, 4)} M).`);
+    if (!(Tp >= 1000 && Tp <= 1e6)) throw new Error('Type a peak temperature between 1000 and 1,000,000 K.');
+    return { a, incl: Math.min(179, Math.max(1, incl)), rObs: 1000, rOut, fov, res, disk: chk('.bh-disk'), opaque: chk('.bh-opq'), beam: Number(sel('.bh-beam').value) as 3 | 4, Tpeak: Tp, stars: chk('.bh-stars'), ringStar: chk('.bh-rs'), seed: 1 };
+  }
+  function scaleUas(): number { // microarcseconds per M
+    const m = num('.bh-m'), d = num('.bh-d'); if (!(m > 0 && d > 0)) return NaN; return B.thetaGMuas(m, d, sel('.bh-du').value as B.DistUnit);
+  }
+  function facts() {
+    const th = scaleUas(), a = num('.bh-a') || 0, incl = num('.bh-i') || 60, rIn = B.isco(Math.min(0.998, Math.max(0, a)));
+    const f: [string, string, string?][] = [];
+    if (Number.isFinite(th)) {
+      const curve = B.shadowCurve(Math.min(0.998, Math.max(0, a)), Math.min(179, Math.max(1, incl)), 300); let amin = Infinity, amax = -Infinity, bmax = 0; for (const [x, y] of curve) { amin = Math.min(amin, x); amax = Math.max(amax, x); bmax = Math.max(bmax, Math.abs(y)); }
+      f.push(['GM/c² as an angle', `${fmt(th, 4)} µas`, 'one gravitational radius seen from here (1 µas = a millionth of an arcsecond)']);
+      f.push(['Shadow width', `${fmt((amax - amin) * th, 4)} µas`, a === 0 ? '2 · 3√3 GM/c² = 10.39 GM/c² across' : `${fmt(amax - amin, 4)} GM/c² across (Bardeen curve)`]);
+      f.push(['Shadow height', `${fmt(2 * bmax * th, 4)} µas`]);
+      f.push(['Disk inner edge (ISCO)', `${fmt(rIn, 4)} GM/c²`, `${fmt(rIn * th, 3)} µas from the hole`]);
+      const fw = num('.bh-fwhm'); if (fw > 0) f.push(['Telescope beam / shadow width', fmt(fw / ((amax - amin) * th), 3), fw < (amax - amin) * th ? 'below 1: the ring can be resolved' : 'above 1: the ring is blurred into a blob']);
+      if (cfg) f.push(['Picture scale', `${fmt((2 * cfg.fov * th) / cfg.res, 3)} µas per pixel`, `the whole picture spans ${fmt(2 * cfg.fov * th, 4)} µas`]);
+    } else f.push(['Angular scale', 'type a mass and a distance above']);
+    f.push(['Horizon radius', `${fmt(B.horizon(Math.min(0.998, Math.max(0, a))), 4)} GM/c²`]);
+    q('.bh-facts').replaceChildren(...f.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+    summary = f.map(([k, v]) => `${k}: ${v}`).join('\n');
+  }
+
+  function stop() { worker?.terminate(); worker = null; q('.bh-stop').hidden = true; q('.bh-run').removeAttribute('disabled'); q('.bh-prog').textContent = ''; }
+  q('.bh-stop').addEventListener('click', stop); q('.bh-run').addEventListener('click', () => render());
+  function render() {
+    try { cfg = readCfg(); } catch (e) { showErr((e as Error).message); return; } showErr('');
+    stop(); q('.bh-stop').hidden = false; q('.bh-run').setAttribute('disabled', ''); q('.bh-prog').textContent = 'Tracing light rays…'; final = false;
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev) => {
+      const d = ev.data; if (d.kind === 'error') { showErr(d.message); stop(); return; }
+      frame = { res: d.res, rgb: d.rgb, ring: d.ring, captured: d.captured, gmap: d.gmap }; final = d.final;
+      if (final) { stop(); } else q('.bh-prog').textContent = `Sharpening… (${d.res} pixels so far)`;
+      white = B.whiteLevel(d.rgb); drawIdeal(); redrawBlur(); facts();
+    };
+    worker.onerror = () => { showErr('The calculation failed.'); stop(); };
+    worker.postMessage({ cfg });
+  }
+  function bytes(): Uint8ClampedArray {
+    const fr = frame!, view = sel('.bh-view').value;
+    if (view === 'colour') return B.toBytes(fr.rgb, white);
+    const out = new Uint8ClampedArray(fr.res * fr.res * 4), cols = [[240, 240, 240], [0, 114, 178], [213, 94, 0], [0, 158, 115], [204, 121, 167], [230, 159, 0]];
+    for (let i = 0; i < fr.res * fr.res; i++) {
+      let c = [0, 0, 0];
+      if (view === 'orders') { if (fr.ring[i]) c = cols[Math.min(cols.length - 1, fr.ring[i])]; else if (fr.captured[i]) c = [0, 0, 0]; else c = [40, 40, 40]; }
+      else { const g = fr.gmap[i]; if (g > 0) { const t = Math.max(0, Math.min(1, (g - 0.3) / 1.4)); c = t < 0.5 ? [Math.round(0 + t * 2 * 255), Math.round(114 + t * 2 * 141), 255] : [255, Math.round(255 - (t - 0.5) * 2 * 160), Math.round(255 - (t - 0.5) * 2 * 255)]; } else c = [20, 20, 20]; }
+      out[4 * i] = c[0]; out[4 * i + 1] = c[1]; out[4 * i + 2] = c[2]; out[4 * i + 3] = 255;
+    }
+    return out;
+  }
+  function overlay(ctx: CanvasRenderingContext2D, W: number) {
+    if (!chk('.bh-edge') || !cfg) return; const curve = B.shadowCurve(cfg.a, cfg.incl, 360); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.setLineDash([4, 3]); ctx.lineWidth = Math.max(1, W / 256); ctx.beginPath();
+    curve.forEach(([x, y], k) => { const px = (x / (2 * cfg!.fov) + 0.5) * W, py = (0.5 - y / (2 * cfg!.fov)) * W; if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function put(c: HTMLCanvasElement, data: Uint8ClampedArray, res: number) { c.width = res; c.height = res; const ctx = c.getContext('2d')!; ctx.putImageData(new ImageData(new Uint8ClampedArray(data), res, res), 0, 0); overlay(ctx, res); }
+  function drawIdeal() {
+    if (!frame) return; put(c1, bytes(), frame.res); const v = sel('.bh-view').value;
+    q('.bh-c1h').textContent = v === 'colour' ? `Colour is the disk's blackbody temperature after the frequency shift g (blue-white = approaching side, red = receding side); brightness follows ${cfg?.beam === 3 ? 'g³' : 'g⁴'}. The black region is the shadow. x runs left to right, the spin axis points up.` : v === 'orders' ? 'Colour shows through which crossing of the disk plane a light ray first met the disk: blue = seen directly, orange = after bending once round the hole, green = twice. Black = captured by the hole.' : 'Frequency shift g = observed over emitted frequency: above 1 (red-to-blue side of the scale) the light is blueshifted, below 1 it is redshifted. Grey = no disk emission.';
+    buildReport();
+  }
+  function redrawBlur() {
+    if (!frame || !cfg) return; const th = scaleUas(), fw = num('.bh-fwhm'); if (!(th > 0)) { q('.bh-c2h').textContent = 'Type a mass and distance to see the blurred picture.'; return; }
+    const sigPx = (fw / 2.3548) / (((2 * cfg.fov) / frame.res) * th); blurRGB = B.blur(frame.rgb, frame.res, Number.isFinite(sigPx) ? sigPx : 0);
+    put(c2, B.toBytes(blurRGB, white), frame.res);
+    q('.bh-c2h').textContent = `Blurred with a ${fmt(fw, 3)} µas beam (σ = ${fmt(sigPx, 3)} pixels). The shadow is ${fmt(2 * 3 * Math.sqrt(3) * th, 3)} µas across for a non-spinning hole at this mass and distance.`;
+  }
+  const figOf = (c: HTMLCanvasElement): Figure => ({ w: 480, h: 480, alt: 'Black hole image', draw: (ctx, W, H) => { ctx.imageSmoothingEnabled = true; ctx.drawImage(c, 0, 0, W, H); } });
+  let report: Section[] = [];
+  function buildReport() {
+    if (!frame || !cfg) return; const f: [string, string][] = Array.from(q('.bh-facts').querySelectorAll('div')).map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.firstChild!.textContent!] as [string, string]);
+    report = [{ title: 'Setup', facts: [['Spin a/M', String(cfg.a)], ['Inclination', `${cfg.incl}°`], ['Field of view', `±${cfg.fov} GM/c²`], ['Disk', cfg.disk ? `ISCO to ${cfg.rOut} GM/c², g^${cfg.beam} beaming, ${cfg.opaque ? 'opaque' : 'see-through'}` : 'none']] }, { title: 'Image', figure: figOf(c1) }, { title: 'Blurred image', figure: figOf(c2) }, { title: 'Angular sizes', facts: f }];
+  }
+  q('.bh-png1').addEventListener('click', () => c1.toBlob((b) => b && save(b, 'black-hole-ideal.png', 'image/png')));
+  q('.bh-png2').addEventListener('click', () => c2.toBlob((b) => b && save(b, 'black-hole-blurred.png', 'image/png')));
+  q('.bh-csv').addEventListener('click', () => {
+    if (!frame || !cfg) return; const th = scaleUas(), rows: (string | number)[][] = [['alpha_M', ...(Number.isFinite(th) ? ['alpha_uas'] : []), 'red', 'green', 'blue']], y = Math.floor(frame.res / 2);
+    for (let x = 0; x < frame.res; x++) { const al = ((x + 0.5) / frame.res - 0.5) * 2 * cfg.fov, i = 3 * (y * frame.res + x); rows.push([al, ...(Number.isFinite(th) ? [al * th] : []), frame.rgb[i], frame.rgb[i + 1], frame.rgb[i + 2]]); }
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'black-hole-profile.csv', 'text/csv');
+  });
+  q('.bh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.bh-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* clipboard blocked */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Black hole imager', subtitle: `spin ${cfg?.a ?? 0}, inclination ${cfg?.incl ?? 0} degrees`, file: 'black-hole-imager', sections: report }));
+  void paint; void final;
+  loadPreset(0); pre.value = '0'; facts(); render();
+</script>

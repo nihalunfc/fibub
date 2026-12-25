@@ -1,0 +1,145 @@
+---
+// #T1156 Meeting minutes maker: fill in the form, get tidy minutes as PDF, Word, Markdown or text.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui mm">
+  <section class="mm-sec">
+    <h2>The meeting</h2>
+    <div class="mm-grid">
+      <label class="mm-wide">Title <input type="text" data-k="title" placeholder="e.g. Weekly team meeting" maxlength="120" /></label>
+      <label>Date <input type="date" data-k="date" /></label>
+      <label>Start <input type="time" data-k="start" /></label>
+      <label>End <input type="time" data-k="end" /></label>
+      <label>Place or link <input type="text" data-k="location" placeholder="Room 2 or a video link" maxlength="120" /></label>
+      <label>Chair <input type="text" data-k="chair" maxlength="80" /></label>
+      <label>Minutes taken by <input type="text" data-k="notetaker" maxlength="80" /></label>
+    </div>
+    <div class="mm-grid">
+      <label>Attendees (one per line)<textarea data-k="attendees" rows="4" placeholder="Asha Rao&#10;Sam Lee"></textarea></label>
+      <label>Apologies (one per line)<textarea data-k="apologies" rows="4"></textarea></label>
+    </div>
+  </section>
+
+  <section class="mm-sec">
+    <h2>Agenda items</h2>
+    <div class="mm-agenda"></div>
+    <button type="button" class="btn secondary mm-add-ag">Add an agenda item</button>
+  </section>
+
+  <section class="mm-sec">
+    <h2>Action items</h2>
+    <div class="mm-actions"></div>
+    <button type="button" class="btn secondary mm-add-ac">Add an action</button>
+  </section>
+
+  <section class="mm-sec">
+    <label>Next meeting <input type="text" data-k="next" placeholder="e.g. Friday 12 December, 10:00" maxlength="160" /></label>
+  </section>
+
+  <section class="mm-sec">
+    <h2>Your minutes</h2>
+    <p class="mm-stats" role="status" aria-live="polite"></p>
+    <pre class="mm-out" aria-label="Minutes as text"></pre>
+    <div class="mm-row">
+      <button type="button" class="btn mm-copy">Copy as text</button>
+      <button type="button" class="btn secondary mm-copymd">Copy Markdown</button>
+      <button type="button" class="btn secondary mm-md">Download .md</button>
+      <button type="button" class="btn secondary mm-print">Print</button>
+    </div>
+    <Downloads label="Download as" />
+    <p class="mm-msg note" role="status" aria-live="polite"></p>
+  </section>
+
+  <label class="mm-keep"><input type="checkbox" class="mm-save" /> Keep this draft on this device</label>
+  <p class="note mm-keep-note" hidden>The draft is saved only in this browser and never sent anywhere. <button type="button" class="mm-forget">Clear the saved draft</button></p>
+  <p class="note">Everything is made on your device. Nothing is uploaded, and nothing is saved unless you tick the box above.</p>
+</div>
+
+<style is:inline>
+  .mm { display: grid; gap: 18px; margin-bottom: 32px; }
+  .mm-sec { display: grid; gap: 10px; }
+  .mm h2 { font-size: 18px; margin: 0; }
+  .mm-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .mm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .mm-wide { grid-column: 1 / -1; }
+  .mm input[type=text], .mm input[type=date], .mm input[type=time], .mm select, .mm textarea { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .mm-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+  .mm-card .mm-top { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; color: var(--ink); gap: 8px; }
+  .mm-card.over { box-shadow: 0 0 0 2px var(--bad, #b3261e); }
+  .mm-del { font: inherit; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .mm-agenda, .mm-actions { display: grid; gap: 10px; }
+  .mm-stats { margin: 0; font-size: 14px; color: var(--muted); }
+  .mm-out { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; max-height: 420px; overflow: auto; }
+  .mm-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mm-keep { display: flex !important; grid-template-columns: none; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); }
+  .mm-forget { font: inherit; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; padding: 6px 0; }
+  @media print { body * { visibility: hidden !important; } .mm-out, .mm-out * { visibility: visible !important; } .mm-out { position: absolute; left: 0; top: 0; width: 100%; max-height: none !important; border: 0 !important; } }
+</style>
+
+<script>
+  import { blank, toMarkdown, toText, toSections, stats, isOverdue, facts, type Minutes, type Status } from '../../lib/docs/minutes';
+  import { wireDownloads, save as saveFile, fileSafe } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.mm')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const KEY = 'fibub-minutes-v1';
+  let m: Minutes = blank();
+  const today = new Date().toLocaleDateString('en-CA');
+  const msg = (t: string) => { $('.mm-msg').textContent = t; };
+  const saveBox = $<HTMLInputElement>('.mm-save'), keepNote = $('.mm-keep-note');
+
+  const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  function input(label: string, value: string, on: (v: string) => void, o: { type?: string; area?: boolean; ph?: string } = {}) {
+    const l = mk('label'); l.append(label);
+    const i = o.area ? mk('textarea') : mk('input'); if (!o.area) (i as HTMLInputElement).type = o.type ?? 'text';
+    if (o.area) (i as HTMLTextAreaElement).rows = 3; i.value = value; if (o.ph) i.placeholder = o.ph;
+    i.addEventListener('input', () => on(i.value)); l.append(i); return { l, i };
+  }
+  function drawAgenda() {
+    const h = $('.mm-agenda'); h.textContent = '';
+    m.agenda.forEach((a, k) => {
+      const c = mk('div', 'mm-card'), top = mk('div', 'mm-top'), del = mk('button', 'mm-del', 'Remove'); del.type = 'button';
+      top.append(mk('span', '', `Item ${k + 1}`), del); c.append(top);
+      c.append(input('Topic', a.title, (v) => { a.title = v; update(); }, { ph: 'e.g. Budget for next quarter' }).l);
+      c.append(input('Discussion notes', a.notes, (v) => { a.notes = v; update(); }, { area: true }).l);
+      c.append(input('Decision (if any)', a.decision, (v) => { a.decision = v; update(); }).l);
+      del.addEventListener('click', () => { m.agenda.splice(k, 1); drawAgenda(); update(); }); h.append(c);
+    });
+  }
+  function drawActions() {
+    const h = $('.mm-actions'); h.textContent = '';
+    m.actions.forEach((a, k) => {
+      const c = mk('div', 'mm-card'), top = mk('div', 'mm-top'), del = mk('button', 'mm-del', 'Remove'); del.type = 'button';
+      top.append(mk('span', '', `Action ${k + 1}`), del); c.append(top);
+      c.append(input('What needs doing', a.task, (v) => { a.task = v; update(); }).l);
+      const g = mk('div', 'mm-grid');
+      g.append(input('Owner', a.owner, (v) => { a.owner = v; update(); }).l);
+      const d = input('Due date', a.due, (v) => { a.due = v; c.classList.toggle('over', isOverdue(a.due, a.status, today)); update(); }, { type: 'date' }); g.append(d.l);
+      const sl = mk('label'); sl.append('Status'); const s = mk('select');
+      for (const v of ['Open', 'In progress', 'Done']) { const o = mk('option', '', v); o.value = v; if (v === a.status) o.selected = true; s.append(o); }
+      s.addEventListener('change', () => { a.status = s.value as Status; c.classList.toggle('over', isOverdue(a.due, a.status, today)); update(); }); sl.append(s); g.append(sl);
+      c.append(g); c.classList.toggle('over', isOverdue(a.due, a.status, today));
+      del.addEventListener('click', () => { m.actions.splice(k, 1); drawActions(); update(); }); h.append(c);
+    });
+  }
+  function update() {
+    const s = stats(m);
+    $('.mm-out').textContent = toMarkdown(m).trim() !== '# Meeting minutes' ? toText(m) : 'Fill in the form above and your minutes appear here.';
+    $('.mm-stats').textContent = `${s.people} attendee${s.people === 1 ? '' : 's'}, ${s.items} agenda item${s.items === 1 ? '' : 's'}, ${s.decisions} decision${s.decisions === 1 ? '' : 's'}, ${s.actions} action${s.actions === 1 ? '' : 's'} (${s.done} done).`;
+    if (saveBox.checked) try { localStorage.setItem(KEY, JSON.stringify(m)); } catch { /* blocked */ }
+  }
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-k]').forEach((e) => e.addEventListener('input', () => { (m as any)[e.dataset.k!] = e.value; update(); }));
+  $('.mm-add-ag').addEventListener('click', () => { m.agenda.push({ title: '', notes: '', decision: '' }); drawAgenda(); update(); });
+  $('.mm-add-ac').addEventListener('click', () => { m.actions.push({ task: '', owner: '', due: '', status: 'Open' }); drawActions(); update(); });
+  const copy = async (t: string, ok: string) => { try { await navigator.clipboard.writeText(t); msg(ok); } catch { msg('Could not copy. Select the text and copy it.'); } };
+  $('.mm-copy').addEventListener('click', () => copy(toText(m), 'Copied the minutes as text.'));
+  $('.mm-copymd').addEventListener('click', () => copy(toMarkdown(m), 'Copied the minutes as Markdown.'));
+  $('.mm-md').addEventListener('click', () => saveFile(new Blob([toMarkdown(m)], { type: 'text/markdown' }), fileSafe(m.title || 'meeting-minutes') + '.md', 'text/markdown'));
+  $('.mm-print').addEventListener('click', () => window.print());
+  const title = () => m.title.trim() || 'Meeting minutes';
+  wireDownloads(root.querySelector<HTMLElement>('.dl')!, () => ({ title: title(), subtitle: facts(m).find(([k]) => k === 'Date and time')?.[1] ?? '', file: fileSafe(title()), sections: toSections(m) }));
+  saveBox.addEventListener('change', () => { keepNote.hidden = !saveBox.checked; if (saveBox.checked) update(); else localStorage.removeItem(KEY); });
+  $('.mm-forget').addEventListener('click', () => { localStorage.removeItem(KEY); saveBox.checked = false; keepNote.hidden = true; });
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.agenda)) { m = { ...blank(), ...s }; saveBox.checked = true; keepNote.hidden = false; root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((e) => { e.value = (m as any)[e.dataset.k!] ?? ''; }); } } catch { /* ignore */ }
+  if (!m.agenda.length && !m.title) { m.agenda.push({ title: '', notes: '', decision: '' }); m.actions.push({ task: '', owner: '', due: '', status: 'Open' }); }
+  drawAgenda(); drawActions(); update();
+</script>

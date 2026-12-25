@@ -1,0 +1,103 @@
+---
+// #T1406 Reorder Point. Maths in src/lib/gaps/inventory-reorder.ts.
+---
+<div class="tool-ui ir">
+  <section class="panel">
+    <h3>Your numbers</h3>
+    <div class="ir-row">
+      <label>Units sold per year <input data-k="demand" inputmode="decimal" value="12000" /></label>
+      <label>Cost to place one order <input data-k="orderCost" inputmode="decimal" value="50" /></label>
+      <label>Cost of one unit <input data-k="unitCost" inputmode="decimal" value="12" /></label>
+      <label>Holding cost is typed as
+        <select data-k="hmode"><option value="pct">% of unit cost per year</option><option value="amt">money per unit per year</option></select>
+      </label>
+      <label><span class="ir-hl">Holding cost (% of unit cost per year)</span> <input data-k="holding" inputmode="decimal" value="20" /></label>
+      <label>Lead time (days from order to delivery) <input data-k="lead" inputmode="decimal" value="7" /></label>
+      <label>Selling days per year <input data-k="days" inputmode="decimal" value="365" /></label>
+    </div>
+    <p class="ir-help">Holding cost is what it costs to keep one unit for a year: storage, insurance, spoilage and tied-up cash. Many shops use 15% to 30% of the unit cost.</p>
+  </section>
+  <section class="panel">
+    <h3>Safety stock</h3>
+    <div class="ir-row">
+      <label>Method
+        <select data-k="method"><option value="service">Service level (statistics)</option><option value="maxmin">Simple max minus average</option></select>
+      </label>
+      <label class="ir-svc">Service level % (chance of not running out) <input data-k="service" inputmode="decimal" value="95" /></label>
+      <label class="ir-svc">Spread of daily demand (standard deviation, units) <input data-k="sd" inputmode="decimal" value="5" /></label>
+      <label class="ir-mm">Busiest day (units sold) <input data-k="maxDaily" inputmode="decimal" value="50" /></label>
+      <label class="ir-mm">Longest lead time (days) <input data-k="maxLead" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="ir-help ir-svc">Safety stock = z x spread x square root of lead time. z comes from the service level (95% gives 1.645).</p>
+    <p class="ir-help ir-mm">Safety stock = busiest day x longest lead time, minus average day x average lead time. Simple, and usually higher.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ir-big ir-main"></p>
+    <div class="ir-scroll"><table><tbody class="ir-rows"></tbody></table></div>
+    <p class="ir-help ir-say"></p>
+    <div class="ir-btns"><button type="button" class="ir-copy">Copy result</button></div>
+  </section>
+  <p class="ir-fine">The order size (EOQ) is the one where yearly ordering cost equals yearly holding cost, so the total is lowest. It assumes steady demand and a fixed price. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ir { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ir .panel { padding: 16px; }
+  .ir h3 { font-size: 16px; margin: 0 0 10px; }
+  .ir-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ir label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ir input, .ir select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ir input:focus, .ir select:focus { border-color: var(--accent); outline: none; }
+  .ir-help, .ir-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .ir-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ir button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ir-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ir-scroll { overflow-x: auto; }
+  .ir table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ir th, .ir td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ir td.num, .ir th.num { text-align: right; white-space: nowrap; }
+  .ir-bad { color: var(--bad, #b00020); }
+  .ir-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { compute, holdingFromPercent } from '../../lib/gaps/inventory-reorder';
+  const root = document.querySelector('.ir') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => { const s = el(k).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-');
+  let text = '';
+  const run = () => {
+    const pct = el('hmode').value === 'pct';
+    q('ir-hl').textContent = pct ? 'Holding cost (% of unit cost per year)' : 'Holding cost (money per unit per year)';
+    const svc = el('method').value === 'service';
+    root.querySelectorAll('.ir-svc').forEach((e) => ((e as HTMLElement).hidden = !svc));
+    root.querySelectorAll('.ir-mm').forEach((e) => ((e as HTMLElement).hidden = svc));
+    const h = pct ? holdingFromPercent(num('unitCost'), num('holding')) : num('holding');
+    const r = compute({ demand: num('demand'), orderCost: num('orderCost'), holding: h, unitCost: num('unitCost') || 0, leadDays: num('lead'), daysPerYear: num('days'), method: svc ? 'service' : 'maxmin', servicePct: num('service'), sdDaily: num('sd'), maxDaily: num('maxDaily'), maxLead: num('maxLead') });
+    const rows = q('ir-rows');
+    if (!r.ok) { q('ir-main').textContent = ''; rows.innerHTML = ''; q('ir-say').textContent = r.why || ''; text = ''; return; }
+    q('ir-main').textContent = `Order ${f(r.eoq, 0)} units when stock falls to ${f(r.reorderPoint, 0)}`;
+    const data: [string, string][] = [
+      ['Best order size (EOQ)', `${f(r.eoq, 1)} units`],
+      ['Orders per year', f(r.ordersPerYear, 1)],
+      ['Days between orders', f(r.daysBetween, 1)],
+      ['Average daily demand', `${f(r.daily, 1)} units`],
+      ['Demand during lead time', `${f(r.leadDemand, 1)} units`],
+      ...(svc ? [['z for ' + f(num('service'), 1) + '% service', f(r.z, 3)] as [string, string]] : []),
+      ['Safety stock', `${f(r.safety, 1)} units`],
+      ['Reorder point', `${f(r.reorderPoint, 1)} units`],
+      ['Yearly ordering cost', f(r.orderingCost)],
+      ['Yearly holding cost', f(r.holdingCost)],
+      ['Ordering + holding', f(r.totalVariable)],
+      ...(r.purchaseCost > 0 ? [['Buying the goods', f(r.purchaseCost)], ['Total with purchase cost', f(r.totalWithPurchase)]] as [string, string][] : []),
+    ];
+    rows.innerHTML = data.map(([a, b]) => `<tr><td>${a}</td><td class="num"><strong>${b}</strong></td></tr>`).join('');
+    q('ir-say').textContent = 'Reorder point = demand during the lead time + safety stock. When your stock (including what is already on order) reaches it, place a new order.';
+    text = data.map(([a, b]) => `${a}: ${b}`).join('\n');
+  };
+  root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', run));
+  q('ir-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  run();
+</script>

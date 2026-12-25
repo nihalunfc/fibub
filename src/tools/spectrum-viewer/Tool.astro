@@ -1,0 +1,280 @@
+---
+// #T1298 Spectrum viewer: open JCAMP-DX and two-column spectra, overlay them, flip IR and NMR axes, convert, normalise, stack, pick peaks.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sv">
+  <div class="ax-card">
+    <h2>Spectra</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small sv-open">Open spectra</button>
+      <input type="file" class="sv-in" multiple hidden />
+      <button type="button" class="btn secondary small sv-ex">Load two example spectra</button>
+      <button type="button" class="btn secondary small sv-clear">Remove all</button>
+    </div>
+    <p class="ax-help">Opens JCAMP-DX (.jdx, .dx, .jcm) with compressed data tables and peak tables, and CSV, TSV or TXT files with x in the first column. You can also drop files here. Up to 20 spectra, each up to 200,000 points. Nothing is uploaded.</p>
+    <label style="margin-top:8px">Or paste two columns (x, then intensity) or a whole JCAMP-DX file
+      <textarea class="sv-paste" rows="3" spellcheck="false" wrap="off" placeholder="4000	0.02&#10;3990	0.03"></textarea></label>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small sv-add">Add pasted spectrum</button></div>
+    <p class="ax-help sv-note" hidden></p>
+    <p class="ax-err sv-err" role="alert" hidden></p>
+    <ul class="sv-list"></ul>
+  </div>
+
+  <div class="ax-card sv-out">
+    <h2>View</h2>
+    <div class="ax-grid">
+      <label>Show y as <select class="sv-as"><option value="asis">As stored</option><option value="A">Absorbance</option><option value="T">Transmittance (%)</option></select></label>
+      <label>Normalise <select class="sv-nm"><option value="none">None</option><option value="max">Highest peak = 1</option><option value="minmax">Lowest = 0, highest = 1</option><option value="area">Area = 1</option></select></label>
+      <label>Stack offset (share of the height) <input class="sv-off" inputmode="decimal" value="0" /></label>
+      <label>x axis direction <select class="sv-rev"><option value="auto">Automatic (IR and NMR run right to left)</option><option value="no">Left to right</option><option value="yes">Right to left</option></select></label>
+      <label>x from <input class="sv-x0" inputmode="decimal" placeholder="auto" /></label>
+      <label>x to <input class="sv-x1" inputmode="decimal" placeholder="auto" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small sv-zin">Zoom in</button>
+      <button type="button" class="btn secondary small sv-zout">Zoom out</button>
+      <button type="button" class="btn secondary small sv-zreset">Reset zoom</button>
+    </div>
+    <h3 style="margin:14px 0 6px;font-size:15px">Peaks</h3>
+    <div class="ax-grid">
+      <label class="ax-check"><input type="checkbox" class="sv-pk" /> Label peaks</label>
+      <label>Smallest prominence (% of the trace's height) <input class="sv-prom" inputmode="decimal" value="5" /></label>
+      <label>Direction <select class="sv-dir"><option value="auto">Automatic (dips for transmittance)</option><option value="up">Peaks point up</option><option value="down">Peaks point down</option></select></label>
+      <label>Most labels per spectrum <input class="sv-max" type="number" min="1" max="60" value="15" /></label>
+    </div>
+    <p class="ax-help">Prominence is how far a peak stands above the lowest valley that separates it from a taller peak, so small ripples on a slope are not counted. Higher percent = fewer labels.</p>
+  </div>
+
+  <div class="ax-card sv-out">
+    <h2>Overlay</h2>
+    <p class="ax-sub sv-sub" aria-live="polite"></p>
+    <div class="sv-paper"><canvas class="sv-fig" role="img" aria-label="Overlay of the loaded spectra"></canvas></div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">SVG</button>
+      <button type="button" class="btn secondary" data-f="png">PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="csv">Data CSV</button>
+      <button type="button" class="btn secondary" data-f="pcsv">Peaks CSV</button>
+    </div>
+    <div class="ax-scroll sv-ptab" hidden><table><thead><tr><th>Spectrum</th><th class="r">x</th><th class="r">y</th><th class="r">Prominence</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sv .sv-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+  .sv .sv-list li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; }
+  .sv .sv-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; align-items: center; }
+  .sv.ax .sv-row input[type=color] { width: 40px !important; height: 40px; padding: 2px; border-radius: 8px; }
+  .sv .sv-row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .sv .sv-row2 select { width: auto; }
+  .sv details { font-size: 13px; color: var(--muted); }
+  .sv details dl { margin: 6px 0 0; display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr); gap: 2px 10px; }
+  .sv details dt { font-weight: 600; } .sv details dd { margin: 0; overflow-wrap: anywhere; }
+  .sv .sv-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 100%; overflow: hidden; margin-bottom: 12px; }
+  .sv .sv-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .sv .sv-paper { background: #000; }
+  .sv .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .sv .dl-l { font-size: 13px; color: var(--muted); }
+  .sv .sv-sub { margin: 0 0 8px; font-size: 14px; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import * as V from '../../lib/sci/spectrum-viewer';
+  import { drawChart, canvasPainter, svgPainter, pngWithDpi, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save } from '../../lib/report';
+
+  type Item = { id: number; s: V.Spectrum; name: string; color: string; on: boolean; kind: V.YKind };
+  const root = document.querySelector<HTMLElement>('.sv')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.sv-err'), note = q('.sv-note'), fig = q<HTMLCanvasElement>('.sv-fig');
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const redOn = () => document.documentElement.classList.contains('red-mode');
+  const items: Item[] = []; let nextId = 1;
+  let chart: Chart | null = null, traces: { name: string; x: number[]; y: number[] }[] = [], peaksOut: { name: string; x: number; y: number; prom: number }[] = [];
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const MAX_SPECTRA = 20, MAX_POINTS = 200000;
+  const KIND_NAMES: Record<V.YKind, string> = { absorbance: 'Absorbance', 'transmittance-pct': 'Transmittance (%)', transmittance: 'Transmittance (0 to 1)', other: 'Other (leave as is)' };
+
+  function add(list: V.Spectrum[]) {
+    for (const s of list) {
+      if (items.length >= MAX_SPECTRA) { note.textContent = `Only ${MAX_SPECTRA} spectra can be shown at once; the rest were left out.`; note.hidden = false; break; }
+      if (s.x.length > MAX_POINTS) { err.textContent = `"${s.title}" has ${s.x.length.toLocaleString('en')} points; the limit is ${MAX_POINTS.toLocaleString('en')}.`; err.hidden = false; continue; }
+      items.push({ id: nextId++, s, name: s.title, color: OKABE_ITO[items.length % OKABE_ITO.length], on: true, kind: V.guessYKind(s) });
+    }
+    list_();
+    render();
+  }
+
+  async function readFiles(files: FileList | File[]) {
+    err.hidden = true; note.hidden = true;
+    for (const f of Array.from(files)) {
+      try {
+        if (f.size > 40e6) throw new Error(`${f.name} is ${(f.size / 1e6).toFixed(0)} MB; the limit is 40 MB.`);
+        if (/\.(xlsx|xls|pdf|png|jpe?g|zip|spc)$/i.test(f.name)) throw new Error(`${f.name}: this viewer reads JCAMP-DX (.jdx, .dx) and CSV, TSV or TXT. Export the spectrum in one of those formats (for .spc, many programs can save as JCAMP-DX).`);
+        let text = await f.text(); if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+        if (/\u0000/.test(text.slice(0, 2000))) throw new Error(`${f.name} is not a text file.`);
+        const list = /^\s*##/.test(text) || /\.(jdx|dx|jcm)$/i.test(f.name) ? V.parseJcamp(text) : V.parseColumns(text, f.name.replace(/\.[^.]+$/, ''));
+        add(list.map((s) => (list.length === 1 && !s.meta.length ? s : s)));
+      } catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+    }
+  }
+
+  function list_() {
+    const ul = q('.sv-list');
+    ul.replaceChildren(...items.map((it) => {
+      const li = document.createElement('li');
+      const row = document.createElement('div'); row.className = 'sv-row';
+      const on = document.createElement('input'); on.type = 'checkbox'; on.checked = it.on; on.setAttribute('aria-label', 'Show ' + it.name); on.addEventListener('change', () => { it.on = on.checked; render(); });
+      const col = document.createElement('input'); col.type = 'color'; col.value = it.color; col.setAttribute('aria-label', 'Colour of ' + it.name); col.addEventListener('input', () => { if (HEX.test(col.value)) { it.color = col.value; render(); } });
+      const nm = document.createElement('input'); nm.value = it.name; nm.setAttribute('aria-label', 'Name'); nm.addEventListener('input', () => { it.name = nm.value; render(); });
+      row.append(on, col, nm);
+      const row2 = document.createElement('div'); row2.className = 'sv-row2';
+      const info = document.createElement('span'); info.textContent = `${it.s.x.length.toLocaleString('en')} ${it.s.kind === 'sticks' ? 'peaks' : 'points'}, x ${+it.s.x[0].toPrecision(6)} to ${+it.s.x[it.s.x.length - 1].toPrecision(6)}${it.s.xUnits ? ' ' + it.s.xUnits : ''}`;
+      const ks = document.createElement('select'); ks.setAttribute('aria-label', 'What the y values are');
+      (Object.keys(KIND_NAMES) as V.YKind[]).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = 'y is ' + KIND_NAMES[k]; ks.append(o); });
+      ks.value = it.kind; ks.addEventListener('change', () => { it.kind = ks.value as V.YKind; render(); });
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn secondary small'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { items.splice(items.indexOf(it), 1); list_(); render(); });
+      row2.append(info, ks, rm);
+      li.append(row, row2);
+      if (it.s.warnings.length) { const w = document.createElement('p'); w.className = 'ax-help'; w.textContent = it.s.warnings.join(' '); li.append(w); }
+      if (it.s.meta.length || it.s.dataType) {
+        const d = document.createElement('details'), sm = document.createElement('summary'), dl = document.createElement('dl');
+        sm.textContent = `File details${it.s.dataType ? ': ' + it.s.dataType : ''}`;
+        for (const [k, v] of it.s.meta) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+        d.append(sm, dl); li.append(d);
+      }
+      return li;
+    }));
+  }
+
+  const rg = (a: number[]) => { let lo = Infinity, hi = -Infinity; for (const v of a) if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi] as const; };
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(',', '.')));
+
+  function render() {
+    const vis = items.filter((i) => i.on);
+    q('.sv-ptab').hidden = true;
+    root.querySelectorAll<HTMLElement>('.sv-out').forEach((e) => (e.hidden = !items.length));
+    if (!items.length) { chart = null; return; }
+    const as = val('.sv-as'), nm = val('.sv-nm') as 'none' | 'max' | 'minmax' | 'area';
+    const x0 = num(val('.sv-x0')), x1 = num(val('.sv-x1'));
+    const off = num(val('.sv-off')) || 0;
+    traces = []; peaksOut = []; err.hidden = true;
+    const series: Chart['series'] = []; let k = 0;
+    const kindsShown = new Set<string>(); const units = new Set<string>();
+    for (const it of vis) {
+      let { x, y } = it.s;
+      let shownKind: V.YKind = it.kind;
+      if (as !== 'asis' && it.s.kind !== 'sticks' || (as !== 'asis' && it.kind !== 'other')) {
+        if (it.kind !== 'other') {
+          if (as === 'A') { y = V.convertY(y, it.kind, 'absorbance'); shownKind = 'absorbance'; }
+          else { const frac = it.kind === 'absorbance' ? y.map((a) => 10 ** -a) : it.kind === 'transmittance-pct' ? y.map((t) => t / 100) : y; y = frac.map((f) => f * 100); shownKind = 'transmittance-pct'; }
+        }
+      }
+      kindsShown.add(shownKind === 'other' ? 'Intensity' : KIND_NAMES[shownKind]); if (it.s.yUnits) units.add(it.s.yUnits);
+      // zoom range
+      const lo = Number.isFinite(x0) && Number.isFinite(x1) ? Math.min(x0, x1) : Number.isFinite(x0) ? x0 : -Infinity, hi = Number.isFinite(x0) && Number.isFinite(x1) ? Math.max(x0, x1) : Number.isFinite(x1) ? x1 : Infinity;
+      const idx = x.map((_, i) => i).filter((i) => x[i] >= lo && x[i] <= hi);
+      if (!idx.length) continue;
+      const nz = V.normaliseTrace(x, y, nm);
+      const xs = idx.map((i) => x[i]), ys = idx.map((i) => nz[i]);
+      const fin = ys.filter(Number.isFinite); if (!fin.length) continue;
+      const span = rg(fin)[1] - rg(fin)[0] || 1;
+      const sh = off * k * (nm === 'none' ? Math.max(...vis.map((v) => { const r = rg(v.s.y); return r[1] - r[0]; })) : 1); k++;
+      const shifted = ys.map((v) => v + sh);
+      const color = it.color;
+      if (it.s.kind === 'sticks') {
+        const sx: number[] = [], sy: number[] = [];
+        xs.forEach((a, i) => { sx.push(a, a, a); sy.push(sh, shifted[i], sh); });
+        series.push({ name: it.name, x: sx, y: sy, mode: 'line', color, width: 1.6 });
+      } else series.push({ name: it.name, x: xs, y: shifted, mode: 'line', color, width: 1.4 });
+      traces.push({ name: it.name, x: xs, y: shifted });
+      if (chk('.sv-pk')) {
+        const dir = val('.sv-dir'), down = dir === 'down' || (dir === 'auto' && (shownKind === 'transmittance-pct' || shownKind === 'transmittance'));
+        const sign = down ? -1 : 1, prom = (Math.max(0, num(val('.sv-prom')) || 0) / 100) * span, maxN = Math.max(1, Math.round(num(val('.sv-max')) || 15));
+        let found = it.s.kind === 'sticks' ? shifted.map((v, i) => ({ i, y: v, prom: Math.abs(v - sh) })).filter((p) => p.prom >= prom) : V.findPeaks(ys.map((v) => sign * v), prom).map((p) => ({ i: p.i, y: ys[p.i] + sh, prom: p.prom }));
+        found = found.sort((a, b) => b.prom - a.prom).slice(0, maxN).sort((a, b) => a.i - b.i);
+        if (found.length) {
+          const lab = found.map((p) => String(+xs[p.i].toPrecision(5)));
+          series.push({ name: '', x: found.map((p) => xs[p.i]), y: found.map((p) => p.y), mode: 'points', marker: 'none', color, labels: lab });
+          found.forEach((p) => peaksOut.push({ name: it.name, x: xs[p.i], y: p.y - sh, prom: p.prom }));
+        }
+      }
+    }
+    if (!series.length) { q('.sv-sub').textContent = 'No spectrum is shown. Tick one, or widen the x range.'; chart = null; draw(); return; }
+    const rev = val('.sv-rev') === 'yes' || (val('.sv-rev') === 'auto' && vis.some((v) => V.reverseX(v.s)));
+    const xUnit = [...new Set(vis.map((v) => v.s.xUnits).filter(Boolean))].join(' / ');
+    const yl = as !== 'asis' || kindsShown.size === 1 ? [...kindsShown][0] ?? 'Intensity' : 'Intensity';
+    const legendSeries = series.filter((s) => !/ peaks$/.test(s.name) || false);
+    chart = {
+      w: 720, h: 420, xLabel: xUnit || 'x', yLabel: nm === 'none' ? (yl === 'Intensity' && units.size === 1 ? [...units][0] : yl) : `${yl}, normalised`, series: series,
+      xReverse: rev, xMin: traces.reduce((m, t) => Math.min(m, t.x[0], t.x[t.x.length - 1]), Infinity), xMax: traces.reduce((m, t) => Math.max(m, t.x[0], t.x[t.x.length - 1]), -Infinity), legend: vis.length > 1 ? 'below' : 'none', grid: true, font: 13, ink: '#000000', muted: '#555555', gridColor: '#dddddd', bg: '#ffffff', colors: OKABE_ITO,
+    };
+    void legendSeries;
+    q('.sv-sub').textContent = `${vis.length} ${vis.length > 1 ? 'spectra' : 'spectrum'} shown${rev ? ', x axis runs right to left' : ''}${chk('.sv-pk') ? `, ${peaksOut.length} peaks labelled` : ''}.`;
+    ptab(); draw();
+  }
+  const chk = (c: string) => q<HTMLInputElement>(c).checked;
+
+  function ptab() {
+    const box = q('.sv-ptab'); box.hidden = !peaksOut.length;
+    const body = box.querySelector('tbody')!;
+    body.replaceChildren(...peaksOut.map((p) => { const tr = document.createElement('tr'); [p.name, String(+p.x.toPrecision(6)), String(+p.y.toPrecision(4)), String(+p.prom.toPrecision(3))].forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i) td.className = 'r'; tr.append(td); }); return tr; }));
+  }
+
+  function draw() {
+    const ctx = fig.getContext('2d')!;
+    if (!chart) { ctx.clearRect(0, 0, fig.width, fig.height); fig.height = 1; return; }
+    const red = redOn(), cssW = fig.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / chart.w;
+    fig.width = Math.round(cssW * dpr); fig.height = Math.round(chart.h * s * dpr);
+    const c2 = fig.getContext('2d')!; c2.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    drawChart(canvasPainter(c2, FAMILY), red ? { ...chart, ink: '#a30000', muted: '#6e0000', gridColor: '#2a0000', bg: '#000000', series: chart.series.map((x, i) => ({ ...x, color: ['#d00000', '#a30000', '#7a0000', '#c04040'][i % 4] })) } : chart);
+  }
+
+  async function download(f: string) {
+    if (!chart) return;
+    if (f === 'svg') { const P = svgPainter(chart.w, chart.h, FAMILY); drawChart(P, chart); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'spectra-overlay.svg', 'image/svg+xml'); }
+    else if (f === 'png') {
+      const k = 300 / 96, cv = document.createElement('canvas'); cv.width = Math.round(chart.w * k); cv.height = Math.round(chart.h * k);
+      const ctx = cv.getContext('2d')!; ctx.setTransform(k, 0, 0, k, 0, 0); drawChart(canvasPainter(ctx, FAMILY), chart);
+      const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+      if (blob) save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), 300), 'spectra-overlay-300dpi.png', 'image/png');
+    } else if (f === 'csv') save(new Blob([csv([['spectrum', 'x', 'y'], ...traces.flatMap((t) => t.x.map((x, i) => [t.name, x, t.y[i]]))])], { type: 'text/csv' }), 'spectra.csv', 'text/csv');
+    else save(new Blob([csv([['spectrum', 'x', 'y', 'prominence'], ...peaksOut.map((p) => [p.name, p.x, p.y, p.prom])])], { type: 'text/csv' }), 'spectrum-peaks.csv', 'text/csv');
+  }
+
+  const fileIn = q<HTMLInputElement>('.sv-in');
+  q('.sv-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { const fl = fileIn.files; if (fl?.length) readFiles(Array.from(fl)); fileIn.value = ''; });
+  q('.sv-clear').addEventListener('click', () => { items.length = 0; list_(); render(); err.hidden = true; note.hidden = true; });
+  q('.sv-ex').addEventListener('click', () => {
+    const a = V.exampleSpectrum('ir'), b = V.exampleSpectrum('ir2');
+    const mk = (title: string, d: { x: number[]; y: number[] }): V.Spectrum => ({ title, dataType: 'INFRARED SPECTRUM', xUnits: '1/CM', yUnits: 'ABSORBANCE', x: d.x, y: d.y, kind: 'line', meta: [['TITLE', title], ['DATA TYPE', 'INFRARED SPECTRUM'], ['XUNITS', '1/CM'], ['YUNITS', 'ABSORBANCE'], ['ORIGIN', 'Made up for this page']], warnings: [] });
+    add([mk('Ketone sample (example)', a), mk('Alcohol sample (example)', b)]);
+    q<HTMLInputElement>('.sv-pk').checked = true; render();
+  });
+  q('.sv-add').addEventListener('click', () => {
+    const text = q<HTMLTextAreaElement>('.sv-paste').value; err.hidden = true;
+    try { const n = items.length + 1; add(/^\s*##/.test(text) ? V.parseJcamp(text) : V.parseColumns(text, `Pasted ${n}`)); q<HTMLTextAreaElement>('.sv-paste').value = ''; }
+    catch (e) { err.textContent = (e as Error).message; err.hidden = false; }
+  });
+  const zoom = (f: number) => {
+    const all = items.filter((i) => i.on).flatMap((i) => i.s.x); if (!all.length) return;
+    let lo = num(val('.sv-x0')), hi = num(val('.sv-x1')); if (!Number.isFinite(lo)) lo = rg(all)[0]; if (!Number.isFinite(hi)) hi = rg(all)[1];
+    const m = (lo + hi) / 2, h = ((hi - lo) / 2) * f; q<HTMLInputElement>('.sv-x0').value = String(+(m - h).toPrecision(6)); q<HTMLInputElement>('.sv-x1').value = String(+(m + h).toPrecision(6)); render();
+  };
+  q('.sv-zin').addEventListener('click', () => zoom(0.5)); q('.sv-zout').addEventListener('click', () => zoom(2));
+  q('.sv-zreset').addEventListener('click', () => { q<HTMLInputElement>('.sv-x0').value = ''; q<HTMLInputElement>('.sv-x1').value = ''; render(); });
+  root.querySelectorAll('.sv-out input:not([type=checkbox])').forEach((el) => el.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(render, 250); }));
+  let t = 0;
+  root.querySelectorAll('.sv-out select, .sv-out input[type=checkbox]').forEach((el) => el.addEventListener('change', render));
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  root.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  root.addEventListener('drop', (e) => { const fl = e.dataTransfer?.files; if (fl?.length) { e.preventDefault(); readFiles(Array.from(fl)); } });
+  let rw = 0;
+  new ResizeObserver(() => { const w = fig.parentElement!.clientWidth; if (w !== rw) { rw = w; draw(); } }).observe(fig.parentElement!);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // Start with the two example spectra so the page shows something at once.
+  q('.sv-ex').dispatchEvent(new Event('click'));
+</script>

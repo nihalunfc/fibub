@@ -13,7 +13,7 @@ order: 216
 icon: calendar
 works: offline
 updated: 2026-11-09
-related: [insect-degree-days, et0-calculator, koppen-climate, trend-analyser, plot-maker]
+related: [insect-degree-days, et0-calculator, koppen-climate, trend-analyser, plot-maker, thermostat-setback-savings]
 sources:
   - "Single sine method: Baskerville, G. L. and Emin, P. (1969), Rapid estimation of heat accumulation from maximum and minimum temperatures, Ecology 50: 514–517 (the idea; the formulas here are worked out by fibub from the geometry of the curve)."
   - "Degree-day methods in general (mean, modified average, single triangle, horizontal cutoff): as described in agricultural and building-energy textbooks; no tables or published values are copied."

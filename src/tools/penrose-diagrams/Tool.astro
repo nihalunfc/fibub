@@ -1,0 +1,224 @@
+---
+// #T2220 Penrose diagrams: conformal diagrams of Minkowski, Schwarzschild (Kruskal), Reissner-Nordstrom, the Kerr axis,
+// de Sitter, anti-de Sitter and flat FLRW, with worldlines, light rays, light cones and typed events. Nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pnr tool-ui">
+  <div class="ax-card">
+    <h2>Spacetime</h2>
+    <div class="ax-grid">
+      <label>Spacetime <select class="pn-st">
+        <option value="schw">Schwarzschild black hole (Kruskal)</option><option value="mink">Minkowski (flat)</option><option value="rn">Reissner-Nordström (charged)</option><option value="kerr">Kerr, along the axis (rotating)</option><option value="ds">de Sitter</option><option value="ads">anti-de Sitter</option><option value="flrw">Expanding universe (flat FLRW)</option>
+      </select></label>
+      <label data-st="rn">Charge Q/M <input class="pn-q" inputmode="decimal" value="0.6" /></label>
+      <label data-st="kerr">Spin a/M <input class="pn-a" inputmode="decimal" value="0.8" /></label>
+      <label data-st="flrw">Ω_m (matter) <input class="pn-om" inputmode="decimal" value="0.315" /></label>
+      <label data-st="flrw">Ω_r (radiation) <input class="pn-or" inputmode="decimal" value="9.1e-5" /></label>
+      <label data-st="flrw">Ω_Λ (dark energy) <input class="pn-ol" inputmode="decimal" value="0.685" /></label>
+      <label data-st="flrw">h (H₀ = 100h km/s/Mpc) <input class="pn-h" inputmode="decimal" value="0.674" /></label>
+    </div>
+    <h3>Worldlines and light</h3>
+    <div class="ax-grid">
+      <label data-st="mink schw rn kerr ds">Static observer at r <input class="pn-static" inputmode="decimal" value="3" /></label>
+      <label data-st="schw">Falls from rest at r <input class="pn-fall" inputmode="decimal" value="4" /></label>
+      <label data-st="mink">Uniform acceleration (1/length) <input class="pn-acc" inputmode="decimal" value="1" /></label>
+      <label data-st="mink schw rn kerr">Light rays from r <input class="pn-ray" inputmode="decimal" value="3" /></label>
+      <label data-st="mink schw rn kerr">… at time t <input class="pn-rayt" inputmode="decimal" value="0" /></label>
+      <label data-st="ds">Comoving observer at χ <input class="pn-chi" inputmode="decimal" value="1.2" /></label>
+      <label data-st="ads">Particle released at r (units of l) <input class="pn-ads" inputmode="decimal" value="2" /></label>
+      <label data-st="flrw">Galaxies seen at redshift z <input class="pn-zs" value="1, 3, 1100" /></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="pn-grid" checked /> Grid of constant t and r</label>
+    </div>
+    <label style="margin-top:8px">Events to mark, one "t r" per line <span class="pn-unit"></span><textarea class="pn-pts" rows="3"></textarea></label>
+    <p class="ax-help pn-note"></p>
+    <p class="ax-err pn-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Diagram</h2>
+    <canvas class="ax-fig pn-fig"></canvas>
+    <p class="ax-help pn-key">Thick lines: edges and infinities (ℐ). Zigzag: singularity. Dashed: horizons. Coloured: worldlines; dashed colour: light rays. Every radial light ray runs at 45°, and each event carries its light cone.</p>
+    <dl class="ax-facts pn-facts"></dl>
+    <div class="ax-scroll"><table class="pn-tab"><thead><tr><th>Event</th><th class="r">t</th><th class="r">r</th><th>Mapped to</th></tr></thead><tbody></tbody></table></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pn-copy">Copy result</button><button type="button" class="btn secondary small pn-csv">Download curves (CSV)</button><button type="button" class="btn secondary small pn-png">PNG</button><button type="button" class="btn secondary small pn-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Kruskal-Szekeres coordinates (Schwarzschild, M = 1)</h2>
+    <div class="ax-grid">
+      <label>t <input class="pn-kt" inputmode="decimal" value="3" /></label>
+      <label>r (any r > 0) <input class="pn-kr" inputmode="decimal" value="5" /></label>
+      <label>or T <input class="pn-kT" inputmode="decimal" value="" /></label>
+      <label>and X <input class="pn-kX" inputmode="decimal" value="" /></label>
+    </div>
+    <p class="pn-kout" aria-live="polite"></p>
+    <p class="ax-help">T = √(r/2M − 1) e^(r/4M) sinh(t/4M), X = √(r/2M − 1) e^(r/4M) cosh(t/4M) outside; sinh and cosh swap inside. Going back needs the Lambert W function: r = 2M[1 + W((X² − T²)/e)].</p>
+  </div>
+</div>
+
+<script>
+  import * as P from '../../lib/sci/penrose-diagrams';
+  import { svgPainter, canvasPainter, OKABE_ITO, type Painter } from '../../lib/sci/plot';
+  import { num, sig, csv, parseTable } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pnr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  let fig: (Figure & { svg: () => string }) | null = null, report: Section[] = [], csvText = '', copyText = '';
+  const NOTES: Record<string, string> = {
+    schw: 'Schwarzschild in Kruskal-Szekeres coordinates, M = 1 (r in units of M). Events with r < 2 are placed inside the black hole (region II).',
+    mink: 'Flat spacetime. Static observers and a uniformly accelerated observer, who never sees beyond the light line t = x (the Rindler horizon).',
+    rn: 'A charged black hole (M = 1). Events with r between r₋ and r₊ go in region II, below r₋ in region III.',
+    kerr: 'A rotating black hole seen along its rotation axis (M = 1). The structure is like Reissner-Nordström, but r = 0 on the axis is not singular.',
+    ds: 'de Sitter space with radius l = 1: a universe with only a cosmological constant. Events are in static coordinates (t, r < 1) around the north pole.',
+    ads: 'Anti-de Sitter space with radius l = 1, global time t. Events are (t, r) with r = l tan ρ.',
+    flrw: 'A flat expanding universe. Events are (η, χ): conformal time and comoving distance in units of c/H₀.',
+  };
+  const UNIT: Record<string, string> = { schw: '(units of M)', mink: '(any units)', rn: '(units of M)', kerr: '(units of M)', ds: '(units of l, r < 1)', ads: '(t, and r in units of l)', flrw: '(η and χ in units of c/H₀)' };
+  const DEF_PTS: Record<string, string> = { schw: '0 3\n4 2.5\n2 1', mink: '0 1\n1 0.5', rn: '0 4\n1 1', kerr: '0 4', ds: '0 0.5\n1 0.8', ads: '0 1\n1 0', flrw: '2.5 0.5\n1 1' };
+  let lastSt = '';
+  function vis() {
+    const st = sel('.pn-st').value;
+    root.querySelectorAll<HTMLElement>('[data-st]').forEach((e) => { e.hidden = !e.dataset.st!.split(' ').includes(st); });
+    q('.pn-note').textContent = NOTES[st]; q('.pn-unit').textContent = UNIT[st];
+    if (st !== lastSt) { q<HTMLTextAreaElement>('.pn-pts').value = DEF_PTS[st]; inp('.pn-static').value = st === 'mink' ? '1' : st === 'ds' ? '0.6' : '3'; inp('.pn-ray').value = st === 'mink' ? '1' : '3'; lastSt = st; }
+  }
+  const fail = (m: string) => { q('.pn-err').textContent = m; q('.pn-err').hidden = false; };
+  type Built = { d: P.Diagram; pts: { t: number; r: number; p: P.Pt | null; where: string }[]; facts: [string, string, string][] };
+
+  function build(): Built | string {
+    const st = sel('.pn-st').value, grid = inp('.pn-grid').checked, ex: NonNullable<P.Opts['extra']> = [];
+    const val = (c: string) => num(inp(c).value);
+    const rows = parseTable(q<HTMLTextAreaElement>('.pn-pts').value).map((r) => r.map(num)).filter((r) => r.length >= 2);
+    if (rows.some((r) => !Number.isFinite(r[0]) || !Number.isFinite(r[1]))) return 'Events: type two numbers per line, time then radius, for example "0 6".';
+    const sR = val('.pn-static'), ray = val('.pn-ray'), rayt = val('.pn-rayt');
+    const facts: [string, string, string][] = []; let d: P.Diagram; const pts: Built['pts'] = [];
+    if (st === 'mink') {
+      if (sR > 0) ex.push({ kind: 'static', a: sR }); const acc = val('.pn-acc'); if (acc > 0) ex.push({ kind: 'accel', a: acc });
+      if (ray > 0 && Number.isFinite(rayt)) ex.push({ kind: 'ray-in', a: ray, b: rayt }, { kind: 'ray-out', a: ray, b: rayt });
+      d = P.diagramMinkowski({ grid, extra: ex });
+      for (const [t, r] of rows) pts.push({ t, r, p: r >= 0 ? P.minkowski(t, r) : null, where: r >= 0 ? 'flat space' : 'r must be 0 or more' });
+      if (acc > 0) facts.push(['Rindler horizon', `distance ${fmt(1 / acc, 4)}`, 'the accelerated observer never receives light from beyond t = x']);
+    } else if (st === 'schw') {
+      if (sR > 2) ex.push({ kind: 'static', a: sR }); const fr = val('.pn-fall'); if (fr > 2) ex.push({ kind: 'infall', a: fr, b: 0 });
+      if (ray > 2 && Number.isFinite(rayt)) ex.push({ kind: 'ray-in', a: ray, b: rayt }, { kind: 'ray-out', a: ray, b: rayt });
+      if (sR > 0 && sR <= 2) return 'A static observer needs r above the horizon r = 2M.';
+      d = P.diagramSchwarzschild({ grid, extra: ex });
+      for (const [t, r] of rows) pts.push({ t, r, p: r > 0 && r !== 2 ? P.schwarzschildPt(t, r) : null, where: r > 2 ? 'region I (outside)' : r > 0 && r < 2 ? 'region II (inside the black hole)' : 'r must be above 0 and not exactly 2M' });
+      facts.push(['Horizon', 'r = 2M', 'Schwarzschild radius'], ['Surface gravity κ', '1/(4M)', `Hawking temperature κ/2π = ${fmt(1 / (8 * Math.PI), 4)} in units ħc³/(GMk)`]);
+      if (fr > 2) { facts.push(['Free fall from r = ' + fmt(fr, 3) + 'M', `τ = ${fmt(P.infallTime(fr), 5)} M to r = 0`, `crosses the horizon at proper time ${fmt(P.infallTauAt(fr, 2), 5)} M; outside clocks never see it cross`]); }
+      if (sR > 2) facts.push([`Static at r = ${fmt(sR, 3)}M`, `clock rate ${fmt(Math.sqrt(1 - 2 / sR), 5)}`, 'proper time per unit of far-away time, √(1 − 2M/r)']);
+    } else if (st === 'rn' || st === 'kerr') {
+      const qv = st === 'rn' ? val('.pn-q') : val('.pn-a');
+      if (!(qv >= 0 && qv < 5)) return st === 'rn' ? 'Charge Q/M: a number from 0 to 5.' : 'Spin a/M: a number from 0 to 5.';
+      if (qv < 1e-3) return 'Use a value above 0.001; at zero this is the Schwarzschild black hole (pick it from the list).';
+      const b: P.BH = { kind: st, M: 1, q: qv }, h = P.horizons(b);
+      if (h && h.rp - h.rm < 0.02) return 'This is too close to extremal (Q or a = M): the two horizons merge and the diagram changes shape. Use a value below 0.99.';
+      if (sR > (h?.rp ?? Infinity)) ex.push({ kind: 'static', a: sR });
+      if (h && ray > h.rp && Number.isFinite(rayt)) ex.push({ kind: 'ray-in', a: ray, b: rayt }, { kind: 'ray-out', a: ray, b: rayt });
+      d = P.diagramBH(b, { grid, extra: ex });
+      if (h) {
+        const kap = P.kappa(b);
+        facts.push(['Outer horizon r₊', fmt(h.rp, 5) + ' M', 'event horizon'], ['Inner horizon r₋', fmt(h.rm, 5) + ' M', 'Cauchy horizon: beyond it the future is not fixed by the past'], ['Surface gravity κ', fmt(kap, 5) + ' /M', `Hawking temperature κ/2π = ${fmt(kap / (2 * Math.PI), 4)} ħc³/(GMk)`]);
+        for (const [t, r] of rows) { const blk = r > h.rp ? 'ext' : r > h.rm && r < h.rp ? 'bh' : r < h.rm && (r > 0 || st === 'kerr') ? 'in' : null; pts.push({ t, r, p: blk ? P.bhPt(b, blk, t, r) : null, where: blk === 'ext' ? 'region I' : blk === 'bh' ? 'region II (between the horizons)' : blk === 'in' ? 'region III (inside r₋)' : 'not on a horizon or at r = 0, please' }); }
+      }
+    } else if (st === 'ds') {
+      if (sR > 0 && sR < 1) ex.push({ kind: 'static', a: sR }); const chi = val('.pn-chi'); if (chi > 0 && chi < Math.PI) ex.push({ kind: 'comoving', a: chi });
+      if (sR >= 1) return 'In de Sitter static coordinates r must be below the horizon r = l = 1.';
+      d = P.diagramDeSitter({ grid, extra: ex });
+      for (const [t, r] of rows) pts.push({ t, r, p: r >= 0 && r < 1 ? P.deSitterStatic(t, r) : null, where: r >= 0 && r < 1 ? 'static patch' : 'r must be between 0 and 1 (l)' });
+      facts.push(['Cosmological horizon', 'r = l = √(3/Λ)', 'the static observer at r = 0 can never see beyond it'], ['Horizon temperature', '1/(2π l)', 'Gibbons-Hawking, in units ħc/k']);
+    } else if (st === 'ads') {
+      const ar = val('.pn-ads'); if (ar > 0) ex.push({ kind: 'orbit', a: ar }); ex.push({ kind: 'ray-out', a: 0, b: -Math.PI / 2 });
+      d = P.diagramAdS({ grid, extra: ex });
+      for (const [t, r] of rows) pts.push({ t, r, p: r >= 0 ? P.adsPt(t, Math.atan(r)) : null, where: r >= 0 ? `ρ = ${fmt(Math.atan(r), 4)}` : 'r must be 0 or more' });
+      facts.push(['Light: centre to boundary', 'Δt = π/2', 'and back in π/2 more'], ['Massive particles', 'return after Δt = π', 'from any starting radius (AdS acts like a box)']);
+    } else {
+      const c: P.Cosmo = { om: val('.pn-om'), or: val('.pn-or'), ol: val('.pn-ol'), h: val('.pn-h') };
+      if (![c.om, c.or, c.ol, c.h].every(Number.isFinite) || c.om < 0 || c.or < 0 || c.ol < 0 || !(c.om + c.or > 0)) return 'FLRW: Ω_m, Ω_r and Ω_Λ must be 0 or more, with some matter or radiation.';
+      if (Math.abs(c.om + c.or + c.ol - 1) > 0.02) return `This diagram is for a flat universe: Ω_m + Ω_r + Ω_Λ should be 1 (now ${fmt(c.om + c.or + c.ol, 4)}).`;
+      if (!(c.h > 0.2 && c.h < 2)) return 'h should be between 0.2 and 2 (0.674 for Planck 2018).';
+      const zs = inp('.pn-zs').value.split(/[\s,;]+/).filter(Boolean).map(num).filter((z) => z > 0 && z < 1e5);
+      const f = P.diagramFLRW(c, { grid, zs }); d = f.d;
+      const DH = P.hubbleMpc(c), gyr = 977.792 / (100 * c.h);
+      for (const [t, r] of rows) pts.push({ t, r, p: t >= 0 && r >= 0 && t < f.einf ? P.flrwPt(t, r, f.e0) : null, where: t >= 0 && r >= 0 && t < f.einf ? 'inside the universe' : 'needs 0 ≤ η < η∞ and χ ≥ 0' });
+      facts.push(['Age', `${fmt(f.age * gyr, 4)} Gyr`, 'cosmic time since the big bang'], ['Conformal time η₀', `${fmt(f.e0, 5)} c/H₀`, `= particle horizon, ${fmt((f.e0 * DH) / 1000, 4)} Gpc comoving`],
+        ['Event horizon now', Number.isFinite(f.einf) ? `${fmt(((f.einf - f.e0) * DH) / 1000, 4)} Gpc` : 'none', Number.isFinite(f.einf) ? `η∞ = ${fmt(f.einf, 5)} c/H₀: light sent now from farther than this never reaches us` : 'without Λ every event is seen eventually']);
+      for (const z of zs) facts.push([`Galaxy at z = ${fmt(z, 4)}`, `χ = ${fmt(((f.e0 - P.eta(c, 1 / (1 + z))) * DH) / 1000, 4)} Gpc`, 'comoving distance now']);
+    }
+    return { d, pts, facts };
+  }
+
+  const KIND: Record<P.Kind, { w: number; dash?: number[]; c: 'ink' | 'muted' | 'grid' }> = {
+    edge: { w: 1.6, c: 'ink' }, scri: { w: 1.6, c: 'ink' }, sing: { w: 1.4, c: 'ink' }, horizon: { w: 1.2, dash: [6, 4], c: 'ink' }, cauchy: { w: 1.2, dash: [2, 3], c: 'ink' },
+    special: { w: 1.2, dash: [9, 3, 2, 3], c: 'muted' }, 'grid-t': { w: 0.8, c: 'grid' }, 'grid-r': { w: 0.8, c: 'grid' }, world: { w: 2.2, c: 'ink' }, null: { w: 1.6, dash: [5, 3], c: 'ink' }, cone: { w: 1, c: 'ink' },
+  };
+  function drawDiagram(Pn: Painter, B: Built, W: number, Hh: number, pal: Palette) {
+    const nLeg = B.d.lines.filter((l) => (l.kind === 'world' || l.kind === 'null') && l.label).length, top = W < 560 ? 18 * nLeg + 8 : 0;
+    const [x0, y0, x1, y1] = B.d.box, pad = 8, sc = Math.min((W - 2 * pad) / (x1 - x0), (Hh - top - 2 * pad) / (y1 - y0));
+    const ox = (W - sc * (x1 - x0)) / 2 - sc * x0, oy = top + (Hh - top + sc * (y1 - y0)) / 2 + sc * y0;
+    const T = (p: P.Pt): [number, number] => [ox + sc * p[0], oy - sc * p[1]];
+    const cols = pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4'];
+    const gridCol = pal.bg === '#ffffff' ? '#c9c9c9' : pal.line;
+    let wi = 0; const legend: [string, string, number[] | undefined][] = [];
+    for (const ln of B.d.lines) {
+      const st = KIND[ln.kind]; let color = st.c === 'ink' ? pal.ink : st.c === 'muted' ? pal.muted : gridCol;
+      if (ln.kind === 'world' || ln.kind === 'null') { color = cols[wi++ % cols.length]; if (ln.label) legend.push([ln.label, color, st.dash]); }
+      Pn.line(ln.pts.map(T), color, st.w, st.dash);
+    }
+    for (const L of B.d.labels) { const [x, y] = T([L.x, L.y]); Pn.text(x, y, L.text, 12, pal.muted, L.anchor ?? 'start', 'middle'); }
+    B.pts.forEach((e, i) => { if (!e.p) return; for (const c of P.cone(e.p, 0.06)) Pn.line(c.pts.map(T), pal.ink, 1); const [x, y] = T(e.p); Pn.circle(x, y, 3.5, pal.ink, null); Pn.text(x + 6, y - 2, `E${i + 1}`, 12, pal.ink, 'start', 'bottom', 0, true); });
+    let ly = 10; for (const [name, color, dash] of legend) { Pn.line([[10, ly + 6], [34, ly + 6]], color, 2.2, dash); Pn.text(40, ly + 6, name, 12, pal.ink, 'start', 'middle'); ly += 18; }
+  }
+  function run() {
+    q('.pn-err').hidden = true; const B = build(); if (typeof B === 'string') return fail(B);
+    const [x0, y0, x1, y1] = B.d.box, w = Math.max(330, Math.min(720, root.clientWidth - 34)), h = Math.round(Math.max(300, Math.min(900, (w * (y1 - y0)) / (x1 - x0)))) + (w < 560 ? 90 : 0);
+    fig = { w, h, alt: 'Penrose diagram of ' + sel('.pn-st').selectedOptions[0].textContent, draw: (ctx, W, H2, pal) => drawDiagram(canvasPainter(ctx), B, W, H2, pal), svg: () => { const Pt = svgPainter(w, h); Pt.poly([[0, 0], [w, 0], [w, h], [0, h]], '#ffffff', null); drawDiagram(Pt, B, w, h, LIGHT); return Pt.toString(); } };
+    paint(q<HTMLCanvasElement>('.pn-fig'), fig);
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    q('.pn-facts').replaceChildren(...B.facts.map((f) => fact(...f)));
+    const tb = q('.pn-tab tbody'); tb.replaceChildren(...B.pts.map((e, i) => { const tr = document.createElement('tr'); [`E${i + 1}`, fmt(e.t, 4), fmt(e.r, 4), e.p ? `${e.where}: (${fmt(e.p[0], 4)}, ${fmt(e.p[1], 4)})` : e.where].forEach((s, j) => { const td = document.createElement('td'); td.textContent = s; if (j === 1 || j === 2) td.className = 'r'; tr.append(td); }); return tr; }));
+    q('.pn-tab').hidden = !B.pts.length;
+    const rows: (string | number)[][] = [['curve', 'kind', 'label', 'x_diagram', 'y_diagram']];
+    B.d.lines.forEach((l, i) => { if (l.kind !== 'grid-t' && l.kind !== 'grid-r') l.pts.forEach((p) => rows.push([i, l.kind, l.label ?? '', p[0], p[1]])); });
+    B.pts.forEach((e, i) => { if (e.p) rows.push([`E${i + 1}`, 'event', `t=${e.t} r=${e.r}`, e.p[0], e.p[1]]); });
+    csvText = csv(rows);
+    copyText = [`Penrose diagram: ${sel('.pn-st').selectedOptions[0].textContent}`, ...B.facts.map((f) => `${f[0]}: ${f[1]} (${f[2]})`), ...B.pts.map((e, i) => `E${i + 1} (t = ${e.t}, r = ${e.r}): ${e.p ? `${e.where}, diagram (${sig(e.p[0], 5)}, ${sig(e.p[1], 5)})` : e.where}`), ...B.d.notes].join('\n');
+    report = [{ title: 'Diagram', figure: fig }, { title: 'Numbers', text: copyText.split('\n') }];
+  }
+  function kcalc() {
+    const out = q('.pn-kout'), T = num(inp('.pn-kT').value), X = num(inp('.pn-kX').value);
+    if (inp('.pn-kT').value.trim() && inp('.pn-kX').value.trim()) {
+      if (!Number.isFinite(T) || !Number.isFinite(X)) { out.textContent = 'Type T and X as numbers, or clear them to go from (t, r).'; return; }
+      const b = P.fromKruskal(T, X); out.textContent = b.singular ? `T² − X² = ${fmt(T * T - X * X, 4)} ≥ 1: that is at or beyond the singularity r = 0.` : `T = ${fmt(T, 5)}, X = ${fmt(X, 5)}: r = ${fmt(b.r, 6)} M, t = ${fmt(b.t, 6)} M, in region ${b.region}. U = ${fmt(T - X, 5)}, V = ${fmt(T + X, 5)}.`; return;
+    }
+    const t = num(inp('.pn-kt').value), r = num(inp('.pn-kr').value);
+    if (!Number.isFinite(t) || !(r > 0) || r === 2) { out.textContent = 'Type t, and r above 0 (not exactly 2M, where t is not defined).'; return; }
+    const k = P.kruskal(t, r), p = P.schwarzschildPt(t, r);
+    out.textContent = `(t, r) = (${fmt(t, 5)}, ${fmt(r, 5)}) M: T = ${fmt(k.T, 6)}, X = ${fmt(k.X, 6)}, U = T − X = ${fmt(k.U, 6)}, V = T + X = ${fmt(k.V, 6)}; tortoise r* = ${fmt(P.tortoise(r), 6)} M; ${r > 2 ? 'region I (outside)' : 'region II (black hole)'}; on the diagram at (${fmt(p[0], 4)}, ${fmt(p[1], 4)}).`;
+  }
+  sel('.pn-st').addEventListener('change', () => { vis(); run(); });
+  let tmr = 0;
+  root.querySelectorAll('.ax-card:first-child input, .ax-card:first-child textarea').forEach((e) => e.addEventListener('input', () => { clearTimeout(tmr); tmr = window.setTimeout(run, 250); }));
+  inp('.pn-grid').addEventListener('change', run);
+  ['.pn-kt', '.pn-kr', '.pn-kT', '.pn-kX'].forEach((c) => inp(c).addEventListener('input', kcalc));
+  q('.pn-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'penrose-diagram.csv', 'text/csv'));
+  q('.pn-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pn-copy').textContent = 'Copied'; } catch { q('.pn-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pn-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pn-svg').addEventListener('click', () => { if (fig) save(new Blob([fig.svg()], { type: 'image/svg+xml' }), 'penrose-diagram.svg', 'image/svg+xml'); });
+  q('.pn-png').addEventListener('click', () => { q<HTMLCanvasElement>('.pn-fig').toBlob((b) => { if (b) save(b, 'penrose-diagram.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.pn-fig'), fig); });
+  vis(); run(); kcalc();
+  wireDownloads(q('.dl'), () => ({ title: 'Penrose diagram', subtitle: sel('.pn-st').selectedOptions[0].textContent ?? '', file: 'penrose-diagram', sections: report }));
+</script>
+
+<style is:inline>
+  .pnr h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pnr .ax-err { color: var(--bad, #b00020); }
+  .pnr .pn-unit { font-size: 12px; }
+  .pnr .pn-fig { max-width: 760px; margin: 0 auto; }
+  .pnr [hidden] { display: none !important; }
+</style>

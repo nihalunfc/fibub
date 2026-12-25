@@ -1,0 +1,111 @@
+---
+// #T1265 Gift budget planner
+---
+<div class="tool-ui gbp">
+  <section class="panel">
+    <div class="gbp-row">
+      <label>Overall gift budget <input data-k="total" inputmode="decimal" value="150" /></label>
+      <label>Currency symbol (optional) <input data-k="cur" maxlength="3" placeholder="e.g. $" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="big gbp-main"></p>
+    <p class="gbp-sub"></p>
+    <p class="say gbp-flag"></p>
+  </section>
+  <section class="panel">
+    <h3>People</h3>
+    <div class="gbp-list"></div>
+    <div class="btns"><button type="button" class="go gbp-add">Add person</button></div>
+  </section>
+  <section class="panel">
+    <div class="btns">
+      <button type="button" class="gbp-csv">Download CSV</button>
+      <button type="button" class="gbp-copy">Copy summary</button>
+      <button type="button" class="gbp-clear">Clear all</button>
+    </div>
+    <label class="ck"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="fine">Off by default because this is money data. If you tick it, your list is saved in this browser only and never sent anywhere. "Clear all" removes it. It does not follow you to another device.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .gbp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gbp .panel { padding: 16px; }
+  .gbp h3 { font-size: 16px; margin: 0 0 10px; }
+  .gbp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .gbp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gbp .ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .gbp input, .gbp select, .gbp textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .gbp input[type="checkbox"] { width: auto; }
+  .gbp input:focus, .gbp select:focus { border-color: var(--accent); outline: none; }
+  .gbp p { margin: 4px 0; overflow-wrap: anywhere; }
+  .gbp .big { font-size: 24px; font-weight: 700; }
+  .gbp .say, .gbp .fine { color: var(--muted); font-size: 13px; }
+  .gbp button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gbp button.go { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .gbp .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gbp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .gbp th, .gbp td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .gbp .tw { overflow-x: auto; }
+  .gbp tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .gbp summary { cursor: pointer; font-size: 14px; }
+
+  .gbp-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; margin-bottom: 10px; }
+  .gbp-card.over { border-color: #b3261e; }
+  .gbp-card .gbp-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+</style>
+
+<script>
+  const KEY = 'fibub-gift-budget-v1';
+  type P = { name: string; budget: string; spent: string; idea: string; status: string };
+  const STATUS = ['Idea', 'To buy', 'Bought', 'Wrapped', 'Given'];
+  const root = document.querySelector('.gbp') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.gbp-' + c) as HTMLElement;
+  let list: P[] = [
+    { name: 'Mum', budget: '50', spent: '42', idea: 'Scarf', status: 'Bought' },
+    { name: 'Dad', budget: '40', spent: '0', idea: 'Book', status: 'To buy' },
+    { name: 'Friend', budget: '25', spent: '25', idea: 'Mug', status: 'Wrapped' },
+  ];
+  try { const s = localStorage.getItem(KEY); if (s) { const d = JSON.parse(s); list = d.list; k('total').value = d.total; k('cur').value = d.cur || ''; k('keep').checked = true; } } catch {}
+  const save = () => { try { if (k('keep').checked) localStorage.setItem(KEY, JSON.stringify({ list, total: k('total').value, cur: k('cur').value })); else localStorage.removeItem(KEY); } catch {} };
+  const num = (s: string) => { const v = Number(String(s).replace(/,/g, '')); return Number.isFinite(v) && v > 0 ? v : 0; };
+  const m = (v: number) => k('cur').value + v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  let summary = '';
+  const totals = () => {
+    const tot = num(k('total').value);
+    const planned = list.reduce((a, p) => a + num(p.budget), 0), spent = list.reduce((a, p) => a + num(p.spent), 0);
+    const over = list.filter((p) => num(p.spent) > num(p.budget) && num(p.spent) > 0);
+    q('main').textContent = `Spent ${m(spent)} of ${m(tot)}`;
+    q('sub').textContent = tot > 0 ? `Left of overall budget: ${spent > tot ? '-' + m(spent - tot) + ' (over budget)' : m(tot - spent)}. Planned for people: ${m(planned)}${planned > tot ? ' (more than your overall budget by ' + m(planned - tot) + ')' : ', ' + m(tot - planned) + ' not yet given to anyone'}.` : 'Type an overall gift budget to compare.';
+    q('flag').textContent = over.length ? `Over their own budget: ${over.map((p) => (p.name || 'Unnamed') + ' by ' + m(num(p.spent) - num(p.budget))).join(', ')}.` : list.length ? 'Nobody is over their own budget.' : 'Add a person to start.';
+    root.querySelectorAll('.gbp-card').forEach((c, i) => c.classList.toggle('over', num(list[i].spent) > num(list[i].budget) && num(list[i].spent) > 0));
+    summary = `Gift budget: spent ${m(spent)} of ${m(tot)}; planned ${m(planned)} for ${list.length} people.`;
+  };
+  const render = () => {
+    const box = q('list'); box.innerHTML = '';
+    list.forEach((p, i) => {
+      const c = document.createElement('div'); c.className = 'gbp-card';
+      c.innerHTML = '<div class="gbp-row"><label>Name <input data-f="name" /></label><label>Budget <input data-f="budget" inputmode="decimal" /></label><label>Spent so far <input data-f="spent" inputmode="decimal" /></label><label>Status <select data-f="status"></select></label></div><label>Gift idea <input data-f="idea" /></label><div class="btns"><button type="button" data-del>Remove</button></div>';
+      const sel = c.querySelector('select') as HTMLSelectElement;
+      for (const s of STATUS) { const o = document.createElement('option'); o.textContent = s; sel.append(o); }
+      c.querySelectorAll('[data-f]').forEach((e) => { const f = (e as HTMLElement).dataset.f as keyof P; (e as HTMLInputElement).value = p[f]; e.addEventListener('input', () => { p[f] = (e as HTMLInputElement).value; totals(); save(); }); });
+      (c.querySelector('[data-del]') as HTMLElement).addEventListener('click', () => { list.splice(i, 1); render(); });
+      box.append(c);
+    });
+    totals(); save();
+  };
+  q('add').addEventListener('click', () => { list.push({ name: '', budget: '', spent: '', idea: '', status: 'Idea' }); render(); });
+  for (const s of ['total', 'cur']) k(s).addEventListener('input', () => { totals(); save(); });
+  k('keep').addEventListener('change', save);
+  q('clear').addEventListener('click', () => { if (list.length && !confirm('Delete the whole list and the saved copy?')) return; list = []; k('keep').checked = false; try { localStorage.removeItem(KEY); } catch {} render(); });
+  q('copy').addEventListener('click', () => navigator.clipboard?.writeText(summary));
+  const cell = (v: string | number) => { if (typeof v === 'number') return String(v); let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  q('csv').addEventListener('click', () => {
+    const rows = [['Name', 'Budget', 'Spent', 'Left', 'Status', 'Idea'], ...list.map((p) => [p.name, num(p.budget), num(p.spent), num(p.budget) - num(p.spent), p.status, p.idea]), ['Overall budget', num(k('total').value)]];
+    const text = rows.map((r) => r.map((x) => cell(x)).join(',')).join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = 'gift-budget.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  render();
+</script>

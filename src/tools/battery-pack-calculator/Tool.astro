@@ -1,0 +1,111 @@
+---
+// #T1433 Battery pack calculator
+import { CHEMS } from '../../lib/gaps/battery-pack-calculator';
+---
+<div class="tool-ui bp">
+  <section class="panel">
+    <h3>Your cells and layout</h3>
+    <div class="bp-row">
+      <label>Cell chemistry <select data-k="chem">{CHEMS.map((c) => <option value={c.id}>{c.name}</option>)}<option value="custom">Custom volts</option></select></label>
+      <label>Cells in series (S) <input data-k="s" type="number" inputmode="numeric" min="1" step="1" value="4" /></label>
+      <label>Cells in parallel (P) <input data-k="p" type="number" inputmode="numeric" min="1" step="1" value="2" /></label>
+      <label>Capacity of one cell (Ah) <input data-k="ah" type="number" inputmode="decimal" min="0" step="any" value="100" /></label>
+      <label>Nominal volts per cell <input data-k="vn" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Full volts per cell <input data-k="vf" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Empty volts per cell <input data-k="ve" type="number" inputmode="decimal" min="0" step="any" /></label>
+      <label>Max discharge (C-rate) <input data-k="c" type="number" inputmode="decimal" min="0" step="any" value="1" /></label>
+    </div>
+    <p class="bp-small">Series adds voltage, parallel adds capacity. C-rate is the cell's maximum continuous current as a multiple of its capacity (1C on a 100 Ah cell is 100 A). Take it from the cell datasheet.</p>
+  </section>
+  <section class="panel bp-res" aria-live="polite">
+    <h3>Pack</h3>
+    <p class="bp-name" data-o="name"></p>
+    <dl class="bp-dl">
+      <div><dt>Voltage, nominal</dt><dd data-o="vnom">-</dd></div>
+      <div><dt>Voltage, full</dt><dd data-o="vfull">-</dd></div>
+      <div><dt>Voltage, empty</dt><dd data-o="vempty">-</dd></div>
+      <div><dt>Capacity</dt><dd data-o="ah">-</dd></div>
+      <div><dt>Energy</dt><dd data-o="wh">-</dd></div>
+      <div><dt>Max current</dt><dd data-o="maxa">-</dd></div>
+      <div><dt>Max power</dt><dd data-o="maxw">-</dd></div>
+      <div><dt>Cells</dt><dd data-o="cells">-</dd></div>
+    </dl>
+  </section>
+  <section class="panel">
+    <h3>Runtime at a load</h3>
+    <div class="bp-row">
+      <label>Load (watts) <input data-k="load" type="number" inputmode="decimal" min="0" step="any" value="500" /></label>
+      <label>Usable depth of discharge (%) <input data-k="dod" type="number" inputmode="decimal" min="1" max="100" step="any" value="80" /></label>
+      <label>Inverter efficiency (%) <input data-k="eff" type="number" inputmode="decimal" min="1" max="100" step="any" value="90" /></label>
+    </div>
+    <p class="bp-small">Depth of discharge is how much of the pack you let yourself use. Less than 100% makes the cells last longer. Use 100 for a DC load with no inverter.</p>
+    <p class="bp-out" data-o="run" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Plan a pack from a target</h3>
+    <div class="bp-row">
+      <label>Wanted voltage (V) <input data-k="tv" type="number" inputmode="decimal" min="0" step="any" value="48" /></label>
+      <label>Wanted capacity (Ah) <input data-k="tah" type="number" inputmode="decimal" min="0" step="any" value="200" /></label>
+    </div>
+    <p class="bp-small">Uses the chemistry and the cell capacity above.</p>
+    <p class="bp-out" data-o="plan" aria-live="polite"></p>
+    <div class="bp-btns"><button type="button" class="bp-use">Use this layout above</button></div>
+  </section>
+  <p class="bp-fine">Typical cell voltages (nominal, full, empty): Li-ion 3.6 / 4.2 / 3.0, LiFePO4 3.2 / 3.65 / 2.5, NiMH 1.2, lead-acid 2.0 per cell; cell datasheets and the manufacturer's charge limits, checked 2026-12-07. Check the official source and your cell's datasheet. A real pack needs a battery management system (BMS) and proper fusing; this tool is for planning only. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bp .panel { padding: 16px; }
+  .bp h3 { font-size: 16px; margin: 0 0 10px; }
+  .bp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .bp label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; align-content: start; }
+  .bp input, .bp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .bp input:focus, .bp select:focus { border-color: var(--accent); outline: none; }
+  .bp button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; margin-top: 8px; }
+  .bp-name { font-size: 20px; font-weight: 700; margin: 0 0 10px; }
+  .bp-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; margin: 0; }
+  .bp-dl div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .bp-dl dt { font-size: 13px; color: var(--muted); }
+  .bp-dl dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .bp-small, .bp-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .bp-out { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; white-space: pre-line; }
+</style>
+
+<script>
+  import { CHEMS, pack, runtime, plan, hm } from '../../lib/gaps/battery-pack-calculator';
+  const root = document.querySelector('.bp') as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (k: string) => { const t = inp(k).value.trim(); return t === '' ? NaN : Number(t); };
+  const o = (k: string) => root.querySelector(`[data-o="${k}"]`) as HTMLElement;
+  const f = (x: number, d = 2) => String(+x.toFixed(d));
+  const preset = (setDod: boolean) => {
+    const c = CHEMS.find((x) => x.id === inp('chem').value);
+    if (c) { inp('vn').value = String(c.nom); inp('vf').value = String(c.full); inp('ve').value = String(c.empty); if (setDod) inp('dod').value = String(c.dod * 100); }
+  };
+  let layout = { s: 0, p: 0 };
+  const calc = () => {
+    const s = Math.round(num('s')), p = Math.round(num('p')), ah = num('ah'), vn = num('vn'), vf = num('vf'), ve = num('ve'), c = num('c');
+    const good = [s, p, ah, vn].every((x) => Number.isFinite(x) && x > 0);
+    if (!good) { o('name').textContent = 'Enter cells in series, cells in parallel, cell capacity and volts.'; o('run').textContent = ''; o('plan').textContent = ''; return; }
+    const k = pack({ s, p, vNom: vn, vFull: Number.isFinite(vf) ? vf : vn, vEmpty: Number.isFinite(ve) ? ve : vn, cellAh: ah, cRate: Number.isFinite(c) ? c : 0 });
+    o('name').textContent = `${s}S${p}P pack`;
+    o('vnom').textContent = `${f(k.vNom)} V`; o('vfull').textContent = `${f(k.vFull)} V`; o('vempty').textContent = `${f(k.vEmpty)} V`;
+    o('ah').textContent = `${f(k.ah)} Ah`; o('wh').textContent = k.wh >= 1000 ? `${f(k.kwh, 3)} kWh (${f(k.wh, 0)} Wh)` : `${f(k.wh, 1)} Wh`;
+    o('maxa').textContent = c > 0 ? `${f(k.maxA, 1)} A` : '-'; o('maxw').textContent = c > 0 ? (k.maxW >= 1000 ? `${f(k.maxW / 1000, 2)} kW` : `${f(k.maxW, 0)} W`) : '-';
+    o('cells').textContent = String(k.cells);
+    const load = num('load'), dod = num('dod'), eff = num('eff');
+    if (![load, dod, eff].every((x) => Number.isFinite(x) && x > 0) || dod > 100 || eff > 100) o('run').textContent = 'Enter the load in watts, a depth of discharge and an efficiency (1 to 100).';
+    else {
+      const r = runtime(k.wh, load, dod / 100, eff / 100);
+      o('run').textContent = `Runs ${f(load, 0)} W for about ${hm(r.hours)} (${f(r.hours, 2)} hours).\nUsable energy ${f(r.usable, 0)} Wh; the battery supplies ${f(r.batteryDrawW, 0)} W after inverter losses.` + (c > 0 && r.batteryDrawW / k.vNom > k.maxA ? '\nWarning: that draw is above the pack\'s maximum current.' : '');
+    }
+    const tv = num('tv'), tah = num('tah');
+    if (![tv, tah].every((x) => Number.isFinite(x) && x > 0)) o('plan').textContent = 'Enter a wanted voltage and capacity.';
+    else { const pl = plan(tv, tah, vn, ah); layout = pl; const k2 = pack({ s: pl.s, p: pl.p, vNom: vn, vFull: vn, vEmpty: vn, cellAh: ah, cRate: 0 }); o('plan').textContent = `${pl.s}S${pl.p}P: ${pl.cells} cells, ${f(k2.vNom)} V nominal, ${f(k2.ah)} Ah, ${f(k2.wh, 0)} Wh.`; }
+  };
+  inp('chem').addEventListener('input', () => { preset(true); calc(); });
+  root.querySelectorAll('input').forEach((e) => e.addEventListener('input', () => { if ((e as HTMLInputElement).dataset.k && ['vn', 'vf', 've'].includes((e as HTMLInputElement).dataset.k!)) inp('chem').value = 'custom'; calc(); }));
+  (root.querySelector('.bp-use') as HTMLElement).addEventListener('click', () => { if (layout.s) { inp('s').value = String(layout.s); inp('p').value = String(layout.p); calc(); } });
+  inp('chem').value = 'lifepo4'; preset(false); calc();
+</script>

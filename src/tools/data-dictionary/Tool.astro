@@ -47,6 +47,7 @@ import DataFile from '../../components/DataFile.astro';
     <div class="ax-row" style="margin-top:8px">
       <button type="button" class="btn small ddg-copy">Copy</button>
       <button type="button" class="btn secondary small ddg-dl">Download .md</button>
+      <button type="button" class="btn secondary small ddg-pdf">Download PDF</button>
       <span class="ax-help ddg-done" style="margin:0" aria-live="polite"></span>
     </div>
   </div>
@@ -68,7 +69,7 @@ import DataFile from '../../components/DataFile.astro';
 <script>
   import { readTable } from '../../lib/sci/tableconv';
   import { describe, toMarkdown, toCsv, toSchema, typeText, EXAMPLE, type ColInfo, type Meta } from '../../lib/sci/datadict';
-  import { save } from '../../lib/report';
+  import { save, toPdf } from '../../lib/report';
 
   const root = document.querySelector<HTMLElement>('.ddg')!;
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
@@ -173,6 +174,19 @@ import DataFile from '../../components/DataFile.astro';
     if (!text) return;
     const nm = (q<HTMLInputElement>('.ddg-name').value.trim().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'data').slice(0, 50);
     save(new Blob([fmt === 'csv' ? '\ufeff' + text : text], { type: EXT[fmt][1] }), fmt === 'json' ? `${nm}.schema.json` : `${nm}-dictionary.${EXT[fmt][0]}`, EXT[fmt][1]);
+  });
+
+  q('.ddg-pdf').addEventListener('click', async () => {
+    if (!cols.length) return;
+    const nm = q<HTMLInputElement>('.ddg-name').value.trim();
+    const about = q<HTMLInputElement>('.ddg-about').value.trim();
+    const rows = cols.map((c) => { const m = meta(c.name); const rng = c.type === 'integer' || c.type === 'number' ? `${num(c.min)} to ${num(c.max)}; mean ${num(c.mean)}` : c.allowed ? c.allowed.slice(0, 6).map(([x, n]) => `${x} (${n})`).join(', ') : c.examples.slice(0, 3).join(', ');
+      return [m.title ? `${c.name} (${m.title})` : c.name, typeText(c.type), m.unit, m.description, `${c.missing}`, rng]; });
+    const { bytes } = await toPdf(`Codebook${nm ? ': ' + nm : ''}`, [
+      { title: 'Dataset', text: [about || 'No description given.'], facts: [['Rows', String(nRows)], ['Columns', String(cols.length)], ['Missing codes', missingCodes.join(', ') || 'blank only']] },
+      { title: 'Variables', table: { head: ['Variable', 'Type', 'Unit', 'Description', 'Missing', 'Range or values'], rows } },
+    ], 'Made with fibub.com Data dictionary generator');
+    save(bytes, `${(nm.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'data').slice(0, 50)}-codebook.pdf`, 'application/pdf');
   });
 
   input.value = EXAMPLE;

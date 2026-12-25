@@ -56,6 +56,16 @@ For the three made-up fossils, with smearing and 95 % intervals:
 - Report the interval, not only the point estimate, and say which correction you used.
 - Ordinary least squares is the usual choice for prediction. Reduced major axis lines describe scaling, but are not meant for predicting one variable from the other.
 
+## Recovering an equation a paper did not print
+
+Papers often give estimated masses beside the bone measurements they came from but cite the regression
+only by name. Because two numbers fix a straight line on log-log axes, any paper with three or more such
+pairs hands you its equation: paste the measurement and mass columns into **Fit my reference specimens**
+and read the slope and intercept off. A %SEE near zero means the "data" were produced by one formula, so
+the recovery is exact rather than approximate - and then **Type an equation** inverts it, which turns a
+printed mass into the measurement that must have been used. That is how a circumference printed in the
+wrong unit shows up: the mass implies one value and the text states another ten times larger.
+
 ## FAQ
 
 **Why is the interval not symmetric?** It is symmetric on the log scale, so in kilograms it stretches further upwards.

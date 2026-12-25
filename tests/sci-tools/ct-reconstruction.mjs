@@ -18,4 +18,18 @@ export default async (check) => {
   check('ct: windows roll off the high frequencies', (() => { const P = 256, R = C.filterResponse(P, 'ramp'), S = C.filterResponse(P, 'shepp'), Co = C.filterResponse(P, 'cosine'), Hn = C.filterResponse(P, 'hann'); return near(S[128], R[128] * 2 / Math.PI, 1e-12) && near(Co[128], 0, 1e-12) && near(Hn[128], 0, 1e-12) && near(Hn[64], R[64] * 0.5, 1e-12); })());
   check('ct: fewer angles and noise give a worse image', (() => { const img = C.rasterise(e, N); const t8 = C.angles(12); const few = C.rmse(C.fbp(C.sinogram(e, t8, N), t8, N, 'ramp'), img, N), full = C.rmse(r, img, N), noisy = C.rmse(C.fbp(C.sinogram(e, th, N, 0.02), th, N, 'ramp'), img, N); return few > full && noisy > full && near(full, 0.0900194, 1e-6); })());
   check('ct: noise is repeatable', C.sinogram(e, th, N, 0.02)[3][20] === C.sinogram(e, th, N, 0.02)[3][20]);
+  // Added with the blog article on sparse-view and limited-angle CT (PLOS ONE 20(7): e0327666): removing
+  // information must always cost quality, both when projections are dropped and when the wedge narrows.
+  {
+    const N2 = 128, img2 = C.rasterise(e, N2);
+    const psnr = (ths) => 20 * Math.log10(1 / C.rmse(C.fbp(C.sinogram(e, ths, N2), ths, N2, 'ramp'), img2, N2));
+    const views = [4, 6, 8, 10, 12, 20, 30, 60, 90].map((n) => psnr(C.angles(n, 180)));
+    check('ct: PSNR rises at every step as projections are added', views.every((v, i) => i === 0 || v > views[i - 1]));
+    const ranges = [165, 150, 135, 120, 105, 90, 75, 60].map((d) => psnr(C.angles(8, d)));
+    check('ct: PSNR falls at every step as the angular range narrows (8 projections)', ranges.every((v, i) => i === 0 || v < ranges[i - 1]));
+    check('ct: limited-angle anchors (8 projections, 128 grid, ramp)', near(psnr(C.angles(8, 180)), 9.743, 5e-3) && near(psnr(C.angles(8, 90)), 8.607, 5e-3));
+    const hann = (ths) => 20 * Math.log10(1 / C.rmse(C.fbp(C.sinogram(e, ths, N2), ths, N2, 'hann'), img2, N2));
+    check('ct: the Hann filter beats the ramp when projections are scarce and loses when they are plentiful',
+      hann(C.angles(10, 180)) > psnr(C.angles(10, 180)) && hann(C.angles(90, 180)) < psnr(C.angles(90, 180)));
+  }
 };

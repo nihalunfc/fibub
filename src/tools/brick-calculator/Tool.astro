@@ -1,0 +1,101 @@
+---
+// #T1218 Brick calculator
+---
+<div class="tool-ui brc">
+  <section class="panel">
+    <h3>The wall</h3>
+    <div class="brc-row">
+      <label>Units<select data-k="units"><option value="m">Metric (metres)</option><option value="us">US (feet)</option></select></label>
+      <label><span class="brc-u1">Wall length (m)</span><input data-k="len" inputmode="decimal" value="10" /></label>
+      <label><span class="brc-u2">Wall height (m)</span><input data-k="ht" inputmode="decimal" value="2.5" /></label>
+      <label>Doors<input data-k="dn" inputmode="numeric" value="1" /></label>
+      <label><span class="brc-u3">Door width (m)</span><input data-k="dw" inputmode="decimal" value="0.9" /></label>
+      <label><span class="brc-u4">Door height (m)</span><input data-k="dh" inputmode="decimal" value="2.1" /></label>
+      <label>Windows<input data-k="wn" inputmode="numeric" value="1" /></label>
+      <label><span class="brc-u5">Window width (m)</span><input data-k="ww" inputmode="decimal" value="1.2" /></label>
+      <label><span class="brc-u6">Window height (m)</span><input data-k="wh" inputmode="decimal" value="1.2" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Brick, joint and mortar</h3>
+    <div class="brc-row">
+      <label>Brick or block<select data-k="type"></select></label>
+      <label>Length (mm)<input data-k="bl" inputmode="decimal" /></label>
+      <label>Width (mm)<input data-k="bw" inputmode="decimal" /></label>
+      <label>Height (mm)<input data-k="bh" inputmode="decimal" /></label>
+      <label>Mortar joint (mm)<input data-k="j" inputmode="decimal" value="10" /></label>
+      <label>Wall thickness<select data-k="skins"><option value="1">One brick thick (single skin)</option><option value="2">Two bricks thick (double skin)</option></select></label>
+      <label>Waste (%)<input data-k="waste" inputmode="decimal" value="5" /></label>
+      <label>Mortar mix (cement : sand)<select data-k="mix"><option value="1:3">1 : 3 (strong)</option><option value="1:4" selected>1 : 4</option><option value="1:5">1 : 5</option><option value="1:6">1 : 6 (weak)</option></select></label>
+    </div>
+    <p class="brc-small">Brick sizes are the real sizes in millimetres (the listed US sizes are converted from inches). The joint is the mortar gap between bricks: 10 mm (3/8 in) is the usual size.</p>
+  </section>
+  <section class="panel brc-res" aria-live="polite">
+    <p class="brc-big brc-main"></p>
+    <p class="brc-line brc-l1"></p>
+    <p class="brc-line brc-l2"></p>
+    <p class="brc-say brc-work"></p>
+    <div class="brc-btns"><button type="button" class="brc-copy">Copy result</button><button type="button" class="brc-reset">Reset</button></div>
+  </section>
+  <p class="brc-fine">Mortar quantities use fibub's rules of thumb: dry cement and sand volume is 1.27 times the wet mortar in the joints, cement 1,440 kg/m³, sand 1,600 kg/m³, 50 kg bags. Brick sizes are typical catalogue sizes; your supplier's bricks vary (checked 2026-12-05). Check the official source and local building rules; walls that carry loads need an engineer. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .brc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .brc .panel { padding: 16px; }
+  .brc h3 { font-size: 16px; margin: 0 0 10px; }
+  .brc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .brc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .brc input, .brc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .brc input:focus, .brc select:focus { border-color: var(--accent); outline: none; }
+  .brc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .brc button.brc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .brc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .brc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .brc-big { font-size: 22px; font-weight: 700; }
+  .brc-small, .brc-fine, .brc-say { color: var(--muted); font-size: 13px; }
+  .brc-small { margin: 10px 0 0; }
+  .brc-fine { margin: 0; }
+</style>
+
+<script>
+  import { BRICKS, brickWall } from '../../lib/everyday/brick-calculator';
+  const root = document.querySelector('.brc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const FT = 0.3048;
+  el('type').innerHTML = BRICKS.map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+  el('type').value = 'uk';
+  const fillSize = () => { const b = BRICKS.find((x) => x.id === el('type').value)!; el('bl').value = String(b.l); el('bw').value = String(b.w); el('bh').value = String(b.h); el('j').value = String(b.joint); };
+  let text = '';
+  const show = (main: string, l1 = '', l2 = '', w = '') => { out('brc-main').textContent = main; out('brc-l1').textContent = l1; out('brc-l2').textContent = l2; out('brc-work').textContent = w; text = l1 ? [main, l1, l2].join(' ') : ''; };
+  const calc = () => {
+    const us = el('units').value === 'us', L = us ? FT : 1, v = (k: string) => num(el(k).value);
+    const len = v('len') * L, ht = v('ht') * L, dn = v('dn') || 0, wn = v('wn') || 0;
+    const open = dn * v('dw') * v('dh') * L * L + wn * v('ww') * v('wh') * L * L;
+    if (!(len > 0) || !(ht > 0)) return show('Type the wall length and height (numbers above 0).');
+    if (len > 500 * L || ht > 100 * L) return show('That is bigger than a wall for a home: check the sizes.');
+    if (!(open >= 0) || !(dn >= 0) || !(wn >= 0)) return show('Doors, windows and their sizes cannot be negative or blank.');
+    const area = len * ht - open;
+    if (!(area > 0)) return show('The doors and windows are bigger than the wall: check the sizes.');
+    const l = v('bl'), w = v('bw'), h = v('bh'), j = v('j'), waste = v('waste');
+    if (!(l > 0 && w > 0 && h > 0) || !(j >= 0)) return show('Type the brick length, width and height (above 0) and a joint of 0 or more.');
+    if (!(waste >= 0 && waste <= 100)) return show('Waste must be between 0 and 100 percent.');
+    const [cp, sp] = el('mix').value.split(':').map(Number);
+    const r = brickWall({ area, l, w, h, joint: j, waste, skins: +el('skins').value, cementParts: cp, sandParts: sp });
+    const areaTxt = us ? `${n(area / (FT * FT), 1)} sq ft` : `${n(area, 2)} m²`;
+    show(`${n(r.count, 0)} ${el('type').value === 'cmu' ? 'blocks' : 'bricks'} for ${areaTxt} of wall`,
+      `Mortar: ${n(r.mortar, 3)} m³ wet (${n(r.mortar * 35.3147, 1)} cu ft). Dry mix for 1 : ${sp / cp}: cement ${n(r.cementM3, 3)} m³ = ${n(r.cementKg, 0)} kg = ${r.bags} bags of 50 kg, sand ${n(r.sandM3, 3)} m³ = ${n(r.sandKg, 0)} kg.`,
+      `Includes ${n(waste, 0)}% waste for breakage and cuts (${n(r.exact, 0)} without waste). Wall area ${areaTxt} after taking off ${us ? n(open / (FT * FT), 1) + ' sq ft' : n(open, 2) + ' m²'} of doors and windows.`,
+      `Working: each brick with its joints covers ${n(r.unit * 1e4, 1)} cm² of wall; ${n(area * 1e4, 0)} ÷ ${n(r.unit * 1e4, 1)} = ${n(r.exact / +el('skins').value, 0)}${el('skins').value === '2' ? ' × 2 skins' : ''}. Mortar = wall volume ${n(r.wallM3, 3)} m³ − bricks ${n(r.wallM3 - r.mortar, 3)} m³, × 1.27 for dry materials.`);
+  };
+  const labels = () => { const us = el('units').value === 'us', u = us ? 'ft' : 'm'; ['Wall length', 'Wall height', 'Door width', 'Door height', 'Window width', 'Window height'].forEach((t, i) => (out('brc-u' + (i + 1)).textContent = `${t} (${u})`)); };
+  el('units').addEventListener('change', () => { const f = el('units').value === 'us' ? 1 / FT : FT; for (const k of ['len', 'ht', 'dw', 'dh', 'ww', 'wh']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(x * f).toFixed(2)); } labels(); calc(); });
+  el('type').addEventListener('change', () => { fillSize(); calc(); });
+  root.addEventListener('input', calc);
+  (root.querySelector('.brc-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'm', len: '10', ht: '2.5', dn: '1', dw: '0.9', dh: '2.1', wn: '1', ww: '1.2', wh: '1.2', type: 'uk', skins: '1', waste: '5', mix: '1:4' })) el(k).value = x; fillSize(); labels(); calc(); });
+  (root.querySelector('.brc-copy') as HTMLElement).addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } } });
+  fillSize(); labels(); calc();
+</script>

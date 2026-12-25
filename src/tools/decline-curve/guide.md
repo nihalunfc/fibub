@@ -43,7 +43,7 @@ Check the reservoir's flow from a shut-in test in the [[well-test-analyser]], an
 2. **Units**: say what the time column counts and whether the rate is per day, per month or per year. The volume unit (bbl, Mscf, m³) is only a label.
 3. **Model for the forecast**: the table at the bottom always shows all three, so you can compare their fits and EUR.
 4. **Fit to**: rates (standard least squares) or log of rates, which gives late, low rates more weight. Try both; a big difference means the data do not pin the curve down well.
-5. **Largest b allowed**: b above 1 often appears in tight and shale wells during long transient flow. It can give a very large EUR, so use a **terminal decline** (for example 6 % per year) to switch to exponential decline later in life.
+5. **Largest b allowed**: b above 1 often appears in tight and shale wells during long transient flow. It can give a very large EUR, so use a **terminal decline** (for example 6 % per year) to switch to exponential decline later in life. The 6 setting is there to match a published fit, because papers on shale wells often report b above 2; at that point qi and the decline rate are barely identifiable on their own, though the volume they imply is, so read the forecast and not the parameters.
 6. **Use points from**: leave out early clean-up or ramp-up months.
 7. **Economic limit** and **longest forecast** decide where the forecast stops.
 

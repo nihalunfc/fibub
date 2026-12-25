@@ -1,0 +1,110 @@
+---
+// #T1502 Sound meter
+// Decibel meter from the microphone: RMS -> dBFS, A-weighting, calibration offset, min/avg/max, Leq, graph. Nothing is recorded or sent.
+import '../../styles/astro.css';
+import { REFERENCE } from '../../lib/gaps/sound-meter';
+---
+<div class="tool-ui ax sm">
+  <div class="ax-card">
+    <div class="ax-row">
+      <button type="button" class="btn sm-on">Start listening</button>
+      <button type="button" class="btn secondary small sm-reset" disabled>Reset min, avg, max</button>
+    </div>
+    <p class="ax-err sm-err" hidden role="status"></p>
+    <p class="ax-big sm-big" aria-live="off">-- dB</p>
+    <p class="ax-help sm-sub">Estimated level. Press Start and allow the microphone. Sound is measured live and never recorded or sent anywhere.</p>
+    <canvas class="ax-fig sm-cv" width="720" height="220" aria-label="Level over the last minute"></canvas>
+    <dl class="ax-facts" style="margin-top:12px">
+      <div><dt>Lowest</dt><dd class="sm-min">--</dd></div>
+      <div><dt>Average</dt><dd class="sm-avg">--</dd></div>
+      <div><dt>Highest</dt><dd class="sm-max">--</dd></div>
+      <div><dt>Leq (session)</dt><dd class="sm-leq">--</dd></div>
+    </dl>
+    <p class="ax-help sm-time"></p>
+  </div>
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="ax-grid">
+      <label>Weighting
+        <select class="sm-w"><option value="A">A-weighted (dBA)</option><option value="Z">None (flat, dB)</option></select>
+      </label>
+      <label>Calibration offset (dB)
+        <input class="sm-off" type="number" inputmode="decimal" value="94" min="40" max="140" step="1" />
+      </label>
+    </div>
+    <p class="ax-help">A-weighting makes the meter hear like an ear does, with low rumble and very high squeal counted less (IEC 61672-1). The offset turns the microphone's digital level (dBFS, 0 is the loudest the phone can record) into an estimate of real sound level. Phones differ, often by 10 dB or more, and many apply their own volume control, so <b>treat this as a rough guide, not a measurement</b>. To calibrate, hold a trusted meter next to the phone, play a steady sound, and change the offset until the numbers match. 94 is only a starting guess.</p>
+  </div>
+  <div class="ax-card">
+    <h2>How loud is that?</h2>
+    <div class="ax-scroll"><table class="sm-ref"><thead><tr><th class="r">dB</th><th>Typical sound</th></tr></thead>
+      <tbody>{REFERENCE.map((r) => <tr data-db={r.db}><td class="r">{r.db}</td><td>{r.what}</td></tr>)}</tbody></table></div>
+    <p class="ax-help sm-risk"></p>
+    <p class="ax-help">Reference levels are typical values. 85 dBA over 8 hours, with the safe time halving for every 3 dB more, is the NIOSH recommended exposure limit (NIOSH Criteria for a Recommended Standard, 1998, checked 2026-12-07). Check the official source for workplace limits where you live.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sm-big { font-size: clamp(40px, 12vw, 72px); margin: 14px 0 0; text-align: center; }
+  .sm-sub { text-align: center; }
+  .sm .btn.small { padding: 9px 14px; font-size: 14px; min-height: 44px; }
+  .sm-ref tr.sm-now td { background: var(--accent); color: var(--accent-ink); font-weight: 650; }
+</style>
+
+<script>
+  import { aWeightFilter, applyFilter, rms, dbfs, estimateDb, newStats, addLevel, avgDb, leq, nearestRef, safeHours, REFERENCE } from '../../lib/gaps/sound-meter';
+  const root = document.querySelector('.sm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const err = q('.sm-err'), big = q('.sm-big'), sub = q('.sm-sub'), cv = q<HTMLCanvasElement>('.sm-cv'), wSel = q<HTMLSelectElement>('.sm-w'), offIn = q<HTMLInputElement>('.sm-off');
+  let ctx: AudioContext | null = null, stream: MediaStream | null = null, timer = 0, stats = newStats(), series: number[] = [], t0 = 0, filt: ReturnType<typeof aWeightFilter> | null = null;
+  const f1 = (v: number) => (Number.isFinite(v) ? v.toFixed(1) : '--');
+  const unit = () => (wSel.value === 'A' ? 'dBA' : 'dB');
+  function show(db: number) {
+    big.textContent = `${Math.round(db)} ${unit()}`;
+    q('.sm-min').textContent = f1(stats.min); q('.sm-max').textContent = f1(stats.max); q('.sm-avg').textContent = f1(avgDb(stats)); q('.sm-leq').textContent = f1(leq(stats));
+    q('.sm-time').textContent = `Listening for ${Math.round((performance.now() - t0) / 1000)} s. Leq is the steady level with the same energy as everything heard since you started or reset.`;
+    root.querySelectorAll('.sm-ref tr').forEach((r) => r.classList.remove('sm-now'));
+    q('.sm-ref tbody').children[nearestRef(db)].classList.add('sm-now');
+    q('.sm-risk').textContent = db >= 80 ? `At ${Math.round(db)} ${unit()} the NIOSH safe listening time is about ${safeHours(db) >= 1 ? safeHours(db).toFixed(1) + ' hours' : Math.max(1, Math.round(safeHours(db) * 60)) + ' minutes'} a day.` : '';
+    sub.textContent = 'Estimated level (see the calibration note below). Not a certified measurement.';
+  }
+  function draw() {
+    const g = cv.getContext('2d')!, w = cv.width, h = cv.height, cs = getComputedStyle(root);
+    const ink = cs.getPropertyValue('--ink').trim() || '#000', muted = cs.getPropertyValue('--muted').trim() || '#666', acc = cs.getPropertyValue('--accent').trim() || '#06c', line = cs.getPropertyValue('--line').trim() || '#ccc';
+    g.clearRect(0, 0, w, h); g.font = '16px system-ui, sans-serif'; g.lineWidth = 1;
+    const y = (db: number) => h - 22 - ((Math.min(130, Math.max(20, db)) - 20) / 110) * (h - 34);
+    for (const db of [30, 50, 70, 90, 110]) { g.strokeStyle = line; g.beginPath(); g.moveTo(40, y(db)); g.lineTo(w, y(db)); g.stroke(); g.fillStyle = muted; g.fillText(String(db), 4, y(db) + 5); }
+    g.strokeStyle = '#c0392b'; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(40, y(85)); g.lineTo(w, y(85)); g.stroke(); g.setLineDash([]);
+    if (series.length < 2) return;
+    g.strokeStyle = acc; g.lineWidth = 2.5; g.beginPath();
+    series.forEach((v, i) => { const x = 40 + (i / 599) * (w - 40); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.stroke(); void ink;
+  }
+  function tick(an: AnalyserNode, buf: Float32Array) {
+    an.getFloatTimeDomainData(buf);
+    const x = wSel.value === 'A' && filt ? applyFilter(filt, buf) : buf;
+    const db = estimateDb(dbfs(rms(x, buf.length / 2)), Number(offIn.value) || 0);
+    stats = addLevel(stats, db); series.push(db); if (series.length > 600) series.shift();
+    show(db); draw();
+  }
+  async function start() {
+    err.hidden = true;
+    if (!navigator.mediaDevices?.getUserMedia) { err.hidden = false; err.textContent = 'This browser cannot reach a microphone here. Use a recent browser on an https page.'; return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch { err.hidden = false; err.textContent = 'The microphone was not allowed or was not found. Allow it in your browser settings and try again.'; return; }
+    ctx = new AudioContext(); void ctx.resume();
+    filt = aWeightFilter(ctx.sampleRate);
+    const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0; src.connect(an);
+    const buf = new Float32Array(an.fftSize);
+    t0 = performance.now(); stats = newStats(); series = [];
+    timer = window.setInterval(() => tick(an, buf), 100);
+    const b = q<HTMLButtonElement>('.sm-on'); b.textContent = 'Stop'; q<HTMLButtonElement>('.sm-reset').disabled = false;
+  }
+  function stop() {
+    clearInterval(timer); stream?.getTracks().forEach((t) => t.stop()); void ctx?.close(); ctx = null; stream = null;
+    q('.sm-on').textContent = 'Start listening'; sub.textContent = 'Stopped. Nothing was recorded.';
+  }
+  q('.sm-on').addEventListener('click', () => (stream ? stop() : start()));
+  q('.sm-reset').addEventListener('click', () => { stats = newStats(); series = []; t0 = performance.now(); ['min', 'avg', 'max', 'leq'].forEach((k) => (q('.sm-' + k).textContent = '--')); draw(); });
+  wSel.addEventListener('change', () => { stats = newStats(); series = []; });
+  void REFERENCE; draw();
+  window.addEventListener('pagehide', () => { if (stream) stop(); });
+</script>

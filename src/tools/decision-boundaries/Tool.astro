@@ -1,0 +1,242 @@
+---
+// #T1954 Decision boundaries: tap points, see how seven classifiers carve up the plane.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax db">
+  <div class="ax-card">
+    <label class="db-ex">Example
+      <select class="db-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help db-exn"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Points</h2>
+    <div class="ax-grid">
+      <label>Dataset
+        <select class="db-ds">
+          <option value="blobs2">Two blobs</option><option value="blobs3">Three blobs</option><option value="moons">Two moons</option><option value="circles">Circle in a ring</option><option value="xor">XOR (checkerboard)</option><option value="spiral">Two spirals</option><option value="mine">My points (start empty)</option>
+        </select></label>
+      <label>Noise <output class="db-o-noise"></output><input class="db-noise" type="range" min="0" max="1" step="0.05" value="0.3" /></label>
+      <label>Number of points <output class="db-o-n"></output><input class="db-n" type="range" min="20" max="300" step="10" value="120" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small db-new">New random points</button>
+      <label class="ax-check"><input type="checkbox" class="db-split" checked /> Hold back 30% to test</label>
+    </div>
+    <p class="ax-help">Test points are drawn as open shapes and are never used for training.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><span class="db-lab">Tap the picture to</span>
+      <div class="ax-seg db-tap" role="group" aria-label="Tap action">
+        <button type="button" data-t="0" aria-pressed="false">Add class 1</button>
+        <button type="button" data-t="1" aria-pressed="false">Add class 2</button>
+        <button type="button" data-t="2" aria-pressed="false">Add class 3</button>
+        <button type="button" data-t="read" aria-pressed="true">Read</button>
+      </div>
+      <button type="button" class="btn secondary small db-undo">Undo point</button>
+    </div>
+    <canvas class="db-cv" role="img" aria-label="Decision boundary picture"></canvas>
+    <p class="db-read" aria-live="polite">Tap the picture to read the model's class probabilities at that spot.</p>
+    <p class="db-msg" hidden></p>
+    <p class="db-leg"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-seg db-model" role="group" aria-label="Model">
+      <button type="button" data-m="logistic" aria-pressed="true">Logistic</button>
+      <button type="button" data-m="knn" aria-pressed="false">k-NN</button>
+      <button type="button" data-m="lsvm" aria-pressed="false">Linear SVM</button>
+      <button type="button" data-m="rsvm" aria-pressed="false">RBF SVM</button>
+      <button type="button" data-m="tree" aria-pressed="false">Tree</button>
+      <button type="button" data-m="nb" aria-pressed="false">Naive Bayes</button>
+      <button type="button" data-m="nn" aria-pressed="false">Neural net</button>
+    </div>
+    <p class="ax-help db-mdesc"></p>
+    <div class="db-sl">
+      <label class="db-p db-p-logistic">Polynomial degree <output></output><input class="db-degree" type="range" min="1" max="6" step="1" value="1" /></label>
+      <label class="db-p db-p-logistic">Penalty λ (log 10) <output></output><input class="db-lam" type="range" min="-4" max="0" step="0.25" value="-3" /></label>
+      <label class="db-p db-p-knn">Neighbours k <output></output><input class="db-k" type="range" min="1" max="51" step="2" value="5" /></label>
+      <label class="db-p db-p-lsvm db-p-rsvm">Cost C (log 10) <output></output><input class="db-C" type="range" min="-2" max="3" step="0.25" value="0" /></label>
+      <label class="db-p db-p-rsvm">Kernel width γ (log 10) <output></output><input class="db-gam" type="range" min="-1.5" max="3" step="0.25" value="0.5" /></label>
+      <label class="db-p db-p-tree">Maximum depth <output></output><input class="db-depth" type="range" min="1" max="12" step="1" value="3" /></label>
+      <label class="db-p db-p-nn">Hidden units per layer <output></output><input class="db-hid" type="range" min="1" max="16" step="1" value="6" /></label>
+      <label class="db-p db-p-nn">Hidden layers <output></output><input class="db-lay" type="range" min="0" max="2" step="1" value="1" /></label>
+    </div>
+    <div class="ax-row db-p db-p-nn" style="margin-top:10px"><button type="button" class="btn small db-train">Train</button><button type="button" class="btn secondary small db-nnreset">Restart weights</button></div>
+    <dl class="ax-facts db-facts"></dl>
+    <p class="db-over" hidden></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary db-png">PNG</button> <button type="button" class="btn secondary db-csv">Points CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .db-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .db-lab { font-size: 14px; color: var(--muted); }
+  .db-cv { display: block; max-width: 100%; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .db-read { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-height: 1.4em; }
+  .db-msg { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .db-over { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .db-msg[hidden], .db-over[hidden], .db-p[hidden] { display: none; }
+  .db-leg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: 14px; }
+  .db-leg i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 6px; border-radius: 50%; }
+  .db-model { margin-top: 4px; }
+  .db-sl { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); margin-top: 10px; }
+  .db-sl label, .ax-grid label:has(input[type=range]) { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .db-sl input[type=range], .ax-grid input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .db output { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .db-facts { margin-top: 14px; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/decision-boundaries';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.db') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = (s: string) => Array.from(root.querySelectorAll(s)) as HTMLElement[];
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  type MKind = 'logistic' | 'knn' | 'lsvm' | 'rsvm' | 'tree' | 'nb' | 'nn';
+  const MD: Record<MKind, string> = {
+    logistic: 'Logistic regression draws a straight line (or, with higher polynomial degree, a curve made from powers of x and y). The shading is its probability.',
+    knn: 'k-nearest neighbours asks the k closest training points to vote. Small k follows every point; large k smooths. There is no training at all.',
+    lsvm: 'A linear support vector machine draws the straight line with the widest empty street (margin) between the classes. Ringed points are the support vectors that hold the street in place.',
+    rsvm: 'An RBF support vector machine bends the boundary around points. Cost C says how much a point inside the street is punished; γ says how local each point\'s influence is.',
+    tree: 'A decision tree cuts the plane with vertical and horizontal lines, one question at a time, choosing each cut to make the two sides as pure as possible (Gini impurity).',
+    nb: 'Gaussian naive Bayes fits a bell curve to each class in x and in y separately and multiplies them, assuming x and y are unrelated within a class.',
+    nn: 'A small neural network with tanh units learns its own curved features. Press Train and watch the boundary bend into shape; the loss falls as it learns.',
+  };
+  const MK = ['Dataset', 'Model'];
+  type Ex = { id: string; name: string; note: string; ds: D.Kind; noise: number; n: number; m: MKind; p?: Record<string, number>; broken?: boolean; split?: boolean };
+  const EX: Ex[] = [
+    { id: 'blobs', name: 'Two blobs: a straight line is enough', note: 'Two well-separated groups: logistic regression finds a line between them and the shading fades near it.', ds: 'blobs2', noise: 0.3, n: 100, m: 'logistic' },
+    { id: 'moons', name: 'Two moons with k-NN (k = 15)', note: 'k-nearest neighbours bends round the two crescents. Try k = 1 and then k = 51 to see noise followed, then smoothed away.', ds: 'moons', noise: 0.4, n: 160, m: 'knn', p: { k: 15 } },
+    { id: 'circles', name: 'Circle in a ring: add squared features', note: 'A straight line cannot enclose a circle, but logistic regression with polynomial degree 2 can: x² + y² is a feature.', ds: 'circles', noise: 0.3, n: 140, m: 'logistic', p: { degree: 2 } },
+    { id: 'spiral', name: 'Two spirals with an RBF SVM', note: 'The hardest picture here. An RBF SVM with a large γ can follow the arms; raise C until the training accuracy is high, then check the test accuracy.', ds: 'spiral', noise: 0.3, n: 240, m: 'rsvm', p: { C: 2, gam: 1.75 } },
+    { id: 'three', name: 'Three blobs with naive Bayes', note: 'Three classes: the boundaries are gentle curves because each class is a bell curve in x and y.', ds: 'blobs3', noise: 0.4, n: 120, m: 'nb' },
+    { id: 'tree', name: 'A decision tree on moons', note: 'The dashed lines are the tree\'s cuts. Depth 1 is one cut; deeper trees carve staircase boundaries.', ds: 'moons', noise: 0.3, n: 140, m: 'tree', p: { depth: 4 } },
+    { id: 'net', name: 'A neural net on moons', note: 'Press Train. With 6 hidden units the net learns a curved boundary in a second or two.', ds: 'moons', noise: 0.3, n: 140, m: 'nn', p: { hid: 8, lay: 1 } },
+    { id: 'svm', name: 'Linear SVM: the widest street', note: 'Solid line: the boundary. Dashed lines: the edges of the street (margin). Ringed points are the support vectors.', ds: 'blobs2', noise: 0.5, n: 60, m: 'lsvm', p: { C: 0 } },
+    { id: 'xor', name: 'Broken: XOR defeats any linear model', broken: true, note: 'The two classes sit on opposite corners. No straight line gets more than about 3 of 4 corners right, whatever the cost or penalty. Switch to degree 2, an RBF SVM, a tree or the neural net and it is solved at once.', ds: 'xor', noise: 0.3, n: 120, m: 'logistic', p: { degree: 1 } },
+    { id: 'gamma', name: 'Broken: RBF with a huge γ memorises', broken: true, note: 'γ = 500 makes every point its own island: the training accuracy is 100% but the boundary is a mess and the test accuracy drops. Slide γ down to about 1 and the test accuracy recovers.', ds: 'blobs2', noise: 0.9, n: 120, m: 'rsvm', p: { C: 3, gam: 2.7 } },
+    { id: 'k1', name: 'Broken: k = 1 and a deep tree overfit', broken: true, note: 'With k = 1 every training point is right by definition, so training accuracy is 100% and means nothing: look at the test accuracy and the islands around single points. Switch to Tree and drag the depth to 12 for the same effect.', ds: 'blobs2', noise: 0.9, n: 120, m: 'knn', p: { k: 1 } },
+  ];
+  q('.db-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  void MK;
+
+  let pts: D.Pt[] = [], seed = 1, kind: D.Kind = 'blobs2', mk: MKind = 'logistic', tap = 'read', model: D.Model | null = null, train: D.Pt[] = [], test: D.Pt[] = [], K = 2, G = 90, probs = new Float32Array(0), scoreGrid: Float32Array | null = null, net: D.Net | null = null, training = false, raf = 0, timer = 0, epochs = 0, mine: D.Pt[] = [];
+  const val = (s: string) => Number(inp(s).value);
+  const palCols = () => (document.documentElement.dataset.theme === 'dark' ? ['#56B4E9', '#E69F00', '#4fd1a0'] : ['#0072B2', '#D55E00', '#009E73']);
+  const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+  function labels() {
+    q('.db-o-noise').textContent = String(val('.db-noise')); q('.db-o-n').textContent = String(val('.db-n'));
+    const set = (s: string, t: string) => { q(s).parentElement!.querySelector('output')!.textContent = t; };
+    set('.db-degree', String(val('.db-degree'))); set('.db-lam', '10^' + val('.db-lam') + ' = ' + (10 ** val('.db-lam')).toPrecision(2)); set('.db-k', String(val('.db-k'))); set('.db-C', (10 ** val('.db-C')).toPrecision(3)); set('.db-gam', (10 ** val('.db-gam')).toPrecision(3)); set('.db-depth', String(val('.db-depth'))); set('.db-hid', String(val('.db-hid'))); set('.db-lay', String(val('.db-lay')));
+  }
+  function regen() {
+    kind = q<HTMLSelectElement>('.db-ds').value as D.Kind;
+    pts = kind === 'mine' ? mine.slice() : D.dataset(kind, val('.db-n'), val('.db-noise'), seed); if (kind !== 'mine') mine = pts.map((p) => ({ ...p }));
+    refit(true);
+  }
+  function setModel(m: MKind) {
+    mk = m; qa('.db-model button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    qa('.db-p').forEach((e) => e.toggleAttribute('hidden', !e.classList.contains('db-p-' + m))); q('.db-mdesc').textContent = MD[m]; stopTrain(); net = null; refit(true);
+  }
+  function stopTrain() { training = false; cancelAnimationFrame(raf); q('.db-train').textContent = 'Train'; }
+  function refit(rebuildNet = false) {
+    labels(); clearTimeout(timer);
+    K = Math.max(2, ...pts.map((p) => p.c + 1));
+    if (q<HTMLInputElement>('.db-split').checked && pts.length >= 10) { const s = D.split(pts, 0.3, 77); train = s.train; test = s.test; } else { train = pts; test = []; }
+    const msg = q('.db-msg'); msg.hidden = true;
+    const classes = new Set(train.map((p) => p.c)); const ok = train.length >= 2 && classes.size >= 2;
+    if (!ok) { model = null; msg.textContent = 'Add points of at least two classes (choose "Add class 1" and "Add class 2" above, then tap the picture).'; msg.hidden = false; draw(); facts(); return; }
+    const t0 = performance.now();
+    if (mk === 'logistic') model = D.fitLogistic(train, K, val('.db-degree'), 10 ** val('.db-lam'), val('.db-degree') > 3 ? 1500 : 900);
+    else if (mk === 'knn') model = D.fitKnn(train, K, val('.db-k'));
+    else if (mk === 'lsvm') model = D.fitSvm(train, K, 'linear', 10 ** val('.db-C'), 1);
+    else if (mk === 'rsvm') model = D.fitSvm(train, K, 'rbf', 10 ** val('.db-C'), 10 ** val('.db-gam'));
+    else if (mk === 'tree') model = D.fitTree(train, K, val('.db-depth'));
+    else if (mk === 'nb') model = D.fitNB(train, K);
+    else { if (!net || rebuildNet) { net = new D.Net(K, Array.from({ length: val('.db-lay') }, () => val('.db-hid')), 3); epochs = 0; } model = net.model(); }
+    void t0; draw(); facts();
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(() => refit(false), 60); };
+
+  function grid() {
+    if (!model) return; probs = D.predictGrid(model, G, K); scoreGrid = null;
+    if (model.score && (mk === 'lsvm' || mk === 'rsvm')) { const s = new Float32Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) s[j * G + i] = model.score(-D.LIM + ((i + 0.5) / G) * 2 * D.LIM, D.LIM - ((j + 0.5) / G) * 2 * D.LIM); scoreGrid = s; }
+  }
+  const cv = q<HTMLCanvasElement>('.db-cv'); let S = 320;
+  function draw() {
+    const pal = pagePalette(), C = palCols(), avail = (q('.db-cv').parentElement!.clientWidth || 340) - 34; S = Math.max(240, Math.min(520, avail)); const dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = S + 'px'; cv.style.height = S + 'px'; const ctx = cv.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, S, S);
+    const px = (x: number) => ((x + D.LIM) / (2 * D.LIM)) * S, py = (y: number) => ((D.LIM - y) / (2 * D.LIM)) * S;
+    if (model) {
+      grid(); const off = document.createElement('canvas'); off.width = off.height = G; const oc = off.getContext('2d')!, im = oc.createImageData(G, G), bg = hexRgb(pal.bg.length === 7 ? pal.bg : '#ffffff'), cc = C.map(hexRgb);
+      for (let i = 0; i < G * G; i++) { let b = 0; for (let k = 1; k < K; k++) if (probs[i * K + k] > probs[i * K + b]) b = k; const conf = Math.max(0, (probs[i * K + b] - 1 / K) / (1 - 1 / K)), a = 0.1 + 0.62 * conf; for (let c = 0; c < 3; c++) im.data[i * 4 + c] = Math.round(bg[c] * (1 - a) + cc[b % 3][c] * a); im.data[i * 4 + 3] = 255; }
+      oc.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, S, S);
+      // boundaries
+      const seg = (s: number[][], dash: number[], w: number, col: string) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); for (const a of s) { ctx.moveTo(px(a[0]), py(a[1])); ctx.lineTo(px(a[2]), py(a[3])); } ctx.stroke(); ctx.setLineDash([]); };
+      if (mk !== 'tree') { const lines: number[][] = []; for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) { const d = new Float32Array(G * G); for (let i = 0; i < G * G; i++) d[i] = probs[i * K + a] - probs[i * K + b]; for (const s of D.contour(d, G, 0)) { const mi = Math.min(G - 1, Math.max(0, Math.floor(((((s[0] + s[2]) / 2) + D.LIM) / (2 * D.LIM)) * G))), mj = Math.min(G - 1, Math.max(0, Math.floor((((D.LIM - (s[1] + s[3]) / 2)) / (2 * D.LIM)) * G))); let bb = 0; for (let k = 1; k < K; k++) if (probs[(mj * G + mi) * K + k] > probs[(mj * G + mi) * K + bb]) bb = k; if (bb === a || bb === b) lines.push(s); } } seg(lines, [], 2.2, pal.ink); }
+      if (scoreGrid) { seg(D.contour(scoreGrid, G, 1), [5, 4], 1.4, pal.muted); seg(D.contour(scoreGrid, G, -1), [5, 4], 1.4, pal.muted); }
+      if (mk === 'tree' && model.splits) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6; ctx.setLineDash([]); ctx.beginPath(); for (const s of model.splits) { if (s.axis === 0) { ctx.moveTo(px(s.v), py(s.y1)); ctx.lineTo(px(s.v), py(s.y0)); } else { ctx.moveTo(px(s.x0), py(s.v)); ctx.lineTo(px(s.x1), py(s.v)); } } ctx.stroke(); }
+    }
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px(0), 0); ctx.lineTo(px(0), S); ctx.moveTo(0, py(0)); ctx.lineTo(S, py(0)); ctx.stroke();
+    const shape = (x: number, y: number, c: number, open: boolean, r: number) => {
+      ctx.beginPath(); if (c % 3 === 0) ctx.arc(x, y, r, 0, 7); else if (c % 3 === 1) ctx.rect(x - r, y - r, 2 * r, 2 * r); else { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.1, y + r * 0.8); ctx.lineTo(x - r * 1.1, y + r * 0.8); ctx.closePath(); }
+      if (open) { ctx.fillStyle = pal.bg; ctx.fill(); ctx.strokeStyle = C[c % 3]; ctx.lineWidth = 2.2; ctx.stroke(); } else { ctx.fillStyle = C[c % 3]; ctx.fill(); ctx.strokeStyle = pal.bg; ctx.lineWidth = 1.2; ctx.stroke(); }
+    };
+    const r = Math.max(3.2, Math.min(5.5, S / 75));
+    if (model?.sv) for (const i of model.sv) { ctx.beginPath(); ctx.arc(px(train[i].x), py(train[i].y), r + 3.5, 0, 7); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6; ctx.stroke(); }
+    for (const p of train) shape(px(p.x), py(p.y), p.c, false, r);
+    for (const p of test) shape(px(p.x), py(p.y), p.c, true, r);
+    q('.db-leg').replaceChildren(...Array.from({ length: K }, (_, k) => { const s = document.createElement('span'); s.innerHTML = '<i></i>'; (s.firstChild as HTMLElement).style.background = C[k % 3]; s.append(`Class ${k + 1} (${['circle', 'square', 'triangle'][k % 3]}, ${pts.filter((p) => p.c === k).length})`); return s; }), ...(test.length ? [document.createTextNode('Open shapes: test points')] : []));
+    cv.setAttribute('aria-label', `Decision boundary of ${mk} on ${pts.length} points in ${K} classes`);
+  }
+  function facts() {
+    const f = q('.db-facts'), over = q('.db-over'); over.hidden = true;
+    if (!model) { f.innerHTML = ''; return; }
+    const tr = D.accuracy(model, train), te = test.length ? D.accuracy(model, test) : NaN;
+    const pct = (v: number) => (Number.isFinite(v) ? (v * 100).toFixed(1) + '%' : 'off');
+    f.innerHTML = `<div><dt>Training accuracy</dt><dd>${pct(tr)}<small>${train.length} points</small></dd></div><div><dt>Test accuracy</dt><dd>${pct(te)}<small>${test.length ? test.length + ' held-back points' : 'tick "Hold back" above'}</small></dd></div>` + (model.info ? `<div><dt>Model</dt><dd style="font-size:14px;font-weight:600">${model.info}</dd></div>` : '') + (mk === 'nn' && net ? `<div><dt>Training round</dt><dd>${epochs}<small>loss ${Number.isFinite(net.loss) ? net.loss.toFixed(3) : 'not trained yet'}</small></dd></div>` : '');
+    if (Number.isFinite(te) && tr - te >= 0.1) { over.textContent = `Overfitting: the model gets ${pct(tr)} of its own training points right but only ${pct(te)} of new ones. It has learned the noise, not the pattern.`; over.hidden = false; }
+    else if (tr < 0.8 && ['logistic', 'lsvm'].includes(mk) && K >= 2 && train.length > 20) { over.textContent = `Only ${pct(tr)} even on the training points: a straight line cannot separate this pattern (underfitting). Try polynomial degree 2, an RBF SVM, a tree or the neural net.`; over.hidden = false; }
+  }
+  // ---------- events ----------
+  function pointAt(ev: PointerEvent | MouseEvent) { const r = cv.getBoundingClientRect(); return { x: ((ev.clientX - r.left) / r.width) * 2 * D.LIM - D.LIM, y: D.LIM - ((ev.clientY - r.top) / r.height) * 2 * D.LIM }; }
+  cv.addEventListener('click', (ev) => {
+    const p = pointAt(ev); if (Math.abs(p.x) > D.LIM || Math.abs(p.y) > D.LIM) return;
+    if (tap === 'read') { if (!model) return; const pr = model.predict(p.x, p.y), b = pr.indexOf(Math.max(...pr)); q('.db-read').textContent = `At (${p.x.toFixed(2)}, ${p.y.toFixed(2)}): ` + pr.map((v, k) => `class ${k + 1} ${(v * 100).toFixed(0)}%`).join(', ') + `. The model says class ${b + 1}.`; return; }
+    const c = Number(tap); pts.push({ x: p.x, y: p.y, c }); mine = pts.map((a) => ({ ...a })); if (kind !== 'mine') { q<HTMLSelectElement>('.db-ds').value = 'mine'; kind = 'mine'; } stopTrain(); refit(true);
+  });
+  qa('.db-tap button').forEach((b) => b.addEventListener('click', () => { tap = b.dataset.t!; qa('.db-tap button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  q('.db-undo').addEventListener('click', () => { pts.pop(); mine = pts.map((a) => ({ ...a })); refit(true); });
+  q('.db-ds').addEventListener('change', () => { mine = []; regen(); });
+  for (const s of ['.db-noise', '.db-n']) q(s).addEventListener('input', () => { labels(); clearTimeout(timer); timer = window.setTimeout(regen, 80); });
+  q('.db-new').addEventListener('click', () => { seed++; if (kind === 'mine') return; regen(); });
+  q('.db-split').addEventListener('change', () => refit(false));
+  qa('.db-model button').forEach((b) => b.addEventListener('click', () => setModel(b.dataset.m as MKind)));
+  for (const s of ['.db-degree', '.db-lam', '.db-k', '.db-C', '.db-gam', '.db-depth']) q(s).addEventListener('input', () => { labels(); later(); });
+  for (const s of ['.db-hid', '.db-lay']) q(s).addEventListener('input', () => { labels(); stopTrain(); net = null; later(); });
+  function trainLoop() { if (!training || !net) return; const nTrain = train.length; net.step(train, 0.05, nTrain > 200 ? 5 : 12); epochs += nTrain > 200 ? 5 : 12; model = net.model(); draw(); facts(); if (epochs >= 4000) { stopTrain(); return; } raf = requestAnimationFrame(trainLoop); }
+  q('.db-train').addEventListener('click', () => { if (training) { stopTrain(); return; } if (!model) return; if (!net) refit(true); training = true; q('.db-train').textContent = 'Pause'; trainLoop(); });
+  q('.db-nnreset').addEventListener('click', () => { stopTrain(); net = null; refit(true); });
+  q('.db-png').addEventListener('click', () => cv.toBlob((b) => { if (b) save(b, 'decision-boundary.png', 'image/png'); }));
+  q('.db-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['x', 'y', 'class', 'set']]; for (const p of train) rows.push([p.x.toFixed(4), p.y.toFixed(4), p.c + 1, 'train']); for (const p of test) rows.push([p.x.toFixed(4), p.y.toFixed(4), p.c + 1, 'test']); save(new Blob([csv(rows)], { type: 'text/csv' }), 'points.csv', 'text/csv'); });
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!; q('.db-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note;
+    q<HTMLSelectElement>('.db-ds').value = e.ds; inp('.db-noise').value = String(e.noise); inp('.db-n').value = String(e.n); inp('.db-split').checked = true; mine = [];
+    const P = { degree: 1, lam: -3, k: 5, C: 0, gam: 0.5, depth: 3, hid: 6, lay: 1, ...(e.p ?? {}) } as Record<string, number>; for (const k of Object.keys(P)) if (k !== 'lam') inp('.db-' + k).value = String(P[k]); inp('.db-lam').value = String(P.lam);
+    stopTrain(); net = null; seed = 1; setModelQuiet(e.m); regen(); if (e.m === 'nn') { training = true; q('.db-train').textContent = 'Pause'; trainLoop(); }
+  }
+  function setModelQuiet(m: MKind) { mk = m; qa('.db-model button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m))); qa('.db-p').forEach((e) => e.toggleAttribute('hidden', !e.classList.contains('db-p-' + m))); q('.db-mdesc').textContent = MD[m]; }
+  q('.db-exs').addEventListener('change', (ev) => applyExample((ev.target as HTMLSelectElement).value));
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => draw());
+  applyExample('blobs');
+</script>

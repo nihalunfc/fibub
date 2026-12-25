@@ -1,0 +1,134 @@
+---
+// #T1459 Whiteboard cleaner. Maths in src/lib/gaps/whiteboard-cleaner.ts. The photo never leaves this page.
+---
+<div class="tool-ui wbc">
+  <section class="panel">
+    <label>Photo of a whiteboard, blackboard or paper note <input class="wbc-file" type="file" accept="image/*" /></label>
+    <p class="wbc-hint">Photos stay on your device. Large photos are shrunk to 2400 pixels on the longest side to keep things quick.</p>
+    <p class="wbc-msg" role="status" aria-live="polite"></p>
+  </section>
+  <section class="panel wbc-stage-panel" hidden>
+    <p class="wbc-hint">Drag the four round handles onto the corners of the board or page. You can also click a handle and use the arrow keys.</p>
+    <div class="wbc-stage"><canvas class="wbc-src"></canvas><svg class="wbc-poly" aria-hidden="true"><polygon class="wbc-shape" /></svg></div>
+    <div class="wbc-opts">
+      <label>What is it?
+        <select class="wbc-kind"><option value="white">Whiteboard or paper</option><option value="black">Blackboard (light chalk on dark)</option></select>
+      </label>
+      <label>Contrast <input class="wbc-con" type="range" min="0" max="100" value="50" /></label>
+      <label class="wbc-chk"><input type="checkbox" class="wbc-clean" checked /> Clean the background</label>
+    </div>
+    <p class="wbc-hint">Blackboard mode swaps light and dark, so chalk becomes dark ink on a white page. Contrast makes writing darker and the board whiter. Turn cleaning off to only straighten.</p>
+    <button type="button" class="wbc-go">Straighten and clean</button>
+  </section>
+  <section class="panel wbc-res" hidden>
+    <canvas class="wbc-out"></canvas>
+    <div class="wbc-btns"><button type="button" class="wbc-png">Download PNG</button><button type="button" class="wbc-pdf">Add to a PDF</button></div>
+  </section>
+</div>
+
+<style is:inline>
+  .wbc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wbc .panel { padding: 16px; display: grid; gap: 12px; }
+  .wbc [hidden] { display: none !important; }
+  .wbc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wbc input[type=file], .wbc select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wbc-hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .wbc-msg { margin: 0; min-height: 1.3em; font-size: 14px; }
+  .wbc-msg.err { color: var(--warn); }
+  .wbc-stage { position: relative; width: 100%; touch-action: none; user-select: none; }
+  .wbc-stage canvas { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+  .wbc-poly { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .wbc-shape { fill: rgba(0, 120, 255, .12); stroke: #0a64d8; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .wbc-h { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 3px solid #0a64d8; background: rgba(255, 255, 255, .75); cursor: grab; box-sizing: border-box; padding: 0; }
+  .wbc-h:focus { outline: 3px solid #000; outline-offset: 1px; }
+  .wbc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; align-items: end; }
+  .wbc-chk { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; }
+  .wbc button:not(.wbc-h) { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .wbc-out { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+  .wbc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { clean, warp, outputSize, isConvex, type Quad, type Pt } from '../../lib/gaps/whiteboard-cleaner';
+  const root = document.querySelector('.wbc') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const msg = $<HTMLElement>('.wbc-msg'), stagePanel = $<HTMLElement>('.wbc-stage-panel'), resPanel = $<HTMLElement>('.wbc-res');
+  const stage = $<HTMLElement>('.wbc-stage'), src = $<HTMLCanvasElement>('.wbc-src'), poly = $<SVGPolygonElement>('.wbc-shape'), out = $<HTMLCanvasElement>('.wbc-out');
+  const kindEl = $<HTMLSelectElement>('.wbc-kind'), conEl = $<HTMLInputElement>('.wbc-con'), cleanEl = $<HTMLInputElement>('.wbc-clean');
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  let pts: Pt[] = [], handles: HTMLButtonElement[] = [], name = 'board', ready = false, timer = 0;
+  const NAMES = ['top left', 'top right', 'bottom right', 'bottom left'];
+
+  function draw() {
+    const W = src.width, H = src.height;
+    handles.forEach((h, i) => { h.style.left = (pts[i].x / W) * 100 + '%'; h.style.top = (pts[i].y / H) * 100 + '%'; });
+    const svg = poly.ownerSVGElement!; svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none');
+    poly.setAttribute('points', pts.map((p) => `${p.x},${p.y}`).join(' '));
+  }
+  function makeHandles() {
+    handles.forEach((h) => h.remove()); handles = [];
+    pts.forEach((_, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wbc-h'; b.setAttribute('aria-label', `Corner: ${NAMES[i]}`);
+      const move = (e: PointerEvent) => {
+        const r = src.getBoundingClientRect();
+        pts[i] = { x: Math.max(0, Math.min(src.width, ((e.clientX - r.left) / r.width) * src.width)), y: Math.max(0, Math.min(src.height, ((e.clientY - r.top) / r.height) * src.height)) };
+        draw();
+      };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.addEventListener('pointermove', move); b.focus(); });
+      b.addEventListener('pointerup', () => b.removeEventListener('pointermove', move));
+      b.addEventListener('keydown', (e) => {
+        const s = (e.shiftKey ? 10 : 2) * (src.width / Math.max(1, src.getBoundingClientRect().width));
+        const d: Record<string, [number, number]> = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] };
+        if (d[e.key]) { e.preventDefault(); pts[i] = { x: Math.max(0, Math.min(src.width, pts[i].x + d[e.key][0])), y: Math.max(0, Math.min(src.height, pts[i].y + d[e.key][1])) }; draw(); }
+      });
+      stage.append(b); handles.push(b);
+    });
+  }
+
+  $<HTMLInputElement>('.wbc-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    try {
+      say('Opening the photo...'); resPanel.hidden = true; ready = false;
+      const bmp = await createImageBitmap(f);
+      const s = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      src.width = Math.round(bmp.width * s); src.height = Math.round(bmp.height * s);
+      src.getContext('2d')!.drawImage(bmp, 0, 0, src.width, src.height); bmp.close?.();
+      name = f.name.replace(/\.[^.]+$/, '') || 'board';
+      const mx = src.width * 0.06, my = src.height * 0.06;
+      pts = [{ x: mx, y: my }, { x: src.width - mx, y: my }, { x: src.width - mx, y: src.height - my }, { x: mx, y: src.height - my }];
+      makeHandles(); draw(); stagePanel.hidden = false; say('Move the corners onto the board, then press the button.');
+    } catch { say('This file could not be opened as a picture.', true); }
+  });
+
+  function run() {
+    const q = pts as Quad;
+    if (!isConvex(q)) return say('The corners cross over or sit in a line. Put them in the order top left, top right, bottom right, bottom left.', true);
+    const { w, h } = outputSize(q, 2400);
+    say('Working...');
+    setTimeout(() => {
+      const id = src.getContext('2d')!.getImageData(0, 0, src.width, src.height);
+      let px: Uint8ClampedArray = warp(id.data, src.width, src.height, q, w, h);
+      if (cleanEl.checked) px = clean(px, w, h, { blackboard: kindEl.value === 'black', contrast: +conEl.value / 100 });
+      out.width = w; out.height = h;
+      out.getContext('2d')!.putImageData(new ImageData(px, w, h), 0, 0);
+      resPanel.hidden = false; ready = true; say(`Done: ${w} x ${h} pixels.`);
+    }, 20);
+  }
+  $('.wbc-go').addEventListener('click', run);
+  for (const e of [kindEl, conEl, cleanEl]) e.addEventListener('input', () => { if (!ready) return; clearTimeout(timer); timer = window.setTimeout(run, 250); });
+
+  const save = (blob: Blob, file: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  const toPng = () => new Promise<Blob>((res, rej) => out.toBlob((b) => (b ? res(b) : rej(new Error('png'))), 'image/png'));
+  $('.wbc-png').addEventListener('click', async () => { try { save(await toPng(), name + '-clean.png'); } catch { say('Could not make the PNG.', true); } });
+  $('.wbc-pdf').addEventListener('click', async () => {
+    try {
+      say('Making the PDF...');
+      const { PDFDocument } = await import('pdf-lib');
+      const doc = await PDFDocument.create(), img = await doc.embedPng(new Uint8Array(await (await toPng()).arrayBuffer()));
+      const land = out.width > out.height, pw = land ? 841.89 : 595.28, ph = land ? 595.28 : 841.89, m = 20;
+      const sc = Math.min((pw - 2 * m) / img.width, (ph - 2 * m) / img.height), w = img.width * sc, h = img.height * sc;
+      doc.addPage([pw, ph]).drawImage(img, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+      save(new Blob([await doc.save() as BlobPart], { type: 'application/pdf' }), name + '-clean.pdf'); say('Done: PDF saved.');
+    } catch { say('Could not make the PDF.', true); }
+  });
+</script>

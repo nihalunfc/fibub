@@ -1,0 +1,290 @@
+---
+// #T1287 Figure panels: assemble images into a labelled multi-panel journal figure; PNG at 300/600 dpi, PDF and SVG.
+import '../../styles/astro.css';
+---
+<div class="ax fp">
+  <div class="ax-card">
+    <h2>1. Add your images</h2>
+    <div class="ax-row">
+      <button type="button" class="btn small fp-add">Add images</button>
+      <input type="file" class="fp-file" accept="image/png,image/jpeg,image/svg+xml,image/webp" multiple hidden />
+      <button type="button" class="btn secondary small fp-ex">Use 4 example images</button>
+      <button type="button" class="btn secondary small fp-clear">Remove all</button>
+    </div>
+    <p class="ax-help">1 to 12 images: PNG, JPEG, SVG or WebP. They stay on this device. Tap a panel in the picture or in the strip to select it.</p>
+    <p class="ax-err fp-err" hidden></p>
+    <div class="fp-strip" role="listbox" aria-label="Panels in order"></div>
+  </div>
+
+  <div class="ax-card fp-sel" hidden>
+    <h2>Selected panel <span class="fp-seln"></span></h2>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small fp-left">Move earlier</button>
+      <button type="button" class="btn secondary small fp-right">Move later</button>
+      <button type="button" class="btn secondary small fp-del">Remove</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Fit <select class="fp-fit"><option value="cover" selected>Fill the cell (crop)</option><option value="contain">Show the whole image</option></select></label>
+      <label>Zoom <input class="fp-zoom" type="range" min="1" max="4" step="0.05" value="1" /></label>
+      <label>Crop left / right <input class="fp-px" type="range" min="-1" max="1" step="0.01" value="0" /></label>
+      <label>Crop up / down <input class="fp-py" type="range" min="-1" max="1" step="0.01" value="0" /></label>
+    </div>
+    <p class="ax-help">Fill crops the image to the cell. Zoom in, then slide or drag the picture below to choose what stays in.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Layout</h2>
+    <div class="ax-grid">
+      <label>Columns <input class="fp-cols" type="number" min="1" max="6" step="1" value="2" inputmode="numeric" /></label>
+      <label>Figure width <select class="fp-wp"><option value="85">Single column (85 mm)</option><option value="114">1.5 column (114 mm)</option><option value="174" selected>Double column (174 mm)</option><option value="custom">Custom</option></select></label>
+      <label class="fp-cw" hidden>Custom width (mm) <input class="fp-wc" type="number" min="20" max="500" step="any" value="120" inputmode="decimal" /></label>
+      <label>Gap (mm) <input class="fp-gap" type="number" min="0" max="20" step="0.5" value="2" inputmode="decimal" /></label>
+      <label>Panel shape <select class="fp-asp"><option>1:1</option><option selected>4:3</option><option>3:2</option><option>16:9</option><option>3:4</option><option>2:3</option></select></label>
+      <label>Resolution <select class="fp-dpi"><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></label>
+    </div>
+    <h3 style="margin:14px 0 8px">Panel labels</h3>
+    <div class="ax-grid">
+      <label>Style <select class="fp-ls"><option value="A" selected>A B C</option><option value="a">a b c</option><option value="(a)">(a) (b) (c)</option><option value="(A)">(A) (B) (C)</option><option value="A.">A. B. C.</option><option value="none">No labels</option></select></label>
+      <label>Size (pt) <input class="fp-lsz" type="number" min="4" max="48" step="0.5" value="10" inputmode="decimal" /></label>
+      <label>Position <select class="fp-lp"><option value="tl" selected>Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+      <label>Colour <select class="fp-lc"><option value="k" selected>Black</option><option value="w">White</option><option value="kw">Black on white box</option><option value="wk">White on black box</option></select></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="fp-bold" checked /> Bold labels</label>
+    <h3 style="margin:14px 0 8px">Caption (optional)</h3>
+    <textarea class="fp-cap" rows="3" placeholder="Figure 1. Describe each panel here."></textarea>
+    <div class="ax-grid" style="margin-top:8px"><label>Caption size (pt) <input class="fp-csz" type="number" min="4" max="24" step="0.5" value="8" inputmode="decimal" /></label></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Preview</h2>
+    <p class="ax-big fp-size" aria-live="polite"></p>
+    <canvas class="fp-cv ax-fig" aria-label="Figure preview" style="touch-action:pan-y"></canvas>
+    <p class="ax-help fp-warn"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small fp-png">Download PNG</button>
+      <button type="button" class="btn small fp-pdf">Download PDF</button>
+      <button type="button" class="btn small fp-svg">Download SVG</button>
+    </div>
+    <p class="ax-help">PNG carries its dpi in the file. PDF and SVG are the exact page size in mm, with real text for labels (the PDF keeps your original JPEG and PNG pixels). Nothing is uploaded.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .fp .fp-strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 2px; -webkit-overflow-scrolling: touch; }
+  .fp .fp-strip button { flex: 0 0 auto; width: 76px; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); padding: 3px; cursor: grab; font: inherit; font-size: 12px; color: var(--muted); }
+  .fp .fp-strip button[aria-selected=true] { border-color: var(--accent); color: var(--ink); }
+  .fp .fp-strip button.over { outline: 2px dashed var(--accent); }
+  .fp .fp-strip img { display: block; width: 100%; height: 54px; object-fit: cover; border-radius: 4px; }
+  .fp .fp-cv { border: 1px solid var(--line); cursor: grab; }
+</style>
+
+<script>
+  import { gridLayout, placeImage, panelLabel, labelOrigin, wrapText, mmToPx, ptToPx, mmToPt, xmlEsc, ASPECTS, type LabelStyle, type LabelPos } from '../../lib/sci/figure-panels';
+  import { pngWithDpi } from '../../lib/sci/plot';
+  import { save } from '../../lib/report';
+
+  type Panel = { id: number; name: string; el: HTMLImageElement; url: string; mime: string; w: number; h: number; fit: 'cover' | 'contain'; zoom: number; px: number; py: number; bytes?: Uint8Array };
+  const root = document.querySelector<HTMLElement>('.fp')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement>(c).value;
+  const cv = q<HTMLCanvasElement>('.fp-cv');
+  let panels: Panel[] = [], sel = -1, nextId = 1;
+  const FONT = 'Arial, Helvetica, "Liberation Sans", sans-serif';
+  const err = (m: string) => { const e = q('.fp-err'); e.textContent = m; e.hidden = !m; };
+
+  type Opt = ReturnType<typeof options>;
+  function options() {
+    const wp = val('.fp-wp'), widthMm = wp === 'custom' ? Number(val('.fp-wc')) : Number(wp);
+    const num = (c: string, d: number) => { const n = Number(val(c)); return isFinite(n) && val(c) !== '' ? n : d; };
+    return {
+      widthMm: widthMm > 0 ? widthMm : 174, cols: Math.max(1, Math.min(6, Math.round(num('.fp-cols', 2)))), gap: Math.max(0, num('.fp-gap', 2)), aspect: ASPECTS[val('.fp-asp')] ?? 4 / 3, dpi: Number(val('.fp-dpi')) || 300,
+      ls: val('.fp-ls') as LabelStyle | 'none', lsz: Math.max(1, num('.fp-lsz', 10)), lp: val('.fp-lp') as LabelPos, lc: val('.fp-lc'), bold: q<HTMLInputElement>('.fp-bold').checked,
+      cap: val('.fp-cap').trim(), csz: Math.max(1, num('.fp-csz', 8)),
+    };
+  }
+  const ptMm = (pt: number) => (pt / 72) * 25.4;
+  const mctx = document.createElement('canvas').getContext('2d')!;
+  /** All the positions in millimetres, shared by the preview, PNG, SVG and PDF. */
+  function geometry(o: Opt) {
+    const L = gridLayout(panels.length, o.cols, o.widthMm, o.gap, o.aspect);
+    const fs = ptMm(o.csz), REF = 10; mctx.font = `${fs * REF}px ${FONT}`;
+    const lines = o.cap ? wrapText(o.cap, o.widthMm * REF, (s) => mctx.measureText(s).width) : [];
+    const lh = fs * 1.25, capGap = lines.length ? Math.max(1.5, fs * 0.6) : 0, capH = lines.length * lh;
+    const lfs = ptMm(o.lsz); mctx.font = `${o.bold ? 'bold ' : ''}${lfs * REF}px ${FONT}`;
+    const labels = o.ls === 'none' ? [] : panels.map((_, i) => { const t = panelLabel(i, o.ls as LabelStyle), tw = mctx.measureText(t).width / REF, boxed = o.lc.length === 2, pad = Math.max(0.6, lfs * 0.25), edge = Math.max(0.8, lfs * 0.25); const bw = tw + (boxed ? 2 * pad : 0), bh = lfs + (boxed ? 2 * pad : 0); const org = labelOrigin(o.lp, L.cellW, L.cellH, bw, bh, edge); return { t, tw, bw, bh, pad, boxed, x: L.cells[i].x + org.x, y: L.cells[i].y + org.y }; });
+    return { L, lines, lh, fs, capGap, capH, lfs, labels, W: o.widthMm, H: L.gridH + capGap + capH };
+  }
+  const labelColors = (lc: string) => ({ fg: lc[0] === 'w' ? '#ffffff' : '#000000', box: lc.length === 2 ? (lc[1] === 'w' ? '#ffffff' : '#000000') : '' });
+
+  /** Paints the figure; `k` is pixels per millimetre. */
+  function paint(ctx: CanvasRenderingContext2D, o: Opt, G: ReturnType<typeof geometry>, k: number, only?: number) {
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, G.W * k, G.H * k); ctx.imageSmoothingQuality = 'high';
+    panels.forEach((p, i) => {
+      if (only !== undefined && only !== i) return; const c = G.L.cells[i], r = placeImage(p.w, p.h, G.L.cellW, G.L.cellH, p.fit, p.zoom, p.px, p.py);
+      ctx.save(); ctx.beginPath(); ctx.rect(c.x * k, c.y * k, G.L.cellW * k, G.L.cellH * k); ctx.clip();
+      if (p.fit === 'contain') { ctx.fillStyle = '#f3f3f3'; ctx.fillRect(c.x * k, c.y * k, G.L.cellW * k, G.L.cellH * k); }
+      ctx.drawImage(p.el, (c.x + r.x) * k, (c.y + r.y) * k, r.w * k, r.h * k); ctx.restore();
+    });
+    const { fg, box } = labelColors(o.lc);
+    ctx.font = `${o.bold ? 'bold ' : ''}${G.lfs * k}px ${FONT}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    G.labels.forEach((l) => { if (box) { ctx.fillStyle = box; ctx.fillRect(l.x * k, l.y * k, l.bw * k, l.bh * k); } ctx.fillStyle = fg; ctx.fillText(l.t, (l.x + (l.boxed ? l.pad : 0)) * k, (l.y + (l.boxed ? l.pad : 0) + G.lfs * 0.8) * k); });
+    ctx.fillStyle = '#000'; ctx.font = `${G.fs * k}px ${FONT}`;
+    G.lines.forEach((t, i) => ctx.fillText(t, 0, (G.L.gridH + G.capGap + i * G.lh + G.fs * 0.85) * k));
+  }
+
+  function render() {
+    const has = panels.length > 0; q('.fp-sel').hidden = sel < 0;
+    q('.fp-cv').hidden = !has; (['.fp-png', '.fp-pdf', '.fp-svg'] as const).forEach((c) => (q<HTMLButtonElement>(c).disabled = !has));
+    if (!has) { q('.fp-size').textContent = 'Add images to start.'; q('.fp-warn').textContent = ''; strip(); return; }
+    const o = options(), G = geometry(o), pw = mmToPx(G.W, o.dpi), ph = mmToPx(G.H, o.dpi);
+    q('.fp-size').textContent = `${fmt(G.W)} × ${fmt(G.H)} mm · ${pw} × ${ph} px at ${o.dpi} dpi`;
+    const cw = Math.min(900, Math.max(300, Math.round(q('.fp-cv').parentElement!.clientWidth * (window.devicePixelRatio || 1)))), k = cw / G.W;
+    cv.width = Math.round(G.W * k); cv.height = Math.round(G.H * k); paint(cv.getContext('2d')!, o, G, k);
+    const warns: string[] = [];
+    if (pw > 16000 || ph > 16000) warns.push('This is too many pixels for a browser canvas: use 300 dpi or a narrower figure.');
+    panels.forEach((p, i) => { const eff = (p.fit === 'cover' ? Math.max(G.L.cellW / p.w, G.L.cellH / p.h) : Math.min(G.L.cellW / p.w, G.L.cellH / p.h)) * (p.fit === 'cover' ? p.zoom : 1); const d = 25.4 / eff / 1; if (p.mime !== 'image/svg+xml' && d < o.dpi * 0.8 && eff > 0) warns.push(`Panel ${i + 1} is only ${Math.round(d)} dpi at this size.`); });
+    const low = warns.filter((w) => w.includes(' dpi at this size')); const rest = warns.filter((w) => !low.includes(w)); if (low.length > 2) rest.push(`${low.length} panels have fewer pixels than ${o.dpi} dpi needs at this size (the smallest is ${Math.min(...low.map((w) => Number(w.match(/only (\d+) dpi/)![1])))} dpi).`); else rest.push(...low);
+    q('.fp-warn').textContent = rest.join(' ') || 'Drag the picture to choose what stays in the selected panel.';
+    strip(); syncSel();
+  }
+  const fmt = (n: number) => String(+n.toFixed(1));
+  function strip() {
+    const s = q('.fp-strip'); s.innerHTML = '';
+    panels.forEach((p, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.draggable = true; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(i === sel)); b.dataset.i = String(i);
+      const im = document.createElement('img'); im.src = p.url; im.alt = ''; b.append(im, document.createTextNode(`Panel ${i + 1}`)); s.append(b);
+      b.addEventListener('click', () => { sel = i; render(); });
+      b.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/plain', String(i)); });
+      b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('over'); });
+      b.addEventListener('dragleave', () => b.classList.remove('over'));
+      b.addEventListener('drop', (e) => { e.preventDefault(); const f = Number(e.dataTransfer?.getData('text/plain')); if (isNaN(f) || f === i) return; const [m] = panels.splice(f, 1); panels.splice(i, 0, m); sel = i; render(); });
+    });
+  }
+  function syncSel() {
+    if (sel < 0 || !panels[sel]) return; const p = panels[sel]; q('.fp-seln').textContent = `${sel + 1}: ${p.name}`;
+    q<HTMLSelectElement>('.fp-fit').value = p.fit; q<HTMLInputElement>('.fp-zoom').value = String(p.zoom); q<HTMLInputElement>('.fp-px').value = String(p.px); q<HTMLInputElement>('.fp-py').value = String(p.py);
+    q<HTMLInputElement>('.fp-zoom').disabled = q<HTMLInputElement>('.fp-px').disabled = q<HTMLInputElement>('.fp-py').disabled = p.fit === 'contain';
+  }
+  const setP = () => { const p = panels[sel]; if (!p) return; p.fit = q<HTMLSelectElement>('.fp-fit').value as 'cover' | 'contain'; p.zoom = Number(val('.fp-zoom')); p.px = Number(val('.fp-px')); p.py = Number(val('.fp-py')); render(); };
+  ['.fp-fit', '.fp-zoom', '.fp-px', '.fp-py'].forEach((c) => q(c).addEventListener('input', setP));
+  q('.fp-left').addEventListener('click', () => { if (sel > 0) { [panels[sel - 1], panels[sel]] = [panels[sel], panels[sel - 1]]; sel--; render(); } });
+  q('.fp-right').addEventListener('click', () => { if (sel >= 0 && sel < panels.length - 1) { [panels[sel + 1], panels[sel]] = [panels[sel], panels[sel + 1]]; sel++; render(); } });
+  q('.fp-del').addEventListener('click', () => { if (sel >= 0) { panels.splice(sel, 1); sel = Math.min(sel, panels.length - 1); render(); } });
+  q('.fp-clear').addEventListener('click', () => { panels = []; sel = -1; err(''); render(); });
+  root.querySelectorAll('.fp-wp, .fp-cols, .fp-wc, .fp-gap, .fp-asp, .fp-dpi, .fp-ls, .fp-lsz, .fp-lp, .fp-lc, .fp-bold, .fp-cap, .fp-csz').forEach((e) => { e.addEventListener('input', () => { q('.fp-cw').hidden = val('.fp-wp') !== 'custom'; render(); }); e.addEventListener('change', () => { q('.fp-cw').hidden = val('.fp-wp') !== 'custom'; render(); }); });
+
+  // ---- adding images ----
+  function addUrl(url: string, name: string, mime: string, bytes?: Uint8Array): Promise<void> {
+    return new Promise((ok) => {
+      const el = new Image();
+      el.onload = () => { panels.push({ id: nextId++, name, el, url, mime, w: el.naturalWidth || 300, h: el.naturalHeight || 300, fit: 'cover', zoom: 1, px: 0, py: 0, bytes }); ok(); };
+      el.onerror = () => { err(`${name} could not be opened as an image.`); ok(); };
+      el.src = url;
+    });
+  }
+  async function addFiles(files: File[]) {
+    err(''); const room = 12 - panels.length;
+    if (files.length > room) err(`A figure holds up to 12 panels; ${files.length - room} image(s) were left out.`);
+    for (const f of files.slice(0, Math.max(0, room))) {
+      if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(f.type) && !/\.(png|jpe?g|svg|webp)$/i.test(f.name)) { err(`${f.name} is not a PNG, JPEG, SVG or WebP image.`); continue; }
+      const buf = new Uint8Array(await f.arrayBuffer()); const mime = f.type || (/\.svg$/i.test(f.name) ? 'image/svg+xml' : /\.png$/i.test(f.name) ? 'image/png' : /\.webp$/i.test(f.name) ? 'image/webp' : 'image/jpeg');
+      await addUrl(URL.createObjectURL(new Blob([buf as BlobPart], { type: mime })), f.name.replace(/\.[^.]+$/, ''), mime, buf);
+    }
+    sel = panels.length ? Math.min(sel < 0 ? 0 : sel, panels.length - 1) : -1; render();
+  }
+  q('.fp-add').addEventListener('click', () => q<HTMLInputElement>('.fp-file').click());
+  q('.fp-file').addEventListener('change', () => { const f = [...(q<HTMLInputElement>('.fp-file').files ?? [])]; q<HTMLInputElement>('.fp-file').value = ''; addFiles(f); });
+  q('.fp-ex').addEventListener('click', async () => {
+    panels = []; sel = 0; const cols = ['#c8d8ee', '#f2d9c0', '#d3ead6', '#e8d0e4'];
+    for (let i = 0; i < 4; i++) {
+      const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d')!; x.fillStyle = cols[i]; x.fillRect(0, 0, 800, 600); x.strokeStyle = '#222'; x.lineWidth = 6; x.beginPath();
+      for (let t = 0; t <= 800; t += 8) { const y = 300 + Math.sin(t / (60 + i * 25)) * (90 + i * 20); t ? x.lineTo(t, y) : x.moveTo(t, y); } x.stroke();
+      x.fillStyle = '#222'; x.font = 'bold 40px sans-serif'; x.fillText(`Example ${i + 1}`, 24, 56);
+      await addUrl(c.toDataURL('image/png'), `example-${i + 1}`, 'image/png');
+    }
+    render();
+  });
+
+  // ---- dragging in the preview ----
+  let dr: { i: number; x: number; y: number; px: number; py: number } | null = null;
+  const cellAt = (e: PointerEvent) => { const o = options(), G = geometry(o), r = cv.getBoundingClientRect(), mx = ((e.clientX - r.left) / r.width) * G.W, my = ((e.clientY - r.top) / r.height) * G.H; return { i: G.L.cells.findIndex((c) => mx >= c.x && mx <= c.x + G.L.cellW && my >= c.y && my <= c.y + G.L.cellH), G, r }; };
+  cv.addEventListener('pointerdown', (e) => { const { i } = cellAt(e); if (i < 0) return; sel = i; cv.setPointerCapture(e.pointerId); dr = { i, x: e.clientX, y: e.clientY, px: panels[i].px, py: panels[i].py }; render(); });
+  cv.addEventListener('pointermove', (e) => {
+    if (!dr) return; const p = panels[dr.i]; if (!p || p.fit !== 'cover') return; const { G, r } = cellAt(e), mmPerPx = G.W / r.width;
+    const pl = placeImage(p.w, p.h, G.L.cellW, G.L.cellH, 'cover', p.zoom, 0, 0), sx = (pl.w - G.L.cellW) / 2, sy = (pl.h - G.L.cellH) / 2;
+    if (sx > 1e-6) p.px = Math.max(-1, Math.min(1, dr.px - ((e.clientX - dr.x) * mmPerPx) / sx)); if (sy > 1e-6) p.py = Math.max(-1, Math.min(1, dr.py - ((e.clientY - dr.y) * mmPerPx) / sy));
+    render();
+  });
+  cv.addEventListener('pointerup', () => { dr = null; }); cv.addEventListener('pointercancel', () => { dr = null; });
+
+  // ---- downloads ----
+  const base = () => (panels[0]?.name ? 'figure' : 'figure');
+  q('.fp-png').addEventListener('click', () => {
+    const o = options(), G = geometry(o), c = document.createElement('canvas'); c.width = mmToPx(G.W, o.dpi); c.height = mmToPx(G.H, o.dpi);
+    if (c.width > 16000 || c.height > 16000) return err('Too many pixels for a browser canvas: use 300 dpi or a narrower figure.'); err('');
+    paint(c.getContext('2d')!, o, G, c.width / G.W);
+    c.toBlob(async (b) => { if (b) save(pngWithDpi(new Uint8Array(await b.arrayBuffer()), o.dpi), `${base()}-${o.dpi}dpi.png`, 'image/png'); }, 'image/png');
+  });
+
+  /** A data URL that Inkscape, Illustrator and Word read: PNG, JPEG and SVG as they are, anything else as PNG. */
+  function dataUrlOf(p: Panel): string {
+    if (p.bytes && /^image\/(png|jpeg|svg\+xml)$/.test(p.mime)) { let s = ''; const b = p.bytes; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return `data:${p.mime};base64,${btoa(s)}`; }
+    const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d')!.drawImage(p.el, 0, 0, p.w, p.h); return c.toDataURL('image/png');
+  }
+  function svgOf(o: Opt, G: ReturnType<typeof geometry>): string {
+    const f = (n: number) => String(+n.toFixed(4)), { fg, box } = labelColors(o.lc);
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${f(G.W)}mm" height="${f(G.H)}mm" viewBox="0 0 ${f(G.W)} ${f(G.H)}">\n<rect width="${f(G.W)}" height="${f(G.H)}" fill="#fff"/>\n<defs>`;
+    panels.forEach((_, i) => { const c = G.L.cells[i]; s += `<clipPath id="cp${i}"><rect x="${f(c.x)}" y="${f(c.y)}" width="${f(G.L.cellW)}" height="${f(G.L.cellH)}"/></clipPath>`; });
+    s += '</defs>\n';
+    panels.forEach((p, i) => {
+      const c = G.L.cells[i], r = placeImage(p.w, p.h, G.L.cellW, G.L.cellH, p.fit, p.zoom, p.px, p.py);
+      if (p.fit === 'contain') s += `<rect x="${f(c.x)}" y="${f(c.y)}" width="${f(G.L.cellW)}" height="${f(G.L.cellH)}" fill="#f3f3f3"/>\n`;
+      s += `<g clip-path="url(#cp${i})"><image x="${f(c.x + r.x)}" y="${f(c.y + r.y)}" width="${f(r.w)}" height="${f(r.h)}" preserveAspectRatio="none" xlink:href="${dataUrlOf(p)}"/></g>\n`;
+    });
+    G.labels.forEach((l) => {
+      if (box) s += `<rect x="${f(l.x)}" y="${f(l.y)}" width="${f(l.bw)}" height="${f(l.bh)}" fill="${box}"/>\n`;
+      s += `<text x="${f(l.x + (l.boxed ? l.pad : 0))}" y="${f(l.y + (l.boxed ? l.pad : 0) + G.lfs * 0.8)}" font-family="Arial, Helvetica, sans-serif" font-size="${f(G.lfs)}"${o.bold ? ' font-weight="bold"' : ''} fill="${fg}">${xmlEsc(l.t)}</text>\n`;
+    });
+    G.lines.forEach((t, i) => { s += `<text x="0" y="${f(G.L.gridH + G.capGap + i * G.lh + G.fs * 0.85)}" font-family="Arial, Helvetica, sans-serif" font-size="${f(G.fs)}" fill="#000" xml:space="preserve">${xmlEsc(t)}</text>\n`; });
+    return s + '</svg>\n';
+  }
+  q('.fp-svg').addEventListener('click', () => { const o = options(); save(new TextEncoder().encode(svgOf(o, geometry(o))), `${base()}.svg`, 'image/svg+xml'); });
+
+  q('.fp-pdf').addEventListener('click', async () => {
+    const o = options(), G = geometry(o); err('');
+    const { PDFDocument, StandardFonts, rgb, pushGraphicsState, popGraphicsState, rectangle, clip, endPath } = await import('pdf-lib');
+    const doc = await PDFDocument.create(), pw = mmToPt(G.W), ph = mmToPt(G.H), page = doc.addPage([pw, ph]), P = mmToPt(1);
+    const helv = await doc.embedFont(StandardFonts.Helvetica), helvB = await doc.embedFont(StandardFonts.HelveticaBold);
+    const Y = (mm: number) => ph - mm * P;
+    for (let i = 0; i < panels.length; i++) {
+      const p = panels[i], c = G.L.cells[i], r = placeImage(p.w, p.h, G.L.cellW, G.L.cellH, p.fit, p.zoom, p.px, p.py);
+      let im;
+      try { im = p.bytes && p.mime === 'image/png' ? await doc.embedPng(p.bytes) : p.bytes && p.mime === 'image/jpeg' ? await doc.embedJpg(p.bytes) : null; } catch { im = null; }
+      if (!im) { const cc = document.createElement('canvas'), sc = o.dpi / 25.4; cc.width = Math.max(1, Math.round(r.w * sc)); cc.height = Math.max(1, Math.round(r.h * sc)); cc.getContext('2d')!.drawImage(p.el, 0, 0, cc.width, cc.height); const b = await new Promise<Blob | null>((res) => cc.toBlob(res, 'image/png')); im = await doc.embedPng(new Uint8Array(await b!.arrayBuffer())); }
+      page.pushOperators(pushGraphicsState(), rectangle(c.x * P, Y(c.y + G.L.cellH), G.L.cellW * P, G.L.cellH * P), clip(), endPath());
+      if (p.fit === 'contain') page.drawRectangle({ x: c.x * P, y: Y(c.y + G.L.cellH), width: G.L.cellW * P, height: G.L.cellH * P, color: rgb(0.953, 0.953, 0.953) });
+      page.drawImage(im, { x: (c.x + r.x) * P, y: Y(c.y + r.y + r.h), width: r.w * P, height: r.h * P });
+      page.pushOperators(popGraphicsState());
+    }
+    const { fg, box } = labelColors(o.lc), col = (h: string) => (h === '#ffffff' ? rgb(1, 1, 1) : rgb(0, 0, 0)), lf = o.bold ? helvB : helv;
+    G.labels.forEach((l) => {
+      if (box) page.drawRectangle({ x: l.x * P, y: Y(l.y + l.bh), width: l.bw * P, height: l.bh * P, color: col(box) });
+      page.drawText(l.t, { x: (l.x + (l.boxed ? l.pad : 0)) * P, y: Y(l.y + (l.boxed ? l.pad : 0) + G.lfs * 0.8), size: G.lfs * P, font: lf, color: col(fg) });
+    });
+    if (G.lines.length) {
+      let ok = true; try { helv.encodeText(G.lines.join('')); } catch { ok = false; }
+      if (ok) G.lines.forEach((t, i) => page.drawText(t, { x: 0, y: Y(G.L.gridH + G.capGap + i * G.lh + G.fs * 0.85), size: G.fs * P, font: helv, color: rgb(0, 0, 0) }));
+      else { // characters Helvetica cannot write (Greek letters and so on): the caption goes in as a sharp picture
+        const sc = o.dpi / 25.4, cc = document.createElement('canvas'); cc.width = Math.round(G.W * sc); cc.height = Math.max(1, Math.round(G.capH * sc)); const x = cc.getContext('2d')!; x.fillStyle = '#000'; x.font = `${G.fs * sc}px ${FONT}`; x.textBaseline = 'alphabetic';
+        G.lines.forEach((t, i) => x.fillText(t, 0, (i * G.lh + G.fs * 0.85) * sc));
+        const b = await new Promise<Blob | null>((res) => cc.toBlob(res, 'image/png')); const im = await doc.embedPng(new Uint8Array(await b!.arrayBuffer()));
+        page.drawImage(im, { x: 0, y: Y(G.L.gridH + G.capGap + G.capH), width: G.W * P, height: G.capH * P });
+      }
+    }
+    doc.setTitle('Figure'); doc.setCreator('fibub Figure panels');
+    save(await doc.save({ useObjectStreams: false }), `${base()}.pdf`, 'application/pdf');
+  });
+
+  window.addEventListener('resize', () => panels.length && render());
+  render();
+</script>

@@ -9,6 +9,13 @@ import '../../styles/astro.css';
       <button type="button" data-m="julia" aria-pressed="false">Julia</button>
       <button type="button" data-m="ifs" aria-pressed="false">Fern and friends</button>
     </div>
+    <div class="ax-seg fx-mode fx-mode2" role="group" aria-label="More fractals" style="margin-top:8px">
+      <button type="button" data-m="newton" aria-pressed="false">Newton</button>
+      <button type="button" data-m="ship" aria-pressed="false">Burning ship</button>
+      <button type="button" data-m="multibrot" aria-pressed="false">Multibrot</button>
+      <button type="button" data-m="phoenix" aria-pressed="false">Phoenix</button>
+      <button type="button" data-m="tricorn" aria-pressed="false">Tricorn</button>
+    </div>
     <div class="ax-grid fx-esc" style="margin-top:12px">
       <label>Iterations <select class="fx-it">
         <option value="auto" selected>Automatic</option><option>100</option><option>250</option><option>500</option><option>1000</option><option>2500</option><option>5000</option><option>10000</option>
@@ -29,6 +36,25 @@ import '../../styles/astro.css';
         <label>c, real part <input class="fx-jr" inputmode="decimal" value="-0.8" /></label>
         <label>c, imaginary part <input class="fx-ji" inputmode="decimal" value="0.156" /></label>
       </div>
+    </div>
+    <div class="fx-nw" hidden>
+      <label style="margin-top:10px">Polynomial in z <input class="fx-poly" spellcheck="false" autocomplete="off" value="z^3 - 1" /></label>
+      <p class="ax-help">Use z, numbers, i for the imaginary unit, + − × ÷ and whole-number powers, like z^5 - 1 or (z-1)^2*(z+1).</p>
+    </div>
+    <div class="fx-mb" hidden>
+      <label style="margin-top:10px">Power d in z^d + c <input class="fx-d" inputmode="decimal" value="3" /></label>
+      <p class="ax-help">Any real d from 1.1 to 12. Whole numbers give the classic multibrots; a fraction like 2.5 needs the principal branch of z^d, which cuts the picture along the negative real axis.</p>
+    </div>
+    <div class="fx-ph" hidden>
+      <div class="ax-grid" style="margin-top:10px">
+        <label>c (real) <input class="fx-pc" inputmode="decimal" value="0.5667" /></label>
+        <label>p (real) <input class="fx-pp" inputmode="decimal" value="-0.5" /></label>
+      </div>
+    </div>
+    <div class="fx-exw" hidden>
+      <p class="ax-help fx-what" style="margin-bottom:6px"></p>
+      <div class="ax-row fx-exs" role="group" aria-label="Examples"></div>
+      <p class="ax-pill warn fx-why" hidden></p>
     </div>
     <div class="fx-ifs" hidden>
       <div class="ax-grid" style="margin-top:12px">
@@ -74,6 +100,9 @@ import '../../styles/astro.css';
 </div>
 
 <style>
+  .fx-exs { flex-wrap: wrap; gap: 6px; }
+  .fx-mode2 { flex-wrap: wrap; }
+  .fx-why { display: block; margin-top: 8px; line-height: 1.4; }
   .fx-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; height: auto; aspect-ratio: 4 / 3; border-radius: 8px; touch-action: none; cursor: grab; background: #000; }
   .fx-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
   .fx-status { min-height: 1.3em; }
@@ -85,6 +114,7 @@ import '../../styles/astro.css';
 
 <script>
   import { IFS, chaos, moranDim, boxDim, bounds, colour, autoIter, minSpan, escapeCount, type Job, type PaletteId } from '../../lib/sci/fractal';
+  import { parsePolynomial, distinctRoots, flatten, newtonColour, type XJob } from '../../lib/sci/fractal-explorer-families';
   import { sig, num } from '../../lib/sci/num';
   import { pagePalette, save } from '../../lib/report';
 
@@ -92,15 +122,15 @@ import '../../styles/astro.css';
   const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
   const cv = q<HTMLCanvasElement>('.fx-cv'), ctx = cv.getContext('2d')!;
   const fmt = (v: number, n = 6) => { const t = sig(v, n); return /×/.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
-  type Mode = 'mandelbrot' | 'julia' | 'ifs';
+  type Mode = 'mandelbrot' | 'julia' | 'ifs' | 'newton' | 'ship' | 'multibrot' | 'phoenix' | 'tricorn';
   type View = { cx: number; cy: number; span: number };
-  const HOME: Record<Mode, View> = { mandelbrot: { cx: -0.6, cy: 0, span: 3.6 }, julia: { cx: 0, cy: 0, span: 3.6 }, ifs: { cx: 0, cy: 0, span: 1 } };
+  const HOME: Record<Mode, View> = { mandelbrot: { cx: -0.6, cy: 0, span: 3.6 }, julia: { cx: 0, cy: 0, span: 3.6 }, ifs: { cx: 0, cy: 0, span: 1 }, newton: { cx: 0, cy: 0, span: 3.6 }, ship: { cx: -0.4, cy: -0.5, span: 4.2 }, multibrot: { cx: 0, cy: 0, span: 3.6 }, phoenix: { cx: 0, cy: 0, span: 3.2 }, tricorn: { cx: -0.2, cy: 0, span: 3.8 } };
   let mode: Mode = 'mandelbrot';
   let view: View = { ...HOME.mandelbrot };
   let W = 0, H = 0;
   // The last finished image and the view it shows, for instant previews while panning and zooming.
   const prev = document.createElement('canvas'); let prevView: View | null = null;
-  let vals: Float32Array | null = null, valsJob: Job | null = null, inside = 0;
+  let vals: Float32Array | null = null, valsJob: XJob | null = null, inside = 0;
   let jobId = 0, started = 0, rows = 0;
   let worker: Worker | null = null, bigWorker: Worker | null = null;
 
@@ -114,13 +144,28 @@ import '../../styles/astro.css';
     const w = Math.round(css * dpr), h = Math.round(w * 0.75);
     if (w !== W || h !== H) { W = w; H = h; cv.width = W; cv.height = H; prevView = null; }
   }
-  function job(w: number, h: number): Job {
-    const [jr, ji] = juliaC();
-    return { kind: mode === 'julia' ? 'julia' : 'mandelbrot', cx: view.cx, cy: view.cy, span: view.span, w, h, max: iters(), jr, ji };
+  // The polynomial for Newton mode, read once per change.
+  let polySrc = '', poly: ReturnType<typeof parsePolynomial> | null = null, roots: ReturnType<typeof distinctRoots> = [];
+  function readPoly(): boolean {
+    const src = q<HTMLInputElement>('.fx-poly').value;
+    if (src === polySrc && poly) return true;
+    try { poly = parsePolynomial(src); roots = distinctRoots(poly); polySrc = src; if (roots.length > 8) { err(`That has ${roots.length} different roots; only the first 8 get their own colour.`); } return true; }
+    catch (e) { poly = null; err((e as Error).message); return false; }
   }
-  function paintBand(j: Job, y0: number, data: Float32Array, target: CanvasRenderingContext2D, pal: PaletteId) {
+  const dPow = () => num(q<HTMLInputElement>('.fx-d').value);
+  function job(w: number, h: number): XJob {
+    const [jr, ji] = juliaC();
+    const base = { cx: view.cx, cy: view.cy, span: view.span, w, h, max: iters(), jr, ji };
+    if (mode === 'newton') return { ...base, kind: 'newton', poly: flatten(poly!), roots: roots.flatMap((r) => [r.re, r.im]) };
+    if (mode === 'multibrot') return { ...base, kind: 'multibrot', d: dPow() };
+    if (mode === 'phoenix') return { ...base, kind: 'phoenix', pc: num(q<HTMLInputElement>('.fx-pc').value), pp: num(q<HTMLInputElement>('.fx-pp').value) };
+    if (mode === 'ship' || mode === 'tricorn') return { ...base, kind: mode };
+    return { ...base, kind: mode === 'julia' ? 'julia' : 'mandelbrot' };
+  }
+  function paintBand(j: XJob, y0: number, data: Float32Array, target: CanvasRenderingContext2D, pal: PaletteId) {
     const n = data.length / j.w, img = target.createImageData(j.w, n), px = img.data;
-    for (let k = 0; k < data.length; k++) { const [r, g, b] = colour(data[k], pal); px[4 * k] = r; px[4 * k + 1] = g; px[4 * k + 2] = b; px[4 * k + 3] = 255; }
+    const nw = j.kind === 'newton';
+    for (let k = 0; k < data.length; k++) { const [r, g, b] = nw ? newtonColour(data[k], pal) : colour(data[k], pal); px[4 * k] = r; px[4 * k + 1] = g; px[4 * k + 2] = b; px[4 * k + 3] = 255; }
     target.putImageData(img, 0, y0);
   }
   function preview() {
@@ -136,6 +181,9 @@ import '../../styles/astro.css';
     const [jr, ji] = juliaC();
     if (mode === 'julia' && !(Number.isFinite(jr) && Number.isFinite(ji))) { err('Type the real and imaginary parts of c as numbers.'); return; }
     err('');
+    if (mode === 'newton' && !readPoly()) return;
+    if (mode === 'multibrot' && !(dPow() >= 1.1 && dPow() <= 12)) { err('Type a power d between 1.1 and 12.'); return; }
+    if (mode === 'phoenix' && !(Number.isFinite(num(q<HTMLInputElement>('.fx-pc').value)) && Number.isFinite(num(q<HTMLInputElement>('.fx-pp').value)))) { err('Type c and p as numbers.'); return; }
     if (!worker) { worker = new Worker(new URL('../../lib/sci/fractalworker.ts', import.meta.url), { type: 'module' }); worker.onmessage = onBand; }
     preview();
     const j = job(W, H);
@@ -150,7 +198,7 @@ import '../../styles/astro.css';
     if (m.done) {
       const ms = performance.now() - started;
       q('.fx-status').textContent = `Drawn in ${ms < 1000 ? Math.round(ms) + ' ms' : (ms / 1000).toFixed(1) + ' s'} (${W} × ${H} pixels, ${valsJob.max.toLocaleString('en')} iterations).`;
-      prev.width = W; prev.height = H; prev.getContext('2d')!.drawImage(cv, 0, 0); prevView = { ...view };
+      prev.width = W; prev.height = H; prev.getContext('2d')!.drawImage(cv, 0, 0); prevView = { ...view }; markers();
       root.dataset.done = String(jobId);
       facts(); return;
     }
@@ -164,7 +212,18 @@ import '../../styles/astro.css';
     if (mode === 'ifs') { renderIfs(); return; }
     if (!vals || !valsJob || root.dataset.done !== String(jobId)) { render(); return; }
     paintBand(valsJob, 0, vals, ctx, palette());
-    prev.getContext('2d')!.drawImage(cv, 0, 0);
+    prev.getContext('2d')!.drawImage(cv, 0, 0); markers();
+  }
+  // Newton mode: a ring on each root.
+  function markers() {
+    if (mode !== 'newton') return;
+    const k = view.span / W;
+    roots.forEach((r) => {
+      const x = W / 2 + (r.re - view.cx) / k, y = H / 2 - (r.im - view.cy) / k;
+      if (x < -10 || y < -10 || x > W + 10 || y > H + 10) return;
+      ctx.beginPath(); ctx.arc(x, y, Math.max(4, W / 160), 0, 2 * Math.PI); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, Math.max(4, W / 160) + 2, 0, 2 * Math.PI); ctx.lineWidth = 1; ctx.strokeStyle = '#000'; ctx.stroke();
+    });
   }
 
   // ---------- IFS ----------
@@ -200,6 +259,59 @@ import '../../styles/astro.css';
     facts();
   }
 
+  // ---------- More fractals: explanations and examples ----------
+  const ABOUT: Partial<Record<Mode, string>> = {
+    newton: "Each pixel is a starting guess for Newton's method on your polynomial: z → z − p(z) / p′(z). The colour says which root the guess falls to, and a darker shade means it took more steps. Black means it never settled.",
+    ship: 'Like the Mandelbrot set, but each step first takes the absolute value of the real and imaginary parts: z → (|Re z| + i |Im z|)² + c. That fold gives the hull, mast and flames. The set is drawn with the imaginary axis up, so the ship looks the way the formula says.',
+    multibrot: 'Like the Mandelbrot set with a different power: z → z^d + c from z = 0. Whole d gives d − 1 bulbs round the centre. For a fraction, z^d uses the principal branch (the angle runs from −180° to 180°), so the picture jumps along the negative real axis.',
+    phoenix: 'A Julia-style set with memory: z → z² + c + p·(the value before). Each pixel is the start z, and c and p are fixed. With p = 0 it is the ordinary Julia set for c.',
+    tricorn: 'The Mandelbrot rule with a mirror in each step: z → (the complex conjugate of z)² + c from z = 0. The result has three-fold rotation symmetry instead of the Mandelbrot set\'s two-fold mirror, and no round cardioid.',
+  };
+  type Ex = { label: string; set?: () => void; view?: View; why?: string; broken?: boolean };
+  const P = (v: string) => { q<HTMLInputElement>('.fx-poly').value = v; };
+  const EX: Partial<Record<Mode, Ex[]>> = {
+    newton: [
+      { label: 'z³ − 1', set: () => P('z^3 - 1'), why: 'Three roots, three colours. Every boundary point touches all three colours at once, which is why the edges are a fractal.' },
+      { label: 'z⁵ − 1', set: () => P('z^5 - 1') },
+      { label: 'Double root: (z−1)²(z+1)', set: () => P('(z-1)^2*(z+1)'), broken: true, why: 'At a repeated root p′ is also zero, so Newton only halves the error each step instead of squaring it: the area round z = 1 is much darker (slower).' },
+      { label: 'z³ − 2z + 2', set: () => P('z^3 - 2*z + 2'), broken: true, why: 'From z = 0 Newton jumps to 1 and back to 0 forever, and nearby points follow: the black discs are an attracting 2-cycle that is not a root.' },
+      { label: 'z² + 1 on the real axis', set: () => P('z^2 + 1'), view: { cx: 0.6, cy: 0, span: 0.3 }, broken: true, why: 'Starting on the real axis, every step stays real, so it can never reach ±i. Points just off the axis wander chaotically before they settle, hence the noise.' },
+    ],
+    ship: [
+      { label: 'Whole ship' },
+      { label: 'The mast', view: { cx: -1.755, cy: -0.03, span: 0.08 }, broken: true, why: 'The fold |Re z|, |Im z| breaks the mirror symmetry and the neat cardioid of the Mandelbrot set, so the usual shortcuts do not apply. Small copies of the whole ship sit along the mast.' },
+    ],
+    multibrot: [
+      { label: 'd = 3', set: () => { q<HTMLInputElement>('.fx-d').value = '3'; } },
+      { label: 'd = 5', set: () => { q<HTMLInputElement>('.fx-d').value = '5'; } },
+      { label: 'd = 2.5 (branch cut)', set: () => { q<HTMLInputElement>('.fx-d').value = '2.5'; }, broken: true, why: 'z^2.5 is not a single-valued function: the principal branch jumps across the negative real axis, so the left side is cut and the picture has no mirror image there.' },
+      { label: 'd = 1.4', set: () => { q<HTMLInputElement>('.fx-d').value = '1.4'; }, broken: true, why: 'For d near 1 growth is slow, so the escape radius is large and most of the plane takes many steps to leave: raise Iterations to see the real edge.' },
+    ],
+    phoenix: [
+      { label: 'Classic', set: () => { q<HTMLInputElement>('.fx-pc').value = '0.5667'; q<HTMLInputElement>('.fx-pp').value = '-0.5'; } },
+      { label: 'c = 0.2, p = −0.5', set: () => { q<HTMLInputElement>('.fx-pc').value = '0.2'; q<HTMLInputElement>('.fx-pp').value = '-0.5'; } },
+      { label: 'p = 0 (plain Julia)', set: () => { q<HTMLInputElement>('.fx-pc').value = '0.5667'; q<HTMLInputElement>('.fx-pp').value = '0'; }, broken: true, why: 'With no memory it is the Julia set for c = 0.5667, which is outside the Mandelbrot set: dust, so nothing is drawn as inside.' },
+      { label: 'p = −1.2', set: () => { q<HTMLInputElement>('.fx-pc').value = '0.5667'; q<HTMLInputElement>('.fx-pp').value = '-1.2'; }, broken: true, why: 'A memory term that large pushes every start away: the whole picture escapes and there is no set.' },
+    ],
+    tricorn: [
+      { label: 'Whole tricorn' },
+      { label: 'c = 0.3 + 0.2i', view: { cx: 0.3, cy: 0.2, span: 0.4 }, broken: true, why: 'This point is inside the Mandelbrot set (its main cardioid) but outside the tricorn, so a Mandelbrot shortcut would give the wrong answer here.' },
+    ],
+  };
+  function examples() {
+    const list = EX[mode] ?? [], w = q('.fx-exw'), why = q('.fx-why');
+    w.hidden = !list.length; why.hidden = true; why.textContent = '';
+    q('.fx-what').textContent = ABOUT[mode] ?? '';
+    q('.fx-exs').replaceChildren(...list.map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.dataset.ex = String(i); b.textContent = (x.broken ? 'Where it breaks: ' : '') + x.label; return b; }));
+  }
+  function runExample(i: number) {
+    const x = EX[mode]?.[i]; if (!x) return;
+    x.set?.();
+    view = { ...(x.view ?? HOME[mode]) }; prevView = null;
+    render();
+    const why = q('.fx-why'); why.textContent = x.why ?? ''; why.hidden = !x.why;
+  }
+
   // ---------- Facts ----------
   function facts(force = false) {
     const out: [string, string][] = [];
@@ -220,18 +332,23 @@ import '../../styles/astro.css';
       out.push(['Width of the view', fmt(view.span, 4)]);
       { const m = 3.6 / view.span; out.push(['Magnification', `${m >= 1000 && m < 1e6 ? Math.round(m).toLocaleString('en') : fmt(m, 4)} ×`]); }
       out.push(['Iterations', `${iters().toLocaleString('en')}${q<HTMLSelectElement>('.fx-it').value === 'auto' ? ' (automatic)' : ''}`]);
+      if (mode === 'newton' && poly) {
+        out.push(['Degree', String(poly.length - 1)]);
+        out.push(['Roots', roots.map((r) => `${fmt(r.re, 5)}${Math.abs(r.im) > 1e-12 ? ` ${r.im < 0 ? '−' : '+'} ${fmt(Math.abs(r.im), 5)}i` : ''}${r.mult > 1 ? ` (×${r.mult})` : ''}`).join(',  ')]);
+        out.push(['Basins (colours)', `${roots.length}${roots.some((r) => r.mult > 1) ? ': a repeated root converges slowly, so its colour is darker' : ''}`]);
+      }
       if (done && j) {
         const pix = j.w * j.h, k = j.span / j.w;
-        out.push(['Pixels inside the set', `${fmt((100 * inside) / pix, 3)} %`]);
+        out.push([mode === 'newton' ? 'Pixels that never settled' : 'Pixels inside the set', `${fmt((100 * inside) / pix, 3)} %`]);
         if (mode === 'mandelbrot') out.push(['Area inside, in view', `${fmt(inside * k * k, 4)} (pixel count)`]);
       }
       if (mode === 'julia') {
         const [jr, ji] = juliaC(), inM = escapeCount(0, 0, jr, ji, 5000) < 0;
         out.push(['Connected?', inM ? 'Yes: c is in the Mandelbrot set' : 'No: c is outside the Mandelbrot set, so this Julia set is dust']);
       }
-      q('.fx-about').textContent = mode === 'mandelbrot'
+      q('.fx-about').textContent = ABOUT[mode] ?? (mode === 'mandelbrot'
         ? 'Each pixel is a number c. Starting from z = 0, the tool repeats z → z² + c. If z stays small for every step, c is in the Mandelbrot set (black). Otherwise the colour shows how quickly z ran away.'
-        : 'Each pixel is a starting value z. The tool repeats z → z² + c with your fixed c. Points that never run away form the filled Julia set (black).';
+        : 'Each pixel is a starting value z. The tool repeats z → z² + c with your fixed c. Points that never run away form the filled Julia set (black).');
     }
     q('.fx-facts').replaceChildren(...out.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
     const lim = mode !== 'ifs' && view.span <= minSpan(view.cx, view.cy, W || 800) * 8;
@@ -244,6 +361,8 @@ import '../../styles/astro.css';
     mode = m;
     root.querySelectorAll<HTMLButtonElement>('.fx-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
     q('.fx-esc').hidden = m === 'ifs'; q('.fx-jul').hidden = m !== 'julia'; q('.fx-ifs').hidden = m !== 'ifs';
+    q('.fx-nw').hidden = m !== 'newton'; q('.fx-mb').hidden = m !== 'multibrot'; q('.fx-ph').hidden = m !== 'phoenix';
+    examples();
     q('.fx-nav').hidden = m === 'ifs'; q('.fx-go').hidden = m === 'ifs'; q('.fx-hint').hidden = m === 'ifs';
     q('.fx-tojulia').hidden = m !== 'mandelbrot';
     q<HTMLButtonElement>('.fx-big').textContent = 'PNG 2400 × 1800';
@@ -299,7 +418,7 @@ import '../../styles/astro.css';
     const cc = c.getContext('2d')!, btn = q<HTMLButtonElement>('.fx-big');
     if (mode === 'ifs') { ifsImage(bw, bh, cc); c.toBlob((b) => b && save(b, `${q<HTMLSelectElement>('.fx-ip').value}-2400.png`, 'image/png'), 'image/png'); return; }
     // Same view, more pixels: keep the width of the view, so the picture matches the screen.
-    const j: Job = { ...job(bw, bh) };
+    const j: XJob = { ...job(bw, bh) };
     if (bigWorker) bigWorker.terminate();
     bigWorker = new Worker(new URL('../../lib/sci/fractalworker.ts', import.meta.url), { type: 'module' });
     btn.disabled = true; let done = 0;
@@ -316,6 +435,7 @@ import '../../styles/astro.css';
   root.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button'); if (!b) return;
     if (b.dataset.m) setMode(b.dataset.m as Mode);
+    else if (b.dataset.ex) runExample(Number(b.dataset.ex));
     else if (b.classList.contains('fx-zin')) zoomAt(0.5);
     else if (b.classList.contains('fx-zout')) zoomAt(2);
     else if (b.classList.contains('fx-reset')) setView({ ...HOME[mode] });
@@ -331,6 +451,7 @@ import '../../styles/astro.css';
     else if (t.classList.contains('fx-jp')) { if (t.value !== 'custom') { const [a, b] = t.value.split(','); q<HTMLInputElement>('.fx-jr').value = a; q<HTMLInputElement>('.fx-ji').value = b; view = { ...HOME.julia }; render(); } }
     else if (t.classList.contains('fx-jr') || t.classList.contains('fx-ji')) { q<HTMLSelectElement>('.fx-jp').value = 'custom'; render(); }
     else if (t.classList.contains('fx-ip') || t.classList.contains('fx-n')) render();
+    else if (t.classList.contains('fx-poly') || t.classList.contains('fx-d') || t.classList.contains('fx-pc') || t.classList.contains('fx-pp')) { q('.fx-why').hidden = true; render(); }
     else if (t.closest('.fx-go')) {
       const cx = num(q<HTMLInputElement>('.fx-cx').value), cy = num(q<HTMLInputElement>('.fx-cy').value), sp = num(q<HTMLInputElement>('.fx-sp').value);
       if (!(Number.isFinite(cx) && Number.isFinite(cy) && sp > 0)) { err('Type the centre as two numbers and a width above zero.'); return; }

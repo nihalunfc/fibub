@@ -1,0 +1,97 @@
+---
+// #T1588 Big number calculator. Maths in src/lib/gaps/big-number-calculator.ts (BigInt scaled integers).
+---
+<div class="tool-ui bnc">
+  <section class="panel">
+    <div class="bnc-row">
+      <label>Operation
+        <select class="bnc-op">
+          <option value="add">Add (A + B)</option>
+          <option value="sub">Subtract (A - B)</option>
+          <option value="mul">Multiply (A × B)</option>
+          <option value="div">Divide (A ÷ B)</option>
+          <option value="mod">Remainder (A mod B)</option>
+          <option value="pow" selected>Power (A to the power B)</option>
+          <option value="fact">Factorial (A!, up to 5000)</option>
+          <option value="sqrt">Square root of A</option>
+          <option value="gcd">Greatest common divisor</option>
+          <option value="lcm">Least common multiple</option>
+        </select>
+      </label>
+      <label class="bnc-lab-places">Decimal places <input class="bnc-places" type="number" min="0" max="10000" step="1" value="30" inputmode="numeric" /></label>
+    </div>
+    <p class="bnc-small bnc-help"></p>
+    <label>Number A <textarea class="bnc-a" rows="2" spellcheck="false">2</textarea></label>
+    <label class="bnc-lab-b">Number B <textarea class="bnc-b" rows="2" spellcheck="false">100</textarea></label>
+  </section>
+  <section class="panel">
+    <h3>Result</h3>
+    <p class="bnc-err" aria-live="polite"></p>
+    <div class="bnc-res" aria-live="polite" tabindex="0"></div>
+    <div class="bnc-btns"><button type="button" class="bnc-copy">Copy result</button></div>
+    <dl class="bnc-info">
+      <div><dt>Digits</dt><dd class="bnc-digits">-</dd></div>
+      <div><dt>Scientific notation</dt><dd class="bnc-sci">-</dd></div>
+    </dl>
+  </section>
+  <p class="bnc-small">Exact whole-number maths: no rounding errors. Division and square roots are rounded to the decimal places you choose, and trailing zeros are dropped. Numbers may contain commas, spaces or e-notation like 1.5e3. Nothing leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bnc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bnc .panel { padding: 16px; }
+  .bnc h3 { font-size: 16px; margin: 0 0 10px; }
+  .bnc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .bnc [hidden] { display: none; }
+  .bnc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .bnc-row label { margin-top: 0; }
+  .bnc textarea, .bnc select, .bnc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bnc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; resize: vertical; overflow-wrap: anywhere; }
+  .bnc textarea:focus, .bnc select:focus, .bnc input:focus { border-color: var(--accent); outline: none; }
+  .bnc-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .bnc-err { color: #b00020; font-size: 14px; margin: 0 0 6px; min-height: 1em; }
+  .bnc-res { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 17px; overflow-wrap: anywhere; word-break: break-all; max-height: 320px; overflow-y: auto; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .bnc-btns { margin-top: 10px; }
+  .bnc button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .bnc-info { display: grid; gap: 8px; margin: 12px 0 0; }
+  .bnc-info dt { font-size: 13px; color: var(--muted); }
+  .bnc-info dd { margin: 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import { parse, fmt, add, sub, mul, div, mod, pow, factorial, sqrt, gcd, lcm, digitCount, sci } from '../../lib/gaps/big-number-calculator';
+  const root = document.querySelector('.bnc') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const op = q('bnc-op') as HTMLSelectElement, A = q('bnc-a') as HTMLTextAreaElement, B = q('bnc-b') as HTMLTextAreaElement, PL = q('bnc-places') as HTMLInputElement;
+  const HELP: Record<string, string> = {
+    add: 'Adds exactly.', sub: 'Subtracts exactly; the answer can be negative.', mul: 'Multiplies exactly.',
+    div: 'Rounded to the decimal places below.', mod: 'The remainder after dividing A by B. It has the sign of A.',
+    pow: 'B must be a whole number (negative gives 1 over the power, rounded to the places below).',
+    fact: 'A must be a whole number from 0 to 5000. B is not used.', sqrt: 'Rounded to the decimal places below. B is not used.',
+    gcd: 'The largest whole number that divides both A and B.', lcm: 'The smallest positive number both A and B divide.',
+  };
+  const update = () => {
+    const o = op.value, single = o === 'fact' || o === 'sqrt';
+    (q('bnc-lab-b') as HTMLElement).hidden = single;
+    (q('bnc-lab-places') as HTMLElement).hidden = !(o === 'div' || o === 'sqrt' || o === 'pow');
+    q('bnc-help').textContent = HELP[o];
+    const err = q('bnc-err'), res = q('bnc-res');
+    err.textContent = ''; res.textContent = ''; q('bnc-digits').textContent = '-'; q('bnc-sci').textContent = '-';
+    const a = parse(A.value), b = single ? a : parse(B.value);
+    if (!a) { err.textContent = 'Number A is not a valid number.'; return; }
+    if (!b) { err.textContent = 'Number B is not a valid number.'; return; }
+    const pl = Number(PL.value);
+    try {
+      const r = o === 'add' ? add(a, b) : o === 'sub' ? sub(a, b) : o === 'mul' ? mul(a, b) : o === 'div' ? div(a, b, pl)
+        : o === 'mod' ? mod(a, b) : o === 'pow' ? pow(a, b, pl) : o === 'fact' ? factorial(a) : o === 'sqrt' ? sqrt(a, pl)
+        : o === 'gcd' ? gcd(a, b) : lcm(a, b);
+      res.textContent = fmt(r);
+      const d = digitCount(r);
+      q('bnc-digits').textContent = d.frac ? `${d.int.toLocaleString('en-US')} before the point, ${d.frac.toLocaleString('en-US')} after` : `${d.int.toLocaleString('en-US')} digits`;
+      q('bnc-sci').textContent = sci(r);
+    } catch (e) { err.textContent = (e as Error).message; }
+  };
+  for (const e of [op, A, B, PL]) e.addEventListener('input', update);
+  q('bnc-copy').addEventListener('click', () => navigator.clipboard?.writeText(q('bnc-res').textContent || ''));
+  update();
+</script>

@@ -1,0 +1,204 @@
+---
+// #T1464 Timer and alarm
+const presets = [['1 min', 60], ['5 min', 300], ['10 min', 600], ['15 min', 900], ['25 min', 1500], ['30 min', 1800], ['1 hour', 3600]];
+---
+<div class="tool-ui ta">
+  <div class="ta-tabs" role="tablist" aria-label="Mode">
+    <button type="button" role="tab" data-mode="timer" aria-selected="true">Timer</button>
+    <button type="button" role="tab" data-mode="alarm" aria-selected="false">Alarm</button>
+    <button type="button" role="tab" data-mode="stopwatch" aria-selected="false">Stopwatch</button>
+  </div>
+
+  <section class="panel ta-stage">
+    <p class="ta-label" aria-live="polite"></p>
+    <p class="ta-big" role="timer">0:00</p>
+    <p class="ta-sub"></p>
+    <div class="ta-btns">
+      <button type="button" class="ta-go">Start</button>
+      <button type="button" class="ta-lap" hidden>Lap</button>
+      <button type="button" class="ta-reset">Reset</button>
+      <button type="button" class="ta-full">Full screen</button>
+    </div>
+  </section>
+
+  <section class="panel ta-set" data-pane="timer">
+    <h3>Set the timer</h3>
+    <p class="ta-presets" aria-label="Presets">{presets.map(([n, s]) => <button type="button" data-s={s}>{n}</button>)}</p>
+    <div class="ta-row">
+      <label>Hours <input class="ta-h" type="number" min="0" max="99" inputmode="numeric" value="0" /></label>
+      <label>Minutes <input class="ta-m" type="number" min="0" max="999" inputmode="numeric" value="5" /></label>
+      <label>Seconds <input class="ta-s" type="number" min="0" max="999" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ta-help">Or type a time such as 90, 5:30 or 1:02:03 in one box.</p>
+    <label>Quick entry <input class="ta-quick" type="text" inputmode="numeric" placeholder="5:30" autocomplete="off" /></label>
+  </section>
+
+  <section class="panel ta-set" data-pane="alarm" hidden>
+    <h3>Set the alarm</h3>
+    <div class="ta-row">
+      <label>Ring at (your device's clock) <input class="ta-at" type="time" value="07:00" /></label>
+    </div>
+    <p class="ta-help">If that time has already passed today, the alarm is for tomorrow. Keep this page open: a closed page cannot ring.</p>
+  </section>
+
+  <section class="panel ta-set" data-pane="stopwatch" hidden>
+    <h3>Laps</h3>
+    <div class="ta-laps"><table><thead><tr><th>Lap</th><th>Lap time</th><th>Total</th></tr></thead><tbody class="ta-lapbody"></tbody></table></div>
+    <p class="ta-help ta-nolaps">Press Lap while the stopwatch runs to mark a split.</p>
+  </section>
+
+  <section class="panel">
+    <h3>Alerts</h3>
+    <label class="ta-ck"><input type="checkbox" class="ta-snd" checked /> Play a sound when time is up</label>
+    <p class="ta-help">Made with your browser's audio, so it works offline. Turn your volume up first.</p>
+    <div class="ta-btns">
+      <button type="button" class="ta-test">Test the sound</button>
+      <button type="button" class="ta-notif">Allow a pop-up notice</button>
+    </div>
+    <p class="ta-help ta-nmsg">A notice is optional. Your browser will ask first, and only after you press the button.</p>
+  </section>
+  <p class="ta-fine">Time is worked out from the device clock, so the countdown stays right when this tab is in the background. Nothing you set leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ta { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ta .panel { padding: 16px; }
+  .ta h3 { font-size: 16px; margin: 0 0 10px; }
+  .ta-tabs { display: flex; gap: 6px; }
+  .ta button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ta-tabs button { flex: 1; }
+  .ta-tabs button[aria-selected="true"], .ta-go { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .ta-stage { text-align: center; }
+  .ta-label { margin: 0; color: var(--muted); font-size: 14px; min-height: 1.2em; }
+  .ta-big { margin: 4px 0; font-size: clamp(48px, 18vw, 96px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+  .ta-big.ta-done { color: #b00020; }
+  .ta-sub { margin: 0 0 10px; color: var(--muted); font-size: 14px; min-height: 1.2em; }
+  .ta-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .ta-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .ta-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); gap: 12px; }
+  .ta label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .ta input[type="number"], .ta input[type="text"], .ta input[type="time"] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ta input:focus { border-color: var(--accent); outline: none; }
+  .ta .ta-ck { display: flex; flex-direction: row; gap: 8px; align-items: center; color: var(--ink); min-height: 36px; }
+  .ta input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .ta-help, .ta-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .ta-laps { overflow-x: auto; max-height: 260px; overflow-y: auto; }
+  .ta-laps table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .ta-laps th, .ta-laps td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .ta-fs { background: var(--bg); display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 24px; box-sizing: border-box; overflow: auto; }
+  .ta-fs .ta-big { font-size: clamp(64px, 26vw, 320px); }
+</style>
+
+<script>
+  import { toMs, parseDuration, formatRemaining, formatStopwatch, nextAlarm, parseClock, laps } from '../../lib/gaps/timer-alarm';
+  const root = document.querySelector('.ta') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => $(c) as HTMLInputElement;
+  const stage = $('ta-stage'), big = $('ta-big');
+  const baseTitle = document.title;
+  type Mode = 'timer' | 'alarm' | 'stopwatch';
+  let mode: Mode = 'timer';
+  // timer / alarm: end = wall-clock ms it finishes; left = ms left while paused
+  let running = false, end = 0, left = 0, setMs = 300000, swStart = 0, swBase = 0, marks: number[] = [], fired = false, tick = 0;
+  let ctx: AudioContext | null = null, beeping = 0;
+
+  const beep = () => {
+    try {
+      ctx = ctx || new (window.AudioContext || (window as any).webkitAudioContext)();
+      if (ctx.state === 'suspended') ctx.resume();
+      const t0 = ctx.currentTime;
+      for (let i = 0; i < 6; i++) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = i % 2 ? 880 : 988;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.35); g.gain.exponentialRampToValueAtTime(0.35, t0 + i * 0.35 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.35 + 0.3);
+        o.connect(g); g.connect(ctx.destination); o.start(t0 + i * 0.35); o.stop(t0 + i * 0.35 + 0.32);
+      }
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    } catch { /* no audio available */ }
+  };
+  const finish = () => {
+    fired = true; running = false; clearInterval(tick);
+    big.textContent = mode === 'alarm' ? 'Ring!' : '0:00'; big.classList.add('ta-done');
+    $('ta-sub').textContent = mode === 'alarm' ? 'Your alarm time has come.' : 'Time is up.';
+    document.title = (mode === 'alarm' ? 'Alarm!' : 'Time is up!') + ' | fibub';
+    if (inp('ta-snd').checked) { beep(); beeping = window.setInterval(beep, 3000); setTimeout(() => clearInterval(beeping), 15000); }
+    if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(mode === 'alarm' ? 'Alarm' : 'Timer finished', { body: 'Time is up.' }); } catch { /* ignore */ } }
+    $('ta-go').textContent = 'Start';
+  };
+  const draw = () => {
+    if (mode === 'stopwatch') {
+      const ms = running ? swBase + Date.now() - swStart : swBase;
+      big.textContent = formatStopwatch(ms);
+      document.title = running ? formatStopwatch(ms).replace(/\.\d+$/, '') + ' stopwatch | fibub' : baseTitle;
+      return;
+    }
+    if (fired) return;
+    const ms = running ? end - Date.now() : left;
+    if (running && ms <= 0) return finish();
+    big.textContent = formatRemaining(ms);
+    $('ta-sub').textContent = running && mode === 'alarm' ? 'Rings at ' + new Date(end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + (new Date(end).getDate() !== new Date().getDate() ? ' tomorrow' : '') : '';
+    document.title = running ? `${formatRemaining(ms)} ${mode === 'alarm' ? 'to alarm' : 'left'} | fibub` : baseTitle;
+  };
+  const stopSound = () => { clearInterval(beeping); };
+  const readTimer = () => {
+    const q = parseDuration(inp('ta-quick').value);
+    setMs = q !== null && inp('ta-quick').value.trim() ? q : toMs(+inp('ta-h').value, +inp('ta-m').value, +inp('ta-s').value);
+  };
+  const reset = () => {
+    stopSound(); running = false; fired = false; clearInterval(tick); big.classList.remove('ta-done'); document.title = baseTitle;
+    $('ta-go').textContent = 'Start'; $('ta-sub').textContent = '';
+    if (mode === 'timer') { readTimer(); left = setMs; }
+    if (mode === 'alarm') { const c = parseClock(inp('ta-at').value); left = c ? nextAlarm(c.h, c.m, Date.now()) - Date.now() : 0; $('ta-sub').textContent = c ? 'Press Start to arm the alarm.' : 'Pick a time first.'; }
+    if (mode === 'stopwatch') { swBase = 0; marks = []; renderLaps(); }
+    draw();
+  };
+  const renderLaps = () => {
+    const body = $('ta-lapbody'); body.innerHTML = '';
+    for (const l of laps(marks).reverse()) {
+      const tr = document.createElement('tr');
+      for (const v of [String(l.n), formatStopwatch(l.lap), formatStopwatch(l.total)]) { const td = document.createElement('td'); td.textContent = v; tr.append(td); }
+      body.append(tr);
+    }
+    $('ta-nolaps').hidden = marks.length > 0;
+  };
+  const start = () => {
+    if (mode === 'stopwatch') { swStart = Date.now(); running = true; }
+    else if (mode === 'timer') { if (fired || left <= 0) { readTimer(); left = setMs; fired = false; big.classList.remove('ta-done'); } if (left <= 0) return; end = Date.now() + left; running = true; }
+    else { const c = parseClock(inp('ta-at').value); if (!c) return; fired = false; big.classList.remove('ta-done'); end = nextAlarm(c.h, c.m, Date.now()); running = true; }
+    ensureCtx(); clearInterval(tick); tick = window.setInterval(draw, mode === 'stopwatch' ? 50 : 250);
+    $('ta-go').textContent = mode === 'alarm' ? 'Cancel' : 'Pause'; draw();
+  };
+  const pause = () => {
+    if (mode === 'stopwatch') swBase += Date.now() - swStart; else if (mode === 'timer') left = Math.max(0, end - Date.now()); else { reset(); return; }
+    running = false; clearInterval(tick); $('ta-go').textContent = 'Resume'; draw();
+  };
+  const ensureCtx = () => { try { ctx = ctx || new (window.AudioContext || (window as any).webkitAudioContext)(); } catch { /* ignore */ } };
+  const setMode = (m: Mode) => {
+    mode = m; reset();
+    root.querySelectorAll('.ta-tabs button').forEach((b) => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.mode === m)));
+    root.querySelectorAll('[data-pane]').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.pane !== m));
+    $('ta-lap').hidden = m !== 'stopwatch';
+    $('ta-label').textContent = { timer: 'Countdown timer', alarm: 'Alarm', stopwatch: 'Stopwatch' }[m];
+  };
+  $('ta-go').addEventListener('click', () => { stopSound(); if (fired) { reset(); } if (running) pause(); else start(); });
+  $('ta-reset').addEventListener('click', reset);
+  $('ta-lap').addEventListener('click', () => { if (!running) return; marks.push(swBase + Date.now() - swStart); renderLaps(); });
+  root.querySelectorAll('.ta-tabs button').forEach((b) => b.addEventListener('click', () => setMode((b as HTMLElement).dataset.mode as Mode)));
+  root.querySelectorAll('.ta-presets button').forEach((b) => b.addEventListener('click', () => {
+    const s = +(b as HTMLElement).dataset.s!; inp('ta-h').value = String(Math.floor(s / 3600)); inp('ta-m').value = String(Math.floor((s % 3600) / 60)); inp('ta-s').value = String(s % 60); inp('ta-quick').value = ''; reset();
+  }));
+  for (const c of ['ta-h', 'ta-m', 'ta-s']) inp(c).addEventListener('input', () => { inp('ta-quick').value = ''; reset(); });
+  inp('ta-quick').addEventListener('input', () => reset());
+  inp('ta-at').addEventListener('input', () => reset());
+  $('ta-test').addEventListener('click', beep);
+  $('ta-notif').addEventListener('click', async () => {
+    const msg = $('ta-nmsg');
+    if (!('Notification' in window)) { msg.textContent = 'This browser does not support notices. The sound and the title bar still work.'; return; }
+    const r = await Notification.requestPermission();
+    msg.textContent = r === 'granted' ? 'Notices are on for this site. You can switch them off in your browser settings.' : 'Notices are off. The sound and the title bar still work.';
+  });
+  $('ta-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.().catch(() => {}); });
+  document.addEventListener('fullscreenchange', () => stage.classList.toggle('ta-fs', document.fullscreenElement === stage));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) draw(); });
+  setMode('timer');
+</script>

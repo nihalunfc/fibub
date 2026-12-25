@@ -1,0 +1,103 @@
+---
+// #T1228 Thawing time calculator
+---
+<div class="tool-ui th">
+  <section class="panel">
+    <h3>1. What are you thawing?</h3>
+    <div class="th-row">
+      <label>Food <select data-k="kind"></select></label>
+      <label>Weight <input data-k="wt" inputmode="decimal" value="14" /></label>
+      <label>Unit <select data-k="unit"><option value="lb">pounds (lb)</option><option value="kg">kilograms (kg)</option></select></label>
+      <label>Cooking day and time (when it goes in the oven) <input data-k="cook" type="datetime-local" value="2026-12-25T15:00" /></label>
+    </div>
+  </section>
+  <section class="panel th-res" aria-live="polite">
+    <p class="th-big th-sum"></p>
+    <h3 class="th-h">In the fridge (safest)</h3>
+    <p class="th-fridge"></p>
+    <p class="th-fstart"></p>
+    <h3 class="th-h">In cold water (faster)</h3>
+    <p class="th-water"></p>
+    <p class="th-wstart"></p>
+    <h3 class="th-h">In the microwave</h3>
+    <p class="th-micro"></p>
+    <p class="th-small th-say"></p>
+    <div class="th-btns">
+      <button type="button" class="btn secondary th-copy">Copy plan</button>
+      <button type="button" class="btn secondary th-reset">Reset</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Safe thawing rules (USDA)</h3>
+    <ul class="th-rules">
+      <li>Thaw in the refrigerator, in cold water, or in the microwave. Never thaw on the counter: the outside warms into the danger zone (between 40 and 140 °F, or 4 and 60 °C) while the middle is still frozen.</li>
+      <li>Fridge: allow about 24 hours for every 4 to 5 pounds. Once thawed, a turkey keeps in the fridge for 1 to 2 days before cooking.</li>
+      <li>Cold water: a leak-proof bag, fully covered, with the water changed every 30 minutes; about 30 minutes per pound. Cook straight after.</li>
+      <li>Microwave: follow the oven's manual for defrost times and power. Cook straight after, because some parts may have started to cook.</li>
+      <li>Food can also be cooked from frozen; it takes about 50% longer and the same safe temperature applies. Poultry must reach 165 °F (74 °C).</li>
+    </ul>
+    <p class="th-small">Source: USDA Food Safety and Inspection Service, "The Big Thaw" and "Let's Talk Turkey: a Consumer Guide to Safely Roasting a Turkey" (fsis.usda.gov), figures written from memory and not re-checked online on 2026-12-05; Health Canada and the UK Food Standards Agency give similar advice. Check the official source. Need the roasting time? Use the <a href="/everyday/roast-time/">roast time calculator</a>. Nothing you type leaves this page.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .th { display: grid; gap: 14px; margin-bottom: 32px; }
+  .th .panel { padding: 16px; }
+  .th h3 { font-size: 16px; margin: 0 0 10px; } .th h3.th-h { margin: 14px 0 4px; font-size: 15px; }
+  .th-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .th label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .th input, .th select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .th input:focus, .th select:focus { border-color: var(--accent); outline: none; }
+  .th-big { font-size: 20px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .th-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .th-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .th-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; }
+  .th-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .th .btn { padding: 8px 14px; min-height: 40px; }
+</style>
+
+<script>
+  import { KINDS, LB_PER_KG, TURKEY_FRIDGE, TURKEY_WATER, chart, fridgeHours, waterHours, hoursText, type Kind } from '../../lib/everyday/thawing-time-calculator';
+  const root = document.querySelector('.th') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const ks = el('kind'); for (const [id, k] of Object.entries(KINDS)) { const o = document.createElement('option'); o.value = id; o.textContent = k.name; ks.append(o); }
+  const set = (c: string, t: string) => { $('.' + c).textContent = t; };
+  const when = (ms: number) => new Date(ms).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let text = '';
+  const calc = () => {
+    for (const c of ['th-fridge', 'th-fstart', 'th-water', 'th-wstart', 'th-micro', 'th-say']) set(c, '');
+    text = '';
+    const w = Number(el('wt').value), kg = el('unit').value === 'kg';
+    if (el('wt').value.trim() === '' || !Number.isFinite(w) || w <= 0) { set('th-sum', 'Type the weight (a number more than 0).'); return; }
+    const lb = kg ? w * LB_PER_KG : w;
+    if (lb > 60) { set('th-sum', 'That is heavier than a household turkey or roast (over 60 lb or 27 kg). For large amounts, follow your food safety plan or ask a butcher.'); return; }
+    const kind = el('kind').value as Kind;
+    set('th-sum', `${KINDS[kind].name}, ${n(lb)} lb (${n(lb / LB_PER_KG)} kg)`);
+    const f = fridgeHours(lb, kind), wh = waterHours(lb);
+    let line = `About ${hoursText(f.lo)} to ${hoursText(f.hi)} (24 hours for each 4 to 5 lb).`;
+    if (kind === 'turkey') { const c = chart(TURKEY_FRIDGE, lb); if (c) line += ` USDA's turkey chart says ${c}.`; else if (lb > 24) line += ' That is above the 24 lb in USDA\'s turkey chart.'; }
+    if (!KINDS[kind].big) line += ' Small packs often thaw overnight; thick ones take longer.';
+    set('th-fridge', line);
+    let wl = `About ${hoursText(wh)} (30 minutes per pound), changing the water every 30 minutes.`;
+    if (kind === 'turkey') { const c = chart(TURKEY_WATER, lb); if (c) wl += ` USDA's turkey chart says ${c}.`; }
+    set('th-water', wl);
+    set('th-micro', 'Use the microwave\'s defrost setting and its manual for times. Cook immediately after, as parts may be warm.');
+    const cookStr = el('cook').value, cook = cookStr ? new Date(cookStr).getTime() : NaN;
+    if (Number.isFinite(cook)) {
+      set('th-fstart', `Put it in the fridge by ${when(cook - f.hi * 3600000)} at the latest (slowest rate). It will keep thawed for 1 to 2 days, so starting up to 2 days earlier, from ${when(cook - f.hi * 3600000 - 48 * 3600000)}, is also fine.`);
+      set('th-wstart', `Start by ${when(cook - wh * 3600000)} and cook as soon as it is thawed.`);
+      text = `${KINDS[kind].name} ${n(lb)} lb, cooking ${when(cook)}\nFridge: start by ${when(cook - f.hi * 3600000)} (${hoursText(f.lo)} to ${hoursText(f.hi)})\nCold water: start by ${when(cook - wh * 3600000)} (${hoursText(wh)})`;
+    } else { set('th-fstart', 'Pick a cooking day and time to get a start time.'); text = `${KINDS[kind].name} ${n(lb)} lb: fridge ${hoursText(f.lo)} to ${hoursText(f.hi)}, cold water ${hoursText(wh)}`; }
+    set('th-say', `${n(lb)} lb ÷ 5 × 24 = ${n(f.lo, 0)} h and ${n(lb)} ÷ 4 × 24 = ${n(f.hi, 0)} h in the fridge; ${n(lb)} lb × 30 min = ${hoursText(wh)} in cold water. Start earlier if your fridge is very cold or the food is a dense shape.`);
+  };
+  for (const k of ['wt', 'cook']) el(k).addEventListener('input', calc);
+  for (const k of ['kind', 'unit']) el(k).addEventListener('change', () => {
+    if (k === 'unit') { const w = Number(el('wt').value); if (Number.isFinite(w) && el('wt').value.trim() !== '') el('wt').value = String(+(el('unit').value === 'kg' ? w / LB_PER_KG : w * LB_PER_KG).toFixed(1)); }
+    calc();
+  });
+  $('.th-reset').addEventListener('click', () => { el('kind').value = 'turkey'; el('unit').value = 'lb'; el('wt').value = '14'; el('cook').value = '2026-12-25T15:00'; calc(); });
+  $('.th-copy').addEventListener('click', async () => { const b = $('.th-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the text'; } });
+  calc();
+</script>

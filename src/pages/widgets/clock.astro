@@ -1,0 +1,12 @@
+---
+// /widgets/clock/: the installable home screen version of #T2250 (clock-widget). Its manifest is public/widgets/clock/manifest.webmanifest.
+import Widget from '../../layouts/Widget.astro';
+import ClockUI from '../../components/widgets/ClockUI.astro';
+---
+<Widget id="clock" title="Clock widget" short="Clock" tool="clock-widget" description="Live clocks for your cities and the hours when everyone is awake.">
+  <ClockUI page />
+  <script>
+    import { mountClock } from '../../lib/widgets/clock';
+    mountClock(document.querySelector<HTMLElement>('.ck')!);
+  </script>
+</Widget>

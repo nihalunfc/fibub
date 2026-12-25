@@ -1,0 +1,229 @@
+---
+// #T1603 Magnetic pendulum: basins of attraction of a friction pendulum over magnets, a single path, sensitivity and the boundary dimension.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax mp">
+  <div class="ax-card">
+    <label class="mp-w">Example <select class="mp-ex" aria-label="Example">
+      <optgroup label="Magnet pendulums">
+        <option value="three" selected>Three magnets, friction 0.2: the classic picture</option>
+        <option value="four">Four magnets in a square</option>
+        <option value="five">Five magnets</option>
+        <option value="two">Two magnets: smooth basins, one clean border</option>
+        <option value="tall">Three magnets, high bob: smoother pull</option>
+        <option value="low">Three magnets, low bob: sharp, spiky pull</option>
+        <option value="odd">Three magnets, one pushed out (typed positions)</option>
+      </optgroup>
+      <optgroup label="Broken">
+        <option value="lowfric">Friction 0.02: not settled yet, the picture turns to noise</option>
+        <option value="nofric">Friction 0.005: the bob keeps swinging</option>
+        <option value="knife">Two magnets, start exactly in between: never picks one</option>
+        <option value="one">One magnet: nothing interesting</option>
+      </optgroup>
+    </select></label>
+    <p class="ax-help mp-note" aria-live="polite"></p>
+    <div class="mp-sl"><label>Friction <output class="mp-fo">0.2</output><input type="range" class="mp-f" min="0.005" max="0.8" step="0.005" value="0.2" aria-label="Friction" /></label>
+      <label>Height of the bob <output class="mp-ho">0.3</output><input type="range" class="mp-h" min="0.1" max="1.2" step="0.05" value="0.3" aria-label="Height of the bob above the magnets" /></label></div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="mp-w mp-cnt">Magnets <select class="mp-n" aria-label="Number of magnets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+      <label class="mp-w mp-pos">Positions (x,y; x,y; ...) <input class="mp-m" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Magnet positions" /></label>
+    </div>
+    <p class="ax-err mp-err" hidden></p>
+    <p class="ax-help">The bob swings over the magnets, is pulled to each and slowed by friction. It stops over one of them. Each colour is the magnet a bob let go at that spot (at rest) ends up on.</p>
+  </div>
+
+  <div class="ax-card">
+    <div class="mp-stage">
+      <canvas class="mp-cv" width="480" height="480" role="img" aria-label="Basins of attraction of the magnetic pendulum"></canvas>
+      <div class="mp-bar" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="ax-row mp-nav" style="margin-top:10px">
+      <div class="ax-seg" role="group" aria-label="Zoom"><button type="button" class="mp-zin">Zoom in here</button><button type="button" class="mp-zout" aria-label="Zoom out">Zoom out</button></div>
+      <button type="button" class="btn secondary small mp-rst">Reset view</button>
+      <label class="ax-check"><input type="checkbox" class="mp-twin" checked /> Second bob, a hair away</label>
+      <label class="mp-eps">Gap <select class="mp-e" aria-label="Distance between the two bobs"><option value="0.01">0.01</option><option value="0.0001" selected>0.0001</option><option value="0.000001">0.000001</option></select></label>
+    </div>
+    <p class="ax-help">Tap the picture to let a bob go from that spot. The path is drawn; a second bob let go a tiny distance away shows how sensitive the result is. Dark shading means it took long to settle.</p>
+    <p class="mp-read" aria-live="polite">Tap the picture to release a bob.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary mp-png">PNG</button>
+      <button type="button" class="btn secondary mp-copy">Copy result</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How wild is the border?</h2>
+    <p class="ax-help" style="margin:0 0 8px">Move the start by a tiny distance e and count how often the winner changes. If the share grows like e to the power a, the border has dimension 2 minus a (1 is a smooth line, near 2 means almost every start sits on the border).</p>
+    <div class="ax-row"><button type="button" class="btn mp-meas">Measure the border</button><span class="mp-wait ax-help" hidden>Working...</span></div>
+    <dl class="ax-facts mp-facts"></dl>
+    <div class="ax-scroll"><table class="mp-tbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .mp-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 240px; }
+  .mp-w select, .mp-w input { font-size: 16px; max-width: 100%; }
+  .mp-cnt { flex: 0 1 8em; }
+  .mp-note { min-height: 1.3em; color: var(--ink); }
+  .mp-sl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 18px; margin-top: 10px; }
+  .mp-sl label { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-weight: 600; color: var(--ink); font-size: 15px; }
+  .mp-sl input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .mp-stage { position: relative; max-width: 560px; margin: 0 auto; }
+  .mp-cv { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; image-rendering: pixelated; }
+  .mp-bar { height: 4px; margin-top: 6px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .mp-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .mp-nav .ax-seg button { min-height: 40px; }
+  .mp-eps { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
+  .mp-eps select { width: auto; }
+  .mp-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; overflow-wrap: anywhere; }
+  .mp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+</style>
+
+<script>
+  import * as M from '../../lib/sci/magnetic-pendulum';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.mp') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.mp-cv'), ctx = cv.getContext('2d')!, W = cv.width;
+  const RES = 160; // basin grid RES x RES, painted up to W x W
+  const off = document.createElement('canvas'); off.width = RES; off.height = RES; const octx = off.getContext('2d')!;
+  let params: M.Params = { magnets: M.regular(3), ...M.DEFAULTS };
+  let view = { cx: 0, cy: 0, hw: 1.7 };
+  let job = 0, picked: { x: number; y: number } | null = null, paths: { x: number[]; y: number[]; magnet: number; time: number }[] = [], text = '', unresolved = 0, drawn = 0;
+  const colours = M.BASIN_COLOURS;
+  const EX: Record<string, { n?: number; pos?: string; f: number; h: number; note: string }> = {
+    three: { n: 3, f: 0.2, h: 0.3, note: 'Three magnets, friction 0.2. The three colours meet in a tangle: close to the borders, a hair of difference in the start decides the winner.' },
+    four: { n: 4, f: 0.2, h: 0.3, note: 'Four magnets in a square: the same braided borders, now four colours.' },
+    five: { n: 5, f: 0.2, h: 0.3, note: 'Five magnets round a circle.' },
+    two: { n: 2, f: 0.2, h: 0.3, note: 'With two magnets the border is nearly a smooth curve. Chaos needs three or more colours that can meet.' },
+    tall: { n: 3, f: 0.2, h: 0.8, note: 'A high bob feels a smoother pull, so the basins are fat, gentle spirals.' },
+    low: { n: 3, f: 0.2, h: 0.12, note: 'A low bob feels each magnet as a sharp spike, so the bob is thrown around more and the borders get finer.' },
+    odd: { pos: '0,1.1; -1.2,-0.4; 0.7,-0.6', f: 0.2, h: 0.3, note: 'Typed positions: the colour that has its magnet pushed out grabs more of the plane.' },
+    lowfric: { n: 3, f: 0.02, h: 0.3, note: 'Broken: with friction 0.02 the bob has not stopped when time runs out (150 time units). Grey means not settled, and the picture is noise rather than a true basin map.' },
+    nofric: { n: 3, f: 0.005, h: 0.3, note: 'Broken: almost no friction, so the bob keeps swinging. Most of the picture is grey (unsettled): with no loss of energy there is no attractor to settle on.' },
+    knife: { pos: '0,1; 0,-1', f: 0.2, h: 0.3, note: 'Broken: two magnets exactly mirrored, and the bob is released exactly on the middle line (the x axis, at x = 0.8). The pull from the two magnets cancels sideways, so it never picks one and slides to the centre, a balance point. The second bob, just above the line, does pick one.' },
+    one: { n: 1, f: 0.2, h: 0.3, note: 'One magnet: every start ends there. A single colour, no border, nothing sensitive.' },
+  };
+
+  const fmt = (v: number, d = 3) => String(Math.round(v * 10 ** d) / 10 ** d);
+  const err = (m: string) => { const e = q('.mp-err'); e.textContent = m; e.hidden = !m; };
+  const toX = (px: number) => view.cx + ((px / W) * 2 - 1) * view.hw, toY = (py: number) => view.cy - ((py / W) * 2 - 1) * view.hw;
+  const fromX = (x: number) => ((x - view.cx) / view.hw + 1) * 0.5 * W, fromY = (y: number) => (1 - (y - view.cy) / view.hw) * 0.5 * W;
+
+  function hex(c: string): [number, number, number] { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+  function startBasins() {
+    const my = ++job; unresolved = 0; drawn = 0; picked = null;
+    const img = octx.createImageData(RES, RES), pix = new Uint32Array(img.data.buffer);
+    const pal = pagePalette(), grey = hex(pal.bg === '#ffffff' ? '#bdbdbd' : '#555555'), cols = colours.map(hex);
+    const tmax = 150, order: number[] = [];
+    // coarse pass first (every 4th pixel), then the rest
+    for (let j = 0; j < RES; j += 4) for (let i = 0; i < RES; i += 4) order.push(j * RES + i);
+    for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) if (j % 4 || i % 4) order.push(j * RES + i);
+    const done = new Uint8Array(RES * RES);
+    let k = 0; const bar = q<HTMLElement>('.mp-bar i');
+    const paintPix = (p: number, m: number, t: number) => {
+      const shade = Math.max(0.45, 1 - t / (tmax * 0.7)), c = m < 0 ? grey : cols[m % cols.length].map((v) => Math.round(v * (0.55 + 0.45 * shade) + 255 * 0)) as number[];
+      pix[p] = (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]; done[p] = 1;
+    };
+    const fillBlock = (p: number, m: number, t: number) => { // coarse pass paints a 4 x 4 block
+      const i0 = p % RES, j0 = (p - i0) / RES;
+      for (let j = j0; j < Math.min(RES, j0 + 4); j++) for (let i = i0; i < Math.min(RES, i0 + 4); i++) if (!done[j * RES + i] || j * RES + i === p) paintPix(j * RES + i, m, t);
+    };
+    const coarse = Math.ceil(RES / 4) ** 2;
+    const step = () => {
+      if (my !== job) return;
+      const t0 = performance.now();
+      while (k < order.length && performance.now() - t0 < 14) {
+        const p = order[k], i = p % RES, j = (p - i) / RES;
+        const s = M.settle(params, toX(((i + 0.5) / RES) * W), toY(((j + 0.5) / RES) * W), tmax, 0.05);
+        if (s.magnet < 0) unresolved++;
+        if (k < coarse) fillBlock(p, s.magnet, s.time); else paintPix(p, s.magnet, s.time);
+        k++;
+      }
+      octx.putImageData(img, 0, 0); draw(); bar.style.width = `${Math.round((k / order.length) * 100)}%`;
+      if (k < order.length) requestAnimationFrame(step); else { bar.style.width = '0'; summary(); }
+    };
+    requestAnimationFrame(step);
+  }
+
+  function draw() {
+    const pal = pagePalette();
+    ctx.imageSmoothingEnabled = false; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); ctx.drawImage(off, 0, 0, W, W);
+    // magnets
+    params.magnets.forEach((m, i) => { const x = fromX(m[0]), y = fromY(m[1]); if (x < -20 || x > W + 20 || y < -20 || y > W + 20) return; ctx.fillStyle = colours[i % colours.length]; ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = pal.ink; ctx.font = '700 15px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; });
+    paths.forEach((p, idx) => {
+      ctx.strokeStyle = idx === 0 ? '#000' : '#fff'; ctx.lineWidth = 4.5; ctx.beginPath(); p.x.forEach((x, i) => (i ? ctx.lineTo(fromX(x), fromY(p.y[i])) : ctx.moveTo(fromX(x), fromY(p.y[i])))); ctx.stroke();
+      ctx.strokeStyle = idx === 0 ? '#fff' : '#000'; ctx.lineWidth = 2; ctx.beginPath(); p.x.forEach((x, i) => (i ? ctx.lineTo(fromX(x), fromY(p.y[i])) : ctx.moveTo(fromX(x), fromY(p.y[i])))); ctx.stroke();
+    });
+    if (picked) { ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(fromX(picked.x), fromY(picked.y), 7, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  function summary() {
+    text = `Magnetic pendulum: ${params.magnets.length} magnets, friction ${params.friction}, height ${params.height}. Not settled: ${Math.round((unresolved / (RES * RES)) * 100)}% of starts. fibub.com`;
+    if (unresolved / (RES * RES) > 0.1) q('.mp-note').textContent = `${Math.round((unresolved / (RES * RES)) * 100)}% of the starts (grey) had not settled after 150 time units: lower friction makes the pendulum take much longer, so this is not a finished basin map.`;
+  }
+
+  function release(x: number, y: number) {
+    picked = { x, y }; paths = [];
+    const twin = q<HTMLInputElement>('.mp-twin').checked, e = Number(q<HTMLSelectElement>('.mp-e').value);
+    const a = M.trajectory(params, x, y, 150, 0.02, 2); paths.push(a);
+    let b: typeof a | null = null; if (twin) { b = M.trajectory(params, x, y + e, 150, 0.02, 2); paths.push(b); }
+    const nm = (m: number) => (m < 0 ? 'no magnet (it is still swinging)' : `magnet ${m + 1} (${['orange', 'blue', 'green', 'pink', 'gold', 'sky blue', 'yellow', 'grey'][m % 8]})`);
+    let msg = `Start (${fmt(x, 4)}, ${fmt(y, 4)}): settles on ${nm(a.magnet)}${a.magnet >= 0 ? ` after ${fmt(a.time, 1)} time units` : ''}.`;
+    if (b) msg += b.magnet === a.magnet ? ` The second bob, ${e} away, ends on the same magnet.` : ` The second bob, only ${e} away, ends on ${nm(b.magnet)}: a tiny change flipped the result.`;
+    q('.mp-read').textContent = msg; draw();
+  }
+
+  function setMagnets(list: M.Magnet[], fillBox = true) {
+    params = { ...params, magnets: list };
+    if (fillBox) q<HTMLInputElement>('.mp-m').value = list.map((m) => `${fmt(m[0], 3)},${fmt(m[1], 3)}`).join('; ');
+    q<HTMLSelectElement>('.mp-n').value = String(Math.min(7, Math.max(1, list.length)));
+  }
+  function setParams(f: number, h: number) {
+    params = { ...params, friction: f, height: h };
+    q<HTMLInputElement>('.mp-f').value = String(f); q<HTMLInputElement>('.mp-h').value = String(h); q('.mp-fo').textContent = String(f); q('.mp-ho').textContent = String(h);
+  }
+  function refresh() { paths = []; picked = null; q('.mp-read').textContent = 'Tap the picture to release a bob.'; startBasins(); }
+
+  function loadExample(id: string) {
+    const e = EX[id]; err('');
+    if (e.pos) { const r = M.parseMagnets(e.pos); setMagnets(r.magnets!); } else setMagnets(M.regular(e.n!));
+    setParams(e.f, e.h); view = { cx: 0, cy: 0, hw: 1.7 };
+    q('.mp-note').textContent = e.note; refresh();
+    if (id === 'knife') release(0.8, 0);
+  }
+
+  q('.mp-ex').addEventListener('change', (e) => loadExample((e.target as HTMLSelectElement).value));
+  q('.mp-n').addEventListener('change', (e) => { setMagnets(M.regular(Number((e.target as HTMLSelectElement).value))); err(''); refresh(); });
+  q('.mp-m').addEventListener('input', (e) => { const r = M.parseMagnets((e.target as HTMLInputElement).value); if (r.error) { err(r.error); return; } err(''); params = { ...params, magnets: r.magnets! }; q<HTMLSelectElement>('.mp-n').value = String(Math.min(7, r.magnets!.length)); refresh(); });
+  let t = 0;
+  const slider = (sel: string, out: string, key: 'friction' | 'height') => q(sel).addEventListener('input', (e) => { const v = Number((e.target as HTMLInputElement).value); params = { ...params, [key]: v }; q(out).textContent = String(v); clearTimeout(t); t = window.setTimeout(refresh, 120); });
+  slider('.mp-f', '.mp-fo', 'friction'); slider('.mp-h', '.mp-ho', 'height');
+  cv.addEventListener('click', (e) => { const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * W; release(toX(px), toY(py)); });
+  q('.mp-zin').addEventListener('click', () => { const c = picked ?? { x: view.cx, y: view.cy }; view = { cx: c.x, cy: c.y, hw: Math.max(1e-4, view.hw / 3) }; refresh(); });
+  q('.mp-zout').addEventListener('click', () => { view = { cx: view.cx, cy: view.cy, hw: Math.min(6, view.hw * 3) }; refresh(); });
+  q('.mp-rst').addEventListener('click', () => { view = { cx: 0, cy: 0, hw: 1.7 }; refresh(); });
+  q('.mp-twin').addEventListener('change', () => { if (picked) release(picked.x, picked.y); });
+  q('.mp-e').addEventListener('change', () => { if (picked) release(picked.x, picked.y); });
+  q('.mp-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = W; c.height = W + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(cv, 0, 60); x.fillStyle = '#000'; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`Magnetic pendulum, ${params.magnets.length} magnets, friction ${params.friction}   (fibub.com)`, 12, 30);
+    c.toBlob((b) => { if (b) save(b, 'magnetic-pendulum.png', 'image/png'); });
+  });
+  q('.mp-copy').addEventListener('click', async () => { const b = q('.mp-copy'); try { await navigator.clipboard.writeText(text + ' ' + q('.mp-read').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+
+  q('.mp-meas').addEventListener('click', async () => {
+    const btn = q<HTMLButtonElement>('.mp-meas'), wait = q('.mp-wait'); btn.disabled = true; wait.hidden = false;
+    await new Promise((r) => setTimeout(r, 30));
+    const eps = [0.04, 0.02, 0.01, 0.005], P = params;
+    // run in slices so the page stays alive
+    const res = M.uncertainty(P, view.hw, eps, 350, 150);
+    wait.hidden = true; btn.disabled = false;
+    q('.mp-facts').innerHTML = [['Border dimension', fmt(res.dim, 2), res.dim < 1.1 ? 'almost a smooth curve' : res.dim > 1.5 ? 'very wild, fractal' : 'fractal'], ['Exponent a', fmt(res.alpha, 2), 'share of changed starts ~ e^a'], ['Not settled', String(res.unsettled), 'starts skipped']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    q('.mp-tbl').innerHTML = '<tr><th>Move e</th><th class="r">Share whose winner changes</th></tr>' + eps.map((e, i) => `<tr><td>${e}</td><td class="r">${fmt(res.f[i] * 100, 1)}%</td></tr>`).join('');
+  });
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('three');
+</script>

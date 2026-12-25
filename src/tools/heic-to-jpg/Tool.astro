@@ -1,0 +1,137 @@
+---
+// #T1137 HEIC to JPG. libheif-js (LGPL-3.0, WebAssembly) is loaded with import() only when a file is chosen. Nothing is uploaded.
+---
+<div class="tool-ui hj">
+  <label class="hj-drop">
+    <input class="hj-input visually-hidden" type="file" accept=".heic,.heif,image/heic,image/heif,image/*" multiple />
+    <strong>Choose HEIC photos</strong>
+    <span>or drop many here. They are converted on this device and never uploaded.</span>
+  </label>
+  <div class="hj-opts">
+    <label>Save as<select class="hj-fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></label>
+    <label class="hj-qw">Quality: <b class="hj-qv">90</b><input class="hj-q" type="range" min="40" max="100" value="90" /></label>
+  </div>
+  <p class="hj-say" aria-live="polite"></p>
+  <ul class="hj-list"></ul>
+  <div class="hj-btns" hidden>
+    <button type="button" class="btn hj-zip">Download all (ZIP)</button>
+    <button type="button" class="btn secondary hj-clear">Clear list</button>
+  </div>
+  <p class="hj-fine">The HEIC decoder (libheif, LGPL) is a part of this site and runs in your browser. Changing the format or quality afterwards converts the list again.</p>
+</div>
+
+<style is:inline>
+  .hj { display: grid; gap: 12px; margin-bottom: 32px; }
+  .hj-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .hj-drop:focus-within, .hj-drop.over { border-color: var(--accent); }
+  .hj-drop span { font-size: 14px; color: var(--muted); }
+  .hj-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .hj-opts { grid-template-columns: 1fr; } }
+  .hj label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hj select { font: inherit; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .hj input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .hj-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .hj-list li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+  .hj-list img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; background: var(--surface); }
+  .hj-list .nm { font-size: 14px; overflow-wrap: anywhere; } .hj-list .st { font-size: 13px; color: var(--muted); }
+  .hj-list .err .st { color: #b91c1c; }
+  .hj-list a { font-size: 14px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; color: var(--accent); }
+  .hj p { margin: 0; } .hj-fine { font-size: 14px; color: var(--muted); } .hj-say { color: #b91c1c; font-size: 14px; }
+  .hj-btns { display: flex; gap: 8px; flex-wrap: wrap; } .hj-btns[hidden] { display: none; } .hj-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { baseName, extFor, uniqueNames, zipBlobs, canvasBlob, fmtSize, looksHeic } from '../../lib/image/batch';
+  const root = document.querySelector('.hj') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  type Item = { file: File; li: HTMLLIElement; blob?: Blob; url?: string; name?: string };
+  const items: Item[] = [];
+  let heif: any = null, running = false, again = false;
+  const loadHeif = async () => {
+    if (heif) return heif;
+    const m: any = await import('libheif-js/wasm-bundle');
+    heif = m.default?.HeifDecoder ? m.default : m.HeifDecoder ? m : m.default;
+    return heif;
+  };
+
+  async function toCanvas(file: File): Promise<HTMLCanvasElement> {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const c = document.createElement('canvas');
+    if (looksHeic(buf.subarray(0, 32)) || /\.hei[cf]$/i.test(file.name)) {
+      const lib = await loadHeif();
+      const imgs = new lib.HeifDecoder().decode(buf);
+      if (!imgs || !imgs.length) throw new Error('No picture found in this HEIC file.');
+      const im = imgs[0], w = im.get_width(), h = im.get_height();
+      if (w * h > 120e6) throw new Error('This picture is too large for the browser (over 120 megapixels).');
+      c.width = w; c.height = h;
+      const cx = c.getContext('2d')!, out = cx.createImageData(w, h);
+      await new Promise<void>((res, rej) => im.display({ data: out.data, width: w, height: h }, (r: unknown) => (r ? res() : rej(new Error('This HEIC file could not be decoded.')))));
+      cx.putImageData(out, 0, 0);
+      return c;
+    }
+    const bmp = await createImageBitmap(file);
+    c.width = bmp.width; c.height = bmp.height; c.getContext('2d')!.drawImage(bmp, 0, 0);
+    return c;
+  }
+
+  function addFiles(list: FileList | File[]) {
+    const say = $('.hj-say'); say.textContent = '';
+    const arr = [...list]; let skipped = 0;
+    for (const f of arr) {
+      if (!f.size) { skipped++; continue; }
+      const li = document.createElement('li');
+      li.innerHTML = '<img alt="" /><div><div class="nm"></div><div class="st">Waiting</div></div><span class="act"></span>';
+      (li.querySelector('.nm') as HTMLElement).textContent = f.name;
+      $('.hj-list').appendChild(li); items.push({ file: f, li });
+    }
+    if (skipped) say.textContent = `${skipped} empty file${skipped === 1 ? ' was' : 's were'} skipped.`;
+    run();
+  }
+
+  async function run() {
+    if (running) { again = true; return; }
+    running = true;
+    do {
+      again = false;
+      const mime = $('.hj-fmt').value, q = Number($('.hj-q').value) / 100;
+      for (const it of items) {
+        if (it.blob && it.li.dataset.mime === mime && it.li.dataset.q === String(q)) continue;
+        const st = it.li.querySelector('.st') as HTMLElement; st.textContent = 'Converting...'; it.li.classList.remove('err');
+        try {
+          const c = await toCanvas(it.file);
+          const blob = await canvasBlob(c, mime, q);
+          if (!blob) throw new Error('This browser could not save that format.');
+          if (it.url) URL.revokeObjectURL(it.url);
+          it.blob = blob; it.url = URL.createObjectURL(blob);
+          it.li.dataset.mime = mime; it.li.dataset.q = String(q);
+          (it.li.querySelector('img') as HTMLImageElement).src = it.url;
+          st.textContent = `Done: ${c.width} x ${c.height} px, ${fmtSize(it.file.size)} to ${fmtSize(blob.size)}`;
+          it.name = `${baseName(it.file.name)}.${extFor(mime)}`;
+          (it.li.querySelector('.act') as HTMLElement).innerHTML = '<a download>Download</a>';
+          const a = it.li.querySelector('a') as HTMLAnchorElement; a.href = it.url; a.download = it.name;
+        } catch (e: any) {
+          it.li.classList.add('err'); st.textContent = e?.message && !/^(Failed|Could not)/.test(e.message) && e.message.length < 90 ? e.message : 'This picture could not be opened. Is it a photo (HEIC, JPG, PNG)?';
+          delete it.blob;
+        }
+      }
+    } while (again);
+    running = false;
+    $('.hj-btns').hidden = !items.some((i) => i.blob);
+  }
+
+  $('.hj-input').addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.files) addFiles(t.files); t.value = ''; });
+  const drop = $('.hj-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files; if (f) addFiles(f); });
+  $('.hj-fmt').addEventListener('change', () => { $('.hj-qw').hidden = $('.hj-fmt').value === 'image/png'; run(); });
+  $('.hj-q').addEventListener('input', () => { $('.hj-qv').textContent = $('.hj-q').value; });
+  $('.hj-q').addEventListener('change', run);
+  $('.hj-clear').addEventListener('click', () => { items.forEach((i) => i.url && URL.revokeObjectURL(i.url)); items.length = 0; $('.hj-list').innerHTML = ''; $('.hj-btns').hidden = true; });
+  $('.hj-zip').addEventListener('click', async () => {
+    const done = items.filter((i) => i.blob);
+    const names = uniqueNames(done.map((i) => i.name!));
+    const z = await zipBlobs(done.map((i, k) => ({ name: names[k], blob: i.blob! })));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = 'photos.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+</script>

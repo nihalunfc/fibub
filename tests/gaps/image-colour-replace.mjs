@@ -1,0 +1,24 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/image-colour-replace.ts';
+// 4 pixels: red, near-red, blue, transparent red
+const px = () => new Uint8ClampedArray([255, 0, 0, 255, 245, 10, 10, 255, 0, 0, 255, 255, 255, 0, 0, 0]);
+eq(L.parseHex('#f00'), [255, 0, 0], 'short hex');
+eq(L.parseHex('00ff80'), [0, 255, 128], 'long hex');
+eq(L.parseHex('zz'), null, 'bad hex');
+eq(L.toHex([255, 128, 0]), '#ff8000', 'toHex');
+eq(Math.round(L.distancePct([0, 0, 0], [255, 255, 255])), 100, 'black vs white = 100');
+let r = L.replaceColour(px(), { target: [255, 0, 0], tolerance: 0, replacement: [0, 255, 0] });
+eq(Array.from(r.data.slice(0, 8)), [0, 255, 0, 255, 245, 10, 10, 255], 'tolerance 0 changes only the exact colour');
+eq(r.changed, 1, 'one pixel changed');
+r = L.replaceColour(px(), { target: [255, 0, 0], tolerance: 10, replacement: [0, 255, 0] });
+eq(Array.from(r.data.slice(4, 8)), [0, 255, 0, 255], 'tolerance 10 catches near red');
+eq(Array.from(r.data.slice(8, 12)), [0, 0, 255, 255], 'blue untouched');
+eq(Array.from(r.data.slice(12, 16)), [255, 0, 0, 0], 'transparent pixel untouched');
+r = L.replaceColour(px(), { target: [255, 0, 0], tolerance: 10, replacement: 'transparent' });
+eq([r.data[3], r.data[7], r.data[11]], [0, 0, 255], 'transparent mode clears alpha');
+r = L.replaceColour(px(), { target: [0, 0, 0], tolerance: 0, replacement: [1, 1, 1], opacity: 50 });
+eq([r.data[3], r.data[11], r.data[15]], [128, 128, 0], 'whole-image opacity 50%');
+r = L.replaceColour(px(), { target: [255, 0, 0], tolerance: 10, replacement: [0, 0, 200], keepShade: true });
+eq(Array.from(r.data.slice(4, 7)), [0, 10, 210], 'keepShade carries the difference');
+r = L.replaceColour(px(), { target: [255, 0, 0], tolerance: 10, replacement: 'transparent', soft: 100 });
+ok(r.data[3] === 0 && r.data[7] > 0 && r.data[7] < 255, 'soft edge fades a near colour');

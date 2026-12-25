@@ -33,4 +33,23 @@ export default async (check) => {
   let msg = ''; try { F.parseSpec('+wobbly'); } catch (e) { msg = e.message; }
   check('features: unknown feature name explained', /not a feature/.test(msg));
   check('features: LaTeX tabular', F.toLatex(segs.slice(0, 2), ['voice', 'nasal']) === '\\begin{tabular}{l|cc}\n & p & t \\\\\n\\hline\nvoice & $-$ & $-$ \\\\\nnasal & $-$ & $-$ \\\\\n\\end{tabular}\n');
+
+  // Added with /blog/discoveries/southern-min-onset-natural-classes-voiced-ban-misses-one-implosive/
+  // (Huang 2026, J. World Languages 12(2) 450-495, doi:10.1515/jwl-2025-0031, CC BY 4.0): the paper's fifteen
+  // Southern Min syllable onsets, and the classes its rules name.
+  const MIN = 'p pʰ ɓ t tʰ ɗ k kʰ ɠ t\u0361s t\u0361sʰ s z ħ ʔ';
+  const m = F.parseSegments(MIN);
+  check('features: the fifteen Southern Min onsets parse, affricates included', m.segs.length === 15 && !m.unknown.length);
+  const mb = m.segs.map((s) => s.f);
+  const pick = (set) => set.split(' ').map((t) => m.segs.findIndex((s) => s.text.normalize('NFD') === t.normalize('NFD')));
+  const cls = (set) => F.minimalSets(mb, pick(set), 8);
+  const smallest = (r) => (r.sets.length ? Math.min(...r.sets.map((s) => s.length)) : null);
+  const voiced = cls('ɓ ɗ ɠ z');
+  check('features: Southern Min /ɓ ɗ ɠ z/ is a natural class, and [+voice] alone picks it out', voiced.natural && smallest(voiced) === 1 && voiced.sets.some((s) => F.specText(s) === '[+voice]'));
+  const gap = cls('ɓ ɠ z');
+  check('features: /ɓ ɠ z/ is not a natural class, and the only segment left over is /ɗ/', !gap.natural && gap.extra.length === 1 && m.segs[gap.extra[0]].text.normalize('NFC') === 'ɗ');
+  const bg = cls('ɓ ɠ');
+  check('features: /ɓ ɠ/ is natural as [+voice, −coronal]', bg.natural && smallest(bg) === 2 && bg.sets.some((s) => F.specText(s) === '[+voice, −coronal]'));
+  check('features: the voiceless unaspirated stops /p t k/ need three features, the aspirates with /t͡sʰ/ only one', smallest(cls('p t k')) === 3 && smallest(cls('pʰ tʰ kʰ t\u0361sʰ')) === 1 && smallest(cls('pʰ tʰ kʰ')) === 2);
+  check('features: the implosives are two features either way, by voice or by constricted glottis', (() => { const r = cls('ɓ ɗ ɠ'); const t = r.sets.map(F.specText); return r.natural && smallest(r) === 2 && t.includes('[+voice, +constricted glottis]') && t.includes('[−continuant, +voice]'); })());
 };

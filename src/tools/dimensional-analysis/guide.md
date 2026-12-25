@@ -12,7 +12,7 @@ order: 14
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [physical-constants, sig-fig-checker, uncertainty-calculator, buckingham-pi, unit-converter, dimensionless-numbers]
+related: [physical-constants, sig-fig-checker, uncertainty-calculator, buckingham-pi, unit-converter, dimensionless-numbers, unit-safe-formula-sheet]
 sources:
   - "SI base units, derived units with special names and prefixes: BIPM, The International System of Units (SI brochure, 9th edition, 2019); dimensional homogeneity is a standard principle of physics."
   - "The dimensions of 46 units were compared with sympy.physics.units (no differences), written for the tests."

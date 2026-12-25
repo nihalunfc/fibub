@@ -1,6 +1,8 @@
 // A small, safe formula reader: turns text like "4*pi^2*L/T^2" into a fast function of named
 // variables. No eval (the site's security policy forbids it, and it would be unsafe anyway).
 
+import { keplerE, trueAnomaly } from './kepler-equation.ts';
+
 export type Node =
   | { t: 'num'; v: number }
   | { t: 'var'; name: string }
@@ -12,8 +14,15 @@ const FN1: Record<string, (x: number) => number> = {
   sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan,
   sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, exp: Math.exp, ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
   sqrt: Math.sqrt, abs: Math.abs, cbrt: Math.cbrt,
+  floor: Math.floor, ceil: Math.ceil, round: Math.round, sign: Math.sign,
 };
-const FN2: Record<string, (x: number, y: number) => number> = { atan2: Math.atan2, pow: Math.pow, hypot: Math.hypot, min: Math.min, max: Math.max };
+const FN2: Record<string, (x: number, y: number) => number> = {
+  atan2: Math.atan2, pow: Math.pow, hypot: Math.hypot, min: Math.min, max: Math.max,
+  /** Mathematical modulo (the result takes the sign of y), so mod(-0.2, 1) is 0.8, not -0.2. */
+  /** Kepler's equation: kepE(M, e) is the eccentric anomaly and kepf(M, e) the true anomaly (radians) for mean anomaly M and eccentricity e. */
+  kepE: keplerE, kepf: trueAnomaly,
+  mod: (x, y) => (y === 0 ? NaN : x - y * Math.floor(x / y)),
+};
 const TRIG = new Set(['sin', 'cos', 'tan']), ATRIG = new Set(['asin', 'acos', 'atan', 'atan2']);
 export const CONSTANTS: Record<string, number> = { pi: Math.PI, 'π': Math.PI };
 export const FUNCTIONS = [...Object.keys(FN1), ...Object.keys(FN2)];

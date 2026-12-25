@@ -12,7 +12,7 @@ order: 3007
 icon: ruler
 works: offline
 updated: 2026-11-16
-related: [know-hand-tools, workshop-safety, cut-list, deck-calculator]
+related: [know-hand-tools, workshop-safety, cut-list, deck-calculator, quilt-calculator, knitting-gauge]
 sources:
   - "The 3-4-5 rule is Pythagoras' theorem: 3² + 4² = 5². The diagonal and angle in the checker are worked out with Pythagoras and the cosine rule. Tape markings follow common metric (centimetre numbers, millimetre marks) and imperial (sixteenth of an inch) tapes; some tapes differ. Drawings are fibub's own."
 flow:

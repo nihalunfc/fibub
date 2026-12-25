@@ -3,7 +3,7 @@
 // determinant, inverse, A³ and the characteristic polynomial (exact); numpy.linalg for eigenvalues, eigenvectors,
 // QR (signs made so R's diagonal is positive), Cholesky and singular values; scipy.linalg.lu for P, L, U
 // (scipy gives A = P L U, stored here transposed as P A = L U).
-import { parseMatrix, parseQ, det, inverse, rank, rowReduce, nullSpace, charPoly, eigen, lu, qr, cholesky, svd, qPower, solve, toFloat, fMul, maxDiff, transpose, polyText, fmtQC, Q } from '../../src/lib/sci/matrix.ts';
+import { parseMatrix, parseQ, det, inverse, rank, rowReduce, nullSpace, charPoly, eigen, eigenvalues, lu, qr, cholesky, svd, qPower, solve, toFloat, fMul, maxDiff, transpose, polyText, fmtQC, Q } from '../../src/lib/sci/matrix.ts';
 
 const MATS = {
   A3: '2 1 1\n1 3 2\n1 0 0', S3: '1 2 3\n4 5 6\n7 8 9', N3: '1 2 3\n4 5 6\n7 8 10', D: '4 1 2\n1/2 3 1\n2 7 1.3', C2: '1 -2\n1 3',
@@ -80,4 +80,21 @@ export default async (check) => {
   bad = ''; try { cholesky(parseMatrix('1 2\n2 1')); } catch (e) { bad = e.message; } check('matrix: Cholesky refuses an indefinite matrix', bad.includes('not positive definite'));
   bad = ''; try { qPower(parseMatrix(MATS.S3), -1); } catch (e) { bad = e.message; } check('matrix: no negative power of a singular matrix', bad.includes('singular'));
   check('matrix: A^-2 of A3 is exact', same(s(qPower(parseMatrix(MATS.A3), -2)), s(qPower(inverse(parseMatrix(MATS.A3)).inv, 2))));
+  // New with /blog/discoveries/ahp-groundwater-weights-are-column-averages-not-the-eigenvector/ :
+  // the 6 × 6 AHP comparison matrix of Dapar and Espina (2026), ETASR 16(1): 32570-32576, doi:10.48084/etasr.15265.
+  // For a reciprocal matrix the λ^(n-2) coefficient of the characteristic polynomial is Σ(1 − a_ij a_ji) = 0 exactly;
+  // with the paper's two-decimal reciprocals it is 1/20 (five cells with 1 − 3 × 0.33 = 0.01).
+  { const AHP = '1 1 1 3 2 3\n1 1 1 5 2 5\n1 1 1 3 3 3\n1/3 1/5 1/3 1 2 2\n1/2 1/2 1/3 1/2 1 2\n1/3 1/5 1/3 1/2 1/2 1';
+    const ROUNDED = '1 1 1 3 2 3\n1 1 1 5 2 5\n1 1 1 3 3 3\n0.33 0.20 0.33 1 2 2\n0.50 0.50 0.33 0.50 1 2\n0.33 0.20 0.33 0.50 0.50 1';
+    const A = parseMatrix(AHP), F = toFloat(A), big = (M) => { const ev = eigenvalues(M); return ev.reduce((b, z) => (z.re > b.re ? z : b), ev[0]).re; };
+    check('matrix: AHP 6 × 6 reciprocal, λ⁴ coefficient exactly 0; two-decimal version 1/20',
+      charPoly(A)[4].toString(true) === '0' && charPoly(parseMatrix(ROUNDED))[4].toString(true) === '1/20');
+    check('matrix: AHP 6 × 6, λmax 6.235493 (CI 0.047099); as printed 6.226938',
+      Math.abs(big(F) - 6.235493) < 5e-7 && Math.abs(big(toFloat(parseMatrix(ROUNDED))) - 6.226938) < 5e-7);
+    { let v = Array(6).fill(1 / 6); for (let k = 0; k < 2000; k++) { const u = F.map((r) => r.reduce((a, x, j) => a + x * v[j], 0)), t = u.reduce((a, b) => a + b, 0); v = u.map((x) => x / t); }
+      const want = [0.226557, 0.277412, 0.241887, 0.099498, 0.095592, 0.059054];
+      const cs = F[0].map((_, j) => F.reduce((a, r) => a + r[j], 0)), ca = F.map((r) => r.reduce((a, x, j) => a + x / cs[j], 0) / 6);
+      const paper = [0.2259, 0.2723, 0.2417, 0.1012, 0.0984, 0.0605];
+      check('matrix: AHP principal eigenvector, and the paper’s weights are the column averages (gap < 5e-5)',
+        want.every((w, i) => Math.abs(v[i] - w) < 1e-6) && paper.every((w, i) => Math.abs(ca[i] - w) < 5e-5)); } }
 };

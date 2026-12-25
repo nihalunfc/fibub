@@ -1,0 +1,76 @@
+---
+// #T1086 Discharge note explainer (prototype): sorts the note's own lines into what to do next, and with MedGemma 2
+// on the visitor's computer rewrites it in plain words or another language.
+import '../../styles/astro.css';
+import RegionRules from '../../components/health/RegionRules.astro';
+import LocalModel from '../../components/health/LocalModel.astro';
+import { LANGS } from '../../lib/health/discharge';
+---
+<div class="ax de">
+  <RegionRules kind="prototype" />
+
+  <div class="ax-card">
+    <h2>1. Your note</h2>
+    <label>Paste your discharge or after-visit note (it stays on this device)
+      <textarea class="de-in" rows="9" placeholder="Paste the note here." data-nokit></textarea>
+    </label>
+    <div class="ax-row"><button type="button" class="btn secondary small de-sample">Try a sample note</button></div>
+  </div>
+
+  <div class="ax-card" aria-live="polite">
+    <h2>2. What it asks you to do</h2>
+    <p class="ax-help">The note's own sentences, sorted by topic. Nothing is added or changed. A sentence can appear under more than one heading.</p>
+    <div class="de-groups"></div>
+    <div class="ax-row"><button type="button" class="btn secondary small de-copy">Copy the list</button><span class="ax-help de-copied" role="status"></span></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>3. Plain words or another language (optional)</h2>
+    <label>Rewrite in <select class="de-lang">{LANGS.map((l) => <option>{l}</option>)}</select></label>
+  </div>
+
+  <LocalModel title="Explain my note with MedGemma 2" button="Rewrite my note" note="Sends your note to the model on your own computer only, and asks it to rewrite it in short, plain sentences in the language you picked, keeping every dose and date. AI rewrites can be wrong: your original note comes first." />
+</div>
+
+<style is:inline>
+  .de-group h3 { font-size: 15px; margin: 12px 0 4px; }
+  .de-group ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; }
+  .de-group.return h3 { color: var(--bad); }
+  .de-empty { color: var(--muted); font-size: 14px; }
+</style>
+
+<script>
+  import { sortNote, explainPrompt } from '../../lib/health/discharge';
+  import { wireLocalModel } from '../../lib/health/ollama';
+
+  const SAMPLE = `Diagnosis: Community-acquired pneumonia.
+You were treated with IV antibiotics and are now well enough to go home.
+Medications: Start amoxicillin 500 mg three times daily for 5 more days. Continue ramipril 5 mg once daily. Stop ibuprofen.
+Follow up with your family doctor in 1 week. Repeat chest x-ray in 6 weeks.
+Rest and drink plenty of fluids. Avoid smoking.
+Return to the emergency department if you have trouble breathing, chest pain, confusion, or a fever above 39 C that does not settle.`;
+
+  const root = document.querySelector<HTMLElement>('.de')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const input = q<HTMLTextAreaElement>('.de-in');
+
+  function show() {
+    const box = q('.de-groups'); box.innerHTML = '';
+    if (!input.value.trim()) { box.innerHTML = '<p class="de-empty">Paste a note to see it sorted.</p>'; return; }
+    for (const g of sortNote(input.value)) {
+      const d = document.createElement('div'); d.className = 'de-group ' + g.id;
+      const h = document.createElement('h3'); h.textContent = g.name; d.append(h);
+      if (!g.lines.length) { const p = document.createElement('p'); p.className = 'de-empty'; p.textContent = 'Nothing found in the note. Ask your care team if this applies to you.'; d.append(p); }
+      else { const ul = document.createElement('ul'); for (const l of g.lines) { const li = document.createElement('li'); li.textContent = l; ul.append(li); } d.append(ul); }
+      box.append(d);
+    }
+  }
+  input.addEventListener('input', show);
+  q('.de-sample').addEventListener('click', () => { input.value = SAMPLE; show(); });
+  q('.de-copy').addEventListener('click', async () => {
+    const t = sortNote(input.value).map((g) => `${g.name}:\n${g.lines.map((l) => '- ' + l).join('\n') || '- (nothing found)'}`).join('\n\n');
+    try { await navigator.clipboard.writeText(t); q('.de-copied').textContent = 'Copied.'; } catch { q('.de-copied').textContent = 'Copy did not work in this browser.'; }
+  });
+  wireLocalModel(q('.lm'), () => input.value.trim().length < 40 ? { error: 'Paste your note first.' } : explainPrompt(input.value, q<HTMLSelectElement>('.de-lang').value));
+  show();
+</script>

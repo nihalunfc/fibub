@@ -1,0 +1,403 @@
+---
+// #T1323 Fractional derivatives: D^alpha f from the function (alpha = 0) to its derivative (1) and second derivative (2),
+// fractional ODEs, and anomalous diffusion.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fd">
+  <div class="ax-card">
+    <div class="ax-row fd-top">
+      <div class="ax-seg" role="group" aria-label="What to explore">
+        <button type="button" data-m="deriv" aria-pressed="true">Derivative of order α</button>
+        <button type="button" data-m="ode" aria-pressed="false">Fractional equation</button>
+        <button type="button" data-m="diff" aria-pressed="false">Sticky random walk</button>
+      </div>
+      <label class="fd-exl">Example <select class="fd-ex" aria-label="Example"></select></label>
+    </div>
+    <p class="fd-eqn" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="fd-m fd-m-deriv">
+      <label>Function f(t), for t from 0 <input class="fd-f" spellcheck="false" autocapitalize="off" autocomplete="off" value="t" /></label>
+      <div class="ax-row" style="margin-top:10px">
+        <div class="ax-seg" role="group" aria-label="Kind of derivative">
+          <button type="button" class="fd-k" data-k="caputo" aria-pressed="true">Caputo</button>
+          <button type="button" class="fd-k" data-k="rl" aria-pressed="false">Riemann–Liouville</button>
+        </div>
+        <button type="button" class="btn secondary small fd-sweep">Sweep α 0 → 2</button>
+      </div>
+    </div>
+    <div class="fd-m fd-m-ode" hidden>
+      <label><span>Equation D^α y = f(t, y), where f is</span> <input class="fd-rhs" spellcheck="false" autocapitalize="off" autocomplete="off" value="-y" /></label>
+      <p class="ax-help">Use t and y. Caputo derivative, so you give y(0) (and y′(0) when α is above 1).</p>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>y(0) <input class="fd-y0" inputmode="decimal" value="1" /></label>
+        <label class="fd-y1l">y′(0) <input class="fd-y1" inputmode="decimal" value="0" /></label>
+        <label>Steps <select class="fd-steps"><option>200</option><option selected>1000</option><option>2000</option><option>4000</option></select></label>
+      </div>
+    </div>
+    <div class="fd-m fd-m-diff" hidden>
+      <div class="ax-grid">
+        <label>Walkers <select class="fd-walk"><option>500</option><option selected>2000</option><option>6000</option></select></label>
+        <label>Random seed <input class="fd-seed" inputmode="numeric" value="7" /></label>
+      </div>
+      <p class="ax-help">Each walker waits a random time, then takes a random step. For α below 1 the waits have no average (a heavy tail), so walkers get stuck for a long time.</p>
+    </div>
+    <div class="fd-al-row">
+      <label>Order α <span class="fd-avl"></span>
+        <input type="range" class="fd-al" min="-1" max="2" step="0.01" value="0.5" aria-label="Order alpha" />
+      </label>
+      <label>α <input class="fd-av" inputmode="decimal" value="0.5" aria-label="Order alpha as a number" /></label>
+      <label>t up to <input class="fd-T" inputmode="decimal" value="3" /></label>
+    </div>
+    <p class="ax-help fd-alh"></p>
+    <p class="ax-err fd-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="fd-cap fd-cap1"></p>
+    <canvas class="fd-cv fd-cv1" role="img" aria-label="Main graph"></canvas>
+    <div class="ax-legend fd-leg"></div>
+    <p class="fd-read" aria-live="polite">Tap or hover on the graph to read values.</p>
+    <p class="fd-cap fd-cap2"></p>
+    <canvas class="fd-cv fd-cv2" role="img" aria-label="Second graph"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary fd-png">PNG</button>
+      <button type="button" class="btn secondary fd-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Numbers</h2>
+    <p class="fd-status"></p>
+    <dl class="ax-facts fd-facts"></dl>
+    <p class="fd-why"></p>
+    <p class="ax-help">Looking for the ordinary equations first? The <a href="/science/ode-solver/">ODE solver</a> covers integer orders, and <a href="/science/special-functions/">Special functions</a> plots Gamma, which every fractional formula uses.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .fd-top { align-items: end; }
+  .fd-exl { flex: 1 1 220px; max-width: 420px; }
+  .fd-eqn { margin: 10px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .fd-m input.fd-f, .fd-m input.fd-rhs { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .fd-al-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.5em 5.5em; gap: 10px; margin-top: 12px; align-items: end; }
+  .fd-al-row input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0; }
+  @media (max-width: 460px) { .fd-al-row { grid-template-columns: minmax(0, 1fr) 4.5em; } .fd-al-row label:first-child { grid-column: 1 / -1; } }
+  .fd-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .fd-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .fd-cap:empty { display: none; }
+  .fd-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .fd-status { margin: 0 0 10px; }
+  .fd-why { margin: 10px 0 0; font-size: 15px; }
+  .fd-why:empty { display: none; }
+  .fd-leg i { width: 18px !important; height: 4px !important; border-radius: 2px !important; vertical-align: middle !important; }
+  .fd [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/fractional-derivatives';
+  import { gamma } from '../../lib/sci/special-functions';
+  import { drawPlot, autoRange, colours, recolour, mapper, fmtNum, cividis, M, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { pagePalette, save, LIGHT } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Mode = 'deriv' | 'ode' | 'diff';
+  type Ex = {
+    label: string; mode: Mode; alpha: number; T: number; f?: string; kind?: 'caputo' | 'rl'; n?: number; rhs?: string; y0?: number; y1?: number; steps?: number; walkers?: number;
+    exact?: (kind: string, a: number) => ((t: number) => number) | null; broken?: boolean; plain: string; why?: string;
+  };
+  const SQ = (t: number) => Math.sqrt(t);
+  const EX: Ex[] = [
+    { label: 'Half-derivative of t', mode: 'deriv', f: 't', alpha: 0.5, T: 3, kind: 'caputo', exact: (_k, a) => (t) => F.rlPower(1, a, t), plain: 'D^½ t = 2√(t/π). Slide α from 0 to 1: the straight line t bends smoothly into the constant 1.' },
+    { label: 'The function t² between f and f″', mode: 'deriv', f: 't^2', alpha: 1.5, T: 3, kind: 'caputo', exact: (_k, a) => (t) => F.caputoPower(2, a, t), plain: 'D^α t² = Γ(3)/Γ(3−α) t^(2−α). At α = 2 it is the constant 2, at α = 1 the line 2t.' },
+    { label: 'exp(t): the Mittag-Leffler function appears', mode: 'deriv', f: 'exp(t)', alpha: 0.5, T: 3, kind: 'rl', exact: (_k, a) => (t) => F.rlExp(1, a, t), plain: 'Only at α = 1 is the derivative of exp(t) equal to exp(t). For other α, D^α e^t = t^(−α) E₁,₁₋α(t), a Mittag-Leffler function.' },
+    { label: 'sin t, half-derivative', mode: 'deriv', f: 'sin(t)', alpha: 0.5, T: 12, kind: 'caputo', plain: 'Half way between sin t and cos t: a wave that is shifted by a quarter of a phase (α π/2) and slightly stretched.' },
+    { label: 'Fractional integral of 1 (α = −½)', mode: 'deriv', f: '1', alpha: -0.5, T: 3, kind: 'rl', exact: (_k, a) => (t) => F.rlPower(0, a, t), plain: 'A negative α is a fractional integral: I^½ 1 = 2√(t/π), the same curve as the half-derivative of t.' },
+    { label: 'Broken: the half-derivative of a constant is not 0', mode: 'deriv', f: '3', alpha: 0.5, T: 3, kind: 'rl', exact: (_k, a) => (t) => 3 * F.rlPower(0, a, t), broken: true, plain: 'Riemann–Liouville D^½ 3 = 3 t^(−½)/Γ(½), which is not 0 and is infinite at t = 0.', why: 'The Riemann–Liouville derivative remembers the whole past from t = 0, so a constant switched on at 0 keeps a tail. Switch to Caputo above and the derivative of a constant is 0 again; that is why Caputo is used for physical problems with starting values.' },
+    { label: 'Broken: cos t, Riemann–Liouville blows up at 0', mode: 'deriv', f: 'cos(t)', alpha: 0.5, T: 6, kind: 'rl', broken: true, plain: 'Since cos 0 = 1 is not zero, D^½ cos t ≈ t^(−½)/Γ(½) near 0 and goes to infinity there.', why: 'Compare with Caputo: it first subtracts the starting value f(0), so the curve is finite at 0 and starts at 0. The two differ by exactly the term f(0) t^(−α)/Γ(1−α).' },
+    { label: 'Broken: √t has no ordinary derivative at 0', mode: 'deriv', f: 'sqrt(t)', alpha: 1.5, T: 3, kind: 'caputo', broken: true, plain: 'For α above 1 the Caputo derivative needs f′(0), and √t has an infinite slope there.', why: 'The tool detects that f′(0) is infinite and says the Caputo derivative is not defined. The Riemann–Liouville version still exists: D^α t^½ = Γ(3/2)/Γ(2−α) t^(½−α), which blows up at 0.' },
+    { label: 'Broken: a kink and the second derivative (α → 2)', mode: 'deriv', f: 'abs(t-1)', alpha: 1.9, T: 2, kind: 'rl', broken: true, plain: 'The ordinary second derivative of |t−1| is a spike of infinite height at t = 1 (a Dirac delta). Watch it build up as α → 2.', why: 'There is no function that is the second derivative of a kink; the limit of D^α as α → 2 is a delta. On a grid it shows as a tall thin peak whose height grows as the grid gets finer.' },
+    { label: 'Broken: too few points for a fast wave', mode: 'deriv', f: 'sin(25*t)', alpha: 0.5, T: 3, n: 40, kind: 'caputo', broken: true, plain: 'sin(25t) wiggles 12 times in this range but the grid has only 40 points.', why: 'Fewer than about 10 points per wave cannot show the wave, so the sums that define D^α are wrong. Make "t up to" smaller (try 1) so the same 40 points cover fewer waves.' },
+    { label: 'Relaxation D^½ y = −y (stretched, power-law)', mode: 'ode', rhs: '-y', y0: 1, alpha: 0.5, T: 10, exact: (_k, a) => (t) => F.mittagLeffler(a, 1, -Math.pow(t, a)), plain: 'The solution is E_α(−t^α). For α = 1 it is e^(−t); for α < 1 it falls fast at first and then only like a power of t. The log–log picture shows the straight power-law tail.' },
+    { label: 'Relaxation with α = 0.8', mode: 'ode', rhs: '-y', y0: 1, alpha: 0.8, T: 10, exact: (_k, a) => (t) => F.mittagLeffler(a, 1, -Math.pow(t, a)), plain: 'Closer to the ordinary exponential (dashed grey) but still with a power-law tail.' },
+    { label: 'Fractional oscillator D^1.5 y = −y', mode: 'ode', rhs: '-y', y0: 1, y1: 0, alpha: 1.5, T: 14, exact: (_k, a) => (t) => F.mittagLeffler(a, 1, -Math.pow(t, a)), plain: 'Between a decay (α = 1) and a perfect oscillation (α = 2, cos t): an oscillation that dies away by itself.' },
+    { label: 'Step response D^0.7 y = 1 − y', mode: 'ode', rhs: '1-y', y0: 0, alpha: 0.7, T: 20, exact: (_k, a) => (t) => 1 - F.mittagLeffler(a, 1, -Math.pow(t, a)), plain: 'A viscoelastic-style creep: it rises quickly, then creeps towards 1 very slowly (y = 1 − E_α(−t^α)).' },
+    { label: 'Fractional logistic growth D^0.8 y = y(1 − y)', mode: 'ode', rhs: 'y*(1-y)', y0: 0.1, alpha: 0.8, T: 20, plain: 'Growth with memory: it still levels at 1, but more slowly than the ordinary logistic curve (grey).' },
+    { label: 'Broken: finite-time blow-up D^0.8 y = 1 + y²', mode: 'ode', rhs: '1+y^2', y0: 1, alpha: 0.8, T: 20, broken: true, plain: 'The solution reaches infinity at a finite time, and the solver stops there.', why: 'The right side grows faster than y, so no solution survives for all time; this is real, not a numerical fault. A memory term only delays the blow-up compared with y′ = 1 + y².' },
+    { label: 'Broken: too stiff for 200 steps', mode: 'ode', rhs: '-20*y', y0: 1, alpha: 0.5, T: 2, steps: 200, broken: true, plain: 'The true answer decays smoothly to 0.02, but the numbers swing wildly and run away.', why: 'With a rate of 20 the step must be smaller than about 1/(20^(1/α)) = 1/400 for the predictor–corrector method to stay stable. Raise Steps to 1000 and it settles on the exact value 0.0199.' },
+    { label: 'Subdiffusion: α = 0.5', mode: 'diff', alpha: 0.5, T: 100, walkers: 2000, plain: 'Mean squared distance grows like t^½ instead of t: crowded cells, gels and porous rock behave like this. Many walkers are still at 0 because they got stuck on their first wait.' },
+    { label: 'Almost ordinary diffusion: α = 0.9', mode: 'diff', alpha: 0.9, T: 100, walkers: 2000, plain: 'Slope 0.9 on the log–log picture, not quite 1.' },
+    { label: 'Ordinary Brownian motion: α = 1', mode: 'diff', alpha: 1, T: 100, walkers: 2000, plain: 'With α = 1 the waits are exponential: slope 1, the diffusion we know.' },
+    { label: 'Broken: α = 0.2, nearly frozen', mode: 'diff', alpha: 0.2, T: 100, walkers: 2000, broken: true, plain: 'Most walkers never move, a few run far, and the mean is dominated by those few.', why: 'The waiting times have no mean at all (their tail is too heavy), so the sample average of the squared distance is very noisy. Change the seed and watch the mean squared distance jump around.' },
+  ];
+
+  const root = document.querySelector('.fd') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const $$ = (s: string) => [...root.querySelectorAll<HTMLElement>(s)];
+  const cv1 = $<HTMLCanvasElement>('.fd-cv1'), cv2 = $<HTMLCanvasElement>('.fd-cv2');
+  const selEx = $<HTMLSelectElement>('.fd-ex'), alR = $<HTMLInputElement>('.fd-al'), alN = $<HTMLInputElement>('.fd-av'), TN = $<HTMLInputElement>('.fd-T');
+  selEx.innerHTML = (['deriv', 'ode', 'diff'] as Mode[]).map((m) => `<optgroup label="${m === 'deriv' ? 'Derivative of order α' : m === 'ode' ? 'Fractional equation' : 'Sticky random walk'}">${EX.map((e, i) => (e.mode === m ? `<option value="${i}">${e.label}</option>` : '')).join('')}</optgroup>`).join('');
+
+  const S = { mode: 'deriv' as Mode, kind: 'caputo' as 'caputo' | 'rl', alpha: 0.5, T: 3, n: 400, exI: 0 };
+  let lines1: Line[] = [], lines2: Line[] = [], opts1: any = { xlim: [0, 1], ylim: [0, 1] }, opts2: any = null;
+  let heat: { img: ImageData; amin: number; amax: number; key: string } | null = null;
+  let ghosts: { key: string; items: { a: number; t: Float64Array; d: Float64Array }[] } | null = null;
+  let probe: number | null = null;
+  let curve: { name: string; x: ArrayLike<number>; y: ArrayLike<number> }[] = [];
+  const err = (m: string) => { const e = $('.fd-err'); e.textContent = m; e.hidden = !m; };
+
+  const facts = (rows: [string, string, string?][]) => { $('.fd-facts').innerHTML = rows.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join(''); };
+  const status = (cls: string, msg: string) => { $('.fd-status').innerHTML = `<span class="ax-pill ${cls}"></span> `; ($('.fd-status').firstElementChild as HTMLElement).textContent = msg.split('|')[0]; $('.fd-status').append(msg.includes('|') ? ' ' + msg.split('|')[1] : ''); };
+  const setLegend = (items: [string, string][]) => { $('.fd-leg').innerHTML = items.map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join(''); };
+
+  function alphaText(a: number) {
+    if (a < 0) return 'a fractional integral of order ' + fmtNum(-a, 3);
+    if (Number.isInteger(a)) return a === 0 ? 'the function itself' : a === 1 ? 'the ordinary first derivative' : 'the ordinary second derivative';
+    return 'between the ' + (a < 1 ? 'function and its first derivative' : 'first and second derivative');
+  }
+
+  // ---------- Derivative mode ----------
+  function computeDeriv() {
+    const ex = EX[S.exI];
+    const f = readFormula($<HTMLInputElement>('.fd-f').value, ['t']);
+    if (!f.ok) { err(f.msg); return false; }
+    err('');
+    const fAt = (t: number) => f.f([t]);
+    const a = S.alpha, kind = S.kind;
+    const r = kind === 'caputo' ? F.caputo(fAt, S.T, S.n, a) : { ...F.glDerivativeR(fAt, S.T, S.n, a), finite: true };
+    const gkey = [$<HTMLInputElement>('.fd-f').value, kind, S.T, S.n].join('|');
+    if (!ghosts || ghosts.key !== gkey) {
+      ghosts = { key: gkey, items: [0, 1, 2].map((g) => { const q = kind === 'caputo' ? F.caputo(fAt, S.T, S.n, g) : { ...F.glDerivativeR(fAt, S.T, S.n, g), finite: true }; return { a: g, t: q.t, d: q.d }; }) };
+      heat = null;
+    }
+    const pal = pagePalette(), col = colours(pal);
+    lines1 = [];
+    const ghostCol = pal.muted;
+    for (const g of ghosts.items) { if (Math.abs(g.a - a) > 0.02) lines1.push({ x: g.t, y: g.d, color: ghostCol, width: 1.4, dash: [2, 4], alpha: 0.9, role: 'ghost' }); }
+    lines1.push({ x: r.t, y: r.d, color: col[0], width: 2.6, role: 'main' });
+    let exact: ((t: number) => number) | null = null, err1 = NaN, errAt = NaN;
+    if (ex.mode === 'deriv' && ex.f === $<HTMLInputElement>('.fd-f').value && ex.exact) exact = ex.exact(kind, a);
+    if (exact) {
+      const xe = new Float64Array(200), ye = new Float64Array(200);
+      for (let i = 0; i < 200; i++) { xe[i] = (S.T * (i + 0.5)) / 200; ye[i] = exact(xe[i]); }
+      lines1.push({ x: xe, y: ye, color: col[1], width: 2, dash: [7, 5], role: 'exact' });
+      err1 = 0;
+      for (let i = Math.round(S.n / 20); i <= S.n; i++) { const e = Math.abs(r.d[i] - exact(r.t[i])); if (Number.isFinite(e) && e > err1) { err1 = e; errAt = r.t[i]; } }
+    }
+    const yl = autoRange(lines1.filter((l) => l.role !== 'ghost'));
+    opts1 = { xlim: [0, S.T], ylim: yl, xlabel: 't', ylabel: 'D^α f(t)', probeX: probe };
+    setLegend([[col[0], `D^${fmtNum(a, 3)} f (${kind === 'caputo' ? 'Caputo' : 'Riemann–Liouville'})`], ...(exact ? [[col[1], 'closed form'] as [string, string]] : []), [ghostCol, 'dotted: α = 0, 1, 2 (f, f′, f″)']]);
+    curve = [{ name: `D^${fmtNum(a, 3)} f`, x: r.t, y: r.d }];
+    if (exact) curve.push({ name: 'closed form', x: r.t, y: Array.from(r.t, (t) => exact!(t)) });
+    $('.fd-cap1').textContent = `D^α f(t) for α = ${fmtNum(a, 3)}: ${alphaText(a)}. The dotted grey curves are α = 0, 1 and 2.`;
+    // facts
+    const iend = S.n, rows: [string, string, string?][] = [['α', fmtNum(a, 4), alphaText(a)], [`D^α f at t = ${fmtNum(S.T, 4)}`, fmtNum(r.d[iend], 6)]];
+    if (exact) rows.push(['Largest error vs closed form', fmtNum(err1, 3), `at t ≈ ${fmtNum(errAt, 3)}, ignoring the first 5 %`]);
+    rows.push(['Method', 'Grünwald–Letnikov', 'sums of binomial weights, step halved and extrapolated (order 2)']);
+    facts(rows);
+    const bad = r.d.some((v, i) => i > 0 && !Number.isFinite(v));
+    if (!r.finite && kind === 'caputo') status('bad', 'Caputo not defined here.| It needs f′(0) (and f(0)) to be finite, and this f has an infinite slope or value at 0. The curve is not reliable. Try Riemann–Liouville.');
+    else if (bad) status('warn', 'Some values are not defined.| f is not a number at some points; they are left out.');
+    else if (kind === 'rl' && fAt(0) !== 0 && a > 0 && Number.isFinite(fAt(0))) status('warn', 'f(0) is not 0, so this derivative is infinite at t = 0.| That is correct for Riemann–Liouville (t^(−α) f(0)/Γ(1−α)); Caputo removes that term.');
+    else if (exact) status('good', `Matches the closed form to ${fmtNum(err1, 2)}.|`);
+    else status('good', 'Computed.| No closed form is known for this f, so there is nothing to compare with; try halving the step (more grid points) to see the digits settle.');
+    $('.fd-why').textContent = ex.why && ex.f === $<HTMLInputElement>('.fd-f').value ? ex.why : '';
+    return true;
+  }
+  function drawHeat(ctx: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    const f = readFormula($<HTMLInputElement>('.fd-f').value, ['t']);
+    if (!f.ok) return;
+    const ROWS = 61, NT = 120, fAt = (t: number) => f.f([t]);
+    const key = [$<HTMLInputElement>('.fd-f').value, S.kind, S.T].join('|');
+    if (!heat || heat.key !== key) {
+      const vals: Float64Array[] = [];
+      for (let r = 0; r < ROWS; r++) { const a = (r / (ROWS - 1)) * 2; const q = S.kind === 'caputo' ? F.caputo(fAt, S.T, NT, a, false) : { ...F.glDerivativeR(fAt, S.T, NT, a, false) }; vals.push(q.d); }
+      const all: number[] = []; for (const v of vals) for (let i = 2; i < v.length; i++) if (Number.isFinite(v[i])) all.push(v[i]);
+      all.sort((p, q) => p - q);
+      const amin = all.length ? all[Math.floor(all.length * 0.02)] : 0, amax = all.length ? all[Math.floor(all.length * 0.98)] : 1;
+      const img = new ImageData(NT, ROWS);
+      for (let r = 0; r < ROWS; r++) for (let i = 0; i < NT; i++) {
+        const v = vals[r][i + 1], k = ((ROWS - 1 - r) * NT + i) * 4;
+        if (!Number.isFinite(v)) { img.data[k] = img.data[k + 1] = img.data[k + 2] = 128; img.data[k + 3] = 255; continue; }
+        const c = cividis((v - amin) / (amax - amin || 1)); img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
+      }
+      heat = { img, amin, amax, key };
+    }
+    const o = { xlim: [0, S.T] as [number, number], ylim: [0, 2] as [number, number], xlabel: 't', ylabel: 'order α' };
+    drawPlot(ctx, w, h, pal, [], o);
+    const m = mapper(w, h, o), off = document.createElement('canvas'); off.width = heat.img.width; off.height = heat.img.height; off.getContext('2d')!.putImageData(heat.img, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, M.l, M.t, m.pw, m.ph);
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.strokeRect(M.l + 0.5, M.t + 0.5, m.pw, m.ph);
+    const y = m.sy(Math.max(0, Math.min(2, S.alpha)));
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(M.l, y); ctx.lineTo(M.l + m.pw, y); ctx.stroke();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
+  // ---------- ODE mode ----------
+  function computeODE() {
+    const ex = EX[S.exI];
+    const rhs = readFormula($<HTMLInputElement>('.fd-rhs').value, ['t', 'y']);
+    if (!rhs.ok) { err(rhs.msg); return false; }
+    const y0 = num($<HTMLInputElement>('.fd-y0').value), y1 = num($<HTMLInputElement>('.fd-y1').value);
+    if (!Number.isFinite(y0) || (S.alpha > 1 && !Number.isFinite(y1))) { err('Type numbers for y(0)' + (S.alpha > 1 ? ' and y′(0).' : '.')); return false; }
+    err('');
+    const steps = Number($<HTMLSelectElement>('.fd-steps').value), a = S.alpha, st = [y0, y1];
+    const g = (t: number, y: number) => rhs.f([t, y]);
+    const r = F.solveFractionalODE(g, a, st, S.T, steps);
+    const pal = pagePalette(), col = colours(pal);
+    lines1 = [];
+    const g1 = a !== 1 && a <= 1 ? F.solveFractionalODE(g, 1, [y0], S.T, steps) : null;
+    if (g1 && !g1.blewUp) lines1.push({ x: g1.t, y: g1.y, color: pal.muted, width: 1.5, dash: [2, 4], role: 'ghost' });
+    lines1.push({ x: r.t, y: r.y, color: col[0], width: 2.6, role: 'main' });
+    let exact: ((t: number) => number) | null = null, e = NaN;
+    if (ex.mode === 'ode' && ex.rhs === $<HTMLInputElement>('.fd-rhs').value && ex.exact && y0 === (ex.y0 ?? 0) && (a <= 1 || y1 === (ex.y1 ?? 0))) exact = ex.exact('', a);
+    if (exact) {
+      const xe = new Float64Array(240), ye = new Float64Array(240);
+      for (let i = 0; i < 240; i++) { xe[i] = (S.T * i) / 239; ye[i] = exact(xe[i]); }
+      lines1.push({ x: xe, y: ye, color: col[1], width: 2, dash: [7, 5], role: 'exact' });
+      e = 0; for (let i = 0; i <= steps; i++) { const d = Math.abs(r.y[i] - exact(r.t[i])); if (Number.isFinite(d) && d > e) e = d; }
+    }
+    opts1 = { xlim: [0, S.T], ylim: autoRange(lines1.filter((l) => l.role !== 'ghost'), 0.002), xlabel: 't', ylabel: 'y(t)', probeX: probe };
+    setLegend([[col[0], `D^${fmtNum(a, 3)} y = f (this tool)`], ...(exact ? [[col[1], 'exact (Mittag-Leffler)'] as [string, string]] : []), ...(g1 ? [[pal.muted, 'dotted: ordinary equation, α = 1']] as [string, string][] : [])]);
+    curve = [{ name: 'y', x: r.t, y: r.y }];
+    $('.fd-cap1').textContent = `Solution y(t) with y(0) = ${fmtNum(y0, 4)}${a > 1 ? `, y′(0) = ${fmtNum(y1, 4)}` : ''}.`;
+    // log-log tail
+    const pos = r.y.length > 0 && Array.from(r.y).every((v) => Number.isFinite(v) && v > 0);
+    if (pos) {
+      const lx: number[] = [], ly: number[] = []; for (let i = 1; i <= steps; i++) { lx.push(r.t[i]); ly.push(r.y[i]); }
+      const l2: Line[] = [{ x: lx, y: ly, color: col[0], width: 2.4, role: 'main' }];
+      if (g1 && !g1.blewUp && Array.from(g1.y).every((v) => v > 0)) l2.unshift({ x: g1.t.slice(1), y: g1.y.slice(1), color: pal.muted, width: 1.5, dash: [2, 4], role: 'ghost' });
+      const mn = Math.min(...ly.filter((v) => v > 0)), mx = Math.max(...ly);
+      opts2 = { xlim: [S.T / steps, S.T], ylim: [Math.max(mn / 1.5, 1e-12), mx * 1.5], xlog: true, ylog: true, xlabel: 't (log scale)', ylabel: 'y (log scale)' }; lines2 = l2;
+      $('.fd-cap2').textContent = 'The same curve with both axes on a log scale: a straight line is a power law t^(−α); an exponential bends down.';
+    } else { opts2 = null; lines2 = []; $('.fd-cap2').textContent = ''; }
+    const last = r.y[steps];
+    facts([['α', fmtNum(a, 4)], ['y at t = ' + fmtNum(S.T, 3), fmtNum(last, 6)], ...(exact ? [['Largest error vs exact', fmtNum(e, 3), 'against E_α(−t^α)'] as [string, string, string]] : []), ['Method', 'Predictor–corrector', 'Diethelm–Ford–Freed, order min(2, 1 + α)']]);
+    if (r.blewUp) status('bad', 'The solution blew up.| |y| passed 10^12, so the solver stopped. If this is not a real blow-up, raise Steps or lower the rate.');
+    else if (Array.from(r.y).some((v, i) => i > 3 && Math.abs(v) > 50 * Math.max(1, Math.abs(y0)) && !exact) ) status('warn', 'Large values.| The numbers grew a lot. Check that this is what the equation says, or raise Steps.');
+    else if (exact) status(e < 0.02 ? 'good' : 'warn', e < 0.02 ? `Matches the exact solution to ${fmtNum(e, 2)}.|` : `Differs from the exact solution by ${fmtNum(e, 2)}.| Too few steps for this equation.`);
+    else status('good', 'Solved.| Raise Steps and see whether the picture changes: if not, it is converged.');
+    $('.fd-why').textContent = ex.why && ex.rhs === $<HTMLInputElement>('.fd-rhs').value ? ex.why : '';
+    return true;
+  }
+
+  // ---------- Diffusion mode ----------
+  function computeDiff() {
+    const ex = EX[S.exI], a = S.alpha;
+    const walkers = Number($<HTMLSelectElement>('.fd-walk').value), seed = Math.floor(num($<HTMLInputElement>('.fd-seed').value) || 1);
+    err('');
+    const times: number[] = []; for (let i = 0; i < 40; i++) times.push(0.3 * Math.pow(S.T / 0.3, i / 39));
+    const r = F.ctrw(a, walkers, times, seed);
+    const pal = pagePalette(), col = colours(pal);
+    lines1 = r.paths.map((p, i) => { const x: number[] = [], y: number[] = []; for (let k = 0; k < p.t.length; k++) { if (k > 0) { x.push(p.t[k]); y.push(p.x[k - 1]); } x.push(p.t[k]); y.push(p.x[k]); } x.push(S.T); y.push(p.x[p.x.length - 1]); return { x, y, color: col[i % col.length], width: 1.6 }; });
+    const ys = lines1.flatMap((l) => Array.from(l.y as number[]));
+    const mxy = Math.max(3, ...ys.map(Math.abs)); opts1 = { xlim: [0, S.T], ylim: [-mxy * 1.1, mxy * 1.1], xlabel: 'time t', ylabel: 'position', probeX: probe };
+    setLegend([[col[0], '12 sample walkers (flat parts are waits)']]);
+    curve = [];
+    $('.fd-cap1').textContent = 'Twelve walkers. A long flat stretch is a long wait; for small α a walker can be stuck for most of the time.';
+    const theory = times.map((t) => Math.pow(t, a) / gamma(1 + a));
+    lines2 = [{ x: times, y: Array.from(r.msd), color: col[0], width: 2.6, role: 'main' }, { x: times, y: theory, color: col[1], width: 2, dash: [7, 5], role: 'exact' }, { x: times, y: times, color: pal.muted, width: 1.5, dash: [2, 4], role: 'ghost' }];
+    const mn = Math.min(...Array.from(r.msd).filter((v) => v > 0), ...theory), mx = Math.max(...Array.from(r.msd), ...times);
+    opts2 = { xlim: [0.3, S.T], ylim: [Math.max(mn / 2, 1e-4), mx * 2], xlog: true, ylog: true, xlabel: 'time t (log scale)', ylabel: 'mean squared distance' };
+    $('.fd-cap2').textContent = 'Mean squared distance of all walkers (blue), the theory t^α/Γ(1+α) (orange dashed) and ordinary diffusion t (grey dotted), on log–log axes.';
+    // slope fit over t >= 3
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
+    times.forEach((t, k) => { if (t >= 3 && r.msd[k] > 0) { const x = Math.log(t), y = Math.log(r.msd[k]); sx += x; sy += y; sxx += x * x; sxy += x * y; n++; } });
+    const slope = n > 2 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : NaN;
+    const last = times.length - 1, still = Array.from(r.pos[last]).filter((v) => v === 0).length / walkers;
+    facts([['α', fmtNum(a, 3)], ['Fitted slope', fmtNum(slope, 3), 'theory: ' + fmtNum(a, 3)], ['Mean squared distance at T', fmtNum(r.msd[last], 4), 'theory ' + fmtNum(theory[last], 4)], ['Never moved by T', fmtNum(still * 100, 3) + ' %', 'theory ' + fmtNum(F.mittagLeffler(a, 1, -Math.pow(S.T, a)) * 100, 3) + ' %']]);
+    status(a <= 0.35 ? 'warn' : 'good', a <= 0.35 ? 'Very heavy tail.| Averages are noisy: change the seed to see how much they move.' : `Subdiffusion with slope ${fmtNum(slope, 3)}.|`);
+    $('.fd-why').textContent = ex.why && ex.mode === 'diff' ? ex.why : '';
+    return true;
+  }
+
+  function recompute() {
+    const T = num(TN.value);
+    if (!(T > 0) || !Number.isFinite(T) || T > 1e4) { err('"t up to" must be a positive number, at most 10,000.'); return; }
+    S.T = T;
+    const a = num(alN.value);
+    if (Number.isFinite(a)) S.alpha = Math.max(Number(alR.min), Math.min(Number(alR.max), a));
+    probe = null; $('.fd-read').textContent = 'Tap or hover on the graph to read values.';
+    $('.fd-alh').textContent = S.mode === 'deriv' ? 'α is how far to differentiate: 0 gives f, 1 gives f′, 2 gives f″, and anything between is a fractional derivative. Negative α integrates.' : S.mode === 'ode' ? 'α is the memory of the equation: 1 is the ordinary equation, smaller α means the past counts for longer.' : 'α is the stickiness: 1 is ordinary diffusion; smaller α means longer waits.';
+    $('.fd-avl').textContent = '';
+    const ok = S.mode === 'deriv' ? computeDeriv() : S.mode === 'ode' ? computeODE() : computeDiff();
+    cv2.hidden = S.mode === 'deriv' ? false : !opts2; $('.fd-cap2').toggleAttribute('hidden', cv2.hidden);
+    if (ok) { c1.redraw(); c2.redraw(); }
+    (window as any).__fd = { S, lines1, lines2, curve };
+  }
+
+  const c1 = liveCanvas(cv1, 0.62, (ctx, w, h, pal) => { drawPlot(ctx, w, h, pal, recolour(lines1, pal), { ...opts1, probeX: probe }); });
+  const c2 = liveCanvas(cv2, 0.62, (ctx, w, h, pal) => {
+    if (S.mode === 'deriv') drawHeat(ctx, w, h, pal);
+    else if (opts2) drawPlot(ctx, w, h, pal, recolour(lines2, pal), opts2);
+  });
+
+  function setMode(m: Mode) {
+    S.mode = m;
+    $$('.fd-top [data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    $$('.fd-m').forEach((b) => (b.hidden = !b.classList.contains('fd-m-' + m)));
+    alR.min = m === 'deriv' ? '-1' : m === 'ode' ? '0.1' : '0.1'; alR.max = m === 'diff' ? '1' : '2';
+    $('.fd-cap2').textContent = m === 'deriv' ? 'Heat map of D^α f(t) for every order α from 0 (bottom) to 2 (top) and every t. The white line is the α chosen above; click the map to choose another.' : '';
+    ghosts = null; heat = null;
+  }
+  function loadExample(i: number) {
+    const ex = EX[i]; S.exI = i; selEx.value = String(i); setMode(ex.mode);
+    S.alpha = ex.alpha; alR.value = String(ex.alpha); alN.value = String(ex.alpha); TN.value = String(ex.T);
+    $('.fd-eqn').textContent = (ex.broken ? 'Broken: ' : '') + ex.plain;
+    if (ex.mode === 'deriv') { $<HTMLInputElement>('.fd-f').value = ex.f!; S.kind = ex.kind ?? 'caputo'; S.n = ex.n ?? 400; $$('.fd-k').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === S.kind))); }
+    if (ex.mode === 'ode') { $<HTMLInputElement>('.fd-rhs').value = ex.rhs!; $<HTMLInputElement>('.fd-y0').value = String(ex.y0 ?? 0); $<HTMLInputElement>('.fd-y1').value = String(ex.y1 ?? 0); $<HTMLSelectElement>('.fd-steps').value = String(ex.steps ?? 1000); }
+    if (ex.mode === 'diff') $<HTMLSelectElement>('.fd-walk').value = String(ex.walkers ?? 2000);
+    $('.fd-y1l').hidden = ex.alpha <= 1;
+    recompute();
+  }
+
+  // ---------- Events ----------
+  selEx.addEventListener('change', () => loadExample(Number(selEx.value)));
+  $$('.fd-top [data-m]').forEach((b) => b.addEventListener('click', () => { const m = b.dataset.m as Mode; const i = EX.findIndex((e) => e.mode === m); loadExample(i); }));
+  $$('.fd-k').forEach((b) => b.addEventListener('click', () => { S.kind = b.dataset.k as 'caputo' | 'rl'; $$('.fd-k').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); recompute(); }));
+  alR.addEventListener('input', () => { alN.value = alR.value; $('.fd-y1l').hidden = Number(alR.value) <= 1; recompute(); });
+  alN.addEventListener('input', () => { const a = num(alN.value); if (Number.isFinite(a)) { alR.value = String(a); $('.fd-y1l').hidden = a <= 1; recompute(); } });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.fd-f, .fd-rhs, .fd-y0, .fd-y1, .fd-T, .fd-seed')) { ghosts = null; recompute(); } });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.matches('.fd-steps, .fd-walk')) recompute(); });
+  let sweeping = false;
+  $('.fd-sweep').addEventListener('click', () => {
+    const b = $('.fd-sweep');
+    if (sweeping) { sweeping = false; b.textContent = 'Sweep α 0 → 2'; return; }
+    if (S.mode !== 'deriv') return;
+    sweeping = true; b.textContent = 'Stop'; let a = 0;
+    const step = () => { if (!sweeping) return; alR.value = alN.value = a.toFixed(2); recompute(); a += 0.02; if (a <= 2.0001) setTimeout(step, 45); else { sweeping = false; b.textContent = 'Sweep α 0 → 2'; } };
+    step();
+  });
+  function readProbe(e: PointerEvent) {
+    if (S.mode === 'diff' || !curve.length) return;
+    const r = cv1.getBoundingClientRect(), m = mapper(r.width, r.height, opts1), t = Math.max(0, Math.min(S.T, m.ix(e.clientX - r.left)));
+    probe = t;
+    const i = Math.round((t / S.T) * (curve[0].x.length - 1));
+    $('.fd-read').textContent = `t = ${fmtNum(t, 4)}   ` + curve.map((c) => `${c.name} = ${fmtNum(c.y[i] as number, 6)}`).join('   ');
+    c1.redraw();
+  }
+  cv1.addEventListener('pointerdown', readProbe); cv1.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readProbe(e); });
+  cv2.addEventListener('pointerdown', (e) => {
+    if (S.mode !== 'deriv') return;
+    const r = cv2.getBoundingClientRect(), sc = r.height / (c2.size().h || r.height), y = (e.clientY - r.top) / sc;
+    const ph = c2.size().h - M.t - M.b, a = 2 * (1 - (y - M.t) / ph);
+    if (a >= 0 && a <= 2) { alR.value = alN.value = (Math.round(a * 100) / 100).toString(); recompute(); }
+  });
+  $('.fd-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'), w = 1200, h = 760; c.width = w; c.height = h + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.save(); x.translate(0, 70); drawPlot(x, w, h, LIGHT, recolour(lines1, LIGHT), opts1); x.restore();
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[S.exI].label}, α = ${fmtNum(S.alpha, 3)}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'fractional-derivatives.png', 'image/png'); });
+  });
+  $('.fd-csv').addEventListener('click', () => {
+    if (!curve.length) { const rows: (string | number)[][] = [['time', 'mean squared distance']]; lines2[0]?.x && Array.from(lines2[0].x).forEach((t, i) => rows.push([t, (lines2[0].y as ArrayLike<number>)[i]])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'fractional-derivatives.csv', 'text/csv'); return; }
+    const rows: (string | number)[][] = [['t', ...curve.map((c) => c.name)]];
+    for (let i = 0; i < curve[0].x.length; i++) rows.push([+Number(curve[0].x[i]).toPrecision(10), ...curve.map((c) => { const v = Number(c.y[i]); return Number.isFinite(v) ? +v.toPrecision(10) : ''; })]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'fractional-derivatives.csv', 'text/csv');
+  });
+  loadExample(0);
+</script>

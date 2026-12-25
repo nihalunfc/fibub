@@ -1,0 +1,113 @@
+---
+// #T1496 Crossword maker
+---
+<div class="tool-ui cwm">
+  <section class="panel cwm-set">
+    <label>Title <input class="cwm-title" value="Space crossword" maxlength="60" /></label>
+    <label>Words and clues, one per line, like <code>planet: world that orbits a star</code> <textarea class="cwm-in" rows="9">planet: World that orbits a star
+moon: Natural satellite of a planet
+star: Ball of burning gas, like the Sun
+comet: Icy visitor with a tail
+orbit: Path around a body in space
+solar: Of the Sun
+rocket: Vehicle that launches into space
+lunar: Of the Moon</textarea></label>
+    <p class="cwm-small">Words use letters only (spaces and hyphens are dropped). A word with no shared letter can not cross and is listed as not fitting. Change the layout number for another arrangement.</p>
+    <label class="cwm-num">Layout number <input type="number" class="cwm-seed" value="1" min="1" max="99999" inputmode="numeric" /></label>
+    <div class="cwm-btns">
+      <button type="button" class="btn cwm-new">New layout</button>
+      <button type="button" class="cwm-print">Print puzzle</button>
+      <button type="button" class="cwm-printkey">Print answer key</button>
+      <label class="cwm-ck"><input type="checkbox" class="cwm-mode" /> Solve on screen</label>
+    </div>
+  </section>
+  <section class="panel cwm-out" aria-live="polite">
+    <p class="cwm-miss" role="status"></p>
+    <h3 class="cwm-h"></h3>
+    <div class="cwm-gridbox"><div class="cwm-grid"></div></div>
+    <div class="cwm-clues"><div><h4>Across</h4><ol class="cwm-ac"></ol></div><div><h4>Down</h4><ol class="cwm-dn"></ol></div></div>
+    <p class="cwm-solved" role="status"></p>
+  </section>
+</div>
+
+<style is:inline>
+  .cwm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cwm .panel { padding: 16px; }
+  .cwm-set { display: grid; gap: 10px; }
+  .cwm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cwm label.cwm-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .cwm input:not([type="checkbox"]), .cwm textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cwm-num input { max-width: 140px; }
+  .cwm button:not(.btn) { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cwm-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .cwm-small { color: var(--muted); font-size: 13px; margin: 0; }
+  .cwm-miss { color: #b00020; font-size: 14px; margin: 0 0 8px; }
+  .cwm-miss:empty, .cwm-solved:empty { display: none; }
+  .cwm-solved { color: #146c2e; font-weight: 600; }
+  .cwm-h { margin: 0 0 8px; font-size: 18px; text-align: center; color: #000; }
+  .cwm-gridbox { overflow-x: auto; background: #fff; padding: 6px; border-radius: 8px; }
+  .cwm-grid { display: grid; margin: 0 auto; width: fit-content; color: #000; }
+  .cwm-c { position: relative; width: var(--cw, 32px); height: var(--cw, 32px); box-sizing: border-box; }
+  .cwm-c.l { border: 1px solid #000; background: #fff; }
+  .cwm-c .n { position: absolute; top: 1px; left: 2px; font-size: 9px; line-height: 1; }
+  .cwm-c input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 8px 0 0; text-align: center; font: 600 16px ui-monospace, Menlo, monospace; text-transform: uppercase; background: transparent; color: #000; min-width: 0; box-sizing: border-box; }
+  .cwm-c .k { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 6px; font: 600 16px ui-monospace, Menlo, monospace; }
+  .cwm-c.ok input { background: #d6f5dd; } .cwm-c.no input { background: #ffd9d9; }
+  .cwm-clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; margin-top: 12px; color: var(--ink); }
+  .cwm-clues h4 { margin: 0 0 4px; }
+  .cwm-clues ol { margin: 0; padding-left: 0; list-style: none; font-size: 14px; }
+  .cwm-clues li { margin: 2px 0; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .cwm-out, .cwm-out * { visibility: visible !important; }
+    .cwm-out { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; background: #fff; }
+    .cwm-miss, .cwm-solved { display: none !important; }
+    .cwm-clues { color: #000; }
+    .cwm-c { --cw: 9mm !important; }
+  }
+</style>
+
+<script>
+  import { parseEntries, build, numberGrid, type Layout } from '../../lib/gaps/crossword-maker';
+  const root = document.querySelector('.cwm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const title = q<HTMLInputElement>('.cwm-title'), inp = q<HTMLTextAreaElement>('.cwm-in'), seed = q<HTMLInputElement>('.cwm-seed'), mode = q<HTMLInputElement>('.cwm-mode');
+  const gridEl = q('.cwm-grid'), miss = q('.cwm-miss'), h = q('.cwm-h'), solved = q('.cwm-solved');
+  let lay: Layout | null = null, showKey = false;
+  function draw() {
+    gridEl.innerHTML = ''; q('.cwm-ac').innerHTML = ''; q('.cwm-dn').innerHTML = ''; solved.textContent = '';
+    if (!lay || !lay.rows) return;
+    const nums = numberGrid(lay), solve = mode.checked && !showKey;
+    const cw = Math.max(22, Math.min(36, Math.floor(300 / lay.cols))); gridEl.style.setProperty('--cw', cw + 'px');
+    gridEl.style.gridTemplateColumns = `repeat(${lay.cols}, ${cw}px)`;
+    for (let r = 0; r < lay.rows; r++) for (let c = 0; c < lay.cols; c++) {
+      const d = document.createElement('div'), ch = lay.cells[r][c];
+      if (ch) {
+        d.className = 'cwm-c l'; if (nums[r][c]) { const n = document.createElement('span'); n.className = 'n'; n.textContent = String(nums[r][c]); d.append(n); }
+        if (solve) { const i = document.createElement('input'); i.maxLength = 1; i.dataset.a = ch; i.setAttribute('aria-label', `Row ${r + 1}, column ${c + 1}`); i.addEventListener('input', check); d.append(i); }
+        else if (showKey) { const k = document.createElement('span'); k.className = 'k'; k.textContent = ch; d.append(k); }
+      } else { d.className = 'cwm-c'; d.style.visibility = 'hidden'; }
+      gridEl.append(d);
+    }
+    for (const s of lay.slots) { const li = document.createElement('li'); li.textContent = `${s.num}. ${s.clue || '(no clue)'} (${s.word.length})`; q(s.across ? '.cwm-ac' : '.cwm-dn').append(li); }
+  }
+  function check() {
+    const ins = Array.from(gridEl.querySelectorAll('input')) as HTMLInputElement[]; let right = 0;
+    for (const i of ins) { const v = i.value.toUpperCase(), p = i.parentElement!; p.classList.toggle('ok', v === i.dataset.a); p.classList.toggle('no', !!v && v !== i.dataset.a); if (v === i.dataset.a) right++; }
+    solved.textContent = ins.length && right === ins.length ? 'Solved! Well done.' : `${right} of ${ins.length} letters right.`;
+  }
+  function make() {
+    const e = parseEntries(inp.value);
+    if (e.length < 2) { miss.textContent = 'Add at least two words with a shared letter.'; lay = null; draw(); return; }
+    lay = build(e, Math.max(1, Math.floor(+seed.value || 1)));
+    miss.textContent = lay.unplaced.length ? `These words did not fit, so they are left out: ${lay.unplaced.map((u) => u.word).join(', ')}. They share no letters that fit; add a word that crosses them.` : '';
+    h.textContent = title.value; draw();
+  }
+  for (const el of [title, inp, seed]) el.addEventListener('input', make);
+  mode.addEventListener('change', draw);
+  q('.cwm-new').addEventListener('click', () => { seed.value = String(Math.floor(Math.random() * 99999) + 1); make(); });
+  const print = (key: boolean) => { showKey = key; draw(); h.textContent = title.value + (key ? ' (answer key)' : ''); window.print(); showKey = false; h.textContent = title.value; draw(); };
+  q('.cwm-print').addEventListener('click', () => print(false));
+  q('.cwm-printkey').addEventListener('click', () => print(true));
+  make();
+</script>

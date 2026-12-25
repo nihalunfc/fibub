@@ -1,0 +1,185 @@
+---
+// #T1345 ANCOVA calculator: one factor plus 1 to 3 covariates, adjusted means and pairwise comparisons.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax ac2">
+  <div class="ax-card">
+    <h2>1. Data</h2>
+    <label>Example <select class="ac2-ex"><option value="ex" selected>Test score after three teaching methods (pretest as covariate)</option><option value="">My own data</option></select></label>
+    <label style="margin-top:10px">Table with a header row (paste from a spreadsheet, or CSV)
+      <textarea class="ac2-data" rows="8" spellcheck="false" wrap="off"></textarea>
+    </label>
+    <DataFile target=".ac2-data" maxMB={5} maxCols={30} maxRows={20000} />
+    <p class="ax-help">One row per subject: a group column, the outcome, and one to three numeric covariates (such as a pretest score or age). Rows with an empty cell or NA in a column the model uses are left out. The example is made up. Nothing leaves your device.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>2. Model</h2>
+    <div class="ax-grid">
+      <label>Group (factor) <select class="ac2-grp"></select></label>
+      <label>Outcome (y) <select class="ac2-y"></select></label>
+      <label>Sums of squares <select class="ac2-ss"><option value="III" selected>Type II / III (each term after the others)</option><option value="I">Type I (covariates first, then group)</option></select></label>
+      <label>Pairwise adjustment <select class="ac2-ph"><option value="tukey" selected>Tukey</option><option value="holm">Holm</option><option value="bonferroni">Bonferroni</option></select></label>
+      <label>Confidence <select class="ac2-conf"><option value="0.9">90 %</option><option value="0.95" selected>95 %</option><option value="0.99">99 %</option></select></label>
+      <label class="ac2-px-l">Plot against <select class="ac2-px"></select></label>
+    </div>
+    <fieldset>
+      <legend>Covariates (1 to 3 numeric columns)</legend>
+      <div class="ac2-covs"></div>
+    </fieldset>
+    <p class="ax-help">ANCOVA compares group means after adjusting for the covariates: each group is compared at the same, average covariate values. It assumes the group lines are parallel, which the tool tests below.</p>
+    <p class="ax-err ac2-err" hidden></p>
+  </div>
+
+  <div class="ax-card ac2-out" hidden>
+    <h2>3. Results</h2>
+    <p class="ax-big ac2-big" aria-live="polite"></p>
+    <p class="ac2-say"></p>
+    <h3>Are the slopes parallel?</h3>
+    <p class="ac2-slope"></p>
+    <div class="ax-scroll"><table class="ac2-slopetab"></table></div>
+    <h3>ANCOVA table</h3>
+    <div class="ax-scroll"><table class="ac2-tab"></table></div>
+    <p class="ax-help ac2-tabhelp"></p>
+    <h3>Adjusted means</h3>
+    <div class="ax-scroll"><table class="ac2-adj"></table></div>
+    <p class="ax-help ac2-adjhelp"></p>
+    <h3>Pairwise comparisons</h3>
+    <div class="ax-scroll"><table class="ac2-pairs"></table></div>
+    <p class="ax-help ac2-pairhelp"></p>
+    <h3>Regression coefficients</h3>
+    <div class="ax-scroll"><table class="ac2-coef"></table></div>
+    <h3>Plot</h3>
+    <canvas class="ax-fig ac2-fig"></canvas>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small ac2-copy">Copy result</button>
+      <button type="button" class="btn secondary small ac2-csv">Tables CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .ac2 h3 { margin: 16px 0 6px; font-size: 15px; }
+  .ac2 fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 12px 0 0; padding: 8px 12px 10px; min-width: 0; }
+  .ac2 legend { font-size: 14px; color: var(--muted); padding: 0 4px; }
+  .ac2 .ac2-covs { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .ac2 .ac2-covs label { display: inline-flex; flex-direction: row; gap: 6px; align-items: center; color: var(--ink); font-size: 15px; overflow-wrap: anywhere; }
+  .ac2 td, .ac2 th { white-space: nowrap; }
+  .ac2 .ac2-say, .ac2 .ac2-slope { margin: 6px 0 0; }
+</style>
+
+<script>
+  import { csv } from '../../lib/sci/num';
+  import { readTable, isMissing, type Table } from '../../lib/sci/regression';
+  import { num } from '../../lib/sci/num';
+  import * as A from '../../lib/sci/ancova-calculator';
+  import { g, fp, fillTable, wireCopy, checkList, checked } from '../../lib/sci/glm-calculator-ui';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, save, wireDownloads, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.ac2')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const box = q<HTMLTextAreaElement>('.ac2-data');
+  let table: Table | null = null, fig: Figure | null = null, report: Section[] = [], csvRows: (string | number)[][] = [], copyText = '';
+
+  function readData(pre?: boolean) {
+    try { table = readTable(box.value); } catch (e) { table = null; showError((e as Error).message); return; }
+    const h = table.headers, numCols = h.filter((_, i) => table!.numeric[i]), txtCols = h.filter((_, i) => !table!.numeric[i]);
+    const oldG = sel('.ac2-grp').value, oldY = sel('.ac2-y').value;
+    const grp = pre ? 'method' : h.includes(oldG) ? oldG : txtCols[0] ?? h[0];
+    const y = pre ? 'posttest' : h.includes(oldY) && oldY !== grp ? oldY : numCols[numCols.length - 1] ?? h[h.length - 1];
+    sel('.ac2-grp').replaceChildren(...h.map((c) => new Option(c, c, false, c === grp)));
+    sel('.ac2-y').replaceChildren(...h.map((c) => new Option(c, c, false, c === y)));
+    const old = checked(q('.ac2-covs')).filter((c) => numCols.includes(c) && c !== grp && c !== y);
+    const covs = pre ? ['pretest'] : old.length ? old : numCols.filter((c) => c !== y && c !== grp).slice(0, 1);
+    refreshCovs(covs); calc();
+  }
+  function refreshCovs(sel0?: string[]) {
+    const grp = sel('.ac2-grp').value, y = sel('.ac2-y').value, keep = sel0 ?? checked(q('.ac2-covs'));
+    const nums = table!.headers.filter((c, i) => table!.numeric[i] && c !== grp && c !== y);
+    checkList(q('.ac2-covs'), nums, keep);
+  }
+  function showError(m: string) { const e = q('.ac2-err'); e.textContent = m; e.hidden = false; q('.ac2-out').hidden = true; report = []; }
+
+  function calc() {
+    if (!table) return;
+    const h = table.headers, gi = h.indexOf(sel('.ac2-grp').value), yi = h.indexOf(sel('.ac2-y').value);
+    let covs = checked(q('.ac2-covs'));
+    try {
+      if (gi === yi) throw new Error('The group and the outcome must be different columns.');
+      if (!table.numeric[yi]) throw new Error(`The outcome ${h[yi]} has text in it. Choose a numeric column.`);
+      if (!covs.length) throw new Error('Tick one to three numeric covariates (for example a pretest score).');
+      if (covs.length > 3) { covs = covs.slice(0, 3); throw new Error('Choose at most 3 covariates.'); }
+      const ci = covs.map((c) => h.indexOf(c));
+      const rows = table.rows.filter((r) => !isMissing(r[gi]) && !isMissing(r[yi]) && ci.every((j) => !isMissing(r[j])));
+      const dropped = table.rows.length - rows.length;
+      const px = sel('.ac2-px'); const pcur = px.value; px.replaceChildren(...covs.map((c) => new Option(c, c, false, c === pcur)));
+      const fit = A.ancova(rows.map((r) => r[gi]), rows.map((r) => num(r[yi])), ci.map((j) => rows.map((r) => num(r[j]))), covs, sel('.ac2-ss').value as A.AncovaSs, h[gi], Number(sel('.ac2-conf').value));
+      q('.ac2-err').hidden = true; q('.ac2-out').hidden = false;
+      render(fit, h[gi], h[yi], dropped);
+    } catch (e) { showError((e as Error).message); }
+  }
+
+  function render(f: A.AncovaFit, gname: string, yname: string, dropped: number) {
+    const method = sel('.ac2-ph').value as A.AncovaPost, pct = `${Math.round(f.conf * 100)} %`, gRow = f.rows.find((r) => r.source === gname)!;
+    q('.ac2-big').textContent = `${gname}: F(${gRow.df}, ${f.error.df}) = ${g(gRow.F, 4)}, p ${fp(gRow.p).startsWith('<') ? fp(gRow.p) : '= ' + fp(gRow.p)}; partial η² = ${g(gRow.peta2, 3)}`;
+    q('.ac2-say').textContent = `${gRow.p < 0.05 ? 'After adjusting for ' + f.covNames.join(', ') + ', the groups differ' : 'After adjusting for ' + f.covNames.join(', ') + ', there is no clear difference between the groups'} (α = 0.05). ${f.n} rows in ${f.groups.length} groups${dropped ? `; ${dropped} row${dropped === 1 ? '' : 's'} with a missing value left out` : ''}. R² = ${g(f.r2, 3)}.`;
+    const v = A.slopesVerdict(f);
+    const sl = q('.ac2-slope'); sl.textContent = v.text; sl.style.color = v.ok ? '' : 'var(--warn)';
+    const stRows = [...(f.covNames.length > 1 && f.slopeAll ? [f.slopeAll] : []), ...f.slopeTests].map((s) => [s.source, g(s.F, 4), `${s.df1}, ${s.df2}`, fp(s.p)]);
+    fillTable(q('.ac2-slopetab'), ['Interaction', 'F', 'df', 'p'], stRows);
+    const head = ['Source', 'SS', 'df', 'MS', 'F', 'p', 'Partial η²'];
+    const trows = [...f.rows.map((r) => [r.source, g(r.ss, 6), String(r.df), g(r.ms, 5), g(r.F, 4), fp(r.p), g(r.peta2, 3)]), ['Error', g(f.error.ss, 6), String(f.error.df), g(f.error.ms, 5), '', '', ''], ['Total', g(f.total.ss, 6), String(f.total.df), '', '', '', '']];
+    fillTable(q('.ac2-tab'), head, trows, f.rows.map((r) => r.p < 0.05).concat([false, false]));
+    q('.ac2-tabhelp').textContent = f.ss === 'III' ? 'Type II and Type III sums of squares agree here because the model has no interaction terms: each row is tested after all the other terms, as in SPSS and R car::Anova.' : 'Type I (sequential): each covariate is entered in order, and the group is tested last, after all covariates.';
+    const ah = ['Group', 'n', 'Raw mean', 'Adjusted mean', 'SE', `${pct} CI low`, `${pct} CI high`];
+    const arows = f.adjusted.map((a) => [a.group, String(a.n), g(a.raw), g(a.adj), g(a.se, 4), g(a.lo), g(a.hi)]);
+    fillTable(q('.ac2-adj'), ah, arows);
+    q('.ac2-adjhelp').textContent = `Adjusted means are each group's predicted ${yname} with every covariate at its overall average (${f.covNames.map((c, i) => `${c} = ${g(f.covMeans[i], 4)}`).join(', ')}), the same as R emmeans.`;
+    const pairs = A.adjustedPairs(f, method);
+    const ph = ['Comparison', 'Difference', 'SE', 't', 'df', `p (${A.POST_NAME[method]})`, `${pct} CI low`, `${pct} CI high`];
+    const prows = pairs.map((p) => [`${p.x} − ${p.y}`, g(p.diff), g(p.se, 4), g(p.t, 4), String(p.df), fp(p.p), g(p.lo), g(p.hi)]);
+    fillTable(q('.ac2-pairs'), ph, prows, pairs.map((p) => p.p < 0.05));
+    q('.ac2-pairhelp').textContent = `Differences of adjusted means (first minus second), pooled error from the whole model, ${A.POST_NAME[method]} adjustment for ${pairs.length} comparison${pairs.length === 1 ? '' : 's'}.${method === 'holm' ? ' Holm adjusts the p-values only; the confidence limits are unadjusted.' : ''}`;
+    const ch = ['Term', 'Estimate', 'SE', 't', 'p'];
+    const crows = f.coef.map((c) => [c.name, g(c.est), g(c.se, 4), g(c.t, 4), fp(c.p)]);
+    fillTable(q('.ac2-coef'), ch, crows);
+    // Plot against the chosen covariate: other covariates are set to their means, so lines are parallel.
+    const pj = Math.max(0, f.covNames.indexOf(sel('.ac2-px').value)), b = f.slopes, xm = f.covMeans;
+    const xs = f.points.map((p) => p.x[pj]), xlo = Math.min(...xs), xhi = Math.max(...xs);
+    const series = f.groups.flatMap((gp, a) => {
+      const pts = f.points.filter((p) => p.group === a);
+      return [
+        { name: gp, x: pts.map((p) => p.x[pj]), y: pts.map((p) => p.y - p.x.reduce((s, xv, j) => s + (j === pj ? 0 : b[j] * (xv - xm[j])), 0)), mode: 'points' as const, marker: (['circle', 'square', 'triangle', 'diamond'] as const)[a % 4], size: 4 },
+        { name: `${gp} (fitted)`, x: [xlo, xhi], y: [xlo, xhi].map((x) => f.adjusted[a].adj + b[pj] * (x - xm[pj])), mode: 'line' as const, marker: 'none' as const },
+      ];
+    });
+    fig = chartFigure({ xLabel: f.covNames[pj], yLabel: yname + (f.covNames.length > 1 ? ' (other covariates held at their means)' : ''), h: 340, legend: 'below', series: series.map((s, i) => ({ ...s, color: undefined })).map((s, i) => ({ ...s, color: ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'][Math.floor(i / 2) % 6] })) }, `Scatter plot of ${yname} against ${f.covNames[pj]} for each group with parallel fitted lines`);
+    paint(q<HTMLCanvasElement>('.ac2-fig'), fig);
+    csvRows = [['ANCOVA table'], head, ...trows, [], ['Adjusted means'], ah, ...arows, [], ['Pairwise comparisons'], ph, ...prows, [], ['Coefficients'], ch, ...crows, [], ['Equal-slopes tests'], ['Interaction', 'F', 'df', 'p'], ...stRows];
+    copyText = [q('.ac2-big').textContent, q('.ac2-say').textContent, '', head.join('\t'), ...trows.map((r) => r.join('\t')), '', ah.join('\t'), ...arows.map((r) => r.join('\t')), '', ph.join('\t'), ...prows.map((r) => r.join('\t'))].join('\n');
+    report = [
+      { title: 'ANCOVA', text: [q('.ac2-big').textContent!, q('.ac2-say').textContent!, v.text], table: { head, rows: trows } },
+      { title: 'Adjusted means', table: { head: ah, rows: arows }, note: q('.ac2-adjhelp').textContent! },
+      { title: 'Pairwise comparisons', table: { head: ph, rows: prows }, note: q('.ac2-pairhelp').textContent! },
+      { title: 'Equal-slopes test', table: { head: ['Interaction', 'F', 'df', 'p'], rows: stRows } },
+      { title: 'Plot', figure: fig },
+    ];
+  }
+
+  let tmr = 0;
+  q('.ac2-ex').addEventListener('change', () => { if (sel('.ac2-ex').value) { box.value = A.EXAMPLE_ANCOVA; readData(true); } });
+  box.addEventListener('input', () => { sel('.ac2-ex').value = ''; clearTimeout(tmr); tmr = window.setTimeout(() => readData(), 300); });
+  box.addEventListener('change', () => { sel('.ac2-ex').value = ''; readData(); });
+  for (const c of ['.ac2-grp', '.ac2-y']) sel(c).addEventListener('change', () => { refreshCovs(); calc(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.closest('.ac2-ex') || t === box || t.matches('.ac2-grp, .ac2-y')) return; calc(); });
+  document.addEventListener('fibub:theme', () => fig && paint(q<HTMLCanvasElement>('.ac2-fig'), fig));
+  q('.ac2-csv').addEventListener('click', () => csvRows.length && save(new TextEncoder().encode(csv(csvRows)), 'ancova.csv', 'text/csv'));
+  wireCopy(q<HTMLButtonElement>('.ac2-copy'), () => copyText);
+  wireDownloads(q('.dl'), () => ({ title: 'ANCOVA', subtitle: q('.ac2-big').textContent ?? '', file: 'ancova', sections: report }));
+  box.value = A.EXAMPLE_ANCOVA; readData(true);
+</script>

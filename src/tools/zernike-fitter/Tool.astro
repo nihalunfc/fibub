@@ -1,0 +1,321 @@
+---
+// #T1664 Zernike fitter: fit Zernike polynomials to a wavefront or surface-height map on a circular or annular pupil, remove piston, tilt and
+// defocus, read PV and RMS, Seidel terms, PSF, Strehl and MTF. Everything runs in this page; files are read locally.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax znk">
+  <div class="ax-card">
+    <h2>Your map</h2>
+    <div class="ax-grid">
+      <label>Example <select class="zf-pre">
+        <option value="mix">Test wavefront: defocus, astigmatism, coma, spherical</option>
+        <option value="mirror">Obstructed mirror: surface height with trefoil (annular)</option>
+        <option value="thermal">Thermal lens: defocus and spherical</option>
+        <option value="own">Your own data (paste or open below)</option>
+      </select></label>
+      <label>Layout <select class="zf-form"><option value="auto">Detect</option><option value="grid">Grid (rows are y)</option><option value="scatter">Scattered x, y, z</option></select></label>
+      <label>Values are <select class="zf-kind"><option value="wave">Wavefront error (OPD)</option><option value="surf">Mirror surface height (wavefront = 2 × height)</option></select></label>
+      <label>Unit <select class="zf-unit"><option value="nm">nm</option><option value="um">µm</option><option value="mm">mm</option><option value="waves">waves</option></select></label>
+      <label>Wavelength (nm) <input class="zf-lam" inputmode="decimal" value="633" /></label>
+    </div>
+    <label style="margin-top:10px">Map: a grid of numbers (blank or nan outside the pupil), or lines of x y height <textarea class="zf-data" rows="7" spellcheck="false"></textarea></label>
+    <DataFile target=".zf-data" maxMB={20} maxCols={2000} maxRows={5000} />
+    <p class="ax-help zf-parse"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Pupil and fit</h2>
+    <div class="ax-grid">
+      <label>Pupil <select class="zf-pup"><option value="auto">Circle around the valid points</option><option value="typed">Typed centre and radius</option></select></label>
+      <label class="zf-pt" hidden>Centre x <input class="zf-cx" inputmode="decimal" /></label>
+      <label class="zf-pt" hidden>Centre y <input class="zf-cy" inputmode="decimal" /></label>
+      <label class="zf-pt" hidden>Radius <input class="zf-R" inputmode="decimal" /></label>
+      <label>Central obstruction (fraction of radius) <input class="zf-eps" inputmode="decimal" placeholder="auto" /></label>
+      <label>Terms up to radial order <select class="zf-ord"><option value="4">4 (15 terms)</option><option value="6">6 (28 terms)</option><option value="7" selected>7 (36 terms)</option><option value="8">8 (45 terms)</option><option value="10">10 (66 terms)</option><option value="12">12 (91 terms)</option></select></label>
+      <label>Basis <select class="zf-basis"><option value="standard">Standard Zernike (unit circle)</option><option value="pupil">Orthonormalised on this pupil (annular)</option></select></label>
+      <label>Numbering <select class="zf-ix"><option value="noll">Noll (1 = piston)</option><option value="osa">OSA / ANSI (0 = piston)</option><option value="fringe">Fringe / Arizona (1 = piston)</option></select></label>
+      <label>F-number (for MTF in cycles/mm) <input class="zf-fn" inputmode="decimal" value="10" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><span>Remove from the map:</span>
+      <label class="ax-check"><input type="checkbox" class="zf-rp" checked /> piston</label>
+      <label class="ax-check"><input type="checkbox" class="zf-rt" checked /> tilt</label>
+      <label class="ax-check"><input type="checkbox" class="zf-rd" /> defocus</label></div>
+    <p class="ax-help">Standard Zernike terms are orthogonal only on a full circle. On an annulus or an oddly shaped pupil the standard fit is still a correct least-squares fit, but individual coefficients depend on which other terms are included; "orthonormalised on this pupil" gives coefficients that add up to the RMS exactly. The removal boxes apply to the numbers, the maps, the PSF and the MTF.</p>
+    <p class="ax-err zf-err" hidden></p>
+  </div>
+
+  <div class="ax-card zf-out">
+    <h2>Result</h2>
+    <dl class="ax-facts zf-facts"></dl>
+    <div class="zf-maps">
+      <canvas class="ax-fig zf-m1"></canvas><canvas class="ax-fig zf-m2"></canvas><canvas class="ax-fig zf-m3"></canvas>
+    </div>
+    <p class="ax-help">Left: your data after the removals. Middle: the Zernike fit after the same removals. Right: what the fit cannot explain (data minus fit): noise, fabrication ripple or higher orders. A clean residual means the fit has captured the shape.</p>
+    <h3>Coefficients</h3>
+    <canvas class="ax-fig zf-bars"></canvas>
+    <p class="ax-help">Each bar is one term's RMS wavefront contribution (nm); bars are signed. The RMS of the whole surface is the square root of the sum of squares of the bars, piston left out.</p>
+    <div class="ax-scroll"><table class="zf-tab"></table></div>
+    <h3>Seidel (primary) aberrations</h3>
+    <div class="ax-scroll"><table class="zf-seidel"></table></div>
+    <p class="ax-help zf-seidhelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small zf-copy">Copy result</button><button type="button" class="btn secondary small zf-ccsv">Coefficients (CSV)</button><button type="button" class="btn secondary small zf-scsv">Data, fit and residual (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Image quality from the fit</h2>
+    <dl class="ax-facts zf-qfacts"></dl>
+    <div class="zf-maps2"><canvas class="ax-fig zf-psf"></canvas><canvas class="ax-fig zf-sec"></canvas></div>
+    <p class="ax-help">The PSF is the squared magnitude of the Fourier transform of the pupil function (uniform amplitude, phase 2π × wavefront / wavelength), shown on a log scale in units of λ/D (D is the pupil diameter). The curve is a cut through its peak against the ideal Airy pattern.</p>
+    <canvas class="ax-fig zf-mtf"></canvas>
+    <p class="ax-help">The MTF is how much contrast the optic keeps at each spatial frequency, along x and y, against the diffraction limit. Frequencies are in cycles/mm at the image for the F-number above; the cutoff is 1 / (λ F).</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small zf-mcsv">MTF (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Make a test map</h2>
+    <div class="ax-grid">
+      <label>Terms and values (in the unit chosen above, RMS) <input class="zf-sc" value="Z4 = 20, Z6 = 35, Z8 = 25, Z11 = 30, Z10 = 12" /></label>
+      <label>Numbering of those terms <select class="zf-six"><option value="noll">Noll</option><option value="osa">OSA</option><option value="fringe">Fringe</option></select></label>
+      <label>Grid size (pixels) <input class="zf-sn" inputmode="numeric" value="49" /></label>
+      <label>Obstruction <input class="zf-se" inputmode="decimal" value="0" /></label>
+      <label>Noise (RMS) <input class="zf-sz" inputmode="decimal" value="4" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small zf-make">Make the map</button><span class="ax-help zf-makemsg" style="margin:0"></span></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as Z from '../../lib/sci/zernike-fitter';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.znk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const err = (m: string) => { q('.zf-err').textContent = m; q('.zf-err').hidden = !m; };
+
+  const PRE: Record<string, { terms: string; n: number; eps: number; noise: number; kind: 'wave' | 'surf'; lam: number; basis: string }> = {
+    mix: { terms: 'Z4 = 20, Z6 = 35, Z8 = 25, Z11 = 30, Z10 = 12', n: 49, eps: 0, noise: 4, kind: 'wave', lam: 633, basis: 'standard' },
+    mirror: { terms: 'Z5 = 8, Z9 = 15, Z11 = 5, Z13 = 4', n: 61, eps: 0.3, noise: 1.5, kind: 'surf', lam: 633, basis: 'pupil' },
+    thermal: { terms: 'Z4 = 150, Z11 = 40', n: 49, eps: 0, noise: 5, kind: 'wave', lam: 1064, basis: 'standard' },
+  };
+  function makeMap(): string {
+    const terms = Z.parseCoefficients(inp('.zf-sc').value, sel('.zf-six').value as Z.Indexing);
+    if (typeof terms === 'string') return terms;
+    const n = Math.round(num(inp('.zf-sn').value)), eps = num(inp('.zf-se').value || '0'), noise = num(inp('.zf-sz').value || '0');
+    if (!(n >= 15 && n <= 300)) return 'Grid size: from 15 to 300 pixels.';
+    if (!(eps >= 0 && eps < 0.9)) return 'Obstruction: from 0 to 0.9.';
+    if (!Number.isFinite(noise) || noise < 0) return 'Noise: 0 or more.';
+    if (!terms.length) return 'Type at least one term, like Z4 = 20.';
+    inp('.zf-data').value = Z.synthMap(n, eps, terms, sel('.zf-six').value as Z.Indexing, noise, 7).text;
+    return '';
+  }
+  function setPreset(id: string) {
+    const p = PRE[id]; if (!p) return;
+    inp('.zf-sc').value = p.terms; inp('.zf-sn').value = String(p.n); inp('.zf-se').value = String(p.eps); inp('.zf-sz').value = String(p.noise);
+    sel('.zf-six').value = 'noll'; sel('.zf-kind').value = p.kind; sel('.zf-unit').value = 'nm'; inp('.zf-lam').value = String(p.lam);
+    sel('.zf-basis').value = p.basis; inp('.zf-eps').value = ''; sel('.zf-form').value = 'auto'; sel('.zf-pup').value = 'auto'; layout();
+    q('.zf-makemsg').textContent = makeMap();
+  }
+  const layout = () => { const t = sel('.zf-pup').value === 'typed'; root.querySelectorAll<HTMLElement>('.zf-pt').forEach((e) => { e.hidden = !t; }); };
+
+  // colour map (viridis stops) and drawing helpers
+  const STOPS = ['#440154', '#472d7b', '#3b528b', '#2c728e', '#21908d', '#27ad81', '#5cc863', '#aadc32', '#fde725'].map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const cmap = (t: number) => { const u = Math.min(1, Math.max(0, t)) * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(u)), f = u - i; return STOPS[i].map((a, k) => Math.round(a + f * (STOPS[i + 1][k] - a))); };
+  const css = (c: number[]) => `rgb(${c[0]},${c[1]},${c[2]})`;
+  type Pt = { x: number; y: number; v: number };
+  function mapFigure(title: string, pts: Pt[], lo: number, hi: number, unit: string, cell: number, eps: number): Figure {
+    const W = 360, H = 340;
+    return { w: W, h: H, alt: `${title}: wavefront map, ${fmt(lo)} to ${fmt(hi)} ${unit}`, draw: (ctx, w, h, pal) => {
+      const size = Math.min(w - 78, h - 44), x0 = 10, y0 = 30, S = size / 2;
+      ctx.fillStyle = pal.ink; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(title, x0, 18);
+      const span = hi - lo || 1, px = Math.max(1.5, cell * S + 0.6);
+      for (const p of pts) { ctx.fillStyle = css(cmap((p.v - lo) / span)); ctx.fillRect(x0 + S + p.x * S - px / 2, y0 + S - p.y * S - px / 2, px, px); }
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x0 + S, y0 + S, S, 0, 2 * Math.PI); ctx.stroke();
+      if (eps > 0) { ctx.beginPath(); ctx.arc(x0 + S, y0 + S, S * eps, 0, 2 * Math.PI); ctx.stroke(); }
+      const bx = x0 + size + 14, bh = size;
+      for (let i = 0; i < bh; i++) { ctx.fillStyle = css(cmap(1 - i / bh)); ctx.fillRect(bx, y0 + i, 12, 1.5); }
+      ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(fmt(hi, 3), bx + 16, y0 + 8); ctx.fillText(fmt((hi + lo) / 2, 3), bx + 16, y0 + bh / 2 + 4); ctx.fillText(fmt(lo, 3), bx + 16, y0 + bh);
+      ctx.fillStyle = pal.muted; ctx.fillText(unit, bx + 16, y0 + bh + 14);
+    } };
+  }
+  function imageFigure(title: string, grid: Float64Array, n: number, half: number, lo: number, hi: number, unit: string): Figure {
+    return { w: 420, h: 360, alt: title, draw: (ctx, w, h, pal) => {
+      const size = Math.min(w - 90, h - 56), x0 = 52, y0 = 28;
+      ctx.fillStyle = pal.ink; ctx.font = 'bold 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(title, 10, 16);
+      const c = document.createElement('canvas'); c.width = n; c.height = n; const g = c.getContext('2d')!, im = g.createImageData(n, n);
+      for (let k = 0; k < n * n; k++) { const col = cmap((grid[k] - lo) / (hi - lo || 1)); im.data[4 * k] = col[0]; im.data[4 * k + 1] = col[1]; im.data[4 * k + 2] = col[2]; im.data[4 * k + 3] = 255; }
+      g.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(c, x0, y0, size, size);
+      ctx.strokeStyle = pal.muted; ctx.strokeRect(x0, y0, size, size); ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (const t of [-half, -half / 2, 0, half / 2, half]) { const X = x0 + ((t + half) / (2 * half)) * size; ctx.fillText(fmt(t, 2), X, y0 + size + 14); ctx.fillText(fmt(t, 2), 24, y0 + size - ((t + half) / (2 * half)) * size + 4); }
+      ctx.fillText('λ/D', x0 + size / 2, y0 + size + 30);
+      const bx = x0 + size + 10; for (let i = 0; i < size; i++) { ctx.fillStyle = css(cmap(1 - i / size)); ctx.fillRect(bx, y0 + i, 10, 1.5); }
+      ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.fillText(fmt(hi, 2), bx + 13, y0 + 8); ctx.fillText(fmt(lo, 2), bx + 13, y0 + size); ctx.fillStyle = pal.muted; ctx.fillText(unit, bx + 13, y0 + size / 2);
+    } };
+  }
+  function barsFigure(vals: { label: string; v: number }[], unit: string): Figure {
+    return { w: 480, h: 260, alt: 'Zernike coefficients as signed bars', draw: (ctx, w, h, pal) => {
+      const L = 54, R = 10, T = 14, B = 38, pw = w - L - R, ph = h - T - B, mx = Math.max(1e-12, ...vals.map((a) => Math.abs(a.v))) * 1.1;
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right';
+      for (const f of [-1, -0.5, 0, 0.5, 1]) { const y = T + ph / 2 - (f * ph) / 2; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText(fmt(f * mx, 2), L - 4, y + 4); }
+      ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(`RMS contribution (${unit})`, 0, 0); ctx.restore();
+      const bw = pw / vals.length; ctx.textAlign = 'center';
+      vals.forEach((a, i) => { const x = L + i * bw, hgt = (a.v / mx) * (ph / 2); ctx.fillStyle = a.v >= 0 ? '#0072B2' : '#D55E00'; ctx.fillRect(x + bw * 0.15, T + ph / 2 - Math.max(hgt, 0), bw * 0.7, Math.abs(hgt)); if (vals.length <= 24 || i % 4 === 0) { ctx.fillStyle = pal.muted; ctx.fillText(a.label, x + bw / 2, h - B + 14); } });
+      ctx.fillStyle = pal.muted; ctx.fillText('term number', L + pw / 2, h - 6);
+    } };
+  }
+
+  type St = { nm: number; csvC: string; csvS: string; csvM: string; copy: string; report: Section[]; figs: Record<string, Figure> };
+  const st: St = { nm: 0, csvC: '', csvS: '', csvM: '', copy: '', report: [], figs: {} };
+  const unitFactor = () => ({ nm: 1, um: 1e3, mm: 1e6, waves: 0 }[sel('.zf-unit').value] as number);
+  let opticsTimer = 0;
+
+  function update() {
+    const text = inp('.zf-data').value;
+    if (!text.trim()) { q('.zf-parse').textContent = ''; return err('Paste a map, open a file, or press "Make the map" below.'); }
+    const lam = num(inp('.zf-lam').value); if (!(lam > 0)) return err('Wavelength: a number above 0 (nm).');
+    const fn = num(inp('.zf-fn').value); if (!(fn > 0)) return err('F-number: a number above 0.');
+    let form = sel('.zf-form').value;
+    if (form === 'auto') { const first = text.split('\n').find((l) => l.trim() && !/^[#%]/.test(l.trim())) ?? ''; const nc = first.trim().split(/[\s,;\t]+/).filter(Boolean).length; form = nc === 3 && text.trim().split('\n').length > 8 ? 'scatter' : 'grid'; }
+    const parsed = form === 'grid' ? Z.parseGrid(text, 1) : Z.parseScatter(text);
+    if (typeof parsed === 'string') { q('.zf-parse').textContent = ''; return err(parsed); }
+    const s = parsed.s;
+    let pup: Z.Pupil;
+    if (sel('.zf-pup').value === 'typed') { const cx = num(inp('.zf-cx').value), cy = num(inp('.zf-cy').value), R = num(inp('.zf-R').value); if (![cx, cy].every(Number.isFinite) || !(R > 0)) return err('Pupil: type the centre x, centre y and a radius above 0.'); pup = { cx, cy, R, eps: 0 }; } else pup = Z.autoPupil(s);
+    let eps = inp('.zf-eps').value.trim() ? num(inp('.zf-eps').value) : NaN;
+    if (inp('.zf-eps').value.trim() && !(eps >= 0 && eps < 0.95)) return err('Central obstruction: a number from 0 to 0.95, or leave it empty to detect it.');
+    let q0 = Z.toPolar(s, { ...pup, eps: 0 });
+    let detected = false;
+    if (!Number.isFinite(eps)) { const mn = Math.min(...q0.rho); eps = mn > 0.12 ? Math.floor(mn * 100) / 100 : 0; detected = eps > 0; }
+    const p = { ...pup, eps }, pol = Z.toPolar(s, p);
+    if (pol.rho.length < 40) return err('Fewer than 40 points lie inside the pupil. Check the pupil settings.');
+    const ord = +sel('.zf-ord').value, K = Z.termsToOrder(ord);
+    const f = Z.fit(pol.rho, pol.theta, pol.w, K); if (typeof f === 'string') return err(f);
+    err('');
+    q('.zf-parse').textContent = `Read as ${form === 'grid' ? `a grid of ${(parsed as any).rows} × ${(parsed as any).cols}` : 'x, y, height points'}: ${s.w.length} valid values, ${pol.rho.length} inside the pupil (centre ${fmt(p.cx, 4)}, ${fmt(p.cy, 4)}; radius ${fmt(p.R, 4)}${eps > 0 ? `; obstruction ${eps}${detected ? ' detected' : ''}` : ''}).`;
+    // units: everything to waves, then to nm
+    const unit = sel('.zf-unit').value, kfac = (sel('.zf-kind').value === 'surf' ? 2 : 1) * (unit === 'waves' ? lam : unitFactor());
+    const toNm = (v: number) => v * kfac; // data unit -> nm of wavefront
+    const toW = (v: number) => toNm(v) / lam;
+    const basis = sel('.zf-basis').value as 'standard' | 'pupil', ix = sel('.zf-ix').value as Z.Indexing;
+    const rm = { piston: inp('.zf-rp').checked, tilt: inp('.zf-rt').checked, defocus: inp('.zf-rd').checked };
+    const rem = Z.removal(f, rm, basis);
+    const keepC = f.c.map((c, i) => c - rem[i]);
+    // statistics (nm)
+    const raw = Z.stats(pol.w.map(toNm), true), data = pol.rho.map((r, i) => toNm(pol.w[i]) - toNm(Z.evalSum(rem, r, pol.theta[i])));
+    const dStat = Z.stats(data, rm.piston), modelAt = (r: number, t: number) => toNm(Z.evalSum(keepC, r, t));
+    const model = pol.rho.map((r, i) => modelAt(r, pol.theta[i])), mStat = Z.stats(model, rm.piston), resNm = f.res.map(toNm), rStat = Z.stats(resNm, false);
+    // coefficients in the chosen basis, in nm
+    const coefNm = (basis === 'pupil' ? f.cp : f.c).map(toNm);
+    const rowsT = Array.from({ length: K }, (_, i) => { const nm = Z.nollToNM(i + 1); return { j: i + 1, nm, idx: Z.nmToIndex(nm, ix), name: Z.termName(nm), c: coefNm[i] }; }).sort((a, b) => a.idx - b.idx);
+    // facts
+    const facts: [string, string, string][] = [];
+    facts.push(['PV of the map', `${fmt(dStat.pv)} nm`, `${fmt(dStat.pv / lam)} waves at ${fmt(lam)} nm; includes noise, so the fit's PV below is steadier`]);
+    facts.push(['RMS of the map', `${fmt(dStat.rms)} nm`, `${fmt(dStat.rms / lam, 3)} waves; the standard deviation of the wavefront over the pupil${rm.piston ? '' : ' (piston not removed, so this includes the average)'}`]);
+    facts.push(['PV of the fit', `${fmt(mStat.pv)} nm`, 'the Zernike fit evaluated at the data points']);
+    facts.push(['RMS of the fit', `${fmt(mStat.rms)} nm`, `${fmt(mStat.rms / lam, 3)} waves`]);
+    facts.push(['Residual RMS', `${fmt(rStat.rms)} nm`, `what ${K} terms cannot explain; ${fmt(100 * rStat.rms ** 2 / (raw.rms ** 2 || 1), 3)} % of the original variance`]);
+    facts.push(['Terms and points', `${K} terms, ${pol.rho.length} points`, `up to radial order ${ord}`]);
+    facts.push(['Raw map RMS (nothing removed)', `${fmt(raw.rms)} nm`, `PV ${fmt(raw.pv)} nm`]);
+    q('.zf-facts').replaceChildren(...facts.map(factNode));
+    // maps
+    const unitLab = 'nm', cell = 2 / Math.sqrt(pol.rho.length * 4 / Math.PI) * 1.02;
+    const P = pol.rho.map((r, i) => ({ x: r * Math.cos(pol.theta[i]), y: r * Math.sin(pol.theta[i]) }));
+    const lo = Math.min(dStat.min, mStat.min), hi = Math.max(dStat.max, mStat.max);
+    const dPts = P.map((a, i) => ({ ...a, v: data[i] })), mPts: Pt[] = [];
+    { const G = 90; for (let iy = 0; iy < G; iy++) for (let ix2 = 0; ix2 < G; ix2++) { const X = (ix2 + 0.5) / G * 2 - 1, Y = 1 - (iy + 0.5) / G * 2, r = Math.hypot(X, Y); if (r > 1 || r < eps) continue; mPts.push({ x: X, y: Y, v: modelAt(r, Math.atan2(Y, X)) }); } }
+    const rPts = P.map((a, i) => ({ ...a, v: resNm[i] })), rLim = Math.max(1e-9, ...resNm.map(Math.abs));
+    const fm1 = mapFigure('Data', dPts, lo, hi, unitLab, cell, eps), fm2 = mapFigure('Zernike fit', mPts, lo, hi, unitLab, 2 / 90 * 1.1, eps), fm3 = mapFigure('Residual', rPts, -rLim, rLim, unitLab, cell, eps);
+    paint(q<HTMLCanvasElement>('.zf-m1'), fm1); paint(q<HTMLCanvasElement>('.zf-m2'), fm2); paint(q<HTMLCanvasElement>('.zf-m3'), fm3);
+    // bars and table
+    const bars = rowsT.filter((r) => r.j > 1).sort((a, b) => a.j - b.j).map((r) => ({ label: String(r.idx), v: r.c }));
+    const fb = barsFigure(bars, 'nm'); paint(q<HTMLCanvasElement>('.zf-bars'), fb);
+    q<HTMLTableElement>('.zf-tab').innerHTML = `<thead><tr><th>${ix === 'noll' ? 'Noll' : ix === 'osa' ? 'OSA' : 'Fringe'}</th><th>n, m</th><th>Name</th><th class="r">Coefficient (nm)</th><th class="r">(waves)</th><th class="r">Peak amplitude (nm)</th></tr></thead><tbody>${rowsT.map((r) => `<tr><td>${r.idx}</td><td>${r.nm.n}, ${r.nm.m}</td><td>${r.name}</td><td class="r">${fmt(r.c, 4)}</td><td class="r">${fmt(r.c / lam, 3)}</td><td class="r">${fmt(r.c / Z.norm(r.nm), 3)}</td></tr>`).join('')}</tbody>`;
+    // Seidel
+    const SW = Z.seidel(keepC.map(toNm)), S0 = Z.seidel(f.c.map(toNm));
+    const sr = (n: string, v: number, extra: string, mean: string) => `<tr><td>${n}</td><td class="r">${fmt(v)}</td><td class="r">${fmt(v / lam, 3)}</td><td>${extra}</td><td>${mean}</td></tr>`;
+    q<HTMLTableElement>('.zf-seidel').innerHTML = `<thead><tr><th>Aberration</th><th class="r">nm</th><th class="r">waves</th><th>Direction</th><th>Meaning</th></tr></thead><tbody>${[
+      sr('Spherical W040', SW.W040, '', 'coefficient of ρ⁴, edge to centre'), sr('Coma W131', SW.W131, `${fmt(SW.coma_angle, 3)}°`, 'coefficient of ρ³ cos(θ − φ)'), sr('Astigmatism W222', SW.W222, `${fmt(SW.astig_angle, 3)}°`, 'cos² form: difference between the two line foci'),
+      sr('Defocus W020', SW.W020, '', 'coefficient of ρ² with astigmatism in the cos² form'), sr('Tilt W111', SW.W111, `${fmt(SW.tilt_angle, 3)}°`, 'coefficient of ρ cos(θ − φ)')].join('')}</tbody>`;
+    q('.zf-seidhelp').textContent = `Written as W = W040 ρ⁴ + W131 ρ³ cos(θ − φ) + W222 ρ² cos²(θ − ψ) + W020 ρ² + W111 ρ cos(θ − τ), after the removals above. Only the terms up to order 4 (Noll 1 to 11) enter; trefoil and the higher orders are not Seidel terms. Seidel coefficients of the un-removed map: spherical ${fmt(S0.W040)} nm, coma ${fmt(S0.W131)} nm, astigmatism ${fmt(S0.W222)} nm.`;
+    // copy and csv
+    st.copy = `Zernike fit: ${pol.rho.length} points, ${K} terms (order ${ord}), ${basis} basis, wavelength ${lam} nm\n` + facts.map((a) => `${a[0]}: ${a[1]}`).join('\n') + '\nCoefficients (' + (ix === 'noll' ? 'Noll' : ix === 'osa' ? 'OSA' : 'Fringe') + ', nm): ' + rowsT.map((r) => `${r.idx}: ${fmt(r.c, 4)}`).join(', ');
+    st.csvC = csv([[ix + '_index', 'n', 'm', 'name', 'coefficient_nm', 'coefficient_waves', 'peak_amplitude_nm'], ...rowsT.map((r) => [r.idx, r.nm.n, r.nm.m, r.name, r.c, r.c / lam, r.c / Z.norm(r.nm)])]);
+    st.csvS = csv([['x', 'y', 'rho', 'theta_rad', 'data_nm', 'fit_nm', 'residual_nm'], ...pol.idx.map((k, i) => [s.x[k], s.y[k], pol.rho[i], pol.theta[i], data[i], model[i], resNm[i]])]);
+    st.report = [{ title: 'Zernike fit', text: [st.copy.split('\n')[0]], facts: facts.map((a) => [a[0], a[1]] as [string, string]) }, { title: 'Data', figure: fm1 }, { title: 'Fit', figure: fm2 }, { title: 'Residual', figure: fm3 }, { title: 'Coefficients', figure: fb }];
+    st.figs = { fm1, fm2, fm3, fb };
+    // image quality (debounced; the FFTs take a moment)
+    clearTimeout(opticsTimer);
+    q('.zf-qfacts').replaceChildren(factNode(['Computing…', '', '']));
+    opticsTimer = window.setTimeout(() => quality(keepC, toW, eps, lam, fn, mStat.rms / lam, dStat.rms / lam), 30);
+  }
+  function factNode([k, v, sm]: [string, string, string]) { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }
+
+  function quality(keepC: number[], toW: (v: number) => number, eps: number, lam: number, fn: number, fitRmsW: number, dataRmsW: number) {
+    const W = (r: number, t: number) => toW(Z.evalSum(keepC, r, t));
+    const O = Z.opticsOf(W, eps, 128, 512);
+    const sMar = Z.marechal(fitRmsW);
+    const fac: [string, string, string][] = [
+      ['Strehl ratio (exact)', fmt(O.strehl, 4), 'peak of the PSF divided by the peak of the aberration-free PSF, from the fit'],
+      ['Strehl (Maréchal)', fmt(sMar, 4), `exp(−(2πσ)²) with σ = ${fmt(fitRmsW, 3)} waves RMS; reliable only above about 0.8`],
+      ['Diffraction limited?', O.strehl >= 0.8 ? 'Yes (Strehl ≥ 0.8)' : 'No (Strehl < 0.8)', 'the Maréchal criterion'],
+      ['Encircled energy radius, 80 %', `${fmt(erAt(O, 0.8), 3)} λ/D`, `${fmt(erAt(O, 0.8) * lam * fn * 1e-3, 3)} µm at F/${fmt(fn)}; ideal circular pupil: 1.6 λ/D for 84 % at 1.22`],
+      ['MTF cutoff', `${fmt(1e6 / (lam * fn), 4)} cycles/mm`, '1 / (λ F)'],
+      ['MTF at half the cutoff (x, y)', `${fmt(O.mtfx[64], 3)}, ${fmt(O.mtfy[64], 3)}`, `diffraction limit ${fmt(O.mtf0[64], 3)}`],
+    ];
+    q('.zf-qfacts').replaceChildren(...fac.map(factNode));
+    // PSF image: +-6 lambda/D, 97 samples
+    const half = 6, n = 97, pix = O.D / O.N, g = new Float64Array(n * n), cN = O.N / 2;
+    for (let iy = 0; iy < n; iy++) for (let ix = 0; ix < n; ix++) { const X = ((ix / (n - 1)) * 2 - 1) * half / pix + cN, Y = ((iy / (n - 1)) * 2 - 1) * half / pix + cN; const x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, a = (xx: number, yy: number) => O.psf[yy * O.N + xx]; const v = a(x0, y0) * (1 - fx) * (1 - fy) + a(x0 + 1, y0) * fx * (1 - fy) + a(x0, y0 + 1) * (1 - fx) * fy + a(x0 + 1, y0 + 1) * fx * fy; g[iy * n + ix] = Math.log10(Math.max(v, 1e-6)); }
+    const fpsf = imageFigure('PSF (log10 of intensity, peak of ideal = 1)', g, n, half, -5, 0, 'log10 I');
+    paint(q<HTMLCanvasElement>('.zf-psf'), fpsf);
+    // cross-section along x through the peak, versus the ideal (aberration-free) pattern computed the same way
+    const O0 = Z.opticsOf(() => 0, eps, 128, 512);
+    const row = (o: Z.Optics) => { let py = 0, best = -1; for (let k = 0; k < o.N * o.N; k++) if (o.psf[k] > best) { best = o.psf[k]; py = Math.floor(k / o.N); } const xs: number[] = [], ys: number[] = []; for (let x = cN - Math.round(half / pix); x <= cN + Math.round(half / pix); x++) { xs.push((x - cN) * pix); ys.push(Math.max(o.psf[py * o.N + x], 1e-6)); } return { xs, ys }; };
+    const a = row(O), b = row(O0);
+    const fsec = chartFigure({ w: 420, h: 360, xLabel: 'Position (λ/D)', yLabel: 'Intensity', yLog: true, legend: 'inside', series: [{ name: 'Fit', x: a.xs, y: a.ys, mode: 'line' }, { name: 'Aberration-free', x: b.xs, y: b.ys, mode: 'line', dash: [5, 3] }] }, 'Cut through the PSF along x, and the ideal pattern');
+    paint(q<HTMLCanvasElement>('.zf-sec'), fsec);
+    const fx = O.s.map((s) => s * 1e6 / (lam * fn));
+    const fmtf = chartFigure({ w: 720, h: 340, xLabel: 'Spatial frequency (cycles/mm)', yLabel: 'MTF', yMin: 0, yMax: 1, legend: 'inside', series: [{ name: 'x direction', x: fx, y: O.mtfx, mode: 'line' }, { name: 'y direction', x: fx, y: O.mtfy, mode: 'line' }, { name: 'Diffraction limit', x: fx, y: O.mtf0, mode: 'line', dash: [5, 3], color: '#888888' }] }, 'Modulation transfer function along x and y against the diffraction limit');
+    paint(q<HTMLCanvasElement>('.zf-mtf'), fmtf);
+    st.csvM = csv([['s_over_cutoff', 'cycles_per_mm', 'MTF_x', 'MTF_y', 'MTF_diffraction_limit'], ...O.s.map((s, i) => [s, fx[i], O.mtfx[i], O.mtfy[i], O.mtf0[i]])]);
+    st.report = st.report.slice(0, 5).concat([{ title: 'Image quality', facts: fac.map((a2) => [a2[0], a2[1]] as [string, string]) }, { title: 'PSF', figure: fpsf }, { title: 'MTF', figure: fmtf }]);
+    st.figs.fpsf = fpsf; st.figs.fsec = fsec; st.figs.fmtf = fmtf;
+    st.copy += '\n' + fac.map((a2) => `${a2[0]}: ${a2[1]}`).join('\n');
+  }
+  const erAt = (o: Z.Optics, frac: number) => { for (let i = 0; i < o.ee.e.length; i++) if (o.ee.e[i] >= frac) { const e0 = i ? o.ee.e[i - 1] : 0, r0 = i ? o.ee.r[i - 1] : 0; return r0 + ((frac - e0) / (o.ee.e[i] - e0 || 1)) * (o.ee.r[i] - r0); } return NaN; };
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 250); };
+  sel('.zf-pre').addEventListener('change', () => { const v = sel('.zf-pre').value; if (v !== 'own') setPreset(v); update(); });
+  inp('.zf-data').addEventListener('input', () => { sel('.zf-pre').value = 'own'; later(); });
+  inp('.zf-data').addEventListener('change', () => { sel('.zf-pre').value = 'own'; later(); });
+  ['.zf-lam', '.zf-cx', '.zf-cy', '.zf-R', '.zf-eps', '.zf-fn'].forEach((c) => inp(c).addEventListener('input', later));
+  ['.zf-form', '.zf-kind', '.zf-unit', '.zf-ord', '.zf-basis', '.zf-ix', '.zf-rp', '.zf-rt', '.zf-rd'].forEach((c) => q(c).addEventListener('change', update));
+  sel('.zf-pup').addEventListener('change', () => { layout(); update(); });
+  q('.zf-make').addEventListener('click', () => { const m = makeMap(); q('.zf-makemsg').textContent = m; if (!m) { sel('.zf-pre').value = 'own'; update(); } });
+  q('.zf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.copy); q('.zf-copy').textContent = 'Copied'; } catch { q('.zf-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.zf-copy').textContent = 'Copy result'; }, 1500); });
+  q('.zf-ccsv').addEventListener('click', () => save(new Blob([st.csvC], { type: 'text/csv' }), 'zernike-coefficients.csv', 'text/csv'));
+  q('.zf-scsv').addEventListener('click', () => save(new Blob([st.csvS], { type: 'text/csv' }), 'zernike-fit-samples.csv', 'text/csv'));
+  q('.zf-mcsv').addEventListener('click', () => save(new Blob([st.csvM], { type: 'text/csv' }), 'zernike-mtf.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { const m: [string, string][] = [['.zf-m1', 'fm1'], ['.zf-m2', 'fm2'], ['.zf-m3', 'fm3'], ['.zf-bars', 'fb'], ['.zf-psf', 'fpsf'], ['.zf-sec', 'fsec'], ['.zf-mtf', 'fmtf']]; for (const [c, k] of m) if (st.figs[k]) paint(q<HTMLCanvasElement>(c), st.figs[k]); });
+  wireDownloads(q('.dl'), () => ({ title: 'Zernike fit', subtitle: st.copy.split('\n')[0] ?? '', file: 'zernike-fit', sections: st.report }));
+  setPreset('mix'); update();
+</script>
+
+<style is:inline>
+  .znk h3 { margin: 18px 0 8px; font-size: 15px; }
+  .znk textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; white-space: pre; }
+  .znk .zf-maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+  .znk .zf-maps2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px; margin-top: 8px; }
+  .znk table { border-collapse: collapse; font-size: 13px; }
+  .znk td, .znk th { padding: 3px 8px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .znk td.r, .znk th.r { text-align: right; }
+  .znk .zf-facts dd { font-size: 16px; }
+  .znk .zf-qfacts dd { font-size: 16px; }
+</style>

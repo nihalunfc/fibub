@@ -14,11 +14,11 @@ const newest = [...live].sort((a, b) => (b.data.num ?? 0) - (a.data.num ?? 0)).s
 const articles = await allArticles();
 const count = (k: string) => articles.filter((a) => kindOf(a) === k).length;
 ---
-<Base title="Blog" description="The fibub blog: a guide to every free tool, how tools work together, guides for students, new science in plain words, and every change to the site.">
+<Base title="Blog" description="The fibub blog: a guide to every free tool, how tools work together, guides for students, new science, Canada by the numbers, and every change to the site.">
   <div class="crumbs"><a href="/">Home</a> / Blog</div>
   <div class="ar-head">
     <h1>Blog</h1>
-    <p class="lead">Guides to every tool, real jobs that take several tools, help for students and new science in plain words.</p>
+    <p class="lead">Guides to every tool, real jobs that take several tools, help for students, new science in plain words, and Canada by the numbers.</p>
   </div>
   <div class="ar-cards">
     {KINDS.map((k) => (

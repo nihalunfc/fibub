@@ -1,0 +1,382 @@
+---
+// #T1340 Conformal maps: a grid or picture under w = f(z), the Joukowski airfoil with flow and lift, Schwarz-Christoffel polygons.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cm">
+  <div class="ax-card">
+    <div class="ax-seg" role="group" aria-label="What to explore">
+      <button type="button" data-m="grid" aria-pressed="true">Map a picture</button>
+      <button type="button" data-m="foil" aria-pressed="false">Airfoil and lift</button>
+      <button type="button" data-m="sc" aria-pressed="false">Polygon</button>
+    </div>
+    <div class="cm-pane cm-pane-grid">
+      <div class="ax-row" style="margin-top:10px"><label class="cm-w">Map w = f(z) <select class="cm-map" aria-label="Map"></select></label>
+        <label class="cm-w">Picture <select class="cm-shape" aria-label="Picture"><option value="grid">Square grid</option><option value="polar">Circles and rays</option><option value="face">Face (shows orientation)</option><option value="circles">Circles in a row</option></select></label></div>
+      <div class="cm-mob ax-grid" style="margin-top:10px" hidden>
+        <label>a <input class="cm-ma" value="1" spellcheck="false" /></label><label>b <input class="cm-mb" value="-1" spellcheck="false" /></label>
+        <label>c <input class="cm-mc" value="1" spellcheck="false" /></label><label>d <input class="cm-md" value="1" spellcheck="false" /></label>
+      </div>
+      <label class="cm-w cm-cust" style="margin-top:10px" hidden>f(z) = <input class="cm-f" value="z^2" spellcheck="false" autocapitalize="off" /></label>
+    </div>
+    <div class="cm-pane cm-pane-foil" hidden>
+      <div class="ax-row" style="margin-top:10px"><label class="cm-w">Example <select class="cm-fex" aria-label="Airfoil example"></select></label></div>
+      <div class="cm-sl">
+        <label>Circle centre x <input type="range" class="cm-xc" min="-0.45" max="0.9" step="0.01" value="-0.1" /><output class="cm-xco"></output></label>
+        <label>Circle centre y (camber) <input type="range" class="cm-yc" min="-0.4" max="0.4" step="0.01" value="0.1" /><output class="cm-yco"></output></label>
+        <label>Angle of attack α (degrees) <input type="range" class="cm-al" min="-25" max="30" step="0.5" value="5" /><output class="cm-alo"></output></label>
+        <label>Wind speed U (m/s) <input class="cm-U" inputmode="decimal" value="50" /></label>
+        <label>Air density ρ (kg/m³) <input class="cm-rho" inputmode="decimal" value="1.225" /></label>
+      </div>
+    </div>
+    <div class="cm-pane cm-pane-sc" hidden>
+      <div class="ax-row" style="margin-top:10px"><label class="cm-w">Polygon <select class="cm-sex" aria-label="Polygon"><option value="rect">Rectangle (4 right angles)</option><option value="tri">Equilateral triangle</option></select></label></div>
+      <div class="cm-sl cm-kbox"><label>Shape parameter k <input type="range" class="cm-k" min="0.1" max="0.99" step="0.01" value="0.7" /><output class="cm-ko"></output></label></div>
+    </div>
+    <p class="ax-help cm-note" aria-live="polite"></p>
+    <p class="ax-err cm-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="cm-cvs">
+      <figure><canvas class="cm-c1" role="img" aria-label="Input plane"></canvas><figcaption class="cm-cap1">z plane (input)</figcaption></figure>
+      <figure><canvas class="cm-c2" role="img" aria-label="Output plane"></canvas><figcaption class="cm-cap2">w plane (output)</figcaption></figure>
+    </div>
+    <p class="cm-trace ax-help" aria-live="polite"></p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary cm-png">PNG</button>
+      <button type="button" class="btn secondary cm-copy">Copy result</button>
+    </div>
+  </div>
+  <div class="ax-card"><h2>Result</h2><div class="cm-out" aria-live="polite"></div></div>
+</div>
+
+<style is:inline>
+  .cm-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 220px; }
+  .cm-w select, .cm-w input { max-width: 100%; }
+  .cm-mob { grid-template-columns: 1fr 1fr !important; }
+  .cm-sl { display: grid; gap: 10px; margin-top: 10px; }
+  .cm-sl label { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 15px; }
+  .cm-sl label input { flex: 1 1 9em; min-width: 0; }
+  .cm-sl input[type=range] { accent-color: var(--accent); }
+  .cm-sl output { flex: 0 0 3.4em; }
+  .cm-cvs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cm-cvs figure { margin: 0; min-width: 0; }
+  .cm-cvs canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .cm-cvs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  @media (max-width: 640px) { .cm-cvs { grid-template-columns: 1fr; } }
+  .cm-trace { min-height: 1.4em; overflow-wrap: anywhere; }
+  .cm-out p { overflow-wrap: anywhere; margin: 6px 0; }
+  .cm-bad { font-weight: 600; color: var(--bad, #b3261e); }
+</style>
+
+<script>
+  import * as M from '../../lib/sci/conformal-maps';
+  import { compileComplex, ExprError } from '../../lib/sci/complex-plotter';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import type { C } from '../../lib/sci/conformal-maps';
+
+  type Pal = ReturnType<typeof pagePalette>;
+  type Line = { pts: C[]; k: 0 | 1 | 2 };
+  type MapDef = { id: string; label: string; f: M.CF; zr: number; wr: number; zc?: C; wc?: C; crit?: C[]; note: string; broken?: boolean; shape?: string };
+  const I: C = [0, 1];
+  const mk = (id: string, label: string, f: M.CF, zr: number, wr: number, note: string, extra: Partial<MapDef> = {}): MapDef => ({ id, label, f, zr, wr, note, ...extra });
+  const MAPS: MapDef[] = [
+    mk('mob', 'Möbius (az+b)/(cz+d)', (z) => z, 3, 3, 'A Möbius map sends circles and lines to circles and lines, and is conformal everywhere except its pole. Edit a, b, c, d (complex numbers such as 1, -1, 2i, 1+i). Default (z−1)/(z+1) sends the right half plane onto the unit disc.'),
+    mk('cayley', 'Cayley (z−i)/(z+i): upper half plane to disc', (z) => M.cdiv(M.csub(z, I), M.cadd(z, I)), 3, 1.6, 'The upper half plane (Im z > 0) goes onto the unit disc. Grid lines stay at right angles. The point −i, where the denominator is 0, is sent to infinity. This is the model of the Riemann mapping theorem for the half plane.', { shape: 'grid' }),
+    mk('sq', 'z²: squaring', (z) => M.cmul(z, z), 2.5, 6, 'Squaring doubles angles at the origin (the critical point, where f′ = 0), so the right angle between the axes becomes a straight line there. Everywhere else it keeps right angles.', { crit: [[0, 0]] }),
+    mk('inv', '1/z: inversion', (z) => M.cdiv([1, 0], z), 3, 3, 'Turns the plane inside out: circles through 0 become lines. The point z = 0 has no image (a pole, f → ∞).', { crit: [[0, 0]] }),
+    mk('exp', 'eᶻ: strips become rings', (z) => M.cexp(z), 3.2, 10, 'Vertical lines become circles and horizontal lines become rays. A strip of height 2π covers the plane once; the grid here is taller than 2π, so the picture overlaps itself: eᶻ is not one-to-one.', { zc: [0, 0], broken: false }),
+    mk('log', 'log z: rays become lines', (z) => M.clog(z), 4, 4, 'The inverse of eᶻ: circles become vertical lines, rays horizontal lines. Not defined at 0, and the principal branch jumps by 2π across the negative real axis (the cut), so the picture has a gap.', { crit: [[0, 0]], broken: true }),
+    mk('sqrt', '√z: square root', (z) => M.csqrt(z), 4, 3, 'The upper half of the picture goes to the first quadrant and the lower half to the fourth: the full plane covers only a half plane. Angles at the origin are halved, and f is not conformal there (f′ is infinite).', { crit: [[0, 0]], broken: true }),
+    mk('sin', 'sin z', (z) => M.csin(z), 4, 5, 'sin z maps the strip |Re z| < π/2 one-to-one onto the plane minus two rays. Its critical points are ±π/2 (and every π/2 + nπ), where f′ = cos z = 0 and angles double.', { crit: [[Math.PI / 2, 0], [-Math.PI / 2, 0]] }),
+    mk('jouk', 'Joukowski z + 1/z', (z) => M.joukowski(z), 3, 4, 'The map behind the airfoil. Conformal except at the critical points z = ±1 (f′ = 1 − 1/z² = 0) and the pole 0. The unit circle is flattened to the segment [−2, 2]; a circle through z = 1 gets a sharp trailing edge.', { crit: [[1, 0], [-1, 0]], shape: 'circles' }),
+    mk('conj', 'Broken: conj(z), a mirror', (z) => M.cconj(z), 3, 3, 'Reflection keeps the size of angles but reverses their orientation, so it is anticonformal, not conformal. Watch the face flip over. It is not complex-differentiable: f(z) has no derivative in the complex sense.', { broken: true, shape: 'face' }),
+    mk('stretch', 'Broken: x + 2iy (stretch)', (z) => [z[0], 2 * z[1]], 3, 6, 'Not conformal: stretching one axis turns squares into rectangles and circles into ellipses. Tap a point off the axes and the angle between the two directions is no longer 90°.', { broken: true }),
+    mk('abs', 'Broken: z|z|', (z) => M.cmul(z, [M.cabs(z), 0]), 2.5, 6, 'This keeps the origin fixed and rays as rays, but it squeezes in one direction more than the other, so squares do not stay square: not conformal (not analytic). Compare with z².', { broken: true }),
+    mk('custom', 'Your own f(z)', (z) => z, 3, 3, 'Type a formula in z. Use i for √−1, e and pi, and functions such as exp, log, sin, cos, sqrt, conj. Examples: z^3, (z-1)/(z+1), exp(z), sin(z)/z.'),
+  ];
+  const root = document.querySelector('.cm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const c1 = q<HTMLCanvasElement>('.cm-c1'), c2 = q<HTMLCanvasElement>('.cm-c2');
+  const mapSel = q<HTMLSelectElement>('.cm-map');
+  MAPS.forEach((m) => mapSel.append(new Option(m.label, m.id)));
+  const FEX = [
+    { id: 'plate', label: 'Flat plate, α = 5°', xc: 0, yc: 0, al: 5, note: 'Circle of radius 1 centred at the origin becomes a flat plate (chord 4). Lift coefficient C_L = 2π sin α = 0.5476: the thin-airfoil value.' },
+    { id: 'sym', label: 'Symmetric airfoil, α = 5°', xc: -0.1, yc: 0, al: 5, note: 'Shifting the circle left makes a thick symmetric section (Joukowski airfoil). Thickness about 1.3 times the shift (here 12 % of chord).' },
+    { id: 'cam', label: 'Cambered airfoil, α = 0°', xc: -0.1, yc: 0.1, al: 0, note: 'Moving the circle up adds camber: the airfoil lifts even at zero angle of attack, as real curved wings do.' },
+    { id: 'cam5', label: 'Cambered airfoil, α = 5°', xc: -0.1, yc: 0.1, al: 5, note: 'The default: L = ρ U Γ with Γ = 4π U R sin(α + β), β = asin(y_c/R).' },
+    { id: 'neg', label: 'Cambered, α = −5.2° (zero lift)', xc: -0.1, yc: 0.1, al: -5.2, note: 'A cambered airfoil needs a small negative angle (the zero-lift angle α = −β) to give no lift.' },
+    { id: 'stall', label: 'Broken: α = 25° (real wings stall)', xc: -0.1, yc: 0.1, al: 25, note: 'The ideal-flow formula keeps growing lift, but a real wing stalls near 15°: the air separates from the top surface. Potential flow ignores viscosity and also predicts zero drag (d\'Alembert\'s paradox).' },
+    { id: 'nocirc', label: 'Broken: circle misses the origin', xc: 0.8, yc: 0, al: 3, note: 'The circle must enclose z = 0 (centre x below 0.5), otherwise the point that Joukowski sends to infinity lies in the flow and the picture is not a valid flow past a wing.' },
+  ];
+  const fex = q<HTMLSelectElement>('.cm-fex'); FEX.forEach((f) => fex.append(new Option(f.label, f.id)));
+
+  let mode: 'grid' | 'foil' | 'sc' = 'grid';
+  let cur = MAPS[0], probe: C | null = null, text = '', Wd = 300;
+  let f: M.CF = (z) => z;
+  let lines: Line[] = [];
+  let zv = { c: [0, 0] as C, r: 3 }, wv = { c: [0, 0] as C, r: 3 };
+  const TH = (20 * Math.PI) / 180, DU: C = [Math.cos(TH), Math.sin(TH)], DV: C = [-Math.sin(TH), Math.cos(TH)];
+  const fmt = (v: number, d = 5) => (Number.isFinite(v) ? String(+v.toPrecision(d)) : '—');
+  const tiny = (v: number) => (Math.abs(v) < 1e-12 ? 0 : v);
+  const fc = (z: C | null, d = 4) => (z && Number.isFinite(z[0]) && Number.isFinite(z[1]) ? `${fmt(tiny(z[0]), d)} ${z[1] < 0 ? '−' : '+'} ${fmt(Math.abs(tiny(z[1])), d)}i` : 'not defined');
+  const err = (m: string) => { const e = q('.cm-err'); e.textContent = m; e.hidden = !m; };
+
+  function parseC(s: string): C | null {
+    try { const g = compileComplex(s).f(0, 0); return Number.isFinite(g[0]) && Number.isFinite(g[1]) ? [g[0], g[1]] : null; } catch { return null; }
+  }
+  // ----- shapes -----
+  function shape(kind: string, r: number): Line[] {
+    const out: Line[] = [], N = 240;
+    if (kind === 'grid') {
+      const step = r <= 2 ? 0.25 : 0.5, n = Math.floor(r / step);
+      for (let i = -n; i <= n; i++) {
+        const t = i * step, a: C[] = [], b: C[] = [];
+        for (let j = 0; j <= N; j++) { const s = -r + (2 * r * j) / N; a.push([s, t]); b.push([t, s]); }
+        out.push({ pts: a, k: 1 }, { pts: b, k: 2 });
+      }
+    } else if (kind === 'polar') {
+      for (let i = 1; i <= Math.floor(r / 0.5); i++) { const p: C[] = []; for (let j = 0; j <= N; j++) p.push([0.5 * i * Math.cos((2 * Math.PI * j) / N), 0.5 * i * Math.sin((2 * Math.PI * j) / N)]); out.push({ pts: p, k: 1 }); }
+      for (let i = 0; i < 24; i++) { const p: C[] = []; for (let j = 0; j <= N; j++) { const s = (r * j) / N; p.push([s * Math.cos((Math.PI * i) / 12), s * Math.sin((Math.PI * i) / 12)]); } out.push({ pts: p, k: 2 }); }
+    } else if (kind === 'face') {
+      const cx = 1, cy = 0.4, R = 0.8, arc = (x: number, y: number, rad: number, a0: number, a1: number, k: 0 | 1 | 2) => { const p: C[] = []; for (let j = 0; j <= 60; j++) { const t = a0 + ((a1 - a0) * j) / 60; p.push([x + rad * Math.cos(t), y + rad * Math.sin(t)]); } out.push({ pts: p, k }); };
+      arc(cx, cy, R, 0, 2 * Math.PI, 1); arc(cx - 0.3, cy + 0.25, 0.1, 0, 2 * Math.PI, 2); arc(cx + 0.3, cy + 0.25, 0.1, 0, 2 * Math.PI, 2); arc(cx, cy - 0.05, 0.45, Math.PI * 1.15, Math.PI * 1.85, 2);
+      const nose: C[] = [[cx, cy + 0.2], [cx - 0.05, cy - 0.1], [cx + 0.05, cy - 0.1]]; out.push({ pts: nose, k: 2 });
+      for (const t of [0, 1, 2, 3]) { const p: C[] = []; for (let j = 0; j <= N; j++) { const s = -r + (2 * r * j) / N; p.push(t < 2 ? [s, (t - 0.5) * 2 * 1.5] : [(t - 2.5) * 2 * 1.5, s]); } void p; }
+      const ax1: C[] = [], ax2: C[] = []; for (let j = 0; j <= N; j++) { const s = -r + (2 * r * j) / N; ax1.push([s, 0]); ax2.push([0, s]); } out.push({ pts: ax1, k: 0 }, { pts: ax2, k: 0 });
+    } else {
+      for (let i = -2; i <= 2; i++) { const p: C[] = []; for (let j = 0; j <= N; j++) p.push([i * 1.2 + 0.5 * Math.cos((2 * Math.PI * j) / N), 0.5 * Math.sin((2 * Math.PI * j) / N)]); out.push({ pts: p, k: i % 2 ? 2 : 1 }); }
+      const ax: C[] = []; for (let j = 0; j <= N; j++) ax.push([-r + (2 * r * j) / N, 0]); out.push({ pts: ax, k: 0 });
+    }
+    return out;
+  }
+  function setMap(id: string) {
+    cur = MAPS.find((m) => m.id === id)!;
+    q('.cm-mob').hidden = id !== 'mob'; q('.cm-cust').hidden = id !== 'custom';
+    q<HTMLSelectElement>('.cm-shape').value = cur.shape ?? 'grid';
+    zv = { c: cur.zc ?? [0, 0], r: cur.zr }; wv = { c: cur.wc ?? [0, 0], r: cur.wr };
+    if (id === 'face' || cur.shape === 'face') zv = { c: [0.5, 0.3], r: 2.2 };
+    probe = null; recompute();
+  }
+  function buildF(): boolean {
+    err('');
+    if (cur.id === 'mob') {
+      const co = ['a', 'b', 'c', 'd'].map((k) => parseC(q<HTMLInputElement>('.cm-m' + k).value));
+      if (co.some((c) => !c)) { err('Type each of a, b, c, d as a number, such as 1, -2, 2i or 1+i.'); return false; }
+      const m: M.Mob = { a: co[0]!, b: co[1]!, c: co[2]!, d: co[3]! };
+      if (M.cabs(M.mobDet(m)) < 1e-12) { err('ad − bc = 0: this "map" is constant (every point goes to one place), not a Möbius transformation. Change a, b, c or d.'); return false; }
+      f = (z) => M.mobApply(m, z) ?? [NaN, NaN];
+      const pole = M.mobPole(m), fx = M.mobFixed(m);
+      cur.crit = pole ? [pole] : [];
+      cur.note = MAPS[0].note + ` Determinant ad − bc = ${fc(M.mobDet(m), 4)}. ${pole ? 'Pole at z = ' + fc(pole) + '.' : 'No pole (it is a plain linear map).'} Fixed points: ${fx.length ? fx.map((p) => fc(p, 4)).join(' and ') : 'none finite'}.`;
+      return true;
+    }
+    if (cur.id === 'custom') {
+      try { const cf = compileComplex(q<HTMLInputElement>('.cm-f').value); f = (z) => { const v = cf.f(z[0], z[1]); return [v[0], v[1]]; }; return true; }
+      catch (e) { err(e instanceof ExprError ? e.message : 'Could not read that formula. Try z^2 or (z-1)/(z+1).'); return false; }
+    }
+    f = cur.f; return true;
+  }
+  function recompute() {
+    if (mode !== 'grid') { if (mode === 'foil') doFoil(); else doSc(); paint(); return; }
+    if (!buildF()) { text = ''; q('.cm-out').textContent = ''; return; }
+    lines = shape(q<HTMLSelectElement>('.cm-shape').value, zv.r);
+    q('.cm-note').textContent = (cur.broken ? 'Broken case. ' : '') + cur.note;
+    q('.cm-cap1').textContent = 'z plane (input): tap to test angles'; q('.cm-cap2').textContent = 'w plane: image under f';
+    describe(); paint();
+  }
+  function describe() {
+    const out = q('.cm-out'); out.innerHTML = '';
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'cm-bad'; out.append(e); };
+    if (probe) {
+      const z = probe, w = f(z), d = M.derivative(f, z), a = M.imageAngle(f, z, DU, DV);
+      add(`z = ${fc(z)}   f(z) = ${fc(w)}`);
+      if (a.ok) {
+        add(`Angle between two perpendicular directions (tilted 20° so axis-aligned stretching cannot hide): ${fmt(a.before, 4)}° in the z plane, ${fmt(a.angle, 5)}° after the map. Local magnification |f′(z)| = ${fmt(a.scale, 5)}, rotation ${fmt((M.carg(d) * 180) / Math.PI, 5)}°.`);
+        const bent = Math.abs(a.angle - 90) > 0.05;
+        if (bent) add(cur.id === 'conj' ? 'The angle size is kept but the orientation flips (anticonformal).' : cur.crit?.some((c) => Math.hypot(c[0] - z[0], c[1] - z[1]) < 0.12) ? 'You are at a critical point (f′ = 0): angles are multiplied, not preserved.' : 'Angle not preserved: this map is not conformal here.', true);
+        else add('Angle preserved (a conformal point).');
+      } else add('f is not defined (or infinite) at this point, so there is nothing to compare.', true);
+    } else add('Tap the left picture to test a point: the tool measures the angle between two directions before and after the map, and the local scale |f′|.');
+    if (cur.crit?.length) add('Where conformality fails (f′ = 0 or a pole), in red: ' + cur.crit.map((c) => fc(c, 3)).join(', ') + '.');
+    text = out.textContent ?? '';
+  }
+
+  // ----- foil -----
+  let foil = M.foil(-0.1, 0.1), U = 50, rho = 1.225, alpha = (5 * Math.PI) / 180;
+  let zl: C[][] = [], wl: C[][] = [];
+  function doFoil() {
+    const xc = Number(q<HTMLInputElement>('.cm-xc').value), yc = Number(q<HTMLInputElement>('.cm-yc').value), al = Number(q<HTMLInputElement>('.cm-al').value);
+    U = Number(q<HTMLInputElement>('.cm-U').value.replace(',', '.')); rho = Number(q<HTMLInputElement>('.cm-rho').value.replace(',', '.'));
+    q('.cm-xco').textContent = fmt(xc, 3); q('.cm-yco').textContent = fmt(yc, 3); q('.cm-alo').textContent = fmt(al, 3) + '°';
+    q('.cm-cap1').textContent = 'ζ plane: flow past the circle'; q('.cm-cap2').textContent = 'w = ζ + 1/ζ: flow past the airfoil';
+    const out = q('.cm-out'); out.innerHTML = '';
+    const add = (t: string, bad = false) => { const e = document.createElement('p'); e.textContent = t; if (bad) e.className = 'cm-bad'; out.append(e); };
+    if (!(U > 0) || !(rho > 0) || U > 1e4 || rho > 1e4) { err('Wind speed and air density must be positive numbers.'); text = ''; zl = []; wl = []; return; }
+    err('');
+    alpha = (al * Math.PI) / 180; foil = M.foil(xc, yc);
+    if (!foil.encloses0) { add('The circle does not enclose ζ = 0. The Joukowski map sends 0 to infinity, so this is not a valid flow past a wing; the picture is not meaningful.', true); }
+    const G = M.circulation(foil, U, alpha), L = M.liftPerSpan(foil, rho, U, alpha), ch = M.chordOf(foil), th = M.thicknessOf(foil);
+    add(`Circle radius R = ${fmt(foil.R, 5)}, β = ${fmt((foil.beta * 180) / Math.PI, 4)}° (camber angle). Airfoil chord c = ${fmt(ch, 5)} units, thickness ${fmt((100 * th) / ch, 3)} % of chord.`);
+    add(`Kutta condition: circulation Γ = 4π U R sin(α + β) = ${fmt(G, 6)} (units of U × length, clockwise positive). It is the value that makes the flow leave the sharp trailing edge smoothly, with no infinite speed.`);
+    add(`Lift per unit span L′ = ρ U Γ = ${fmt(L, 6)} (in newtons per metre of span if one length unit is one metre, so the chord here is about ${fmt(ch, 3)} m). Lift coefficient C_L = L′/(½ρU²c) = ${fmt(M.liftCoefficient(foil, alpha), 5)}${yc === 0 && xc === 0 ? ` (flat plate: 2π sin α = ${fmt(2 * Math.PI * Math.sin(alpha), 5)})` : ''}.`);
+    const sp = M.surfaceSpeeds(foil, U, alpha, 720); let mx = 0, mxp: C = [0, 0]; for (const s of sp) if (s.speed > mx) { mx = s.speed; mxp = s.w; }
+    add(`Fastest air on the surface: ${fmt(mx, 4)} m/s (${fmt(mx / U, 3)} U) near x = ${fmt(mxp[0], 3)}; Cp there = ${fmt(M.pressureCoefficient(mx, U), 4)}. Lower pressure on top than below is what carries the lift.`);
+    if (Math.abs(al) > 15) add('Beyond about 15° a real wing stalls (the flow separates); this ideal flow does not know that.', true);
+    text = out.textContent ?? '';
+    // streamlines
+    const dx = Math.cos(alpha), dy = Math.sin(alpha), L0 = 4.5, lim = 6 * Math.max(1, foil.R);
+    zl = []; wl = [];
+    for (let i = -10; i <= 10; i++) {
+      const s = i * 0.3 * Math.max(0.6, foil.R), start: C = [foil.xc - L0 * dx - s * dy, foil.yc - L0 * dy + s * dx];
+      if (M.cabs(M.csub(start, [foil.xc, foil.yc])) < foil.R * 1.01) continue;
+      const pts = M.streamline(foil, U, alpha, start, lim + 4, 0.06, 1400);
+      zl.push(pts); wl.push(pts.map((z) => M.joukowski(z)));
+    }
+  }
+  // ----- Schwarz-Christoffel -----
+  let scL: { pts: C[]; k: 1 | 2 }[] = [], scW: C[][] = [], scV: C[] = [], scVz: C[] = [], scInfo = '';
+  function doSc() {
+    const kind = q<HTMLSelectElement>('.cm-sex').value, k = Number(q<HTMLInputElement>('.cm-k').value);
+    q('.cm-kbox').hidden = kind !== 'rect'; q('.cm-ko').textContent = fmt(k, 3);
+    q('.cm-cap1').textContent = 'z plane: upper half plane'; q('.cm-cap2').textContent = 'w plane: the polygon';
+    err(''); scL = []; scW = []; scV = []; scVz = [];
+    let sc: M.SC;
+    if (kind === 'rect') {
+      sc = M.rectangleSC(k); const K = M.ellipticK(k * k), Kp = M.ellipticK(1 - k * k);
+      scV = [[-K, 0], [K, 0], [K, Kp], [-K, Kp]]; scVz = [[-1, 0], [1, 0], [1 / k, 0], [-1 / k, 0]];
+      scInfo = `Schwarz–Christoffel: w = ∫ dz / √((1 − z²)(1 − k²z²)) maps the upper half plane to the rectangle with corners ±K and ±K + iK′. Prevertices ±1 and ±1/k. K(k) = ${fmt(K, 8)}, K′ = ${fmt(Kp, 8)}, so the rectangle is ${fmt(2 * K, 5)} wide and ${fmt(Kp, 5)} tall (ratio ${fmt((2 * K) / Kp, 5)}). Try k = 0.7071: K = K′ gives a 2 : 1 rectangle.`;
+      q('.cm-note').textContent = 'Each corner of the polygon comes from one point of the real axis (a prevertex). The grid of the half plane becomes a curved grid in the rectangle that still meets at right angles; at the corner prevertices the map is not conformal (f′ is 0 or infinite).';
+    } else {
+      sc = M.triangleSC();
+      const v0 = M.scMap(sc, [1e-14, 1e-15]), v1 = M.scMap(sc, [1 - 1e-14, 1e-15]);
+      const e = M.scMap(sc, [0.5, 0.5]), s1 = M.cmul(M.csub(v1, v0), [Math.cos(Math.PI / 3), Math.sin(Math.PI / 3)]), s2 = M.cmul(M.csub(v1, v0), [Math.cos(Math.PI / 3), -Math.sin(Math.PI / 3)]);
+      const a1 = M.cadd(v0, s1), a2 = M.cadd(v0, s2), ap = M.cabs(M.csub(e, a1)) < M.cabs(M.csub(e, a2)) ? a1 : a2;
+      scV = [v0, v1, ap]; scVz = [[0, 0], [1, 0], [NaN, NaN]];
+      const side = M.cabs(M.csub(v1, v0));
+      scInfo = `Schwarz–Christoffel: w = ∫ z^(−2/3) (z − 1)^(−2/3) dz (angles π/3 at 0, 1 and ∞). The side is B(1/3, 1/3) = Γ(1/3)²/Γ(2/3) = 5.29992; the tool measures ${fmt(side, 6)} from the numerical integral.`;
+      q('.cm-note').textContent = 'Exponent −2/3 means the interior angle there is π/3 (60 degrees): the exponent at each prevertex is (interior angle)/π − 1. The third vertex is at z = ∞.';
+    }
+    const X = 14, ys = [0.05, 0.12, 0.25, 0.5, 1, 2, 4], xs: number[] = [];
+    for (let x = -6; x <= 6.01; x += 0.5) xs.push(x);
+    const N = 200;
+    for (const y of ys) { const p: C[] = []; for (let j = 0; j <= N; j++) p.push([0.07 * Math.sinh((6 * (2 * j - N)) / N), y]); scL.push({ pts: p, k: 1 }); }
+    void X;
+    for (const x of xs) { const p: C[] = []; for (let j = 0; j <= 40; j++) p.push([x, 0.04 + 5 * (j / 40) ** 2]); scL.push({ pts: p, k: 2 }); }
+    try { scW = scL.map((l) => M.scPolyline(sc, l.pts)); } catch { err('Could not compute the map.'); }
+    const o = q('.cm-out'); o.innerHTML = ''; const p1 = document.createElement('p'); p1.textContent = scInfo; o.append(p1);
+    const p2 = document.createElement('p'); p2.textContent = 'Riemann mapping theorem: every simply connected region that is not the whole plane can be mapped one-to-one and conformally onto the unit disc; the Cayley map of the first tab takes the half plane to the disc, so this polygon is a conformal picture of a disc, too. Not allowed: a ring (an annulus) has a hole and cannot map to a disc.'; o.append(p2);
+    text = o.textContent ?? '';
+  }
+
+  // ----- painting -----
+  const COL = (pal: Pal) => [pal.muted, pal.accent, pal.accent2];
+  function size() { Wd = Math.max(220, Math.round(c1.clientWidth || 300)); const dpr = Math.min(3, window.devicePixelRatio || 1); for (const c of [c1, c2]) { c.width = Math.round(Wd * dpr); c.height = Math.round(Wd * dpr); c.style.height = Wd + 'px'; c.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0); } }
+  function axes(ctx: CanvasRenderingContext2D, v: { c: C; r: number }, w: number, pal: Pal) {
+    const X = (x: number) => ((x - v.c[0] + v.r) / (2 * v.r)) * w, Y = (y: number) => w - ((y - v.c[1] + v.r) / (2 * v.r)) * w;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, w);
+    const t = niceTicks(-v.r, v.r, 6); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (const a of niceTicks(v.c[0] - v.r, v.c[0] + v.r, 6)) { ctx.moveTo(X(a), 0); ctx.lineTo(X(a), w); } for (const a of niceTicks(v.c[1] - v.r, v.c[1] + v.r, 6)) { ctx.moveTo(0, Y(a)); ctx.lineTo(w, Y(a)); } ctx.stroke(); void t;
+    ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), w); ctx.moveTo(0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const tk = niceTicks(v.c[0] - v.r, v.c[0] + v.r, 6), st = tk.length > 1 ? tk[1] - tk[0] : 1;
+    for (const a of tk) if (Math.abs(a) > st * 1e-6) ctx.fillText(tickLabel(a, st), X(a), Math.min(w - 13, Math.max(2, Y(0) + 3)));
+    return { X, Y };
+  }
+  function strokeLines(ctx: CanvasRenderingContext2D, ls: { pts: C[]; k: number }[], T: { X: (x: number) => number; Y: (y: number) => number }, span: number, w: number, pal: Pal, widthPx = 1.6) {
+    const col = COL(pal); ctx.lineJoin = 'round'; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, w); ctx.clip();
+    for (const l of ls) {
+      ctx.strokeStyle = col[l.k]; ctx.lineWidth = l.k === 0 ? 2.2 : widthPx; ctx.beginPath(); let pen = false, prev: C | null = null;
+      for (const p of l.pts) {
+        if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 1e7 || Math.abs(p[1]) > 1e7) { pen = false; prev = null; continue; }
+        if (pen && prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > 0.7 * span) pen = false;
+        if (pen) ctx.lineTo(T.X(p[0]), T.Y(p[1])); else ctx.moveTo(T.X(p[0]), T.Y(p[1]));
+        pen = true; prev = p;
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function dot(ctx: CanvasRenderingContext2D, T: { X: (x: number) => number; Y: (y: number) => number }, p: C | null, col: string, label = '', r = 5) {
+    if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return;
+    ctx.beginPath(); ctx.arc(T.X(p[0]), T.Y(p[1]), r, 0, 7); ctx.fillStyle = col; ctx.fill();
+    if (label) { ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(label, T.X(p[0]) + 7, T.Y(p[1]) - 4); }
+  }
+  function paintAll(w: number, ctxs: [CanvasRenderingContext2D, CanvasRenderingContext2D], pal: Pal) {
+    const [a, b] = ctxs;
+    if (mode === 'grid') {
+      const T1 = axes(a, zv, w, pal), T2 = axes(b, wv, w, pal);
+      strokeLines(a, lines, T1, 2 * zv.r, w, pal);
+      strokeLines(b, lines.map((l) => ({ pts: l.pts.map((p) => f(p)), k: l.k })), T2, 2 * wv.r, w, pal);
+      for (const c of cur.crit ?? []) { dot(a, T1, c, pal.bad); dot(b, T2, f(c), pal.bad); }
+      if (probe) {
+        dot(a, T1, probe, pal.ink); dot(b, T2, f(probe), pal.ink);
+        const d = M.derivative(f, probe), h = 0.14 * zv.r, ar = (ctx: CanvasRenderingContext2D, T: typeof T1, from: C, vec: C, col: string) => { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(T.X(from[0]), T.Y(from[1])); ctx.lineTo(T.X(from[0] + vec[0]), T.Y(from[1] + vec[1])); ctx.stroke(); };
+        ar(a, T1, probe, [h * DU[0], h * DU[1]], pal.accent); ar(a, T1, probe, [h * DV[0], h * DV[1]], pal.accent2);
+        const fp = f(probe), e1 = M.cmul(d, [h * DU[0], h * DU[1]]), e2 = M.cmul(d, [h * DV[0], h * DV[1]]), cl = M.cabs(e1) > 0.4 * wv.r ? 0.4 * wv.r / M.cabs(e1) : 1;
+        if (Number.isFinite(e1[0]) && Number.isFinite(fp[0])) { ar(b, T2, fp, [e1[0] * cl, e1[1] * cl], pal.accent); ar(b, T2, fp, [e2[0] * cl, e2[1] * cl], pal.accent2); }
+      }
+    } else if (mode === 'foil') {
+      const v1 = { c: [foil.xc, foil.yc] as C, r: 3.6 * Math.max(1, foil.R) }, v2 = { c: [0, 0] as C, r: 4.4 };
+      const T1 = axes(a, v1, w, pal), T2 = axes(b, v2, w, pal);
+      strokeLines(a, zl.map((pts) => ({ pts, k: 1 as const })), T1, 2 * v1.r, w, pal, 1.4);
+      strokeLines(b, wl.map((pts) => ({ pts, k: 1 as const })), T2, 2 * v2.r, w, pal, 1.4);
+      const circ: C[] = [], outl = M.outline(foil, 300); for (let j = 0; j <= 200; j++) circ.push([foil.xc + foil.R * Math.cos((2 * Math.PI * j) / 200), foil.yc + foil.R * Math.sin((2 * Math.PI * j) / 200)]);
+      a.fillStyle = pal.bg; a.beginPath(); circ.forEach((p, j) => (j ? a.lineTo(T1.X(p[0]), T1.Y(p[1])) : a.moveTo(T1.X(p[0]), T1.Y(p[1])))); a.fill(); a.strokeStyle = pal.ink; a.lineWidth = 2.4; a.stroke();
+      b.beginPath(); outl.forEach((p, j) => (j ? b.lineTo(T2.X(p[0]), T2.Y(p[1])) : b.moveTo(T2.X(p[0]), T2.Y(p[1])))); b.closePath(); b.fillStyle = pal.ink; b.fill();
+      dot(a, T1, [1, 0], pal.bad, 'ζ = 1'); dot(a, T1, [-1, 0], pal.muted, '−1'); dot(b, T2, [2, 0], pal.bad, 'trailing edge');
+      // lift arrow
+      const L = M.liftPerSpan(foil, 1, 1, alpha), s = Math.sign(L) * Math.min(1.8, Math.abs(L) * 0.5);
+      if (Math.abs(L) > 1e-6) { b.strokeStyle = pal.accent2; b.fillStyle = pal.accent2; b.lineWidth = 3.5; b.beginPath(); b.moveTo(T2.X(0), T2.Y(0)); b.lineTo(T2.X(-s * Math.sin(alpha)), T2.Y(s * Math.cos(alpha))); b.stroke(); b.font = '600 12px system-ui, sans-serif'; b.textAlign = 'left'; b.textBaseline = 'middle'; b.fillText('lift', T2.X(-s * Math.sin(alpha)) + 6, T2.Y(s * Math.cos(alpha))); }
+    } else {
+      const v1 = { c: [0, 2.5] as C, r: 4.2 }, T1 = axes(a, v1, w, pal);
+      const allw = scW.flat().filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])).concat(scV); let mx = 1; for (const p of allw) mx = Math.max(mx, Math.abs(p[0]), Math.abs(p[1]));
+      const cx = (Math.min(...allw.map((p) => p[0])) + Math.max(...allw.map((p) => p[0]))) / 2, cy = (Math.min(...allw.map((p) => p[1])) + Math.max(...allw.map((p) => p[1]))) / 2;
+      const rr = Math.max(Math.max(...allw.map((p) => p[0])) - Math.min(...allw.map((p) => p[0])), Math.max(...allw.map((p) => p[1])) - Math.min(...allw.map((p) => p[1]))) / 2 * 1.15;
+      const v2 = { c: [cx, cy] as C, r: rr || 2 }, T2 = axes(b, v2, w, pal);
+      strokeLines(a, scL, T1, 2 * v1.r, w, pal); strokeLines(b, scW.map((pts, i) => ({ pts, k: scL[i].k })), T2, 2 * v2.r, w, pal);
+      b.strokeStyle = pal.ink; b.lineWidth = 2.6; b.beginPath(); scV.forEach((p, j) => (j ? b.lineTo(T2.X(p[0]), T2.Y(p[1])) : b.moveTo(T2.X(p[0]), T2.Y(p[1])))); b.closePath(); b.stroke();
+      scV.forEach((p, j) => dot(b, T2, p, pal.bad, ['A', 'B', 'C', 'D'][j]));
+      scVz.forEach((p, j) => dot(a, T1, p, pal.bad, ['A', 'B', 'C', 'D'][j]));
+    }
+  }
+  function paint() { size(); const pal = pagePalette(); paintAll(Wd, [c1.getContext('2d')!, c2.getContext('2d')!], pal); }
+
+  // ----- events -----
+  function setMode(m: typeof mode) {
+    mode = m; root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    for (const k of ['grid', 'foil', 'sc']) q('.cm-pane-' + k).hidden = k !== m;
+    q('.cm-trace').textContent = m === 'grid' ? 'Tap the left picture to measure angles at a point.' : m === 'foil' ? 'Streamlines are drawn in the circle plane (easy) and carried over by w = ζ + 1/ζ.' : '';
+    if (m === 'foil') loadFoil(fex.value);
+    if (m === 'sc') q('.cm-kbox').hidden = q<HTMLSelectElement>('.cm-sex').value !== 'rect';
+    recompute();
+  }
+  function loadFoil(id: string) { const e = FEX.find((x) => x.id === id)!; q<HTMLInputElement>('.cm-xc').value = String(e.xc); q<HTMLInputElement>('.cm-yc').value = String(e.yc); q<HTMLInputElement>('.cm-al').value = String(e.al); q('.cm-note').textContent = (id === 'stall' || id === 'nocirc' ? 'Broken case. ' : '') + e.note; fex.value = id; }
+  root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as typeof mode)));
+  mapSel.addEventListener('change', () => setMap(mapSel.value));
+  q('.cm-shape').addEventListener('change', recompute);
+  fex.addEventListener('change', () => { loadFoil(fex.value); recompute(); });
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.cm-ma,.cm-mb,.cm-mc,.cm-md,.cm-f,.cm-U,.cm-rho,.cm-k,.cm-sex')) recompute(); else if (t.matches('.cm-xc,.cm-yc,.cm-al')) { const h = q('.cm-note'); if (!h.textContent!.startsWith('Your')) h.textContent = 'Your own airfoil: move the sliders and watch the lift, the circulation and the trailing edge.'; recompute(); } });
+  q('.cm-sex').addEventListener('change', recompute);
+  c1.addEventListener('pointerdown', (e) => {
+    if (mode !== 'grid') return; const r = c1.getBoundingClientRect();
+    probe = [zv.c[0] - zv.r + ((e.clientX - r.left) / r.width) * 2 * zv.r, zv.c[1] + zv.r - ((e.clientY - r.top) / r.height) * 2 * zv.r];
+    for (const c of cur.crit ?? []) if (Math.hypot(c[0] - probe[0], c[1] - probe[1]) < 0.08 * zv.r) probe = [c[0], c[1]];
+    describe(); paint();
+  });
+  q('.cm-png').addEventListener('click', () => {
+    const w = 900, c = document.createElement('canvas'); c.width = w * 2; c.height = w + 70;
+    const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = b.width = w; a.height = b.height = w;
+    const light = { ...pagePalette(), bg: '#ffffff', ink: '#0a0a0a', muted: '#5c5c5c', grid: '#ececec', accent: '#1f5fae', accent2: '#c26a00', bad: '#b3261e' } as Pal;
+    paintAll(w, [a.getContext('2d')!, b.getContext('2d')!], light); x.drawImage(a, 0, 70); x.drawImage(b, w, 70);
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${mode === 'grid' ? 'w = ' + cur.label : mode === 'foil' ? 'Joukowski airfoil' : 'Schwarz-Christoffel map'}   (fibub.com)`, 14, 36);
+    c.toBlob((bl) => { if (bl) save(bl, 'conformal-map.png', 'image/png'); });
+  });
+  q('.cm-copy').addEventListener('click', async () => { const b = q('.cm-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  new ResizeObserver(() => { if (Math.round(c1.clientWidth) !== Wd) paint(); }).observe(c1);
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  fex.value = 'cam5'; mapSel.value = 'mob'; setMap('mob');
+</script>

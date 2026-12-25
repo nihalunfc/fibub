@@ -1,0 +1,154 @@
+---
+// #T1259 NATO phonetic alphabet
+const letters = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
+const digits = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const say = ['ZEE-RO', 'WUN', 'TOO', 'TREE', 'FOW-ER', 'FIFE', 'SIX', 'SEV-EN', 'AIT', 'NIN-ER'];
+---
+<div class="tool-ui na">
+  <section class="panel">
+    <label class="na-wide">Text to spell
+      <textarea data-k="text" rows="3" maxlength="500" spellcheck="false">Hello 42</textarea></label>
+    <p class="na-checks">
+      <label class="na-check"><input type="checkbox" data-k="icao" /> Say digits the ICAO way (Tree, Fower, Fife, Niner)</label>
+      <label class="na-check"><input type="checkbox" data-k="mark" checked /> Show the letter before each word</label>
+    </p>
+  </section>
+  <section class="panel na-out">
+    <p class="na-line" aria-live="polite"></p>
+    <ul class="na-chips"></ul>
+    <p class="na-say"></p>
+    <p class="na-btns">
+      <button type="button" class="btn na-copy">Copy result</button>
+      <button type="button" class="btn secondary na-speak">Speak it</button>
+      <button type="button" class="btn secondary na-stop" hidden>Stop</button>
+      <button type="button" class="btn secondary na-print">Print chart</button>
+    </p>
+    <p class="na-voice" hidden>
+      <label>Voice<select data-k="voice"></select></label>
+      <label>Speed<select data-k="rate"><option value="0.7">Slow</option><option value="0.9" selected>Clear</option><option value="1.1">Normal</option></select></label>
+    </p>
+    <p class="na-nospeech" hidden>This browser has no speech voices, so Speak is off. The spelling still works.</p>
+  </section>
+  <section class="panel na-chart">
+    <h2>The ICAO chart</h2>
+    <table>
+      <thead><tr><th>Letter</th><th>Word</th><th>Letter</th><th>Word</th></tr></thead>
+      <tbody>
+        {Array.from({ length: 13 }, (_, i) => (
+          <tr><th>{String.fromCharCode(65 + i)}</th><td>{letters[i]}</td><th>{String.fromCharCode(78 + i)}</th><td>{letters[i + 13]}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>Digit</th><th>Word</th><th>Said as</th></tr></thead>
+      <tbody>
+        {digits.map((d, i) => <tr><th>{i}</th><td>{d}</td><td>{say[i]}</td></tr>)}
+      </tbody>
+    </table>
+    <p class="na-fine">Spellings follow the ICAO radiotelephony alphabet (the same list NATO uses): "Alfa" and "Juliett" are spelt that way on purpose. Check the official source, ICAO Annex 10 Volume II, for aviation use.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .na { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .na .panel { padding: 16px; }
+  .na-wide { display: grid; gap: 4px; font-size: 14px; }
+  .na textarea, .na select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .na-checks { display: grid; gap: 0; margin: 8px 0 0; }
+  .na-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; }
+  .na-check input { width: 20px; height: 20px; flex: none; }
+  .na-line { margin: 0; font-size: 20px; font-weight: 650; overflow-wrap: anywhere; min-height: 1.4em; }
+  .na-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 12px 0; }
+  .na-chips li { border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--bg); font-size: 15px; }
+  .na-chips li b { color: var(--accent); margin-right: 6px; }
+  .na-chips li.sp { border-style: dashed; color: var(--muted); }
+  .na-say { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+  .na-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .na-voice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 0; }
+  .na-voice label { display: grid; gap: 4px; font-size: 14px; min-width: 0; }
+  .na-nospeech { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .na-chart h2 { font-size: 16px; margin: 0 0 8px; }
+  .na-chart table { border-collapse: collapse; width: 100%; margin-bottom: 12px; font-size: 14px; }
+  .na-chart th, .na-chart td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  .na-chart thead th { background: var(--surface); }
+  .na-fine { font-size: 13px; color: var(--muted); margin: 0; }
+  @media print {
+    body * { visibility: hidden; }
+    .na-chart, .na-chart * { visibility: visible; }
+    .na-chart { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .na-chart th, .na-chart td { border-color: #000; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector('.na') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const L = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
+  const D = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+  const DI = ['Zero', 'Wun', 'Too', 'Tree', 'Fower', 'Fife', 'Six', 'Seven', 'Ait', 'Niner'];
+  let words: string[] = [];
+
+  const update = () => {
+    const raw = inp('text').value.slice(0, 500);
+    const t = raw.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+    const dg = inp('icao').checked ? DI : D, mark = inp('mark').checked;
+    const items: { c: string; w: string; sp?: boolean }[] = []; let skipped = 0;
+    for (const ch of t) {
+      const u = ch.toUpperCase();
+      if (u >= 'A' && u <= 'Z' && u.length === 1) items.push({ c: u, w: L[u.charCodeAt(0) - 65] });
+      else if (ch >= '0' && ch <= '9') items.push({ c: ch, w: dg[+ch] });
+      else if (/\s/.test(ch)) { if (items.length && !items[items.length - 1].sp) items.push({ c: '', w: '(space)', sp: true }); }
+      else if (ch === '.') items.push({ c: '.', w: 'Stop' });
+      else if (ch === '-') items.push({ c: '-', w: 'Dash' });
+      else if (ch === ',') items.push({ c: ',', w: 'Comma' });
+      else skipped++;
+    }
+    while (items.length && items[items.length - 1].sp) items.pop();
+    words = items.map((i) => i.w);
+    const ul = $('.na-chips'); ul.innerHTML = '';
+    for (const i of items) {
+      const li = document.createElement('li'); if (i.sp) li.className = 'sp';
+      if (mark && i.c) { const b = document.createElement('b'); b.textContent = i.c; li.appendChild(b); }
+      li.appendChild(document.createTextNode(i.w)); ul.appendChild(li);
+    }
+    const line = items.filter((i) => !i.sp).map((i) => i.w).join(' ');
+    $('.na-line').textContent = items.length ? line : 'Type some letters or digits above.';
+    $('.na-say').textContent = items.length ? `${items.filter((i) => !i.sp).length} words${skipped ? `. ${skipped} other symbol${skipped === 1 ? ' was' : 's were'} skipped, as the alphabet has no word for ${skipped === 1 ? 'it' : 'them'}` : ''}.` : '';
+  };
+
+  $('.na-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText($('.na-line').textContent || ''); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  $('.na-print').addEventListener('click', () => window.print());
+  root.addEventListener('input', update);
+
+  // Speech, on-device voices first
+  const synth = (window as any).speechSynthesis as SpeechSynthesis | undefined;
+  const sel = inp('voice') as unknown as HTMLSelectElement;
+  let voices: SpeechSynthesisVoice[] = [];
+  const loadVoices = () => {
+    if (!synth) return;
+    voices = synth.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => Number(b.localService) - Number(a.localService));
+    if (!voices.length) voices = synth.getVoices().slice().sort((a, b) => Number(b.localService) - Number(a.localService));
+    sel.innerHTML = voices.map((v, i) => `<option value="${i}">${v.name.replace(/</g, '')} (${v.lang}${v.localService ? ', on this device' : ', online voice'})</option>`).join('');
+    ($('.na-voice') as HTMLElement).hidden = !voices.length;
+    ($('.na-nospeech') as HTMLElement).hidden = voices.length > 0;
+    ($('.na-speak') as HTMLButtonElement).disabled = !voices.length;
+  };
+  if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); } else { ($('.na-nospeech') as HTMLElement).hidden = false; ($('.na-speak') as HTMLButtonElement).disabled = true; }
+  const stop = () => { synth?.cancel(); ($('.na-stop') as HTMLElement).hidden = true; };
+  $('.na-speak').addEventListener('click', () => {
+    if (!synth || !words.length) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(words.filter((w) => w !== '(space)').join(', '));
+    const v = voices[+sel.value]; if (v) { u.voice = v; u.lang = v.lang; }
+    u.rate = +inp('rate').value;
+    u.onend = u.onerror = () => (($('.na-stop') as HTMLElement).hidden = true);
+    ($('.na-stop') as HTMLElement).hidden = false; synth.speak(u);
+  });
+  $('.na-stop').addEventListener('click', stop);
+  update();
+</script>

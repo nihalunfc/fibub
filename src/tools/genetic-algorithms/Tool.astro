@@ -1,0 +1,296 @@
+---
+// #T1909 Genetic algorithms: evolve solutions on a typed function, bit strings or a phrase, and race annealing and random search.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ga">
+  <div class="ax-card">
+    <label class="ga-w">Example <select class="ga-ex" aria-label="Example"></select></label>
+    <p class="ax-help ga-why"></p>
+    <div class="ga-fn" hidden>
+      <label>Fitness f(x, y) to maximise <input class="ga-src" spellcheck="false" autocomplete="off" aria-label="Formula" /></label>
+      <div class="ga-box"><label>x from <input class="ga-xa" inputmode="decimal" /></label><label>x to <input class="ga-xb" inputmode="decimal" /></label><label>y from <input class="ga-ya" inputmode="decimal" /></label><label>y to <input class="ga-yb" inputmode="decimal" /></label></div>
+    </div>
+    <label class="ga-len" hidden><span class="ga-lenl">Bits</span> <input class="ga-L" inputmode="numeric" /></label>
+    <label class="ga-ph" hidden>Target phrase (letters and spaces) <input class="ga-text" spellcheck="false" autocomplete="off" /></label>
+    <p class="ax-err ga-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="ga-ph2">The population</h2>
+    <div class="ax-row ga-btns"><button type="button" class="btn ga-run">Run</button><button type="button" class="btn secondary ga-step">One generation</button><button type="button" class="btn secondary ga-reset">Start again</button></div>
+    <canvas class="ga-pv" role="img" aria-label="The population now" width="640" height="420"></canvas>
+    <p class="ga-read" aria-live="polite"></p>
+    <p class="ga-verdict" aria-live="polite"></p>
+    <dl class="ax-facts ga-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Settings</h2>
+    <div class="ga-grid">
+      <label>Population <input class="ga-pop" inputmode="numeric" aria-label="Population size" /><small>how many candidates live at once</small></label>
+      <label>Generations <input class="ga-gens" inputmode="numeric" aria-label="Generations to run" /><small>when the run stops</small></label>
+      <label>Selection <select class="ga-sel" aria-label="Selection"><option value="tournament">Tournament</option><option value="roulette">Roulette wheel</option><option value="rank">Rank</option></select><small class="ga-selh"></small></label>
+      <label class="ga-tw">Tournament size <input class="ga-tourn" inputmode="numeric" aria-label="Tournament size" /><small class="ga-th"></small></label>
+      <label>Crossover <select class="ga-cx" aria-label="Crossover"><option value="one">One-point</option><option value="uniform">Uniform</option><option value="blend">Blend (real numbers)</option></select><small>how two parents mix</small></label>
+      <label>Crossover chance <b class="ga-pcv"></b><input type="range" class="ga-pc" min="0" max="1" step="0.05" aria-label="Crossover chance" /></label>
+      <label>Mutation per gene <b class="ga-pmv"></b><input type="range" class="ga-pm" min="0" max="0.5" step="0.001" aria-label="Mutation rate" /></label>
+      <label>Elites kept <input class="ga-el" inputmode="numeric" aria-label="Elites kept" /><small>best copied unchanged</small></label>
+      <label>Seed <input class="ga-seed" inputmode="numeric" aria-label="Random seed" /><small>same seed, same run</small></label>
+      <label>Speed <select class="ga-speed" aria-label="Speed"><option value="4">Slow</option><option value="12" selected>Normal</option><option value="40">Fast</option><option value="1000">Instant</option></select></label>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Best and average fitness</h2>
+    <canvas class="ga-fc" role="img" aria-label="Best and mean fitness by generation" width="640" height="300"></canvas>
+    <div class="ax-legend"><span><i style="background:var(--accent)"></i>best in this generation</span><span><i style="background:var(--accent2, #c26a00)"></i>average</span><span><i style="background:#555"></i>best possible</span></div>
+    <h3 class="ga-h3">Diversity</h3>
+    <p class="ax-help">0 means every candidate is the same, 1 means as spread out as random guesses. When it hits 0 before the best is found, crossover has nothing left to mix.</p>
+    <canvas class="ga-dc" role="img" aria-label="Diversity by generation" width="640" height="200"></canvas>
+  </div>
+
+  <div class="ax-card ga-schema" hidden>
+    <h2>Schema note</h2>
+    <p class="ax-help">A schema is a pattern with wildcards, like <code>11***</code>: it matches every bit string that starts 11. Holland's schema theorem says short, low-order patterns of above-average fitness get more copies each generation (a lower bound, for roulette selection).</p>
+    <label>Schema (0, 1 and * only) <input class="ga-sch" spellcheck="false" autocomplete="off" aria-label="Schema" /></label>
+    <dl class="ax-facts ga-sf"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Genetic algorithm against annealing and random search</h2>
+    <p class="ax-help">All three get the same number of fitness evaluations (the cost that matters) and 20 different seeds. Simulated annealing takes one step at a time and sometimes accepts a worse move while it is "hot". Random search just guesses.</p>
+    <div class="ax-row"><button type="button" class="btn secondary ga-cmp">Race them</button></div>
+    <p class="ga-cread" aria-live="polite"></p>
+    <canvas class="ga-cc" role="img" aria-label="Average best value found against evaluations for the three methods" width="640" height="320" hidden></canvas>
+    <div class="ax-legend ga-cl" hidden><span><i style="background:var(--accent)"></i>genetic algorithm</span><span><i style="background:var(--accent2, #c26a00)"></i>simulated annealing</span><span><i style="background:#555"></i>random search</span></div>
+    <div class="ax-scroll"><table class="ga-ct" hidden><thead><tr><th>Method</th><th class="r">Average final</th><th class="r">Worst</th><th class="r">Best</th><th class="r">Wins</th></tr></thead><tbody></tbody></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ga-png">PNG</button><button type="button" class="btn secondary ga-csv">CSV of the run</button><button type="button" class="btn secondary ga-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ga [hidden] { display: none !important; }
+  .ga-w { display: block; max-width: 520px; }
+  .ga-fn, .ga-len, .ga-ph { display: block; margin-top: 8px; max-width: 560px; }
+  .ga-fn input, .ga-ph input { width: 100%; }
+  .ga-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 12px; }
+  .ga-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; max-width: 420px; }
+  .ga-box label { min-width: 0; } .ga-box input { width: 100%; }
+  @media (max-width: 480px) { .ga-grid { grid-template-columns: 1fr 1fr; } }
+  .ga-grid label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .ga-grid small { color: var(--muted, #5c5c5c); font-size: 12px; }
+  .ga-grid input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ga-btns { margin-top: 12px; }
+  .ga-pv, .ga-fc, .ga-dc, .ga-cc { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .ga-pv { cursor: crosshair; }
+  .ga-read, .ga-cread, .ga-verdict { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .ga-h3 { font-size: 16px; margin: 16px 0 0; }
+  .ga code { overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/genetic-algorithms';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ga') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const f = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PH = 'METHINKS IT IS LIKE A WEASEL';
+
+  type Ex = { id: string; name: string; kind: G.Problem['id']; src?: string; box?: number[]; L?: number; text?: string; why: string; p: Partial<G.Params> & { gens?: number } };
+  const HIMM = '-((x^2+y-11)^2+(x+y^2-7)^2)', RAS = '-(20+x^2-10cos(2pi x)+y^2-10cos(2pi y))';
+  const TWO = '1.2*exp(-((x-3)^2+(y-3)^2)/0.18)+exp(-((x+3)^2+(y+3)^2)/4.5)';
+  const EX: Ex[] = [
+    { id: 'hill', name: 'One smooth hill', kind: 'func', src: '-(x-1)^2-(y+2)^2', box: [-5, 5, -5, 5], why: 'One peak at (1, −2). Every sensible setting finds it; watch the dots drift there.', p: { pop: 40, gens: 40, pm: 0.2, selection: 'tournament', tourn: 3, crossover: 'blend' } },
+    { id: 'himm', name: 'Four equal peaks (Himmelblau)', kind: 'func', src: HIMM, box: [-5, 5, -5, 5], why: 'Four peaks of height 0. The population splits, then usually settles on one of them; any one is a correct answer.', p: { pop: 60, gens: 60, pm: 0.2, selection: 'tournament', tourn: 3, crossover: 'blend' } },
+    { id: 'rast', name: 'Egg-box of bumps (Rastrigin)', kind: 'func', src: RAS, box: [-5.12, 5.12, -5.12, 5.12], why: 'Dozens of local peaks and one best one at the centre. A good test of mutation and population size.', p: { pop: 80, gens: 80, pm: 0.2, selection: 'tournament', tourn: 3, crossover: 'blend' } },
+    { id: 'onemax', name: 'OneMax: all ones', kind: 'onemax', L: 64, why: 'Fitness is the number of 1 bits. The classic first test; the best possible is every bit set.', p: { pop: 50, gens: 80, pm: 0.016, selection: 'tournament', tourn: 3, crossover: 'uniform' } },
+    { id: 'knap', name: 'Knapsack (30 items)', kind: 'knapsack', L: 30, why: 'Choose items to maximise total value within a weight limit. Too heavy is penalised. The exact best comes from dynamic programming.', p: { pop: 80, gens: 100, pm: 0.03, selection: 'tournament', tourn: 3, crossover: 'uniform' } },
+    { id: 'weasel', name: 'Phrase (the weasel)', kind: 'phrase', text: PH, why: 'Fitness is the number of letters in the right place. Blind guessing has a 1 in 10^40 chance; selection keeping partial progress needs about a hundred generations.', p: { pop: 100, gens: 200, pm: 0.04, selection: 'tournament', tourn: 3, crossover: 'uniform', elite: 1 } },
+    { id: 'wrong', name: 'Broken: strong selection, wrong peak', kind: 'func', src: TWO, box: [-5, 5, -5, 5], why: 'Broken: a tall narrow peak at (3, 3) and a wide slightly lower one at (−3, −3). Tournaments of 8 in a population of 12 copy the first good-looking candidate until all are alike, usually on the wide peak. Diversity hits 0 and the search stops.', p: { pop: 12, gens: 60, pm: 0.02, selection: 'tournament', tourn: 8, crossover: 'blend', pc: 0.9, elite: 2 } },
+    { id: 'trap', name: 'Broken: deceptive trap', kind: 'trap', L: 10, why: 'Broken: in each block of 5 bits, all ones scores 5 but every other pattern scores higher the more zeros it has. Selection walks towards all zeros (40 of 50) and the optimum of 50 hides behind a valley.', p: { pop: 100, gens: 100, pm: 0.01, selection: 'tournament', tourn: 3, crossover: 'uniform' } },
+    { id: 'needle', name: 'Broken: needle in a flat field', kind: 'func', src: 'max(0, 1 - 20*hypot(x-3.3, y+1.7))', box: [-5, 5, -5, 5], why: 'Broken: the fitness is 0 everywhere except a tiny cone. With nothing to climb, selection has no signal and the genetic algorithm is just random search with extra steps.', p: { pop: 60, gens: 60, pm: 0.2, selection: 'tournament', tourn: 3, crossover: 'blend' } },
+    { id: 'hole', name: 'Broken: undefined holes', kind: 'func', src: 'ln(x)+ln(y)-x-y', box: [-2, 4, -2, 4], why: 'Broken: ln is undefined for x or y at or below 0. Those points count as the worst value, so the population is pushed out of the left and bottom bands and has to crowd the peak at (1, 1).', p: { pop: 50, gens: 50, pm: 0.2, selection: 'tournament', tourn: 3, crossover: 'blend' } },
+  ];
+  $('.ga-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let prob: G.Problem | null = null, ga: G.GA | null = null, ex = EX[0], gens = 40, timer = 0, running = false, grid: Float64Array | null = null, gmin = 0, gmax = 1, selX = -1;
+  let cmp: G.Compare | null = null;
+  const P = (): G.Params => ({ pop: +inp('.ga-pop').value || 40, selection: $<HTMLSelectElement>('.ga-sel').value as G.Sel, tourn: Math.max(2, +inp('.ga-tourn').value || 3), crossover: $<HTMLSelectElement>('.ga-cx').value as G.Cross, pc: +inp('.ga-pc').value, pm: +inp('.ga-pm').value, elite: Math.max(0, +inp('.ga-el').value || 0), seed: Math.max(1, Math.round(+inp('.ga-seed').value || 1)) });
+  const err = (m: string) => { const e = $('.ga-err') as HTMLElement; e.hidden = !m; e.textContent = m; };
+  const num = (s: string) => Number(s.replace(',', '.').replace('−', '-'));
+
+  function showEx() {
+    const p = ex.p; inp('.ga-pop').value = String(p.pop ?? 50); inp('.ga-gens').value = String(p.gens ?? 60);
+    $<HTMLSelectElement>('.ga-sel').value = p.selection ?? 'tournament'; inp('.ga-tourn').value = String(p.tourn ?? 3); $<HTMLSelectElement>('.ga-cx').value = p.crossover ?? 'uniform';
+    inp('.ga-pc').value = String(p.pc ?? 0.8); inp('.ga-pm').value = String(p.pm ?? 0.02); inp('.ga-el').value = String(p.elite ?? 2); inp('.ga-seed').value = String(p.seed ?? 1);
+    ($('.ga-fn') as HTMLElement).hidden = ex.kind !== 'func'; ($('.ga-len') as HTMLElement).hidden = !['onemax', 'knapsack', 'trap'].includes(ex.kind); ($('.ga-ph') as HTMLElement).hidden = ex.kind !== 'phrase';
+    if (ex.kind === 'func') { inp('.ga-src').value = ex.src!; [inp('.ga-xa'), inp('.ga-xb'), inp('.ga-ya'), inp('.ga-yb')].forEach((e, i) => (e.value = String(ex.box![i]))); }
+    if (ex.L) inp('.ga-L').value = String(ex.L); $('.ga-lenl').textContent = ex.kind === 'knapsack' ? 'Items (5 to 60)' : ex.kind === 'trap' ? 'Blocks of 5 bits (1 to 20)' : 'Bits (4 to 256)';
+    if (ex.text) inp('.ga-text').value = ex.text; $('.ga-why').textContent = ex.why; syncLabels();
+  }
+  function syncLabels() {
+    $('.ga-pcv').textContent = (+inp('.ga-pc').value).toFixed(2); $('.ga-pmv').textContent = (+inp('.ga-pm').value).toFixed(3);
+    const s = $<HTMLSelectElement>('.ga-sel').value; ($('.ga-tw') as HTMLElement).style.display = s === 'tournament' ? '' : 'none';
+    $('.ga-selh').textContent = s === 'tournament' ? 'best of a few random picks' : s === 'roulette' ? 'chance proportional to fitness' : 'chance proportional to rank';
+    const N = +inp('.ga-pop').value || 40, k = Math.max(2, +inp('.ga-tourn').value || 3); $('.ga-th').textContent = `the best wins ${(100 * G.tournamentBestProb(N, k)).toFixed(0)}% of the time`;
+  }
+  function build(): boolean {
+    let m: G.Made;
+    if (ex.kind === 'func') m = G.makeFunction(inp('.ga-src').value, num(inp('.ga-xa').value), num(inp('.ga-xb').value), num(inp('.ga-ya').value), num(inp('.ga-yb').value));
+    else if (ex.kind === 'onemax') m = G.makeOneMax(num(inp('.ga-L').value) || 64);
+    else if (ex.kind === 'knapsack') m = G.makeKnapsack(num(inp('.ga-L').value) || 30, +inp('.ga-seed').value || 7);
+    else if (ex.kind === 'trap') m = G.makeTrap(Math.min(20, num(inp('.ga-L').value) || 10), 5);
+    else m = G.makePhrase(inp('.ga-text').value);
+    if ('error' in m) { err(m.error); return false; }
+    err(''); prob = m; grid = null;
+    if (m.real) { const S = 72; grid = new Float64Array(S * S); gmin = Infinity; gmax = -Infinity; const g = new Float64Array(2); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { g[0] = m.lo[0] + ((i + 0.5) / S) * (m.hi[0] - m.lo[0]); g[1] = m.hi[1] - ((j + 0.5) / S) * (m.hi[1] - m.lo[1]); const v = m.fit(g); grid[j * S + i] = v; gmin = Math.min(gmin, v); gmax = Math.max(gmax, v); } if (!(gmax > gmin)) gmax = gmin + 1; }
+    const sch = inp('.ga-sch'); if (!m.real && (!sch.value || sch.value.length !== m.len || /[^01*]/.test(sch.value))) sch.value = '11' + '*'.repeat(Math.max(0, m.len - 2));
+    ($('.ga-schema') as HTMLElement).hidden = m.real || m.id === 'phrase';
+    return true;
+  }
+  function restart() {
+    stop(); gens = Math.max(1, Math.min(2000, Math.round(+inp('.ga-gens').value || 50))); cmp = null; selX = -1;
+    for (const s of ['.ga-cc', '.ga-cl', '.ga-ct']) ($(s) as HTMLElement).hidden = true; $('.ga-cread').textContent = '';
+    if (!build()) { ga = null; draw(); return; }
+    const p = P(); if (p.pop < 4 || p.pop > 1000) { err('Population must be between 4 and 1,000.'); ga = null; draw(); return; }
+    ga = new G.GA(prob!, p); draw();
+  }
+  function stop() { running = false; clearTimeout(timer); $('.ga-run').textContent = ga && ga.gen >= gens ? 'Run again' : 'Run'; }
+  function tick() {
+    if (!running || !ga) return; const per = +$<HTMLSelectElement>('.ga-speed').value, instant = per >= 1000 || reduce();
+    const k = instant ? gens : Math.max(1, Math.round(per / 10)); for (let i = 0; i < k && ga.gen < gens; i++) ga.step(); draw();
+    if (ga.gen >= gens) { stop(); return; } timer = window.setTimeout(tick, instant ? 0 : 100);
+  }
+  $('.ga-run').addEventListener('click', () => {
+    if (running) { stop(); return; } if (!ga) { restart(); if (!ga) return; }
+    if (ga.gen >= gens) restart(); if (!ga) return; running = true; $('.ga-run').textContent = 'Pause'; tick();
+  });
+  $('.ga-step').addEventListener('click', () => { if (!ga) { restart(); if (!ga) return; } stop(); ga.step(); draw(); });
+  $('.ga-reset').addEventListener('click', restart);
+  $<HTMLSelectElement>('.ga-ex').addEventListener('change', () => { ex = EX.find((e) => e.id === $<HTMLSelectElement>('.ga-ex').value)!; showEx(); inp('.ga-sch').value = ''; restart(); });
+  ['.ga-src', '.ga-xa', '.ga-xb', '.ga-ya', '.ga-yb', '.ga-L', '.ga-text', '.ga-pop', '.ga-gens', '.ga-tourn', '.ga-el', '.ga-seed'].forEach((s) => inp(s).addEventListener('change', () => { syncLabels(); restart(); }));
+  ['.ga-sel', '.ga-cx'].forEach((s) => $(s).addEventListener('change', () => { syncLabels(); restart(); }));
+  ['.ga-pc', '.ga-pm'].forEach((s) => inp(s).addEventListener('input', () => { syncLabels(); if (ga) { ga.P.pc = +inp('.ga-pc').value; ga.P.pm = +inp('.ga-pm').value; } }));
+  inp('.ga-sch').addEventListener('input', () => draw());
+
+  // ---------- drawing ----------
+  const dpr = () => Math.min(2, window.devicePixelRatio || 1);
+  function size(c: HTMLCanvasElement, ar: number) { const d = dpr(), w = Math.max(240, Math.min(680, c.parentElement!.clientWidth - 34)), h = Math.round(w * ar); c.width = Math.round(w * d); c.height = Math.round(h * d); const x = c.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); return { x, w, h }; }
+  const RAMP = [[68, 1, 84], [59, 82, 139], [33, 144, 141], [93, 200, 99], [253, 231, 37]];
+  const ramp = (t: number) => { t = Math.max(0, Math.min(1, t)) * 4; const i = Math.min(3, Math.floor(t)), a = RAMP[i], b = RAMP[i + 1], k = t - i; return `rgb(${Math.round(a[0] + (b[0] - a[0]) * k)},${Math.round(a[1] + (b[1] - a[1]) * k)},${Math.round(a[2] + (b[2] - a[2]) * k)})`; };
+  function popView(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    if (!ga || !prob) { ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('Fix the message above to see the population.', w / 2, h / 2); return; }
+    const p = prob;
+    if (p.real && grid) {
+      const L = 8, T = 8, pw = w - 16, ph = h - 16, S = 72, cw = pw / S, ch = ph / S;
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { ctx.fillStyle = ramp((grid[j * S + i] - gmin) / (gmax - gmin)); ctx.fillRect(L + i * cw, T + j * ch, cw + 0.6, ch + 0.6); }
+      const X = (x: number) => L + ((x - p.lo[0]) / (p.hi[0] - p.lo[0])) * pw, Y = (y: number) => T + (1 - (y - p.lo[1]) / (p.hi[1] - p.lo[1])) * ph;
+      for (let k = 0; k < ga.pop.length; k++) { const g = ga.pop[k]; ctx.beginPath(); ctx.arc(X(g[0]), Y(g[1]), 3.6, 0, 7); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = '#000'; ctx.stroke(); }
+      const bi = ga.bestIndex(), bg = ga.pop[bi]; ctx.beginPath(); ctx.arc(X(bg[0]), Y(bg[1]), 7, 0, 7); ctx.strokeStyle = '#d55e00'; ctx.lineWidth = 3; ctx.stroke();
+      if (p.bestAt) { const bx = X(p.bestAt[0]), by = Y(p.bestAt[1]); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx - 7, by); ctx.lineTo(bx + 7, by); ctx.moveTo(bx, by - 7); ctx.lineTo(bx, by + 7); ctx.stroke(); }
+      if (selX >= 0 && selX < ga.pop.length) { const g = ga.pop[selX]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(X(g[0]) - 6, Y(g[1]) - 6, 12, 12); }
+      ctx.fillStyle = '#000'; ctx.globalAlpha = 0.6; ctx.fillRect(L + 4, T + 4, 226, 18); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('dots: candidates  orange: best  +: best possible', L + 8, T + 13);
+      return;
+    }
+    // bit strings or letters: one row per individual, best first
+    const order = Array.from({ length: ga.pop.length }, (_, i) => i).sort((a, b) => ga.fit[b] - ga.fit[a]), rows = Math.min(order.length, 40), cols = p.len;
+    const lab = p.id === 'phrase', lw = lab ? 0 : 0, cw = (w - 16 - lw) / cols, rh = Math.min(14, (h - 16) / rows);
+    for (let r = 0; r < rows; r++) {
+      const g = ga.pop[order[r]];
+      for (let c = 0; c < cols; c++) {
+        const x = 8 + c * cw, y = 8 + r * rh;
+        if (lab) { const ok = g[c] === p.target![c]; ctx.fillStyle = ok ? pal.accent : pal.grid; ctx.fillRect(x, y, cw - 1, rh - 1); if (cw >= 7 && rh >= 9) { ctx.fillStyle = ok ? pal.bg : pal.ink; ctx.font = `${Math.min(11, rh - 2)}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(G.ALPHABET[g[c]] === ' ' ? '·' : G.ALPHABET[g[c]], x + cw / 2, y + rh / 2); } }
+        else { ctx.fillStyle = g[c] ? pal.accent : pal.grid; ctx.fillRect(x, y, Math.max(1, cw - 1), rh - 1); }
+      }
+    }
+    ctx.fillStyle = pal.muted; ctx.font = '11.5px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(rows < order.length ? `best ${rows} of ${order.length} shown, best on top` : 'best on top', 8, 8 + rows * rh + 4);
+  }
+  function lineChart(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, xs: number[], series: { ys: number[]; color: string; dash?: boolean }[], opt: { ymin?: number; ymax?: number; xlabel: string; hline?: number }) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); ctx.font = '11.5px system-ui, sans-serif';
+    const L = 50, R = 10, T = 12, B = 32, pw = w - L - R, ph = h - T - B;
+    let lo = opt.ymin ?? Infinity, hi = opt.ymax ?? -Infinity;
+    if (opt.ymin === undefined || opt.ymax === undefined) for (const s of series) for (const y of s.ys) if (Number.isFinite(y)) { if (opt.ymin === undefined) lo = Math.min(lo, y); if (opt.ymax === undefined) hi = Math.max(hi, y); }
+    if (opt.hline !== undefined && Number.isFinite(opt.hline)) { if (opt.ymax === undefined) hi = Math.max(hi, opt.hline); }
+    if (!(hi > lo)) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.05; if (opt.ymin === undefined) lo -= pad; if (opt.ymax === undefined) hi += pad;
+    const x0 = xs[0], x1 = xs[xs.length - 1] > x0 ? xs[xs.length - 1] : x0 + 1, X = (x: number) => L + ((x - x0) / (x1 - x0)) * pw, Y = (y: number) => T + (1 - (y - lo) / (hi - lo)) * ph;
+    const yt = niceTicks(lo, hi, 4), ys = yt.length > 1 ? yt[1] - yt[0] : 1; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const t of yt) { ctx.beginPath(); ctx.moveTo(L, Y(t)); ctx.lineTo(L + pw, Y(t)); ctx.stroke(); ctx.fillText(tickLabel(t, ys), L - 5, Y(t)); }
+    const xt = niceTicks(x0, x1, 5), xsd = xt.length > 1 ? xt[1] - xt[0] : 1; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const t of xt) ctx.fillText(tickLabel(t, xsd), X(t), T + ph + 6);
+    ctx.fillText(opt.xlabel, L + pw / 2, h - 14);
+    if (opt.hline !== undefined && Number.isFinite(opt.hline)) { ctx.strokeStyle = pal.muted; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(opt.hline)); ctx.lineTo(L + pw, Y(opt.hline)); ctx.stroke(); ctx.setLineDash([]); }
+    for (const s of series) { ctx.strokeStyle = s.color; ctx.lineWidth = 2.2; if (s.dash) ctx.setLineDash([6, 4]); ctx.beginPath(); let pen = false; s.ys.forEach((y, i) => { if (!Number.isFinite(y)) { pen = false; return; } pen ? ctx.lineTo(X(xs[i]), Y(y)) : ctx.moveTo(X(xs[i]), Y(y)); pen = true; }); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  const col = (pal: Palette) => ({ a: pal.accent, b: pal.accent2, c: pal.muted });
+  function fitnessFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!ga) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; } const H = ga.history, c = col(pal);
+    lineChart(ctx, w, h, pal, H.map((s) => s.gen), [{ ys: H.map((s) => s.mean), color: c.b }, { ys: H.map((s) => s.best), color: c.a }], { xlabel: 'generation', hline: prob!.best });
+  }
+  function divFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!ga) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; } const H = ga.history;
+    lineChart(ctx, w, h, pal, H.map((s) => s.gen), [{ ys: H.map((s) => s.div), color: col(pal).a }], { ymin: 0, ymax: 1.05, xlabel: 'generation' });
+  }
+  function cmpFig(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette) {
+    if (!cmp) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); return; } const c = col(pal);
+    lineChart(ctx, w, h, pal, cmp.axis, [{ ys: cmp.rnd, color: c.c }, { ys: cmp.sa, color: c.b }, { ys: cmp.ga, color: c.a }], { xlabel: 'fitness evaluations used', hline: prob!.best });
+  }
+  function draw() {
+    const pal = pagePalette(); let a = size($('.ga-pv'), prob?.real ? 0.75 : prob && prob.id === 'phrase' ? 0.6 : 0.62); popView(a.x, a.w, a.h, pal);
+    a = size($('.ga-fc'), 0.5); fitnessFig(a.x, a.w, a.h, pal); a = size($('.ga-dc'), 0.32); divFig(a.x, a.w, a.h, pal);
+    if (cmp) { a = size($('.ga-cc'), 0.5); cmpFig(a.x, a.w, a.h, pal); }
+    $('.ga-ph2').textContent = prob?.real ? 'The population on the fitness map' : prob?.id === 'phrase' ? 'The population (green = right letter)' : 'The population (each row a bit string)';
+    facts();
+  }
+  function facts() {
+    const el = $('.ga-facts'), v = $('.ga-verdict'), rd = $('.ga-read'); if (!ga || !prob) { el.innerHTML = ''; v.textContent = ''; rd.textContent = ''; return; }
+    const s = ga.history[ga.history.length - 1], row = (k: string, val: string, sub = '') => `<div><dt>${k}</dt><dd>${val}${sub ? `<small>${sub}</small>` : ''}</dd></div>`, best = prob.best, solved = ga.solved();
+    const gap = best - ga.everBest, d = prob.real ? 3 : 4;
+    el.innerHTML = row('Generation', `${s.gen} of ${gens}`, `${s.evals.toLocaleString()} evaluations`) + row('Best found', f(ga.everBest, d), prob.real ? `at x = ${f(ga.everGenome[0], 4)}, y = ${f(ga.everGenome[1], 4)}` : prob.id === 'phrase' ? G.phraseText(ga.everGenome) : '') + row('Best possible', f(best, d), prob.real ? `scan of the box${prob.bestAt ? ` near (${f(prob.bestAt[0], 3)}, ${f(prob.bestAt[1], 3)})` : ''}` : prob.id === 'knapsack' ? 'exact, by dynamic programming' : 'exact') + row('Gap', f(Math.max(0, gap), d), solved ? 'solved' : '') + row('Average now', f(s.mean, d)) + row('Diversity', f(s.div, 3), '0 = all alike, 1 = random');
+    if (solved) v.textContent = `Found the best possible after ${s.gen} generations and ${s.evals.toLocaleString()} evaluations.`;
+    else if (s.div < 0.04 && s.gen > 2) v.textContent = `Stuck: diversity is ${f(s.div, 2)}, so the candidates are nearly identical and crossover cannot find anything new. The best is ${f(ga.everBest, d)} but ${f(best, d)} is possible. This is premature convergence.`;
+    else v.textContent = s.gen ? 'Searching…' : 'Press Run to evolve, or One generation to step.';
+    rd.textContent = prob.id === 'phrase' ? `Best now: ${G.phraseText(ga.pop[ga.bestIndex()])}` : !prob.real ? `Best string: ${Array.from(ga.pop[ga.bestIndex()]).join('').slice(0, 80)}` : 'Tap the map to read the fitness at that point.';
+    schema();
+  }
+  function schema() {
+    if (!ga || !prob || prob.real || prob.id === 'phrase') return; const sc = inp('.ga-sch').value.trim(), el = $('.ga-sf');
+    if (sc.length !== prob.len || /[^01*]/.test(sc)) { el.innerHTML = `<div><dt>Schema</dt><dd>Type ${prob.len} characters of 0, 1 and *.</dd></div>`; return; }
+    const st = G.schemaStats(ga.pop, ga.fit, sc), S = ga.history[ga.history.length - 1], p = ga.P;
+    const bound = st.count ? G.hollandBound(st.count, st.mean, S.mean, p.pc, p.pm, st.defLen, st.order, prob.len) : 0;
+    el.innerHTML = `<div><dt>Matches now</dt><dd>${st.count} of ${ga.pop.length}</dd></div><div><dt>Order, defining length</dt><dd>${st.order}, ${st.defLen}<small>fixed bits, and the span between the first and last</small></dd></div><div><dt>Fitness: schema vs everyone</dt><dd>${st.count ? f(st.mean, 4) : 'n/a'} vs ${f(S.mean, 4)}</dd></div><div><dt>Expected next generation, at least</dt><dd>${f(bound, 3)}<small>count × (schema fitness ÷ average) × (1 − pc·δ/(L−1) − o·pm)</small></dd></div>`;
+  }
+  $('.ga-pv').addEventListener('pointerdown', (ev) => {
+    if (!ga || !prob?.real) return; const c = $<HTMLCanvasElement>('.ga-pv'), r = c.getBoundingClientRect(), x = prob.lo[0] + ((ev.clientX - r.left - 8 * r.width / (c.width / dpr())) / (r.width - 16 * r.width / (c.width / dpr()))) * (prob.hi[0] - prob.lo[0]), y = prob.hi[1] - ((ev.clientY - r.top - 8) / (r.height - 16)) * (prob.hi[1] - prob.lo[1]);
+    const v = prob.fit([x, y]); let bi = -1, bd = 1e9; ga.pop.forEach((g, i) => { const dd = Math.hypot((g[0] - x) / (prob!.hi[0] - prob!.lo[0]), (g[1] - y) / (prob!.hi[1] - prob!.lo[1])); if (dd < bd) { bd = dd; bi = i; } }); selX = bd < 0.03 ? bi : -1;
+    $('.ga-read').textContent = `At x = ${f(x, 3)}, y = ${f(y, 3)} the fitness is ${f(v, 4)}.${selX >= 0 ? ` The nearest candidate scores ${f(ga.fit[selX], 4)}.` : ''}`; const pal = pagePalette(), a = size($('.ga-pv'), 0.75); popView(a.x, a.w, a.h, pal);
+  });
+
+  // ---------- compare ----------
+  $('.ga-cmp').addEventListener('click', () => {
+    if (!prob && !build()) return; const p = P(); const btn = $('.ga-cmp'); btn.textContent = 'Racing…'; $('.ga-cread').textContent = 'Running 20 seeds of each method…';
+    setTimeout(() => {
+      cmp = G.compare(prob!, p, gens, 20); btn.textContent = 'Race them again';
+      const m = (a: number[]) => G.meanOf(a), d = prob!.real ? 4 : 3, w = cmp.wins;
+      const rows: [string, number[], number][] = [['Genetic algorithm', cmp.finals.ga, w.ga], ['Simulated annealing', cmp.finals.sa, w.sa], ['Random search', cmp.finals.rnd, w.rnd]];
+      $('.ga-ct tbody').innerHTML = rows.map(([n, a, wn]) => `<tr><td>${n}</td><td class="r">${f(m(a), d)}</td><td class="r">${f(Math.min(...a), d)}</td><td class="r">${f(Math.max(...a), d)}</td><td class="r">${wn}</td></tr>`).join('') + `<tr><td>Ties</td><td></td><td></td><td></td><td class="r">${w.ties}</td></tr>`;
+      for (const s of ['.ga-cc', '.ga-cl', '.ga-ct']) ($(s) as HTMLElement).hidden = false;
+      const order = rows.slice().sort((a, b) => m(b[1]) - m(a[1])), top = order[0][0], same = Math.abs(m(order[0][1]) - m(order[1][1])) < 1e-9;
+      $('.ga-cread').textContent = `Each method got ${cmp.budget.toLocaleString()} evaluations, 20 seeds. ${same ? 'The top two tie on average.' : top + ' did best on average.'} Best possible is ${f(prob!.best, d)}. One fair test on one problem: it says nothing about every problem.`;
+      draw();
+    }, 30);
+  });
+
+  // ---------- outputs ----------
+  const summary = () => !ga ? '' : `Genetic algorithm (${ex.name}): generation ${ga.gen}, best ${f(ga.everBest, 5)} of ${f(prob!.best, 5)} possible, ${ga.evals} evaluations, diversity ${f(ga.history[ga.history.length - 1].div, 3)}. Population ${ga.P.pop}, ${ga.P.selection} selection, ${ga.P.crossover} crossover, mutation ${ga.P.pm}, elites ${ga.P.elite}, seed ${ga.P.seed}.`;
+  $('.ga-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.ga-png').addEventListener('click', () => { if (!ga) return; const c = document.createElement('canvas'); c.width = 1200; c.height = 600; const x = c.getContext('2d')!; x.scale(2, 2); fitnessFig(x, 600, 300, pagePalette()); c.toBlob((b) => b && save(b, 'genetic-algorithm.png', 'image/png')); });
+  $('.ga-csv').addEventListener('click', () => { if (!ga) return; const r: (string | number)[][] = [['generation', 'evaluations', 'best', 'mean', 'worst', 'diversity', 'best_ever']]; ga.history.forEach((h) => r.push([h.gen, h.evals, h.best, h.mean, h.worst, h.div, h.ever])); save(new Blob([csv(r)], { type: 'text/csv' }), 'genetic-algorithm-run.csv', 'text/csv'); });
+  window.addEventListener('resize', draw);
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  showEx(); restart();
+</script>

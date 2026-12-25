@@ -2,7 +2,7 @@
 // the two densities for a flow against scipy.optimize.brentq; Greenshields capacity against a hand-worked example.
 import * as T from '../../src/lib/sci/traffic.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol = 1e-9) => Number.isFinite(a) && Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   // Hand example: v_f = 100 km/h, k_j = 120 veh/km → k_m = 60, v_m = 50, q_m = 3000 veh/h; q = 2000 → k = 60(1 ∓ √(1/3)).
   const g = T.makeModel('greenshields', 100, 120);
@@ -22,4 +22,28 @@ export default async (check) => {
   check('traffic: level of service from user limits', T.los(5, [8, 14, 20, 26, 32]) === 'A' && T.los(14, [8, 14, 20, 26, 32]) === 'B' && T.los(26.5, [8, 14, 20, 26, 32]) === 'E' && T.los(40, [8, 14, 20, 26, 32]) === 'F');
   let threw = false; try { T.fitModel('greenshields', [10, 20, 30], [40, 50, 60]); } catch { threw = true; }
   check('traffic: rising speed cannot be fitted', threw);
+  // New with the article on the Malaysian federal highway capacities (MATEC Web Conf. 103, 08009): a capacity
+  // quoted beside its critical speed fixes the density at capacity in all three models, because q_m = v_m * k_m.
+  {
+    const qm = 4200, vm = 55, kmExp = qm / vm; // 76.3636... veh/km per lane
+    const gs = T.makeModel('greenshields', 2 * vm, 2 * kmExp);
+    const gb = T.makeModel('greenberg', vm, Math.E * kmExp);
+    const uw = T.makeModel('underwood', Math.E * vm, kmExp);
+    h.rel('traffic: q_m = v_m * k_m, Greenshields (A550)', gs.km * gs.vm, qm, 1e-12);
+    h.rel('traffic: q_m = v_m * k_m, Greenberg (A550)', gb.km * gb.vm, qm, 1e-12);
+    h.rel('traffic: q_m = v_m * k_m, Underwood (A550)', uw.km * uw.vm, qm, 1e-12);
+    h.rel('traffic: density at capacity is model-free (A550)', gs.km, kmExp, 1e-12);
+    h.rel('traffic: Greenberg jam density is e/2 of Greenshields', gb.kj / gs.kj, Math.E / 2, 1e-12);
+    h.rel('traffic: Underwood free-flow speed is e times the critical speed', uw.vf, Math.E * vm, 1e-12);
+    h.rel('traffic: Greenshields free-flow speed is twice the critical speed (A550)', gs.vf, 2 * vm, 1e-12);
+    h.rel('traffic: Greenshields jam density from the pair (A550)', gs.kj, 4 * qm / gs.vf, 1e-12);
+    check('traffic: all three capacities equal the quoted one (A550)',
+      [gs, gb, uw].every((m) => Math.abs(m.qm - qm) < 1e-9));
+  }
+  {
+    const qm = 5320, vm = 60, gs = T.makeModel('greenshields', 2 * vm, 2 * qm / vm);
+    h.rel('traffic: A551 capacity and critical speed close', gs.qm, qm, 1e-12);
+    h.rel('traffic: A551 jam spacing in metres', 1000 / gs.kj, 1000 * vm / (2 * qm), 1e-12);
+    h.rel('traffic: headway at capacity is 14400/(v_f k_j) (A551)', 3600 / gs.qm, 14400 / (gs.vf * gs.kj), 1e-12);
+  }
 };

@@ -1,0 +1,138 @@
+---
+// #T1240 Follow-up tracker
+---
+<div class="tool-ui cft">
+  <section class="panel">
+    <h3>Due now <span class="cft-today"></span></h3>
+    <ul class="cft-due" aria-live="polite"></ul>
+  </section>
+  <section class="panel">
+    <h3>Add a contact</h3>
+    <div class="cft-form">
+      <label>Name <input type="text" data-k="name" /></label>
+      <label>Company <input type="text" data-k="company" /></label>
+      <label>Stage <select data-k="stage"></select></label>
+      <label>Last contact <input type="date" data-k="last" /></label>
+      <label>Next follow-up <input type="date" data-k="next" /></label>
+      <label class="cft-wide">Notes <input type="text" data-k="notes" /></label>
+    </div>
+    <p class="cft-msg" aria-live="polite"></p>
+    <button type="button" class="cft-add">Add</button>
+  </section>
+  <section class="panel">
+    <h3>All contacts <span class="cft-n"></span></h3>
+    <div class="cft-list"></div>
+    <div class="cft-btns">
+      <button type="button" class="cft-exp">Export CSV</button>
+      <label class="cft-file">Import CSV <input type="file" accept=".csv,text/csv" class="cft-imp" /></label>
+      <button type="button" class="cft-copy">Copy due list</button>
+    </div>
+    <label class="cft-keep"><input type="checkbox" class="cft-ck" /> Keep on this device (off by default)</label>
+    <p class="cft-fine">Your contacts stay in this tab and are lost when you close it, unless you tick the box: then they are kept in this browser only and never sent anywhere. <button type="button" class="cft-clear">Clear everything</button></p>
+  </section>
+</div>
+
+<style is:inline>
+  .cft { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cft .panel { padding: 16px; }
+  .cft h3 { font-size: 16px; margin: 0 0 10px; }
+  .cft h3 span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .cft-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+  .cft-wide { grid-column: 1 / -1; }
+  .cft label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cft input, .cft select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; min-width: 0; width: 100%; box-sizing: border-box; }
+  .cft input[type=checkbox] { width: auto; }
+  .cft button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .cft .cft-add { background: var(--accent); color: #fff; border-color: var(--accent); margin-top: 6px; }
+  .cft-due, .cft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .cft-row { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 4px; overflow-wrap: anywhere; font-size: 14px; }
+  .cft-row .cft-t { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cft-row b { font-size: 15px; }
+  .cft-tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  .cft-late { color: var(--bad, #b3261e); font-weight: 600; }
+  .cft-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cft-acts button { min-height: 36px; padding: 5px 10px; font-size: 13px; }
+  .cft-acts select, .cft-acts input { width: auto; padding: 5px 8px; }
+  .cft-msg { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .cft-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: end; }
+  .cft-file { cursor: pointer; }
+  .cft-file input { max-width: 220px; }
+  .cft-keep { display: flex !important; grid-auto-flow: column; align-items: center; justify-content: start; gap: 8px; margin-top: 12px; color: var(--ink) !important; }
+  .cft-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .cft-fine button { min-height: 0; padding: 4px 8px; font-size: 13px; }
+</style>
+
+<script>
+  import { STAGES, daysUntil, due, say, addDays, toCsv, importCsv, isDate, type Contact } from '../../lib/money/contact-follow-up-tracker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.cft') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const KEY = 'fibub-followups-v1';
+  const now = new Date(); const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let list: Contact[] = [];
+  const ck = q<HTMLInputElement>('.cft-ck');
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(s)) { list = s; ck.checked = true; } } catch {}
+  const persist = () => { try { if (ck.checked) localStorage.setItem(KEY, JSON.stringify(list)); else localStorage.removeItem(KEY); } catch {} };
+  const el = (t: string, cls = '', text = '') => { const e = document.createElement(t); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const stageSel = inp('stage') as unknown as HTMLSelectElement;
+  STAGES.forEach((s) => { const o = el('option', '', s) as HTMLOptionElement; o.value = s; stageSel.append(o); });
+  q('.cft-today').textContent = `(today is ${today})`;
+  const msg = (t: string) => (q('.cft-msg').textContent = t);
+
+  function row(c: Contact, i: number, inDue: boolean) {
+    const r = el('li', 'cft-row'); const t = el('div', 'cft-t');
+    t.append(el('b', '', c.name || '(no name)'), el('span', 'cft-tag', c.stage));
+    if (c.company) t.append(el('span', '', c.company));
+    const d = daysUntil(c, today); if (d !== null) t.append(el('span', d < 0 ? 'cft-late' : '', say(d)));
+    r.append(t);
+    const meta = [c.last && `Last contact ${c.last}`, c.next && `Next ${c.next}`].filter(Boolean).join(' · ');
+    if (meta) r.append(el('div', '', meta)); if (c.notes) r.append(el('div', '', c.notes));
+    const a = el('div', 'cft-acts');
+    const done = el('button', '', 'Done: +7 days'); done.dataset.done = String(i); a.append(done);
+    if (!inDue) {
+      const s = el('select') as HTMLSelectElement; s.dataset.stage = String(i); s.setAttribute('aria-label', 'Stage');
+      STAGES.forEach((x) => { const o = el('option', '', x) as HTMLOptionElement; o.value = x; if (x === c.stage) o.selected = true; s.append(o); }); a.append(s);
+      const n = el('input') as HTMLInputElement; n.type = 'date'; n.value = c.next; n.dataset.next = String(i); n.setAttribute('aria-label', 'Next follow-up'); a.append(n);
+      const x = el('button', '', 'Remove'); x.dataset.rm = String(i); a.append(x);
+    }
+    r.append(a); return r;
+  }
+  function draw() {
+    const dl = q('.cft-due'); dl.innerHTML = '';
+    const dd = due(list, today);
+    if (!dd.length) dl.append(el('li', 'cft-none', list.length ? 'Nobody is due. Nice.' : 'No contacts yet. Add one below, or import a CSV.'));
+    dd.forEach((x) => dl.append(row(x.c, list.indexOf(x.c), true)));
+    const all = q('.cft-list'); all.innerHTML = '';
+    list.forEach((c, i) => all.append(row(c, i, false)));
+    q('.cft-n').textContent = list.length ? `(${list.length})` : '';
+    persist();
+  }
+  root.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b) return;
+    if (b.dataset.done != null) { const c = list[+b.dataset.done]; c.last = today; c.next = addDays(today, 7); draw(); }
+    else if (b.dataset.rm != null) { list.splice(+b.dataset.rm, 1); draw(); }
+    else if (b.classList.contains('cft-add')) {
+      const c: Contact = { name: inp('name').value.trim(), company: inp('company').value.trim(), stage: stageSel.value, last: inp('last').value, next: inp('next').value, notes: inp('notes').value.trim() };
+      if (!c.name && !c.company) return msg('Type a name or a company first.');
+      if ((c.last && !isDate(c.last)) || (c.next && !isDate(c.next))) return msg('Check the dates.');
+      list.push(c); ['name', 'company', 'last', 'next', 'notes'].forEach((k) => (inp(k).value = '')); msg(`Added ${c.name || c.company}.`); draw();
+    }
+    else if (b.classList.contains('cft-exp')) { if (!list.length) return msg('Nothing to export yet.'); save(new Blob([toCsv(list)], { type: 'text/csv' }), 'follow-ups.csv', 'text/csv'); }
+    else if (b.classList.contains('cft-copy')) { const t = due(list, today).map((x) => `${x.c.name}${x.c.company ? ' (' + x.c.company + ')' : ''}: ${say(x.d)}`).join('\n') || 'Nobody is due.'; await navigator.clipboard?.writeText(t); msg('Copied the due list.'); }
+    else if (b.classList.contains('cft-clear')) { list = []; ck.checked = false; try { localStorage.removeItem(KEY); } catch {} msg('Cleared.'); draw(); }
+  });
+  root.addEventListener('change', async (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.stage != null) { list[+t.dataset.stage].stage = t.value; draw(); }
+    else if (t.dataset.next != null) { list[+t.dataset.next].next = t.value; draw(); }
+    else if (t === ck) persist();
+    else if (t.classList.contains('cft-imp') && t.files?.[0]) {
+      const r = importCsv(await t.files[0].text()); list.push(...r.list); t.value = '';
+      msg(r.list.length ? `Imported ${r.list.length} contact${r.list.length === 1 ? '' : 's'}.` + (r.skipped ? ` Skipped ${r.skipped} blank row${r.skipped === 1 ? '' : 's'}.` : '') + (r.badDates ? ` ${r.badDates} date${r.badDates === 1 ? '' : 's'} not understood (use 2026-12-31) and left empty.` : '') : 'No contacts found. The first row must be headings such as Name, Company, Stage.');
+      draw();
+    }
+  });
+  (window as any).__cft = { today };
+  draw();
+</script>

@@ -13,7 +13,7 @@ order: 1371
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [function-gallery, linear-pair-solver, lp-solver, quadratic-explorer]
+related: [function-gallery, linear-pair-solver, lp-solver, quadratic-explorer, inequality-plotter]
 sources:
   - "Solving linear inequalities, interval notation and graphing half-planes are standard school algebra. Wording, pictures and examples are fibub's own; no textbook text, figures or exercises are used."
   - "Checked against sympy (solve and solve_univariate_inequality) for the one-variable and double inequalities, and against shapely for the area and corners of a shaded region."

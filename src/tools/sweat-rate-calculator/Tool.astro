@@ -1,0 +1,101 @@
+---
+// #T1206 Sweat rate calculator
+---
+<div class="tool-ui sw">
+  <section class="panel">
+    <div class="sw-row">
+      <label>Units <select data-k="u"><option value="m">Metric (kg, mL)</option><option value="i">Imperial (lb, fl oz)</option></select></label>
+      <label><span class="sw-wl">Weight before (kg)</span> <input data-k="pre" inputmode="decimal" value="70" /></label>
+      <label><span class="sw-wl">Weight after (kg)</span> <input data-k="post" inputmode="decimal" value="69" /></label>
+      <label><span class="sw-fl">Fluid drunk (mL)</span> <input data-k="drunk" inputmode="decimal" value="500" /></label>
+      <label><span class="sw-fl">Urine passed (mL)</span> <input data-k="urine" inputmode="decimal" value="0" /></label>
+      <label>Exercise time (minutes) <input data-k="min" inputmode="decimal" value="60" /></label>
+    </div>
+    <details class="sw-more"><summary>More options</summary>
+      <div class="sw-row"><label>Share of sweat to replace during exercise (%) <input data-k="share" inputmode="decimal" value="80" /></label></div>
+      <p class="sw-small">80% is a gentle default: it keeps most of the loss under 2% without drinking more than you sweat.</p>
+    </details>
+  </section>
+  <section class="panel sw-res" aria-live="polite">
+    <p class="sw-big sw-rate"></p>
+    <p class="sw-loss"></p>
+    <p class="sw-pct"></p>
+    <p class="sw-work"></p>
+    <p class="sw-plan"></p>
+    <p class="sw-after"></p>
+    <p class="sw-say"></p>
+  </section>
+  <div class="sw-btns"><button type="button" class="sw-copy">Copy result</button> <button type="button" class="sw-dl">Download text</button> <button type="button" class="sw-reset">Reset</button></div>
+  <p class="sw-fine">Method and 2% guide from the ACSM position stand on exercise and fluid replacement (Sawka et al. 2007, checked 2026-12-05); check the official source. Estimates, not medical advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sw .panel { padding: 16px; }
+  .sw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .sw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sw input, .sw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sw input:focus, .sw select:focus { border-color: var(--accent); outline: none; }
+  .sw-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .sw-big { font-size: 24px; font-weight: 700; }
+  .sw-say, .sw-small, .sw-work { color: var(--muted); font-size: 14px; }
+  .sw button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sw-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .sw-more summary { cursor: pointer; font-size: 14px; margin: 10px 0; }
+  .sw-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  const root = document.querySelector('.sw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const LB = 0.45359237, FLOZ = 0.0295735;
+  let text = '';
+  const calc = () => {
+    const imp = el('u').value === 'i';
+    const wk = imp ? LB : 1, fl = imp ? FLOZ : 0.001; // to kg, to litres
+    const pre = num(el('pre').value) * wk, post = num(el('post').value) * wk;
+    const drunk = (num(el('drunk').value) || 0) * fl, urine = (num(el('urine').value) || 0) * fl;
+    const min = num(el('min').value), share = num(el('share').value);
+    const names = ['sw-rate', 'sw-loss', 'sw-pct', 'sw-work', 'sw-plan', 'sw-after'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('sw-say').textContent = m; text = ''; };
+    if (!(pre > 0) || !(post > 0)) return bad('Type your weight before and after (numbers more than 0).');
+    if (!(min > 0) || min > 1440) return bad('Type the exercise time in minutes (more than 0, up to 1,440).');
+    if (drunk < 0 || urine < 0 || num(el('drunk').value) < 0 || num(el('urine').value) < 0) return bad('Fluid drunk and urine cannot be negative.');
+    if (pre > 500 || post > 500) return bad('That weight looks too large. Check the units.');
+    const lostKg = pre - post, hours = min / 60;
+    const sweat = lostKg + drunk - urine;
+    if (sweat < 0) return bad('Your numbers give a negative sweat loss. Check that you typed the weights the right way round, and the drinks and urine.');
+    const rate = sweat / hours, pct = (lostKg / pre) * 100;
+    const sh = Number.isFinite(share) && share >= 0 && share <= 150 ? share : 80;
+    const L = (v: number) => (imp ? `${n(v / FLOZ, 0)} fl oz` : `${n(v, 2)} L`);
+    out('sw-rate').textContent = `Sweat rate: ${n(rate, 2)} L per hour` + (imp ? ` (${n(rate / FLOZ, 0)} fl oz per hour)` : '');
+    out('sw-loss').textContent = `Total sweat: ${L(sweat)} in ${n(min, 0)} minutes.`;
+    out('sw-pct').textContent = lostKg < 0 ? `Weight change: +${n(-pct, 2)}% (you ended heavier than you started: you drank more than you sweated).`
+      : `Body mass lost: ${n(pct, 2)}% (${n(lostKg, 2)} kg). ` + (pct > 2 ? 'Above the 2% guide, where performance can start to drop.' : pct >= 1 ? 'Under the 2% guide.' : 'Well under the 2% guide.');
+    out('sw-work').textContent = `Working: (${n(pre, 2)} - ${n(post, 2)}) kg + ${n(drunk, 2)} L drunk - ${n(urine, 2)} L urine = ${n(sweat, 2)} L, ÷ ${n(hours, 2)} h.`;
+    const perH = rate * (sh / 100);
+    out('sw-plan').textContent = `Plan for next time: drink about ${L(perH)} per hour (${n(sh, 0)}% of your sweat rate), in small sips, and do not drink more than you sweat. On a similar session that keeps the loss near ${n(Math.max(0, (rate - perH) * hours / pre * 100), 1)}% of body mass.`;
+    out('sw-after').textContent = lostKg > 0 ? `After this session: to get back to your starting weight, drink about ${L(lostKg * 1.25)} to ${L(lostKg * 1.5)} over the next few hours (125% to 150% of the mass lost).` : '';
+    out('sw-say').textContent = pct >= 3 ? 'A loss this big is a lot. If you felt dizzy, confused or unwell, stop and get help. This tool is not medical advice.' : lostKg < 0 && -pct > 1 ? 'Gaining weight in a long session can be a sign of over-drinking; the ACSM advises drinking no more than you sweat.' : 'Estimates, not medical advice. Weigh the same way each time.';
+    text = [out('sw-rate'), out('sw-loss'), out('sw-pct'), out('sw-plan'), out('sw-after')].map((x) => x.textContent).filter(Boolean).join('\n');
+  };
+  const labels = () => {
+    const imp = el('u').value === 'i';
+    root.querySelectorAll('.sw-wl').forEach((s, i) => (s.textContent = `Weight ${i ? 'after' : 'before'} (${imp ? 'lb' : 'kg'})`));
+    root.querySelectorAll('.sw-fl').forEach((s, i) => (s.textContent = `${i ? 'Urine passed' : 'Fluid drunk'} (${imp ? 'fl oz' : 'mL'})`));
+  };
+  el('u').addEventListener('change', () => {
+    const imp = el('u').value === 'i';
+    for (const k of ['pre', 'post']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(imp ? v / LB : v * LB).toFixed(1)); }
+    for (const k of ['drunk', 'urine']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(imp ? (v / 1000) / FLOZ : v * FLOZ * 1000).toFixed(imp ? 1 : 0)); }
+    labels(); calc();
+  });
+  for (const k of ['pre', 'post', 'drunk', 'urine', 'min', 'share']) el(k).addEventListener('input', calc);
+  out('sw-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('sw-copy').textContent = 'Copied'; setTimeout(() => (out('sw-copy').textContent = 'Copy result'), 1500); } catch { out('sw-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('sw-dl').addEventListener('click', () => { if (!text) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' })); a.download = 'sweat-rate.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  out('sw-reset').addEventListener('click', () => { el('u').value = 'm'; el('pre').value = '70'; el('post').value = '69'; el('drunk').value = '500'; el('urine').value = '0'; el('min').value = '60'; el('share').value = '80'; labels(); calc(); });
+  labels(); calc();
+</script>

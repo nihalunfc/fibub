@@ -37,4 +37,11 @@ export default async (check) => {
   check('clock: snake split dated at 3.35 Myr (95 % 1.72 to 4.98)', near(snake.value, 3.35) && Math.abs(snake.lo - 1.72) < 0.005 && Math.abs(snake.hi - 4.98) < 0.005);
   const snakeRate = M.clockRate(0.067, 0.009853547519829335, 1.7, 0);
   check('clock: rate implied by a 1.7 Myr calibration', near(snakeRate.value, 0.019705882352941177) && Math.abs(snakeRate.lo - 0.014026) < 1e-5 && Math.abs(snakeRate.hi - 0.025386) < 1e-5);
+  // Identical sequences: -0.75 * log(1) is JavaScript's negative zero, which prints as "-0" and flips
+  // the sign of any ratio built on it.
+  const same = 'ATGCATGCATGCATGCATGC';
+  for (const model of ['p', 'jc', 'k2p']) {
+    check(`${model}: identical sequences give a plain zero distance, not -0`, Object.is(M.seqDist(same, same, model).d, 0), true);
+  }
+
 };

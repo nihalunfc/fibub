@@ -1,0 +1,105 @@
+---
+// #T1544 Quit smoking savings
+---
+<div class="tool-ui qs">
+  <section class="panel">
+    <div class="qs-fields">
+      <label>Quit date <input data-k="date" type="date" /></label>
+      <label>Cigarettes you smoked a day <input data-k="perday" inputmode="decimal" value="15" /></label>
+      <label>Price of a pack <input data-k="price" inputmode="decimal" value="16.50" /></label>
+      <label>Cigarettes in a pack <input data-k="size" inputmode="decimal" value="20" /></label>
+      <label>Money symbol <input data-k="cur" maxlength="3" value="£" /></label>
+    </div>
+    <p class="qs-fine">Use the price you really paid. The symbol is only a label; no exchange rates are used.</p>
+    <button type="button" class="btn secondary qs-reset">Reset</button>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <p class="qs-big"></p>
+    <p class="qs-say"></p>
+    <div class="qs-grid"></div>
+  </section>
+
+  <section class="panel">
+    <h3>If you stay smoke-free</h3>
+    <div class="qs-scroll"><table class="qs-proj"><thead><tr><th>Time</th><th>Money saved</th><th>Cigarettes not smoked</th></tr></thead><tbody></tbody></table></div>
+    <p class="qs-fine qs-work"></p>
+    <p class="qs-fine">Projections use today's pack price with no price rises and no interest, so real savings are likely higher.</p>
+    <button type="button" class="btn qs-copy">Copy result</button>
+  </section>
+
+  <section class="panel">
+    <h3>Official quit support</h3>
+    <p class="qs-fine">Free help to quit, from public health services. Checked 2026-12-08; check the official source.</p>
+    <ul class="qs-links">
+      <li>UK: NHS Better Health "Quit smoking" (nhs.uk/better-health/quit-smoking): a free Personal Quit Plan and the NHS Quit Smoking app.</li>
+      <li>USA: Smokefree.gov (National Cancer Institute): a quit plan, SmokefreeTXT messages, the quitSTART app and live chat.</li>
+      <li>Your doctor or pharmacist can talk through medicines that help.</li>
+    </ul>
+  </section>
+</div>
+
+<style is:inline>
+  .qs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .qs .panel { padding: 16px; min-width: 0; }
+  .qs h3 { margin: 0 0 8px; font-size: 17px; }
+  .qs-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .qs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .qs input { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .qs input:focus { border-color: var(--accent); outline: none; }
+  .qs .btn { min-height: 44px; margin-top: 8px; }
+  .qs-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .qs-big { font-size: 30px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .qs-say { margin: 6px 0 12px; color: var(--muted); font-size: 15px; }
+  .qs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .qs-grid div { border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .qs-grid b { display: block; font-size: 20px; overflow-wrap: anywhere; }
+  .qs-grid span { font-size: 13px; color: var(--muted); }
+  .qs-scroll { overflow-x: auto; }
+  .qs table { border-collapse: collapse; width: 100%; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+  .qs th, .qs td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .qs th { font-size: 13px; color: var(--muted); }
+  .qs-links { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; }
+</style>
+
+<script>
+  import { daysSince, notSmoked, saved, projection, valid, perDayCost, packsPerWeek, MS_DAY } from '../../lib/money/quit-smoking-savings';
+  const root = document.querySelector('.qs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const num = (v: string) => parseFloat(v.replace(',', '.'));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dstr = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const DEF = () => ({ date: dstr(new Date(Date.now() - 30 * MS_DAY)), perday: '15', price: '16.50', size: '20', cur: '£' });
+  let text = '';
+  const calc = () => {
+    const cur = el('cur').value;
+    const m = (n: number) => cur + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const c = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const out = (msg: string) => { q('.qs-big').textContent = ''; q('.qs-say').textContent = msg; q('.qs-grid').innerHTML = ''; q('.qs-proj tbody').innerHTML = ''; q('.qs-work').textContent = ''; text = ''; };
+    const dv = el('date').value; if (!dv) return out('Pick your quit date.');
+    const [y, mo, d] = dv.split('-').map(Number); const quit = new Date(y, mo - 1, d).getTime();
+    const now = Date.now();
+    const i = { days: daysSince(quit, now), perDay: num(el('perday').value), packPrice: num(el('price').value), packSize: num(el('size').value) };
+    if (quit > now) return out('That date is in the future. Pick today or an earlier day.');
+    if (!(i.perDay > 0)) return out('Type how many cigarettes you smoked a day (more than 0).');
+    if (!(i.packSize > 0)) return out('Type how many cigarettes are in a pack (more than 0).');
+    if (!(i.packPrice >= 0)) return out('Type the price of a pack (0 or more).');
+    if (i.perDay > 500 || i.packPrice > 100000 || i.packSize > 500 || !valid(i)) return out('Those numbers look too large. Please check them.');
+    const s = saved(i), n = notSmoked(i), whole = Math.floor(i.days);
+    q('.qs-big').textContent = `${m(s)} saved`;
+    q('.qs-say').textContent = `${c(n)} cigarettes not smoked in ${whole} day${whole === 1 ? '' : 's'} since you quit.`;
+    const tiles: [string, string][] = [[m(perDayCost(i)), 'per day'], [m(perDayCost(i) * 7), 'per week'], [m(perDayCost(i) * 365 / 12), 'per month'], [packsPerWeek(i).toLocaleString('en-US', { maximumFractionDigits: 1 }), 'packs a week']];
+    q('.qs-grid').innerHTML = ''; for (const [b, l] of tiles) { const dv2 = document.createElement('div'); const bb = document.createElement('b'); bb.textContent = b; const sp = document.createElement('span'); sp.textContent = l; dv2.append(bb, sp); q('.qs-grid').append(dv2); }
+    const tb = q('.qs-proj tbody'); tb.innerHTML = '';
+    const rows: string[] = [];
+    for (const yr of [1, 5, 10]) { const tr = document.createElement('tr'); const cells = [`${yr} year${yr > 1 ? 's' : ''}`, m(projection(i, yr)), c(yr * 365 * i.perDay)]; rows.push(`${cells[0]}: ${cells[1]}`); for (const t of cells) { const td = document.createElement('td'); td.textContent = t; tr.append(td); } tb.append(tr); }
+    q('.qs-work').textContent = `Working: ${m(i.packPrice)} ÷ ${c(i.packSize)} = ${m(i.packPrice / i.packSize)} a cigarette × ${i.perDay} a day = ${m(perDayCost(i))} a day.`;
+    text = `Quit smoking: ${m(s)} saved and ${c(n)} cigarettes not smoked in ${whole} days. ${rows.join('; ')}.`;
+  };
+  const set = (o: Record<string, string>) => { for (const k in o) el(k).value = o[k]; calc(); };
+  root.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
+  q('.qs-reset').addEventListener('click', () => set(DEF()));
+  q('.qs-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.qs-copy').textContent = 'Copied'; setTimeout(() => (q('.qs-copy').textContent = 'Copy result'), 1500); } catch {} });
+  set(DEF());
+</script>

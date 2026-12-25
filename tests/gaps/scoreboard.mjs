@@ -1,0 +1,33 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/scoreboard.ts';
+
+let b = L.newBoard(2);
+eq(b.teams.length, 2, 'two teams');
+b = L.change(b, 0, 3); b = L.change(b, 0, 2); b = L.change(b, 1, 1); b = L.change(b, 1, -1);
+eq(b.teams.map((t) => t.score), [5, 0], 'scores add up');
+b = L.undo(b);
+eq(b.teams.map((t) => t.score), [5, 1], 'undo the last -1');
+b = L.setPeriod(b, 1); eq(b.period, 2, 'period 2');
+b = L.undo(b); eq(b.period, 1, 'undo period');
+eq(L.leaders(b), [0], 'leader is team 1');
+eq(L.newBoard(20).teams.length, 8, 'at most 8');
+eq(L.newBoard(1).teams.length, 2, 'at least 2');
+eq(L.resize(b, 4).teams.length, 4, 'resize up');
+eq(L.reset(b).teams.map((t) => t.score), [0, 0], 'reset');
+eq(L.change(b, 0, 0), b, 'zero step ignored');
+
+let c = L.newClock(true, 600000);
+c = L.start(c, 1000);
+near(L.shown(c, 31000), 570000, 0, 'count down 30 s from 10:00');
+c = L.stop(c, 31000);
+near(L.shown(c, 99999), 570000, 0, 'stopped clock holds');
+c = L.start(c, 100000);
+near(L.shown(c, 110000), 560000, 0, 'resumes from where it stopped');
+ok(L.isDone(L.start(L.newClock(true, 5000), 0), 6000), 'down clock finishes');
+let u = L.start(L.newClock(false, 0), 0);
+near(L.shown(u, 65000), 65000, 0, 'count up');
+eq(L.fmt(65000), '1:05', 'fmt m:ss');
+eq(L.fmt(3725000), '1:02:05', 'fmt h:mm:ss');
+near(L.parseTime('10:00'), 600000, 0, 'parse m:ss');
+near(L.parseTime('12'), 720000, 0, 'parse minutes');
+ok(Number.isNaN(L.parseTime('abc')), 'bad time');

@@ -1,0 +1,253 @@
+---
+// #T1390 Power towers: x^x^x^..., the Lambert W limit, the period-2 split, real heights and the complex escape picture.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax tt">
+  <div class="ax-card">
+    <label class="tt-w">Example <select class="tt-ex" aria-label="Example"></select></label>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="tt-w">x (the number in the tower) <input class="tt-x" inputmode="decimal" value="1.41421356" spellcheck="false" autocomplete="off" aria-label="x" /></label>
+      <label class="tt-w tt-nw">Height n <input class="tt-n" inputmode="numeric" value="30" aria-label="Height n" /></label>
+    </div>
+    <input type="range" class="tt-xs" min="0.02" max="1.6" step="0.001" value="1.414" aria-label="Slide x" />
+    <p class="ax-help tt-note" aria-live="polite"></p>
+    <p class="ax-err tt-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="tt-facts" aria-live="polite"></div>
+    <div class="ax-seg" role="group" aria-label="View" style="margin-top:12px">
+      <button type="button" data-v="tower" aria-pressed="true">Tower</button>
+      <button type="button" data-v="web" aria-pressed="false">Cobweb</button>
+      <button type="button" data-v="real" aria-pressed="false">Real heights</button>
+      <button type="button" data-v="cplx" aria-pressed="false">Complex c^z</button>
+    </div>
+    <div class="tt-view tt-tower">
+      <canvas class="tt-c1" role="img" aria-label="Tower values by height"></canvas>
+      <p class="ax-help tt-trace1">Tap or move over the graph to read a height.</p>
+    </div>
+    <div class="tt-view tt-web" hidden>
+      <canvas class="tt-c2" role="img" aria-label="Cobweb diagram of y = x^t"></canvas>
+      <p class="ax-help">Blue curve: y = x^t. Dashed line: y = t. Each step goes up to the curve and across to the line. Where they cross is the limit; if the path spirals in, the tower converges.</p>
+    </div>
+    <div class="tt-view tt-real" hidden>
+      <label class="tt-sl">Height h <input type="range" class="tt-h" min="-1.9" max="4" step="0.01" value="0.5" /><output class="tt-ho"></output></label>
+      <canvas class="tt-c3" role="img" aria-label="Real-height tetration, linear and quadratic extensions"></canvas>
+      <p class="ax-help tt-hnote"></p>
+    </div>
+    <div class="tt-view tt-cplx" hidden>
+      <canvas class="tt-c4" role="img" aria-label="Escape picture of z to c^z over the c plane"></canvas>
+      <p class="ax-help tt-trace4">Tap the picture to choose a complex number c. Colour: how quickly the tower of c escapes (dark: it stays). The vertical line is c = e^(1/e).</p>
+    </div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary tt-png">PNG</button>
+      <button type="button" class="btn secondary tt-csv">CSV</button>
+      <button type="button" class="btn secondary tt-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .tt-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 200px; }
+  .tt-w input, .tt-w select { max-width: 100%; font-size: 17px; }
+  .tt-nw { flex: 0 1 8em; }
+  .tt-xs { width: 100%; margin-top: 10px; accent-color: var(--accent); }
+  .tt-facts { display: grid; gap: 6px; font-size: 16px; overflow-wrap: anywhere; }
+  .tt-facts p { margin: 0; }
+  .tt-view canvas { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .tt-sl { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 12px; font-size: 15px; }
+  .tt-sl input { flex: 1 1 10em; accent-color: var(--accent); }
+  .tt-sl output { flex: 0 0 3em; }
+  .tt-warn { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/tetration';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Ex = { id: string; label: string; x: string; n?: number; view?: string; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'sqrt2', label: '√2: the tower climbs to 2', x: '1.41421356237', note: 'The famous puzzle: √2^√2^√2... never passes 2. The limit solves y = x^y, and y = 2 does: √2^2 = 2.' },
+    { id: 'x11', label: '1.1: quick and calm', x: '1.1', note: 'For x just above 1 the tower creeps up to about 1.11 within a handful of steps.' },
+    { id: 'half', label: '0.5: a spiral in', x: '0.5', view: 'web', note: 'Below 1 the tower overshoots and undershoots, spiralling in to 0.641186 (the cobweb view shows the spiral).' },
+    { id: 'one', label: '1: the boring tower', x: '1', note: 'Every power of 1 is 1.' },
+    { id: 'top', label: 'The top edge, e^(1/e) = 1.4447', x: '1.44466786100977', n: 60, note: 'The largest x that still converges. The limit is exactly e, but the approach is painfully slow: the multiplier is 1.' },
+    { id: 'over', label: 'Broken: 1.5 blows up', x: '1.5', n: 12, broken: true, note: 'Just past e^(1/e) the curve y = x^t sits above the line y = t everywhere, so the tower never settles and passes every bound.' },
+    { id: 'two', label: 'Broken: 2 reaches 65536 then overflows', x: '2', n: 8, broken: true, note: 'Heights 1 to 4 give 2, 4, 16, 65536; height 5 is 2^65536, far past what any calculator holds. The tool says infinity, not a number.' },
+    { id: 'bottom', label: 'The bottom edge, e^-e = 0.0660', x: '0.06598803584531', n: 80, note: 'The smallest x with a single limit, 1/e. The multiplier is -1: the approach flips sign each step and is slow.' },
+    { id: 'period2', label: 'Broken: 0.05 never settles (period 2)', x: '0.05', n: 40, broken: true, note: 'Below e^-e the tower alternates between two values forever, a = x^b and b = x^a. This is a period-doubling, the first step of the route to chaos.' },
+    { id: 'tiny', label: 'Broken: 0.01 swings between near 0 and near 1', x: '0.01', n: 40, broken: true, note: 'The two values pull apart as x shrinks: about 0.013 and 0.94.' },
+    { id: 'neg', label: 'Broken: -2 leaves the real numbers', x: '-2', n: 6, broken: true, note: '(-2)^(-2) = 0.25, but (-2)^0.25 is not a real number. A negative base only works for whole-number exponents, so the tower breaks at height 3.' },
+    { id: 'real', label: 'Real height: half a power of 2', x: '2', view: 'real', note: 'What is the tower of height 1/2? The linear and quadratic rules give different answers (1.414 and 1.459): the height is not pinned down by the rule ^(h+1)x = x^(^h x).' },
+    { id: 'fractal', label: 'The complex picture z → c^z', x: '1.3', view: 'cplx', note: 'Take any complex c and iterate z → c^z from 1. The bounded region (dark) is bounded on the right at e^(1/e): the real line is a slice through it.' },
+  ];
+  const root = document.querySelector('.tt') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const sel = q<HTMLSelectElement>('.tt-ex'); EX.forEach((e) => sel.append(new Option(e.label, e.id)));
+  let view = 'tower', x = 1.41421356237, n = 30, text = '', rows: (string | number)[][] = [], cr = 1.3, ci = 0;
+  const fmt = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 1e9 || (Math.abs(v) < 1e-5 && v !== 0) ? v.toExponential(6) : String(+v.toPrecision(10))) : v > 0 ? 'infinity' : v < 0 ? '-infinity' : 'not a real number');
+  const err = (m: string) => { const e = q('.tt-err'); e.textContent = m; e.hidden = !m; };
+
+  function readInputs(): boolean {
+    const xs = q<HTMLInputElement>('.tt-x').value.trim().replace(',', '.').replace('−', '-');
+    const xv = Number(xs);
+    if (!xs || !Number.isFinite(xv)) { err('Type a number for x, such as 1.41 or 0.5.'); return false; }
+    x = xv; const nv = Math.floor(Number(q<HTMLInputElement>('.tt-n').value));
+    n = Number.isFinite(nv) ? Math.max(1, Math.min(2000, nv)) : 30;
+    err(''); return true;
+  }
+  function facts() {
+    const box = q('.tt-facts'); box.innerHTML = ''; const lines: string[] = [];
+    const add = (t: string, cls = '') => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; box.append(p); lines.push(t); };
+    if (!(x > 0)) { add(`x = ${fmt(x)}: a power tower needs a positive x here. A negative base has real powers only for whole-number exponents, so ${x === 0 ? '0^0 is not defined' : 'the tower leaves the real numbers after a few heights'}.`, 'tt-warn'); const p = T.towerPath(x, 6); add('Heights 0 to 6: ' + p.map((v) => fmt(v)).join(', ')); text = lines.join('\n'); return; }
+    const f = T.fate(x);
+    if (f === 'converges') {
+      const L = T.towerLimit(x), m = T.multiplier(x), s = T.stepsToConverge(x);
+      add(`x = ${sig(x, 8)}: the infinite tower converges to ${fmt(L)}   [limit = -W(-ln x) / ln x, W is Lambert's function].`);
+      add(`Check: x^limit = ${fmt(Math.pow(x, L))}.  Multiplier ln(x) × limit = ${m.toFixed(5)}: the pull towards the limit each step (size below 1 means converging).`);
+      add(s > 0 ? `Within 1e-9 of the limit after ${s} steps.` : 'Not within 1e-9 after 100000 steps (the multiplier is almost 1 in size).');
+      if (Math.abs(Math.abs(m) - 1) < 0.01) add('This x is within 1 % of an edge of the range: the pull is almost nothing, so convergence is very slow.', 'tt-warn');
+    } else if (f === 'diverges') {
+      add(`x = ${sig(x, 8)} is above e^(1/e) = ${T.E_INV_E.toFixed(8)}: the tower grows without bound (the curve y = x^t stays above the line y = t).`, 'tt-warn');
+    } else if (f === 'period2') {
+      const [a, b] = T.period2(x);
+      add(`x = ${sig(x, 8)} is below e^-e = ${T.E_NEG_E.toFixed(8)}: the tower never settles. It alternates between ${fmt(a)} and ${fmt(b)}.`, 'tt-warn');
+      add(`Check: x^${sig(a, 6)} = ${fmt(Math.pow(x, a))} and x^${sig(b, 6)} = ${fmt(Math.pow(x, b))}.`);
+    }
+    const p = T.towerPath(x, Math.min(n, 8)); add(`Heights 0 to ${p.length - 1}: ${p.map((v) => fmt(v)).join(', ')}`);
+    text = lines.join('\n');
+  }
+  // ---- drawing helpers ----
+  let W = 600;
+  function ctxOf(c: HTMLCanvasElement, hFrac: number) {
+    W = Math.max(260, Math.min(680, Math.round(c.parentElement!.clientWidth - 2))); const H = Math.round(W * hFrac), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w: W, h: H };
+  }
+  type Pal = ReturnType<typeof pagePalette>;
+  function ticks(lo: number, hi: number, k = 5) { const span = hi - lo, raw = span / k, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!; const out: number[] = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(12)); return out; }
+  function frame(g: CanvasRenderingContext2D, pal: Pal, w: number, h: number, x0: number, x1: number, y0: number, y1: number, m = { l: 40, r: 10, t: 12, b: 26 }) {
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    const X = (v: number) => m.l + ((v - x0) / (x1 - x0)) * (w - m.l - m.r), Y = (v: number) => h - m.b - ((v - y0) / (y1 - y0)) * (h - m.t - m.b);
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.font = '11px system-ui, sans-serif';
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of ticks(y0, y1, 5)) { g.beginPath(); g.moveTo(m.l, Y(t)); g.lineTo(w - m.r, Y(t)); g.stroke(); g.fillText(String(t), m.l - 4, Y(t)); }
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (const t of ticks(x0, x1, 6)) { g.beginPath(); g.moveTo(X(t), m.t); g.lineTo(X(t), h - m.b); g.stroke(); g.fillText(String(t), X(t), h - m.b + 5); }
+    return { X, Y, m };
+  }
+  const label = (g: CanvasRenderingContext2D, pal: Pal, t: string, px: number, py: number, w: number, color = pal.muted) => { g.fillStyle = color; g.font = '11.5px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(t, px, py, w); };
+
+
+  function drawTower(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    if (!(x > 0)) { g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); label(g, pal, 'No real tower for x ≤ 0.', 12, 14, w - 24); return; }
+    const path = T.towerPath(x, Math.min(n, 400)), fin = path.filter((v) => Number.isFinite(v)), f = T.fate(x);
+    const L = f === 'converges' ? T.towerLimit(x) : NaN, pr = f === 'period2' ? T.period2(x) : null;
+    let hi = Math.max(1.2, f === 'converges' ? L * 1.35 : pr ? pr[1] * 1.2 : 4); if (f === 'diverges') hi = Math.min(Math.max(...fin.slice(0, 6)) * 1.1, 40);
+    hi = Math.max(hi, Math.min(Math.max(...fin.slice(0, f === 'diverges' ? 1 : 3), 1), hi * 2));
+    const K = path.length - 1, { X, Y } = frame(g, pal, w, h, 0, Math.max(K, 1), 0, hi);
+    const dash = (v: number, col: string, t: string) => { g.strokeStyle = col; g.setLineDash([5, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(X(0), Y(v)); g.lineTo(X(K), Y(v)); g.stroke(); g.setLineDash([]); label(g, pal, t, X(0) + 6, Y(v) - 15, w - 60, col); };
+    if (Number.isFinite(L)) dash(L, pal.accent2, 'limit ' + sig(L, 6)); if (pr) { dash(pr[0], pal.accent2, 'low ' + sig(pr[0], 5)); dash(pr[1], pal.accent2, 'high ' + sig(pr[1], 5)); }
+    g.strokeStyle = pal.accent; g.lineWidth = 2; g.beginPath(); let pen = false; path.forEach((v, k) => { if (!Number.isFinite(v) || v > hi * 3) { pen = false; return; } const px = X(k), py = Y(Math.min(v, hi * 1.08)); if (pen) g.lineTo(px, py); else g.moveTo(px, py); pen = true; }); g.stroke();
+    g.fillStyle = pal.accent; path.forEach((v, k) => { if (Number.isFinite(v) && v <= hi && (K <= 60 || k % Math.ceil(K / 60) === 0)) { g.beginPath(); g.arc(X(k), Y(v), K > 40 ? 2.2 : 3.4, 0, 7); g.fill(); } });
+    const off = path.findIndex((v) => !Number.isFinite(v) || v > hi); if (off > 0) label(g, pal, `off the chart from height ${off}`, w - 190, 12, 180, pal.bad);
+    label(g, pal, 'height k (across) and the tower of height k (up)', 46, 2, w - 56);
+  }
+  function drawWeb(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    if (!(x > 0)) { g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); label(g, pal, 'No real tower for x ≤ 0.', 12, 14, w - 24); return; }
+    const f = T.fate(x), L = f === 'converges' ? T.towerLimit(x) : NaN, pr = f === 'period2' ? T.period2(x) : null;
+    const hi = f === 'diverges' ? 4 : Math.max(1.5, (Number.isFinite(L) ? L : pr ? pr[1] : 1) * 1.3);
+    const { X, Y } = frame(g, pal, w, h, 0, hi, 0, hi, { l: 34, r: 10, t: 10, b: 24 });
+    g.strokeStyle = pal.muted; g.setLineDash([5, 4]); g.lineWidth = 1.4; g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(hi), Y(hi)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = pal.accent; g.lineWidth = 2.2; g.beginPath(); let pen = false; for (let i = 0; i <= 240; i++) { const t = (hi * i) / 240, v = Math.pow(x, t); if (!(v <= hi * 1.5)) { pen = false; continue; } if (pen) g.lineTo(X(t), Y(v)); else g.moveTo(X(t), Y(v)); pen = true; } g.stroke();
+    g.strokeStyle = pal.accent2; g.lineWidth = 1.4; g.beginPath(); let t = 1; g.moveTo(X(t), Y(0));
+    for (let i = 0; i < Math.min(60, n); i++) { const v = Math.pow(x, t); if (!(v <= hi * 1.5)) break; g.lineTo(X(t), Y(v)); g.lineTo(X(v), Y(v)); t = v; } g.stroke();
+    if (Number.isFinite(L)) { g.fillStyle = pal.ink; g.beginPath(); g.arc(X(L), Y(L), 4.5, 0, 7); g.fill(); label(g, pal, 'limit ' + sig(L, 5), Math.min(X(L) + 8, w - 90), Y(L) + 4, 90, pal.ink); }
+    label(g, pal, 'start at t = 1', X(1) + 4, Y(0) - 16, 100, pal.accent2);
+  }
+  function drawReal(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const hs = Number(q<HTMLInputElement>('.tt-h').value); q('.tt-ho').textContent = String(hs);
+    if (!(x > 0)) { g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); label(g, pal, 'Real heights need x > 0.', 12, 14, w - 24); q('.tt-hnote').textContent = ''; return; }
+    const H1 = 3.5, ymax = Math.min(12, Math.max(2.5, T.realTet(x, H1) * 1.05));
+    const { X, Y } = frame(g, pal, w, h, -2, H1, -1, ymax);
+    const line = (k: 'linear' | 'quadratic', col: string, dashed: boolean) => { g.strokeStyle = col; g.lineWidth = 2.2; g.setLineDash(dashed ? [6, 4] : []); g.beginPath(); let pen = false; for (let i = 0; i <= 300; i++) { const hh = -1.995 + ((H1 + 1.995) * i) / 300, v = T.realTet(x, hh, k); if (!Number.isFinite(v) || v > ymax * 1.2 || v < -1.2) { pen = false; continue; } if (pen) g.lineTo(X(hh), Y(v)); else g.moveTo(X(hh), Y(v)); pen = true; } g.stroke(); g.setLineDash([]); };
+    line('quadratic', pal.accent2, true); line('linear', pal.accent, false);
+    g.fillStyle = pal.ink; for (let k = -1; k <= 3; k++) { const v = T.realTet(x, k); if (Number.isFinite(v) && v <= ymax) { g.beginPath(); g.arc(X(k), Y(v), 4, 0, 7); g.fill(); } }
+    const a = T.realTet(x, hs, 'linear'), b = T.realTet(x, hs, 'quadratic');
+    g.strokeStyle = pal.muted; g.lineWidth = 1; g.beginPath(); g.moveTo(X(hs), Y(-1)); g.lineTo(X(hs), Y(ymax)); g.stroke();
+    label(g, pal, '— linear rule    - - quadratic rule    ● whole heights', 44, 2, w - 54);
+    q('.tt-hnote').textContent = `Height ${hs}: linear ${fmt(a)}, quadratic ${fmt(b)}${Math.abs(a - b) > 1e-9 ? `, they differ by ${sig(Math.abs(a - b), 3)}.` : ', the same here (a whole height).'} Both obey ^(h+1)x = x^(^h x); the rule alone cannot choose between them (Kneser's analytic version is a third).`;
+    text = q('.tt-hnote').textContent!;
+  }
+  const RE0 = -3.2, RE1 = 3.4, IM1 = 2.6;
+  function drawCplx(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal, c: HTMLCanvasElement) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1), pw = Math.round(w * dpr), ph = Math.round(h * dpr), img = g.createImageData(pw, ph), d = img.data;
+    const dark = pal.bg !== '#ffffff'; const MAXIT = 60;
+    for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) {
+      const re = RE0 + (i / pw) * (RE1 - RE0), im = IM1 - (j / ph) * 2 * IM1, k = T.escapeCount(re, im, MAXIT), o = (j * pw + i) * 4;
+      let r: number, gg: number, b: number;
+      if (k < 0) { r = gg = b = dark ? 30 : 25; } else { const u = Math.min(1, Math.log(k + 1) / Math.log(30)); // light = fast escape; viridis-like ramp
+        const a = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], p = u * 4, s = Math.min(3, Math.floor(p)), f = p - s; r = a[s][0] + (a[s + 1][0] - a[s][0]) * f; gg = a[s][1] + (a[s + 1][1] - a[s][1]) * f; b = a[s][2] + (a[s + 1][2] - a[s][2]) * f; }
+      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+    }
+    const tmp = document.createElement('canvas'); tmp.width = pw; tmp.height = ph; tmp.getContext('2d')!.putImageData(img, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tmp, 0, 0); g.restore(); void c;
+    const X = (re: number) => ((re - RE0) / (RE1 - RE0)) * w, Y = (im: number) => ((IM1 - im) / (2 * IM1)) * h;
+    g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(T.E_INV_E), 0); g.lineTo(X(T.E_INV_E), h); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#ffffff'; g.globalAlpha = 0.6; g.beginPath(); g.moveTo(X(RE0), Y(0)); g.lineTo(X(RE1), Y(0)); g.moveTo(X(0), 0); g.lineTo(X(0), h); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); g.arc(X(cr), Y(ci), 5.5, 0, 7); g.stroke(); g.fill();
+    g.font = '11px system-ui, sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('real axis →, imaginary ↑; dashed: e^(1/e)', 6, 6, w - 12);
+  }
+  function cplxReadout() {
+    const k = T.escapeCount(cr, ci, 400); const s = `c = ${sig(cr, 4)} ${ci < 0 ? '-' : '+'} ${sig(Math.abs(ci), 4)}i: ` + (k < 0 ? 'the tower stays bounded (settles to a point or a cycle).' : `the tower escapes to infinity after ${k} steps.`);
+    q('.tt-trace4').textContent = s;
+  }
+  function paint() {
+    const pal = pagePalette();
+    if (view === 'tower') { const c = ctxOf(q('.tt-c1'), 0.62); drawTower(c.g, c.w, c.h, pal); }
+    else if (view === 'web') { const c = ctxOf(q('.tt-c2'), 0.85); drawWeb(c.g, c.w, c.h, pal); }
+    else if (view === 'real') { const c = ctxOf(q('.tt-c3'), 0.65); drawReal(c.g, c.w, c.h, pal); }
+    else { const cv = q<HTMLCanvasElement>('.tt-c4'), c = ctxOf(cv, (2 * IM1) / (RE1 - RE0)); drawCplx(c.g, c.w, c.h, pal, cv); cplxReadout(); }
+  }
+  function run() {
+    if (!readInputs()) return;
+    facts(); paint();
+    rows = [['k', 'tower of height k']]; T.towerPath(x, Math.min(n, 400)).forEach((v, k) => rows.push([k, Number.isFinite(v) ? v : 'overflow']));
+  }
+  function loadExample(id: string) {
+    const e = EX.find((v) => v.id === id)!; sel.value = id;
+    q<HTMLInputElement>('.tt-x').value = e.x; q<HTMLInputElement>('.tt-n').value = String(e.n ?? 30);
+    const xv = Number(e.x); if (Number.isFinite(xv)) q<HTMLInputElement>('.tt-xs').value = String(Math.max(0.02, Math.min(1.6, xv)));
+    if (e.view === 'cplx') { cr = xv; ci = 0; }
+    q('.tt-note').textContent = (e.broken ? 'Broken case. ' : '') + e.note;
+    setView(e.view ?? 'tower');
+  }
+  function setView(v: string) {
+    view = v; root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    for (const k of ['tower', 'web', 'real', 'cplx']) q('.tt-' + k).hidden = k !== v; run();
+  }
+  // ---- events ----
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.addEventListener('input', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.matches('.tt-x')) { const v = Number((t as HTMLInputElement).value.replace(',', '.')); if (Number.isFinite(v)) q<HTMLInputElement>('.tt-xs').value = String(Math.max(0.02, Math.min(1.6, v))); q('.tt-note').textContent = ''; run(); }
+    else if (t.matches('.tt-xs')) { q<HTMLInputElement>('.tt-x').value = (t as HTMLInputElement).value; q('.tt-note').textContent = ''; run(); }
+    else if (t.matches('.tt-n')) run(); else if (t.matches('.tt-h')) paint();
+  });
+  root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v!)));
+  const c1 = q<HTMLCanvasElement>('.tt-c1');
+  const read1 = (ev: PointerEvent) => { if (!(x > 0)) return; const r = c1.getBoundingClientRect(), path = T.towerPath(x, Math.min(n, 400)), K = path.length - 1, k = Math.max(0, Math.min(K, Math.round(((ev.clientX - r.left - 40) / (r.width - 50)) * K))); q('.tt-trace1').textContent = `height ${k}: ${fmt(path[k])}`; };
+  c1.addEventListener('pointermove', read1); c1.addEventListener('pointerdown', read1);
+  const c4 = q<HTMLCanvasElement>('.tt-c4');
+  c4.addEventListener('pointerdown', (ev) => { const r = c4.getBoundingClientRect(); cr = RE0 + ((ev.clientX - r.left) / r.width) * (RE1 - RE0); ci = IM1 - ((ev.clientY - r.top) / r.height) * 2 * IM1; paint(); });
+  q('.tt-csv').addEventListener('click', () => { if (rows.length) save(new Blob([csv(rows)], { type: 'text/csv' }), 'power-tower.csv', 'text/csv'); });
+  q('.tt-copy').addEventListener('click', async () => { const b = q('.tt-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.tt-png').addEventListener('click', () => {
+    const cv = q<HTMLCanvasElement>(view === 'tower' ? '.tt-c1' : view === 'web' ? '.tt-c2' : view === 'real' ? '.tt-c3' : '.tt-c4');
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + 80; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 80);
+    g.fillStyle = '#000'; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`Power tower of x = ${sig(x, 6)}   (fibub.com)`, 14, 40);
+    c.toBlob((b) => { if (b) save(b, 'power-tower.png', 'image/png'); });
+  });
+  new ResizeObserver(() => { if (view !== 'cplx') paint(); }).observe(q('.tt-tower'));
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('sqrt2');
+</script>

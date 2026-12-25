@@ -1,0 +1,177 @@
+---
+// #T1261 Packing list maker
+---
+<div class="tool-ui pk">
+  <section class="panel">
+    <p class="pk-lab">Kind of trip (pick one or more)</p>
+    <p class="pk-types">
+      <button type="button" data-t="beach" aria-pressed="true">Beach</button>
+      <button type="button" data-t="business" aria-pressed="false">Business</button>
+      <button type="button" data-t="winter" aria-pressed="false">Winter</button>
+      <button type="button" data-t="camping" aria-pressed="false">Camping</button>
+      <button type="button" data-t="baby" aria-pressed="false">With a baby</button>
+    </p>
+    <div class="pk-fields">
+      <label>Days away<input data-k="days" type="number" inputmode="numeric" min="1" max="90" step="1" value="7" /></label>
+      <label>Weather<select data-k="weather"><option value="hot">Hot and sunny</option><option value="mild" selected>Mild</option><option value="cold">Cold</option><option value="rainy">Rainy</option></select></label>
+      <label>Can you wash clothes there?<select data-k="laundry"><option value="no" selected>No</option><option value="yes">Yes (pack for 7 days at most)</option></select></label>
+    </div>
+    <p class="pk-err" aria-live="polite"></p>
+  </section>
+  <section class="panel pk-sheet">
+    <p class="pk-title"></p>
+    <p class="pk-progress" aria-live="polite"></p>
+    <div class="pk-groups"></div>
+    <form class="pk-add" autocomplete="off">
+      <label>Add your own item<input data-k="cname" type="text" maxlength="60" placeholder="e.g. Camera" /></label>
+      <label>How many<input data-k="cqty" type="number" inputmode="numeric" min="1" max="999" value="1" /></label>
+      <button type="submit" class="btn secondary">Add</button>
+    </form>
+  </section>
+  <section class="panel">
+    <p class="pk-btns">
+      <button type="button" class="btn pk-copy">Copy list as text</button>
+      <button type="button" class="btn secondary pk-print">Print list</button>
+      <button type="button" class="btn secondary pk-untick">Untick all</button>
+      <button type="button" class="btn secondary pk-clear">Clear saved list</button>
+    </p>
+    <label class="pk-check"><input type="checkbox" data-k="keep" /> Keep on this device</label>
+    <p class="pk-fine">Quantities are common rules of thumb, not rules: change them to suit you. Your ticks and extra items stay in this tab only and are gone when you close it. Tick the box to keep them in this browser for next time. They never leave your device. "Clear saved list" wipes them.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .pk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .pk .panel { padding: 16px; }
+  .pk-lab { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+  .pk-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+  .pk-types button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .pk-types button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .pk-fields { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 640px) { .pk-fields { grid-template-columns: repeat(3, 1fr); } }
+  .pk label { display: grid; gap: 4px; font-size: 14px; min-width: 0; }
+  .pk input[type="number"], .pk input[type="text"], .pk select { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .pk-err { margin: 6px 0 0; color: var(--bad); font-weight: 600; }
+  .pk-title { margin: 0; font-size: 18px; font-weight: 650; }
+  .pk-progress { margin: 4px 0 8px; font-size: 14px; color: var(--muted); }
+  .pk-groups h3 { font-size: 15px; margin: 14px 0 4px; }
+  .pk-groups ul { list-style: none; padding: 0; margin: 0; }
+  .pk-groups li label { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); font-size: 16px; }
+  .pk-groups li input { width: 24px; height: 24px; flex: none; }
+  .pk-groups li .q { font-weight: 700; min-width: 2.5em; font-variant-numeric: tabular-nums; }
+  .pk-groups li.on label { text-decoration: line-through; color: var(--muted); }
+  .pk-add { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: end; margin-top: 16px; }
+  .pk-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+  .pk-check { display: flex !important; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-weight: 600; font-size: 15px !important; }
+  .pk-check input { width: 20px; height: 20px; }
+  .pk-fine { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  @media print {
+    body * { visibility: hidden; }
+    .pk-sheet, .pk-sheet * { visibility: visible; }
+    .pk-sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
+    .pk-add { display: none; }
+    .pk-groups li.on label { color: #000; }
+  }
+</style>
+
+<script>
+  import { build, clothesDays, MAX_DAYS, TYPE_NAMES, type TripType, type Weather } from '../../lib/packing/packing-list-maker';
+  const root = document.querySelector('.pk') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const KEY = 'fibub-packing-v1';
+  const types = new Set<TripType>(['beach']);
+  let ticks = new Set<string>();
+  let custom: { name: string; qty: number }[] = [];
+  let text = '';
+
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.types)) {
+      types.clear(); s.types.forEach((t: TripType) => TYPE_NAMES[t] && types.add(t));
+      inp('days').value = String(Math.min(MAX_DAYS, Math.max(1, +s.days || 7)));
+      if (['hot', 'mild', 'cold', 'rainy'].includes(s.weather)) inp('weather').value = s.weather;
+      inp('laundry').value = s.laundry ? 'yes' : 'no';
+      ticks = new Set((s.ticks || []).filter((x: any) => typeof x === 'string'));
+      custom = (s.custom || []).filter((x: any) => x && typeof x.name === 'string').slice(0, 50).map((x: any) => ({ name: x.name.slice(0, 60), qty: Math.min(999, Math.max(1, +x.qty || 1)) }));
+      inp('keep').checked = true;
+      root.querySelectorAll('.pk-types button').forEach((b) => b.setAttribute('aria-pressed', String(types.has((b as HTMLElement).dataset.t as TripType))));
+    }
+  } catch {}
+  const save = () => {
+    try {
+      if (inp('keep').checked) localStorage.setItem(KEY, JSON.stringify({ types: [...types], days: +inp('days').value, weather: inp('weather').value, laundry: inp('laundry').value === 'yes', ticks: [...ticks], custom }));
+      else localStorage.removeItem(KEY);
+    } catch {}
+  };
+
+  const render = () => {
+    const days = Number(inp('days').value);
+    const err = $('.pk-err'), groupsEl = $('.pk-groups');
+    err.textContent = '';
+    if (!inp('days').value || !isFinite(days) || days < 1 || Math.floor(days) !== days) { err.textContent = 'Type the number of days away, a whole number from 1 to 90.'; groupsEl.innerHTML = ''; $('.pk-title').textContent = ''; $('.pk-progress').textContent = ''; text = ''; return; }
+    if (days > MAX_DAYS) { err.textContent = `For trips over ${MAX_DAYS} days, plan in blocks: pick ${MAX_DAYS} or fewer days and wash on the way.`; groupsEl.innerHTML = ''; $('.pk-title').textContent = ''; $('.pk-progress').textContent = ''; text = ''; return; }
+    if (!types.size) { err.textContent = 'Pick at least one kind of trip.'; groupsEl.innerHTML = ''; return; }
+    const laundry = inp('laundry').value === 'yes', weather = inp('weather').value as Weather;
+    const groups = build({ types: [...types], days, weather, laundry });
+    if (custom.length) groups.push({ cat: 'Your own items', items: custom });
+    const wl = { hot: 'hot', mild: 'mild', cold: 'cold', rainy: 'rainy' }[weather];
+    const title = `${[...types].map((t) => TYPE_NAMES[t]).join(' + ')} trip, ${days} day${days === 1 ? '' : 's'}, ${wl} weather`;
+    $('.pk-title').textContent = title;
+    groupsEl.innerHTML = '';
+    let total = 0, done = 0; const lines: string[] = [title + (laundry ? ` (clothes for ${clothesDays(days, true)} days, then wash)` : ''), ''];
+    for (const g of groups) {
+      const h = document.createElement('h3'); h.textContent = g.cat; groupsEl.appendChild(h);
+      const ul = document.createElement('ul'); groupsEl.appendChild(ul);
+      lines.push(g.cat);
+      for (const i of g.items) {
+        const key = g.cat + '|' + i.name; const on = ticks.has(key);
+        total++; if (on) done++;
+        const li = document.createElement('li'); if (on) li.className = 'on';
+        const lab = document.createElement('label');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on; cb.dataset.key = key;
+        const q = document.createElement('span'); q.className = 'q'; q.textContent = i.qty + '×';
+        const n = document.createElement('span'); n.textContent = i.name;
+        lab.append(cb, q, n); li.appendChild(lab);
+        if (g.cat === 'Your own items') { const d = document.createElement('button'); d.type = 'button'; d.textContent = 'Remove'; d.dataset.rm = i.name; d.style.cssText = 'font:inherit;font-size:13px;border:0;background:none;color:var(--bad);text-decoration:underline;cursor:pointer;min-height:44px;margin-left:auto'; lab.appendChild(d); }
+        ul.appendChild(li);
+        lines.push(`${on ? '[x]' : '[ ]'} ${i.qty} x ${i.name}`);
+      }
+      lines.push('');
+    }
+    $('.pk-progress').textContent = `${done} of ${total} packed. ${laundry ? `Clothes are for ${clothesDays(days, true)} days, then you wash.` : `Clothes are for all ${days} days.`}`;
+    text = lines.join('\n').trim();
+  };
+
+  root.querySelectorAll('.pk-types button').forEach((b) => b.addEventListener('click', () => {
+    const t = (b as HTMLElement).dataset.t as TripType;
+    types.has(t) ? types.delete(t) : types.add(t);
+    b.setAttribute('aria-pressed', String(types.has(t))); save(); render();
+  }));
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).matches('[data-k="days"],[data-k="weather"],[data-k="laundry"]')) { save(); render(); } });
+  root.addEventListener('change', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.key) { t.checked ? ticks.add(t.dataset.key) : ticks.delete(t.dataset.key); save(); render(); }
+  });
+  root.addEventListener('click', (e) => {
+    const r = (e.target as HTMLElement).closest('[data-rm]') as HTMLElement | null;
+    if (r) { e.preventDefault(); custom = custom.filter((x) => x.name !== r.dataset.rm); save(); render(); }
+  });
+  $('.pk-add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = inp('cname').value.trim(), qty = Math.min(999, Math.max(1, Math.floor(+inp('cqty').value) || 1));
+    if (!name) return;
+    if (custom.length >= 50) return;
+    custom.push({ name, qty }); inp('cname').value = ''; save(); render();
+  });
+  inp('keep').addEventListener('change', save);
+  $('.pk-untick').addEventListener('click', () => { ticks.clear(); save(); render(); });
+  $('.pk-clear').addEventListener('click', () => { ticks.clear(); custom = []; try { localStorage.removeItem(KEY); } catch {} inp('keep').checked = false; render(); });
+  $('.pk-print').addEventListener('click', () => window.print());
+  $('.pk-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy list as text'), 1500);
+  });
+  render();
+</script>

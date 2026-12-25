@@ -37,4 +37,16 @@ export default async (check) => {
   const speed = ((sep * Math.PI * 6371e3) / 180) / dt;
   check(`sun: the two fixes are 11.142° (1239 km) apart and 1537.5 s apart, so the umbra averaged 805.8 m/s (${sep.toFixed(3)}°, ${speed.toFixed(1)} m/s)`,
     Math.abs(sep - 11.1423) < 1e-3 && Math.abs(dt - 1537.525) < 1e-3 && Math.abs(speed - 805.8) < 0.2);
+  // Winter-solstice articles (2026-12-21): Zurich beech (Rebindaine et al. 2026, eLife 14 RP107554) and the Seoul
+  // sunlight rule (Kim, Gil, Ko 2026, Sustainability 18 11645): day length at the June solstice and the rule's sun.
+  const zh = { name: 'Zurich', lat: 47.378, lon: 8.54, elev: 408, tz: 'Europe/Zurich' };
+  const zd = ['2023-06-20', '2023-06-21', '2023-06-22'].map((iso) => sunDay(zh, iso).dayH);
+  check(`sun: Zurich's day on 21 June 2023 is 15.95 h and changes under 0.1 min a day (${zd[1].toFixed(3)} h, ${(((zd[2] - zd[0]) / 2) * 60).toFixed(3)} min)`,
+    Math.abs(zd[1] - 15.947) < 0.005 && Math.abs(((zd[2] - zd[0]) / 2) * 60) < 0.1);
+  const seoul = { name: 'Helio City', lat: 37.497, lon: 127.107, elev: 20, tz: 'Asia/Seoul' }, sd = sunDay(seoul, '2026-12-21');
+  const kst = (m) => new Date(Date.UTC(2026, 11, 21, 0, m)); // KST = UTC + 9 h, so 09:00 KST is 00:00 UTC
+  const alts = Array.from({ length: 25 }, (_, i) => sunAltAz(seoul, kst(15 * i)).alt);
+  let bestK = 0, bestLo = -90; for (let k = 0; k + 8 < 25; k++) { const lo = Math.min(...alts.slice(k, k + 9)); if (lo > bestLo) { bestLo = lo; bestK = k; } }
+  check(`sun: Seoul 21 Dec 2026, noon 12:29 KST at 29.1°, best two hours 11:30-13:30 above 27.4° (${new Date(sd.noon.getTime() + 9 * 3600e3).toISOString().slice(11, 16)}, ${sd.noonAlt.toFixed(2)}°, start ${9 + bestK / 4} h, ${bestLo.toFixed(2)}°)`,
+    new Date(sd.noon.getTime() + 9 * 3600e3).toISOString().slice(11, 16) === '12:29' && Math.abs(sd.noonAlt - 29.1) < 0.05 && bestK === 10 && Math.abs(bestLo - 27.46) < 0.05);
 };

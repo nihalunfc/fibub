@@ -67,5 +67,14 @@ export default async (check) => {
     near(`biased bit source, ${nm}: min-entropy`, s.minEntropy, Hm, 1e-15);
   }
   near('Jensen-Shannon between the shake and still bit sources', divergence([0.52924, 0.47076], [0.5544, 0.4456]).js, 0.00045989863319286515, 1e-15);
+  // New with the article on the hybrid logistic-tent map (doi:10.48084/etasr.20165): the plug-in Shannon estimate
+  // cannot reach 8 bits/byte from a short sample. Miller's bias is (K - 1) / (2 N ln 2) bits for K symbols, N samples.
+  const flat256 = Array.from({ length: 256 }, () => 1);
+  near('entropy: a flat 256-symbol distribution is exactly 8 bits', entropy(flat256, 2), 8, 1e-12);
+  const millerBias = 255 / (2 * 12500 * Math.LN2);
+  near('entropy: Miller bias for 256 symbols from 12,500 samples is 0.014722 bits', millerBias, 0.0147218, 1e-5);
+  check('entropy: so a perfect byte source measures about 7.9853, below the paper\'s 7.9855 and 7.9869', Math.abs(8 - millerBias - 7.9853) < 5e-5);
+  near('entropy: a flat choice among nine byte values is log2 9 = 3.1699 bits, the paper\'s degraded source', entropy(Array.from({ length: 9 }, () => 1), 2), Math.log2(9), 1e-15);
+  near('entropy: a bit source 51.8 % ones carries 7.99252 bits per byte if the bits are independent', 8 * h2(0.518), 7.9925195, 1e-6);
   check('entropy: min-entropy sets the raw bits per 128-bit key: 140 shaken, 151 still', Math.ceil(128 / 0.918) === 140 && Math.ceil(128 / 0.851) === 151);
 };

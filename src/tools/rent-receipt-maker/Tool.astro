@@ -1,0 +1,111 @@
+---
+// #T1106 Rent receipt maker. Sums, wording and the PDF in src/lib/money3/rent.ts.
+import { CURRENCY_LIST } from '../../lib/docs/invoice';
+const year = new Date().getFullYear();
+---
+<div class="tool-ui rr">
+  <section class="panel">
+    <h3>Who and where</h3>
+    <div class="rr-row">
+      <label>Landlord name <input data-k="landlord" autocomplete="off" /></label>
+      <label>Tenant name <input data-k="tenant" autocomplete="off" /></label>
+    </div>
+    <label class="rr-wide">Landlord address (optional) <textarea data-k="landAddr" rows="2"></textarea></label>
+    <label class="rr-wide">Rented property address <textarea data-k="property" rows="2"></textarea></label>
+    <label class="rr-wide">Landlord PAN (India) <input data-k="pan" maxlength="10" autocomplete="off" placeholder="ABCDE1234F" /></label>
+    <p class="rr-warn rr-panmsg" role="status"></p>
+  </section>
+  <section class="panel">
+    <h3>Rent and months</h3>
+    <div class="rr-row">
+      <label>Currency <select data-k="cur">{CURRENCY_LIST.map((c) => <option value={c.code} selected={c.code === 'INR'}>{c.code}: {c.name}</option>)}</select></label>
+      <label>Rent each month <input data-k="amount" inputmode="decimal" value="15000" /></label>
+      <label>Paid by
+        <select data-k="mode"><option>Bank transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option></select>
+      </label>
+      <label>First month <input data-k="from" type="month" value={`${year}-04`} /></label>
+      <label>Last month <input data-k="to" type="month" value={`${year}-06`} /></label>
+      <label>Date on each receipt
+        <select data-k="dateRule"><option value="end">Last day of the month</option><option value="start">First day of the month</option><option value="none">No date</option></select>
+      </label>
+      <label>Receipt number starts with <input data-k="prefix" value="RR" maxlength="12" /></label>
+    </div>
+    <p class="rr-warn rr-stampmsg" role="status"></p>
+  </section>
+  <section class="panel rr-res" aria-live="polite">
+    <p class="rr-big rr-count"></p>
+    <p class="rr-line rr-total"></p>
+    <div class="rr-prev"></div>
+    <div class="rr-btns"><button type="button" class="rr-pdf">Download PDF</button><button type="button" class="rr-copy">Copy the first receipt text</button></div>
+    <p class="rr-lost" hidden></p>
+  </section>
+  <p class="rr-fine">Tax rules change and differ by case: check the official source, such as incometax.gov.in, or ask your employer's payroll or an accountant. Receipts are made on your device and nothing you type leaves this page or is stored.</p>
+</div>
+
+<style is:inline>
+  .rr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rr .panel { padding: 16px; }
+  .rr h3 { font-size: 16px; margin: 0 0 10px; }
+  .rr-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .rr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rr .rr-wide { margin-bottom: 10px; }
+  .rr input, .rr select, .rr textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rr input:focus, .rr select:focus, .rr textarea:focus { border-color: var(--accent); outline: none; }
+  .rr-warn { margin: 4px 0 0; font-size: 14px; color: #8a4b00; }
+  html[data-theme=dark] .rr-warn { color: #ffcf8a; }
+  .rr-warn:empty { display: none; }
+  .rr-big { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .rr-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .rr-prev { display: grid; gap: 8px; margin: 10px 0; }
+  .rr-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .rr-card b { display: block; margin-bottom: 4px; }
+  .rr-lost { font-size: 13px; color: var(--muted); }
+  .rr-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .rr button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rr .rr-pdf { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rr-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { receipts, needsPan, needsStamp, PAN_RE, type RentInput } from '../../lib/money3/rent';
+  const root = document.querySelector('.rr') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let cur: RentInput, list: ReturnType<typeof receipts> = [];
+  const read = (): RentInput => ({
+    landlord: el('landlord').value, landAddr: el('landAddr').value, pan: el('pan').value, tenant: el('tenant').value, property: el('property').value,
+    amount: el('amount').value.trim() === '' ? NaN : Number(el('amount').value.replace(/,/g, '')), cur: el('cur').value, mode: el('mode').value, from: el('from').value, to: el('to').value,
+    dateRule: el('dateRule').value as 'end', prefix: el('prefix').value,
+  });
+  const update = () => {
+    cur = read();
+    const ok = Number.isFinite(cur.amount) && cur.amount > 0 && cur.amount < 1e12;
+    out('rr-panmsg').textContent = ''; out('rr-stampmsg').textContent = '';
+    const pan = cur.pan.trim().toUpperCase();
+    if (ok && needsPan(cur.amount, cur.cur)) out('rr-panmsg').textContent = !pan ? `Yearly rent is over Rs 1,00,000, so for an HRA claim your employer will ask for the landlord's PAN. Add it here so it prints on the receipts.` : PAN_RE.test(pan) ? '' : 'That does not look like a PAN (five letters, four digits, one letter). Check it.';
+    else if (pan && !PAN_RE.test(pan)) out('rr-panmsg').textContent = 'That does not look like a PAN (five letters, four digits, one letter). Check it.';
+    if (ok && needsStamp(cur.amount, cur.cur, cur.mode)) out('rr-stampmsg').textContent = 'Cash rent over Rs 5,000 a month: such receipts are commonly stamped with a revenue stamp, so the PDF leaves a box for it. Stamp rules are set by each state: check the official source.';
+    list = ok ? receipts(cur) : [];
+    const pdf = out('rr-pdf') as HTMLButtonElement, cp = out('rr-copy') as HTMLButtonElement;
+    pdf.disabled = cp.disabled = !list.length;
+    if (!ok) { out('rr-count').textContent = 'Type the monthly rent (a number more than 0).'; out('rr-total').textContent = ''; out('rr-prev').innerHTML = ''; return; }
+    if (!list.length) { out('rr-count').textContent = 'Pick a first and last month. The last month cannot be before the first.'; out('rr-total').textContent = ''; out('rr-prev').innerHTML = ''; return; }
+    const total = cur.amount * list.length;
+    out('rr-count').textContent = `${list.length} receipt${list.length > 1 ? 's' : ''}, ${list[0].month} to ${list[list.length - 1].month}`;
+    out('rr-total').textContent = `${list[0].amountText} a month. Total rent: ${list[0].amountText.replace(/[\d.,]+$/, '')}${total.toLocaleString(cur.cur === 'INR' ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const show = list.slice(0, 2);
+    out('rr-prev').innerHTML = '';
+    for (const r of show) { const d = document.createElement('div'); d.className = 'rr-card'; const b = document.createElement('b'); b.textContent = `${r.no} · ${r.month}${r.date ? ' · ' + r.date : ''}`; d.append(b, document.createTextNode(r.sentence)); out('rr-prev').append(d); }
+    if (list.length > 2) { const p = document.createElement('p'); p.className = 'rr-line'; p.textContent = `...and ${list.length - 2} more in the PDF.`; out('rr-prev').append(p); }
+  };
+  root.addEventListener('input', update);
+  out('rr-pdf').addEventListener('click', async () => {
+    const { rentPdf } = await import('../../lib/money3/rent');
+    const { bytes, lost } = await rentPdf(read());
+    const w = out('rr-lost'); w.hidden = !lost.length; w.textContent = lost.length ? `These characters can't be shown in the PDF and were left out: ${lost.slice(0, 12).join(' ')}.` : '';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' })); a.download = 'rent-receipts.pdf';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  out('rr-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(list[0].sentence); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy the first receipt text'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  update();
+</script>

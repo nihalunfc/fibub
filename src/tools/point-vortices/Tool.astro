@@ -1,0 +1,262 @@
+---
+// #T1630 Point vortices: N vortices in a 2D ideal fluid, the Kirchhoff equations, conservation laws, tracers, and where they fail.
+import '../../styles/astro.css';
+---
+<div class="ax pv">
+  <div class="ax-card">
+    <div class="ax-row pv-top">
+      <label class="pv-w">Example <select class="pv-ex"></select></label>
+      <label class="pv-w">Tap does <select class="pv-tool"><option value="move">Drag a vortex</option><option value="add">Add a vortex</option><option value="tracer">Add a tracer</option><option value="remove">Remove a vortex</option></select></label>
+    </div>
+    <div class="pv-ctl">
+      <label>Speed: <b class="pv-spv"></b> <input type="range" class="pv-speed" min="0.1" max="10" step="0.1" value="1" /></label>
+      <label>Zoom: <b class="pv-zv"></b> <input type="range" class="pv-zoom" min="0.3" max="3" step="0.05" value="1" /></label>
+      <label>Strength of a new vortex: <b class="pv-gv"></b> <input type="range" class="pv-g" min="-3" max="3" step="0.1" value="1" /></label>
+      <label>Method <select class="pv-meth"><option value="adaptive">Careful (adaptive, 5th order)</option><option value="rk4">Fixed step (Runge-Kutta 4)</option></select></label>
+      <label class="pv-hl" hidden>Step size: <b class="pv-hv"></b> <input type="range" class="pv-h" min="0.002" max="0.3" step="0.002" value="0.02" /></label>
+    </div>
+    <div class="pv-checks">
+      <label><input type="checkbox" class="pv-follow" checked /> Follow the group</label>
+      <label><input type="checkbox" class="pv-trail" checked /> Trails</label>
+      <label><input type="checkbox" class="pv-twin" /> Run a twin 1e-9 away</label>
+    </div>
+    <div class="ax-row pv-btns">
+      <button type="button" class="btn small pv-run">Pause</button>
+      <button type="button" class="btn secondary small pv-reset">Restart</button>
+      <button type="button" class="btn secondary small pv-tr">Add tracers</button>
+      <button type="button" class="btn secondary small pv-trclear">Clear tracers</button>
+    </div>
+    <p class="ax-err pv-err" hidden></p>
+    <p class="pv-why" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="pv-cv pv-main" role="img" aria-label="Point vortices and their paths"></canvas>
+    <p class="ax-help pv-cap">Blue circles with + turn anticlockwise, orange circles with − turn clockwise; the size shows the strength. Small dots are tracers: bits of fluid that go along for the ride.</p>
+    <p class="pv-read" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Conserved quantities</h2>
+    <p class="pv-status" aria-live="polite"></p>
+    <dl class="ax-facts pv-facts"></dl>
+    <canvas class="pv-cv pv-chart" role="img" aria-label="Drift of the conserved quantities and of the twin"></canvas>
+    <p class="ax-help pv-chartcap">Drift of each conserved quantity from its start value, on a log scale (1e-16 is rounding). A good run stays low and flat; a bad step size makes the lines climb. The grey line is the distance between the run and its twin, when switched on.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary pv-png">PNG</button>
+      <button type="button" class="btn secondary pv-csv">CSV of the paths</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pv-top { align-items: end; }
+  .pv-w { flex: 1 1 220px; max-width: 360px; }
+  .pv-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px 16px; margin-top: 12px; }
+  .pv-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+  .pv-hl[hidden] { display: none; }
+  .pv-checks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; }
+  .pv-checks label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+  .pv-checks input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .pv-btns { margin-top: 10px; }
+  .pv-cv { display: block; width: 100%; max-width: 720px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .pv-main { touch-action: none; cursor: crosshair; }
+  .pv-chart { max-width: 560px; }
+  .pv-why { margin: 10px 0 0; font-size: 15px; }
+  .pv-why:empty { display: none; }
+  .pv-read { margin: 8px 0 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .pv-status { margin: 0 0 10px; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/point-vortices';
+  import { pagePalette, save, fileSafe } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+  import { niceTicks } from '../../lib/sci/plot';
+
+  const root = document.querySelector('.pv') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.pv-main'), cvC = $<HTMLCanvasElement>('.pv-chart');
+
+  // ----- state -----
+  let G: number[] = [], period: number | undefined, nV = 0, nT = 0;
+  let s = new Float64Array(0);           // [x(nV), y(nV), tx(nT), ty(nT)]
+  let twin: Float64Array | null = null;  // vortex-only twin
+  let t = 0, h = 1e-3, running = true, over = '', frozen = false, why = '';
+  let H0 = 0, P0: [number, number] = [0, 0], L0 = 0;
+  let trails: number[][] = [];            // per vortex: flat x,y list
+  let series: { t: number; H: number; P: number; L: number; sep: number }[] = [];
+  let view = { cx: 0, cy: 0, half: 2 }, base = 2, hot = -1, pick = -1, W = 400, Hh = 400, acc = 0;
+  const vx = () => s.subarray(0, nV), vy = () => s.subarray(nV, 2 * nV);
+  const tx = (i: number) => s[2 * nV + i], ty = (i: number) => s[2 * nV + nT + i];
+  const vort = (): P.Vortices => ({ G, period });
+  const chk = (c: string) => $<HTMLInputElement>(c);
+
+  type Ex = { label: string; setup: () => P.Setup; method?: 'adaptive' | 'rk4'; h?: number; tracers?: 'disc' | 'grid'; twin?: boolean; speed?: number; zoom?: number; broken?: boolean; why: string };
+  const ring = (n: number) => () => P.ring(n, 1, 1, 1e-2);
+  const EXS: Ex[] = [
+    { label: 'A pair that travels (equal and opposite)', setup: () => P.pair(1, -1, 1), tracers: 'disc', why: 'Two vortices of opposite sign push each other sideways: the pair moves in a straight line at speed Γ / (2π d). The tracers trapped between them travel along, a "vortex atom" like a smoke ring seen in cross-section.' },
+    { label: 'A pair that circles (equal strengths)', setup: () => P.pair(1, 1, 1), tracers: 'disc', speed: 2, why: 'Two vortices of the same sign circle round their midpoint with angular speed Γ / (π d²). Fluid close to them is stirred round; the distance between them never changes.' },
+    { label: 'Three vortices on a ring (Thomson, stable)', setup: ring(3), speed: 2, why: 'Equal vortices on a regular polygon rotate rigidly at ω = Γ(n−1) / (4πR²). One is nudged by 1 percent and the polygon just wobbles, as Thomson (Kelvin) showed for up to six.' },
+    { label: 'Six vortices on a ring (still stable)', setup: ring(6), speed: 3, why: 'Six is the largest ring that is firmly stable. The nudged vortex oscillates about its place and the ring keeps its shape.' },
+    { label: 'Seven vortices: on the edge', setup: ring(7), speed: 3, why: 'Seven is neutrally stable at the first order: a nudge neither grows nor dies. Nonlinear effects decide in the long run; at this size nothing happens in the time shown.' },
+    { label: 'Kármán street, h/a = 0.281', setup: () => P.karman(8, 1, 0.281, 1, 1e-3), speed: 4, zoom: 1, why: 'Two staggered rows of opposite vortices behind a bluff body. The street moves at (Γ/2a) tanh(πh/a). At h/a = 0.281 the street is the one Kármán found to resist small disturbances: the nudged vortex stays in its row. (8 spacings are drawn, the pattern repeats.)' },
+    { label: 'Kármán street, h/a = 0.5 (it rolls up)', setup: () => P.karman(8, 1, 0.5, 1, 1e-3), speed: 4, why: 'Other row separations are unstable: the 1e-3 nudge grows exponentially and the rows roll up into clumps, which is why real wakes look different from the ideal street.' },
+    { label: 'Leapfrogging pairs', setup: () => P.leapfrog(1, 1), speed: 4, tracers: 'grid', why: 'Two vortex pairs one behind the other: the rear pair shrinks, speeds up and slips through the front pair, which widens and slows. They swap places again and again (Love 1894).' },
+    { label: 'Four vortices: chaos', setup: () => ({ v: { G: [1, 1, 1, -1] }, x: [-0.01, 0.43, 0.24, -0.9], y: [0.56, 0.05, 0.43, 0.91] }), twin: true, speed: 3, why: 'Three vortices are always regular (they have enough conserved quantities), but four are not. The grey line in the chart is the distance to a twin started 1e-9 away: it grows by orders of magnitude, the sign of chaos.' },
+    { label: 'Broken: a ring of eight breaks up', setup: () => P.ring(8, 1, 1, 1e-3), speed: 4, broken: true, why: 'Eight or more vortices on a ring are unstable: the 0.1 percent nudge grows exponentially and the ring tears into clumps. Thomson\'s stable rings stop at 7 (Havelock 1931).' },
+    { label: 'Broken: three vortices collapse in finite time', setup: () => P.collapse3(), speed: 0.5, zoom: 1, broken: true, why: 'With strengths 1, 1 and −1/2 (so that Γ1Γ2 + Γ2Γ3 + Γ3Γ1 = 0) this triangle shrinks to a point at exactly t = 1, its squared sides falling like (1 − t). The speeds blow up like 1/r, so no step size can follow it (Gröbli 1877, Aref 1979). The run stops when two vortices are 1e-4 apart.' },
+    { label: 'Broken: a close pass with a step that is too big', setup: () => P.leapfrog(1, 0.3), method: 'rk4', h: 0.1, speed: 4, broken: true, why: 'With a fixed step of 0.1 the leapfrogging pairs pass each other closely and the conserved Hamiltonian drifts visibly (see the red line in the chart). Lower the step to 0.01 or switch to the careful method and it holds to 1e-9.' },
+  ];
+
+  // ----- setup -----
+  function load(su: P.Setup) {
+    G = su.v.G.slice(); period = su.v.period; nV = G.length; nT = 0; s = new Float64Array(2 * nV); s.set(su.x, 0); s.set(su.y, nV); twin = null; t = 0; h = 1e-3; over = ''; frozen = false; acc = 0;
+    trails = G.map(() => []); series = []; baseline();
+    const xs = su.x, ys = su.y; const cx = xs.reduce((a, b) => a + b, 0) / nV, cy = ys.reduce((a, b) => a + b, 0) / nV; let R = 0; for (let i = 0; i < nV; i++) R = Math.max(R, Math.hypot(xs[i] - cx, ys[i] - cy));
+    base = period ? period / 2 * 1.03 : Math.max(1.5 * R, 0.8); view = { cx, cy: period ? 0 : cy, half: base };
+  }
+  function baseline() { H0 = P.hamiltonian(vx(), vy(), vort()); P0 = P.impulse(vx(), vy(), vort()); L0 = P.angularImpulse(vx(), vy(), vort()); }
+  function makeTwin() { twin = chk('.pv-twin').checked ? new Float64Array(s.subarray(0, 2 * nV)) : null; if (twin) twin[0] += 1e-9; }
+  function addTracers(kind: 'disc' | 'grid') {
+    const pts: [number, number][] = [];
+    if (kind === 'disc') { const cx = view.cx, cy = view.cy; for (let r = 0.12; r < 1.05; r += 0.12) { const m = Math.max(6, Math.round(r * 40)); for (let k = 0; k < m; k++) pts.push([cx + r * Math.cos(2 * Math.PI * k / m), cy + r * Math.sin(2 * Math.PI * k / m)]); } }
+    else { const hx = view.half; const m = 14; for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) pts.push([view.cx + (-1 + 2 * (i + 0.5) / m) * hx * 0.9, view.cy + (-1 + 2 * (j + 0.5) / m) * hx * 0.9]); }
+    pushTracers(pts);
+  }
+  function pushTracers(pts: [number, number][]) {
+    const keepX = Array.from({ length: nT }, (_, i) => tx(i)), keepY = Array.from({ length: nT }, (_, i) => ty(i)); const xs = keepX.concat(pts.map((p) => p[0])), ys = keepY.concat(pts.map((p) => p[1]));
+    if (xs.length > 400) { xs.length = 400; ys.length = 400; }
+    const ns = new Float64Array(2 * nV + 2 * xs.length); ns.set(s.subarray(0, 2 * nV)); ns.set(xs, 2 * nV); ns.set(ys, 2 * nV + xs.length); s = ns; nT = xs.length; h = 1e-3;
+  }
+
+  // ----- stepping -----
+  function advanceBy(T: number) {
+    if (frozen || nV === 0) return; const meth = $<HTMLSelectElement>('.pv-meth').value; const stop = 1e-4 * Math.max(1, base) ; const v = vort();
+    if (meth === 'rk4') {
+      const hh = +$<HTMLInputElement>('.pv-h').value, n = Math.max(1, Math.round(T / hh)), work = new Float64Array(s.length * 5);
+      for (let i = 0; i < n; i++) { P.rk4(s, hh, v, nT, work); t += hh; if (twin) P.rk4(twin, hh, v, 0, new Float64Array(twin.length * 5)); }
+      if (!s.every(Number.isFinite)) { frozen = true; over = `The numbers overflowed at t = ${t.toFixed(2)}: the fixed step is far too big for a close pass.`; }
+      else if (P.minDistance(vx(), vy()) < stop) { frozen = true; over = `Two vortices are closer than ${stop.toExponential(0)} at t = ${sig(t, 5)}.`; }
+    } else {
+      const r = P.advance(s, T, v, nT, 1e-10, h, 1e-13, stop, 4000); t += r.t; h = Math.max(r.h, 1e-9);
+      if (twin) { const r2 = P.advance(twin, r.t, v, 0, 1e-10, 1e-3, 1e-13, 0, 4000); void r2; }
+      if (r.stopped === 'collision') { frozen = true; over = `Collision at t = ${sig(t, 6)}: two vortices are ${stop.toExponential(0)} apart and the speeds there are about 1/r, so no step can follow them.`; }
+      else if (r.stopped === 'tiny-step' || r.stopped === 'non-finite') { frozen = true; over = `The step shrank below 1e-13 at t = ${sig(t, 6)}: the equations are singular here.`; }
+    }
+  }
+  function record() {
+    const px = vx(), py = vy(), v = vort(); const H = P.hamiltonian(px, py, v), Pm = P.impulse(px, py, v), L = P.angularImpulse(px, py, v);
+    const sc = (a: number) => Math.max(Math.abs(a), 1e-3);
+    let sep = NaN; if (twin) sep = Math.hypot(...Array.from({ length: nV }, (_, i) => Math.hypot(twin![i] - s[i], twin![nV + i] - s[nV + i])));
+    series.push({ t, H: Math.abs(H - H0) / sc(H0), P: Math.hypot(Pm[0] - P0[0], Pm[1] - P0[1]) / sc(Math.hypot(P0[0], P0[1])), L: period ? NaN : Math.abs(L - L0) / sc(L0), sep });
+    if (series.length > 1500) series.splice(0, series.length - 1500);
+    for (let i = 0; i < nV; i++) { const tr = trails[i]; tr.push(px[i], py[i]); if (tr.length > 1400) tr.splice(0, tr.length - 1400); }
+  }
+  let last = 0;
+  function frame(ts: number) {
+    requestAnimationFrame(frame); const dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    if (running && !frozen && pick < 0) { const T = dt * +$<HTMLInputElement>('.pv-speed').value * (period ? 0.5 : 1); advanceBy(T); record(); }
+    if (running || pick >= 0 || dirty) { dirty = false; draw(); if (Math.floor(ts / 250) !== lastFacts) { lastFacts = Math.floor(ts / 250); facts(); drawChart(); } }
+  }
+  let dirty = true, lastFacts = -1;
+
+  // ----- drawing -----
+  const fit = (c: HTMLCanvasElement, ratio: number, maxW: number) => { const w = Math.max(260, Math.min(maxW, Math.round(c.getBoundingClientRect().width || c.parentElement!.clientWidth - 32 || 320))); const hh = Math.round(w * ratio), dpr = Math.min(2, window.devicePixelRatio || 1); if (c.width !== Math.round(w * dpr) || c.height !== Math.round(hh * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(hh * dpr); } c.style.aspectRatio = `${w} / ${hh}`; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h: hh }; };
+  function updateView() {
+    const zoom = +$<HTMLInputElement>('.pv-zoom').value; view.half = base / zoom;
+    if (chk('.pv-follow').checked && nV) { const px = vx(), py = vy(); let mx = 0, my = 0; for (let i = 0; i < nV; i++) { mx += px[i]; my += py[i]; } view.cx = mx / nV; view.cy = period ? 0 : my / nV; }
+  }
+  function draw(ctx0?: CanvasRenderingContext2D, w0?: number, h0?: number) {
+    const pal = pagePalette(); updateView(); const f = ctx0 ? { ctx: ctx0, w: w0!, h: h0! } : fit(cv, period ? 0.5 : 0.85, 720); const { ctx, w, h: H } = f; W = w; Hh = H;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, H); const sc = w / (2 * view.half); const X = (x: number) => w / 2 + (x - view.cx) * sc, Y = (y: number) => H / 2 - (y - view.cy) * sc;
+    // grid
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; for (const v of niceTicks(view.cx - view.half, view.cx + view.half, 8)) { ctx.beginPath(); ctx.moveTo(X(v), 0); ctx.lineTo(X(v), H); ctx.stroke(); } for (const v of niceTicks(view.cy - H / 2 / sc, view.cy + H / 2 / sc, 8)) { ctx.beginPath(); ctx.moveTo(0, Y(v)); ctx.lineTo(w, Y(v)); ctx.stroke(); }
+    const shifts = period ? Array.from({ length: 2 * Math.ceil(view.half / period) + 3 }, (_, i) => (i - Math.ceil(view.half / period) - 1) * period) : [0];
+    const px = vx(), py = vy(); const gmax = Math.max(...G.map(Math.abs), 1e-9);
+    if (chk('.pv-trail').checked) {
+      ctx.lineWidth = 1.6; ctx.globalAlpha = 0.65;
+      for (let i = 0; i < nV; i++) { ctx.strokeStyle = G[i] >= 0 ? pal.accent : pal.accent2; const tr = trails[i]; for (const sh of shifts) { ctx.beginPath(); for (let k = 0; k < tr.length; k += 2) k ? ctx.lineTo(X(tr[k] + sh), Y(tr[k + 1])) : ctx.moveTo(X(tr[k] + sh), Y(tr[k + 1])); ctx.stroke(); if (!period) break; } }
+      ctx.globalAlpha = 1;
+    }
+    // tracers
+    ctx.fillStyle = pal.muted; for (let i = 0; i < nT; i++) { for (const sh of shifts) { const x = X(tx(i) + sh), y = Y(ty(i)); if (x < -4 || x > w + 4) continue; ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4); } }
+    // twin
+    if (twin) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.5; for (let i = 0; i < nV; i++) for (const sh of shifts) { ctx.beginPath(); ctx.arc(X(twin[i] + sh), Y(twin[nV + i]), 11, 0, 7); ctx.stroke(); } }
+    // vortices
+    ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < nV; i++) { const r = 8 + 6 * Math.sqrt(Math.abs(G[i]) / gmax); for (const sh of shifts) { const x = X(px[i] + sh), y = Y(py[i]); if (x < -20 || x > w + 20) continue; ctx.fillStyle = G[i] >= 0 ? pal.accent : pal.accent2; ctx.beginPath(); ctx.arc(x, y, i === hot ? r + 2 : r, 0, 7); ctx.fill(); ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = pal.bg; ctx.fillText(G[i] >= 0 ? '+' : '−', x, y + 0.5); } }
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(`t = ${t.toFixed(3)}${frozen ? '  (stopped)' : ''}`, 8, 8);
+  }
+  function drawChart() {
+    const pal = pagePalette(); const { ctx, w, h: H } = fit(cvC, 0.6, 560); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, H);
+    const m = { l: 44, r: 10, t: 10, b: 30 }; const pw = w - m.l - m.r, ph = H - m.t - m.b; const lo = -16, hi = 1; const n = series.length; const t0 = n ? series[0].t : 0, t1 = n ? series[n - 1].t : 1;
+    const PX = (tt: number) => m.l + (t1 > t0 ? (tt - t0) / (t1 - t0) : 0) * pw, PY = (v: number) => m.t + (1 - (Math.log10(Math.max(v, 1e-16)) - lo) / (hi - lo)) * ph;
+    ctx.font = '11px system-ui, sans-serif'; ctx.strokeStyle = pal.grid; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (const e of [-16, -12, -8, -4, 0]) { const y = m.t + (1 - (e - lo) / (hi - lo)) * ph; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); ctx.fillText('1e' + e, m.l - 4, y); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of niceTicks(t0, t1, 5)) { if (v < t0 || v > t1) continue; ctx.fillText(String(+v.toPrecision(3)), PX(v), m.t + ph + 4); } ctx.fillText('time', m.l + pw / 2, H - 13);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(m.l, m.t, pw, ph);
+    const line = (key: 'H' | 'P' | 'L' | 'sep', col: string, wid: number) => { ctx.strokeStyle = col; ctx.lineWidth = wid; ctx.beginPath(); let pen = false; for (const p of series) { const v = p[key]; if (!Number.isFinite(v)) { pen = false; continue; } const x = PX(p.t), y = PY(v); pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true; } ctx.stroke(); };
+    const bad = series.length && series[series.length - 1].H > 1e-4; line('P', pal.accent2, 1.8); line('L', pal.good, 1.8); line('H', bad ? pal.bad : pal.accent, 2.4); if (twin) line('sep', pal.muted, 2);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = '11px system-ui, sans-serif'; let lx = m.l + 6; for (const [nm, c] of [['H', bad ? pal.bad : pal.accent], ['impulse', pal.accent2], ...(period ? [] : [['angular impulse', pal.good]]), ...(twin ? [['twin gap', pal.muted]] : [])] as [string, string][]) { ctx.fillStyle = c; ctx.fillRect(lx, m.t + 6, 12, 3); ctx.fillStyle = pal.muted; ctx.fillText(nm, lx + 16, m.t + 2); lx += 24 + ctx.measureText(nm).width; }
+  }
+  function facts() {
+    const px = vx(), py = vy(), v = vort(); const rows: [string, string, string?][] = []; const last = series[series.length - 1];
+    const H = P.hamiltonian(px, py, v), Pm = P.impulse(px, py, v), L = P.angularImpulse(px, py, v), dmin = P.minDistance(px, py), tot = G.reduce((a, b) => a + b, 0);
+    const drift = last ? last.H : 0;
+    $<HTMLElement>('.pv-status').textContent = over || (drift > 1e-4 ? `The Hamiltonian has drifted by ${drift.toExponential(1)} (relative): the step is too big for this motion. A true solution keeps it fixed.` : nV === 0 ? 'Tap the picture to add vortices.' : 'The conserved quantities are holding: the numbers below stay put while the vortices move.');
+    rows.push(['Vortices', String(nV), nT ? `${nT} tracers` : ''], ['Total strength ΣΓ', sig(tot, 4)], ['Time', sig(t, 5)], ['Hamiltonian H', sig(H, 8), last ? `drift ${last.H.toExponential(1)}` : ''], ['Impulse (ΣΓx, ΣΓy)', `${sig(Pm[0], 5)}, ${sig(Pm[1], 5)}`, last ? `drift ${last.P.toExponential(1)}` : ''], ...(period ? [] : [['Angular impulse ΣΓ r²', sig(L, 6), last ? `drift ${last.L.toExponential(1)}` : ''] as [string, string, string]]), ['Closest pair', sig(dmin, 4)]);
+    if (nV === 2 && G[0] * G[1] !== 0) { const d = dmin; const sp = Math.abs(G[0] + G[1]) < 1e-12 ? `speed ${sig(Math.abs(G[0]) / (2 * Math.PI * d), 5)} = Γ/(2πd)` : `turns at ${sig((G[0] + G[1]) / (2 * Math.PI * d * d), 5)} rad per unit time`; rows.push(['Pair formula', sp]); }
+    if (period) rows.push(['Street speed', sig(Math.abs(G[0]) / (2 * (period / (nV / 2))) * Math.tanh(Math.PI * Math.abs(py[0] - py[1]) / (period / (nV / 2))), 5), '(Γ/2a) tanh(πh/a) while the rows are straight']);
+    $<HTMLElement>('.pv-facts').innerHTML = rows.map(([a, b, s]) => `<div><dt>${a}</dt><dd>${b}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+  }
+  function labels() { $<HTMLElement>('.pv-spv').textContent = (+$<HTMLInputElement>('.pv-speed').value).toFixed(1); $<HTMLElement>('.pv-zv').textContent = (+$<HTMLInputElement>('.pv-zoom').value).toFixed(2); $<HTMLElement>('.pv-gv').textContent = (+$<HTMLInputElement>('.pv-g').value).toFixed(1); $<HTMLElement>('.pv-hv').textContent = (+$<HTMLInputElement>('.pv-h').value).toFixed(3); $<HTMLElement>('.pv-hl').hidden = $<HTMLSelectElement>('.pv-meth').value !== 'rk4'; }
+
+  // ----- controls -----
+  let current: Ex | null = null;
+  function applyExample(i: number) {
+    const e = EXS[i]; current = e; load(e.setup()); why = (e.broken ? 'Broken: ' : '') + e.why;
+    $<HTMLSelectElement>('.pv-meth').value = e.method ?? 'adaptive'; if (e.h) $<HTMLInputElement>('.pv-h').value = String(e.h); $<HTMLInputElement>('.pv-speed').value = String(e.speed ?? 1); $<HTMLInputElement>('.pv-zoom').value = String(e.zoom ?? 1); chk('.pv-twin').checked = !!e.twin;
+    labels(); makeTwin(); if (e.tracers) { updateView(); addTracers(e.tracers); } running = true; $<HTMLElement>('.pv-run').textContent = 'Pause'; $<HTMLElement>('.pv-why').textContent = why; record(); dirty = true; facts(); drawChart();
+  }
+  function restart() { const i = current ? EXS.indexOf(current) : 0; applyExample(Math.max(0, i)); }
+  const fill = () => { const sel = $<HTMLSelectElement>('.pv-ex'); sel.append(new Option('Choose an example…', '')); EXS.forEach((e, i) => sel.append(new Option(e.label, String(i)))); };
+  $<HTMLSelectElement>('.pv-ex').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v !== '') applyExample(+v); });
+  for (const c of ['.pv-speed', '.pv-zoom', '.pv-g', '.pv-h']) $<HTMLInputElement>(c).addEventListener('input', () => { labels(); dirty = true; });
+  $<HTMLSelectElement>('.pv-meth').addEventListener('change', () => { labels(); baseline(); series = []; frozen = false; over = ''; });
+  chk('.pv-twin').addEventListener('change', () => { makeTwin(); series = []; });
+  chk('.pv-follow').addEventListener('change', () => (dirty = true)); chk('.pv-trail').addEventListener('change', () => (dirty = true));
+  $<HTMLElement>('.pv-run').addEventListener('click', () => { running = !running; $<HTMLElement>('.pv-run').textContent = running ? 'Pause' : 'Run'; });
+  $<HTMLElement>('.pv-reset').addEventListener('click', restart);
+  $<HTMLElement>('.pv-tr').addEventListener('click', () => { updateView(); addTracers(period || (current?.tracers === 'grid') ? 'grid' : nV <= 2 ? 'disc' : 'grid'); dirty = true; });
+  $<HTMLElement>('.pv-trclear').addEventListener('click', () => { s = new Float64Array(s.subarray(0, 2 * nV)); nT = 0; dirty = true; });
+  const world = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); const sc = r.width / (2 * view.half); return { x: view.cx + (e.clientX - r.left - r.width / 2) / sc, y: view.cy - (e.clientY - r.top - r.height / 2) / sc, rad: 18 / sc }; };
+  const nearV = (x: number, y: number, rad: number) => { let b = -1, bd = rad; for (let i = 0; i < nV; i++) { const sh = period ? Math.round((x - s[i]) / period) * period : 0; const d = Math.hypot(s[i] + sh - x, s[nV + i] - y); if (d < bd) { bd = d; b = i; } } return b; };
+  cv.addEventListener('pointerdown', (e) => {
+    const { x, y, rad } = world(e); const tool = $<HTMLSelectElement>('.pv-tool').value; const near = nearV(x, y, rad);
+    if (tool === 'tracer') { pushTracers([[x, y]]); dirty = true; return; }
+    if (tool === 'remove') { if (near >= 0) { G.splice(near, 1); const xs = Array.from(vx()), ys = Array.from(vy()); xs.splice(near, 1); ys.splice(near, 1); trails.splice(near, 1); const tr = Array.from({ length: nT }, (_, i) => [tx(i), ty(i)]); nV--; s = new Float64Array(2 * nV + 2 * nT); s.set(xs); s.set(ys, nV); tr.forEach((p, i) => { s[2 * nV + i] = p[0]; s[2 * nV + nT + i] = p[1]; }); twin = null; chk('.pv-twin').checked = false; series = []; baseline(); frozen = false; over = ''; dirty = true; } return; }
+    if (tool === 'add') { const g = +$<HTMLInputElement>('.pv-g').value; if (Math.abs(g) < 1e-9) return; const xs = Array.from(vx()).concat(x), ys = Array.from(vy()).concat(y); const tr = Array.from({ length: nT }, (_, i) => [tx(i), ty(i)]); G.push(g); trails.push([]); nV++; s = new Float64Array(2 * nV + 2 * nT); s.set(xs); s.set(ys, nV); tr.forEach((p, i) => { s[2 * nV + i] = p[0]; s[2 * nV + nT + i] = p[1]; }); twin = null; chk('.pv-twin').checked = false; series = []; baseline(); frozen = false; over = ''; h = 1e-3; dirty = true; return; }
+    if (near >= 0) { pick = near; cv.setPointerCapture(e.pointerId); }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const { x, y, rad } = world(e);
+    if (pick >= 0 && (e.buttons & 1)) { const sh = period ? Math.round((x - s[pick]) / period) * period : 0; s[pick] = x - sh; s[nV + pick] = y; trails[pick] = []; series = []; baseline(); frozen = false; over = ''; twin = null; chk('.pv-twin').checked = false; h = 1e-3; dirty = true; return; }
+    hot = nearV(x, y, rad); const [u, w] = P.velocityAt(x, y, vx(), vy(), vort());
+    $<HTMLElement>('.pv-read').textContent = `(${x.toFixed(2)}, ${y.toFixed(2)}): fluid velocity (${sig(u, 3)}, ${sig(w, 3)}), speed ${sig(Math.hypot(u, w), 3)}${hot >= 0 ? `. Vortex ${hot + 1}: strength ${sig(G[hot], 3)}` : ''}`; dirty = true;
+  });
+  const up = () => { pick = -1; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { hot = -1; dirty = true; });
+  window.addEventListener('resize', () => (dirty = true));
+  new MutationObserver(() => (dirty = true)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+
+  $<HTMLElement>('.pv-png').addEventListener('click', () => { const pal = pagePalette(); const sW = 900, sH = Math.round(sW * (period ? 0.5 : 0.85)); const c = document.createElement('canvas'); c.width = sW; c.height = sH + 56 + 30; const x = c.getContext('2d')!; x.fillStyle = pal.bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = pal.ink; x.font = '600 22px system-ui, sans-serif'; x.textBaseline = 'top'; x.fillText(`${nV} point vortices at t = ${t.toFixed(2)}`, 14, 14); const t2 = document.createElement('canvas'); t2.width = sW; t2.height = sH; draw(t2.getContext('2d')!, sW, sH); x.drawImage(t2, 0, 56); x.font = '16px system-ui, sans-serif'; x.fillStyle = pal.muted; x.fillText('fibub.com Point vortices', 14, sH + 64); c.toBlob((b) => b && save(b, 'point-vortices.png', 'image/png')); dirty = true; });
+  $<HTMLElement>('.pv-csv').addEventListener('click', () => { const rows: (string | number)[][] = [['sample', 'time', ...G.flatMap((_, i) => [`x${i + 1}`, `y${i + 1}`])]]; const nPts = Math.min(...trails.map((tr) => tr.length / 2)); for (let k = 0; k < nPts; k++) rows.push([k, series[series.length - nPts + k]?.t ?? '', ...trails.flatMap((tr) => [tr[2 * k], tr[2 * k + 1]])]); save(new Blob([csv(rows)], { type: 'text/csv' }), fileSafe('point-vortices') + '.csv', 'text/csv'); });
+
+  fill(); labels(); applyExample(0); requestAnimationFrame(frame);
+  (window as any).__pv = {
+    get t() { return t; }, get nV() { return nV; }, get nT() { return nT; }, get frozen() { return frozen; }, get over() { return over; }, get G() { return G; }, get x() { return Array.from(vx()); }, get y() { return Array.from(vy()); }, get series() { return series; }, get twin() { return twin; },
+    stop() { running = false; }, go() { running = true; }, advance(T: number) { advanceBy(T); record(); dirty = true; facts(); }, get H0() { return H0; }, get dmin() { return P.minDistance(vx(), vy()); },
+  };
+</script>

@@ -12,7 +12,7 @@ order: 574
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [algorithm-visualiser, plot-maker, trend-analyser, cache-simulator, curve-fitter, regression-workbench, function-grapher]
+related: [algorithm-visualiser, plot-maker, trend-analyser, cache-simulator, curve-fitter, regression-workbench, function-grapher, bloom-filters]
 sources:
   - "Complexity classes and their growth functions are standard computer science; n! is computed from the log-gamma function so very large n never overflows."
   - "Checked against numpy: for 8 timing sets (synthetic data of every class with noise, plus one hand-made set), every class's a, b, residual sum of squares and R² match np.linalg.lstsq, the best class matches, and the log-log slope matches np.polyfit. 1000! = 4.02 × 10^2567 checked with scipy.special.gammaln."

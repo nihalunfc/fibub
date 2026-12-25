@@ -1,0 +1,109 @@
+---
+// #T1619 Home maintenance schedule
+---
+<div class="tool-ui hm">
+  <section class="panel">
+    <p class="hm-fine">Today is <b class="hm-today"></b>. Each task repeats every number of months. Type the day you last did it, or leave it blank if you have not: it then shows as due today. Change, rename or remove any task, and add your own.</p>
+    <div class="hm-items"></div>
+    <div class="hm-row"><button type="button" class="hm-add">Add a task</button><button type="button" class="hm-reset">Back to the starting list</button></div>
+  </section>
+
+  <section class="panel">
+    <h2>What is due, soonest first</h2>
+    <p class="hm-say" aria-live="polite"></p>
+    <div class="hm-scroll"><table class="hm-tbl"><thead><tr><th>Task</th><th>Every</th><th>Next due</th><th>When</th></tr></thead><tbody class="hm-rows"></tbody></table></div>
+    <div class="hm-row"><button type="button" class="hm-ics">Download reminders (.ics)</button><button type="button" class="hm-copy">Copy result</button></div>
+    <p class="hm-fine">The .ics file is made on your device. Each task becomes an all-day event that repeats for about five years, with an alarm 3 days before. Overdue tasks start today. Open it in any calendar app.</p>
+    <p class="hm-fine"><b>Where the starting intervals come from:</b> test smoke alarms monthly and replace the alarms about every 10 years (NFPA, the US fire-safety body; local fire services say much the same). Filters, gutters and servicing intervals are common home-care rules of thumb. Your manuals, installer and local rules come first. Check the official source for your area.</p>
+  </section>
+
+  <section class="panel">
+    <label class="hm-chk"><input class="hm-remember" type="checkbox" /> Remember my list on this device</label>
+    <p class="hm-fine"><span class="hm-saved">Not saved.</span> Off by default. When ticked, the list is kept in this browser only and never leaves your device.</p>
+    <button type="button" class="hm-clear">Clear saved list</button>
+  </section>
+</div>
+
+<style is:inline>
+  .hm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hm .panel { padding: 16px; }
+  .hm h2 { font-size: 18px; margin: 0 0 10px; }
+  .hm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hm label.hm-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .hm input:not([type=checkbox]) { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hm input:focus { border-color: var(--accent); outline: none; }
+  .hm button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .hm .hm-add, .hm .hm-ics { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .hm-item { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: end; }
+  .hm-item label:first-child { grid-column: 1 / -1; }
+  .hm-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .hm-fine { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .hm-say { margin: 0 0 8px; font-size: 16px; }
+  .hm-scroll { overflow-x: auto; }
+  .hm-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .hm-tbl th, .hm-tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  .hm-tbl tr.k-overdue td:last-child { color: var(--bad, #b42318); font-weight: 600; }
+  .hm-tbl tr.k-soon td:last-child { color: var(--warn, #9a6700); font-weight: 600; }
+  .hm-tbl tr.k-later td:last-child { color: var(--good, #1a7f37); }
+</style>
+
+<script>
+  import { rows, maintenanceIcs, leftText, everyText, parseDay, isoDay, DEFAULTS, DAY, SOON, type Task } from '../../lib/home-maintenance-schedule';
+  const root = document.querySelector('.hm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const KEY = 'fibub-home-maint-v1';
+  const now = new Date(), TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const nice = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let tasks: Task[] = DEFAULTS.map((t) => ({ ...t }));
+  const remember = q<HTMLInputElement>('.hm-remember');
+  const store = () => { if (!remember.checked) return; try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch {} };
+  q('.hm-today').textContent = nice(TODAY);
+  const nm = (t: Task) => t.name.trim() || 'Unnamed task';
+  const drawItems = () => {
+    const box = q('.hm-items'); box.innerHTML = '';
+    tasks.forEach((t, i) => {
+      const r = document.createElement('div'); r.className = 'hm-item';
+      r.innerHTML = `<label>Task<input data-f="name" type="text" maxlength="80" autocomplete="off" value="${esc(t.name)}" /></label>` +
+        `<label>Every (months)<input data-f="months" type="number" inputmode="numeric" min="1" max="600" value="${t.months || ''}" /></label>` +
+        `<label>Last done<input data-f="last" type="date" value="${t.last}" /></label>` +
+        `<button type="button" class="hm-del" aria-label="Remove ${esc(nm(t))}">Remove</button>`;
+      r.querySelectorAll<HTMLInputElement>('input').forEach((el) => el.addEventListener('input', () => {
+        const f = el.dataset.f!; if (f === 'months') t.months = Number(el.value); else if (f === 'name') t.name = el.value; else t.last = el.value; calc();
+      }));
+      r.querySelector('.hm-del')!.addEventListener('click', () => { tasks.splice(i, 1); drawItems(); calc(); });
+      box.append(r);
+    });
+  };
+  let text = '';
+  const calc = () => {
+    const rs = rows(tasks, TODAY), od = rs.filter((r) => r.left <= 0).length, soon = rs.filter((r) => r.left > 0 && r.left <= SOON).length;
+    q('.hm-rows').innerHTML = rs.map((r) => `<tr class="k-${r.state}" data-state="${r.state}" data-due="${isoDay(r.due)}"><td>${esc(nm(r.t))}</td><td>${everyText(r.t.months)}</td><td>${nice(r.due)}</td><td>${leftText(r.left)}</td></tr>`).join('');
+    const bad = tasks.length - rs.length;
+    q('.hm-say').textContent = !tasks.length ? 'Add a task to build your schedule.' :
+      !rs.length ? 'Fill in a repeat of 1 to 600 months and a valid last-done day for at least one task.' :
+        `${rs.length} task${rs.length === 1 ? '' : 's'}: ${od} overdue or due today, ${soon} due within ${SOON} days.` + (bad ? ` ${bad} left out until its repeat and date are filled in.` : '');
+    text = rs.map((r) => `${nm(r.t)}: every ${everyText(r.t.months)}, next ${nice(r.due)} (${leftText(r.left)})`).join('\n');
+    store();
+  };
+  q('.hm-add').addEventListener('click', () => { tasks.push({ name: '', months: 12, last: '' }); drawItems(); calc(); (q('.hm-item:last-child input') as HTMLInputElement).focus(); });
+  q('.hm-reset').addEventListener('click', () => { tasks = DEFAULTS.map((t) => ({ ...t })); drawItems(); calc(); });
+  q('.hm-ics').addEventListener('click', () => {
+    const rs = rows(tasks, TODAY);
+    if (!rs.length) { q('.hm-say').textContent = 'No task to put in a calendar. Add a task first.'; return; }
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([maintenanceIcs(rs, TODAY, stamp)], { type: 'text/calendar' })); a.download = 'home-maintenance.ics';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  q('.hm-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.hm-copy').textContent = 'Copied'; setTimeout(() => (q('.hm-copy').textContent = 'Copy result'), 1500); } catch {} });
+  remember.addEventListener('change', () => {
+    if (remember.checked) { store(); q('.hm-saved').textContent = 'Saved in this browser only.'; }
+    else { try { localStorage.removeItem(KEY); } catch {} q('.hm-saved').textContent = 'Not saved.'; }
+  });
+  q('.hm-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} remember.checked = false; q('.hm-saved').textContent = 'Saved list deleted from this browser.'; });
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (Array.isArray(s)) { tasks = s.slice(0, 300).map((x: any) => ({ name: String(x?.name ?? '').slice(0, 80), months: Number(x?.months) || 0, last: String(x?.last ?? '') })); remember.checked = true; q('.hm-saved').textContent = 'Saved in this browser only.'; }
+  } catch {}
+  drawItems(); calc();
+</script>

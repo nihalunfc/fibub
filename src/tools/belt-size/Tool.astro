@@ -1,0 +1,76 @@
+---
+// #T1973 Belt size
+---
+<div class="tool-ui bt">
+  <section class="panel bt-in">
+    <label>I know <select class="bt-s"><option value="label">My trouser size (the number on the label)</option><option value="waist">My waist, measured where the belt sits</option><option value="belt">A belt I own (buckle to the hole I use)</option></select></label>
+    <label><span class="bt-lab">Trouser size</span> <input class="bt-v" inputmode="decimal" value="34" /></label>
+    <label>Unit <select class="bt-u"><option value="in">inches</option><option value="cm">cm</option></select></label>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bt-big"></p>
+    <p class="bt-note bt-d"></p>
+    <table class="bt-tab"><tbody></tbody></table>
+    <button type="button" class="btn bt-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h2 class="bt-h">How to measure a belt you own</h2>
+    <svg viewBox="0 0 300 60" role="img" aria-label="A belt laid flat: measure from where the buckle meets the leather to the centre hole" class="bt-svg">
+      <rect x="6" y="18" width="46" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="52" y="22" width="238" height="16" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="140" cy="30" r="3" fill="currentColor"/><circle cx="164" cy="30" r="3" fill="currentColor"/><circle cx="188" cy="30" r="3" fill="currentColor"/>
+      <line x1="52" y1="50" x2="164" y2="50" stroke="var(--accent)" stroke-width="3"/>
+      <text x="58" y="12" font-size="11" fill="currentColor">Start here, where the leather meets the buckle</text>
+    </svg>
+    <p class="bt-note">Lay the belt flat and measure along the front from that point to the middle of the hole you use most. Do not include the buckle.</p>
+    <h2 class="bt-h">Women's belts by waist</h2>
+    <table class="bt-w"><thead><tr><th>Size</th><th>Waist in</th><th>Waist cm</th></tr></thead><tbody></tbody></table>
+    <p class="bt-note">A common sample table: makers differ by a size, so check the maker's own chart.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .bt { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bt .panel { padding: 16px; }
+  .bt-in { display: grid; gap: 12px; }
+  .bt label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bt input, .bt select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .bt-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .bt-note { color: var(--muted); font-size: 14px; margin: 6px 0; } .bt-note:empty { display: none; }
+  .bt-h { font-size: 16px; margin: 14px 0 6px; }
+  .bt-svg { width: 100%; max-width: 320px; height: auto; color: var(--ink); }
+  .bt table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .bt th, .bt td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  .bt tr.on td { font-weight: 700; color: var(--accent); }
+  .bt .btn { min-height: 44px; margin-top: 8px; }
+</style>
+
+<script>
+  import { beltSize, toIn, WOMENS, womensLetter, IN_CM } from '../../lib/everyday/belt-size';
+  const root = document.querySelector('.bt') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const s = $('.bt-s') as HTMLSelectElement, v = $('.bt-v') as HTMLInputElement, u = $('.bt-u') as HTMLSelectElement;
+  const LAB: Record<string, string> = { label: 'Trouser size', waist: 'Waist where the belt sits', belt: 'Buckle to the hole you use' };
+  const f1 = (n: number) => String(Math.round(n * 10) / 10);
+  let copyText = '';
+  const calc = () => {
+    $('.bt-lab').textContent = LAB[s.value];
+    const val = parseFloat(v.value.replace(',', '.')) || 0;
+    const r = beltSize(s.value as 'label' | 'waist' | 'belt', val, u.value as 'cm' | 'in');
+    let wl: string | null = null;
+    if (!r.ok) { $('.bt-big').textContent = 'Size?'; $('.bt-d').textContent = r.msg; $('.bt-tab tbody').innerHTML = ''; copyText = ''; }
+    else {
+      $('.bt-big').textContent = `Belt size ${r.size} in (${r.cm} cm)`;
+      $('.bt-d').textContent = s.value === 'label' ? 'A belt is sold about 2 inches bigger than the trousers, so the middle hole sits at your waist.' : s.value === 'waist' ? 'The middle hole is made to fit this waist, rounded up to a whole inch.' : 'That measurement is your belt size.';
+      const waistIn = s.value === 'label' ? toIn(val, u.value as 'cm' | 'in') : s.value === 'waist' ? toIn(val, u.value as 'cm' | 'in') : r.size - 2;
+      wl = womensLetter(waistIn);
+      $('.bt-tab tbody').innerHTML = `<tr><td>US, UK, Canada (inches)</td><td>${r.size}</td></tr><tr><td>Centimetres</td><td>${r.cm}</td></tr><tr><td>European (cm, steps of 5)</td><td>${r.eu}</td></tr><tr><td>Holes reach waists of</td><td>${r.fitsFrom} to ${r.fitsTo} in</td></tr><tr><td>Whole belt length, about</td><td>${r.lengthIn} in (${f1(r.lengthIn * IN_CM)} cm)</td></tr>${wl ? `<tr><td>Women's letter size</td><td>${wl}</td></tr>` : ''}`;
+      copyText = `Belt size ${r.size} in (${r.cm} cm), EU ${r.eu}`;
+    }
+    $('.bt-w tbody').innerHTML = WOMENS.map((b) => `<tr class="${wl === b.letter ? 'on' : ''}"><td>${b.letter}</td><td>${b.min} to ${b.max - 1}</td><td>${f1(b.min * IN_CM)} to ${f1((b.max - 1) * IN_CM)}</td></tr>`).join('');
+  };
+  s.addEventListener('change', () => { v.value = s.value === 'label' ? '34' : s.value === 'waist' ? '35' : '36'; u.value = 'in'; });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  $('.bt-copy').addEventListener('click', async () => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); ($('.bt-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.bt-copy') as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* no clipboard */ } });
+  calc();
+</script>

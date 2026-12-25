@@ -1,0 +1,111 @@
+---
+// #T1226 Baker's percentage calculator
+---
+<div class="tool-ui bp">
+  <section class="panel">
+    <h3>1. How much dough?</h3>
+    <div class="bp-row">
+      <label>Scale by
+        <select data-k="by"><option value="dough">Total dough weight</option><option value="loaves">Number of loaves</option><option value="flour">Flour weight</option></select>
+      </label>
+      <label class="bp-f" data-for="dough">Total dough (g) <input data-k="dough" inputmode="decimal" value="1000" /></label>
+      <label class="bp-f" data-for="loaves" hidden>Loaves <input data-k="loaves" inputmode="numeric" value="2" /></label>
+      <label class="bp-f" data-for="loaves" hidden>Dough per loaf (g) <input data-k="each" inputmode="decimal" value="800" /></label>
+      <label class="bp-f" data-for="flour" hidden>Total flour (g) <input data-k="flour" inputmode="decimal" value="500" /></label>
+    </div>
+    <h3 class="bp-h">2. The formula (percent of the flour weight)</h3>
+    <div class="bp-row">
+      <label>Hydration: water % (all water, including the starter's) <input data-k="hyd" inputmode="decimal" value="70" /></label>
+      <label>Salt % <input data-k="salt" inputmode="decimal" value="2" /></label>
+      <label>Yeast % (instant dry; 0 for sourdough) <input data-k="yeast" inputmode="decimal" value="0.5" /></label>
+      <label>Sourdough starter % of total flour (0 for none) <input data-k="starter" inputmode="decimal" value="0" /></label>
+      <label>Starter hydration % (100 = equal flour and water) <input data-k="shyd" inputmode="decimal" value="100" /></label>
+    </div>
+    <label class="bp-x">Other ingredients, one per line as name and percent (for example: seeds 10)
+      <textarea data-k="extras" rows="2" placeholder="seeds 10&#10;oil 3"></textarea>
+    </label>
+  </section>
+  <section class="panel bp-res" aria-live="polite">
+    <p class="bp-big bp-sum"></p>
+    <div class="bp-scroll"><table class="bp-tbl"><thead><tr><th>Ingredient</th><th>%</th><th>Grams</th><th class="bp-mixh">Add to dough</th></tr></thead><tbody></tbody></table></div>
+    <p class="bp-small bp-say"></p>
+    <div class="bp-btns">
+      <button type="button" class="btn secondary bp-copy">Copy recipe</button>
+      <button type="button" class="btn secondary bp-csv">Download CSV</button>
+      <button type="button" class="btn secondary bp-reset">Reset</button>
+    </div>
+  </section>
+  <p class="bp-small">Baker's percentages are the standard way bakers write formulas: flour is always 100% and everything else is a percent of the flour weight. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bp .panel { padding: 16px; }
+  .bp h3 { font-size: 16px; margin: 0 0 10px; } .bp h3.bp-h { margin-top: 16px; }
+  .bp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .bp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bp label[hidden] { display: none; }
+  .bp input, .bp select, .bp textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bp input:focus, .bp select:focus, .bp textarea:focus { border-color: var(--accent); outline: none; }
+  .bp-x { margin-top: 12px; }
+  .bp-big { font-size: 20px; font-weight: 700; margin: 0 0 10px; overflow-wrap: anywhere; }
+  .bp-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .bp-scroll { overflow-x: auto; }
+  .bp-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .bp-tbl th, .bp-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .bp-tbl td:nth-child(n+2), .bp-tbl th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+  .bp-tbl tr.tot td { font-weight: 700; }
+  .bp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .bp .btn { padding: 8px 14px; min-height: 40px; }
+</style>
+
+<script>
+  import { parseExtras, totalPct, fromFlour, fromDough, type Formula } from '../../lib/everyday/bakers-percentage-calculator';
+  const root = document.querySelector('.bp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const g = (v: number) => (v < 20 ? Math.round(v * 10) / 10 : Math.round(v)).toLocaleString('en-US', { maximumFractionDigits: 1 });
+  const p = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
+  let rows: string[][] = [];
+  const calc = () => {
+    const tb = $('.bp-tbl tbody'); tb.innerHTML = ''; rows = []; $('.bp-say').textContent = '';
+    const by = el('by').value;
+    root.querySelectorAll('.bp-f').forEach((l) => ((l as HTMLElement).hidden = (l as HTMLElement).dataset.for !== by));
+    const sum = $('.bp-sum');
+    const f: Formula = { hydration: num(el('hyd').value), salt: num(el('salt').value), yeast: num(el('yeast').value), starter: num(el('starter').value) || 0, starterHyd: Number.isFinite(num(el('shyd').value)) ? num(el('shyd').value) : 100, extras: parseExtras(el('extras').value) };
+    for (const [k, v] of [['hydration', 'water (hydration)'], ['salt', 'salt'], ['yeast', 'yeast']] as const) if (!Number.isFinite(f[k]) || f[k] < 0) { sum.textContent = `Type a ${v} percent of 0 or more.`; return; }
+    if (f.hydration > 300 || f.starter > 200 || f.salt > 20 || f.yeast > 20) { sum.textContent = 'Those percentages look too large for bread dough. Check them (hydration is usually 55 to 90).'; return; }
+    if (f.starter < 0 || f.starterHyd < 0) { sum.textContent = 'Starter percentages cannot be negative.'; return; }
+    let r;
+    if (by === 'flour') { const x = num(el('flour').value); if (!(x > 0)) { sum.textContent = 'Type the flour weight in grams (more than 0).'; return; } r = fromFlour(x, f); }
+    else if (by === 'dough') { const x = num(el('dough').value); if (!(x > 0)) { sum.textContent = 'Type the total dough weight in grams (more than 0).'; return; } r = fromDough(x, f); }
+    else { const c = num(el('loaves').value), e = num(el('each').value); if (!(c > 0) || !(e > 0)) { sum.textContent = 'Type the number of loaves and the dough per loaf (more than 0).'; return; } r = fromDough(c * e, f); }
+    if (r.mixWater < 0) { sum.textContent = `The starter alone holds more water (${g(r.starterWater)} g) than ${p(f.hydration)}% hydration allows (${g(r.water)} g). Raise the hydration, use less starter or a stiffer one.`; return; }
+    sum.textContent = `Dough ${g(r.dough)} g · flour ${g(r.flour)} g · formula adds up to ${p(totalPct(f))}%`;
+    const star = f.starter > 0;
+    $('.bp-mixh').textContent = star ? 'Add to dough' : '';
+    $('.bp-mixh').style.display = star ? '' : 'none';
+    const add = (name: string, pct: number, gr: number, mix?: number) => { rows.push([name, p(pct), g(gr), mix === undefined ? '' : g(mix)]); };
+    add('Flour', 100, r.flour, star ? r.mixFlour : undefined);
+    add('Water', f.hydration, r.water, star ? r.mixWater : undefined);
+    add('Salt', f.salt, r.salt, star ? r.salt : undefined);
+    if (f.yeast > 0) add('Yeast', f.yeast, r.yeast, star ? r.yeast : undefined);
+    for (const e of r.extras) add(e.name, e.pct, e.g, star ? e.g : undefined);
+    if (star) add(`Starter (${p(f.starterHyd)}% hydration)`, f.starter, r.starter, r.starter);
+    add('Total dough', totalPct(f), r.dough, star ? r.dough : undefined);
+    rows.forEach((row, i) => {
+      const tr = document.createElement('tr'); if (i === rows.length - 1) tr.className = 'tot';
+      row.forEach((t, j) => { if (j === 3 && !star) return; const td = document.createElement('td'); td.textContent = j === 2 || j === 3 ? t + (t ? ' g' : '') : j === 1 ? t + '%' : t; tr.append(td); });
+      tb.append(tr);
+    });
+    if (star) $('.bp-say').textContent = `The starter (${g(r.starter)} g) holds ${g(r.starterFlour)} g of flour and ${g(r.starterWater)} g of water. The "Add to dough" column takes that off, so the total flour and water still match your hydration.`;
+    else $('.bp-say').textContent = 'Hydration is the water as a percent of the flour: 70% means 70 g of water for every 100 g of flour.';
+  };
+  root.querySelectorAll('input, textarea').forEach((i) => i.addEventListener('input', calc));
+  el('by').addEventListener('change', calc);
+  $('.bp-reset').addEventListener('click', () => { const d: Record<string, string> = { dough: '1000', loaves: '2', each: '800', flour: '500', hyd: '70', salt: '2', yeast: '0.5', starter: '0', shyd: '100', extras: '' }; for (const k in d) el(k).value = d[k]; el('by').value = 'dough'; calc(); });
+  $('.bp-copy').addEventListener('click', async () => { const b = $('.bp-copy'); const star = rows.some((r) => r[3]); try { await navigator.clipboard.writeText(rows.map((r) => `${r[0]}: ${r[2]} g (${r[1]}%)` + (star && r[3] ? `, add ${r[3]} g` : '')).join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the table'; } });
+  $('.bp-csv').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['ingredient,percent,grams,add to dough\n' + rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' })); a.download = 'bakers-percentage-recipe.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  calc();
+</script>

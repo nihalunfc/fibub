@@ -43,4 +43,10 @@ export default async (check) => {
     check('if97: mixture is halfway between liquid and vapour', near(m.h, (sat.liq.h + sat.vap.h) / 2, 1e-12) && m.region === 4); }
   check('if97: out-of-range points are refused', W.regionOf(1, 1100) === 0 && W.regionOf(120, 500) === 0 && W.regionOf(0, 500) === 0);
   { const d = W.dome(20); check('if97: dome rises to the critical point', d.liq.length === 21 && Math.abs(d.liq[20][1] - W.TC) < 0.01 && d.vap[0][0] > 9); }
+  // New with the blog article on Rankine, reheat and regenerative cycles (doi:10.1051/e3sconf/202124503015): 10 MPa and 500 C, condenser 0.0035 MPa, reheat at 3.5 MPa to 500 C, ideal machines.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t, s1 = W.pT(10, 773.15), A = W.pX(0.0035, 's', s1.s);
+    const r0 = W.rankine({ pBoil: 10, T3: 773.15, pCond: 0.0035, etaT: 1, etaP: 1 }), r1 = W.rankine({ pBoil: 10, T3: 773.15, pCond: 0.0035, etaT: 1, etaP: 1, reheat: { p: 3.5, T: 773.15 } });
+    check('if97: 10 MPa and 500 C gives h = 3375.06 kJ/kg; isentropic exit at 0.0035 MPa gives h = 1973.33 kJ/kg and quality 0.7636', ad(s1.h, 3375.06, 0.01) && ad(A.h, 1973.33, 0.01) && ad(A.x, 0.7636, 1e-4));
+    check('if97: that ideal cycle is 42.78 % efficient (pump work 10.0 kJ/kg); with reheat at 3.5 MPa and 500 C it is 44.21 % with exit quality 0.8325', ad(r0.eta * 100, 42.78, 0.005) && ad(r0.wP, 10.0, 0.05) && ad(r1.eta * 100, 44.21, 0.005) && ad(r1.xExit, 0.8325, 1e-4));
+    check('if97: saturated liquid at 3.5 MPa is 1049.78 kJ/kg at 242.56 C, against 4.1868 t = 1015.56', ad(W.satP(3.5).liq.h, 1049.78, 0.01) && ad(W.satP(3.5).T - 273.15, 242.56, 0.01)); }
 };

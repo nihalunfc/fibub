@@ -2,7 +2,7 @@
 // the heats along each process, and against the textbook closed-form efficiencies.
 import * as CY from '../../src/lib/sci/phcycles.ts';
 
-export default async (check) => {
+export default async (check, hh) => {
   const air = { R: 287, gamma: 1.4 }, b = { T1: 300, P1: 100e3 };
   const near = (a, x, tol) => Math.abs(a - x) <= tol * Math.abs(x);
   const o = CY.cycle('otto', { ...b, r: 8, Tmax: 1800 }, air);
@@ -29,4 +29,21 @@ export default async (check) => {
     check('cycles: Otto ceilings at r 9, 11 and 13 are 58.48, 61.68 and 64.16 %', [[9, 58.47564], [11, 61.67846], [13, 64.15549]].every(([r, e]) => near(CY.formula.otto(r, 1.4) * 100, e, 1e-6)));
     check('cycles: the end-of-compression temperature is 873.2 K at r 13 and 753.8 K at r 9', near(h.states[1].T, 873.216, 1e-5) && near(CY.cycle('otto', { T1: 313, P1: 60e3, r: 9, Tmax: 2682 }, air).states[1].T, 753.774, 1e-5)); }
   check('cycles: impossible inputs give a message', !!CY.cycle('otto', { ...b, r: 8, Tmax: 500 }, air).problem && !!CY.cycle('diesel', { ...b, r: 10, rc: 12 }, air).problem && !!CY.cycle('brayton', { ...b, rp: 0.5, Tmax: 1400 }, air).problem && !!CY.cycle('stirling', { ...b, r: 4, Tmax: 900, regen: 2 }, air).problem);
+  // From src/blog/discoveries/turboshaft-sfc-recovers-1205-kelvin-turbine-inlet-temperature.md: the cycle recovered
+  // from Dobromirescu and Vilag (2019), doi:10.1051/e3sconf/20198501001, whose table prints only pressure ratio,
+  // air flow, power and specific fuel consumption. TIT is the mean of the two recovered turbine inlet temperatures.
+  {
+    const T1 = 288.15, P1 = 101325, TIT = 1205.7628357475012, k = 1.4;
+    const w = (rp) => CY.cycle('brayton', { T1, P1, rp, Tmax: TIT }, air).wnet;
+    hh.rel('cycles: turboshaft article, Brayton efficiency at rp 8 is the closed form', CY.cycle('brayton', { T1, P1, rp: 8, Tmax: TIT }, air).eta, CY.formula.brayton(8, k), 1e-15);
+    hh.rel('cycles: turboshaft article, Brayton efficiency at rp 7.56 is the closed form', CY.cycle('brayton', { T1, P1, rp: 7.56, Tmax: TIT }, air).eta, CY.formula.brayton(7.56, k), 1e-15);
+    // Specific work peaks where the pressure ratio is (T3/T1)^(gamma/(2(gamma-1))); find it by golden section.
+    let lo = 4, hi = 30;
+    for (let i = 0; i < 200; i++) { const a1 = lo + (hi - lo) / 3, a2 = hi - (hi - lo) / 3; if (w(a1) < w(a2)) lo = a1; else hi = a2; }
+    hh.rel('cycles: turboshaft article, the specific-work peak is (T3/T1)^1.75', (lo + hi) / 2, (TIT / T1) ** (k / (2 * (k - 1))), 1e-6);
+    // At a fixed peak temperature the ratio of net works is a closed form in the two pressure ratios.
+    const ratio = (r2, r1) => { const x = (k - 1) / k, t = TIT / T1; return (t * (1 - r2 ** -x) - (r2 ** x - 1)) / (t * (1 - r1 ** -x) - (r1 ** x - 1)); };
+    hh.rel('cycles: turboshaft article, the 7.56-to-8 net work ratio matches its closed form', w(7.56) / w(8), ratio(7.56, 8), 1e-12);
+    check('cycles: turboshaft article, rp 8 is below the specific-work peak but above rp 20', w(8) < w((lo + hi) / 2) && w(8) > w(20));
+  }
 };

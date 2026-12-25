@@ -271,6 +271,7 @@ export const COLL: SolverSet = {
 // Kepler and orbits. GM values: IAU nominal solar value, Earth, Moon, Mars and Jupiter from JPL/IAU 2015 values.
 export const BODIES: [string, number][] = [
   ['the Sun', 1.32712440018e20], ['the Earth', 3.986004418e14], ['the Moon', 4.9028e12], ['Mars', 4.282837e13], ['Jupiter', 1.26686534e17],
+  ['Mercury', 2.2031868551e13], // GM from JPL DE440 (Park et al. 2021, AJ 161, 105); added for the BepiColombo article
 ];
 const bodyF: Field = { k: 'body', label: 'Orbiting', def: '0', sel: BODIES.map((b) => b[0]) };
 const AU = 1.495978707e11, YR = 365.25 * 86400;

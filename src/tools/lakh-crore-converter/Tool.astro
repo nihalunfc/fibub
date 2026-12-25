@@ -1,0 +1,87 @@
+---
+// #T1844 Lakh crore converter. Maths in src/lib/everyday/lakh-crore-converter.ts (exact, whole-number arithmetic).
+import { UNITS, EQUALS } from '../../lib/everyday/lakh-crore-converter';
+---
+<div class="tool-ui lcc">
+  <section class="panel">
+    <div class="lcc-row">
+      <label>Number <input class="lcc-n" data-k="n" type="text" inputmode="decimal" autocomplete="off" value="1.5" /></label>
+      <label>Unit
+        <select data-k="u">{UNITS.map((u) => <option value={u.id} selected={u.id === 'crore'}>{u.name}</option>)}</select>
+      </label>
+    </div>
+    <p class="lcc-hint">Commas are fine, in either style (2,50,000 or 250,000). Try 12.5 lakh, 3 crore or 1.2 billion.</p>
+  </section>
+  <section class="panel lcc-res" aria-live="polite">
+    <p class="lcc-say"></p>
+    <p class="lcc-big"></p>
+    <dl class="lcc-g">
+      <div><dt>Indian grouping</dt><dd class="lcc-ind"></dd></div>
+      <div><dt>International grouping</dt><dd class="lcc-intl"></dd></div>
+      <div><dt>In words (Indian)</dt><dd class="lcc-wi"></dd></div>
+      <div><dt>In words (international)</dt><dd class="lcc-wn"></dd></div>
+    </dl>
+    <table class="lcc-t"><thead><tr><th>Unit</th><th>Same amount</th></tr></thead><tbody></tbody></table>
+    <p class="lcc-small">Answers are exact; anything past 6 decimals is rounded. 1 lakh = 100 thousand, 1 crore = 100 lakh = 10 million, 1 arab = 100 crore = 1 billion.</p>
+    <div class="lcc-btns"><button type="button" class="lcc-copy">Copy result</button><button type="button" class="lcc-reset">Reset</button></div>
+  </section>
+  <details class="panel">
+    <summary>What one lakh, crore, arab and kharab equal</summary>
+    <table class="lcc-t"><thead><tr><th>Unit</th><th>Indian digits</th><th>International</th></tr></thead>
+      <tbody>{EQUALS.map(([a, b, c]) => <tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}</tbody></table>
+  </details>
+</div>
+
+<style is:inline>
+  .lcc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lcc .panel { padding: 16px; }
+  .lcc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .lcc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lcc input, .lcc select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .lcc input:focus, .lcc select:focus { border-color: var(--accent); outline: none; }
+  .lcc-hint, .lcc-small { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .lcc-say { margin: 0 0 8px; color: var(--warn); font-size: 14px; }
+  .lcc-big { margin: 0 0 10px; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+  .lcc-g { margin: 0 0 12px; display: grid; gap: 8px; }
+  .lcc-g div { display: grid; gap: 2px; }
+  .lcc-g dt { font-size: 13px; color: var(--muted); }
+  .lcc-g dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .lcc-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lcc-t th, .lcc-t td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .lcc-t tr.me td { background: var(--accent-soft); font-weight: 700; }
+  .lcc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lcc button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .lcc summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+</style>
+
+<script>
+  import { convert } from '../../lib/everyday/lakh-crore-converter';
+  const root = document.querySelector('.lcc') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const o = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let last = '';
+  const run = () => {
+    const r = convert(k('n').value, k('u').value);
+    o('lcc-say').textContent = r.message;
+    const tb = root.querySelector('.lcc-t tbody') as HTMLElement;
+    tb.innerHTML = '';
+    if (!r.ok) { for (const c of ['lcc-big', 'lcc-ind', 'lcc-intl', 'lcc-wi', 'lcc-wn']) o(c).textContent = ''; last = ''; return; }
+    o('lcc-big').textContent = `${r.intlGrouped} (${r.indianGrouped})`;
+    o('lcc-ind').textContent = r.indianGrouped; o('lcc-intl').textContent = r.intlGrouped;
+    o('lcc-wi').textContent = r.indianWords; o('lcc-wn').textContent = r.intlWords;
+    for (const x of r.rows) {
+      const tr = document.createElement('tr'); if (x.unit.id === k('u').value) tr.className = 'me';
+      for (const c of [x.unit.name, x.grouped]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+    }
+    last = r.sentence + '\n' + r.indianWords + '\n' + r.intlWords;
+  };
+  k('n').addEventListener('input', run); k('u').addEventListener('change', run);
+  o('lcc-reset').addEventListener('click', () => { k('n').value = '1.5'; k('u').value = 'crore'; run(); });
+  o('lcc-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(last); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  run();
+</script>

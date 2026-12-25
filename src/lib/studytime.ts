@@ -1,3 +1,4 @@
+import { bodyOf } from './body';
 // Study time from what a lesson actually holds (nihal, 2026-11-23): a page of history reads fast, a page of
 // equations slowly and a proof slower still, and figures, live problems, practice questions and the quiz take
 // time of their own. Worked out at build time from the Markdown, so it stays right as lessons change; the
@@ -88,7 +89,7 @@ const cache = new Map<string, number>();
 /** Study minutes for a lesson entry of the `lessons` collection (cached per build). */
 export function lessonMinutes(e: LessonEntry) {
   let m = cache.get(e.id);
-  if (m === undefined) { m = studyMinutes(e.body ?? '', e.data.quiz.length); cache.set(e.id, m); }
+  if (m === undefined) { m = studyMinutes(bodyOf(e), e.data.quiz.length); cache.set(e.id, m); }
   return m;
 }
 

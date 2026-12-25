@@ -10,8 +10,8 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-grid">
       <label>Object <select class="ct-ph"><option value="head" selected>Head-like (made up)</option><option value="disc">Uniform disc</option><option value="dots">Small dots (resolution)</option></select></label>
       <label>Image size <select class="ct-n"><option value="64">64 × 64</option><option value="128" selected>128 × 128</option></select></label>
-      <label>Number of projection angles <select class="ct-na"><option>12</option><option>30</option><option>60</option><option selected>90</option><option>180</option><option>360</option></select></label>
-      <label>Angles covered <select class="ct-rng"><option value="180" selected>0 to 180° (complete)</option><option value="120">0 to 120° (limited)</option><option value="90">0 to 90° (limited)</option></select></label>
+      <label>Number of projection angles <select class="ct-na"><option>4</option><option>6</option><option>8</option><option>10</option><option>12</option><option>20</option><option>30</option><option>60</option><option selected>90</option><option>180</option><option>360</option></select></label>
+      <label>Angles covered <select class="ct-rng"><option value="180" selected>0 to 180° (complete)</option><option value="150">0 to 150° (limited)</option><option value="120">0 to 120° (limited)</option><option value="105">0 to 105° (limited)</option><option value="90">0 to 90° (limited)</option></select></label>
       <label>Reconstruction filter <select class="ct-f"><option value="none">None (plain back-projection)</option><option value="ramp" selected>Ramp (Ram-Lak)</option><option value="shepp">Shepp-Logan (ramp × sinc)</option><option value="cosine">Cosine</option><option value="hann">Hann</option></select></label>
       <label>Noise (% of the largest projection) <input class="ct-noise" type="text" inputmode="decimal" value="0" /></label>
       <label>Grey window, lowest <input class="ct-lo" type="text" inputmode="decimal" value="0" /></label>

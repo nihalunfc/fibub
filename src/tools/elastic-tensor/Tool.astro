@@ -1,0 +1,241 @@
+---
+// #T1822 Elastic tensor: Voigt-Reuss-Hill moduli, Born stability, directional Young's, shear and Poisson, Christoffel sound speeds.
+// Runs in the browser; nothing is uploaded. The presets are typical room-temperature literature values.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import { PRESETS } from '../../lib/sci/elastic-tensor';
+---
+<div class="ax etn">
+  <div class="ax-card">
+    <h2>Stiffness matrix</h2>
+    <div class="ax-grid">
+      <label>Start from a material <select class="et-preset">{PRESETS.map((p) => <option value={p.id}>{p.name}</option>)}<option value="own">My own numbers</option></select></label>
+      <label>Density, kg/m³ <input class="et-rho" type="text" inputmode="decimal" value="8960" /></label>
+      <label>Formula mass, g/mol <input class="et-mass" type="text" inputmode="decimal" value="63.546" /></label>
+      <label>Atoms per formula unit <input class="et-nat" type="text" inputmode="numeric" value="1" /></label>
+    </div>
+    <label style="margin-top:10px">Stiffness Cij in GPa (6 rows of 6, a triangle of 21, or a line such as <code>cubic 168.4 121.4 75.4</code>)
+      <textarea class="et-in" rows="7" spellcheck="false"></textarea></label>
+    <p class="ax-help">Voigt order: 1 = xx, 2 = yy, 3 = zz, 4 = yz, 5 = xz, 6 = xy, with the crystal axes a, b, c along x, y, z. Line forms: isotropic E ν, cubic C11 C12 C44, hexagonal C11 C12 C13 C33 C44, trigonal C11 C12 C13 C14 C33 C44, tetragonal C11 C12 C13 C33 C44 C66, orthorhombic C11 C22 C33 C12 C13 C23 C44 C55 C66. Density is only needed for sound speeds, and the formula mass and atom count only for the Debye temperature. Presets are typical room-temperature values from the literature; use the values for your own sample.</p>
+    <p class="ax-err et-err" hidden></p>
+  </div>
+
+  <div class="ax-card et-out">
+    <h2>Averages and stability</h2>
+    <p class="ax-big et-big"></p>
+    <p class="et-stab"></p>
+    <div class="ax-scroll"><table class="et-avg"></table></div>
+    <dl class="ax-facts et-facts" style="margin-top:12px"></dl>
+    <h3>Along one direction</h3>
+    <div class="ax-grid">
+      <label>Direction x y z (any length) <input class="et-dir" type="text" value="1 1 1" spellcheck="false" autocomplete="off" /></label>
+    </div>
+    <dl class="ax-facts et-dirf" style="margin-top:10px"></dl>
+    <div class="ax-scroll"><table class="et-wave"></table></div>
+    <p class="ax-err et-derr" hidden></p>
+  </div>
+
+  <div class="ax-card et-out">
+    <h2>Directional plots</h2>
+    <div class="ax-grid">
+      <label>Show <select class="et-prop">
+        <option value="E">Young's modulus</option><option value="beta">Linear compressibility</option>
+        <option value="Gmax">Shear modulus, largest</option><option value="Gmin">Shear modulus, smallest</option>
+        <option value="numax">Poisson's ratio, largest</option><option value="numin">Poisson's ratio, smallest</option>
+        <option value="v1">Sound speed, fastest wave</option><option value="v2">Sound speed, middle wave</option><option value="v3">Sound speed, slowest wave</option>
+      </select></label>
+      <label>Cut plane (normal) <select class="et-plane"><option value="0 0 1">xy plane (001)</option><option value="0 1 0">xz plane (010)</option><option value="1 0 0">yz plane (100)</option><option value="1 1 1">(111) plane</option><option value="1 -1 0">(1-10) plane</option><option value="own">Other normal…</option></select></label>
+      <label class="et-own" hidden>Plane normal x y z <input class="et-nrm" type="text" value="1 1 0" spellcheck="false" autocomplete="off" /></label>
+    </div>
+    <div class="et-figs">
+      <div><canvas class="ax-fig et-fig1"></canvas></div>
+      <div><canvas class="ax-fig et-fig2"></canvas></div>
+    </div>
+    <p class="ax-help et-cap"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small et-copy">Copy result</button>
+      <button type="button" class="btn secondary small et-csv1">Download moduli (CSV)</button>
+      <button type="button" class="btn secondary small et-csv2">Download plane cut (CSV)</button>
+      <button type="button" class="btn secondary small et-png">Download figures (PNG)</button>
+    </div>
+    <p class="ax-help">Next steps: compare the sound speeds with the <a href="/science/phonon-dispersion/">phonon dispersion</a> near the zone centre, rotate or contract the tensor in the <a href="/science/tensor-calculator/">tensor calculator</a>, and put the moduli into a <a href="/science/stress-strain-analyser/">stress-strain analysis</a>. The elastic constants are second-order and linear: they describe small strains only.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, parseStiffness, analyse, young, linComp, shearRange, poissonRange, waves, debye, unit, planeCut, valueAt, perp, type Mat, type Analysis } from '../../lib/sci/elastic-tensor';
+  import { OKABE_ITO, canvasPainter, pngWithDpi } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv, num } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.etn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const qa = (c: string) => [...root.querySelectorAll<HTMLElement>(c)];
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  let A: Analysis | null = null, figs: Figure[] = [], report: Section[] = [], rows1: (string | number)[][] = [], rows2: (string | number)[][] = [], summary = '';
+
+  const matText = (C: Mat) => C.map((r) => r.map((x) => String(+x.toPrecision(6)).padStart(8)).join(' ')).join('\n');
+  function loadPreset(id: string) {
+    const p = PRESETS.find((k) => k.id === id); if (!p) return;
+    const r = parseStiffness(`${p.sys} ${p.vals.join(' ')}`);
+    if ('C' in r) q<HTMLTextAreaElement>('.et-in').value = matText(r.C);
+    inp('.et-rho').value = String(p.rho); inp('.et-mass').value = String(p.M); inp('.et-nat').value = String(p.n);
+  }
+
+  const COLORS = (pal: { bg: string; red: boolean }) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8']);
+  function polarFigure(theta: number[], series: { name: string; r: number[] }[], unitLabel: string, title: string): Figure {
+    const W = 380, H = 380;
+    return { w: W, h: H, alt: `Polar plot of ${title} in a plane`, draw: (ctx, w, h, pal) => {
+      const P = canvasPainter(ctx), cx = w / 2, cy = h / 2 + 4, R = Math.min(w, h) / 2 - 38, cols = COLORS(pal);
+      const all = series.flatMap((s) => s.r.map(Math.abs)), mx = Math.max(...all, 1e-12);
+      const step = (() => { const e = Math.pow(10, Math.floor(Math.log10(mx / 3))); const m = mx / 3 / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; })();
+      const top = Math.ceil(mx / step - 1e-9) * step, S = R / top;
+      const ring = (r: number, c: string, dash?: number[]) => P.line(Array.from({ length: 121 }, (_, i) => [cx + r * Math.cos((2 * Math.PI * i) / 120), cy - r * Math.sin((2 * Math.PI * i) / 120)] as [number, number]), c, 1, dash);
+      for (let v = step; v <= top + 1e-9; v += step) { ring(v * S, pal.grid); P.text(cx + 3, cy - v * S - 2, sig(v, 3), 10.5, pal.muted, 'start', 'bottom'); }
+      P.line([[cx - R, cy], [cx + R, cy]], pal.grid, 1); P.line([[cx, cy - R], [cx, cy + R]], pal.grid, 1);
+      series.forEach((s, k) => {
+        const col = cols[k % cols.length];
+        let seg: [number, number][] = [], neg = false;
+        const flush = () => { if (seg.length > 1) P.line(seg, neg ? pal.bad : col, 2, neg ? [5, 3] : undefined); seg = []; };
+        s.r.forEach((r, i) => { const isNeg = r < 0; if (isNeg !== neg && seg.length) { const last = seg[seg.length - 1]; flush(); seg = [last]; } neg = isNeg; seg.push([cx + Math.abs(r) * S * Math.cos(theta[i]), cy - Math.abs(r) * S * Math.sin(theta[i])]); });
+        flush();
+      });
+      P.text(w / 2, 6, `${title} (${unitLabel})`, 12.5, pal.ink, 'middle', 'top', 0, true);
+      let ly = h - 6; series.forEach((s, k) => { const col = cols[k % cols.length]; P.line([[8, ly - 5], [26, ly - 5]], col, 2); P.text(30, ly - 5, s.name, 11, pal.muted, 'start', 'middle'); ly -= 15; });
+    } };
+  }
+  const STOPS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+  function ramp(t: number, red: boolean): string {
+    t = Math.min(1, Math.max(0, t));
+    if (red) return `rgb(${Math.round(30 + 133 * t)},0,0)`;
+    const x = t * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), f = x - i;
+    return `rgb(${STOPS[i].map((c, k) => Math.round(c + (STOPS[i + 1][k] - c) * f)).join(',')})`;
+  }
+  function mapFigure(vals: number[][], lo: number, hi: number, unitLabel: string, title: string): Figure {
+    const W = 380, H = 380, N = vals.length;
+    return { w: W, h: H, alt: `Map of ${title} over all directions (equal-area view down the z axis)`, draw: (ctx, w, h, pal) => {
+      const P = canvasPainter(ctx), cx = w / 2, cy = h / 2 - 4, R = Math.min(w, h) / 2 - 44, cell = (2 * R) / N;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.clip();
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const v = vals[j][i]; if (v === undefined || Number.isNaN(v)) continue; ctx.fillStyle = ramp(hi > lo ? (v - lo) / (hi - lo) : 0.5, pal.red); ctx.fillRect(cx - R + i * cell, cy - R + j * cell, cell + 0.6, cell + 0.6); }
+      ctx.restore();
+      P.line(Array.from({ length: 121 }, (_, i) => [cx + R * Math.cos((2 * Math.PI * i) / 120), cy + R * Math.sin((2 * Math.PI * i) / 120)] as [number, number]), pal.muted, 1);
+      P.text(w / 2, 6, `${title} (${unitLabel})`, 12.5, pal.ink, 'middle', 'top', 0, true);
+      P.text(cx, cy, '+', 11, pal.bg, 'middle', 'middle'); P.text(cx + R + 4, cy, 'x', 11, pal.muted, 'start', 'middle'); P.text(cx, cy - R - 3, 'y', 11, pal.muted, 'middle', 'bottom');
+      const bw = Math.min(220, w - 120), bx = (w - bw) / 2, by = h - 26;
+      for (let k = 0; k < bw; k++) { ctx.fillStyle = ramp(k / (bw - 1), pal.red); ctx.fillRect(bx + k, by, 1.2, 9); }
+      P.text(bx - 6, by + 5, sig(lo, 3), 11, pal.muted, 'end', 'middle'); P.text(bx + bw + 6, by + 5, sig(hi, 3), 11, pal.muted, 'start', 'middle');
+      P.text(w / 2, h - 4, 'centre = z axis, rim = xy plane, seen from +z', 10.5, pal.muted, 'middle', 'bottom');
+    } };
+  }
+
+  function dirVec(text: string): number[] | null { const t = text.split(/[\s,;]+/).filter(Boolean).map(num); return t.length === 3 && t.every(Number.isFinite) && Math.hypot(t[0], t[1], t[2]) > 0 ? t : null; }
+  const PROPS: Record<string, { grp: 'E' | 'beta' | 'G' | 'nu' | 'v'; title: string; unit: string; scale: number }> = {
+    E: { grp: 'E', title: "Young's modulus", unit: 'GPa', scale: 1 }, beta: { grp: 'beta', title: 'Linear compressibility', unit: 'TPa⁻¹', scale: 1000 },
+    Gmax: { grp: 'G', title: 'Shear modulus, largest', unit: 'GPa', scale: 1 }, Gmin: { grp: 'G', title: 'Shear modulus, smallest', unit: 'GPa', scale: 1 },
+    numax: { grp: 'nu', title: "Poisson's ratio, largest", unit: '', scale: 1 }, numin: { grp: 'nu', title: "Poisson's ratio, smallest", unit: '', scale: 1 },
+    v1: { grp: 'v', title: 'Sound speed, fastest wave', unit: 'km/s', scale: 1e-3 }, v2: { grp: 'v', title: 'Sound speed, middle wave', unit: 'km/s', scale: 1e-3 }, v3: { grp: 'v', title: 'Sound speed, slowest wave', unit: 'km/s', scale: 1e-3 },
+  };
+
+  function calc() {
+    const err = q('.et-err'), outs = qa('.et-out');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; outs.forEach((o) => (o.hidden = true)); report = []; A = null; };
+    const p = parseStiffness(q<HTMLTextAreaElement>('.et-in').value);
+    if ('error' in p) return fail(p.error);
+    const a = analyse(p.C);
+    if ('error' in a) return fail(a.error);
+    A = a; err.hidden = true; outs.forEach((o) => (o.hidden = false));
+    const rho = num(inp('.et-rho').value), hasRho = Number.isFinite(rho) && rho > 0, M = num(inp('.et-mass').value), nat = num(inp('.et-nat').value);
+    const { av, st, ext } = a;
+    q('.et-big').textContent = `Hill average: E = ${sig(av.EH, 4)} GPa, shear modulus G = ${sig(av.GH, 4)} GPa, bulk modulus K = ${sig(av.KH, 4)} GPa, ν = ${sig(av.nuH, 3)}`;
+    q('.et-stab').innerHTML = '';
+    const pill = (t: string, c: string) => { const s = document.createElement('span'); s.className = `ax-pill ${c}`; s.textContent = t; return s; };
+    q('.et-stab').append(pill('Mechanically stable', 'good'), document.createTextNode(` all six eigenvalues of C are positive (smallest ${sig(st.minEig, 4)} GPa, Born criterion).${st.rule ? ` ${st.rule}: ${st.ruleOk ? 'satisfied' : 'NOT satisfied'}.` : ''}`));
+    const tab = q<HTMLTableElement>('.et-avg'); tab.innerHTML = '<thead><tr><th></th><th class="r">Voigt (upper)</th><th class="r">Reuss (lower)</th><th class="r">Hill (average)</th></tr></thead><tbody></tbody>';
+    const row = (n: string, v: number, r: number, h: number, d = 4) => { const tr = tab.tBodies[0].insertRow(); [n, sig(v, d), sig(r, d), sig(h, d)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); };
+    row('Bulk modulus K (GPa)', av.KV, av.KR, av.KH); row('Shear modulus G (GPa)', av.GV, av.GR, av.GH); row("Young's modulus E (GPa)", av.EV, av.ER, av.EH); row("Poisson's ratio ν", av.nuV, av.nuR, av.nuH, 3);
+    const C = a.C, cubic = st.rule !== undefined;
+    const fl: HTMLElement[] = [
+      fact('Universal anisotropy A^U', sig(av.AU, 4), '0 for an isotropic crystal; larger means more anisotropic'),
+      fact('Log-Euclidean anisotropy A^L', sig(av.AL, 4), 'same idea, also 0 for isotropic'),
+      ...(cubic ? [fact('Zener ratio', sig((2 * C[3][3]) / (C[0][0] - C[0][1]), 4), '2·C44/(C11 − C12); 1 for an isotropic cubic crystal'), fact('Cauchy pressure C12 − C44', sig(C[0][1] - C[3][3], 4) + ' GPa', 'positive: metallic-type bonding')] : []),
+      fact("Young's modulus range", `${sig(ext.E[0], 4)} to ${sig(ext.E[1], 4)} GPa`, `ratio ${sig(ext.E[1] / ext.E[0], 3)}`),
+      fact('Shear modulus range', `${sig(ext.G[0], 4)} to ${sig(ext.G[1], 4)} GPa`, `ratio ${sig(ext.G[1] / ext.G[0], 3)}`),
+      fact("Poisson's ratio range", `${sig(ext.nu[0], 3)} to ${sig(ext.nu[1], 3)}`, ext.nu[0] < 0 ? 'negative in some directions (auxetic there)' : 'positive in every direction'),
+      fact('Linear compressibility range', `${sig(ext.beta[0] * 1000, 4)} to ${sig(ext.beta[1] * 1000, 4)} TPa⁻¹`, ext.beta[0] < 0 ? 'negative in some directions: the crystal widens under pressure' : 'positive in every direction'),
+      fact('Pugh ratio K/G', sig(av.pugh, 3), av.pugh > 1.75 ? 'above 1.75: usually ductile' : 'below 1.75: usually brittle'),
+      fact('Vickers hardness estimate', sig(av.hv, 3) + ' GPa', 'rough empirical formula (Chen 2011); not for metals with free electrons'),
+    ];
+    if (hasRho) {
+      const d = debye(av.KH, av.GH, rho, M > 0 ? M : undefined, nat > 0 ? nat : undefined);
+      fl.push(fact('Isotropic sound speeds', `${sig(d.vl / 1000, 4)} / ${sig(d.vt / 1000, 4)} km/s`, 'longitudinal / transverse, from the Hill moduli'));
+      if (d.theta) fl.push(fact('Debye temperature', `${sig(d.theta, 4)} K`, 'Anderson (1963), from the mean sound speed'));
+    }
+    q('.et-facts').replaceChildren(...fl);
+    rows1 = [['quantity', 'Voigt', 'Reuss', 'Hill'], ['K_GPa', av.KV, av.KR, av.KH], ['G_GPa', av.GV, av.GR, av.GH], ['E_GPa', av.EV, av.ER, av.EH], ['nu', av.nuV, av.nuR, av.nuH], [], ['C_GPa (Voigt matrix)'], ...C.map((r) => r.map((x) => +x.toPrecision(10))), [], ['A_U', av.AU], ['A_L', av.AL], ['E_min_GPa', ext.E[0]], ['E_max_GPa', ext.E[1]]];
+    direction(a, hasRho ? rho : undefined);
+    plots(a, hasRho ? rho : undefined);
+    summary = `${q('.et-big').textContent}. Voigt K ${sig(av.KV, 4)}, G ${sig(av.GV, 4)}; Reuss K ${sig(av.KR, 4)}, G ${sig(av.GR, 4)} (GPa). Universal anisotropy ${sig(av.AU, 3)}; E from ${sig(ext.E[0], 4)} to ${sig(ext.E[1], 4)} GPa.`;
+    report = [{ title: 'Averages', text: [q('.et-big').textContent!, `Stiffness matrix (GPa):`, ...C.map((r) => r.map((x) => String(+x.toPrecision(5)).padStart(8)).join(' '))], table: { head: ['', 'Voigt', 'Reuss', 'Hill'], rows: [['K (GPa)', sig(av.KV, 5), sig(av.KR, 5), sig(av.KH, 5)], ['G (GPa)', sig(av.GV, 5), sig(av.GR, 5), sig(av.GH, 5)], ['E (GPa)', sig(av.EV, 5), sig(av.ER, 5), sig(av.EH, 5)], ['ν', sig(av.nuV, 4), sig(av.nuR, 4), sig(av.nuH, 4)]], align: ['l', 'r', 'r', 'r'] }, facts: fl.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]) }, { title: 'Directional plots', figure: figs[0] }, { title: 'Map over all directions', figure: figs[1] }];
+  }
+
+  function direction(a: Analysis, rho?: number) {
+    const e = q('.et-derr'), v = dirVec(inp('.et-dir').value);
+    if (!v) { e.textContent = 'Write the direction as three numbers, for example 1 1 1.'; (e as HTMLElement).hidden = false; q('.et-dirf').replaceChildren(); q('.et-wave').innerHTML = ''; return; }
+    (e as HTMLElement).hidden = true;
+    const n = unit(v), [g0, g1] = shearRange(a.S, n, 90), [n0, n1] = poissonRange(a.S, n, 90);
+    q('.et-dirf').replaceChildren(fact("Young's modulus", `${sig(young(a.S, n), 4)} GPa`), fact('Linear compressibility', `${sig(linComp(a.S, n) * 1000, 4)} TPa⁻¹`), fact('Shear modulus', `${sig(g0, 4)} to ${sig(g1, 4)} GPa`, 'over all shear directions on the plane perpendicular to this one'), fact("Poisson's ratio", `${sig(n0, 3)} to ${sig(n1, 3)}`, 'over all transverse directions'));
+    const tab = q<HTMLTableElement>('.et-wave');
+    if (!rho) { tab.innerHTML = ''; return; }
+    const w = waves(a.C, rho, n); tab.innerHTML = '<thead><tr><th>Wave</th><th class="r">Speed (km/s)</th><th class="r">ρv² (GPa)</th><th class="r">Along the direction</th></tr></thead><tbody></tbody>';
+    w.v.forEach((s, i) => { const tr = tab.tBodies[0].insertRow(), name = `${['Fastest', 'Middle', 'Slowest'][i]} (${w.longitudinality[i] > 0.9 ? 'quasi-longitudinal' : w.longitudinality[i] < 0.1 ? 'pure or quasi-transverse' : 'mixed'})`; [name, sig(s / 1000, 5), sig(w.lamda[i], 5), `${sig(w.longitudinality[i] * 100, 3)} %`].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+  }
+
+  function plots(a: Analysis, rho?: number) {
+    const kind = sel('.et-prop').value, pr = PROPS[kind];
+    const needRho = pr.grp === 'v' && !rho;
+    const cap = q('.et-cap');
+    if (needRho) { figs = []; q('.et-fig1').style.display = 'none'; q('.et-fig2').style.display = 'none'; cap.textContent = 'Sound speeds need a density: fill in the density box above.'; rows2 = []; return; }
+    q('.et-fig1').style.display = ''; q('.et-fig2').style.display = '';
+    let nrm = dirVec(sel('.et-plane').value === 'own' ? inp('.et-nrm').value : sel('.et-plane').value);
+    q('.et-own').hidden = sel('.et-plane').value !== 'own';
+    if (!nrm) nrm = [0, 0, 1];
+    const cut = planeCut(pr.grp, a.S, a.C, rho, nrm, 181);
+    const sc = pr.scale, ser = cut.series.map((s) => ({ name: s.name, r: s.r.map((x) => x * sc) }));
+    const f1 = polarFigure(cut.theta, ser, pr.unit || 'dimensionless', `${pr.grp === 'G' ? 'Shear modulus' : pr.grp === 'nu' ? "Poisson's ratio" : pr.grp === 'v' ? 'Sound speeds' : pr.title}, plane ⟂ [${nrm.join(' ')}]`);
+    const N = 44, vals: number[][] = [], flat: number[] = [];
+    for (let j = 0; j < N; j++) { const row: number[] = []; for (let i = 0; i < N; i++) { const X = ((i + 0.5) / N) * 2 - 1, Y = ((j + 0.5) / N) * 2 - 1, r = Math.hypot(X, Y); if (r > 1) { row.push(NaN); continue; } const th = 2 * Math.asin(r), ph = Math.atan2(-Y, X); const n = [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]; const v = valueAt(kind, a.S, a.C, rho, n) * sc; row.push(v); flat.push(v); } vals.push(row); }
+    const lo = Math.min(...flat), hi = Math.max(...flat);
+    const f2 = mapFigure(vals, lo, hi, pr.unit || 'dimensionless', pr.title);
+    figs = [f1, f2]; paint(q<HTMLCanvasElement>('.et-fig1'), f1); paint(q<HTMLCanvasElement>('.et-fig2'), f2);
+    cap.textContent = `Left: ${ser.map((s) => s.name.toLowerCase()).join(', ')} around the plane perpendicular to [${nrm.join(' ')}]${pr.grp === 'beta' || pr.grp === 'nu' ? '; dashed red parts are negative (plotted by size)' : ''}. Right: ${pr.title.toLowerCase()} for every direction, equal-area view down z. Range ${sig(lo, 4)} to ${sig(hi, 4)} ${pr.unit}.`;
+    rows2 = [['angle_deg', ...ser.map((s) => `${s.name} (${pr.unit || '-'})`)], ...cut.theta.map((t, i) => [+((t * 180) / Math.PI).toFixed(3), ...ser.map((s) => +s.r[i].toPrecision(8))])];
+  }
+
+  const redo = () => calc();
+  sel('.et-preset').addEventListener('change', () => { if (sel('.et-preset').value !== 'own') loadPreset(sel('.et-preset').value); calc(); });
+  q('.et-in').addEventListener('input', () => { sel('.et-preset').value = 'own'; calc(); });
+  ['.et-rho', '.et-mass', '.et-nat', '.et-nrm'].forEach((c) => inp(c).addEventListener('input', redo));
+  inp('.et-dir').addEventListener('input', () => { if (A) direction(A, (() => { const r = num(inp('.et-rho').value); return r > 0 ? r : undefined; })()); });
+  sel('.et-prop').addEventListener('change', redo); sel('.et-plane').addEventListener('change', redo);
+  q('.et-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.et-copy').textContent = 'Copied'; setTimeout(() => (q('.et-copy').textContent = 'Copy result'), 1500); } catch { /* ignore */ } });
+  q('.et-csv1').addEventListener('click', () => { if (rows1.length) save(new Blob([csv(rows1)], { type: 'text/csv' }), 'elastic-tensor-moduli.csv', 'text/csv'); });
+  q('.et-csv2').addEventListener('click', () => { if (rows2.length) save(new Blob([csv(rows2)], { type: 'text/csv' }), 'elastic-tensor-plane-cut.csv', 'text/csv'); });
+  q('.et-png').addEventListener('click', () => { for (const [i, c] of [q<HTMLCanvasElement>('.et-fig1'), q<HTMLCanvasElement>('.et-fig2')].entries()) c.toBlob(async (b) => { if (b) save(pngWithDpi(new Uint8Array(await b.arrayBuffer()), 300), `elastic-tensor-${i ? 'map' : 'cut'}.png`, 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length) { paint(q<HTMLCanvasElement>('.et-fig1'), figs[0]); paint(q<HTMLCanvasElement>('.et-fig2'), figs[1]); } });
+  void perp;
+  loadPreset('cu'); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Elastic tensor', subtitle: q('.et-big').textContent ?? '', file: 'elastic-tensor', sections: report }));
+</script>
+
+<style is:inline>
+  .etn .et-figs canvas.ax-fig { max-width: 480px; }
+  .etn h3 { margin: 18px 0 8px; font-size: 15px; }
+  .etn .et-out a, .etn .ax-help a { color: var(--accent); }
+  .etn .et-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 12px; }
+  .etn .et-stab { margin: 6px 0 12px; font-size: 14px; }
+  .etn td { white-space: nowrap; }
+  .etn code { font-size: 12.5px; }
+</style>

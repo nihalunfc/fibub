@@ -1,0 +1,173 @@
+---
+// #T2039 Geometric algebra: a Clifford algebra calculator for Cl(p,q,r) with rotors, projective and conformal geometry and matrix forms.
+// Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax gan">
+  <div class="ax-card">
+    <h2>The algebra</h2>
+    <div class="ax-grid">
+      <label>Algebra <select class="ga-alg"></select></label>
+      <label class="ga-cu" hidden>Squares to +1 (p) <input class="ga-p" inputmode="numeric" value="3" /></label>
+      <label class="ga-cu" hidden>Squares to −1 (q) <input class="ga-q" inputmode="numeric" value="0" /></label>
+      <label class="ga-cu" hidden>Squares to 0 (r) <input class="ga-r" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ax-help ga-about"></p>
+    <dl class="ax-facts ga-afacts"></dl>
+    <details class="ga-tabd"><summary>Basis blades and the multiplication table</summary><div class="ga-tab"></div></details>
+    <p class="ax-err ga-aerr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Calculator</h2>
+    <div class="ax-grid"><label>Example <select class="ga-ex"></select></label></div>
+    <label style="display:block;margin-top:10px">One line each. Write <code>name = expression</code> to keep a value; the last line is the result. <textarea class="ga-in" rows="6" spellcheck="false"></textarea></label>
+    <p class="ax-help">Products: <code>*</code> geometric, <code>^</code> wedge (outer), <code>|</code> inner (grade |r − s|), <code>&lt;&lt;</code> left contraction, <code>/</code> divide by an invertible multivector. <code>~a</code> reverse, <code>!a</code> dual. Functions: exp, rev, inv, dual, grade(a, k), norm, norm2, rotor(plane, angle), join, meet, point, plane, sphere, lc. Blades are written <code class="ga-bn">e12</code>; 2e12 means 2 times e12.</p>
+    <p class="ax-err ga-err" hidden></p>
+    <dl class="ax-facts ga-facts"></dl>
+    <div class="ga-steps"></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ga-copy">Copy result</button><button type="button" class="btn secondary small ga-csv">Download coefficients (CSV)</button></div>
+  </div>
+
+  <div class="ax-card ga-matcard">
+    <h2>Matrix form</h2>
+    <p class="ax-help ga-mathelp"></p>
+    <div class="ga-mat"></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ga-mcsv">Download matrix (CSV)</button></div>
+  </div>
+
+  <div class="ax-card ga-rotcard">
+    <h2>Rotor demo</h2>
+    <p class="ax-help">Rotate a vector about an axis using a rotor R = exp(−B θ / 2), where the rotation plane B is the dual of the axis. The sandwich R x R̃ gives the rotated vector.</p>
+    <div class="ax-grid">
+      <label>Axis x <input class="ga-ax" inputmode="decimal" value="0" /></label>
+      <label>Axis y <input class="ga-ay" inputmode="decimal" value="0" /></label>
+      <label>Axis z <input class="ga-az" inputmode="decimal" value="1" /></label>
+      <label>Angle (degrees) <input class="ga-th" inputmode="decimal" value="90" /></label>
+      <label>Vector x <input class="ga-vx" inputmode="decimal" value="1" /></label>
+      <label>Vector y <input class="ga-vy" inputmode="decimal" value="0" /></label>
+      <label>Vector z <input class="ga-vz" inputmode="decimal" value="0" /></label>
+    </div>
+    <dl class="ax-facts ga-rfacts"></dl>
+    <canvas class="ax-fig ga-f1"></canvas>
+    <p class="ax-help">The picture looks along the z axis: blue is the vector before, orange after (their x and y parts).</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as G from '../../lib/sci/geometric-algebra';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gan')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmtN = (v: number) => (Math.abs(v) < 1e-12 ? '0' : sig(v, 6));
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+
+  sel('.ga-alg').innerHTML = G.PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('') + '<option value="custom">Your own Cl(p, q, r)</option>';
+  let A: G.Algebra = G.makeAlgebra(3, 0, 0), preset: G.Preset | undefined = G.PRESETS[0];
+  let copyText = '', csvC = '', csvM = '', fig: Figure | null = null; let report: Section[] = [];
+
+  function setAlgebra() {
+    const id = sel('.ga-alg').value; q('.ga-aerr').hidden = true;
+    q('.ga-cu') && root.querySelectorAll<HTMLElement>('.ga-cu').forEach((e) => { e.hidden = id !== 'custom'; });
+    try {
+      if (id === 'custom') { A = G.makeAlgebra(Number(inp('.ga-p').value), Number(inp('.ga-q').value), Number(inp('.ga-r').value)); preset = undefined; }
+      else { preset = G.PRESETS.find((p) => p.id === id)!; A = G.makeAlgebra(preset.p, preset.q, preset.r, preset.labels, preset.name); }
+    } catch (e) { q('.ga-aerr').textContent = (e as Error).message; q('.ga-aerr').hidden = false; return false; }
+    q('.ga-about').textContent = preset ? preset.about : `The algebra generated by ${A.n} basis vectors e1 … e${A.n}: the first ${A.p} square to +1, the next ${A.q} to −1 and the last ${A.r} to 0. Any two different basis vectors anticommute.`;
+    const sq = A.metric.map((m, k) => `e${A.labels[k]}² = ${m}`).join(', ');
+    facts(q('.ga-afacts'), [['Dimension', `${A.size} blades`, `2^${A.n}: one scalar, ${A.n} vectors, and every wedge of them`], ['Basis vectors', sq, 'the metric: what each basis vector squares to'], ['Pseudoscalar', `${G.bladeName(A, A.size - 1)}² = ${G.gp(A, G.pseudoscalar(A), G.pseudoscalar(A))[0]}`, 'the highest-grade blade; its square decides which duality applies']]);
+    q('.ga-bn').textContent = A.n >= 2 ? 'e' + A.labels.slice(0, 2).join('') : 'e1';
+    buildTable();
+    sel('.ga-ex').innerHTML = (preset?.examples ?? [{ name: 'Product of two vectors', text: 'e1 * e2', note: '' }]).map((e, i) => `<option value="${i}">${e.name}</option>`).join('') + '<option value="own">Your own expression</option>';
+    q('.ga-rotcard').hidden = !(A.p === 3 && A.q === 0 && A.r === 0);
+    return true;
+  }
+  function buildTable() {
+    const el = q('.ga-tab'); const order = Array.from({ length: A.size }, (_, i) => i).sort((a, b) => A.grade[a] - A.grade[b] || a - b);
+    let h = '<p class="ax-help">Blades by grade: ' + [...new Set(order.map((i) => A.grade[i]))].map((g) => `<b>grade ${g}</b>: ` + order.filter((i) => A.grade[i] === g).map((i) => G.bladeName(A, i)).join(', ')).join('; ') + '.</p>';
+    if (A.n <= 3) {
+      h += '<div style="overflow-x:auto"><table class="ga-mt"><thead><tr><th></th>' + order.map((i) => `<th>${G.bladeName(A, i)}</th>`).join('') + '</tr></thead><tbody>';
+      for (const i of order) { h += `<tr><th>${G.bladeName(A, i)}</th>`; for (const j of order) { const s = A.tables.sign[i * A.size + j]; h += `<td>${s === 0 ? '0' : (s < 0 ? '−' : '') + G.bladeName(A, i ^ j)}</td>`; } h += '</tr>'; }
+      h += '</tbody></table></div><p class="ax-help">Row times column, geometric product.</p>';
+    } else h += '<p class="ax-help">The full multiplication table is shown for up to 3 basis vectors.</p>';
+    el.innerHTML = h;
+  }
+  function loadExample() {
+    const v = sel('.ga-ex').value; if (v === 'own' || !preset) return;
+    const e = preset.examples[Number(v)]; if (e) inp('.ga-in').value = e.text;
+  }
+  const err = (m: string) => { q('.ga-err').textContent = m; q('.ga-err').hidden = !m; };
+
+  function compute() {
+    const text = (q('.ga-in') as unknown as HTMLTextAreaElement).value;
+    let res; try { res = G.run(A, text); } catch (e) { err((e as Error).message); return; }
+    err(''); const v = res.value;
+    const note = preset && sel('.ga-ex').value !== 'own' ? preset.examples[Number(sel('.ga-ex').value)]?.note ?? '' : '';
+    const grades = G.gradesPresent(A, v); const rev = G.reverse(A, v); const n2 = G.norm2(A, v); const inv = G.inverse(A, v);
+    const rows: [string, string, string][] = [['Result', G.format(A, v), note || 'the value of the last line, as a sum of basis blades'],
+      ['Grades present', grades.length ? grades.join(', ') : 'none (zero)', grades.length === 1 ? (grades[0] === 0 ? 'a scalar' : `a pure grade-${grades[0]} element${grades[0] === 1 ? ' (a vector)' : grades[0] === 2 ? ' (a bivector)' : ''}`) : 'a mixed multivector']];
+    for (const g of grades) if (grades.length > 1) rows.push([`Grade ${g} part`, G.format(A, G.gradePart(A, v, g)), '']);
+    rows.push(['Reverse ã', G.format(A, rev), 'the order of every product of vectors reversed; grade k picks up (−1)^(k(k−1)/2)']);
+    rows.push(['Squared magnitude a ã', fmtN(n2), n2 === 0 && !G.isZero(v) ? 'zero for a non-zero element: a null (lightlike) element' : 'the scalar part of a times its reverse; it can be negative in an indefinite metric']);
+    rows.push(['Inverse a⁻¹', inv ? G.format(A, inv) : 'none', inv ? 'a a⁻¹ = 1' : 'no inverse: null or a zero divisor']);
+    rows.push(['Dual', G.format(A, G.dual(A, v)), A.r ? 'the complement (Poincaré dual), used where the metric has null vectors' : 'a times the inverse pseudoscalar']);
+    facts(q('.ga-facts'), rows);
+    q('.ga-steps').replaceChildren(...(res.results.length > 1 ? res.results.map((r) => { const c = document.createElement('div'); c.textContent = `${r.line}  →  ${G.format(A, r.value)}`; c.style.cssText = 'font-family:ui-monospace,monospace;font-size:13px;overflow-wrap:anywhere'; return c; }) : []));
+    copyText = `${A.name}\n${text.trim()}\n= ${G.format(A, v)}`;
+    csvC = csv([['blade', 'grade', 'coefficient'], ...Array.from({ length: A.size }, (_, i) => i).filter((i) => Math.abs(v[i]) > 1e-12).sort((a, b) => A.grade[a] - A.grade[b] || a - b).map((i) => [G.bladeName(A, i), A.grade[i], v[i]])]);
+    report = [{ title: 'Geometric algebra', text: [A.name, ...text.trim().split('\n')], facts: rows.map((r) => [r[0], r[1]] as [string, string]) }];
+    matrix(v);
+    rotor();
+  }
+  function matrix(v: G.MV) {
+    const gen = G.matrixGenerators(A); const card = q('.ga-matcard'); const el = q('.ga-mat');
+    const cx = (re: number, im: number) => { const a = Math.abs(re) < 1e-12 ? 0 : re, b = Math.abs(im) < 1e-12 ? 0 : im; if (!b) return fmtN(a); if (!a) return `${fmtN(b)}i`; return `${fmtN(a)}${b < 0 ? '−' : '+'}${fmtN(Math.abs(b))}i`; };
+    let rows: string[][], title: string;
+    if (gen) { const m = G.toMatrix(A, v, gen.gens); rows = m.re.map((r, i) => r.map((x, j) => cx(x, m.im[i][j]))); title = `In the ${gen.name}: ${gen.names.map((n, i) => `e${A.labels[i]} → ${n}`).join(', ')}. The product of two multivectors is the product of their matrices.`; csvM = csv(m.re.map((r, i) => r.map((x, j) => cx(x, m.im[i][j])))); }
+    else if (A.n <= 4) { const m = G.leftMatrix(A, v); rows = m.map((r) => r.map(fmtN)); title = `No standard complex matrices are built in for this algebra, so this is the real ${A.size} × ${A.size} matrix of multiplying by the result (the left-regular representation, rows and columns in blade order ${Array.from({ length: A.size }, (_, i) => G.bladeName(A, i)).join(', ')}).`; csvM = csv(rows); }
+    else { card.hidden = true; return; }
+    card.hidden = false; q('.ga-mathelp').textContent = title;
+    el.innerHTML = '<div style="overflow-x:auto"><table class="ga-mt"><tbody>' + rows.map((r) => '<tr>' + r.map((c) => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table></div>';
+  }
+  function rotor() {
+    if (!(A.p === 3 && A.q === 0 && A.r === 0)) return;
+    const ax = [num(inp('.ga-ax').value), num(inp('.ga-ay').value), num(inp('.ga-az').value)], th = num(inp('.ga-th').value), v = [num(inp('.ga-vx').value), num(inp('.ga-vy').value), num(inp('.ga-vz').value)];
+    const el = q('.ga-rfacts');
+    const len = Math.hypot(ax[0], ax[1], ax[2]);
+    if (![...ax, th, ...v].every(Number.isFinite) || !(len > 0)) { facts(el, [['Rotor', 'needs numbers', 'type the axis (not all zero), an angle in degrees and a vector']]); return; }
+    const u = ax.map((a) => a / len); const B = G.zero(A); B[3] = u[2]; B[5] = -u[1]; B[6] = u[0]; // z e12 - y e13 + x e23
+    const R = G.rotor(A, B, (th * Math.PI) / 180); const x = G.zero(A); x[1] = v[0]; x[2] = v[1]; x[4] = v[2];
+    const w = G.sandwich(A, R, x)!; const out = [w[1], w[2], w[4]];
+    facts(el, [['Rotation plane B (dual of the axis)', G.format(A, B), 'a unit bivector: x e23 + y e31 + z e12'], ['Rotor R', G.format(A, R), 'cos(θ/2) − sin(θ/2) B; it is also a unit quaternion'], ['Rotated vector', `(${fmtN(out[0])}, ${fmtN(out[1])}, ${fmtN(out[2])})`, 'R x R̃'], ['Length before and after', `${fmtN(Math.hypot(...v))} and ${fmtN(Math.hypot(...out))}`, 'rotors keep lengths and angles'], ['R R̃', fmtN(G.norm2(A, R)), 'equals 1 for a rotor']]);
+    fig = chartFigure({ w: 520, h: 320, legend: 'inside', xLabel: 'x', yLabel: 'y', series: [{ name: 'before', x: [0, v[0]], y: [0, v[1]], mode: 'both', marker: 'circle' }, { name: 'after', x: [0, out[0]], y: [0, out[1]], mode: 'both', marker: 'circle' }] }, 'The vector before and after the rotation, seen along the z axis');
+    paint(q<HTMLCanvasElement>('.ga-f1'), fig);
+    report = report.filter((s) => s.title !== 'Rotor demo'); report.push({ title: 'Rotor demo', facts: [['Rotor', G.format(A, R)], ['Rotated vector', `(${fmtN(out[0])}, ${fmtN(out[1])}, ${fmtN(out[2])})`]], figure: fig });
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 200); };
+  sel('.ga-alg').addEventListener('change', () => { if (setAlgebra()) { sel('.ga-ex').value = '0'; loadExample(); compute(); } });
+  ['.ga-p', '.ga-q', '.ga-r'].forEach((c) => inp(c).addEventListener('change', () => { if (setAlgebra()) { inp('.ga-in').value = 'e1 * e2'; compute(); } }));
+  sel('.ga-ex').addEventListener('change', () => { loadExample(); compute(); });
+  q('.ga-in').addEventListener('input', () => { sel('.ga-ex').value = 'own'; later(); });
+  ['.ga-ax', '.ga-ay', '.ga-az', '.ga-th', '.ga-vx', '.ga-vy', '.ga-vz'].forEach((c) => inp(c).addEventListener('input', later));
+  q('.ga-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ga-copy').textContent = 'Copied'; } catch { q('.ga-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ga-copy').textContent = 'Copy result'; }, 1500); });
+  q('.ga-csv').addEventListener('click', () => save(new Blob([csvC], { type: 'text/csv' }), 'geometric-algebra.csv', 'text/csv'));
+  q('.ga-mcsv').addEventListener('click', () => save(new Blob([csvM], { type: 'text/csv' }), 'geometric-algebra-matrix.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.ga-f1'), fig); });
+  wireDownloads(q('.dl'), () => ({ title: 'Geometric algebra', subtitle: copyText.split('\n')[0] ?? '', file: 'geometric-algebra', sections: report }));
+  setAlgebra(); sel('.ga-ex').value = '0'; loadExample(); compute();
+</script>
+
+<style is:inline>
+  .gan textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 14px; }
+  .gan .ga-mt { border-collapse: collapse; font-size: 13px; font-family: ui-monospace, monospace; }
+  .gan .ga-mt th, .gan .ga-mt td { border: 1px solid var(--line, #ccc); padding: 3px 7px; text-align: center; white-space: nowrap; }
+  .gan .ga-facts dd { font-size: 16px; overflow-wrap: anywhere; }
+  .gan code { font-size: 13px; }
+</style>

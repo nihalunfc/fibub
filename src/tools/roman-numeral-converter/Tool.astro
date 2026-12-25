@@ -1,0 +1,119 @@
+---
+// #T1260 Roman numeral converter
+---
+<div class="tool-ui rm">
+  <div class="rm-tabs" role="tablist" aria-label="Direction">
+    <button type="button" role="tab" data-m="to" aria-selected="true">Number to Roman</button>
+    <button type="button" role="tab" data-m="from" aria-selected="false">Roman to number</button>
+    <button type="button" role="tab" data-m="year" aria-selected="false">Year or date</button>
+  </div>
+  <section class="panel rm-p" data-p="to">
+    <label>Number (1 to 3,999,999)<input data-k="num" type="text" inputmode="numeric" value="1994" autocomplete="off" /></label>
+  </section>
+  <section class="panel rm-p" data-p="from" hidden>
+    <label>Roman numeral (put a barred part in brackets, like (XII)CCCXLV)<input data-k="rom" type="text" value="MCMXCIV" autocomplete="off" spellcheck="false" autocapitalize="characters" /></label>
+  </section>
+  <section class="panel rm-p" data-p="year" hidden>
+    <label>Date<input data-k="date" type="date" /></label>
+    <label>Or just a year<input data-k="year" type="text" inputmode="numeric" placeholder="e.g. 1969" autocomplete="off" /></label>
+  </section>
+  <section class="panel rm-out">
+    <p class="rm-err" aria-live="polite"></p>
+    <p class="rm-ans" aria-live="polite"></p>
+    <p class="rm-say"></p>
+    <ol class="rm-steps"></ol>
+    <p class="rm-btns"><button type="button" class="btn rm-copy">Copy result</button></p>
+  </section>
+  <p class="rm-fine">A bar over a letter multiplies it by 1,000, so IV with a bar is 4,000. When you copy, the bars are copied as combining overline marks, which most apps show; if yours does not, use the bracket form.</p>
+</div>
+
+<style is:inline>
+  .rm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rm .panel { padding: 16px; }
+  .rm-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rm-tabs button { font: inherit; font-size: 15px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rm-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .rm-p { display: grid; gap: 12px; }
+  .rm label { display: grid; gap: 4px; font-size: 14px; }
+  .rm input { font: inherit; padding: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .rm-ans { margin: 0; font-size: clamp(28px, 9vw, 48px); font-weight: 700; overflow-wrap: anywhere; line-height: 1.3; min-height: 1.3em; }
+  .rm-ans .ov, .rm-steps .ov { text-decoration: overline; text-decoration-thickness: 2px; }
+  .rm-say { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .rm-err { margin: 0; color: var(--bad); font-weight: 600; }
+  .rm-steps { margin: 10px 0 0; padding-left: 22px; font-size: 15px; }
+  .rm-steps li { padding: 2px 0; }
+  .rm-btns { margin: 12px 0 0; }
+  .rm-fine { font-size: 13px; color: var(--muted); margin: 0; }
+</style>
+
+<script>
+  import { toRoman, fromRoman, type Step } from '../../lib/roman/roman-numeral-converter';
+  const root = document.querySelector('.rm') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const inp = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  let mode = 'to'; let copyText = '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const d0 = new Date(); inp('date').value = `${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`;
+  const num = (n: number) => n.toLocaleString('en-US');
+
+  const html = (steps: Step[]) => {
+    let h = '', bar = '';
+    for (const s of steps) { if (s.over) bar += s.sym; else { if (bar) { h += `<span class="ov">${bar}</span>`; bar = ''; } h += s.sym; } }
+    return h + (bar ? `<span class="ov">${bar}</span>` : '');
+  };
+  const showSteps = (steps: Step[]) => {
+    const ol = $('.rm-steps'); ol.innerHTML = '';
+    for (const s of steps) { const li = document.createElement('li'); li.innerHTML = `${num(s.value)} = ${s.over ? `<span class="ov">${s.sym}</span>` : s.sym}`; ol.appendChild(li); }
+  };
+  const fail = (msg: string) => { $('.rm-err').textContent = msg; $('.rm-ans').innerHTML = ''; $('.rm-say').textContent = ''; $('.rm-steps').innerHTML = ''; copyText = ''; };
+
+  const update = () => {
+    $('.rm-err').textContent = '';
+    if (mode === 'to') {
+      const raw = inp('num').value.replace(/[,\s]/g, '');
+      if (!raw) return fail('Type a whole number from 1 to 3,999,999.');
+      if (!/^-?\d+(\.\d+)?$/.test(raw)) return fail('Type digits only, like 1994.');
+      const r = toRoman(Number(raw));
+      if ('error' in r) return fail(r.error);
+      $('.rm-ans').innerHTML = html(r.steps); copyText = r.barred;
+      const n = Number(raw);
+      $('.rm-say').textContent = `${num(n)} in Roman numerals${n >= 4000 ? ' (the barred part counts thousands)' : ''}. Each line below takes the biggest Roman value that still fits.`;
+      showSteps(r.steps);
+    } else if (mode === 'from') {
+      const r = fromRoman(inp('rom').value);
+      if ('error' in r) return fail(r.error);
+      $('.rm-ans').textContent = num(r.n); copyText = String(r.n);
+      $('.rm-say').textContent = `Read left to right and add the values; a smaller letter before a bigger one (IV, IX, XL, XC, CD, CM) is taken away.${r.typed && r.typed !== inp('rom').value.replace(/\s+/g, '').toUpperCase().replace(/[\u0305\u00AF]/g, '') ? ' Usual way to write it: ' + r.canonical : ''}`;
+      showSteps(r.steps);
+    } else {
+      let y = NaN, dm = '';
+      const yr = inp('year').value.replace(/[,\s]/g, '');
+      if (yr) { if (!/^\d+$/.test(yr)) return fail('Type the year as digits, like 1969.'); y = Number(yr); }
+      else if (inp('date').value) { const [Y, M, D] = inp('date').value.split('-').map(Number); y = Y; const rm = toRoman(M), rd = toRoman(D); if (!('error' in rm) && !('error' in rd)) dm = `${rd.plain}.${rm.plain}.`; }
+      else return fail('Pick a date or type a year.');
+      const r = toRoman(y);
+      if ('error' in r) return fail(y < 1 ? 'There is no year 0 or below in Roman numerals. Type 1 or more.' : r.error);
+      $('.rm-ans').textContent = dm + r.barred; copyText = dm + r.barred;
+      $('.rm-say').textContent = dm ? `Day.month.year, the way dates are carved on buildings and film credits: year ${y} is ${r.plain}.` : `The year ${y} is ${r.plain}.`;
+      showSteps(r.steps);
+    }
+  };
+  root.querySelectorAll('.rm-tabs button').forEach((b) => b.addEventListener('click', () => {
+    mode = (b as HTMLElement).dataset.m!;
+    root.querySelectorAll('.rm-tabs button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    root.querySelectorAll('.rm-p').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== mode));
+    update();
+  }));
+  root.addEventListener('input', (e) => {
+    const k = (e.target as HTMLElement).getAttribute('data-k');
+    if (k === 'year' && inp('year').value) inp('date').value = ''; // typed year wins
+    if (k === 'date' && inp('date').value) inp('year').value = '';
+    update();
+  });
+  $('.rm-copy').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLElement;
+    try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; }
+    setTimeout(() => (b.textContent = 'Copy result'), 1500);
+  });
+  update();
+</script>

@@ -1,0 +1,318 @@
+---
+// #T1669 Equation discovery: sparse identification of nonlinear dynamics (SINDy) from time series, in the browser.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+const presets = [['lorenz', 'Lorenz system (chaos, 3 variables)'], ['lotka', 'Lotka-Volterra predator and prey'], ['damped', 'Damped oscillator'], ['duffing', 'Duffing oscillator (double well)'], ['vdp', 'Van der Pol oscillator'], ['logistic', 'Logistic growth (1 variable)'], ['own', 'My own data (paste or open a file)']];
+---
+<div class="ax edc">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ed-pre">{presets.map(([v, n]) => <option value={v}>{n}</option>)}</select></label>
+      <label class="ed-noise-l">Noise added to the example: <b class="ed-noise-v">0 %</b> <input class="ed-noise" type="range" min="0" max="5" step="0.1" value="0" /></label>
+      <label class="ed-seed-l">Noise seed <input class="ed-seed" type="number" value="1" min="0" step="1" /></label>
+    </div>
+    <p class="ax-help ed-note"></p>
+    <label style="margin-top:8px">Time series: a header row, then one row per time. Include a time column if you have one <textarea class="ed-in" rows="6" spellcheck="false"></textarea></label>
+    <DataFile target=".ed-in" maxMB={10} maxCols={12} maxRows={20000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Time column <select class="ed-tc"></select></label>
+      <label class="ed-dt-l">Time step dt (no time column) <input class="ed-dt" type="number" value="0.01" step="any" min="0" /></label>
+    </div>
+    <div class="ax-row ed-vars" style="margin-top:8px"></div>
+    <p class="ax-help ed-parse"></p>
+    <p class="ax-err ed-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Method</h2>
+    <div class="ax-grid">
+      <label>Derivative from the data
+        <select class="ed-dm">
+          <option value="fd2">Differences, 2nd order</option>
+          <option value="fd4">Differences, 4th order</option>
+          <option value="sg">Smoothed (Savitzky-Golay)</option>
+          <option value="tv">Total-variation regularised</option>
+        </select></label>
+      <label class="ed-sgw-l">Smoothing window (points) <input class="ed-sgw" type="number" value="25" min="5" step="2" /></label>
+      <label class="ed-sgo-l">Polynomial order <input class="ed-sgo" type="number" value="3" min="1" max="6" step="1" /></label>
+      <label class="ed-tv-l">TV strength 10^<b class="ed-tv-v">-6</b> <input class="ed-tv" type="range" min="-8" max="-3" step="0.25" value="-6" /></label>
+      <label>Library: polynomial degree <select class="ed-deg">{[1, 2, 3, 4, 5].map((d) => <option value={d} selected={d === 2}>{d}</option>)}</select></label>
+      <label>Threshold (smallest coefficient kept) <input class="ed-th" type="number" value="0.1" step="any" min="0" /></label>
+      <label>Ridge alpha <input class="ed-al" type="number" value="0.05" step="any" min="0" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="ed-trig" /> Add sin and cos of each variable</label>
+      <label class="ax-check"><input type="checkbox" class="ed-const" checked /> Constant term</label>
+      <label class="ax-check"><input type="checkbox" class="ed-unb" checked /> Refit kept terms without ridge</label>
+    </div>
+    <p class="ax-help">Sparse regression (STLSQ): fit every library term, set the coefficients smaller than the threshold to zero, refit the rest, repeat. A higher threshold gives fewer terms. Derivatives: plain differences are exact for clean data; with noise use the smoothed or total-variation option. Ridge alpha steadies the fit when terms are alike.</p>
+    <p class="ax-help ed-hint" hidden></p>
+  </div>
+
+  <div class="ax-card ed-out">
+    <h2>Discovered equations</h2>
+    <p class="ax-big ed-big"></p>
+    <pre class="ed-eq" style="margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"></pre>
+    <p class="ax-help ed-true"></p>
+    <dl class="ax-facts ed-facts" style="margin-top:12px"></dl>
+    <p class="ax-err ed-warn" hidden></p>
+    <h3>Coefficients</h3>
+    <label class="ax-check"><input type="checkbox" class="ed-all" /> Show every library term</label>
+    <div class="ax-scroll"><table class="ed-tab"></table></div>
+    <h3>Simulation of the discovered model against the data</h3>
+    <canvas class="ax-fig ed-f1"></canvas>
+    <canvas class="ax-fig ed-f2" style="margin-top:10px"></canvas>
+    <p class="ax-help">The model starts from the first data point and is integrated forward (RK4). Chaotic systems separate from the data after a few Lyapunov times even when the equations are exactly right.</p>
+    <h3>Which threshold? Error against number of terms</h3>
+    <canvas class="ax-fig ed-f3"></canvas>
+    <p class="ax-help ed-pareto"></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small ed-use">Use the suggested threshold</button>
+      <button type="button" class="btn secondary small ed-copy">Copy equations</button>
+      <button type="button" class="btn secondary small ed-csv1">Coefficients (CSV)</button>
+      <button type="button" class="btn secondary small ed-csv2">Simulation (CSV)</button>
+      <button type="button" class="btn secondary small ed-csv3">Threshold sweep (CSV)</button>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <span class="ax-help" style="margin:0">Figures as SVG:</span>
+      <button type="button" class="btn secondary small ed-svg" data-i="0">Time series</button>
+      <button type="button" class="btn secondary small ed-svg" data-i="1">Phase portrait</button>
+      <button type="button" class="btn secondary small ed-svg" data-i="2">Threshold sweep</button>
+    </div>
+    <p class="ax-help">Next steps: integrate the discovered equations in the <a href="/science/ode-solver/">ODE solver</a>, fit one law with parameter uncertainties in the <a href="/science/curve-fitter/">curve fitter</a>, or explore a system's chaos in the <a href="/science/chaos-explorer/">chaos explorer</a>. Equation discovery proposes a model; it does not prove one.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, generate, addNoise, discover, simulate, rhsFn, sweepThreshold, equationLines, equationPython, countTerms, derivError, type Discovery, type Sweep } from '../../lib/sci/equation-discovery';
+  import { numericColumns, sig, csv } from '../../lib/sci/num';
+  import { chartFigure, drawChart, svgPainter, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.edc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+
+  let figs: Figure[] = [], charts: Chart[] = [], report: Section[] = [];
+  let cols: { headers: string[]; cols: number[][]; rows: number } = { headers: [], cols: [], rows: 0 };
+  let last: { d: Discovery; sw: Sweep; sug: number | null; names: string[]; t: number[]; sim: { t: number[]; X: number[][] }; X: number[][] } | null = null;
+  let autoDeriv = false, timer = 0, runId = 0;
+
+  const showErr = (m: string) => { q('.ed-err').textContent = m; q('.ed-err').hidden = !m; };
+  const fail = (m: string) => { showErr(m); q('.ed-out').hidden = true; report = []; last = null; };
+
+  // ---- data in and out of the text box
+  function loadPreset(id: string) {
+    const p = PRESETS.find((k) => k.id === id);
+    if (!p) return;
+    const noise = +inp('.ed-noise').value, g = generate(p), X = addNoise(g.X, noise, +inp('.ed-seed').value || 0);
+    const rows = [['t', ...p.names].join(',')];
+    for (let i = 0; i < g.t.length; i++) rows.push([+g.t[i].toPrecision(10), ...X.map((c) => +c[i].toPrecision(10))].join(','));
+    q<HTMLTextAreaElement>('.ed-in').value = rows.join('\n');
+    q('.ed-note').textContent = `${p.note} True equations: ${p.truth.join('; ')}.`;
+  }
+  function presetDefaults(id: string) {
+    const p = PRESETS.find((k) => k.id === id);
+    if (!p) return;
+    sel('.ed-deg').value = String(p.degree); inp('.ed-th').value = String(p.threshold); inp('.ed-trig').checked = !!p.trig;
+    sel('.ed-dm').value = 'fd4'; autoDeriv = false; syncNoise();
+  }
+  function syncNoise() {
+    const v = +inp('.ed-noise').value; q('.ed-noise-v').textContent = `${v} %`;
+    if (v > 0 && !/^(sg|tv)$/.test(sel('.ed-dm').value) && sel('.ed-pre').value !== 'own') { sel('.ed-dm').value = 'sg'; autoDeriv = true; }
+    else if (v === 0 && autoDeriv) { sel('.ed-dm').value = 'fd4'; autoDeriv = false; }
+    syncMethod();
+  }
+  function syncMethod() {
+    const m = sel('.ed-dm').value;
+    q('.ed-sgw-l').hidden = q('.ed-sgo-l').hidden = m !== 'sg'; q('.ed-tv-l').hidden = m !== 'tv';
+    q('.ed-tv-v').textContent = inp('.ed-tv').value;
+    const own = sel('.ed-pre').value === 'own';
+    q('.ed-noise-l').hidden = q('.ed-seed-l').hidden = own;
+    const noisy = !own && +inp('.ed-noise').value > 0 && (m === 'fd2' || m === 'fd4');
+    q('.ed-hint').hidden = !noisy; if (noisy) q('.ed-hint').textContent = 'Noise is added, and plain differences amplify it: switch the derivative to Savitzky-Golay or total-variation.';
+  }
+
+  function readColumns(fresh = false) {
+    cols = numericColumns(q<HTMLTextAreaElement>('.ed-in').value);
+    const prevT = sel('.ed-tc').value, prevV = [...root.querySelectorAll<HTMLInputElement>('.ed-vars input')].filter((c) => c.checked).map((c) => c.dataset.h);
+    const hasPrev = !fresh && root.querySelector('.ed-vars input') !== null;
+    sel('.ed-tc').replaceChildren(new Option('None: use the time step dt', '-1'), ...cols.headers.map((h, i) => new Option(h, String(i))));
+    const guess = cols.headers.findIndex((h) => /^(t|time|times|seconds?|days?|years?|t_\w+|time_\w+)$/i.test(h.trim()));
+    sel('.ed-tc').value = prevT && +prevT < cols.headers.length && prevT !== '-1' && hasPrev ? prevT : String(guess);
+    const bar = q('.ed-vars'); bar.replaceChildren();
+    cols.headers.forEach((h, i) => {
+      const l = document.createElement('label'); l.className = 'ax-check'; l.style.display = 'inline-flex';
+      const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.i = String(i); c.dataset.h = h;
+      c.checked = hasPrev && prevV.length ? prevV.includes(h) : true;
+      c.addEventListener('change', schedule);
+      l.append(c, document.createTextNode(h)); bar.append(l);
+    });
+    fixVars();
+    q('.ed-parse').textContent = cols.rows ? `${cols.rows.toLocaleString('en')} rows, ${cols.headers.length} column${cols.headers.length === 1 ? '' : 's'}. Tick the columns that are the state variables (1 to 4).` : '';
+    q('.ed-dt-l').hidden = sel('.ed-tc').value !== '-1';
+  }
+  function fixVars() { // the time column is not a variable; at most four variables
+    const tc = sel('.ed-tc').value; let n = 0;
+    root.querySelectorAll<HTMLInputElement>('.ed-vars input').forEach((c) => {
+      const isT = c.dataset.i === tc; c.disabled = isT; if (isT) c.checked = false; else if (c.checked && ++n > 4) c.checked = false;
+    });
+    const ticked = [...root.querySelectorAll<HTMLInputElement>('.ed-vars input')].filter((c) => c.checked);
+    if (!ticked.length) root.querySelectorAll<HTMLInputElement>('.ed-vars input:not(:disabled)').forEach((c, i) => { if (i < 4) c.checked = true; });
+    q('.ed-dt-l').hidden = tc !== '-1';
+  }
+
+  function getData(): { names: string[]; t: number[]; X: number[][] } | string {
+    if (!cols.rows) return 'Paste a table of numbers, or choose an example.';
+    const tc = +sel('.ed-tc').value;
+    const ticks = [...root.querySelectorAll<HTMLInputElement>('.ed-vars input')].filter((c) => c.checked).map((c) => +c.dataset.i!);
+    if (!ticks.length) return 'Tick at least one column as a state variable.';
+    if (cols.rows > 20000) return 'More than 20 000 rows: thin the data first (every second or fifth row is usually enough).';
+    for (const c of [...ticks, ...(tc >= 0 ? [tc] : [])]) for (let r = 0; r < cols.rows; r++) if (!Number.isFinite(cols.cols[c][r])) return `Column "${cols.headers[c]}", row ${r + 1}: not a number.`;
+    let t: number[];
+    if (tc >= 0) { t = cols.cols[tc].slice(); for (let i = 1; i < t.length; i++) if (!(t[i] > t[i - 1])) return `The time column must increase: row ${i + 1} does not.`; }
+    else { const dt = +inp('.ed-dt').value; if (!(dt > 0)) return 'The time step dt must be a number above zero.'; t = Array.from({ length: cols.rows }, (_, i) => i * dt); }
+    const raw = ticks.map((c) => cols.headers[c].trim()), used = new Set<string>();
+    const names = raw.map((h, i) => { let n = /^[A-Za-z][A-Za-z0-9_]{0,11}$/.test(h) && !/^(sin|cos|dt)$/.test(h) ? h : `x${i + 1}`; while (used.has(n)) n += '_'; used.add(n); return n; });
+    return { names, t, X: ticks.map((c) => cols.cols[c].slice()) };
+  }
+
+  // ---- the calculation
+  function schedule() { fixVars(); syncMethod(); clearTimeout(timer); q('.ed-big').textContent = 'Working…'; timer = window.setTimeout(run, 120); }
+
+  function run() {
+    const id = ++runId;
+    const d = getData(); if (typeof d === 'string') return fail(d);
+    showErr('');
+    const th = +inp('.ed-th').value, al = +inp('.ed-al').value;
+    if (!(th >= 0) || !Number.isFinite(th)) return fail('The threshold must be a number, zero or more.');
+    if (!(al >= 0) || !Number.isFinite(al)) return fail('Ridge alpha must be a number, zero or more.');
+    const opts = { deriv: { method: sel('.ed-dm').value as 'fd2' | 'fd4' | 'sg' | 'tv', window: +inp('.ed-sgw').value || 25, order: +inp('.ed-sgo').value || 3, alpha: 10 ** +inp('.ed-tv').value }, library: { degree: +sel('.ed-deg').value, trig: inp('.ed-trig').checked, constant: inp('.ed-const').checked }, threshold: th, alpha: al, unbias: inp('.ed-unb').checked };
+    let disc: Discovery;
+    try { disc = discover(d.names, d.t, d.X, opts); } catch (e) { return fail((e as Error).message); }
+    if (id !== runId) return;
+    const sw = sweepThreshold(disc.gram, disc.theta, disc.Y, { alpha: al, unbias: opts.unbias });
+    let sug: number | null = null;
+    if (sw.suggested) { const same = sw.points.filter((p) => p.terms === sw.suggested!.terms).map((p) => p.threshold); sug = Math.sqrt(Math.min(...same) * Math.max(...same)); }
+    const sim = simulate(rhsFn(disc.model), d.X.map((c) => c[0]), d.t, 4);
+    last = { d: disc, sw, sug, names: d.names, t: d.t, sim, X: d.X };
+    show();
+  }
+
+  const names = () => last!.names;
+  function show() {
+    const L = last!, m = L.d.model, nv = m.names.length, nT = countTerms(m.coef), n = L.t.length;
+    q('.ed-out').hidden = false;
+    // simulation error
+    const sd = L.X.map((c) => { const mu = c.reduce((a, b) => a + b, 0) / n; return Math.sqrt(c.reduce((a, b) => a + (b - mu) ** 2, 0) / n) || 1; });
+    const ns = L.sim.t.length;
+    let se = 0, tr: number | null = null;
+    for (let i = 0; i < ns; i++) { let e = 0; for (let v = 0; v < nv; v++) { const r = (L.sim.X[v][i] - L.X[v][i]) / sd[v]; se += r * r; e = Math.max(e, Math.abs(r)); } if (tr === null && e > 0.1) tr = L.t[i]; }
+    const simErr = L.sim.diverged ? NaN : Math.sqrt(se / (n * nv));
+    const derr = L.d.error;
+    q('.ed-big').textContent = nT ? `${nT} term${nT === 1 ? '' : 's'} kept, derivative error ${sig(100 * derr, 3)} %${Number.isFinite(simErr) ? `, simulation error ${sig(100 * simErr, 3)} %` : ''}` : 'No term survives this threshold: lower it.';
+    q('.ed-eq').textContent = equationLines(m).join('\n');
+    const own = sel('.ed-pre').value === 'own', p = PRESETS.find((k) => k.id === sel('.ed-pre').value);
+    q('.ed-true').textContent = !own && p ? `True system: ${p.truth.join('; ')}.` : '';
+    const trTxt = L.sim.diverged ? `blew up at t = ${sig(L.sim.divergedAt!, 3)}` : tr === null ? `whole span (to t = ${sig(L.t[n - 1], 3)})` : `until t = ${sig(tr, 3)}`;
+    q('.ed-facts').replaceChildren(
+      fact('Terms kept', `${nT} of ${L.d.model.terms.length * nv}`, `${L.d.model.terms.length} library terms per equation`),
+      fact('Derivative error', `${sig(100 * derr, 3)} %`, 'size of what the terms leave unexplained, relative to the derivatives'),
+      fact('Simulation error', Number.isFinite(simErr) ? `${sig(100 * simErr, 3)} %` : 'diverged', 'RMS gap between model and data, as a share of each variable\'s spread'),
+      fact('Within 10 % of the data', trTxt, 'how long the simulation stays close'),
+      fact('Suggested threshold', L.sug ? sig(L.sug, 2) : 'none', L.sw.suggested ? `${L.sw.suggested.terms} terms: the simplest model within 1.5 times the best error` : ''),
+      fact('Sparse-regression passes', String(L.d.iterations), `${n} rows used`),
+    );
+    const w = q('.ed-warn');
+    w.hidden = !L.sim.diverged && nT > 0; w.textContent = L.sim.diverged ? `The discovered model blows up when simulated (t = ${sig(L.sim.divergedAt!, 3)}). Raise the threshold, lower the degree or smooth the derivatives.` : 'No terms: nothing to simulate.';
+    // coefficient table
+    const all = inp('.ed-all').checked, tab = q<HTMLTableElement>('.ed-tab'), rows: string[][] = [];
+    tab.innerHTML = '<thead><tr><th>Term</th></tr></thead><tbody></tbody>';
+    m.names.forEach((n2) => { const th = document.createElement('th'); th.className = 'r'; th.textContent = `d${n2}/dt`; tab.tHead!.rows[0].append(th); });
+    m.terms.forEach((t, i) => {
+      if (!all && m.coef.every((c) => c[i] === 0)) return;
+      const r = [t.label, ...m.coef.map((c) => (c[i] === 0 ? '·' : sig(c[i], 5)))]; rows.push(r);
+      const tr2 = tab.tBodies[0].insertRow(); r.forEach((c, j) => { const td = tr2.insertCell(); td.textContent = c; if (j) td.className = 'r'; });
+    });
+    if (!rows.length) { const tr2 = tab.tBodies[0].insertRow(); const td = tr2.insertCell(); td.colSpan = nv + 1; td.textContent = 'No terms kept.'; }
+    // figures
+    const colors = (i: number) => OKABE_ITO[i % OKABE_ITO.length];
+    const sT = L.sim.t, thin = Math.max(1, Math.floor(n / 400));
+    const ts: Chart = { w: 380, h: 260, xLabel: 'time', yLabel: 'value', legend: 'below', series: [
+      ...m.names.map((nm, v) => ({ name: `${nm} data`, x: L.t.filter((_, i) => i % thin === 0), y: L.X[v].filter((_, i) => i % thin === 0), mode: 'points' as const, marker: 'circle' as const, size: 1.6, color: colors(v) })),
+      ...m.names.map((nm, v) => ({ name: `${nm} model`, x: sT, y: L.sim.X[v], mode: 'line' as const, width: 1.6, dash: [5, 3], color: '#000000' })),
+    ] };
+    // model lines share colour with their data; use the variable colour but darker pattern via dash
+    ts.series.slice(nv).forEach((s, v) => { s.color = colors(v); });
+    charts = [ts];
+    if (nv >= 2) {
+      charts.push({ w: 380, h: 300, xLabel: m.names[0], yLabel: m.names[1], legend: 'below', series: [
+        { name: 'data', x: L.X[0], y: L.X[1], mode: 'line', width: 1, color: '#888888' },
+        { name: 'discovered model', x: L.sim.X[0], y: L.sim.X[1], mode: 'line', width: 1.6, color: OKABE_ITO[1], dash: [5, 3] },
+      ] });
+    } else charts.push({ w: 380, h: 260, xLabel: m.names[0], yLabel: `d${m.names[0]}/dt`, legend: 'below', series: [
+      { name: 'estimated derivative', x: L.X[0], y: L.d.Y[0], mode: 'points', marker: 'circle', size: 1.8, color: '#888888' },
+      { name: 'model', x: [...L.X[0]].sort((a, b) => a - b), y: [...L.X[0]].sort((a, b) => a - b).map((x) => { const o = new Float64Array(1); rhsFn(m)([x], o); return o[0]; }), mode: 'line', width: 2, color: OKABE_ITO[1] },
+    ] });
+    const best = L.sw.best, floor = (e: number) => Math.max(e, 1e-9);
+    const cur = { name: 'your model', x: [nT], y: [floor(derr || 1e-9)], mode: 'points' as const, marker: 'diamond' as const, size: 6, color: OKABE_ITO[1] };
+    charts.push({ w: 380, h: 260, xLabel: 'number of terms', yLabel: 'derivative error (relative)', yLog: true, legend: 'below', series: [
+      { name: 'best model for each size', x: best.map((p) => p.terms), y: best.map((p) => floor(p.error)), mode: 'both', marker: 'circle', size: 3, width: 1.5, color: OKABE_ITO[0] },
+      ...(L.sw.suggested ? [{ name: 'suggested', x: [L.sw.suggested.terms], y: [floor(L.sw.suggested.error)], mode: 'points' as const, marker: 'open-circle' as const, size: 7, color: OKABE_ITO[2] }] : []),
+      ...(nT ? [cur] : []),
+    ] });
+    figs = charts.map((c, i) => chartFigure(c, ['Data (dots) and simulation of the discovered model (dashed)', nv >= 2 ? 'Phase portrait of data and model' : 'Derivative against value, data and model', 'Derivative error against number of terms for a sweep of thresholds'][i]));
+    const c1 = q<HTMLCanvasElement>('.ed-f1'), c2 = q<HTMLCanvasElement>('.ed-f2'), c3 = q<HTMLCanvasElement>('.ed-f3');
+    paint(c1, figs[0]); paint(c2, figs[1]); paint(c3, figs[2]);
+    q('.ed-pareto').textContent = L.sw.suggested ? `Each blue point is the lowest-error model found for that number of terms as the threshold sweeps from tiny to large. Look for the corner where adding terms stops helping: here ${L.sw.suggested.terms} term${L.sw.suggested.terms === 1 ? '' : 's'} (green circle). Your current model is the orange diamond.` : 'The threshold sweep found no model.';
+    (q<HTMLButtonElement>('.ed-use')).disabled = !L.sug;
+    const fr = [...q('.ed-facts').children].map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+    report = [
+      { title: 'Discovered equations', text: equationLines(m), facts: fr, table: { head: ['Term', ...m.names.map((x) => `d${x}/dt`)], rows, align: ['l', ...m.names.map(() => 'r' as const)] }, figure: figs[0] },
+      { title: nv >= 2 ? 'Phase portrait' : 'Derivative against value', figure: figs[1] },
+      { title: 'Threshold sweep', text: [q('.ed-pareto').textContent!], figure: figs[2] },
+    ];
+  }
+
+  // ---- wiring
+  const redo = () => schedule();
+  sel('.ed-pre').addEventListener('change', () => { const id = sel('.ed-pre').value; if (id !== 'own') { loadPreset(id); presetDefaults(id); readColumns(true); } else q('.ed-note').textContent = ''; syncMethod(); schedule(); });
+  inp('.ed-noise').addEventListener('input', () => { syncNoise(); if (sel('.ed-pre').value !== 'own') { loadPreset(sel('.ed-pre').value); readColumns(); } schedule(); });
+  inp('.ed-seed').addEventListener('input', () => { if (sel('.ed-pre').value !== 'own') { loadPreset(sel('.ed-pre').value); readColumns(); schedule(); } });
+  q('.ed-in').addEventListener('input', () => { if (sel('.ed-pre').value !== 'own') { sel('.ed-pre').value = 'own'; q('.ed-note').textContent = ''; } readColumns(); schedule(); });
+  q('.ed-in').addEventListener('change', () => { if (sel('.ed-pre').value !== 'own') sel('.ed-pre').value = 'own'; readColumns(); schedule(); });
+  sel('.ed-tc').addEventListener('change', () => { fixVars(); schedule(); });
+  sel('.ed-dm').addEventListener('change', () => { autoDeriv = false; redo(); });
+  ['.ed-sgw', '.ed-sgo', '.ed-tv', '.ed-deg', '.ed-th', '.ed-al', '.ed-trig', '.ed-const', '.ed-unb', '.ed-dt'].forEach((c) => q(c).addEventListener('input', redo));
+  sel('.ed-deg').addEventListener('change', redo);
+  inp('.ed-all').addEventListener('change', () => { if (last) show(); });
+  q('.ed-use').addEventListener('click', () => { if (last?.sug) { inp('.ed-th').value = String(+last.sug.toPrecision(3)); run(); } });
+  q('.ed-copy').addEventListener('click', async () => { if (!last) return; const t = [...equationLines(last.d.model), '', 'Python form:', ...equationPython(last.d.model), '', q('.ed-big').textContent].join('\n'); try { await navigator.clipboard.writeText(t); q('.ed-copy').textContent = 'Copied'; setTimeout(() => { q('.ed-copy').textContent = 'Copy equations'; }, 1500); } catch { /* no clipboard */ } });
+  q('.ed-csv1').addEventListener('click', () => { if (!last) return; const m = last.d.model; save(new Blob([csv([['term', ...m.names.map((x) => `d${x}/dt`)], ...m.terms.map((t, i) => [t.label, ...m.coef.map((c) => c[i])])])], { type: 'text/csv' }), 'equation-discovery-coefficients.csv', 'text/csv'); });
+  q('.ed-csv2').addEventListener('click', () => { if (!last) return; const L = last, nv = L.names.length; save(new Blob([csv([['t', ...L.names.map((x) => x + '_data'), ...L.names.map((x) => x + '_model')], ...L.sim.t.map((t, i) => [t, ...L.X.map((c) => c[i]), ...L.sim.X.map((c) => +c[i].toPrecision(10))])])], { type: 'text/csv' }), 'equation-discovery-simulation.csv', 'text/csv'); void nv; });
+  q('.ed-csv3').addEventListener('click', () => { if (!last) return; save(new Blob([csv([['threshold', 'terms', 'derivative_error'], ...last.sw.points.map((p) => [p.threshold, p.terms, p.error])])], { type: 'text/csv' }), 'equation-discovery-sweep.csv', 'text/csv'); });
+  root.querySelectorAll<HTMLElement>('.ed-svg').forEach((b) => b.addEventListener('click', () => {
+    const c = charts[+b.dataset.i!]; if (!c) return;
+    const P = svgPainter(c.w, c.h); drawChart(P, { ...c, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: OKABE_ITO });
+    save(new Blob([P.toString()], { type: 'image/svg+xml' }), `equation-discovery-${['series', 'phase', 'sweep'][+b.dataset.i!]}.svg`, 'image/svg+xml');
+  }));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.ed-out').hidden) { paint(q<HTMLCanvasElement>('.ed-f1'), figs[0]); paint(q<HTMLCanvasElement>('.ed-f2'), figs[1]); paint(q<HTMLCanvasElement>('.ed-f3'), figs[2]); } });
+  wireDownloads(q('.dl'), () => ({ title: 'Equation discovery', subtitle: q('.ed-big').textContent ?? '', file: 'equation-discovery', sections: report }));
+  void names; void derivError;
+
+  sel('.ed-pre').value = 'lorenz'; loadPreset('lorenz'); presetDefaults('lorenz'); readColumns(); syncMethod(); run();
+</script>
+
+<style is:inline>
+  .edc .ed-big { font-size: clamp(18px, 4.6vw, 22px); }
+  .edc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .edc .ed-out a { color: var(--accent); }
+  .edc .ed-tab td { white-space: nowrap; }
+  .edc input[type=range] { width: 100%; }
+  .edc .ed-in { width: 100%; box-sizing: border-box; }
+</style>

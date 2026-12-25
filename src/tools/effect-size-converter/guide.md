@@ -12,7 +12,7 @@ order: 565
 icon: convert
 works: offline
 updated: 2026-11-09
-related: [hypothesis-tests, sample-size, reliability-analysis, uncertainty-calculator, bootstrap-permutation, meta-analysis, effect-size-learning-gain, odds-risk-ratio, bayesian-ab-test]
+related: [hypothesis-tests, sample-size, reliability-analysis, uncertainty-calculator, bootstrap-permutation, meta-analysis, effect-size-learning-gain, odds-risk-ratio, bayesian-ab-test, equivalence-test]
 sources:
   - "Pooled SD and Glass's delta: Glass (1976, Educational Researcher 5:3) and Borenstein et al. (2009), chapter 4."
   - "Formulas: Borenstein, Hedges, Higgins and Rothstein (2009), Introduction to Meta-Analysis; Lakens (2013), Frontiers in Psychology 4:863; McGraw and Wong (1992) for the common-language effect size."

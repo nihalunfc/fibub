@@ -1,0 +1,209 @@
+---
+// #T1481 Online ruler
+---
+<div class="tool-ui or">
+  <p class="or-status" aria-live="polite"></p>
+  <div class="or-view">
+    <div class="or-bar">
+      <label>Direction <select class="or-dir"><option value="h">Horizontal</option><option value="v">Vertical</option></select></label>
+      <p class="or-read" aria-live="polite">Drag on the ruler to measure.</p>
+    </div>
+    <div class="or-cvwrap"><canvas class="or-cv" tabindex="0" aria-label="Ruler. Drag, or use the arrow keys, to move the measuring mark."></canvas></div>
+    <p class="or-help">The mark starts at 0. Click or drag along the ruler to place it. Arrow keys move it 1 mm (hold Shift for 10 mm).</p>
+  </div>
+
+  <section class="panel">
+    <h3>Calibrate for your screen</h3>
+    <p class="or-help">Browsers do not know the true size of a pixel, so this ruler is only exact after you calibrate it once. Pick a method.</p>
+    <div class="or-row">
+      <label>Method <select class="or-method"><option value="card">Match a bank card</option><option value="screen">Type my screen size</option></select></label>
+    </div>
+
+    <div class="or-m or-m-card">
+      <p class="or-help">Hold a bank card (or any ID-1 card, 85.60 x 53.98 mm) flat against the screen. Drag the corner handle or use the slider until the grey box is exactly the same size as the card.</p>
+      <div class="or-row">
+        <label>Match the card's <select class="or-side"><option value="width">long side (85.60 mm)</option><option value="height">short side (53.98 mm)</option></select></label>
+        <label>Size on screen: <span class="or-sv"></span> px <input class="or-slide" type="range" min="100" max="1400" step="0.5" /></label>
+      </div>
+      <div class="or-cardbox"><div class="or-card"><span>Bank card</span><i class="or-h" aria-label="Drag to resize"></i></div></div>
+    </div>
+
+    <div class="or-m or-m-screen" hidden>
+      <p class="or-help">Look up your screen's diagonal in inches (for example 13.3 for many laptops, 6.1 for a phone). The width and height are your screen's size in CSS pixels, filled in from this browser. If you type the full hardware resolution, divide by your display scaling first.</p>
+      <div class="or-row">
+        <label>Diagonal (inches) <input class="or-diag" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 13.3" /></label>
+        <label>Width (CSS px) <input class="or-w" type="number" min="1" step="1" inputmode="numeric" /></label>
+        <label>Height (CSS px) <input class="or-hh" type="number" min="1" step="1" inputmode="numeric" /></label>
+      </div>
+    </div>
+
+    <label class="or-ck"><input type="checkbox" class="or-keep" /> Remember my calibration on this device</label>
+    <p class="or-help">Off by default. When ticked, only the number of pixels per millimetre is saved in this browser. It is never sent anywhere. <button type="button" class="or-clear">Clear saved calibration</button></p>
+    <p class="or-help">Zooming the page changes the size of the ruler. Calibrate again after zooming, or use the same zoom each time.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .or { display: grid; gap: 14px; margin-bottom: 32px; }
+  .or .panel { padding: 16px; display: grid; gap: 10px; }
+  .or h3 { font-size: 16px; margin: 0; }
+  .or-status { margin: 0; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .or-status.or-warn { border-color: #b26a00; }
+  .or-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  .or-read { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; flex: 1 1 200px; overflow-wrap: anywhere; }
+  .or-cvwrap { overflow: auto; max-width: 100%; margin-top: 8px; border-radius: 10px; }
+  .or-cv { display: block; touch-action: none; cursor: col-resize; border: 1px solid var(--line); border-radius: 10px; }
+  .or-cv.or-vert { cursor: row-resize; }
+  .or-help { color: var(--muted); font-size: 13px; margin: 0; }
+  .or-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .or label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .or .or-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 36px; }
+  .or input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .or input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .or input:not([type="checkbox"]):not([type="range"]), .or select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .or button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .or-cardbox { overflow-x: auto; padding: 4px 0 8px; }
+  .or-card { position: relative; background: #c9c9c9; color: #000; border: 2px solid #000; border-radius: 4px; display: grid; place-items: center; font-size: 14px; box-sizing: border-box; }
+  .or-card .or-h { position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; background: #000; cursor: nwse-resize; touch-action: none; border-radius: 4px 0 4px 0; }
+  .or-m[hidden] { display: none; }
+</style>
+
+<script>
+  import { DEFAULT_PX_PER_MM, CARD_W_MM, CARD_H_MM, fromCard, fromDiagonal, pixelsPerInch, ticks, readout, MM_PER_INCH } from '../../lib/gaps/online-ruler';
+  const KEY = 'fibub-ruler-v1';
+  const root = document.querySelector('.or') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.or-cv'), ctx = cv.getContext('2d')!;
+  const dirSel = q<HTMLSelectElement>('.or-dir'), keep = q<HTMLInputElement>('.or-keep');
+  const methodSel = q<HTMLSelectElement>('.or-method'), sideSel = q<HTMLSelectElement>('.or-side'), slide = q<HTMLInputElement>('.or-slide');
+  const card = q('.or-card'), handle = q('.or-h');
+  const diag = q<HTMLInputElement>('.or-diag'), wIn = q<HTMLInputElement>('.or-w'), hIn = q<HTMLInputElement>('.or-hh');
+  let pxPerMm = DEFAULT_PX_PER_MM, calibrated = false;
+  let markMm = 0;
+  const vertical = () => dirSel.value === 'v';
+
+  function setScale(v: number, isCal: boolean) {
+    pxPerMm = v; calibrated = isCal || calibrated;
+    if (keep.checked && calibrated) { try { localStorage.setItem(KEY, String(pxPerMm)); } catch {} }
+    status(); sizeCard(); draw();
+  }
+  function status() {
+    const el = q('.or-status');
+    el.classList.toggle('or-warn', !calibrated);
+    el.textContent = calibrated
+      ? 'Calibrated: ' + pxPerMm.toFixed(3) + ' pixels per mm (' + pixelsPerInch(pxPerMm).toFixed(1) + ' pixels per inch).'
+      : 'Not calibrated yet: sizes are a guess (96 pixels per inch). Calibrate below for true size.';
+  }
+  function sizeCard() {
+    const long = sideSel.value === 'width';
+    const side = (long ? CARD_W_MM : CARD_H_MM) * pxPerMm;
+    card.style.width = (long ? side : (side * CARD_W_MM) / CARD_H_MM) + 'px';
+    card.style.height = (long ? (side * CARD_H_MM) / CARD_W_MM : side) + 'px';
+    slide.value = String(side); q('.or-sv').textContent = side.toFixed(1);
+  }
+  function cssVar(n: string, d: string) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d; }
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const wrapW = (cv.parentElement as HTMLElement).clientWidth || 320;
+    const along = vertical() ? Math.max(300, Math.min(900, Math.round(window.innerHeight * 0.7))) : Math.max(280, wrapW - 2);
+    const cross = 130;
+    const cw = vertical() ? cross : along, ch = vertical() ? along : cross;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    cv.classList.toggle('or-vert', vertical());
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const ink = cssVar('--ink', '#000'), bg = cssVar('--surface', '#fff'), acc = cssVar('--accent', '#1565c0');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, cw, ch);
+    ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineWidth = 1; ctx.font = '12px system-ui, sans-serif';
+    // along-axis position a, across position c -> canvas x, y
+    const P = (a: number, c: number): [number, number] => (vertical() ? [c, a] : [a, c]);
+    const lenMm = along / pxPerMm;
+    const len = { major: 30, half: 20, minor: 12 };
+    for (const unit of ['cm', 'in'] as const) {
+      const fromEdge = unit === 'cm' ? 0 : cross;
+      const dir = unit === 'cm' ? 1 : -1;
+      const tl = ticks(lenMm, unit);
+      const gap = unit === 'cm' ? pxPerMm : (pxPerMm * MM_PER_INCH) / 16;
+      ctx.beginPath();
+      for (const t of tl) {
+        if (gap < 3 && t.kind === 'minor') continue;
+        const a = t.mm * pxPerMm + 0.5;
+        const [x1, y1] = P(a, fromEdge), [x2, y2] = P(a, fromEdge + dir * len[t.kind]);
+        ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const t of tl) {
+        if (!t.label) continue;
+        const a = t.mm * pxPerMm + 0.5;
+        const [x, y] = P(vertical() && t.mm === 0 ? 8 : a, fromEdge + dir * 44);
+        ctx.fillText(t.label, vertical() ? x : (t.mm === 0 ? 8 : x), y);
+      }
+      ctx.textAlign = vertical() ? 'center' : 'left';
+      const [ux, uy] = P(vertical() ? along - 8 : 40, fromEdge + dir * 64);
+      ctx.fillText(unit === 'cm' ? 'cm' : 'inch', ux, uy);
+    }
+    // measuring mark
+    const a = markMm * pxPerMm + 0.5;
+    ctx.strokeStyle = acc; ctx.fillStyle = acc; ctx.lineWidth = 2;
+    const [mx1, my1] = P(a, 0), [mx2, my2] = P(a, cross);
+    ctx.beginPath(); ctx.moveTo(mx1, my1); ctx.lineTo(mx2, my2); ctx.stroke();
+    const [hx, hy] = P(a, cross / 2);
+    ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
+    const r = readout(markMm);
+    q('.or-read').textContent = r.mm + '  =  ' + r.cm + '  =  ' + r.inch + '  (about ' + r.frac + ')';
+  }
+  function moveMark(e: PointerEvent) {
+    const rect = cv.getBoundingClientRect();
+    const a = vertical() ? e.clientY - rect.top : e.clientX - rect.left;
+    markMm = Math.max(0, a / pxPerMm);
+    draw();
+  }
+  let dragging = false;
+  cv.addEventListener('pointerdown', (e) => { dragging = true; cv.setPointerCapture(e.pointerId); cv.focus(); moveMark(e); e.preventDefault(); });
+  cv.addEventListener('pointermove', (e) => { if (dragging) moveMark(e); });
+  const stop = () => { dragging = false; };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  cv.addEventListener('keydown', (e) => {
+    const k = e.key, big = e.shiftKey ? 10 : 1;
+    const d = k === 'ArrowRight' || k === 'ArrowDown' ? big : k === 'ArrowLeft' || k === 'ArrowUp' ? -big : 0;
+    if (!d) return;
+    markMm = Math.max(0, markMm + d); draw(); e.preventDefault();
+  });
+  dirSel.addEventListener('change', draw);
+  window.addEventListener('resize', draw);
+
+  // Calibration: card
+  slide.addEventListener('input', () => setScale(fromCard(Number(slide.value), sideSel.value as 'width' | 'height'), true));
+  sideSel.addEventListener('change', () => { const v = Number(slide.value); setScale(fromCard(v, sideSel.value as 'width' | 'height'), calibrated); });
+  let drag: { x: number; y: number; side: number } | null = null;
+  handle.addEventListener('pointerdown', (e) => { handle.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, side: Number(slide.value) }; e.preventDefault(); });
+  handle.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const d = sideSel.value === 'width' ? e.clientX - drag.x : e.clientY - drag.y;
+    const v = Math.min(1400, Math.max(100, drag.side + d));
+    setScale(fromCard(v, sideSel.value as 'width' | 'height'), true);
+  });
+  handle.addEventListener('pointerup', () => { drag = null; }); handle.addEventListener('pointercancel', () => { drag = null; });
+  // Calibration: screen size
+  function fromScreen() {
+    const v = fromDiagonal(Number(diag.value), Number(wIn.value), Number(hIn.value));
+    if (Number(diag.value) > 0) setScale(v, true);
+  }
+  [diag, wIn, hIn].forEach((el) => el.addEventListener('input', fromScreen));
+  methodSel.addEventListener('change', () => {
+    q('.or-m-card').hidden = methodSel.value !== 'card'; q('.or-m-screen').hidden = methodSel.value !== 'screen';
+    if (methodSel.value === 'screen') fromScreen();
+  });
+  keep.addEventListener('change', () => { if (keep.checked && calibrated) { try { localStorage.setItem(KEY, String(pxPerMm)); } catch {} } else if (!keep.checked) { try { localStorage.removeItem(KEY); } catch {} } });
+  q('.or-clear').addEventListener('click', () => { keep.checked = false; try { localStorage.removeItem(KEY); } catch {} });
+
+  wIn.value = String(screen.width); hIn.value = String(screen.height);
+  sideSel.value = (cv.parentElement as HTMLElement).clientWidth < 600 ? 'height' : 'width';
+  try {
+    const s = Number(localStorage.getItem(KEY));
+    if (s > 0.5 && s < 40) { pxPerMm = s; calibrated = true; keep.checked = true; }
+  } catch {}
+  status(); sizeCard(); draw();
+</script>

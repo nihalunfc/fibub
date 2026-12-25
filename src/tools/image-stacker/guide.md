@@ -12,7 +12,7 @@ order: 22
 icon: image
 works: offline
 updated: 2026-11-08
-related: [star-fwhm-checker, fits-viewer, sub-exposure-calculator, telescope-calculator, mosaic-planner]
+related: [star-fwhm-checker, fits-viewer, sub-exposure-calculator, telescope-calculator, mosaic-planner, stack-projection]
 flow:
   - { icon: image, label: "Frames" }
   - { icon: sliders, label: "Calibrate" }

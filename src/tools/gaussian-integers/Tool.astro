@@ -1,0 +1,296 @@
+---
+// #T1678 Gaussian integers: primes of Z[i] and Z[w], factorisation, Euclid's algorithm, sums of two squares, Z[sqrt-5].
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax gi">
+  <div class="ax-card">
+    <label class="gi-fl">Example <select class="gi-ex" aria-label="Example"></select></label>
+    <div class="ax-row" style="margin-top:10px">
+      <div class="ax-seg gi-ring" role="group" aria-label="Ring"><button type="button" data-r="i" aria-pressed="true">Gaussian Z[i]</button><button type="button" data-r="w" aria-pressed="false">Eisenstein Z[ω]</button></div>
+    </div>
+    <div class="gi-ab">
+      <label>a <input class="gi-a" inputmode="numeric" value="5" aria-label="a" /></label>
+      <label><span class="gi-bl">b (× i)</span> <input class="gi-b" inputmode="numeric" value="0" aria-label="b" /></label>
+    </div>
+    <p class="gi-eqt"></p>
+    <p class="ax-err gi-err" hidden></p>
+    <p class="ax-help gi-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Unique factorisation</h2>
+    <dl class="gi-facts"></dl>
+    <p class="gi-fac" aria-live="polite"></p>
+    <p class="gi-split ax-help"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small gi-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Map of the primes</h2>
+    <p class="ax-help">Every dot is a prime of the ring. Tap any point of the plane to try that number. Colour tells how the ordinary prime p below it behaves: it <b>splits</b> into two different primes, stays <b>inert</b> (still prime), or is <b>ramified</b> (a prime squared).</p>
+    <canvas class="gi-map" role="img" aria-label="Map of Gaussian primes"></canvas>
+    <div class="ax-row"><label class="gi-inl">Size <input class="gi-R" type="range" min="4" max="40" value="14" aria-label="Size of the map" /></label></div>
+    <p class="gi-legend"></p>
+    <p class="gi-maptxt ax-help" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Euclid's algorithm with nearest-point division</h2>
+    <p class="ax-help">Divide α by β: the multiples of β form a lattice; pick the multiple nearest α. What is left over is smaller than β, so the process stops. That is why these rings have unique factorisation.</p>
+    <div class="ax-grid"><label>β: a <input class="gi-ba" inputmode="numeric" value="1" /></label><label>β: b <input class="gi-bb" inputmode="numeric" value="8" /></label></div>
+    <canvas class="gi-eu" role="img" aria-label="Euclid division picture"></canvas>
+    <div class="ax-row"><label class="gi-inl">Step <input class="gi-step" type="range" min="0" max="0" value="0" aria-label="Euclid step" /></label></div>
+    <ol class="gi-steps"></ol>
+    <p class="gi-eutxt" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sums of two squares</h2>
+    <div class="ax-grid"><label>Number n <input class="gi-n" inputmode="numeric" value="65" /></label></div>
+    <p class="gi-r2" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Where unique factorisation fails: Z[√−5]</h2>
+    <p class="ax-help">Numbers a + b√−5 with a, b whole. The norm is N = a² + 5b². Here 6 = 2 · 3 = (1 + √−5)(1 − √−5), and all four factors are irreducible: no element has norm 2 or 3.</p>
+    <div class="ax-grid"><label>Whole number m <input class="gi-m" inputmode="numeric" value="6" /></label></div>
+    <canvas class="gi-s5" role="img" aria-label="Lattice of Z[sqrt-5]"></canvas>
+    <p class="gi-s5txt" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <Downloads label="Download the report" />
+    <div class="dl"><span class="dl-l">Data</span><button type="button" class="btn secondary gi-csv">CSV of primes in the map</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .gi-fl { display: flex; flex-direction: column; font-weight: 600; }
+  .gi-fl select { width: 100%; font-weight: 400; }
+  .gi-ab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .gi-ab label, .gi .ax-grid label { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; }
+  .gi-ab input, .gi .ax-grid input { width: 100%; font-weight: 400; }
+  .gi-eqt { font-size: 20px; margin: 10px 0 0; font-family: ui-serif, Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+  .gi canvas { display: block; width: 100%; max-width: 760px; margin: 8px auto 0; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .gi-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; margin: 0 0 8px; }
+  .gi-facts div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0; }
+  .gi-facts dt { font-size: 12.5px; color: var(--muted); }
+  .gi-facts dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .gi-fac { font-size: 18px; margin: 4px 0; overflow-wrap: anywhere; font-family: ui-serif, Georgia, 'Times New Roman', serif; }
+  .gi-inl { display: flex; align-items: center; gap: 8px; font-size: 14px; flex: 1 1 200px; }
+  .gi-inl input { width: 100%; accent-color: var(--accent); }
+  .gi-steps { margin: 8px 0 0; padding-left: 1.4em; font-size: 14.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .gi-steps li[aria-current=true] { font-weight: 700; color: var(--accent); }
+  .gi-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; margin: 8px 0 0; }
+  .gi-sw { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .gi-r2, .gi-eutxt, .gi-s5txt { margin: 8px 0 0; overflow-wrap: anywhere; }
+</style>
+
+<script>
+  import * as G from '../../lib/sci/gaussian-integers';
+  import { frame, seriesColours, boxWidth, copyText } from '../../lib/sci/eqviz-g1-frame';
+  import { pagePalette, paint, save, wireDownloads, type Figure, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Ex = { id: string; name: string; R: G.Ring; a: number; b: number; ba?: number; bb?: number; n?: number; m?: number; broken?: string; why?: string };
+  const EX: Ex[] = [
+    { id: 'five', name: '5 in Z[i]: splits as (2 + i)(2 − i)', R: 'i', a: 5, b: 0, n: 5, why: '5 is 1 mod 4, so it splits into two different Gaussian primes of norm 5.' },
+    { id: 'three', name: '3 in Z[i]: stays prime', R: 'i', a: 3, b: 0, n: 3, why: '3 is 3 mod 4: it is inert, still prime in Z[i], and it is not a sum of two squares.' },
+    { id: 'two', name: '2 in Z[i]: ramified, −i(1 + i)²', R: 'i', a: 2, b: 0, n: 2 },
+    { id: 'sq', name: '3 + 4i = (2 + i)²', R: 'i', a: 3, b: 4, n: 25 },
+    { id: 'big', name: '−7 + 24i (a larger number)', R: 'i', a: -7, b: 24, n: 625 },
+    { id: 'euc', name: 'Euclid: gcd of 11 + 3i and 1 + 8i', R: 'i', a: 11, b: 3, ba: 1, bb: 8, n: 130 },
+    { id: 'e7', name: 'Eisenstein: 7 splits in Z[ω]', R: 'w', a: 7, b: 0, n: 7, why: '7 is 1 mod 3, so it splits into two Eisenstein primes of norm 7 (3 + ω and 3 + 2ω, up to units).' },
+    { id: 'e3', name: 'Eisenstein: 3 is ramified', R: 'w', a: 3, b: 0, n: 3, why: '3 = −ω(1 − ω)²: the only ramified prime of Z[ω].' },
+    { id: 'e5', name: 'Eisenstein: 2 is prime in Z[ω]', R: 'w', a: 2, b: 0, n: 4, broken: 'Whether a number is prime depends on the ring: 2 is prime in Z[ω] but splits as −i(1 + i)² in Z[i]. "Prime" is a property of the number and the ring together.' },
+    { id: 'unit', name: 'BROKEN: a unit, i', R: 'i', a: 0, b: 1, n: 1, broken: 'Units (1, −1, i, −i) have norm 1 and no prime factors at all: the "empty product". Zero cannot be factorised either.' },
+    { id: 's5', name: 'BROKEN: Z[√−5], 6 has two factorisations', R: 'i', a: 6, b: 0, n: 6, m: 6, broken: 'Look at the bottom card: in Z[√−5] the number 6 = 2 · 3 = (1 + √−5)(1 − √−5) factors in two genuinely different ways into irreducibles, so unique factorisation is lost (the rescue is factoring ideals instead).' },
+    { id: 'nz', name: 'BROKEN: a number that is too big', R: 'i', a: 99999999, b: 99999999, n: 1000, broken: 'Factoring a Gaussian integer means factoring its norm, which here is about 2 × 10¹⁶. This page stops at a norm of 9 trillion; real factoring of huge numbers is the hard problem behind cryptography.' },
+  ];
+  const root = document.querySelector<HTMLElement>('.gi')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const exSel = q<HTMLSelectElement>('.gi-ex'); exSel.innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  let R: G.Ring = 'i', alpha: G.El | null = null, beta: G.El = [1, 8], fac: G.Factorisation | null = null, eu: { steps: G.EuclidStep[]; gcd: G.El } | null = null;
+  const sym = () => (R === 'i' ? 'i' : 'ω');
+  const F = (x: G.El) => G.fmtEl(R, x);
+  const minus = (v: number | string) => String(v).replace('-', '−');
+  const whole = (s: string) => { const v = Number(s.replace(/[\s+]/g, '').replace('−', '-')); return Number.isInteger(v) ? v : NaN; };
+  const err = (m: string) => { const e = q('.gi-err'); e.textContent = m; e.hidden = !m; };
+
+  function read() {
+    err(''); alpha = null; fac = null; eu = null;
+    const a = whole(q<HTMLInputElement>('.gi-a').value), b = whole(q<HTMLInputElement>('.gi-b').value);
+    q('.gi-bl').textContent = `b (× ${sym()})`;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) err('a and b must be whole numbers, such as 3 and −4.');
+    else if (Math.abs(a) > 1e9 || Math.abs(b) > 1e9) err('Keep a and b between −1,000,000,000 and 1,000,000,000.');
+    else if (a === 0 && b === 0) err('Zero has no factorisation: 0 = 0 · anything. Try a non-zero number.');
+    else {
+      alpha = [a, b];
+      try { fac = G.factorise(R, alpha); } catch (e) { err((e as Error).message); }
+    }
+    const ba = whole(q<HTMLInputElement>('.gi-ba').value), bb = whole(q<HTMLInputElement>('.gi-bb').value);
+    beta = [Number.isFinite(ba) ? ba : 1, Number.isFinite(bb) ? bb : 0];
+    if (alpha && !(beta[0] === 0 && beta[1] === 0) && Math.abs(beta[0]) < 1e7 && Math.abs(beta[1]) < 1e7 && Math.abs(alpha[0]) < 1e7 && Math.abs(alpha[1]) < 1e7) eu = G.euclid(R, alpha, beta);
+    render();
+  }
+
+  function render() {
+    const ex = EX.find((e) => e.id === exSel.value);
+    q('.gi-why').textContent = ex?.broken ? 'Why this one is tricky: ' + ex.broken : ex?.why ?? '';
+    q('.gi-eqt').textContent = alpha ? `α = ${F(alpha)}` : '';
+    const facts = q('.gi-facts'), fx = q('.gi-fac'), sp = q('.gi-split');
+    if (!alpha || !fac) { facts.replaceChildren(); fx.textContent = ''; sp.textContent = ''; }
+    else {
+      const N = G.norm(R, alpha);
+      const primeSelf = G.isPrimeEl(R, alpha);
+      const rows: [string, string][] = [['Norm N(α)', N.toLocaleString('en')], ['Prime in the ring?', N === 1 ? 'no, a unit' : primeSelf ? 'yes' : 'no'], ['Distinct primes', String(fac.primes.length)], ['Norm factorised', G.factorInt(N).map(([p, e]) => (e > 1 ? `${p}^${e}` : String(p))).join(' · ') || '1']];
+      facts.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt> <dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; return d; }));
+      const u = fac.unit, ps = fac.primes.map((p) => `(${F(p.p)})${p.e > 1 ? sup(p.e) : ''}`).join(' · ');
+      const showUnit = !(u[0] === 1 && u[1] === 0);
+      fx.textContent = `${F(alpha)} = ${showUnit ? `(${F(u)}) ` : ''}${ps || '1'}`;
+      sp.textContent = N === 1 ? 'A unit: the only numbers that divide 1. In Z[i] the units are 1, −1, i, −i; in Z[ω] there are six, the sixth roots of unity.' : fac.primes.map((p) => { const rp = p.kind === 'inert' ? p.p[0] : p.norm; const k = G.splitting(R, rp); return `${F(p.p)}: norm ${p.norm}, lies over the prime ${rp}, which ${k === 'split' ? 'splits' : k === 'inert' ? 'is inert (the number stays prime)' : 'is ramified'}`; }).join('. ') + '.';
+    }
+    renderEuclid(); renderR2(); renderS5(); drawAll();
+  }
+  const SUP: Record<string, string> = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  const sup = (n: number) => String(n).split('').map((c) => SUP[c] ?? c).join('');
+
+  function renderEuclid() {
+    const ol = q('.gi-steps'), sl = q<HTMLInputElement>('.gi-step'), tx = q('.gi-eutxt');
+    if (!eu || !alpha) { ol.replaceChildren(); tx.textContent = !alpha ? '' : 'β cannot be zero, and the numbers must stay under ten million here.'; sl.max = '0'; return; }
+    sl.max = String(Math.max(0, eu.steps.length - 1)); sl.value = '0';
+    ol.replaceChildren(...eu.steps.map((s, i) => { const li = document.createElement('li'); li.textContent = `${F(s.a)} = (${F(s.q)})(${F(s.b)}) + (${F(s.r)}),   N(r) = ${G.norm(R, s.r)} < N(β) = ${G.norm(R, s.b)}`; if (i === 0) li.setAttribute('aria-current', 'true'); return li; }));
+    tx.textContent = `The last non-zero remainder is the greatest common divisor: gcd(${F(alpha)}, ${F(beta)}) = ${F(eu.gcd)} (up to a unit), norm ${G.norm(R, eu.gcd)}. ${eu.steps.length} division step${eu.steps.length === 1 ? '' : 's'}.`;
+  }
+  function renderR2() {
+    const n = Math.round(Number(q<HTMLInputElement>('.gi-n').value.replace('−', '-'))); const out = q('.gi-r2');
+    if (!Number.isFinite(n) || n < 0 || n > 1e12) { out.textContent = 'Type a whole number from 0 up to a trillion.'; return; }
+    if (R === 'i') {
+      const sums = n <= 1e9 ? G.sumsOfTwoSquares(n) : []; const r = G.r2(n);
+      out.textContent = `r₂(${n}) = ${r}: ${r} ordered pairs of integers (a, b), signs counted, have a² + b² = ${n}${n > 1e9 ? '' : sums.length ? ` (essentially ${sums.map(([a, b]) => `${a}² + ${b}²`).join(' and ')})` : '. So it is not a sum of two squares'}. Formula: 4 × (divisors ≡ 1 mod 4 minus divisors ≡ 3 mod 4). Fermat: n is a sum of two squares exactly when every prime ≡ 3 mod 4 appears an even number of times.`;
+    } else { const r = G.r3(n); out.textContent = `For the Eisenstein norm a² − ab + b²: ${r} pairs (a, b) give ${n}. Formula: 6 × (divisors ≡ 1 mod 3 minus divisors ≡ 2 mod 3). n = ${n} is a norm exactly when every prime ≡ 2 mod 3 appears an even number of times.`; }
+  }
+  function renderS5() {
+    const m = Math.round(Number(q<HTMLInputElement>('.gi-m').value)); const out = q('.gi-s5txt');
+    if (!Number.isFinite(m) || m < 2 || m > 400) { out.textContent = 'Type a whole number from 2 to 400.'; return; }
+    const fs = G.factorisations5(m);
+    out.textContent = `${m} factors into irreducibles of Z[√−5] in ${fs.length} way${fs.length === 1 ? '' : 's'}: ` + fs.map((f) => f.labels.map((l) => (/[+−]\s/.test(l) ? `(${l})` : l)).join(' · ')).join('   or   ') + (fs.length > 1 ? '. Different lists of irreducibles for the same number: unique factorisation fails.' : '. Only one way here (unique, by luck).');
+  }
+
+  // ---------- figures ----------
+  const kindCol = (pal: Palette) => { const c = seriesColours(pal); return { split: c[0], inert: c[1], ramified: c[2] }; };
+  const Rview = () => Number(q<HTMLInputElement>('.gi-R').value);
+  function mapFig(w: number): Figure {
+    const h = Math.round(w * 0.95), Rv = Rview();
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      const kc = kindCol(pal), span = R === 'i' ? Rv : Rv * 0.9, ar = (H - 38) / (W - 46);
+      const f = frame(ctx, W, H, pal, { xa: -span, xb: span, ya: -span * ar, yb: span * ar, xlabel: R === 'i' ? 'real part' : 'real part (ω at 120°)', ylabel: R === 'i' ? 'imaginary part' : 'imaginary part', left: 40, bottom: 28, right: 6 });
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      const dot = Math.max(1.8, Math.min(5.5, f.pw / (2 * span) * 0.34));
+      const lim = Math.ceil(Rv * 1.5) + 3;
+      for (let a = -lim; a <= lim; a++) for (let b = -lim; b <= lim; b++) {
+        const e: G.El = [a, b], [x, y] = G.toPlane(R, e); if (Math.abs(x) > span + 1 || Math.abs(y) > span * ar + 1) continue;
+        if (!G.isPrimeEl(R, e)) continue; const N = G.norm(R, e); const p = G.isPrimeInt(N) ? N : Math.round(Math.sqrt(N)); const k = G.splitting(R, p);
+        ctx.fillStyle = kc[k]; ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), dot, 0, 7); ctx.fill();
+      }
+      if (alpha) {
+        const [x, y] = G.toPlane(R, alpha); ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), dot + 4, 0, 7); ctx.stroke();
+        if (fac) for (const p of fac.primes) { const [px, py] = G.toPlane(R, p.p); ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(f.X(px), f.Y(py), dot + 3, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      ctx.restore();
+    };
+    return { w, h, alt: 'Plot of the primes of the ring in the plane, coloured by how the ordinary prime below splits', draw };
+  }
+
+  function euFig(w: number): Figure {
+    const h = Math.round(w * 0.78);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      if (!eu || !eu.steps.length) return; const kc = seriesColours(pal);
+      const k = Math.min(Number(q<HTMLInputElement>('.gi-step').value), eu.steps.length - 1), s = eu.steps[k];
+      const pa = G.toPlane(R, s.a), pb = G.toPlane(R, s.b), pq = G.toPlane(R, G.mul(R, s.q, s.b));
+      const ext = Math.max(1.3, Math.hypot(...pa), Math.hypot(...pb), Math.hypot(...pq)) * 1.12, ar = (H - 38) / (W - 46);
+      const span = ext / Math.min(1, ar);
+      const f = frame(ctx, W, H, pal, { xa: -span, xb: span, ya: -span * ar, yb: span * ar, left: 40, bottom: 28, right: 6 });
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      // lattice of multiples of beta
+      const nb = Math.max(1, G.norm(R, s.b)), rb = Math.sqrt(nb), rq = Math.ceil((span * 1.6) / rb) + 3;
+      ctx.fillStyle = pal.muted;
+      for (let u = -rq; u <= rq; u++) for (let v = -rq; v <= rq; v++) { const [x, y] = G.toPlane(R, G.mul(R, [u, v], s.b)); if (Math.abs(x) > span * 1.05 || Math.abs(y) > span * ar * 1.05) continue; ctx.beginPath(); ctx.arc(f.X(x), f.Y(y), 3, 0, 7); ctx.fill(); }
+      // covering circle around the chosen multiple
+      const cover = rb * (R === 'i' ? Math.SQRT1_2 : 1 / Math.sqrt(3)); ctx.strokeStyle = kc[2]; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(f.X(pq[0]), f.Y(pq[1]), cover * (f.pw / (2 * span)), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(f.X(0), f.Y(0)); ctx.lineTo(f.X(pb[0]), f.Y(pb[1])); ctx.stroke();
+      // remainder
+      ctx.strokeStyle = kc[1]; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(f.X(pq[0]), f.Y(pq[1])); ctx.lineTo(f.X(pa[0]), f.Y(pa[1])); ctx.stroke();
+      ctx.fillStyle = kc[2]; ctx.beginPath(); ctx.arc(f.X(pq[0]), f.Y(pq[1]), 6, 0, 7); ctx.fill();
+      ctx.fillStyle = kc[0]; ctx.beginPath(); ctx.arc(f.X(pa[0]), f.Y(pa[1]), 6, 0, 7); ctx.fill();
+      ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(f.X(pb[0]), f.Y(pb[1]), 5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(f.X(0), f.Y(0), 4, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      const lab: [string, string][] = [['α (the number being divided)', kc[0]], ['qβ, the nearest multiple of β', kc[2]], ['r = α − qβ (remainder)', kc[1]], ['β (black); grey dots: all multiples of β', pal.ink]];
+      lab.forEach(([t, c], i) => { ctx.fillStyle = c; ctx.fillText(t, f.x0 + 8, f.y0 + 4 + i * 16); });
+    };
+    return { w, h, alt: 'The multiples of beta as a lattice, alpha, the nearest multiple and the remainder', draw };
+  }
+
+  function s5Fig(w: number): Figure {
+    const h = Math.round(w * 0.6);
+    const draw = (ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette) => {
+      const m0 = Math.round(Number(q<HTMLInputElement>('.gi-m').value)); const m = m0 >= 2 && m0 <= 400 ? m0 : 6; const kc = seriesColours(pal);
+      const fs = G.factorisations5(m); const els: G.El[] = []; fs.forEach((f) => f.factors.forEach((e) => { if (!els.some((x) => x[0] === e[0] && x[1] === e[1])) els.push(e); }));
+      const ax = Math.max(3, ...els.map((e) => Math.abs(e[0])), 3), by = Math.max(1.5, ...els.map((e) => Math.abs(e[1]) * Math.sqrt(5)));
+      const span = Math.max(ax * 1.2, by * 1.2 * (W / H)), ar = (H - 38) / (W - 46);
+      const f = frame(ctx, W, H, pal, { xa: -span, xb: span, ya: -span * ar, yb: span * ar, left: 40, bottom: 28, right: 6, xlabel: 'a (real part)', ylabel: 'b√5' });
+      ctx.save(); ctx.beginPath(); ctx.rect(f.x0, f.y0, f.pw, f.ph); ctx.clip();
+      ctx.fillStyle = pal.muted; for (let a = -Math.ceil(span); a <= span; a++) for (let b = -Math.ceil(span * ar / 2.236) - 1; b <= span * ar / 2.236 + 1; b++) { ctx.beginPath(); ctx.arc(f.X(a), f.Y(b * Math.sqrt(5)), 2.2, 0, 7); ctx.fill(); }
+      ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      els.forEach((e, i) => { const x = f.X(e[0]), y = f.Y(e[1] * Math.sqrt(5)); ctx.fillStyle = kc[i % 3]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.fillStyle = pal.ink; ctx.fillText(`${G.fmt5(e)} (N=${G.n5(e[0], e[1])})`, Math.max(60, Math.min(W - 60, x)), y - 8); });
+      ctx.restore();
+    };
+    return { w, h, alt: 'The lattice of Z[sqrt-5] with the irreducible factors marked', draw };
+  }
+
+  const cvs = { map: q<HTMLCanvasElement>('.gi-map'), eu: q<HTMLCanvasElement>('.gi-eu'), s5: q<HTMLCanvasElement>('.gi-s5') };
+  let fresh = true;
+  function drawAll() {
+    const pal = pagePalette(), W = boxWidth(cvs.map, 260, 720);
+    const kc = kindCol(pal);
+    q('.gi-legend').innerHTML = `<span><i class="gi-sw" style="background:${kc.split}"></i>split (p ≡ ${R === 'i' ? '1 mod 4' : '1 mod 3'})</span><span><i class="gi-sw" style="background:${kc.inert}"></i>inert (p ≡ ${R === 'i' ? '3 mod 4' : '2 mod 3'}, lies on the axes)</span><span><i class="gi-sw" style="background:${kc.ramified}"></i>ramified (${R === 'i' ? 'p = 2, the point 1 + i' : 'p = 3'})</span>`;
+    paint(cvs.map, mapFig(W), pal); paint(cvs.s5, s5Fig(W), pal);
+    if (eu && eu.steps.length) { cvs.eu.hidden = false; paint(cvs.eu, euFig(W), pal); } else cvs.eu.hidden = true;
+    const sel = Number(q<HTMLInputElement>('.gi-step').value); q('.gi-steps').querySelectorAll('li').forEach((li, i) => (i === sel ? li.setAttribute('aria-current', 'true') : li.removeAttribute('aria-current')));
+    fresh = false;
+  }
+
+  // ---------- controls ----------
+  function setRing(r: G.Ring) { R = r; root.querySelectorAll<HTMLButtonElement>('.gi-ring button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === r))); }
+  function setExample(id: string) { const e = EX.find((x) => x.id === id) ?? EX[0]; exSel.value = e.id; setRing(e.R); q<HTMLInputElement>('.gi-a').value = String(e.a); q<HTMLInputElement>('.gi-b').value = String(e.b); q<HTMLInputElement>('.gi-ba').value = String(e.ba ?? (e.R === 'i' ? 1 : 2)); q<HTMLInputElement>('.gi-bb').value = String(e.bb ?? (e.R === 'i' ? 8 : 1)); q<HTMLInputElement>('.gi-n').value = String(e.n ?? 65); if (e.m) q<HTMLInputElement>('.gi-m').value = String(e.m); read(); }
+  exSel.addEventListener('change', () => setExample(exSel.value));
+  q('.gi-ring').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-r]'); if (!b) return; setRing(b.dataset.r as G.Ring); read(); });
+  for (const c of ['.gi-a', '.gi-b', '.gi-ba', '.gi-bb']) q(c).addEventListener('input', read);
+  q('.gi-n').addEventListener('input', renderR2); q('.gi-m').addEventListener('input', () => { renderS5(); drawAll(); });
+  q('.gi-R').addEventListener('input', drawAll); q('.gi-step').addEventListener('input', drawAll);
+  cvs.map.addEventListener('pointerdown', (e) => {
+    const r = cvs.map.getBoundingClientRect(), W = r.width, H = r.height, Rv = Rview(), span = R === 'i' ? Rv : Rv * 0.9, ar = (H - 38) / (W - 46);
+    const px = -span + ((e.clientX - r.left - 40) / (W - 46)) * 2 * span, py = (span * ar) - ((e.clientY - r.top - 10) / (H - 38)) * 2 * span * ar;
+    let a: number, b: number;
+    if (R === 'i') { a = Math.round(px); b = Math.round(py); } else { const bf = (py * 2) / Math.sqrt(3), af = px + bf / 2; let best: G.El = [Math.round(af), Math.round(bf)], bd = 1e9; for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) { const e2: G.El = [Math.round(af) + da, Math.round(bf) + db], [x, y] = G.toPlane(R, e2), d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = e2; } } [a, b] = best; }
+    if (a === 0 && b === 0) return;
+    q<HTMLInputElement>('.gi-a').value = String(a); q<HTMLInputElement>('.gi-b').value = String(b); read();
+    q('.gi-maptxt').textContent = `You tapped ${F([a, b])}: norm ${G.norm(R, [a, b])}, ${G.isPrimeEl(R, [a, b]) ? 'a prime' : 'not a prime (its factors are above)'}.`;
+  });
+  q('.gi-copy').addEventListener('click', () => { if (!alpha || !fac) return; copyText(q<HTMLButtonElement>('.gi-copy'), q('.gi-fac').textContent + `   (norm ${G.norm(R, alpha)})`); });
+  q('.gi-csv').addEventListener('click', () => { const Rv = Math.min(60, Rview() * 2); const rows: (string | number)[][] = [['a', 'b', 'norm', 'p below', 'behaviour']]; for (let a = -Rv; a <= Rv; a++) for (let b = -Rv; b <= Rv; b++) { const e: G.El = [a, b]; if (!G.isPrimeEl(R, e)) continue; const N = G.norm(R, e), p = G.isPrimeInt(N) ? N : Math.round(Math.sqrt(N)); rows.push([a, b, N, p, G.splitting(R, p)]); } save(new Blob([csv(rows)], { type: 'text/csv' }), R === 'i' ? 'gaussian-primes.csv' : 'eisenstein-primes.csv', 'text/csv'); });
+  wireDownloads(root, () => {
+    const W = 640; if (!alpha) return { title: '', file: 'gaussian-integers', sections: [] };
+    return { title: `Factorisation of ${F(alpha)}`, subtitle: 'fibub.com, free in-browser tool', file: R === 'i' ? 'gaussian-integer' : 'eisenstein-integer', sections: [
+      { title: 'Result', text: [q('.gi-fac').textContent ?? '', q('.gi-split').textContent ?? ''], facts: [['Ring', R === 'i' ? 'Z[i]' : 'Z[ω]'], ['Norm', String(G.norm(R, alpha))]] },
+      { title: 'Primes in the plane', figure: mapFig(W) },
+      ...(eu ? [{ title: "Euclid's algorithm", text: eu.steps.map((s) => `${F(s.a)} = (${F(s.q)})(${F(s.b)}) + (${F(s.r)})`) }] : []),
+      { title: 'Sums of two squares', text: [q('.gi-r2').textContent ?? ''] },
+    ] };
+  });
+  new ResizeObserver(() => { if (!fresh && Math.round(boxWidth(cvs.map, 260, 720)) !== Math.round(cvs.map.width / Math.min(3, window.devicePixelRatio || 1))) drawAll(); }).observe(cvs.map.parentElement!);
+  new MutationObserver(() => drawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setExample('five');
+</script>

@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, main point): why geysers erupt. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2804');
+export default {
+  group: 'p2804',
+  passage: { title: 'Passage: the plumbing under a geyser', passage: `<p>A hot spring that simply bubbles away is common; a geyser that throws a column of water and steam into the air at intervals is rare. Only about a thousand are known in the world, and most lie in a handful of regions, such as Iceland, New Zealand, Kamchatka and the western United States. For a long time the usual explanation was that a geyser is a hot spring with a kink in its pipe. The kink is real in some cases, but it is not the heart of the matter, because the more important difference lies in the water itself and in the way that it is heated.</p>
+<p>Water at the surface boils at 100 degrees Celsius, but water deep underground is held under the weight of the water above it, which raises its boiling point far higher. In a geyser, a narrow channel leads from a hot chamber to the surface. As water rises in the channel, the pressure on it falls, and a little of it flashes into steam. The steam pushes more water out at the top, which lowers the pressure further down the pipe, and so more of the deep water, still far above 100 degrees, turns to steam at once. The result is a chain reaction that empties the channel in minutes.</p>
+<p>Several conditions must be met together. The rock must supply heat from below at a steady rate; there must be enough groundwater to refill the pipe afterward; and the walls of the channel must hold the pressure. In many geyser basins the walls are lined with silica, which the hot water dissolves from the rock and deposits as a glassy crust, sealing cracks that would otherwise let pressure escape. This lining explains why geysers cluster in volcanic regions rich in a certain kind of rock, and why they are fragile. An earthquake can crack the lining, a well drilled nearby can draw off the groundwater, and visitors who throw coins and rubbish into a vent can block it for good.</p>
+<p>Once the principle is understood, the variety of geysers is less of a puzzle. Some erupt every few minutes, others only after years; some throw a jet higher than a tall building, others merely splash. These differences follow from the shape of the channel, the rate of heating and the supply of water. A geyser is thus best understood not as a freak of the rock but as a balance: heat arriving at one rate, pressure holding the water, and water returning, with an eruption each time the balance tips.</p>` },
+  items: [
+    it('lsat-rcm-26001', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['A geyser erupts because of a balance among heat, pressure and water supply, with each eruption occurring when the balance tips.', 'A geyser is a hot spring with a kink in its pipe.', 'Water always boils at 100 degrees Celsius.', 'Geysers are found in every region of the world.', 'Silica is harmful to hot springs.'],
+      '<p>The passage rejects the kink explanation, describes the pressure chain reaction and the conditions, and concludes that a geyser is "a balance". {A}. The kink is called real in some cases but not the heart of the matter.</p>'),
+    it('lsat-rcm-26002', 2, 'detail', 'According to the passage, the silica lining of a geyser channel',
+      ['seals cracks that would otherwise let pressure escape', 'cools the water below its boiling point', 'is deposited by visitors', 'prevents groundwater from returning', 'causes earthquakes'],
+      '<p>The third paragraph says the glassy crust seals "cracks that would otherwise let pressure escape". {A}. The hot water, not visitors, deposits it.</p>'),
+    it('lsat-rcm-26003', 3, 'function', 'The second paragraph serves primarily to',
+      ['explain how falling pressure in the channel leads to a chain reaction of steam formation', 'list the regions where geysers are found', 'argue that deep water boils at a lower temperature than surface water', 'describe how visitors damage geysers', 'show that geysers cannot be explained'],
+      '<p>The paragraph walks through rising water, falling pressure, flashing steam and the chain reaction. {A}. It says deep water has a higher, not lower, boiling point.</p>'),
+    it('lsat-rcm-26004', 3, 'inference', 'The passage most strongly supports which one of the following?',
+      ['Drawing off groundwater near a geyser could stop it erupting.', 'Geysers occur in every volcanic region.', 'A geyser with a kinked pipe never erupts.', 'Geysers erupt only at the same interval for ever.', 'Silica dissolves only in cold water.'],
+      '<p>The passage says a geyser needs "enough groundwater to refill the pipe" and that a nearby well "can draw off the groundwater". {A}. It says geysers cluster in volcanic regions, not that all volcanic regions have them.</p>'),
+    it('lsat-rcm-26005', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A common explanation is set aside, a better one is given, the conditions it needs are listed, and the variety of geysers is then accounted for.', 'A theory is stated and then refuted by three experiments.', 'Several regions are described in turn.', 'A history of geyser research is given.', 'A problem is presented and left unsolved.'],
+      '<p>Paragraph 1 sets aside the kink explanation, paragraph 2 gives the pressure explanation, paragraph 3 lists conditions, and paragraph 4 explains variety. {A}.</p>'),
+    it('lsat-rcm-26006', 4, 'attitude', 'The author’s attitude toward the "kink in its pipe" explanation is best described as',
+      ['accepting that it is sometimes correct but judging that it is not the main explanation', 'complete agreement', 'ridicule of those who proposed it', 'indifference', 'fear of its consequences'],
+      '<p>The author says the kink "is real in some cases, but it is not the heart of the matter". {A}.</p>'),
+    it('lsat-rcm-26007', 5, 'application', 'Which one of the following, if observed, would the passage’s account of geysers best explain?',
+      ['A geyser stops erupting after an earthquake cracks the lining of its channel, although heat and groundwater remain as before.', 'A geyser erupts without any water.', 'A hot spring turns into a glacier.', 'A geyser erupts more often when the rock supplies less heat.', 'A geyser whose channel is sealed erupts faster when its walls are cracked open.'],
+      '<p>The account says walls must hold the pressure, so cracks that let pressure escape would stop the eruptions. {A}. The other situations contradict a condition the passage names.</p>')
+  ],
+};

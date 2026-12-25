@@ -1,0 +1,125 @@
+---
+// #T1092 Subnet calculator
+---
+<div class="tool-ui sn">
+  <section class="panel">
+    <label>IP address and prefix (IPv4 or IPv6)
+      <input class="sn-in" type="text" value="192.168.1.130/26" spellcheck="false" autocomplete="off" inputmode="text" />
+    </label>
+    <p class="sn-hint">Write it as address/prefix (192.168.1.130/26) or with a mask (192.168.1.130 255.255.255.192). IPv6 works too (2001:db8::/32).</p>
+    <div class="sn-chips"><button type="button" class="chip" data-v="192.168.1.130/26">192.168.1.130/26</button><button type="button" class="chip" data-v="10.0.0.0/8">10.0.0.0/8</button><button type="button" class="chip" data-v="172.16.5.9/20">172.16.5.9/20</button><button type="button" class="chip" data-v="2001:db8:abcd::1/48">2001:db8:abcd::1/48</button></div>
+  </section>
+  <p class="sn-say" aria-live="polite"></p>
+  <section class="panel sn-res">
+    <div class="sn-bar"><h3>Result</h3><button type="button" class="btn sn-copy">Copy result</button></div>
+    <dl class="sn-dl"></dl>
+    <div class="sn-binbox"><h3>In binary</h3><pre class="sn-bin"></pre><p class="sn-hint">Bold bits are the network part (the prefix); the rest are host bits.</p></div>
+  </section>
+  <section class="panel sn-split">
+    <div class="sn-bar"><h3>Split into smaller subnets</h3><button type="button" class="btn sn-dlcsv">Download CSV</button></div>
+    <label>New prefix
+      <select class="sn-np"></select>
+    </label>
+    <p class="sn-hint sn-splitsay"></p>
+    <div class="sn-wrap"><table class="sn-tbl"><thead><tr><th>#</th><th>Network</th><th>First host</th><th>Last host</th><th>Broadcast</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+
+<style is:inline>
+  .sn { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sn .panel { padding: 16px; min-width: 0; display: grid; gap: 10px; }
+  .sn h3 { margin: 0; font-size: 16px; }
+  .sn label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sn input, .sn select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; min-width: 0; min-height: 44px; }
+  .sn-in { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px !important; }
+  .sn input:focus, .sn select:focus { border-color: var(--accent); outline: none; }
+  .sn-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .sn-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sn .chip, .sn .btn { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; width: auto; }
+  .sn .chip { font-family: ui-monospace, monospace; font-size: 13px; }
+  .sn .chip:hover, .sn .btn:hover { border-color: var(--accent); }
+  .sn-say { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .sn-say.err { color: var(--bad); }
+  .sn-bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .sn-dl { margin: 0; display: grid; grid-template-columns: minmax(0, 10em) 1fr; gap: 6px 12px; font-size: 14px; }
+  .sn-dl dt { color: var(--muted); }
+  .sn-dl dd { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .sn-bin { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.7; overflow-x: auto; white-space: pre; }
+  .sn-bin b { color: var(--accent); }
+  .sn-wrap { overflow-x: auto; }
+  .sn-tbl { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .sn-tbl th, .sn-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .sn-tbl td { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .sn-wrap { max-height: 380px; overflow-y: auto; }
+  .sn [hidden] { display: none; }
+</style>
+
+<script>
+  import { parseCidr, parseV6Cidr, dotted, bin, kind, split, full6, short6, v6kind, IpError, type V4 } from '../../lib/dev/ip';
+  import { copyText, saveText } from '../../lib/dev/ui';
+  const root = document.querySelector('.sn') as HTMLElement;
+  const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLInputElement>('.sn-in'), say = $('.sn-say'), dl = $('.sn-dl'), binEl = $('.sn-bin'), np = $<HTMLSelectElement>('.sn-np');
+  const splitBox = $('.sn-split'), res = $('.sn-res'), binBox = $('.sn-binbox'), tbody = $('.sn-tbl tbody'), splitSay = $('.sn-splitsay');
+  const fmt = (n: number | bigint) => n.toLocaleString('en-US');
+  let copyTxt = '', rowsCsv = '', net: V4 | null = null;
+  const plural = (n: number, w: string) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
+  function row(k: string, v: string, o: string[]) { o.push(`${k}: ${v}`); const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+  function boldBits(b: string, prefix: number) { let n = 0, out = ''; let inB = false; for (const ch of b) { if (ch === '.') { out += ch; continue; } if (n === prefix && inB) { out += '</b>'; inB = false; } if (n < prefix && !inB) { out += '<b>'; inB = true; } out += ch; n++; } return out + (inB ? '</b>' : ''); }
+  function fillSplit(n: V4) {
+    np.textContent = '';
+    for (let p = n.prefix + 1; p <= Math.min(32, n.prefix + 12); p++) { const o = document.createElement('option'); const c = 2 ** (p - n.prefix); o.value = String(p); o.textContent = `/${p}  (${fmt(c)} subnets of ${fmt(p >= 31 ? 2 ** (32 - p) : 2 ** (32 - p) - 2)} hosts)`; np.append(o); }
+    if (n.prefix < 32) np.value = String(Math.min(n.prefix + 2, 32));
+  }
+  function renderSplit() {
+    tbody.textContent = ''; rowsCsv = '';
+    if (!net || net.prefix >= 32) { splitBox.hidden = true; return; }
+    splitBox.hidden = false;
+    const p = Number(np.value) || net.prefix + 1;
+    const s = split(net, p, 256);
+    splitSay.textContent = `${net.network === net.ip ? '' : ''}${dotted(net.network)}/${net.prefix} splits into ${fmt(s.count)} subnets of /${p}, each with ${fmt(s.size)} addresses.${s.count > 256 ? ' The first 256 are listed.' : ''}`;
+    const csv = ['subnet,network,first host,last host,broadcast'];
+    s.rows.forEach((r, i) => {
+      const tr = document.createElement('tr'); const vals = [String(i + 1), `${dotted(r.network)}/${r.prefix}`, dotted(r.first), dotted(r.last), dotted(r.broadcast)];
+      vals.forEach((v) => { const td = document.createElement('td'); td.textContent = v; tr.append(td); }); tbody.append(tr); csv.push(vals.join(','));
+    });
+    rowsCsv = csv.join('\n');
+  }
+  function run() {
+    dl.textContent = ''; copyTxt = ''; net = null;
+    const t = inp.value.trim();
+    if (!t) { say.className = 'sn-say'; say.textContent = 'Type an address like 192.168.1.130/26 to see its network, hosts and mask.'; res.hidden = true; splitBox.hidden = true; return; }
+    try {
+      const out: string[] = [];
+      if (t.includes(':')) {
+        const v = parseV6Cidr(t);
+        res.hidden = false; binBox.hidden = true; splitBox.hidden = true;
+        row('Address (full)', full6(v.ip), out); row('Address (short)', short6(v.ip), out);
+        row('Prefix', `/${v.prefix}`, out);
+        row('First address', short6(v.first), out); row('Last address', short6(v.last), out);
+        row('Addresses', fmt(v.addresses), out);
+        row('/64 networks inside', v.prefix <= 64 ? fmt(v.subnets64) : 'none (smaller than a /64)', out);
+        row('Kind', v6kind(v.ip), out);
+        say.className = 'sn-say'; say.textContent = `IPv6 ${short6(v.first)}/${v.prefix} holds ${fmt(v.addresses)} addresses${v.prefix <= 64 ? ` (${fmt(v.subnets64)} networks of /64)` : ''}.`;
+      } else {
+        const n = parseCidr(t); net = n; res.hidden = false; binBox.hidden = false;
+        row('Network address', `${dotted(n.network)}/${n.prefix}`, out);
+        row('Subnet mask', dotted(n.mask), out); row('Wildcard mask', dotted(n.wildcard), out);
+        row('Broadcast address', n.prefix >= 31 ? 'none for /' + n.prefix : dotted(n.broadcast), out);
+        row('First host', dotted(n.first), out); row('Last host', dotted(n.last), out);
+        row('Usable hosts', fmt(n.hosts), out); row('Total addresses', fmt(n.total), out);
+        row('Your address', dotted(n.ip), out); row('Kind', kind(n.ip), out);
+        binEl.innerHTML = ['Address ' + bin(n.ip), 'Mask    ' + bin(n.mask), 'Network ' + bin(n.network)].map((l) => { const [h, b] = [l.slice(0, 8), l.slice(8)]; return h + boldBits(b, n.prefix); }).join('\n');
+        say.className = 'sn-say';
+        say.textContent = `${dotted(n.network)}/${n.prefix}: ${plural(n.hosts, 'usable host')} from ${dotted(n.first)} to ${dotted(n.last)}${n.prefix < 31 ? `, broadcast ${dotted(n.broadcast)}` : ''}.`;
+        fillSplit(n); renderSplit();
+      }
+      copyTxt = out.join('\n');
+    } catch (e: any) { say.className = 'sn-say err'; say.textContent = e instanceof IpError ? e.message + '.' : 'Could not read that address.'; res.hidden = true; splitBox.hidden = true; }
+  }
+  inp.addEventListener('input', run); np.addEventListener('change', renderSplit);
+  root.querySelectorAll<HTMLElement>('.chip').forEach((c) => c.addEventListener('click', () => { inp.value = c.dataset.v!; run(); }));
+  $('.sn-copy').addEventListener('click', () => { if (copyTxt) copyText(copyTxt, say); else say.textContent = 'There is nothing to copy yet.'; });
+  $('.sn-dlcsv').addEventListener('click', () => { if (rowsCsv) saveText('subnets.csv', rowsCsv, 'text/csv'); else say.textContent = 'There is nothing to download yet.'; });
+  run();
+</script>

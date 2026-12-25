@@ -12,7 +12,7 @@ order: 638
 icon: sliders
 works: offline
 updated: 2026-11-09
-related: [pid-simulator, kalman-filter-playground, matrix-calculator, ode-solver]
+related: [pid-simulator, kalman-filter-playground, matrix-calculator, ode-solver, root-locus]
 sources:
   - "Own code: controllability and observability matrices, Ackermann's formula, observer design by duality, Faddeev-LeVerrier characteristic polynomial with Aberth root finding, Jacobi SVD for ranks, and exact zero-order-hold step response through the matrix exponential (standard control theory methods)."
   - "Checked against python-control (acker, place, ctrb, obsv, step_info), NumPy (eigvals, matrix_rank, svd) and SciPy (expm, signal.step) on the example and four random systems of 2 to 5 states."

@@ -1,0 +1,103 @@
+---
+// #T1110 Simple interest calculator. Maths in src/lib/money3/simple.ts.
+---
+<div class="tool-ui si">
+  <section class="panel">
+    <div class="si-row">
+      <label>Work out
+        <select data-k="mode"><option value="interest">The interest</option><option value="principal">The principal (starting amount)</option><option value="rate">The rate</option><option value="time">The time</option></select>
+      </label>
+      <label>Currency symbol <input data-k="sym" maxlength="5" placeholder="e.g. $ or Rs." /></label>
+    </div>
+    <div class="si-row">
+      <label data-f="I">Interest earned or paid <input data-k="I" inputmode="decimal" value="300" /></label>
+      <label data-f="P">Principal <input data-k="P" inputmode="decimal" value="1000" /></label>
+      <label data-f="R">Rate (% a year) <input data-k="R" inputmode="decimal" value="6" /></label>
+      <label data-f="T">Time
+        <span class="si-pair"><input data-k="T" inputmode="decimal" value="5" aria-label="Time" /><select data-k="unit" aria-label="Unit"><option value="y">years</option><option value="m">months</option><option value="d">days</option></select></span>
+      </label>
+    </div>
+  </section>
+  <section class="panel si-res" aria-live="polite">
+    <p class="si-big si-main"></p>
+    <p class="si-line si-total"></p>
+    <p class="si-say"></p>
+    <div class="si-btns"><button type="button" class="si-copy">Copy result</button></div>
+  </section>
+  <section class="panel si-cmp" hidden>
+    <h3>Compared with compound interest</h3>
+    <label class="si-freq">Compounded <select data-k="freq"><option value="1">yearly</option><option value="2">half-yearly</option><option value="4">quarterly</option><option value="12">monthly</option></select></label>
+    <p class="si-c1"></p><p class="si-c2"></p>
+  </section>
+  <p class="si-fine">Simple interest is worked on the original principal only. Days are counted as 365 to a year, months as 12. Banks may count differently: check your own terms. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .si { display: grid; gap: 14px; margin-bottom: 32px; }
+  .si .panel { padding: 16px; }
+  .si h3 { font-size: 16px; margin: 0 0 10px; }
+  .si-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-bottom: 8px; }
+  .si label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .si input, .si select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .si input:focus, .si select:focus { border-color: var(--accent); outline: none; }
+  .si input.calc { background: var(--accent-soft); border-style: dashed; }
+  .si-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .si-res p, .si-cmp p { margin: 4px 0; overflow-wrap: anywhere; }
+  .si-big { font-size: 26px; font-weight: 700; }
+  .si-say, .si-fine { color: var(--muted); font-size: 13px; }
+  .si-fine { margin: 0; }
+  .si-freq { max-width: 260px; margin-bottom: 8px; }
+  .si button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .si-btns { margin-top: 10px; }
+</style>
+
+<script>
+  import { solve, toYears, fromYears, compound, type Solve } from '../../lib/money3/simple';
+  const root = document.querySelector('.si') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  let summary = '';
+  const n = (v: number) => { const s = el('sym').value.trim(); return (s ? s + (/[A-Za-z.]$/.test(s) ? ' ' : '') : '') + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+  const g = (v: number, d = 4) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const UN = { y: 'year', m: 'month', d: 'day' } as const;
+  const span = (y: number) => { const days = Math.round(y * 365); const yy = Math.floor(days / 365), mm = Math.floor((days % 365) / 30.4167), dd = Math.round(days - yy * 365 - mm * 30.4167); return [yy && `${yy} year${yy > 1 ? 's' : ''}`, mm && `${mm} month${mm > 1 ? 's' : ''}`, dd > 0 && `${dd} day${dd > 1 ? 's' : ''}`].filter(Boolean).join(' ') || '0 days'; };
+  const cmp = root.querySelector('.si-cmp') as HTMLElement;
+
+  const calc = () => {
+    const mode = el('mode').value as Solve, unit = el('unit').value as 'y' | 'm' | 'd';
+    const keyOf: Record<Solve, string> = { interest: 'I', principal: 'P', rate: 'R', time: 'T' };
+    root.querySelectorAll('[data-f]').forEach((l) => { const f = (l as HTMLElement).dataset.f!; const solved = f === keyOf[mode]; const inp = l.querySelector('input') as HTMLInputElement; inp.classList.toggle('calc', solved); inp.readOnly = solved; });
+    const bad = (m: string) => { out('si-main').textContent = ''; out('si-total').textContent = ''; out('si-say').textContent = m; cmp.hidden = true; summary = ''; };
+    const v = { I: num(el('I').value), P: num(el('P').value), R: num(el('R').value), Y: toYears(num(el('T').value), unit) };
+    if (mode !== 'interest' && mode !== 'principal' && !Number.isFinite(v.P)) return bad('Type the principal.');
+    const need: [string, number, string][] = [['I', v.I, 'the interest'], ['P', v.P, 'the principal'], ['R', v.R, 'the rate'], ['T', v.Y, 'the time']];
+    for (const [f, x, name] of need) {
+      if (f === keyOf[mode]) continue;
+      if (!Number.isFinite(x)) return bad(`Type ${name} (a number).`);
+      if (x < 0) return bad(`${name[0].toUpperCase() + name.slice(1)} cannot be negative.`);
+    }
+    if (v.R > 1000) return bad('That rate is above 1,000% a year. Check it.');
+    const r = solve(mode, v);
+    if (!r.k) return bad(r.why!);
+    const k = r.k;
+    if (![k.P, k.R, k.Y, k.I].every((x) => Number.isFinite(x)) || Math.max(k.P, k.I) > 1e15) return bad('That is too big to work out. Check the numbers.');
+    const tIn = fromYears(k.Y, unit);
+    if (mode === 'principal') el('P').value = String(+k.P.toFixed(4));
+    if (mode === 'rate') el('R').value = String(+k.R.toFixed(4));
+    if (mode === 'time') el('T').value = String(+tIn.toFixed(4));
+    if (mode === 'interest') el('I').value = String(+k.I.toFixed(4));
+    const head = mode === 'interest' ? `Interest ${n(k.I)}` : mode === 'principal' ? `Principal ${n(k.P)}` : mode === 'rate' ? `Rate ${g(k.R)}% a year` : `Time ${g(tIn)} ${UN[unit]}${tIn === 1 ? '' : 's'} (${span(k.Y)})`;
+    out('si-main').textContent = head;
+    out('si-total').textContent = `Total at the end: ${n(k.P + k.I)} (principal ${n(k.P)} + interest ${n(k.I)})`;
+    out('si-say').textContent = `Working: I = P × R × T ÷ 100 = ${n(k.P)} × ${g(k.R)} × ${g(k.Y)} years ÷ 100 = ${n(k.I)}.`;
+    cmp.hidden = false;
+    const f = +el('freq').value, C = compound(k.P, k.R, k.Y, f), CI = C - k.P;
+    out('si-c1').textContent = `Compound: interest ${n(CI)}, total ${n(C)}`;
+    out('si-c2').textContent = CI > k.I + 0.005 ? `Compounding earns ${n(CI - k.I)} more than simple interest over the same time.` : 'Over this short a time compound and simple interest are almost the same.';
+    summary = [head, out('si-total').textContent, out('si-c1').textContent].join('\n');
+  };
+  root.addEventListener('input', calc);
+  out('si-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

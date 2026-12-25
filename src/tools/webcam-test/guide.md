@@ -13,7 +13,7 @@ order: 3072
 icon: camera
 works: offline
 updated: 2026-11-19
-related: [mic-test, screen-recorder, frame-grabber, device-info]
+related: [mic-test, screen-recorder, frame-grabber, device-info, qr-code-reader]
 sources:
   - "Resolution, frame rate and capabilities are what the browser reports through MediaStreamTrack.getSettings() and getCapabilities(); some browsers leave some out (Safari and Firefox report fewer)."
   - "Frame rate is measured here: the median gap between frames from requestVideoFrameCallback (or the video clock where that is missing), shown as frames per second."

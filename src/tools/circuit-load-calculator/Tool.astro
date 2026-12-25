@@ -1,0 +1,155 @@
+---
+// #T1214 Circuit load calculator
+---
+<div class="tool-ui clc">
+  <section class="panel">
+    <div class="clc-row">
+      <label>Voltage
+        <select data-k="v"><option value="120">120 V (US, Canada)</option><option value="230">230 V (UK, India, Gulf)</option><option value="240">240 V (US, Canada large appliances)</option></select>
+      </label>
+      <label>Breaker size (amps)
+        <select data-k="b"></select>
+      </label>
+      <label>Sizing rule
+        <select data-k="rule"><option value="nec">80% for continuous loads (US/Canada NEC style)</option><option value="full">100% of the breaker (IEC / UK style)</option></select>
+      </label>
+    </div>
+    <p class="clc-small">Continuous means on for 3 hours or more. Under the 80% rule a continuous load counts 125%, which is the same as using only 80% of the breaker.</p>
+  </section>
+  <section class="panel">
+    <h3>Appliances on this circuit</h3>
+    <div class="clc-list"></div>
+    <div class="clc-row">
+      <label>Add from the list
+        <select data-k="preset"><option value="">Choose a typical appliance...</option></select>
+      </label>
+      <label>Or enter a rating
+        <span class="clc-pair"><input data-k="cw" inputmode="decimal" placeholder="Number" aria-label="Rating" /><select data-k="cu" aria-label="Unit"><option value="W">watts</option><option value="A">amps</option></select></span>
+      </label>
+    </div>
+    <div class="clc-btns"><button type="button" class="clc-add">Add my own</button><button type="button" class="clc-clear">Clear list</button></div>
+    <p class="clc-small">Typical running wattages, not exact: read the label on your appliance. Motors (fridge, AC, pumps) can draw several times their running watts for a moment when they start.</p>
+  </section>
+  <section class="panel clc-res" aria-live="polite">
+    <p class="clc-big clc-out"></p>
+    <p class="clc-bar-w"><span class="clc-bar"><span class="clc-fill"></span></span></p>
+    <p class="clc-line clc-head"></p>
+    <p class="clc-line clc-fit"></p>
+    <p class="clc-say clc-work"></p>
+    <div class="clc-btns"><button type="button" class="clc-copy">Copy result</button><button type="button" class="clc-reset">Reset</button></div>
+  </section>
+  <p class="clc-fine">Planning estimate only, single-phase, power factor 1. The 80% continuous-load rule is NEC 210.20(A) (NFPA 70); UK and IEC practice (BS 7671) compares the design current with the breaker rating directly and also has cable, grouping and temperature rules. Rules differ by country and by local amendments: check the official source and use a licensed electrician for any wiring change. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .clc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .clc .panel { padding: 16px; }
+  .clc h3 { font-size: 16px; margin: 0 0 10px; }
+  .clc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; margin-top: 8px; }
+  .clc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .clc input, .clc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .clc input[type="checkbox"] { width: auto; min-width: 20px; height: 20px; }
+  .clc input:focus, .clc select:focus { border-color: var(--accent); outline: none; }
+  .clc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .clc button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .clc button.clc-add, .clc button.clc-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .clc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .clc-item { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .clc-item .clc-nm { font-size: 15px; overflow-wrap: anywhere; }
+  .clc-item .clc-ctl { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+  .clc-item .clc-ctl label { display: flex; align-items: center; gap: 4px; }
+  .clc-item .clc-ctl input[type="text"], .clc-item .clc-ctl input[inputmode] { width: 80px; padding: 6px 8px; }
+  .clc-item .clc-rm { padding: 4px 10px; min-height: 36px; }
+  .clc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .clc-big { font-size: 22px; font-weight: 700; }
+  .clc-big.bad { color: var(--bad, #b00020); }
+  .clc-say, .clc-small, .clc-fine { color: var(--muted); font-size: 13px; }
+  .clc-small { margin: 8px 0 0; }
+  .clc-fine { margin: 0; }
+  .clc-bar { display: block; height: 14px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .clc-fill { display: block; height: 100%; width: 0; background: var(--accent); }
+  .clc-fill.warn { background: #b26a00; }
+  .clc-fill.bad { background: #b00020; }
+</style>
+
+<script>
+  import { BREAKERS, circuitLoad } from '../../lib/everyday/circuit-load-calculator';
+  import type { Load } from '../../lib/everyday/circuit-load-calculator';
+  const root = document.querySelector('.clc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  // [name, watts at 120 V, watts at 230/240 V, continuous by default]
+  const PRESETS: [string, number, number, boolean][] = [
+    ['Microwave oven', 1200, 1200, false], ['Toaster', 1100, 1200, false], ['Electric kettle', 1500, 2200, false],
+    ['Hair dryer', 1800, 2000, false], ['Vacuum cleaner', 1000, 1200, false], ['Space heater', 1500, 2000, true],
+    ['Window air conditioner (running)', 900, 1200, true], ['Refrigerator (running)', 150, 150, true], ['LED lights, one room', 100, 100, true],
+    ['Television', 150, 150, true], ['Laptop and charger', 65, 65, true], ['Dishwasher', 1300, 1800, false], ['Coffee maker', 1000, 1200, false], ['Slow cooker', 250, 250, true],
+  ];
+  let loads: Load[] = [];
+  const volts = () => +el('v').value;
+  const fillPresets = () => {
+    const v = volts();
+    el('preset').innerHTML = '<option value="">Choose a typical appliance...</option>' + PRESETS.map((p, i) => `<option value="${i}">${p[0]} (${n(v === 120 ? p[1] : p[2], 0)} W)</option>`).join('');
+  };
+  const fillBreakers = (keep?: number) => {
+    const list = BREAKERS[volts()];
+    el('b').innerHTML = list.map((a) => `<option value="${a}">${a} A</option>`).join('');
+    el('b').value = String(keep && list.includes(keep) ? keep : volts() === 230 ? 16 : 15);
+  };
+  const render = () => {
+    const box = out('clc-list'); box.innerHTML = '';
+    if (!loads.length) box.innerHTML = '<p class="clc-small">No appliances yet. Pick one below or enter a rating.</p>';
+    loads.forEach((l, i) => {
+      const d = document.createElement('div'); d.className = 'clc-item';
+      const on = document.createElement('input'); on.type = 'checkbox'; on.checked = l.on; on.setAttribute('aria-label', 'Running together: ' + l.name);
+      on.addEventListener('change', () => { l.on = on.checked; calc(); });
+      const nm = document.createElement('span'); nm.className = 'clc-nm'; nm.textContent = `${l.name}: ${n(l.watts, 0)} W (${n(l.watts / volts(), 1)} A)`;
+      const ctl = document.createElement('div'); ctl.className = 'clc-ctl';
+      const q = document.createElement('label'); q.append('Qty '); const qi = document.createElement('input'); qi.inputMode = 'numeric'; qi.value = String(l.qty); qi.setAttribute('aria-label', 'Quantity'); qi.addEventListener('input', () => { l.qty = Math.max(0, Math.floor(+qi.value) || 0); calc(); }); q.append(qi);
+      const c = document.createElement('label'); const ci = document.createElement('input'); ci.type = 'checkbox'; ci.checked = l.cont; ci.addEventListener('change', () => { l.cont = ci.checked; calc(); }); c.append(ci, ' Continuous (3 h+)');
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'clc-rm'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { loads.splice(i, 1); render(); calc(); });
+      ctl.append(q, c, rm); d.append(on, nm, ctl); box.append(d);
+    });
+  };
+  let text = '';
+  const calc = () => {
+    const v = volts(), b = +el('b').value, rule = el('rule').value as 'nec' | 'full';
+    const r = circuitLoad(loads, v, b, rule);
+    const o = out('clc-out'), fill = out('clc-fill');
+    if (!loads.some((l) => l.on && l.watts > 0 && l.qty > 0)) {
+      o.textContent = 'Tick or add at least one appliance.'; o.classList.remove('bad'); fill.style.width = '0%';
+      out('clc-head').textContent = `A ${b} A breaker at ${v} V is ${n(b * v, 0)} W in total` + (rule === 'nec' ? `, or ${n(r.limitContW, 0)} W for loads that run 3 hours or more.` : '.');
+      out('clc-fit').textContent = ''; out('clc-work').textContent = ''; text = ''; return;
+    }
+    const pct = r.pct;
+    fill.style.width = Math.min(100, pct) + '%'; fill.className = 'clc-fill ' + (pct > 100 ? 'bad' : pct > 90 ? 'warn' : '');
+    o.classList.toggle('bad', !r.ok);
+    o.textContent = r.ok ? `OK: ${n(r.totalW, 0)} W (${n(r.totalA, 1)} A) on a ${b} A breaker` : `Too much: ${n(r.totalW, 0)} W (${n(r.totalA, 1)} A) on a ${b} A breaker`;
+    out('clc-head').textContent = r.ok
+      ? `Headroom: about ${n(r.headA, 1)} A. You could add roughly ${n(Math.max(0, r.headW), 0)} W of short-use load, or ${n(Math.max(0, r.headContW), 0)} W that runs 3 hours or more.`
+      : `Over by about ${n(-r.headA, 1)} A. Unplug or move ${n(Math.ceil(-r.headA * v), 0)} W or more to another circuit, or switch some of it off. Do not fit a bigger breaker without a licensed electrician: the wire sets the limit.`;
+    const fits = loads.filter((l) => !l.on && l.watts > 0).filter((l) => (l.cont ? r.headContW : r.headW) >= l.watts);
+    const no = loads.filter((l) => !l.on && l.watts > 0).filter((l) => (l.cont ? r.headContW : r.headW) < l.watts);
+    out('clc-fit').textContent = (fits.length ? 'Could also run with this lot: ' + fits.map((l) => l.name).join(', ') + '. ' : '') + (no.length ? 'Would trip the breaker: ' + no.map((l) => l.name).join(', ') + '.' : '');
+    const big = loads.filter((l) => l.on && l.watts > 0 && l.watts / v > b * (rule === 'nec' && l.cont ? 0.8 : 1));
+    const k = rule === 'nec' ? 1.25 : 1;
+    out('clc-work').textContent = `Working: continuous ${n(r.contW, 0)} W × ${k} + other ${n(r.otherW, 0)} W = ${n(r.contW * k + r.otherW, 0)} W-equivalent ÷ ${v} V = ${n(r.effA, 2)} A against ${b} A (${n(pct, 0)}% used).` + (big.length ? ' ' + big.map((l) => l.name).join(', ') + ' alone is close to or over the limit: it needs its own circuit.' : '') + ' Motors may pull 3 to 7 times their running watts for a moment at start-up.';
+    text = `Circuit load: ${n(r.totalW, 0)} W (${n(r.totalA, 1)} A) on ${b} A at ${v} V, ${n(pct, 0)}% of the breaker (${rule === 'nec' ? '80% continuous rule' : '100% rule'}): ${r.ok ? 'OK' : 'too much'}. Appliances: ` + loads.filter((l) => l.on).map((l) => `${l.qty} × ${l.name} ${n(l.watts, 0)} W${l.cont ? ' (continuous)' : ''}`).join('; ') + '. Planning estimate: use a licensed electrician.';
+  };
+  const add = (name: string, watts: number, cont: boolean) => { loads.push({ name, watts, qty: 1, cont, on: true }); render(); calc(); };
+  el('preset').addEventListener('change', () => { const p = PRESETS[+el('preset').value]; if (p) add(p[0], volts() === 120 ? p[1] : p[2], p[3]); el('preset').value = ''; });
+  (root.querySelector('.clc-add') as HTMLElement).addEventListener('click', () => {
+    const x = +el('cw').value; const w = el('cu').value === 'A' ? x * volts() : x;
+    if (!(x > 0) || !Number.isFinite(w)) { out('clc-out').textContent = 'Type a rating above 0 (watts or amps).'; return; }
+    if (w > 100000) { out('clc-out').textContent = 'That is far too big for one home circuit: check the number.'; return; }
+    add('My appliance', Math.round(w), false); el('cw').value = '';
+  });
+  (root.querySelector('.clc-clear') as HTMLElement).addEventListener('click', () => { loads = []; render(); calc(); });
+  (root.querySelector('.clc-copy') as HTMLElement).addEventListener('click', async (e) => { if (text) { try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } } });
+  const example = () => { loads = []; el('v').value = '120'; fillPresets(); fillBreakers(15); el('rule').value = 'nec'; add('Microwave oven', 1200, false); add('Space heater', 1500, true); loads[1].on = false; loads.push({ name: 'LED lights, one room', watts: 100, qty: 1, cont: true, on: true }); render(); calc(); };
+  el('v').addEventListener('change', () => { const keep = +el('b').value; fillPresets(); fillBreakers(keep); const nv = volts(); loads = loads.map((l) => l); render(); calc(); void nv; });
+  el('b').addEventListener('change', calc); el('rule').addEventListener('change', calc);
+  (root.querySelector('.clc-reset') as HTMLElement).addEventListener('click', example);
+  example();
+</script>

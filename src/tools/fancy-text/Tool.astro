@@ -1,0 +1,45 @@
+---
+// #T1462 Fancy text
+---
+<div class="tool-ui ft">
+  <label>Your text <textarea class="ft-in" rows="3" maxlength="2000" spellcheck="false">Hello World 2026</textarea></label>
+  <p class="ft-note">Heads up: these are special symbols, not real fonts. Screen readers may read them letter by letter or skip them, and search will not find them. Use them for fun, not for anything people must read, such as names, links or emails.</p>
+  <ul class="ft-list" aria-live="polite"></ul>
+</div>
+
+<style is:inline>
+  .ft { display: grid; gap: .75rem; margin-bottom: 32px; }
+  .ft label { display: grid; gap: .25rem; font-weight: 600; }
+  .ft textarea { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; resize: vertical; }
+  .ft-note { margin: 0; font-size: 14px; color: var(--muted); }
+  .ft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+  .ft-list li { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .ft-list small { display: block; color: var(--muted); font-size: 12px; }
+  .ft-val { font-size: 18px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .ft-list button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { convertAll } from '../../lib/gaps/fancy-text';
+  const root = document.querySelector('.ft') as HTMLElement;
+  const input = root.querySelector('.ft-in') as HTMLTextAreaElement;
+  const list = root.querySelector('.ft-list') as HTMLElement;
+  const update = () => {
+    list.textContent = '';
+    for (const r of convertAll(input.value)) {
+      const li = document.createElement('li');
+      const d = document.createElement('div');
+      const n = document.createElement('small'); n.textContent = r.name;
+      const v = document.createElement('span'); v.className = 'ft-val'; v.textContent = r.text || ' ';
+      d.append(n, v);
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Copy'; b.setAttribute('aria-label', 'Copy ' + r.name);
+      b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(r.text); } catch { const t = document.createElement('textarea'); t.value = r.text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+        b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1200);
+      });
+      li.append(d, b); list.append(li);
+    }
+  };
+  input.addEventListener('input', update);
+  update();
+</script>

@@ -1,0 +1,152 @@
+---
+// #T1559 Purchase order maker. Sums in src/lib/docs/purchase-order-maker.ts (reuses the invoice maker's), downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+import { CURRENCY_LIST } from '../../lib/docs/invoice';
+---
+<div class="tool-ui po">
+  <form class="po-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="po-card"><legend>Buyer (you)</legend>
+      <label>Company <input type="text" data-k="buyer.name" /></label>
+      <label>Address <textarea rows="2" data-k="buyer.addr"></textarea></label>
+      <label>Email or phone <input type="text" data-k="buyer.contact" /></label>
+    </fieldset>
+    <fieldset class="po-card"><legend>Supplier</legend>
+      <label>Company <input type="text" data-k="supplier.name" /></label>
+      <label>Address <textarea rows="2" data-k="supplier.addr"></textarea></label>
+      <label>Email or phone <input type="text" data-k="supplier.contact" /></label>
+    </fieldset>
+    <fieldset class="po-card"><legend>Order</legend>
+      <div class="po-grid">
+        <label>PO number <input type="text" data-k="number" /></label>
+        <label>Date <input type="date" data-k="date" /></label>
+        <label>Delivery wanted by <input type="date" data-k="deliver" /></label>
+        <label>Payment terms <input type="text" data-k="terms" /></label>
+        <label>Currency <select data-k="cur">{CURRENCY_LIST.map((c) => <option value={c.code}>{c.name}</option>)}</select></label>
+        <label>Tax name <input type="text" data-k="taxName" /></label>
+        <label>Tax rate % <input type="text" inputmode="decimal" data-k="taxRate" placeholder="0" /></label>
+        <label>Discount % <input type="text" inputmode="decimal" data-k="disc" placeholder="0" /></label>
+        <label>Shipping <input type="text" inputmode="decimal" data-k="shipping" placeholder="0" /></label>
+      </div>
+      <label>Ship to (if not the buyer's address) <textarea rows="2" data-k="shipTo"></textarea></label>
+      <button type="button" class="po-link po-next">Use the next PO number</button>
+    </fieldset>
+    <fieldset class="po-card"><legend>Items</legend>
+      <div class="po-items"></div>
+      <button type="button" class="btn secondary po-add">Add an item</button>
+    </fieldset>
+    <fieldset class="po-card"><legend>Terms and notes</legend>
+      <label><textarea rows="3" data-k="notes" aria-label="Terms and notes" placeholder="Delivery instructions, quality or warranty terms"></textarea></label>
+    </fieldset>
+  </form>
+
+  <section class="po-res" aria-live="polite">
+    <p class="po-say"></p>
+    <div class="po-paper"><div class="po-doc"></div></div>
+    <p class="po-total"></p>
+    <div class="po-actions"><button type="button" class="btn secondary po-copy">Copy summary</button><button type="button" class="btn secondary po-print">Print</button></div>
+    <Downloads label="Download" class="po-dl" />
+    <p class="po-hint">Made in your browser; nothing is uploaded or kept. Tax is worked out on the goods after discount; shipping is added after tax. Check the rate with the official source for your country.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .po { display: grid; gap: 16px; margin-bottom: 32px; }
+  .po-form { display: grid; gap: 10px; min-width: 0; }
+  .po-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .po-card legend { font-weight: 700; padding: 0 6px; }
+  .po label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .po input[type=text], .po input[type=date], .po textarea, .po select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .po input:focus, .po textarea:focus, .po select:focus { border-color: var(--accent); outline: none; }
+  .po-grid, .po-item-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .po-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; }
+  .po-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .po-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+  .po-res { display: grid; gap: 10px; min-width: 0; }
+  .po-say { margin: 0; color: var(--warn); font-size: 14px; }
+  .po-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .po-doc { padding: 5cqw; font: 2.6cqw/1.4 Helvetica, Arial, sans-serif; }
+  .po-doc h3 { margin: 0 0 2cqw; font-size: 5cqw; text-align: right; }
+  .po-doc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 2cqw; }
+  .po-doc .k { font-size: 2.2cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; }
+  .po-doc .m { white-space: pre-line; overflow-wrap: anywhere; }
+  .po-doc table { width: 100%; border-collapse: collapse; margin-top: 3cqw; }
+  .po-doc th, .po-doc td { padding: 1cqw; border-bottom: 1px solid #ccd0d9; text-align: right; overflow-wrap: anywhere; }
+  .po-doc th { background: #f0f2f6; }
+  .po-doc th:first-child, .po-doc td:first-child, .po-doc th:nth-child(2), .po-doc td:nth-child(2) { text-align: left; }
+  .po-doc .tot { margin: 2cqw 0 0 auto; width: 60%; }
+  .po-doc .tot div { display: flex; justify-content: space-between; gap: 2cqw; padding: .4cqw 0; }
+  .po-doc .tot .g { font-weight: 700; border-top: 1px solid #121826; margin-top: 1cqw; padding-top: 1cqw; }
+  .po-total { margin: 0; font-size: 20px; font-weight: 700; }
+  .po-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .po-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  @media (min-width: 900px) { .po { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .po-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .po-grid, .po-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .po-paper, .po-paper * { visibility: visible !important; } .po-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { emptyPO, nextPoNumber, poSections, poTotals } from '../../lib/docs/purchase-order-maker';
+  import { emptyItem, fmt } from '../../lib/docs/invoice';
+  import { wireDownloads, fileSafe } from '../../lib/report';
+  const root = document.querySelector('.po') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V = emptyPO();
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const get = (p: string): any => p.split('.').reduce((o: any, k) => o[k], V);
+  const set = (p: string, v: any) => { const a = p.split('.'); const l = a.pop()!; a.reduce((o: any, k) => o[k], V)[l] = v; };
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = get(el.dataset.k!); });
+  const items = () => {
+    q('.po-items').innerHTML = V.items.map((it, i) => `<div class="po-item" data-i="${i}">
+      <div class="po-item-h"><span>Item ${i + 1}</span>${V.items.length > 1 ? `<button type="button" class="po-link" data-del="${i}">Remove</button>` : ''}</div>
+      <label>Description <input type="text" data-f="desc" value="${esc(it.desc)}" /></label>
+      <div class="po-item-g"><label>Quantity <input type="text" inputmode="decimal" data-f="qty" value="${esc(it.qty)}" /></label>
+      <label>Unit price <input type="text" inputmode="decimal" data-f="rate" value="${esc(it.rate)}" /></label></div></div>`).join('');
+  };
+  const party = (p: { name: string; addr: string; contact: string }) => `<div class="m"><b>${esc(p.name || '-')}</b>\n${esc(p.addr)}${p.contact ? `\n${esc(p.contact)}` : ''}</div>`;
+  const render = () => {
+    const t = poTotals(V), f = (c: number) => fmt(c, V.cur);
+    const anyLine = t.lines.length > 0;
+    q('.po-say').textContent = anyLine ? '' : 'Add at least one item with a price to see the total.';
+    const neg = V.items.some((i) => parseFloat(i.qty) < 0 || parseFloat(i.rate) < 0);
+    if (neg) q('.po-say').textContent = 'Quantities and prices should not be negative.';
+    q('.po-doc').innerHTML = `<h3>PURCHASE ORDER</h3>
+      <div class="m"><b>PO ${esc(V.number || '-')}</b> · ${esc(V.date)}${V.deliver ? ` · deliver by ${esc(V.deliver)}` : ''}${V.terms ? ` · ${esc(V.terms)}` : ''}</div>
+      <div class="two"><div><div class="k">BUYER</div>${party(V.buyer)}</div><div><div class="k">SUPPLIER</div>${party(V.supplier)}</div></div>
+      ${V.shipTo.trim() ? `<div class="k" style="margin-top:2cqw">SHIP TO</div><div class="m">${esc(V.shipTo)}</div>` : ''}
+      <table><thead><tr><th>#</th><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead><tbody>
+      ${t.lines.map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.desc || '-')}</td><td>${+l.qty.toFixed(4)}</td><td>${f(Math.round(l.rate * 100))}</td><td>${f(l.amount)}</td></tr>`).join('')}</tbody></table>
+      <div class="tot"><div><span>Subtotal</span><span>${f(t.subtotal)}</span></div>
+      ${t.discount ? `<div><span>Discount</span><span>-${f(t.discount)}</span></div>` : ''}
+      ${t.taxes.map((x) => `<div><span>${esc(x.label)}</span><span>${f(x.cents)}</span></div>`).join('')}
+      ${t.shipping ? `<div><span>Shipping</span><span>${f(t.shipping)}</span></div>` : ''}
+      <div class="g"><span>Total</span><span>${f(t.total)}</span></div></div>
+      ${V.notes.trim() ? `<div class="k" style="margin-top:3cqw">TERMS AND NOTES</div><div class="m">${esc(V.notes)}</div>` : ''}`;
+    q('.po-total').textContent = anyLine ? `Total ${f(t.total)}` : 'Total 0';
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) set(el.dataset.k, el.value);
+    else if (el.dataset.f) (V.items[+(el.closest('[data-i]') as HTMLElement).dataset.i!] as any)[el.dataset.f] = el.value;
+    render();
+  });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!b) return;
+    if (b.dataset.del) { V.items.splice(+b.dataset.del, 1); items(); render(); }
+    if (b.classList.contains('po-next')) { V.number = nextPoNumber(V.number); bind(); render(); }
+  });
+  q('.po-add').addEventListener('click', () => { V.items.push(emptyItem()); items(); render(); });
+  q('.po-print').addEventListener('click', () => window.print());
+  q('.po-copy').addEventListener('click', async (e) => {
+    const { sections } = poSections(V);
+    const text = sections.map((s) => [s.title, ...(s.text ?? []), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.table?.rows ?? []).map((r) => r.join(' | '))].join('\n')).join('\n\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+  wireDownloads(q('.po-dl'), () => {
+    const r = poSections(V);
+    return { title: 'Purchase order', subtitle: r.subtitle, sections: poTotals(V).lines.length ? r.sections : [], file: fileSafe(`purchase-order-${V.number}`) };
+  });
+  bind(); items(); render();
+</script>

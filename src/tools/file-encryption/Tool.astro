@@ -1,0 +1,107 @@
+---
+// #T1504 File encryption
+// Lock any file with a password (PBKDF2-SHA-256 600,000 rounds -> AES-256-GCM) and unlock it again. Format "FIBUBENC1" is described in the guide.
+// Files and passwords stay in this page; nothing is uploaded or stored.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax fe">
+  <div class="ax-card fe-warn">
+    <p><b>If you forget the password, the file is lost for good.</b> fibub never sees your password or your file and cannot recover either. Keep the password somewhere safe, and keep the original until you have checked that the locked copy opens.</p>
+  </div>
+  <div class="ax-card">
+    <div class="ax-row">
+      <span class="ax-seg" role="group" aria-label="What to do">
+        <button type="button" data-m="lock" aria-pressed="true">Lock files</button>
+        <button type="button" data-m="unlock" aria-pressed="false">Unlock files</button>
+      </span>
+    </div>
+    <label style="margin-top:12px"><span class="fe-l">Choose files to lock</span>
+      <input class="fe-file" type="file" multiple />
+    </label>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Password <input class="fe-pw" type="password" autocomplete="new-password" spellcheck="false" /></label>
+      <label class="fe-pw2l">Type it again <input class="fe-pw2" type="password" autocomplete="new-password" spellcheck="false" /></label>
+    </div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="fe-show" /> Show the password</label>
+    <p class="ax-help fe-hint" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn fe-go">Lock files</button><button type="button" class="btn secondary small fe-clear">Clear everything</button></div>
+    <p class="ax-err fe-err" hidden role="status"></p>
+    <ul class="fe-out" aria-live="polite"></ul>
+  </div>
+  <p class="ax-help">Uses PBKDF2 with SHA-256 at 600,000 rounds (OWASP Password Storage Cheat Sheet, 2023) to make a key, then AES-256-GCM through your browser's Web Crypto. The file name is locked inside too. fibub has not had this tool audited by a third party: for secrets that could cause serious harm, use well-known tools such as GnuPG or age. Everything happens on this page.</p>
+</div>
+
+<style is:inline>
+  .fe-warn { border-color: var(--bad); }
+  .fe-warn p { margin: 0; }
+  .fe-out { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .fe-out li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; overflow-wrap: anywhere; }
+  .fe-out li.bad { border-color: var(--bad); color: var(--bad); }
+  .fe-out a { font-weight: 650; }
+  .fe-hint.weak { color: var(--bad); }
+  .fe .btn.small { padding: 9px 14px; font-size: 14px; min-height: 44px; }
+  .fe .ax-seg button { min-height: 44px; }
+</style>
+
+<script>
+  import { encryptFile, decryptFile, safeName, EXT } from '../../lib/gaps/file-encryption';
+  import { estimate, levelOf, LEVELS } from '../../lib/everyday/pwstrength';
+  const root = document.querySelector('.fe') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const fileIn = q<HTMLInputElement>('.fe-file'), pw = q<HTMLInputElement>('.fe-pw'), pw2 = q<HTMLInputElement>('.fe-pw2'), out = q('.fe-out'), err = q('.fe-err'), go = q<HTMLButtonElement>('.fe-go');
+  let mode: 'lock' | 'unlock' = 'lock', busy = false; const urls: string[] = [];
+  const say = (m: string) => { err.hidden = !m; err.textContent = m; };
+  const kb = (n: number) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  function wipe() { urls.splice(0).forEach((u) => URL.revokeObjectURL(u)); out.innerHTML = ''; }
+  function setMode(m: 'lock' | 'unlock') {
+    mode = m; root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    q('.fe-l').textContent = m === 'lock' ? 'Choose files to lock' : `Choose locked files (ending ${EXT})`;
+    q('.fe-pw2l').hidden = m !== 'lock'; go.textContent = m === 'lock' ? 'Lock files' : 'Unlock files';
+    fileIn.value = ''; wipe(); say(''); hint();
+  }
+  function hint() {
+    const h = q('.fe-hint'); h.classList.remove('weak');
+    if (mode !== 'lock' || !pw.value) { h.textContent = ''; return; }
+    const e = estimate(pw.value), lv = levelOf(e.bits, e.whole);
+    h.textContent = `Password strength: ${LEVELS[lv]} (about ${Math.round(e.bits)} bits). ` + (lv < 3 ? 'Make it longer: four or more random words is a good start.' : 'Good. Remember it, because it cannot be recovered.');
+    h.classList.toggle('weak', lv < 2);
+  }
+  function add(label: string, blob: Blob | null, name: string, bad = '') {
+    const li = document.createElement('li'); if (bad) li.className = 'bad';
+    const span = document.createElement('span'); span.textContent = bad ? `${label}: ${bad}` : `${label} (${kb(blob!.size)})`; li.append(span);
+    if (blob) { const u = URL.createObjectURL(blob); urls.push(u); const a = document.createElement('a'); a.href = u; a.download = name; a.textContent = `Download ${name}`; li.append(a); }
+    out.append(li);
+  }
+  async function run() {
+    if (busy) return; say(''); wipe();
+    if (!(globalThis.crypto && crypto.subtle)) { say('This browser cannot do the secure maths needed here. Try a recent browser on an https page.'); return; }
+    const files = Array.from(fileIn.files || []);
+    if (!files.length) { say('Choose at least one file.'); return; }
+    if (!pw.value) { say('Type a password.'); return; }
+    if (mode === 'lock' && pw.value !== pw2.value) { say('The two passwords are not the same. Type them again.'); return; }
+    if (files.some((f) => f.size > 500 * 1048576)) { say('A file is bigger than 500 MB. Encryption runs in memory, so please lock smaller files.'); return; }
+    busy = true; go.disabled = true; say('');
+    let done = 0;
+    for (const f of files) {
+      q('.fe-hint').textContent = `Working on ${f.name} (${++done} of ${files.length}). This takes a moment on purpose, it makes guessing harder.`;
+      await new Promise((r) => setTimeout(r, 20));
+      try {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        if (mode === 'lock') { const e = await encryptFile(f.name, bytes, pw.value); add(f.name, new Blob([e]), safeName(f.name) + EXT); }
+        else {
+          const r = await decryptFile(bytes, pw.value);
+          if (r.ok) add(r.name, new Blob([r.data]), safeName(r.name));
+          else add(f.name, null, '', r.why === 'format' ? `this is not a file locked with this tool (it should start with FIBUBENC1).` : 'could not unlock: the password is wrong, or the file was changed.');
+        }
+      } catch { add(f.name, null, '', 'could not read or process this file.'); }
+    }
+    q('.fe-hint').textContent = mode === 'lock' ? 'Done. Check that a locked copy opens before you delete the original.' : 'Done.';
+    busy = false; go.disabled = false;
+  }
+  root.querySelectorAll<HTMLElement>('[data-m]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as 'lock' | 'unlock')));
+  q('.fe-show').addEventListener('input', (e) => { const t = (e.target as HTMLInputElement).checked ? 'text' : 'password'; pw.type = t; pw2.type = t; });
+  pw.addEventListener('input', hint);
+  go.addEventListener('click', run);
+  q('.fe-clear').addEventListener('click', () => { fileIn.value = ''; pw.value = ''; pw2.value = ''; wipe(); say(''); hint(); q('.fe-hint').textContent = 'Everything on this page has been cleared.'; });
+  window.addEventListener('pagehide', wipe);
+</script>

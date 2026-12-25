@@ -2,9 +2,9 @@
 // implementation (luminance and ratio by formula; nearest colour by brute force over 100,001 HSL lightness steps
 // with Python's colorsys; Flesch scores with the same word, sentence and syllable rules).
 import * as C from '../../src/lib/sci/contrast.ts';
-import { cvdMatrix, simulate } from '../../src/lib/sci/colourvision.ts';
+import { cvdMatrix, simulate, toSrgb } from '../../src/lib/sci/colourvision.ts';
 
-export default async (check) => {
+export default async (check, hh) => {
   const near = (a, b, t = 1e-12) => Math.abs(a - b) <= t;
   check('contrast: parse colours', C.parseColour('#abc').join() === '170,187,204' && C.parseColour('1A2B3C').join() === '26,43,60' && C.parseColour('rgb(26, 43, 60)').join() === '26,43,60' && C.parseColour('26 43 60').join() === '26,43,60');
   const msg = (s) => { try { C.parseColour(s); return ''; } catch (e) { return e.message; } };
@@ -36,4 +36,41 @@ export default async (check) => {
   check('readability: syllable estimates', [['cat', 1], ['table', 2], ['make', 1], ['wanted', 2], ['jumped', 1], ['beautiful', 3], ['readability', 5], ['yellow', 2], ['boxes', 2], ['wishes', 2], ['makes', 1]].every(([w, n]) => C.syllables(w) === n));
   check('readability: empty text', Number.isNaN(C.readability('   ').fre) && C.readability('').words === 0);
   check('readability: bands', C.freBand(95) === 'very easy' && C.freBand(65) === 'plain English' && C.freBand(10) === 'very difficult');
+  await palette(check, hh);
+};
+
+// Added with the blog article "E-learning redesign contrast: 11.54:1 holds, its red reaches only 6.01:1"
+// (src/blog/discoveries/e-learning-redesign-contrast-ratios-red-fails-aaa.md), on the palette printed by
+// Putra KR, Umaroh S, Rafina N (2024), E3S Web of Conferences 484, 02002, doi:10.1051/e3sconf/202448402002 (CC BY 4.0).
+const palette = async (check, hh) => {
+  const p = C.parseColour, W = p('#ffffff');
+  // The paper's two printed ratios, to the digits it prints, and as the tool shows them (cut, not rounded).
+  hh.rel('contrast: paper palette, #393939 on white', C.contrast(p('#393939'), W), 11.549224285085952, 1e-15);
+  hh.rel('contrast: paper palette, #0366D8 on white', C.contrast(p('#0366D8'), W), 5.3901522417853975, 1e-15);
+  check('contrast: paper palette shows 11.54:1 and 5.39:1', C.ratioText(C.contrast(p('#393939'), W)) === '11.54:1' && C.ratioText(C.contrast(p('#0366D8'), W)) === '5.39:1');
+  // The pairs hiding inside the paper's three-colour row: white on red is below the 7:1 AAA line, red on grey fails everything.
+  hh.rel('contrast: paper palette, #C80808 on white', C.contrast(p('#C80808'), W), 6.0101114523722945, 1e-15);
+  hh.rel('contrast: paper palette, #C80808 on #393939', C.contrast(p('#C80808'), p('#393939')), 1.921632298603593, 1e-15);
+  check('contrast: the AAA row contains a pair under 7:1', C.contrast(p('#C80808'), W) < 7 && C.contrast(p('#C80808'), W) > C.LEVELS.find((l) => l.id === 'aa').need);
+  // Exact identity: against white the ratio is 1.05/(L + 0.05), so ratio x (L + 0.05) is exactly 1.05, and
+  // black on white is exactly 1.05/0.05 = 21. This is what makes the inversion L = 1.05/r - 0.05 valid.
+  const ids = ['#393939', '#0366d8', '#c80808', '#262626', '#ababab', '#979797', '#000000'];
+  check('contrast: ratio against white x (luminance + 0.05) = 1.05 exactly', ids.every((h) => Math.abs(C.contrast(p(h), W) * (C.luminance(p(h)) + 0.05) - 1.05) <= 8 * Number.EPSILON));
+  check('contrast: black on white is exactly 1.05/0.05', C.contrast([0, 0, 0], W) === 1.05 / 0.05);
+  // The inversion closes: the grey implied by 7:1 is #595959, and it comes back within one 8-bit step of 7:1.
+  const greyFor = (r) => { const v = Math.round(toSrgb(1.05 / r - 0.05) * 255); return [v, v, v]; };
+  check('contrast: 7:1 inverts to #595959', C.hex(greyFor(7)) === '#595959');
+  hh.near('contrast: #595959 comes back to 7:1', C.contrast(greyFor(7), W), 7, 0.02);
+  check('contrast: 4.5:1 and 3:1 invert to greys that straddle their own thresholds', C.hex(greyFor(4.5)) === '#777777' && C.hex(greyFor(3)) === '#959595' && C.contrast(greyFor(4.5), W) < 4.5 && C.contrast(greyFor(3), W) < 3);
+  // Repairs the tool offers for the old design (2.3:1 -> #ababab) and for the two accents at AAA.
+  check('contrast: nearest passing colours for the paper palette', C.hex(C.nearestPassing(p('#ababab'), W, 4.5)) === '#767676' && C.hex(C.nearestPassing(p('#0366d8'), W, 7)) === '#0355b5' && C.hex(C.nearestPassing(p('#c80808'), W, 7)) === '#b50707');
+  // Criterion 1.4.11 asks 3:1 between interface parts: the accent red against the button blue never reaches it,
+  // for normal vision or for any full dichromacy.
+  const pairUnder3 = [null, 'protan', 'deutan', 'tritan'].map((k) => {
+    const s = (h) => (k ? simulate(p(h), cvdMatrix(k)) : p(h));
+    return C.contrast(s('#c80808'), s('#0366d8'));
+  });
+  check('contrast: red against the button blue is under 3:1 for every vision type', pairUnder3.every((r) => r < 3) && Math.max(...pairUnder3) < 1.42 && Math.min(...pairUnder3) > 1.11);
+  // Grey text has no hue, so no dichromat matrix can move its contrast: an exact invariance.
+  check('contrast: a grey keeps its contrast under every dichromacy', ['protan', 'deutan', 'tritan'].every((k) => C.contrast(simulate(p('#393939'), cvdMatrix(k)), W) === C.contrast(p('#393939'), W)));
 };

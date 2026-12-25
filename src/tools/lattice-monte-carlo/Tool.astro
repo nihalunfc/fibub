@@ -1,0 +1,205 @@
+---
+// #T1378 Lattice Monte Carlo: Ising, Potts, XY and Heisenberg models with Metropolis, heat bath, Wolff and Swendsen-Wang updates, run in a Web Worker.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax lmc">
+  <div class="ax-card">
+    <h2>Model and run</h2>
+    <div class="ax-grid">
+      <label>Example <select class="lm-pre"></select></label>
+      <label>Model <select class="lm-model"><option value="ising">Ising</option><option value="potts">Potts</option><option value="xy">XY</option><option value="heisenberg">Heisenberg</option></select></label>
+      <label>Lattice <select class="lm-lat"><option value="square">Square (2D)</option><option value="triangular">Triangular (2D)</option><option value="cubic">Cubic (3D)</option></select></label>
+      <label class="lm-qrow">Potts states q <input class="lm-q" inputmode="numeric" value="3" /></label>
+      <label>Update <select class="lm-algo"><option value="metropolis">Metropolis</option><option value="heatbath">Heat bath</option><option value="wolff">Wolff cluster</option><option value="sw">Swendsen-Wang</option></select></label>
+      <label>Coupling J <input class="lm-J" inputmode="decimal" value="1" /></label>
+      <label>Field h <input class="lm-h" inputmode="decimal" value="0" /></label>
+      <label>Sizes L (comma list) <input class="lm-sizes" value="8, 16, 32" /></label>
+      <label>T from <input class="lm-T0" inputmode="decimal" value="1.6" /></label>
+      <label>T to <input class="lm-T1" inputmode="decimal" value="3.2" /></label>
+      <label>Temperatures <input class="lm-nT" inputmode="numeric" value="17" /></label>
+      <label>Warm-up sweeps <input class="lm-eq" inputmode="numeric" value="300" /></label>
+      <label>Measured sweeps <input class="lm-ms" inputmode="numeric" value="1500" /></label>
+      <label>Sweeps between samples <input class="lm-ev" inputmode="numeric" value="1" /></label>
+      <label>Random seed <input class="lm-seed" inputmode="numeric" value="12345" /></label>
+    </div>
+    <p class="ax-help lm-note"></p>
+    <p class="ax-help">Energies are per site in units of J, temperature T is in units of J/k<sub>B</sub>. A sweep is one update attempt per site (for cluster updates, as many cluster flips as touch one lattice's worth of sites). Errors are jackknife errors over 20 blocks of the measured series.</p>
+    <p class="ax-err lm-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small lm-run">Run</button><button type="button" class="btn secondary small lm-stop" hidden>Stop</button><progress class="lm-prog" max="100" value="0" hidden></progress><span class="ax-help lm-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card lm-out" hidden>
+    <h2>Result</h2>
+    <p class="ax-big lm-big"></p>
+    <p class="ax-help lm-cross"></p>
+    <label class="ax-check"><input type="checkbox" class="lm-exact" checked /> Show exact curves and the known critical temperature where they exist</label>
+    <h3>Energy per site</h3><canvas class="ax-fig lm-f1"></canvas>
+    <h3>Magnetisation |m|</h3><canvas class="ax-fig lm-f2"></canvas>
+    <h3>Specific heat and susceptibility</h3><canvas class="ax-fig lm-f3"></canvas><canvas class="ax-fig lm-f4"></canvas>
+    <h3>Binder cumulant</h3><canvas class="ax-fig lm-f5"></canvas>
+    <p class="ax-help">U = 1 − ⟨m⁴⟩ / (g ⟨m²⟩²), with g = 3 (Ising, Potts), 2 (XY) or 5/3 (Heisenberg). Curves of different sizes cross at the critical temperature, free of the unknown exponents.</p>
+    <div class="lm-xy" hidden><h3>Helicity modulus and vortices (2D XY)</h3><canvas class="ax-fig lm-f6"></canvas><p class="ax-help">The dashed line is 2T/π: the helicity modulus of an infinite lattice jumps from the line to zero at the BKT temperature, so the curve of each size crosses the line a little above it.</p></div>
+    <h3>Table at one size</h3>
+    <label>Size <select class="lm-tsize"></select></label>
+    <div class="ax-scroll"><table class="lm-table"></table></div>
+    <p class="ax-help">τ is the integrated autocorrelation time in sweeps: the number of sweeps after which a sample is as good as new. Samples are about 2τ sweeps apart before they count as independent, so the real number of independent samples is measured sweeps / 2τ. Acc is the Metropolis acceptance rate.</p>
+    <h3>Last configuration (largest size, last temperature)</h3>
+    <canvas class="lm-snap" width="320" height="320" role="img" aria-label="Spin configuration"></canvas>
+    <p class="ax-help lm-snaphelp"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small lm-copy">Copy result</button><button type="button" class="btn secondary small lm-csv">Download the table (CSV)</button><select class="lm-fig" aria-label="Figure to save"><option value="1">Energy</option><option value="2">Magnetisation</option><option value="3">Specific heat</option><option value="4">Susceptibility</option><option value="5">Binder cumulant</option></select><button type="button" class="btn secondary small lm-png">PNG</button><button type="button" class="btn secondary small lm-svg">SVG</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { PRESETS, validate, criticalT, onsagerEnergy, yangMagnetisation, binderCrossing, MODEL_NAMES, binderG, type Setup, type Algo, type Result, type ModelKind, type LatticeKind } from '../../lib/sci/lattice-monte-carlo';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.lmc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pt = { T: number; res: Result; tauE: number; tauM: number; acc: number | null; N: number };
+  let worker: Worker | null = null, runId = 0, data = new Map<number, Pt[]>(), setup: Setup, algo: Algo, sizes: number[] = [], figs: (Figure & { svg: () => string })[] = [], report: Section[] = [], csvText = '', copyText = '', snap: { L: number; model: ModelKind; lattice: LatticeKind; v: Float32Array; vort: Int8Array | null; T: number } | null = null, pending = false;
+
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.lm-pre').append(o); });
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.lm-model').value = p.setup.model; sel('.lm-lat').value = p.setup.lattice; inp('.lm-q').value = String(p.setup.q); sel('.lm-algo').value = p.algo; inp('.lm-J').value = String(p.setup.J); inp('.lm-h').value = String(p.setup.h);
+    inp('.lm-sizes').value = p.sizes.join(', '); inp('.lm-T0').value = String(p.T0); inp('.lm-T1').value = String(p.T1); inp('.lm-nT').value = String(p.nT); inp('.lm-eq').value = String(p.equil); inp('.lm-ms').value = String(p.meas); inp('.lm-ev').value = '1';
+    q('.lm-note').textContent = p.note; showQ();
+  }
+  const showQ = () => { q('.lm-qrow').hidden = sel('.lm-model').value !== 'potts'; };
+  type Cfg = { setup: Setup; algo: Algo; sizes: number[]; temps: number[]; equil: number; meas: number; every: number; seed: number };
+  function read(): Cfg | string {
+    const model = sel('.lm-model').value as ModelKind, lattice = sel('.lm-lat').value as LatticeKind, a = sel('.lm-algo').value as Algo;
+    const J = num(inp('.lm-J').value), h = num(inp('.lm-h').value), qq = Math.round(num(inp('.lm-q').value));
+    const sz = inp('.lm-sizes').value.split(/[,;\s]+/).filter(Boolean).map(Number);
+    if (!sz.length || sz.some((x) => !Number.isInteger(x))) return 'Type the lattice sizes as whole numbers separated by commas, for example 8, 16, 32.';
+    if (sz.length > 5) return 'Up to 5 sizes, please.';
+    const T0 = num(inp('.lm-T0').value), T1 = num(inp('.lm-T1').value), nT = Math.round(num(inp('.lm-nT').value));
+    if (!(T0 > 0) || !(T1 > 0)) return 'The temperatures must be numbers above 0.';
+    if (!Number.isFinite(nT) || nT < 1 || nT > 60) return 'Use 1 to 60 temperatures.';
+    const eq = Math.round(num(inp('.lm-eq').value)), ms = Math.round(num(inp('.lm-ms').value)), ev = Math.round(num(inp('.lm-ev').value)), seed = Math.round(num(inp('.lm-seed').value));
+    if (!(eq >= 0) || !(ms >= 40) || !(ev >= 1) || !Number.isFinite(seed)) return 'Warm-up must be 0 or more, measured sweeps at least 40, sweeps between samples at least 1, and the seed a whole number.';
+    if (ms > 200000) return 'Use at most 200,000 measured sweeps.';
+    for (const L of sz) { const bad = validate({ model, lattice, L, q: qq, J, h }, a); if (bad) return bad; }
+    const temps = nT === 1 ? [T0] : Array.from({ length: nT }, (_, i) => T0 + ((T1 - T0) * i) / (nT - 1));
+    return { setup: { model, lattice, L: sz[0], q: qq, J, h }, algo: a, sizes: sz, temps, equil: eq, meas: ms, every: ev, seed };
+  }
+  const fail = (m: string) => { q('.lm-err').textContent = m; q('.lm-err').hidden = false; busy(false); q('.lm-status').textContent = ''; };
+  function busy(on: boolean) { q('.lm-run').hidden = on; q('.lm-stop').hidden = !on; q<HTMLProgressElement>('.lm-prog').hidden = !on; }
+
+  function start() {
+    worker?.terminate(); worker = null; runId++; const id = runId; q('.lm-err').hidden = true;
+    const r = read(); if (typeof r === 'string') return fail(r);
+    setup = r.setup; algo = r.algo; sizes = [...r.sizes].sort((a, b) => a - b); data = new Map(); snap = null; csvText = '';
+    const t0 = performance.now(); busy(true); q('.lm-status').textContent = 'Starting…';
+    worker = new Worker(new URL('../../lib/sci/lattice-monte-carlo.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => {
+      if (id !== runId) return; const m = e.data;
+      if (m.type === 'progress') { q<HTMLProgressElement>('.lm-prog').value = (100 * m.done) / m.total; q('.lm-status').textContent = `L = ${m.L}, T = ${sig(m.T, 4)} (${m.done + 1} of ${m.total})`; }
+      else if (m.type === 'point') {
+        const arr = data.get(m.L) ?? []; arr.push({ T: m.T, res: m.res, tauE: m.tauE, tauM: m.tauM, acc: m.acc, N: m.N }); data.set(m.L, arr);
+        q<HTMLProgressElement>('.lm-prog').value = (100 * [...data.values()].reduce((s, a) => s + a.length, 0)) / (sizes.length * r.temps.length);
+        if (m.snap) snap = { L: m.L, model: setup.model, lattice: setup.lattice, v: m.snap, vort: m.vort, T: m.T };
+        if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; if (id === runId) show(); }); }
+      }
+      else if (m.type === 'done') { worker?.terminate(); worker = null; busy(false); q('.lm-status').textContent = `${m.stopped ? 'Stopped' : 'Done'} in ${((performance.now() - t0) / 1000).toFixed(1)} s.`; show(); }
+      else if (m.type === 'error') { worker?.terminate(); worker = null; fail(m.message); }
+    };
+    worker.onerror = () => { worker = null; fail('The simulation could not start in this browser.'); };
+    worker.postMessage({ type: 'run', setup: r.setup, algo: r.algo, sizes: r.sizes, temps: r.temps, equil: r.equil, meas: r.meas, every: r.every, seed: r.seed });
+  }
+
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000', '#5a0000', '#900000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  const crossings = () => {
+    const out: { a: number; b: number; T: number }[] = [], Ls = sizes.filter((L) => (data.get(L)?.length ?? 0) > 1);
+    for (let i = 0; i + 1 < Ls.length; i++) { const A = data.get(Ls[i])!, B = data.get(Ls[i + 1])!, n = Math.min(A.length, B.length); const T = A.slice(0, n).map((p) => p.T); const x = binderCrossing(T, A.slice(0, n).map((p) => p.res.U.v), B.slice(0, n).map((p) => p.res.U.v)); if (x !== null) out.push({ a: Ls[i], b: Ls[i + 1], T: x }); }
+    return out;
+  };
+  function show() {
+    const Ls = sizes.filter((L) => (data.get(L)?.length ?? 0) > 0); if (!Ls.length) return;
+    q('.lm-out').hidden = false;
+    const crit = criticalT(setup), g = binderG(setup.model), xs = crossings();
+    const total = [...data.values()].reduce((s, a) => s + a.length, 0);
+    q('.lm-big').textContent = `${MODEL_NAMES[setup.model]} model, ${setup.lattice} lattice, ${algo === 'sw' ? 'Swendsen-Wang' : algo === 'heatbath' ? 'heat bath' : algo === 'wolff' ? 'Wolff' : 'Metropolis'} updates: ${total} points, L = ${Ls.join(', ')}.`;
+    q('.lm-cross').textContent = (xs.length ? `Binder curves cross at T = ${xs.map((c) => `${sig(c.T, 4)} (L = ${c.a} and ${c.b})`).join(', ')}. ` : 'No Binder crossing in this temperature range yet. ') + (crit ? `Known value: ${crit.text}.` : '');
+    const showEx = inp('.lm-exact').checked, exactIsing = setup.model === 'ising' && setup.lattice === 'square' && setup.h === 0 && setup.J === 1;
+    const allT = Ls.flatMap((L) => data.get(L)!.map((p) => p.T)), tlo = Math.min(...allT), thi = Math.max(...allT);
+    const curve = (f: (T: number) => number, name: string): Series => { const n = 120, x = Array.from({ length: n }, (_, i) => tlo + ((thi - tlo) * i) / (n - 1)); return { name, x, y: x.map((t) => f(t)), mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }; };
+    const marks = showEx && crit && crit.T >= tlo && crit.T <= thi ? [{ kind: 'vline' as const, at: crit.T, color: '#777777', dash: [2, 3], label: 'T_c' }] : [];
+    const ser = (key: keyof Result, extra: Series[] = []): Series[] => [...Ls.map((L) => { const a = data.get(L)!; return { name: `L = ${L}`, x: a.map((p) => p.T), y: a.map((p) => p.res[key].v), yErr: a.map((p) => p.res[key].err), mode: 'both' as const, size: 3 }; }), ...extra];
+    const base = (series: Series[], y: string) => () => ({ xLabel: 'temperature T (J / kB)', yLabel: y, legend: 'below' as const, series, marks });
+    const f1 = mkFig(base(ser('e', showEx && exactIsing ? [curve(onsagerEnergy, 'exact (Onsager)')] : []), 'energy per site e / J'), 720, 300, 'Energy against temperature');
+    const f2 = mkFig(base(ser('m', showEx && exactIsing ? [curve(yangMagnetisation, 'exact (Yang)')] : []), '|m|'), 720, 300, 'Magnetisation against temperature');
+    const f3 = mkFig(base(ser('C'), 'specific heat C per site'), 720, 300, 'Specific heat against temperature');
+    const f4 = mkFig(base(ser('chi'), 'susceptibility χ per site'), 720, 300, 'Susceptibility against temperature');
+    const f5 = mkFig(base(ser('U'), `Binder cumulant U (g = ${sig(g, 3)})`), 720, 300, 'Binder cumulant against temperature');
+    figs = [f1, f2, f3, f4, f5];
+    const isXY = setup.model === 'xy' && setup.lattice === 'square'; q('.lm-xy').hidden = !isXY; let f6: (Figure & { svg: () => string }) | null = null;
+    if (isXY) { f6 = mkFig(base([...ser('ups'), { name: '2T/π', x: [tlo, thi], y: [(2 * tlo) / Math.PI, (2 * thi) / Math.PI], mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }, ...Ls.map((L) => { const a = data.get(L)!; return { name: `vortices per site, L = ${L}`, x: a.map((p) => p.T), y: a.map((p) => p.res.vort.v / (L * L)), mode: 'line' as const, dash: [2, 3] }; })], 'helicity modulus Υ and vortex density'), 720, 300, 'Helicity modulus and vortex density'); figs.push(f6); }
+    (['.lm-f1', '.lm-f2', '.lm-f3', '.lm-f4', '.lm-f5'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); if (f6) paint(q<HTMLCanvasElement>('.lm-f6'), f6);
+    // table
+    const ts = sel('.lm-tsize'), cur = ts.value; ts.replaceChildren(...Ls.map((L) => { const o = document.createElement('option'); o.value = String(L); o.textContent = `L = ${L}`; return o; })); if (cur && Ls.includes(Number(cur))) ts.value = cur; else ts.value = String(Ls[Ls.length - 1]);
+    drawTable(); drawSnap();
+    const rows: (string | number)[][] = [['L', 'T', 'e', 'e_err', 'm', 'm_err', 'C', 'C_err', 'chi', 'chi_err', 'U', 'U_err', 'helicity', 'helicity_err', 'vortices', 'tau_e', 'tau_m', 'acceptance']];
+    for (const L of Ls) for (const p of data.get(L)!) { const r = p.res; rows.push([L, p.T, r.e.v, r.e.err, r.m.v, r.m.err, r.C.v, r.C.err, r.chi.v, r.chi.err, r.U.v, r.U.err, r.ups.v, r.ups.err, r.vort.v, p.tauE, p.tauM, p.acc ?? '']); }
+    csvText = csv(rows);
+    copyText = `${q('.lm-big').textContent}\nJ = ${setup.J}, h = ${setup.h}${setup.model === 'potts' ? `, q = ${setup.q}` : ''}. ${q('.lm-cross').textContent}`;
+    report = [{ title: 'Result', text: [q('.lm-big').textContent!, q('.lm-cross').textContent!] }, { title: 'Energy', figure: f1 }, { title: 'Magnetisation', figure: f2 }, { title: 'Specific heat', figure: f3 }, { title: 'Susceptibility', figure: f4 }, { title: 'Binder cumulant', figure: f5 }, ...(f6 ? [{ title: 'Helicity modulus and vortices', figure: f6 }] : [])];
+  }
+  function drawTable() {
+    const L = Number(sel('.lm-tsize').value), a = data.get(L) ?? [], tab = q<HTMLTableElement>('.lm-table');
+    tab.innerHTML = '<thead><tr><th>T</th><th class="r">e</th><th class="r">|m|</th><th class="r">C</th><th class="r">χ</th><th class="r">U</th><th class="r">τ(e)</th><th class="r">τ(m)</th><th class="r">Acc</th></tr></thead><tbody></tbody>';
+    const pe = (e: { v: number; err: number }, n = 4) => `${fmt(e.v, n)} ± ${fmt(e.err, 2)}`;
+    for (const p of a) { const tr = tab.tBodies[0].insertRow(); [fmt(p.T, 4), pe(p.res.e), pe(p.res.m), pe(p.res.C, 3), pe(p.res.chi, 3), pe(p.res.U), fmt(p.tauE, 3), fmt(p.tauM, 3), p.acc === null ? '–' : p.acc.toFixed(2)].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; td.style.whiteSpace = 'nowrap'; if (j) td.className = 'r'; }); }
+  }
+  function drawSnap() {
+    const cv = q<HTMLCanvasElement>('.lm-snap'), ctx = cv.getContext('2d')!; if (!snap) return;
+    const { L, model, v, vort } = snap, n = L * L, px = cv.width / L; ctx.clearRect(0, 0, cv.width, cv.height);
+    for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+      const val = v[y * L + x]; let c: string;
+      if (model === 'ising') c = val ? '#111111' : '#f2f2f2'; else if (model === 'potts') c = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000', '#F0E442', '#999999', '#7f3c8d', '#a5aa99', '#e17c05'][val % 12];
+      else if (model === 'xy') c = `hsl(${((val % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) * 180 / Math.PI}, 70%, 55%)`; else { const g = Math.round(127.5 * (1 + val)); c = `rgb(${g},${g},${g})`; }
+      ctx.fillStyle = c; ctx.fillRect(x * px, y * px, Math.ceil(px), Math.ceil(px));
+    }
+    if (vort) for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const w = vort[y * L + x]; if (w) { ctx.beginPath(); ctx.arc((x + 1) * px, (y + 1) * px, Math.max(2, px * 0.45), 0, 2 * Math.PI); ctx.lineWidth = 1.5; ctx.strokeStyle = w > 0 ? '#000' : '#fff'; ctx.stroke(); } }
+    q('.lm-snaphelp').textContent = `L = ${L}, T = ${sig(snap.T, 4)}. ` + ({ ising: 'Black and white are the two spin directions.', potts: 'Each colour is one of the q states.', xy: 'Colour (hue) is the spin angle; black rings are vortices, white rings antivortices.', heisenberg: 'Grey level is the z component of the spin.' } as Record<string, string>)[model] + (snap.lattice === 'cubic' ? ' Showing the layer z = 0 of the cube.' : snap.lattice === 'triangular' ? ' The triangular lattice is drawn on a square grid (each site also touches two diagonal neighbours).' : '') + ' Rings and colours are for orientation only.';
+    void n;
+  }
+  sel('.lm-pre').addEventListener('change', () => { setPreset(sel('.lm-pre').value); start(); });
+  sel('.lm-model').addEventListener('change', showQ);
+  sel('.lm-tsize').addEventListener('change', drawTable);
+  inp('.lm-exact').addEventListener('change', () => { if (data.size) show(); });
+  q('.lm-run').addEventListener('click', start);
+  q('.lm-stop').addEventListener('click', () => { worker?.postMessage({ type: 'stop' }); q('.lm-status').textContent = 'Stopping after this point…'; });
+  q('.lm-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'lattice-monte-carlo.csv', 'text/csv'));
+  q('.lm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.lm-copy').textContent = 'Copied'; } catch { q('.lm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.lm-copy').textContent = 'Copy result'; }, 1500); });
+  q('.lm-svg').addEventListener('click', () => { const f = figs[Number(sel('.lm-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'lattice-mc-figure.svg', 'image/svg+xml'); });
+  q('.lm-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.lm-f1', '.lm-f2', '.lm-f3', '.lm-f4', '.lm-f5'][Number(sel('.lm-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'lattice-mc-figure.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.lm-out').hidden) { (['.lm-f1', '.lm-f2', '.lm-f3', '.lm-f4', '.lm-f5'] as string[]).forEach((cl, i) => paint(q<HTMLCanvasElement>(cl), figs[i])); if (figs[5]) paint(q<HTMLCanvasElement>('.lm-f6'), figs[5]); } });
+  setPreset('ising2d'); start();
+  wireDownloads(q('.dl'), () => ({ title: 'Lattice Monte Carlo', subtitle: q('.lm-big').textContent ?? '', file: 'lattice-monte-carlo', sections: report }));
+</script>
+
+<style is:inline>
+  .lmc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .lmc .lm-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .lmc .lm-prog { width: 120px; accent-color: var(--accent); }
+  .lmc .lm-fig { width: auto; padding: 6px 8px; }
+  .lmc .lm-snap { width: 100%; max-width: 320px; height: auto; aspect-ratio: 1; border: 1px solid var(--line, #ccc); image-rendering: pixelated; }
+  .lmc .lm-table td, .lmc .lm-table th { white-space: nowrap; }
+  .lmc [hidden] { display: none !important; }
+</style>

@@ -1,0 +1,255 @@
+---
+// #T1773 Isotope mixing: exact solution, Bayesian and feasible-solution Monte Carlo, biplot with the source polygon.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax im">
+  <div class="ax-card">
+    <h2>1. Your data</h2>
+    <div class="ax-row">Examples:
+      <button type="button" class="btn secondary small im-ex" data-ex="diet3">Diet, 3 sources</button>
+      <button type="button" class="btn secondary small im-ex" data-ex="diet4">Diet, 4 sources</button>
+      <button type="button" class="btn secondary small im-ex" data-ex="hydro">Stream water, d18O</button>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Number of tracers <select class="im-T"><option value="1">1 tracer</option><option value="2" selected>2 tracers</option><option value="3">3 tracers</option></select></label>
+      <label>Tracer names, separated by commas <input class="im-names" value="d13C, d15N" /></label>
+    </div>
+    <label style="margin-top:10px"><span class="im-sl">One source per line: name, then the mean and SD of each tracer (tab or comma between them). SD is the spread of that source.</span>
+      <textarea class="im-src" rows="5" spellcheck="false" wrap="off"></textarea></label>
+    <div class="im-sfile"><DataFile target=".im-src" maxCols={12} maxRows={20} /></div>
+    <label style="margin-top:10px"><span>The mixture: one row per sample, one value per tracer (same order). The mean is used, and the SD when there are 3 or more rows.</span>
+      <textarea class="im-mix" rows="5" spellcheck="false" wrap="off"></textarea></label>
+    <div class="im-mfile"><DataFile target=".im-mix" maxCols={6} maxRows={5000} /></div>
+    <h3>Fractionation (trophic enrichment) added to every source</h3>
+    <div class="im-tdf ax-grid"></div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="im-conc" /> Concentration dependence: add a concentration column for each tracer after the SDs (a source that is richer in the element counts for more)</label>
+    <details class="im-opts">
+      <summary>Method and options</summary>
+      <div class="ax-grid">
+        <label>Method <select class="im-mode"><option value="bayes" selected>Bayesian (probable proportions)</option><option value="feasible">Feasible solutions only (IsoSource style)</option></select></label>
+        <label>Monte Carlo draws <select class="im-iter"><option value="100000">100,000</option><option value="300000" selected>300,000</option><option value="1000000">1,000,000</option></select></label>
+        <label>Random seed <input class="im-seed" inputmode="numeric" value="1" /></label>
+        <label>Mixture SD if fewer than 3 rows <input class="im-sig" inputmode="decimal" value="0.3" /></label>
+        <label>Tolerance for feasible solutions <input class="im-tol" inputmode="decimal" value="0.1" /></label>
+        <label>Prior weight α (1 = flat) <input class="im-alpha" inputmode="decimal" value="1" /></label>
+      </div>
+    </details>
+    <p class="ax-err im-err" hidden></p>
+  </div>
+
+  <div class="ax-card im-out" hidden>
+    <h2>2. Result</h2>
+    <p class="ax-big im-big"></p>
+    <p class="im-say"></p>
+    <div class="im-prog" hidden><progress class="im-bar" max="100" value="0"></progress> <span class="im-ptxt"></span> <button type="button" class="btn secondary small im-stop">Stop</button></div>
+    <div class="ax-scroll"><table class="im-tab"><thead></thead><tbody></tbody></table></div>
+    <h3>Plots</h3>
+    <div class="ax-row"><label>Show <select class="im-plot"></select></label><label class="im-axrow">Axes <select class="im-ax"></select></label></div>
+    <canvas class="ax-fig im-fig" role="img" aria-label="Plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small im-svg">Plot as SVG</button><button type="button" class="btn secondary small im-png">Plot as PNG</button></div>
+    <details class="im-work"><summary>Show the working</summary><div class="im-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small im-copy">Copy result</button>
+      <button type="button" class="btn secondary small im-csv">Download CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .im h3 { margin: 16px 0 6px; font-size: 15px; }
+  .im textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .im .im-opts { margin-top: 12px; } .im summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .im canvas.ax-fig { max-width: 760px; background: #fff; border: 1px solid var(--line); margin-top: 8px; }
+  html[data-theme=dark] .im canvas.ax-fig, html.red-mode .im canvas.ax-fig { background: transparent; }
+  .im .im-say { margin: 8px 0 12px; }
+  .im .im-prog { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 14px; }
+  .im progress { width: min(260px, 100%); height: 10px; accent-color: var(--accent); }
+  .im .im-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .im td.no { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as M from '../../lib/sci/isotope-mixing-model';
+  import { drawChart, chartFigure, svgPainter, type Chart } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.im')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const numv = (c: string, d: number) => { const v = Number(val(c).replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  const srcBox = q<HTMLTextAreaElement>('.im-src'), mixBox = q<HTMLTextAreaElement>('.im-mix');
+  const f2 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : '–');
+  const pc = (v: number) => (Number.isFinite(v) ? `${(v * 100).toFixed(1)} %` : '–');
+
+  function tdfInputs(T: number, vals?: number[][]) {
+    const box = q('.im-tdf'); const old = [...box.querySelectorAll<HTMLInputElement>('input')].map((i) => i.value);
+    box.replaceChildren();
+    const names = val('.im-names').split(',').map((s) => s.trim());
+    for (let k = 0; k < T; k++) {
+      for (const [j, lab] of ['mean', 'SD'].entries()) {
+        const l = document.createElement('label'); l.textContent = `${names[k] || 'tracer ' + (k + 1)} ${lab} `;
+        const i = document.createElement('input'); i.inputMode = 'decimal'; i.className = `im-tdf-${k}-${j}`;
+        i.value = vals ? String(vals[k][j]) : (old[k * 2 + j] ?? '0'); l.append(i); box.append(l);
+      }
+    }
+  }
+  function layoutText() {
+    const T = Number(val('.im-T')), conc = q<HTMLInputElement>('.im-conc').checked;
+    q('.im-sl').textContent = `One source per line: name, then the mean and SD of each tracer${conc ? ', then the concentration of each tracer (the same units for every source)' : ''} (tab or comma between them). SD is the spread of that source; an optional last number is how many samples it came from, which turns the SD into a standard error.` + (T > 1 ? '' : '');
+  }
+  function loadExample(id: string) {
+    const e = M.EXAMPLES.find((x) => x.id === id)!;
+    q<HTMLSelectElement>('.im-T').value = String(e.T); q<HTMLInputElement>('.im-names').value = e.tracers.join(', '); q<HTMLInputElement>('.im-conc').checked = e.useConc;
+    srcBox.value = e.sources; mixBox.value = e.mixture; tdfInputs(e.T, e.tdf); layoutText(); run();
+  }
+
+  type Plot = { id: string; name: string; chart: Omit<Chart, 'w' | 'h'>; alt: string };
+  let plots: Plot[] = [], report: Section[] = [], copyText = '', csvText = '';
+  let token = 0, stopFlag = false, lastSpec: M.Spec | null = null;
+
+  const table = (tbl: HTMLElement, head: string[], rows: string[][]) => {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((s) => { tr.insertCell().textContent = s; }); });
+  };
+  function fail(msg: string) { token++; const e = q('.im-err'); e.textContent = msg; e.hidden = false; q('.im-out').hidden = true; plots = []; report = []; }
+
+  function build(): { spec: M.Spec; mix: ReturnType<typeof M.parseMixture> } {
+    const T = Number(val('.im-T')), conc = q<HTMLInputElement>('.im-conc').checked;
+    const tracers = val('.im-names').split(',').map((s) => s.trim()).filter(Boolean);
+    while (tracers.length < T) tracers.push('tracer ' + (tracers.length + 1));
+    const sources = M.parseSources(srcBox.value, T, conc), mix = M.parseMixture(mixBox.value, T);
+    const tdfMean: number[] = [], tdfSd: number[] = [];
+    for (let k = 0; k < T; k++) { tdfMean.push(numv(`.im-tdf-${k}-0`, 0)); tdfSd.push(Math.max(0, numv(`.im-tdf-${k}-1`, 0))); }
+    return { spec: { T, tracers: tracers.slice(0, T), sources, tdfMean, tdfSd, mixMean: mix.mean, mixSd: mix.sd, mixRows: mix.rows, useConc: conc }, mix };
+  }
+
+  function run() {
+    q('.im-err').hidden = true; const my = ++token; stopFlag = false;
+    let spec: M.Spec, mix: ReturnType<typeof M.parseMixture>;
+    try { ({ spec, mix } = build()); } catch (e) { fail((e as Error).message); return; }
+    lastSpec = spec;
+    const mode = val('.im-mode') as 'bayes' | 'feasible', iterations = Number(val('.im-iter')), seed = Math.max(0, Math.round(numv('.im-seed', 1))), alpha = Math.max(0.05, numv('.im-alpha', 1));
+    const sigma = M.mixtureSigma(spec, Math.max(1e-6, numv('.im-sig', 0.3))), tol = Math.max(1e-6, numv('.im-tol', 0.1));
+    const n = spec.sources.length, T = spec.T;
+    const exact = n === T + 1 ? M.exact(spec) : null, prop = exact ? M.propagate(spec, 20000, seed + 1, sigma) : null;
+    const inPoly = M.mixtureInside(spec);
+    const sm = M.sampler(spec, { iterations, seed, mode, alpha, tol, sigma });
+    q('.im-out').hidden = false; q('.im-prog').hidden = false;
+    const bar = q<HTMLProgressElement>('.im-bar'), ptxt = q('.im-ptxt');
+    const stepSize = 25000;
+    const tick = () => {
+      if (my !== token) return;
+      const done = sm.step(stepSize) || stopFlag;
+      bar.value = (100 * sm.draws.tried) / iterations; ptxt.textContent = `${sm.draws.tried.toLocaleString()} of ${iterations.toLocaleString()} draws`;
+      if (!done) { requestAnimationFrame(tick); return; }
+      q('.im-prog').hidden = true;
+      try { show(spec, mix, mode, exact, prop, inPoly, sm.draws, sigma, tol, seed, alpha); } catch (e) { fail((e as Error).message); }
+    };
+    ptxt.textContent = 'Starting…'; requestAnimationFrame(tick);
+  }
+
+  function show(spec: M.Spec, mix: ReturnType<typeof M.parseMixture>, mode: 'bayes' | 'feasible', exact: ReturnType<typeof M.exact>, prop: ReturnType<typeof M.propagate>, inPoly: { inside: boolean; detail: string }, draws: M.Draws, sigma: number[], tol: number, seed: number, alpha: number) {
+    const R = M.summarise(spec, draws, mode), n = spec.sources.length, T = spec.T;
+    const notes: string[] = [];
+    if (!inPoly.inside) notes.push(`The mixture lies OUTSIDE ${inPoly.detail}: no mix of these sources (after fractionation) can make it. Check the fractionation values and whether a source is missing.`);
+    if (mix.rows < 3) notes.push(`Only ${mix.rows} mixture row${mix.rows === 1 ? '' : 's'}, so the mixture uncertainty is set to ${sigma.map(f2).join(' / ')} (the "Mixture SD" option).`);
+    let head: string[], rows: string[][];
+    const names = spec.sources.map((s) => s.name);
+    if (!R) {
+      notes.push(mode === 'feasible' ? `No combination of the sources reproduces the mixture within ±${tol}. Raise the tolerance, check the data, or look at the biplot to see whether the mixture is inside the source polygon.` : 'The draws did not reach the mixture: the likelihood is too tight for the prior draws. Raise the mixture SD or check the data.');
+    }
+    if (R && mode === 'bayes' && R.ess < 200) notes.push(`The effective sample size is only ${Math.round(R.ess)}: the intervals are rough. Use more draws or a larger mixture SD.`);
+    if (R && mode === 'feasible') notes.push(`${draws.accepted.toLocaleString()} of ${draws.tried.toLocaleString()} random mixes were within ±${tol} of the mixture (source means only). Ranges are IsoSource style: every feasible mix is equally likely a priori.`);
+    head = ['Source']; if (exact) head.push('Exact (at the means)');
+    if (prop?.summary.length) head.push('With uncertainty, mean (95 %)');
+    head.push(mode === 'bayes' ? 'Bayesian mean ± SD' : 'Feasible mean ± SD', mode === 'bayes' ? 'Bayesian 95 % interval' : 'Feasible range (1 % to 99 %)');
+    rows = names.map((nm, i) => {
+      const r = [nm]; if (exact) r.push(pc(exact.p[i]));
+      if (prop?.summary.length) r.push(`${pc(prop.summary[i].mean)} (${pc(prop.summary[i].lo)} to ${pc(prop.summary[i].hi)})`);
+      r.push(R ? `${pc(R.summary[i].mean)} ± ${pc(R.summary[i].sd)}` : '–', R ? (mode === 'bayes' ? `${pc(R.summary[i].lo)} to ${pc(R.summary[i].hi)}` : `${pc(R.summary[i].p01)} to ${pc(R.summary[i].p99)}`) : '–');
+      return r;
+    });
+    if (exact && !exact.feasible) notes.push('The exact solution has a negative share, which is impossible: the mixture is outside the source polygon, or one source is not needed.');
+    if (exact === null && n === T + 1) notes.push('The sources are collinear (they do not separate on these tracers), so there is no exact solution.');
+    if (prop && prop.total && prop.feasible / prop.total < 0.9) notes.push(`With uncertainty, only ${(100 * prop.feasible / prop.total).toFixed(0)} % of the exact solutions were feasible (all shares positive); the intervals are for those.`);
+    if (n === T) notes.push('There are as many sources as tracers: the mix is over-determined, and the Bayesian result is the best compromise.');
+    // headline
+    const lead = exact && exact.feasible ? `Exact solution: ${names.map((nm, i) => `${nm} ${pc(exact.p[i])}`).join(', ')}` : R ? `${mode === 'bayes' ? 'Probable' : 'Average feasible'} mix: ${names.map((nm, i) => `${nm} ${pc(R.summary[i].mean)}`).join(', ')}` : 'No solution found';
+    q('.im-big').textContent = lead;
+    q('.im-say').textContent = notes.join(' ');
+    table(q('.im-tab'), head, rows);
+
+    // plots
+    plots = [];
+    const cols = spec.tracers, ax = [Number(val('.im-ax') || 0)];
+    const axes: [number, number][] = T === 2 ? [[0, 1]] : T === 3 ? [[0, 1], [0, 2], [1, 2]] : [];
+    const axSel = q<HTMLSelectElement>('.im-ax'); const keepAx = axSel.value;
+    axSel.replaceChildren(...axes.map((a, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = `${cols[a[0]]} against ${cols[a[1]]}`; return o; }));
+    if (axes.length && axes[Number(keepAx)]) axSel.value = keepAx; void ax;
+    q('.im-axrow').hidden = axes.length < 2;
+    const sd = (so: M.Source, k: number) => Math.sqrt(so.sd[k] ** 2 + spec.tdfSd[k] ** 2);
+    const bi = (a: number, b: number): Plot => {
+      const pts = spec.sources.map((so, i) => [so.mean[a] + spec.tdfMean[a], so.mean[b] + spec.tdfMean[b]] as [number, number]);
+      const h = M.hull(pts); const closed = h.length ? [...h, h[0]] : [];
+      const series: Chart['series'] = [];
+      if (h.length >= 3) series.push({ name: 'Source polygon', x: closed.map((p) => p[0]), y: closed.map((p) => p[1]), mode: 'line', dash: [5, 4], color: '#888888', width: 1.5 });
+      spec.sources.forEach((so, i) => series.push({ name: so.name, x: [pts[i][0]], y: [pts[i][1]], xErr: [sd(so, a)], yErr: [sd(so, b)], mode: 'points', marker: ['circle', 'square', 'triangle', 'diamond', 'open-circle', 'open-square', 'open-triangle', 'cross'][i % 8] as never, size: 5 }));
+      series.push({ name: 'Mixture rows', x: mix.all.map((r) => r[a]), y: mix.all.map((r) => r[b]), mode: 'points', marker: 'open-circle', size: 3.5, color: '#555555' });
+      series.push({ name: 'Mixture mean', x: [spec.mixMean[a]], y: [spec.mixMean[b]], mode: 'points', marker: 'cross', size: 7, color: '#000000' });
+      return { id: 'bi', name: 'Biplot with source polygon', alt: 'Biplot of the sources and the mixture', chart: { xLabel: `${cols[a]} (corrected for fractionation)`, yLabel: cols[b], legend: 'below', series } };
+    };
+    if (T === 2) plots.push(bi(0, 1));
+    if (T === 3) { const a = axes[Number(axSel.value) || 0]; plots.push(bi(a[0], a[1])); }
+    if (T === 1) {
+      const so = spec.sources;
+      plots.push({ id: 'bi', name: 'Sources and mixture on the tracer axis', alt: 'Sources and mixture', chart: { xLabel: `${cols[0]} (corrected for fractionation)`, yLabel: '', legend: 'below', yMin: -1, yMax: 1, series: [
+        ...so.map((s, i) => ({ name: s.name, x: [s.mean[0] + spec.tdfMean[0]], y: [0.3 * (i % 2 ? -1 : 1)], xErr: [sd(s, 0)], mode: 'points' as const, marker: ['circle', 'square', 'triangle', 'diamond'][i % 4] as never, size: 5 })),
+        { name: 'Mixture rows', x: mix.all.map((r) => r[0]), y: mix.all.map(() => 0), mode: 'points', marker: 'open-circle', size: 3.5, color: '#555555' },
+        { name: 'Mixture mean', x: [spec.mixMean[0]], y: [0], mode: 'points', marker: 'cross', size: 7, color: '#000000' }] } });
+    }
+    if (R) {
+      const e = R.hist.edges, step = (xs: number[]) => xs;
+      void step;
+      const series = names.map((nm, i) => { const x: number[] = [], y: number[] = []; R.hist.dens[i].forEach((d, b) => { x.push(e[b], e[b + 1]); y.push(d, d); }); return { name: nm, x, y, mode: 'line' as const, width: 2 }; });
+      plots.push({ id: 'dist', name: mode === 'bayes' ? 'Posterior distributions of the proportions' : 'Feasible-solution distributions', alt: 'Distributions of each source proportion', chart: { xLabel: 'Proportion of the mixture', yLabel: 'Density', legend: 'below', xMin: 0, xMax: 1, yMin: 0, series } });
+      plots.push({ id: 'ci', name: 'Proportions with intervals', alt: 'Proportion of each source with its interval', chart: { xLabel: 'Source number (1 to ' + n + ')', yLabel: 'Proportion', legend: 'below', xMin: 0.5, xMax: n + 0.5, yMin: 0, yMax: 1, series: [
+        { name: mode === 'bayes' ? 'Mean and 95 % interval' : 'Mean and 1-99 % range', x: names.map((_, i) => i + 1), y: R.summary.map((s) => s.mean), yErr: R.summary.map((s) => (mode === 'bayes' ? (s.hi - s.lo) / 2 : (s.p99 - s.p01) / 2)), mode: 'points', marker: 'circle', size: 5 },
+        ...(exact && exact.feasible ? [{ name: 'Exact', x: names.map((_, i) => i + 1), y: exact.p, mode: 'points' as const, marker: 'cross' as const, size: 7, color: '#D55E00' }] : [])] } });
+    }
+    const sel = q<HTMLSelectElement>('.im-plot'), keep = sel.value;
+    sel.replaceChildren(...plots.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o; }));
+    if (plots.some((p) => p.id === keep)) sel.value = keep;
+    draw();
+
+    csvText = csv([head, ...rows, [], ['Source', ...cols.flatMap((c) => [c + ' mean', c + ' SD']), 'Share mean', 'Share SD', 'Lower 2.5 %', 'Median', 'Upper 97.5 %', 'Min', 'Max'],
+      ...spec.sources.map((s, i) => [s.name, ...s.mean.flatMap((m, k) => [String(m), String(s.sd[k])]), ...(R ? [R.summary[i].mean, R.summary[i].sd, R.summary[i].lo, R.summary[i].median, R.summary[i].hi, R.summary[i].min, R.summary[i].max].map((v) => v.toFixed(5)) : [])])]);
+    copyText = [lead, '', head.join('\t'), ...rows.map((r) => r.join('\t'))].join('\n');
+    q('.im-workbody').replaceChildren(...[
+      'Each tracer k gives one equation: the mixture value is the concentration-weighted average of the sources, each plus its fractionation: m_k = Σ p_i c_ik (s_ik + Δ_k) / Σ p_i c_ik, and the shares add up to 1. With as many sources as tracers + 1 this is a linear system with one exact answer (shown when shares are all positive). Uncertainty is then found by solving it again for source values, fractionation and mixture drawn from their normal distributions.',
+      `With more sources the problem has many answers. ${mode === 'bayes' ? `Each draw takes shares from a Dirichlet(${alpha}) prior (flat for 1), source and fractionation values from their normal distributions, and weights the draw by a normal likelihood of the mixture mean (SD ${sigma.map(f2).join(' / ')}). The weighted draws are the posterior; the effective sample size tells how many of them count.` : `Each draw takes shares from a flat prior and keeps the mix only if every tracer is within ±${tol} of the mixture (source means, fractionation means). The kept mixes are all feasible solutions; their spread shows how well the data pin the answer down.`} The random seed (${seed}) makes the run repeatable.`,
+      'This is a simplified model: no residual error term fitted per tracer, no individual or group effects, no covariates and no informative priors. For publication-grade work use SIAR or MixSIAR.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    report = [{ title: 'Isotope mixing model', text: [lead, q('.im-say').textContent!] }, { title: 'Source proportions', table: { head, rows } }, ...plots.map((p) => ({ title: p.name, figure: chartFigure(p.chart, p.alt) as Figure }))];
+  }
+  const current = () => plots.find((p) => p.id === val('.im-plot')) ?? plots[0];
+  function draw() { const p = current(); if (p) paint(q<HTMLCanvasElement>('.im-fig'), chartFigure(p.chart, p.alt)); }
+
+  let tmr = 0;
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.closest('.im-plot,.im-ax')) return; if (t.closest('.im-names')) tdfInputs(Number(val('.im-T'))); clearTimeout(tmr); tmr = window.setTimeout(run, 600); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.closest('.im-plot')) { draw(); return; } if (t.closest('.im-ax')) { run(); return; } if (t.closest('.im-T')) tdfInputs(Number(val('.im-T'))); layoutText(); run(); });
+  root.querySelectorAll<HTMLButtonElement>('.im-ex').forEach((b) => b.addEventListener('click', () => loadExample(b.dataset.ex!)));
+  q('.im-stop').addEventListener('click', () => { stopFlag = true; });
+  new MutationObserver(() => { if (!q('.im-out').hidden) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.im-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.im-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'isotope-mixing.csv', 'text/csv'); });
+  q('.im-svg').addEventListener('click', () => { const p = current(); if (!p) return; const w = 720, h = 440, Sv = svgPainter(w, h); drawChart(Sv, { ...p.chart, w, h, bg: '#ffffff', ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid }); save(new Blob([Sv.toString()], { type: 'image/svg+xml' }), `isotope-mixing-${p.id}.svg`, 'image/svg+xml'); });
+  q('.im-png').addEventListener('click', () => { const p = current(); if (!p) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 880; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, 720, 440); chartFigure(p.chart, p.alt).draw(x, 720, 440, LIGHT); c.toBlob((b) => { if (b) save(b, `isotope-mixing-${p.id}.png`, 'image/png'); }); });
+  wireDownloads(q('.dl'), () => ({ title: 'Isotope mixing model', subtitle: q('.im-big').textContent ?? '', file: 'isotope-mixing', sections: report }));
+  void lastSpec;
+  loadExample('diet3');
+</script>

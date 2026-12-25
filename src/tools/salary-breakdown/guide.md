@@ -12,7 +12,7 @@ order: 2255
 icon: percent
 works: offline
 updated: 2026-11-16
-related: [hourly-salary, gratuity-calculator, job-offer-compare]
+related: [hourly-salary, gratuity-calculator, job-offer-compare, paycheck-frequency-converter, gross-up-calculator]
 sources:
   - "Plain arithmetic on the numbers you type. Daily basic is basic / 30 and also basic x 12 / 365; the overtime hourly base is basic / 30 / 8; the end-of-service example uses 21 days of basic per year, the rate for the first five years under UAE rules. Rules differ by country: check the official source."
 flow:

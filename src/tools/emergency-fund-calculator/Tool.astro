@@ -1,0 +1,127 @@
+---
+// #T1164 Emergency fund calculator: essential monthly costs x target months, gap and time to reach it.
+---
+<div class="tool-ui efc">
+  <section class="panel">
+    <h2>Essential costs a month</h2>
+    <p class="efc-help">Only what you must pay even in a bad month. Leave the rest blank.</p>
+    <div class="efc-grid">
+      <label>Currency <select class="efc-cur" data-k="cur"></select></label>
+      <label>Rent or mortgage <input data-c="1" inputmode="decimal" value="1200" /></label>
+      <label>Utilities, phone, internet <input data-c="1" inputmode="decimal" value="250" /></label>
+      <label>Groceries <input data-c="1" inputmode="decimal" value="500" /></label>
+      <label>Transport <input data-c="1" inputmode="decimal" value="200" /></label>
+      <label>Insurance and health <input data-c="1" inputmode="decimal" value="250" /></label>
+      <label>Loan and card minimums <input data-c="1" inputmode="decimal" value="300" /></label>
+      <label>Childcare, school, other <input data-c="1" inputmode="decimal" value="100" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Your goal</h2>
+    <div class="efc-grid">
+      <label>Job type <select data-k="job"></select></label>
+      <label>Target months <input data-k="mon" type="range" min="3" max="12" step="1" value="6" /><b class="efc-mv"></b></label>
+      <label>Saved so far <input data-k="have" inputmode="decimal" value="2000" /></label>
+      <label>You can save a month <input data-k="add" inputmode="decimal" value="400" /></label>
+    </div>
+    <p class="efc-help efc-guide"></p>
+  </section>
+  <section class="efc-res" aria-live="polite">
+    <p class="efc-msg" hidden></p>
+    <div class="efc-stats">
+      <div><span>Essential costs a month</span><b class="efc-s-cost"></b></div>
+      <div><span>Emergency fund target</span><b class="efc-s-tgt"></b></div>
+      <div><span>Still to save</span><b class="efc-s-gap"></b></div>
+      <div class="good"><span>Time to reach it</span><b class="efc-s-time"></b></div>
+    </div>
+    <p class="efc-line efc-l1"></p><p class="efc-line efc-l2"></p>
+    <canvas class="efc-chart" width="640" height="260" role="img" aria-label="Savings growing month by month towards the target"></canvas>
+    <details class="efc-more"><summary>Show the working</summary><ol class="efc-work"></ol></details>
+    <div class="efc-actions"><button type="button" class="btn efc-copy">Copy result</button> <button type="button" class="btn secondary efc-png">Download chart</button> <span class="efc-ok" hidden>Copied</span></div>
+  </section>
+  <p class="efc-fine">The number of months is a common rule of thumb from personal-finance guidance, not an official figure, and your own situation may need more or less. Keep the fund somewhere you can reach quickly. This is not financial advice. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .efc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .efc > *, .efc-res > * { min-width: 0; }
+  .efc h2 { margin: 0 0 8px; font-size: 18px; }
+  .efc .panel { padding: 16px; }
+  .efc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .efc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .efc input, .efc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .efc input[type=range] { padding: 0; accent-color: var(--accent); }
+  .efc input:focus, .efc select:focus { border-color: var(--accent); outline: none; }
+  .efc-mv { color: var(--ink); font-size: 15px; }
+  .efc-help, .efc-fine { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .efc-guide { margin: 10px 0 0; }
+  .efc-res { display: grid; gap: 12px; }
+  .efc-msg { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .efc-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .efc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .efc-stats span { font-size: 13px; color: var(--muted); }
+  .efc-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .efc-stats .good b { color: var(--good); }
+  .efc-line { margin: 0; font-size: 15px; }
+  .efc-chart { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .efc-more summary { cursor: pointer; color: var(--accent); }
+  .efc-work { font-size: 14px; padding-left: 20px; }
+  .efc-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  @media (max-width: 720px) { .efc-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { defaultCurrency, money, num, currencyOptions } from '../../lib/money';
+  import { pagePalette, save } from '../../lib/report';
+  const JOBS: [string, number, string][] = [
+    ['Steady salary, one or two earners', 4, 'A steady job with two incomes often gets by on 3 to 4 months.'],
+    ['Typical employee, one main earner', 6, 'The usual rule of thumb is 3 to 6 months of essential costs; 6 suits one main earner or people with children.'],
+    ['Single income with dependants', 9, 'With one income and people who depend on you, 6 to 9 months gives more room.'],
+    ['Self-employed, commission or gig work', 9, 'Income that moves around is safer with 9 to 12 months.'],
+    ['Small-business owner or a shaky industry', 12, 'If finding new work could take a long time, aim for 12 months.'],
+  ];
+  const root = document.querySelector<HTMLElement>('.efc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  q('.efc-cur').innerHTML = currencyOptions(defaultCurrency());
+  f('job').innerHTML = JOBS.map((j, i) => `<option value="${i}"${i === 1 ? ' selected' : ''}>${j[0]}</option>`).join('');
+  let text = '';
+  const mo = (n: number) => n < 12 ? `${n} month${n === 1 ? '' : 's'}` : `${Math.floor(n / 12)} year${n >= 24 ? 's' : ''}` + (n % 12 ? ` ${n % 12} month${n % 12 === 1 ? '' : 's'}` : '');
+  function chart(have: number, add: number, tgt: number, n: number) {
+    const c = q<HTMLCanvasElement>('.efc-chart'), x = c.getContext('2d')!, P = pagePalette(), W = c.width, H = c.height;
+    x.clearRect(0, 0, W, H); x.fillStyle = P.bg; x.fillRect(0, 0, W, H);
+    const L = 70, R = 16, T = 18, B = 34, months = Math.min(Math.max(n, 1), 120), top = Math.max(tgt, have) * 1.08 || 1;
+    const X = (m: number) => L + (m / months) * (W - L - R), Y = (v: number) => H - B - (v / top) * (H - T - B);
+    x.strokeStyle = P.grid; x.fillStyle = P.muted; x.font = '12px system-ui, sans-serif'; x.textAlign = 'right';
+    for (let i = 0; i <= 4; i++) { const v = (top / 4) * i, y = Y(v); x.beginPath(); x.moveTo(L, y); x.lineTo(W - R, y); x.stroke(); x.fillText(Math.round(v).toLocaleString('en'), L - 6, y + 4); }
+    x.textAlign = 'center'; for (let i = 0; i <= 4; i++) { const m = Math.round((months / 4) * i); x.fillText(String(m), X(m), H - 14); }
+    x.fillText('months from now', (L + W - R) / 2, H - 1);
+    x.strokeStyle = P.good; x.setLineDash([6, 4]); x.beginPath(); x.moveTo(L, Y(tgt)); x.lineTo(W - R, Y(tgt)); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = P.accent; x.lineWidth = 3; x.beginPath(); x.moveTo(X(0), Y(have)); x.lineTo(X(months), Y(Math.min(tgt, have + add * months))); x.stroke(); x.lineWidth = 1;
+  }
+  function run() {
+    const cur = f('cur').value, m = (n: number) => money(n, cur, 0);
+    const msg = q('.efc-msg'); msg.hidden = true;
+    const costs = [...root.querySelectorAll<HTMLInputElement>('[data-c]')].map((i) => Math.max(0, num(i.value)));
+    const cost = costs.reduce((a, b) => a + b, 0), mon = +f('mon').value, have = Math.max(0, num(f('have').value)), add = Math.max(0, num(f('add').value));
+    q('.efc-mv').textContent = `${mon} months`;
+    q('.efc-guide').textContent = JOBS[+f('job').value][2];
+    const bad = (s: string) => { msg.textContent = s; msg.hidden = false; ['cost', 'tgt', 'gap', 'time'].forEach((k) => (q('.efc-s-' + k).textContent = '–')); q('.efc-l1').textContent = q('.efc-l2').textContent = ''; q('.efc-work').innerHTML = ''; text = ''; q<HTMLCanvasElement>('.efc-chart').getContext('2d')!.clearRect(0, 0, 640, 260); };
+    if (costs.some((c) => c > 1e9) || have > 1e12 || add > 1e12) return bad('One of the numbers is too large for this page.');
+    if (cost <= 0) return bad('Add at least one monthly cost (more than 0) to see your target.');
+    const tgt = cost * mon, gap = Math.max(0, tgt - have), n = add > 0 ? Math.ceil(gap / add) : Infinity;
+    q('.efc-s-cost').textContent = m(cost); q('.efc-s-tgt').textContent = m(tgt); q('.efc-s-gap').textContent = m(gap);
+    q('.efc-s-time').textContent = gap === 0 ? 'Done' : add > 0 ? mo(n) : 'Add a saving';
+    const pct = Math.min(100, (have / tgt) * 100);
+    q('.efc-l1').textContent = gap === 0 ? `You already have ${m(have)}, which covers ${(have / cost).toFixed(1)} months of essential costs. Your goal is met.` : `You have ${m(have)}, enough for ${(have / cost).toFixed(1)} months, which is ${pct.toFixed(0)} % of the way to ${mon} months.`;
+    q('.efc-l2').textContent = gap === 0 ? '' : add > 0 ? `Saving ${m(add)} a month you reach ${m(tgt)} in ${mo(n)}.` : 'Type how much you can save each month to see how long it takes.';
+    chart(have, add, tgt, Number.isFinite(n) ? n : 12);
+    q('.efc-work').innerHTML = [`Essential costs a month = ${costs.filter((c) => c > 0).map(m).join(' + ')} = ${m(cost)}`, `Target = ${m(cost)} x ${mon} months = ${m(tgt)}`, `Still to save = ${m(tgt)} - ${m(have)} = ${m(gap)}`, add > 0 && gap > 0 ? `Months = ${m(gap)} / ${m(add)} = ${(gap / add).toFixed(2)}, rounded up to ${n}` : 'Months = still to save / monthly saving'].map((s) => `<li>${s}</li>`).join('');
+    text = `Emergency fund: essential costs ${m(cost)} a month, target ${mon} months = ${m(tgt)}. Saved ${m(have)}, still to save ${m(gap)}.${gap > 0 && add > 0 ? ` At ${m(add)} a month: ${mo(n)}.` : ''} fibub.com`;
+  }
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  f('job').addEventListener('change', () => { f('mon').value = String(JOBS[+f('job').value][1]); run(); });
+  q('.efc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); } catch { /* ignore */ } const ok = q('.efc-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  q('.efc-png').addEventListener('click', () => q<HTMLCanvasElement>('.efc-chart').toBlob((b) => b && save(b, 'emergency-fund.png', 'image/png')));
+  run();
+</script>

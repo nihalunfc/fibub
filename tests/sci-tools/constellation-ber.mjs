@@ -31,4 +31,19 @@ export default async (check) => {
   { const a = B.simulate('16qam', B.db(6), 5000, 42, 100), b = B.simulate('16qam', B.db(6), 5000, 42, 100); check('ber: same seed, same noise; keeps points for the plot', a.bitErr === b.bitErr && a.rx.length === 100 && a.rx[5].i === b.rx[5].i); }
   check('ber: Eb/N0 for BPSK at 1e-6 is 10.53 dB', Math.abs(B.ebn0For('bpsk', 1e-6) - 10.5298) < 1e-3);
   { const [lo, hi] = B.wilson(10, 1000); check('ber: Wilson interval (by hand: 0.005441 to 0.018310 for 10 in 1000)', Math.abs(lo - 0.0054408) < 1e-6 && Math.abs(hi - 0.0183095) < 1e-6); }
+  // New with /blog/discoveries/geo-satellite-bpsk-ber-table-link-budget-audit/: Achar et al. (2026, E3S Web of
+  // Conferences 692: 05006, CC BY 4.0) print BPSK bit error rates near 0.5 for Eb/N0 of 0 to 12 dB. These pin the
+  // exact curve at both the plotted values and the paper's own computed link values. Absolute tolerances.
+  {
+    const abs = (a, b, t) => Number.isFinite(a) && Math.abs(a - b) <= t;
+    check('ber: BPSK theory at the paper’s link Eb/N0 (0.4961192 at -43.25 dB, 0.5 at -179.55 dB)',
+      abs(B.theory('bpsk', B.db(-43.25)).ber, 0.49611922723, 1e-10) && abs(0.5 - B.theory('bpsk', B.db(-179.55)).ber, 5.9418e-10, 1e-13));
+    check('ber: BPSK theory over the published sweep (0.078650 at 0 dB to 9.006e-9 at 12 dB)',
+      [[0, 0.07864960352514], [6, 0.00238829078093], [12, 9.0060097411e-9]].every(([e, p]) => abs(B.theory('bpsk', B.db(e)).ber, p, Math.max(1e-13, 1e-10 * p))));
+    const s = B.simulate('bpsk', B.db(12), 100000, 1);
+    check('ber: 100,000 BPSK bits at 12 dB give no errors at all, so 1e5 samples cannot measure that row', s.bitErr === 0 && abs(B.wilson(0, 100000)[1], 3.8414e-5, 1e-8));
+    // Free-space loss over the geostationary slant range, the one term of the paper's budget that checks out.
+    const fspl = 20 * Math.log10((4 * Math.PI * 35786e3 * 14e9) / 299792458);
+    check('ber: free-space loss at 14 GHz over 35,786 km is 206.4446 dB', abs(fspl, 206.44461, 1e-4));
+  }
 };

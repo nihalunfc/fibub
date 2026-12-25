@@ -1,0 +1,17 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/git-command-helper.ts';
+ok(L.TASKS.length >= 40, 'at least 40 tasks: ' + L.TASKS.length);
+eq(new Set(L.TASKS.map((t) => t.id)).size, L.TASKS.length, 'task ids are unique');
+const sq = L.TASKS.find((t) => t.id === 'squash-last-n');
+eq(L.fill(sq.steps[0].cmd, sq.inputs, { n: '5' }), 'git reset --soft HEAD~5', 'squash N filled');
+eq(L.fill(sq.steps[0].cmd, sq.inputs, { n: 'abc' }), 'git reset --soft HEAD~<how many commits (n)>', 'bad N keeps a placeholder');
+eq(L.fill(sq.steps[1].cmd, sq.inputs, { message: 'Fix the bug' }), "git commit -m 'Fix the bug'", 'message with spaces quoted');
+eq(L.fill(sq.steps[1].cmd, sq.inputs, { message: "it's done" }), "git commit -m 'it'\\''s done'", 'single quote escaped');
+eq(L.fill('git push {remote} --delete {branch}', L.TASKS.find((t) => t.id === 'delete-remote-branch').inputs, { remote: 'origin', branch: 'feature/x' }), 'git push origin --delete feature/x', 'delete remote branch');
+eq(L.fill('git switch {branch}', [{ key: 'branch', label: 'Branch name' }], {}), 'git switch <branch name>', 'blank leaves placeholder');
+eq(L.fill('git x {file}', [{ key: 'file', label: 'File' }], { file: '; rm -rf /' }), "git x '; rm -rf /'", 'dangerous text is quoted');
+ok(L.search('undo last commit')[0].id.startsWith('undo-commit'), 'search finds undo last commit');
+ok(L.search('detached').some((t) => t.id === 'detached-head'), 'search detached');
+eq(L.search('zzzzqq').length, 0, 'no match');
+ok(L.TASKS.filter((t) => t.danger).every((t) => t.note || t.steps.length), 'danger tasks have notes');
+ok(L.TASKS.filter((t) => t.danger === 'rewrites' && !t.note).length === 0, 'every history rewrite has a note');

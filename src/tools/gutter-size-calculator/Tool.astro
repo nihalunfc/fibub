@@ -1,0 +1,118 @@
+---
+// #T2154 Gutter size
+import { GUTTERS, SPOUTS } from '../../lib/everyday/gutter-size-calculator';
+---
+<div class="tool-ui gsc">
+  <section class="panel">
+    <h3>Your roof</h3>
+    <div class="gsc-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet (sq ft, in/hr)</option><option value="m">Metres (m², mm/hr)</option></select>
+      </label>
+      <label><span class="gsc-al">Roof footprint (sq ft)</span> <input data-k="area" inputmode="decimal" value="1000" /></label>
+      <label>Roof pitch (rise in 12)
+        <input data-k="pitch" inputmode="decimal" value="6" />
+      </label>
+      <label><span class="gsc-il">Heaviest rain (in/hr)</span> <input data-k="rain" inputmode="decimal" value="3" /></label>
+      <label>Gutter shape
+        <select data-k="shape"><option value="k">K-style (ogee)</option><option value="h">Half-round</option></select>
+      </label>
+      <label>Downspout
+        <select data-k="spout">{SPOUTS.map((s) => <option value={s.id} selected={s.id === 'c4'}>{s.name}</option>)}</select>
+      </label>
+      <label><span class="gsc-ll">Longest gutter run (ft)</span> <input data-k="run" inputmode="decimal" value="40" /></label>
+    </div>
+    <details>
+      <summary>Chart capacities (edit them)</summary>
+      <p class="gsc-fine">Each number is the roof area, in sq ft, the part drains at 1 in/hr of rain. Edit them to match your supplier's chart.</p>
+      <div class="gsc-row">
+        {GUTTERS.map((g) => <label>{g.name} <input data-cap={g.id} inputmode="decimal" value={g.cap} /></label>)}
+        {SPOUTS.map((s) => <label>{s.name} <input data-cap={s.id} inputmode="decimal" value={s.cap} /></label>)}
+      </div>
+    </details>
+  </section>
+  <section class="panel gsc-res" aria-live="polite">
+    <p class="gsc-big gsc-need"></p>
+    <p class="gsc-conv"></p>
+    <ul class="gsc-list"></ul>
+    <p class="gsc-say"></p>
+  </section>
+  <div class="gsc-btns"><button type="button" class="gsc-copy">Copy result</button> <button type="button" class="gsc-reset">Reset</button></div>
+  <p class="gsc-fine">Method: effective roof area = footprint × pitch factor, times the rainfall in inches per hour, compared with each gutter's chart capacity at 1 in/hr. The chart capacities, pitch factors and the 40 ft run are common rules of thumb, not a plumbing code: check the official source (your local code, SMACNA, the gutter maker). Use the rainfall your area's weather service gives for a 5 to 10 minute downpour. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .gsc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gsc .panel { padding: 16px; }
+  .gsc h3 { font-size: 16px; margin: 0 0 10px; }
+  .gsc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 8px; }
+  .gsc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gsc input, .gsc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .gsc input:focus, .gsc select:focus { border-color: var(--accent); outline: none; }
+  .gsc-res p, .gsc-res ul { margin: 4px 0; overflow-wrap: anywhere; }
+  .gsc-list { padding-left: 18px; }
+  .gsc-big { font-size: 22px; font-weight: 700; }
+  .gsc-say, .gsc-fine { color: var(--muted); font-size: 13px; }
+  .gsc-fine { margin: 6px 0 0; }
+  .gsc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .gsc summary { cursor: pointer; font-size: 14px; min-height: 32px; }
+</style>
+
+<script>
+  import { GUTTERS, SPOUTS, SQFT, MM_IN, MAX_RUN_FT, pitchFactor, effectiveArea, load, areaHandled, downspouts, pickGutter, spoutsForRun } from '../../lib/everyday/gutter-size-calculator';
+  const root = document.querySelector('.gsc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const cap = (id: string) => root.querySelector(`[data-cap="${id}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const FT = 0.3048;
+  let last = '';
+  const calc = () => {
+    const metric = el('units').value === 'm';
+    const clear = (m: string) => { out('gsc-need').textContent = ''; out('gsc-conv').textContent = ''; out('gsc-list').innerHTML = ''; out('gsc-say').textContent = m; last = ''; };
+    const a = num(el('area').value), rise = num(el('pitch').value), r = num(el('rain').value), run = num(el('run').value);
+    const sqft = metric ? a / SQFT : a, inhr = metric ? r / MM_IN : r, runFt = metric ? run / FT : run;
+    if (!(sqft > 0)) return clear('Type the roof footprint (a number more than 0). Use the area as seen from above, not the sloped area.');
+    if (!(rise >= 0) || rise > 24) return clear('Type the pitch as the rise per 12 of run (0 to 24). A 6 means 6 in 12.');
+    if (!(inhr > 0) || inhr > 20) return clear(metric ? 'Type the heaviest rain in mm an hour (more than 0, up to 500).' : 'Type the heaviest rain in inches an hour (more than 0, up to 20).');
+    if (!(runFt > 0)) return clear('Type the longest gutter run (a number more than 0).');
+    const caps = (id: string, def: number) => { const v = num(cap(id).value); return v > 0 ? v : def; };
+    const gl = GUTTERS.filter((g) => g.id.startsWith(el('shape').value)).map((g) => ({ ...g, cap: caps(g.id, g.cap) }));
+    const sp = SPOUTS.find((s) => s.id === el('spout').value)!, spCap = caps(sp.id, sp.cap);
+    const pf = pitchFactor(rise), eff = effectiveArea(sqft, rise), ld = load(sqft, rise, inhr);
+    const g = pickGutter(ld, gl), nd = downspouts(sqft, rise, inhr, spCap), nr = spoutsForRun(runFt);
+    const ndAll = Math.max(nd, nr);
+    out('gsc-need').textContent = g ? `${g.name} gutter, ${ndAll} downspout${ndAll > 1 ? 's' : ''}` : 'Bigger than a standard gutter: split the roof or add downspouts';
+    out('gsc-conv').textContent = `Effective roof area ${n(eff)} sq ft (${n(sqft)} × pitch factor ${pf}). Design load ${n(ld)} (sq ft at 1 in/hr).`;
+    out('gsc-list').innerHTML = gl.map((x) => `<li>${x.name}: handles ${n(areaHandled(x.cap, inhr))} sq ft at ${n(inhr, 1)} in/hr${x.cap >= ld ? ' (enough)' : ' (too small)'}</li>`).join('') +
+      `<li>${sp.name} downspout: ${n(areaHandled(spCap, inhr))} sq ft each, so ${nd} for the area; ${nr} for a ${n(runFt)} ft run at most ${MAX_RUN_FT} ft between downspouts.</li>`;
+    out('gsc-say').textContent = g ? 'Choose the larger size if leaves, valleys or a steep roof dumping onto a lower roof are a worry.' : 'Even the biggest listed gutter is short for this load, so treat the roof as two or more drainage areas, each with its own gutter and downspouts.';
+    last = `Gutter size: ${g ? g.name : 'larger than standard'}, ${ndAll} x ${sp.name} downspouts, for ${n(sqft)} sq ft footprint, ${rise}/12 pitch, ${n(inhr, 1)} in/hr.`;
+  };
+  el('units').addEventListener('change', () => {
+    const metric = el('units').value === 'm', a = num(el('area').value), r = num(el('rain').value), l = num(el('run').value);
+    if (Number.isFinite(a)) el('area').value = String(+(metric ? a * SQFT : a / SQFT).toFixed(1));
+    if (Number.isFinite(r)) el('rain').value = String(+(metric ? r * MM_IN : r / MM_IN).toFixed(2));
+    if (Number.isFinite(l)) el('run').value = String(+(metric ? l * FT : l / FT).toFixed(1));
+    (root.querySelector('.gsc-al') as HTMLElement).textContent = metric ? 'Roof footprint (m²)' : 'Roof footprint (sq ft)';
+    (root.querySelector('.gsc-il') as HTMLElement).textContent = metric ? 'Heaviest rain (mm/hr)' : 'Heaviest rain (in/hr)';
+    (root.querySelector('.gsc-ll') as HTMLElement).textContent = metric ? 'Longest gutter run (m)' : 'Longest gutter run (ft)';
+    calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.gsc-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('area').value = '1000'; el('pitch').value = '6'; el('rain').value = '3'; el('shape').value = 'k'; el('spout').value = 'c4'; el('run').value = '40';
+    [...GUTTERS, ...SPOUTS].forEach((x) => { cap(x.id).value = String(x.cap); });
+    (root.querySelector('.gsc-al') as HTMLElement).textContent = 'Roof footprint (sq ft)'; (root.querySelector('.gsc-il') as HTMLElement).textContent = 'Heaviest rain (in/hr)'; (root.querySelector('.gsc-ll') as HTMLElement).textContent = 'Longest gutter run (ft)';
+    calc();
+  });
+  const copyBtn = root.querySelector('.gsc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  calc();
+</script>

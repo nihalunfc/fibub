@@ -1,0 +1,101 @@
+---
+// #T1412 UTM Builder
+const fields = [
+  ['source', 'Source (utm_source)', 'Where the visitor comes from, like newsletter or google.', 'newsletter'],
+  ['medium', 'Medium (utm_medium)', 'The kind of channel, like email, cpc or social.', 'email'],
+  ['campaign', 'Campaign (utm_campaign)', 'The name of the campaign or promotion.', 'spring sale'],
+  ['term', 'Term (utm_term)', 'Optional. The paid search keyword.', ''],
+  ['content', 'Content (utm_content)', 'Optional. Tells two links in one email or ad apart.', ''],
+  ['id', 'Campaign ID (utm_id)', 'Optional. An ID from your ads or analytics tool.', ''],
+];
+---
+<div class="tool-ui ub">
+  <section class="panel">
+    <h3>Build a tracked link</h3>
+    <label class="ub-wide">Website link <input data-k="url" type="url" inputmode="url" spellcheck="false" value="https://example.com/shop" placeholder="https://example.com/page" /></label>
+    <div class="ub-row">
+      {fields.map(([k, n, h, v]) => <label>{n}<input data-k={k} spellcheck="false" value={v} /><small>{h}</small></label>)}
+    </div>
+    <label class="ub-ck"><input type="checkbox" data-k="lower" checked /> Make all tags lowercase (Email and email would count as two different rows)</label>
+    <label class="ub-ck"><input type="checkbox" data-k="bulk" /> Bulk mode: one link per line</label>
+    <label class="ub-wide ub-bulkbox" hidden>Links, one per line <textarea data-k="lines" rows="4" spellcheck="false" placeholder="https://example.com/a&#10;https://example.com/b"></textarea></label>
+    <ul class="ub-warn" aria-live="polite"></ul>
+  </section>
+  <section class="panel">
+    <h3>Your link</h3>
+    <textarea class="ub-out" readonly rows="4" aria-live="polite"></textarea>
+    <div class="ub-btns"><button type="button" class="ub-copy">Copy</button><span class="ub-msg" aria-live="polite"></span></div>
+  </section>
+  <section class="panel">
+    <h3>Read a tracked link</h3>
+    <p class="ub-small">Paste a link that already has utm_ tags to split it into its parts. This is the reverse of the link cleaner.</p>
+    <label class="ub-wide">Tracked link <input data-k="read" spellcheck="false" placeholder="https://example.com/?utm_source=news&utm_medium=email" /></label>
+    <div class="ub-tbl"><table class="ub-parts"><tbody></tbody></table></div>
+  </section>
+  <p class="ub-small">Nothing you type leaves this page. UTM tags are a convention used by Google Analytics and most other analytics tools (Google Analytics Help, checked 2026-12-07); check the official source for how your tool reads them.</p>
+</div>
+
+<style is:inline>
+  .ub { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ub .panel { padding: 16px; }
+  .ub h3 { font-size: 16px; margin: 0 0 10px; }
+  .ub label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ub small, .ub-small { color: var(--muted); font-size: 13px; margin: 0; }
+  .ub-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 12px 0; }
+  .ub input:not([type="checkbox"]), .ub textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .ub textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; resize: vertical; }
+  .ub input:focus, .ub textarea:focus { border-color: var(--accent); outline: none; }
+  .ub .ub-ck { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+  .ub input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .ub-warn { margin: 8px 0 0; padding-left: 18px; font-size: 14px; color: #8a5a00; }
+  .ub-btns { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+  .ub button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .ub-tbl { overflow-x: auto; margin-top: 10px; }
+  .ub-parts { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ub-parts th, .ub-parts td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .ub-parts th { white-space: nowrap; color: var(--muted); font-weight: 600; }
+</style>
+
+<script>
+  import { buildUtm, buildBulk, parseUtm, warnings, UTM_KEYS } from '../../lib/gaps/utm-builder';
+  const root = document.querySelector('.ub') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = root.querySelector('.ub-out') as HTMLTextAreaElement;
+  const read = () => {
+    const u: Record<string, string> = {};
+    for (const k of UTM_KEYS) u[k] = el(k).value;
+    return u;
+  };
+  const render = () => {
+    const u = read(), lower = el('lower').checked, bulk = el('bulk').checked;
+    (root.querySelector('.ub-bulkbox') as HTMLElement).hidden = !bulk;
+    el('url').closest('label')!.toggleAttribute('hidden', bulk);
+    if (bulk) {
+      const rows = buildBulk(el('lines').value, u, lower);
+      out.value = rows.map((r) => r.out ?? `(not a web link) ${r.line}`).join('\n');
+    } else {
+      out.value = buildUtm(el('url').value, u, lower) ?? 'Type a web link (http or https) above.';
+    }
+    const ul = root.querySelector('.ub-warn') as HTMLElement; ul.innerHTML = '';
+    for (const w of warnings(u)) { if (lower && w.startsWith('Capital')) continue; const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+  };
+  const renderRead = () => {
+    const tb = root.querySelector('.ub-parts tbody') as HTMLElement; tb.innerHTML = '';
+    const v = el('read').value.trim(); if (!v) return;
+    const p = parseUtm(v);
+    const add = (a: string, b: string) => { const tr = document.createElement('tr'); const th = document.createElement('th'); th.textContent = a; const td = document.createElement('td'); td.textContent = b || '(none)'; tr.append(th, td); tb.append(tr); };
+    if (!p) { add('Problem', 'That does not look like a web link.'); return; }
+    add('Page', p.base);
+    for (const k of UTM_KEYS) add('utm_' + k, p.tags['utm_' + k] || '');
+    for (const [k, val] of Object.entries(p.tags)) if (!UTM_KEYS.some((x) => 'utm_' + x === k)) add(k, val);
+    add('Other query', p.otherQuery); add('Hash', p.hash);
+  };
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k === 'read') renderRead(); else render(); });
+  root.addEventListener('change', render);
+  (root.querySelector('.ub-copy') as HTMLElement).addEventListener('click', async () => {
+    const m = root.querySelector('.ub-msg') as HTMLElement;
+    try { await navigator.clipboard.writeText(out.value); m.textContent = 'Copied'; } catch { out.select(); m.textContent = 'Press Ctrl+C to copy'; }
+    setTimeout(() => (m.textContent = ''), 2000);
+  });
+  render();
+</script>

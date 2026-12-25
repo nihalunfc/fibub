@@ -12,7 +12,7 @@ order: 4
 icon: curve
 works: offline
 updated: 2026-11-09
-related: [airfoil-calculator, lattice-boltzmann, dimensionless-numbers, boundary-layer, piv-lite, field-line-plotter, electrostatics-solver]
+related: [airfoil-calculator, lattice-boltzmann, dimensionless-numbers, boundary-layer, piv-lite, field-line-plotter, electrostatics-solver, point-vortices]
 sources:
   - "Elementary potential flows, superposition, Rankine bodies, flow past a (spinning) cylinder, Blasius's theorem and the Kutta-Joukowski theorem: standard results, for example Anderson, J. D., Fundamentals of Aerodynamics, chapter 3, and Milne-Thomson, L. M., Theoretical Hydrodynamics."
   - "Checked against SymPy: exact stagnation points (roots of dW/dz) for the presets and the Blasius force from the residue of (dW/dz)²."

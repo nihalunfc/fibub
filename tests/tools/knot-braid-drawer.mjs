@@ -9,7 +9,7 @@ export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/science/knot-braid-drawer/`); await page.waitForTimeout(600);
   check((await page.textContent(P + '.kbd-big')) === 'Closure: a knot (1 component)', 'braids: example closes to a knot');
   { const f = await facts(); check(f['Crossings'] === '4' && f['Writhe (exponent sum)'] === '0' && f['Permutation'] === '(1 2 3)' && f['Alexander polynomial Δ(t)'] === '−t + 3 − t^-1' && f['Determinant |Δ(−1)|'] === '5' && f['Genus at least'].startsWith('1') && f['Same Δ as'].startsWith('Figure-eight knot'), 'braids: figure-eight invariants'); }
-  check(await page.isVisible(P + '.kbd-fig') && (await page.$$(P + '.kbd-tab tbody tr')).length === 13, 'braids: diagram and named table');
+  check(await page.isVisible(P + '.kbd-fig') && (await page.$$(P + '.kbd-tab tbody tr')).length === 25, 'braids: diagram and named table');
   const s1 = await size();
   await page.click(P + '.kbd-close'); await page.waitForTimeout(150);
   const s2 = await size(); check(s2[0] < s1[0] && s2[1] < s1[1], 'braids: closure off makes the drawing smaller');

@@ -1,0 +1,323 @@
+---
+// #T1368 Continued fractions: expansions, convergents, Stern-Brocot and Farey, Gauss map and the Khinchin and Levy constants.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cf">
+  <div class="ax-card">
+    <label class="cf-w">Number <input class="cf-in" value="415/93" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Number to expand" /></label>
+    <p class="ax-help">Type a fraction (415/93), a decimal (3.14159), a root (sqrt(61)) or a name: pi, e, phi, sqrt2, sqrt3, cbrt2, ln2.</p>
+    <div class="ax-row"><label class="cf-w">Example <select class="cf-ex" aria-label="Example"></select></label>
+      <label class="cf-w cf-nw">Terms to show <input class="cf-n" inputmode="numeric" value="20" aria-label="Number of terms" /></label></div>
+    <p class="ax-help cf-note" aria-live="polite"></p>
+    <p class="ax-err cf-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="cf-big" aria-live="polite"></div>
+    <div class="ax-seg" role="group" aria-label="View" style="margin-top:12px">
+      <button type="button" data-v="conv" aria-pressed="true">Convergents</button>
+      <button type="button" data-v="tree" aria-pressed="false">Tree and Farey</button>
+      <button type="button" data-v="gauss" aria-pressed="false">Gauss map</button>
+    </div>
+    <div class="cf-view cf-conv">
+      <label class="cf-sl">Zoom to convergent <input type="range" class="cf-z" min="1" max="6" step="1" value="3" /><output class="cf-zo"></output></label>
+      <canvas class="cf-c1" role="img" aria-label="Number line with convergents"></canvas>
+      <canvas class="cf-c2" role="img" aria-label="Error of each convergent"></canvas>
+      <div class="ax-scroll"><table class="cf-tbl"></table></div>
+    </div>
+    <div class="cf-view cf-tree" hidden>
+      <canvas class="cf-c3" role="img" aria-label="Stern-Brocot tree"></canvas>
+      <p class="cf-path ax-help"></p>
+      <label class="cf-sl">Farey order n <input type="range" class="cf-fn" min="1" max="30" step="1" value="5" /><output class="cf-fno"></output></label>
+      <canvas class="cf-c4" role="img" aria-label="Farey sequence"></canvas>
+      <p class="cf-fy ax-help"></p>
+    </div>
+    <div class="cf-view cf-gauss" hidden>
+      <canvas class="cf-c5" role="img" aria-label="Gauss map and cobweb"></canvas>
+      <canvas class="cf-c6" role="img" aria-label="Distribution of partial quotients"></canvas>
+      <div class="ax-row"><button type="button" class="btn secondary small cf-rand">Add 100 random numbers</button><button type="button" class="btn secondary small cf-clr">Use only this number</button></div>
+      <div class="cf-stats"></div>
+    </div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary cf-png">PNG</button>
+      <button type="button" class="btn secondary cf-csv">CSV</button>
+      <button type="button" class="btn secondary cf-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .cf-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 220px; }
+  .cf-w input, .cf-w select { max-width: 100%; font-size: 17px; }
+  .cf-nw { flex: 0 1 9em; }
+  .cf-big { overflow-wrap: anywhere; font-size: 16px; display: grid; gap: 6px; }
+  .cf-big code { font-size: 16px; overflow-wrap: anywhere; white-space: normal; }
+  .cf-view canvas { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cf-sl { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 12px; font-size: 15px; }
+  .cf-sl input { flex: 1 1 10em; accent-color: var(--accent); }
+  .cf-sl output { flex: 0 0 2.5em; }
+  .cf-path, .cf-fy { overflow-wrap: anywhere; }
+  .cf-tbl { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+  .cf-tbl td, .cf-tbl th { border: 1px solid var(--line); padding: 3px 7px; text-align: right; white-space: nowrap; }
+  .cf-tbl td.l { text-align: left; }
+  .cf-stats p { margin: 6px 0; overflow-wrap: anywhere; }
+  .cf-warn { color: var(--bad, #b3261e); font-weight: 600; }
+</style>
+
+<script>
+  import * as CF from '../../lib/sci/continued-fractions';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+  import { niceTicks } from '../../lib/sci/plot';
+
+  type Ex = { id: string; label: string; v: string; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'euclid', label: '415/93: Euclid\'s algorithm', v: '415/93', note: 'A fraction always has a finite expansion: it is Euclid\'s algorithm, with the quotients as the terms. 415/93 = [4; 2, 6, 7].' },
+    { id: 'pi', label: 'π: 22/7, 355/113, ...', v: 'pi', note: 'The convergents 3, 22/7, 333/106, 355/113, 103993/33102 are the famous approximations of π. The big term 292 is why 355/113 is so accurate (error 2.7 × 10⁻⁷ with denominator only 113).' },
+    { id: 'e', label: 'e: a pattern', v: 'e', note: 'e = [2; 1, 2, 1, 1, 4, 1, 1, 6, 1, 1, 8, ...]: a regular pattern that Euler proved.' },
+    { id: 'phi', label: 'Golden ratio: all ones', v: 'phi', note: 'Every term is 1, and the convergents are ratios of Fibonacci numbers 1, 2, 3/2, 5/3, 8/5, ... It is the hardest number to approximate by fractions (the slowest convergence).' },
+    { id: 'sqrt2', label: '√2 = [1; 2, 2, 2, ...]', v: 'sqrt2', note: 'Square roots of whole numbers that are not squares repeat in a cycle (Lagrange). √2 has the period 2; the convergents 3/2, 7/5, 17/12, 41/29 solve x² − 2y² = ±1.' },
+    { id: 'sqrt61', label: '√61: period 11 and Pell', v: 'sqrt(61)', note: 'The period is 11 long. The convergent 1766319049/226153980 is the smallest solution of x² − 61y² = 1 (Fermat\'s challenge, solved by Brahmagupta\'s method).' },
+    { id: 'dec', label: '0.75', v: '0.75', note: '0.75 = 3/4 = [0; 1, 3]. The same number can be written [0; 1, 2, 1] (see the other form).' },
+    { id: 'cbrt', label: '∛2', v: 'cbrt2', note: 'Cube roots have no repeating pattern known, and no known structure: the terms look random.' },
+    { id: 'trunc', label: 'Broken: 3.14159 is not π', v: '3.14159', broken: true, note: 'A typed decimal is a fraction, 314159/100000, so the expansion ends. Only the first few terms agree with π; later terms describe the rounding. The tool marks the terms that the digits can vouch for.' },
+    { id: 'float', label: 'Broken: 0.30000000000000004', v: '0.30000000000000004', broken: true, note: 'The number a computer shows for 0.1 + 0.2. As an exact decimal it is not 3/10, so after [0; 3, 3, ...] you get a huge term: rounding noise, not mathematics.' },
+    { id: 'liou', label: 'Broken: a huge term (Liouville-like)', v: '0.110001000000000000000001', broken: true, note: 'A tiny change makes one term enormous. A huge term means the previous convergent is extremely good: this is how Liouville\'s numbers are very well approximated by fractions.' },
+    { id: 'two', label: 'Two forms: 3/2 = [1; 2] = [1; 1, 1]', v: '3/2', broken: true, note: 'A finite expansion can end in a term greater than 1 or in 1: [1; 2] and [1; 1, 1] are the same number. The tool shows both; the first is the standard one.' },
+  ];
+  const root = document.querySelector('.cf') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const sel = q<HTMLSelectElement>('.cf-ex');
+  EX.forEach((e) => sel.append(new Option(e.label, e.id)));
+
+  type State = { x: CF.Frac; terms: bigint[]; label: string; kind: 'rational' | 'decimal' | 'sqrt' | 'const' | 'cbrt'; sqrtn?: bigint; validTerms: number; digits: number };
+  let S: State | null = null, view = 'conv', text = '', W = 600, pool: bigint[] = [], poolCount = 0;
+  const err = (m: string) => { const e = q('.cf-err'); e.textContent = m; e.hidden = !m; };
+  const dec = (p: bigint, qq: bigint, d = 12) => { const neg = p < 0n; if (neg) p = -p; const s = (p * 10n ** BigInt(d)) / qq, str = s.toString().padStart(d + 1, '0'); return (neg ? '-' : '') + str.slice(0, -d) + '.' + str.slice(-d); };
+  const sci = (v: number) => (v === 0 ? '0' : v.toExponential(2));
+  const bs = (t: bigint[], max: number) => CF.fmtTerms(t, max);
+
+  function parse(raw: string): State {
+    const s = raw.trim().toLowerCase().replace(/\s+/g, '').replace('√', 'sqrt');
+    if (!s) throw new Error('Type a number, such as 415/93, 3.14159, sqrt(61) or pi.');
+    const named: Record<string, string> = { pi: 'pi', 'π': 'pi', e: 'e', phi: 'phi', golden: 'phi', sqrt2: 'sqrt2', sqrt3: 'sqrt3', sqrt5: 'sqrt5', cbrt2: 'cbrt2', ln2: 'ln2', 'sqrt(2)': 'sqrt2', 'sqrt(3)': 'sqrt3', 'sqrt(5)': 'sqrt5' };
+    if (named[s]) { const k = named[s], digits = 150, c = CF.constantTerms(k, digits); const sc = CF.constantScaled(k, digits); return { x: { p: sc, q: 10n ** BigInt(digits) }, terms: c.terms, label: s === 'e' ? 'e' : k === 'pi' ? 'π' : k === 'phi' ? 'golden ratio φ' : k, kind: k.startsWith('sqrt') ? 'sqrt' : 'const', sqrtn: k.startsWith('sqrt') ? BigInt(k.slice(4)) : undefined, validTerms: c.terms.length, digits }; }
+    const m = /^sqrt\((\d+)\)$/.exec(s) || /^sqrt(\d+)$/.exec(s);
+    if (m) {
+      const n = BigInt(m[1]); if (n > 10n ** 12n) throw new Error('Keep n at most 10^12 for square roots.');
+      const r = CF.cfSqrt(n); const len = r.square ? 1 : Math.min(400, Math.max(60, r.period.length * 3 + 2));
+      const terms = r.square ? [r.a0] : CF.sqrtTerms(n, len);
+      const x = r.square ? { p: r.a0, q: 1n } : CF.evalCF(terms);
+      return { x, terms, label: `√${n}`, kind: 'sqrt', sqrtn: n, validTerms: terms.length, digits: 0 };
+    }
+    const c = /^cbrt\((\d+)\)$/.exec(s);
+    if (c && c[1] === '2') return parse('cbrt2');
+    if (/^[a-z]/.test(s)) throw new Error('I do not know "' + raw.trim() + '". Try pi, e, phi, sqrt2, sqrt(61), cbrt2, ln2, a fraction like 22/7 or a decimal.');
+    let x: CF.Frac;
+    try { x = CF.parseNumber(s); } catch (e) { throw new Error((e as Error).message === 'zero denominator' ? 'The denominator is 0: a fraction needs a non-zero bottom.' : 'Could not read "' + raw.trim() + '" as a number. Use a fraction (22/7), a decimal (0.75) or a name (pi, e, sqrt(2)).'); }
+    if (x.p.toString().length > 2000 || x.q.toString().length > 2000) throw new Error('That number has too many digits (keep it under 2000).');
+    const terms = CF.cfRational(x.p, x.q);
+    const digits = /[.e]/.test(s) ? (s.split('e')[0].split('.')[1] ?? '').length : 0;
+    const dig = /[.e]/.test(s);
+    const cv = CF.convergents(terms); let valid = terms.length; if (dig) { const lim = 10n ** BigInt(Math.max(1, digits)); valid = cv.findIndex((c2) => c2.q * c2.q * 2n > lim); if (valid < 0) valid = terms.length; valid = Math.max(1, valid); }
+    return { x, terms, label: s, kind: dig ? 'decimal' : 'rational', validTerms: valid, digits };
+  }
+
+  function loadExample(id: string) { const e = EX.find((x) => x.id === id)!; q<HTMLInputElement>('.cf-in').value = e.v; q('.cf-note').textContent = (e.broken ? 'Broken case. ' : '') + e.note; sel.value = id; run(); }
+  function run() {
+    try { S = parse(q<HTMLInputElement>('.cf-in').value); err(''); } catch (e) { err((e as Error).message); S = null; text = ''; q('.cf-big').textContent = ''; q('.cf-tbl').innerHTML = ''; return; }
+    pool = []; poolCount = 0;
+    const n = Math.max(1, Math.min(200, Math.floor(Number(q<HTMLInputElement>('.cf-n').value)) || 20));
+    const st = S, shown = Math.min(n, st.terms.length);
+    const big = q('.cf-big'); big.innerHTML = '';
+    const line = (t: string, cls = '') => { const p = document.createElement('code'); p.textContent = t; if (cls) p.className = cls; big.append(p); };
+    if (st.kind === 'sqrt' && st.sqrtn !== undefined) {
+      const r = CF.cfSqrt(st.sqrtn);
+      if (r.square) line(`${st.label} = ${r.a0}, a whole number: the expansion ends at once.`);
+      else { line(`${st.label} = [${r.a0}; (${r.period.join(', ')}) repeating]   period ${r.period.length}`); const pl = CF.pell(st.sqrtn); if (pl) line(`Pell: the smallest solution of x² − ${st.sqrtn}y² = 1 is x = ${pl.x}, y = ${pl.y}.`); }
+    }
+    line(`${st.label} = ${bs(st.terms, shown)}`);
+    if (st.kind === 'rational' || st.kind === 'decimal') { const alt = CF.altForm(st.terms); if (alt.length !== st.terms.length && st.terms.length > 1) line(`The same number, other form: ${bs(alt, 40)}`); if (st.terms.length === 1) line('A whole number: the expansion is just one term.'); }
+    line(`Value ≈ ${dec(st.x.p, st.x.q, 15)}   (${st.terms.length} term${st.terms.length === 1 ? '' : 's'} in all)`);
+    if (st.kind === 'decimal' && st.validTerms < st.terms.length) line(`The digits you typed pin down only the first ${st.validTerms} term${st.validTerms === 1 ? '' : 's'}; later terms describe the finite decimal itself, not the number you may have meant.`, 'cf-warn');
+    if ((st.kind === 'const' || st.kind === 'sqrt') && st.digits) line(`Computed from ${st.digits} digits; only the first ${st.validTerms} terms are reliable and only those are listed.`);
+    const mx = st.terms.slice(1).reduce((a, b) => (b > a ? b : a), 0n); if (mx >= 1000n) line(`One huge term (${mx.toString().length > 12 ? mx.toString().slice(0, 12) + '…' : mx}): the convergent before it is an unusually good approximation.`, 'cf-warn');
+    const zs = q<HTMLInputElement>('.cf-z'); zs.max = String(Math.max(1, st.terms.length - 1)); if (Number(zs.value) > Number(zs.max)) zs.value = zs.max; if (Number(zs.value) < 1) zs.value = String(Math.min(3, Number(zs.max)));
+    table(shown); text = big.textContent ?? '';
+    q('.cf-zo').textContent = zs.value; q('.cf-fno').textContent = q<HTMLInputElement>('.cf-fn').value;
+    paint();
+  }
+  let rows: (string | number)[][] = [];
+  function table(shown: number) {
+    const st = S!, cv = CF.convergents(st.terms).slice(0, shown);
+    const t = q<HTMLTableElement>('.cf-tbl'); rows = [['k', 'a_k', 'p', 'q', 'decimal', 'error', 'q^2 * error']];
+    let h = '<thead><tr><th>k</th><th>term</th><th>convergent p/q</th><th>decimal</th><th>error</th><th>q² × error</th></tr></thead><tbody>';
+    for (const c of cv) {
+      const ps = c.p.toString(), qs = c.q.toString(), e = CF.approxError(st.x, c.p, c.q), qe = e * Number(c.q) * Number(c.q);
+      const shortP = ps.length > 14 ? ps.slice(0, 6) + '…' + ps.slice(-4) : ps, shortQ = qs.length > 14 ? qs.slice(0, 6) + '…' + qs.slice(-4) : qs;
+      h += `<tr><td>${c.k}</td><td>${c.a}</td><td class="l">${shortP}/${shortQ}</td><td class="l">${dec(c.p, c.q, 10)}</td><td>${sci(e)}</td><td>${Number.isFinite(qe) ? (qe === 0 ? '0' : qe.toPrecision(3)) : '—'}</td></tr>`;
+      rows.push([c.k, String(c.a), ps, qs, dec(c.p, c.q, 15), e, qe]);
+    }
+    t.innerHTML = h + '</tbody>';
+  }
+
+  // ---------- drawing ----------
+  function ctxOf(c: HTMLCanvasElement, hFrac: number) {
+    W = Math.max(260, Math.min(680, Math.round(c.parentElement!.clientWidth - 2))); const H = Math.round(W * hFrac), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; const x = c.getContext('2d')!; x.setTransform(dpr, 0, 0, dpr, 0, 0); return { x, w: W, h: H };
+  }
+  const val = (p: bigint, qq: bigint) => Number(p * 10n ** 18n / qq) / 1e18;
+  function drawLine(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    if (!S) return;
+    const st = S, cv = CF.convergents(st.terms), k = Math.min(cv.length - 1, Math.max(1, Number(q<HTMLInputElement>('.cf-z').value) || 1));
+    const xv = val(st.x.p, st.x.q);
+    // window: from the error of convergent k-1
+    const ref = CF.approxError(st.x, cv[k - 1].p, cv[k - 1].q), half = ref * 1.25 || 1e-3;
+    const lo = xv - half, hi = xv + half, X = (v: number) => 14 + ((v - lo) / (hi - lo)) * (w - 28), yAx = h * 0.55;
+    x.strokeStyle = pal.muted; x.lineWidth = 1.5; x.beginPath(); x.moveTo(8, yAx); x.lineTo(w - 8, yAx); x.stroke();
+    x.font = '11px system-ui, sans-serif'; x.fillStyle = pal.muted; x.textAlign = 'center'; x.textBaseline = 'top';
+    for (const t of niceTicks(lo, hi, 4)) { const px = X(t); if (px < 20 || px > w - 20) continue; x.beginPath(); x.moveTo(px, yAx - 4); x.lineTo(px, yAx + 4); x.stroke(); x.fillText(String(+t.toPrecision(10)), px, yAx + 7); }
+    // exact value
+    x.strokeStyle = pal.ink; x.lineWidth = 2.4; x.beginPath(); x.moveTo(X(xv), yAx - 38); x.lineTo(X(xv), yAx + 6); x.stroke();
+    x.fillStyle = pal.ink; x.font = '600 12px system-ui, sans-serif'; x.textBaseline = 'bottom'; x.fillText(st.label.length > 16 ? 'x' : st.label, X(xv), yAx - 40);
+    // convergents near the window
+    const near = cv.filter((c) => Math.abs(val(c.p, c.q) - xv) <= half * 1.0001 || c.k === k - 1);
+    near.slice(0, 40).forEach((c, i) => {
+      const v = val(c.p, c.q), px = X(v), above = c.k % 2 === 0; if (px < 4 || px > w - 4) return;
+      x.fillStyle = above ? pal.accent : pal.accent2; x.beginPath(); x.arc(px, yAx, 5.5, 0, 7); x.fill();
+      if (c.k < k - 2 || c.k > k + 1) return;
+      x.font = '600 11.5px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = above ? 'bottom' : 'top';
+      const ps = c.p.toString().length > 7 ? c.p.toString().slice(0, 4) + '…' : c.p.toString(), qs = c.q.toString().length > 7 ? c.q.toString().slice(0, 4) + '…' : c.q.toString();
+      x.fillText(`${ps}/${qs}`, Math.max(30, Math.min(w - 30, px)), above ? yAx - 8 - (i % 2) * 14 : yAx + 22 + (i % 2) * 14); void i;
+    });
+    x.fillStyle = pal.muted; x.font = '11.5px system-ui, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
+    x.fillText('blue: below the value, orange: above', 8, 6, w - 16);
+  }
+  function drawErr(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h); if (!S) return;
+    const st = S, cv = CF.convergents(st.terms).slice(0, Math.min(60, Math.max(2, Math.floor(Number(q<HTMLInputElement>('.cf-n').value) || 20))));
+    const pts = cv.map((c) => ({ k: c.k, e: Math.log10(Math.max(1e-300, CF.approxError(st.x, c.p, c.q) || 1e-300)), g: -2 * Math.log10(Number(c.q) || 1) })).filter((p) => cv.length > 1);
+    if (pts.length < 2) { x.fillStyle = pal.muted; x.font = '13px system-ui, sans-serif'; x.fillText('Too few terms to draw the error.', 10, 24); return; }
+    const exact = st.kind === 'rational' || st.kind === 'decimal';
+    const finite = pts.filter((p) => p.e > -299), lo = Math.min(...finite.map((p) => Math.min(p.e, p.g))) - 0.5, hi = Math.max(...finite.map((p) => p.e)) + 0.5;
+    const X = (k: number) => 40 + (k / Math.max(1, pts.length - 1)) * (w - 52), Y = (v: number) => 10 + ((hi - v) / (hi - lo)) * (h - 36);
+    x.strokeStyle = pal.grid; x.lineWidth = 1; x.fillStyle = pal.muted; x.font = '11px system-ui, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    for (const t of niceTicks(lo, hi, 4)) { x.beginPath(); x.moveTo(40, Y(t)); x.lineTo(w - 8, Y(t)); x.stroke(); x.fillText('1e' + Math.round(t), 36, Y(t)); }
+    x.textAlign = 'center'; x.textBaseline = 'top'; for (let k = 0; k < pts.length; k += Math.max(1, Math.ceil(pts.length / 10))) x.fillText(String(k), X(k), h - 22);
+    x.strokeStyle = pal.muted; x.setLineDash([4, 4]); x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(X(i), Y(p.g)) : x.moveTo(X(i), Y(p.g)))); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = pal.accent; x.lineWidth = 2.2; x.beginPath(); let pen = false; pts.forEach((p, i) => { if (p.e <= -299) { pen = false; return; } if (pen) x.lineTo(X(i), Y(p.e)); else x.moveTo(X(i), Y(p.e)); pen = true; }); x.stroke();
+    x.fillStyle = pal.accent; pts.forEach((p, i) => { if (p.e > -299) { x.beginPath(); x.arc(X(i), Y(p.e), 3, 0, 7); x.fill(); } });
+    x.fillStyle = pal.muted; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText('Error of each convergent (solid) and 1/q² (dashed), log scale' + (exact ? '; the last one is exact' : ''), 44, h - 2, w - 52);
+  }
+  const lab = (p: number, qq: number) => (qq === 0 ? '1/0' : `${p}/${qq}`);
+  function drawTree(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h); if (!S) return;
+    const depth = w < 420 ? 4 : 5, rowsT = CF.sternBrocotRows(depth);
+    // path of the current number in the tree
+    let path = ''; const xr = S.x; if (xr.p > 0n && xr.q > 0n) { path = S.kind === 'sqrt' || S.kind === 'const' ? '' : CF.sternBrocotPath(xr.p, xr.q); }
+    let pathMoves = path; if (!pathMoves) { let m = ''; S.terms.slice(0, 14).forEach((a, i) => { m += (i % 2 === 0 ? 'R' : 'L').repeat(Number(a > 60n ? 60n : a)); }); pathMoves = m; }
+    // locate node of path at each depth
+    let cur: [number, number] = [1, 1]; const onPath = new Set<string>(['1/1']); let lo: [number, number] = [0, 1], hi: [number, number] = [1, 0];
+    for (const ch of pathMoves.slice(0, depth - 1)) { if (ch === 'R') lo = cur; else hi = cur; cur = CF.mediant(lo, hi); onPath.add(cur.join('/')); }
+    const rh = (h - 30) / depth;
+    x.font = '600 12px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const pos = new Map<string, [number, number]>();
+    rowsT.forEach((row, d) => {
+      row.forEach((fr, i) => { const px = ((i + 0.5) / row.length) * w, py = 18 + d * rh + rh / 2; pos.set(fr.join('/'), [px, py]); });
+    });
+    // edges: each fraction connects to its parent (the mediant that created it): parent has the smaller height on the same side
+    rowsT.forEach((row, d) => row.forEach((fr) => {
+      if (d === 0) return;
+      const me = pos.get(fr.join('/'))!; let best: [number, number] | null = null, bd = 1e9;
+      for (const cand of rowsT[d - 1]) { const pp = pos.get(cand.join('/'))!; const dd = Math.abs(pp[0] - me[0]); if (dd < bd && ((cand[0] * fr[1] - cand[1] * fr[0]) !== 0)) { bd = dd; best = pp; } }
+      if (best) { x.strokeStyle = onPath.has(fr.join('/')) ? pal.accent : pal.grid; x.lineWidth = onPath.has(fr.join('/')) ? 2.4 : 1.2; x.beginPath(); x.moveTo(best[0], best[1]); x.lineTo(me[0], me[1]); x.stroke(); }
+    }));
+    rowsT.forEach((row) => row.forEach((fr) => { const [px, py] = pos.get(fr.join('/'))!, on = onPath.has(fr.join('/')); const t = lab(fr[0], fr[1]), tw = x.measureText(t).width + 8; x.fillStyle = on ? pal.accent : pal.bg; x.strokeStyle = on ? pal.accent : pal.muted; x.lineWidth = 1; x.beginPath(); x.roundRect(px - tw / 2, py - 10, tw, 20, 6); x.fill(); x.stroke(); x.fillStyle = on ? (pal.bg) : pal.ink; x.fillText(t, px, py); }));
+    x.fillStyle = pal.muted; x.font = '11.5px system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('Stern–Brocot tree: every positive fraction appears once, in lowest terms', 6, 8);
+    const pe = q('.cf-path');
+    if (path) { const runs = CF.pathRuns(path); pe.textContent = `Path to ${S.x.p}/${S.x.q} from 1/1: ${path.length > 120 ? path.slice(0, 120) + '…' : path}. Run lengths ${runs.join(', ')}: they are the continued fraction ${bs(S.terms, 12)} (the first term counts the R moves, the last is one less).`; }
+    else pe.textContent = `Path (first moves): ${pathMoves.slice(0, 80)}${pathMoves.length > 80 ? '…' : ''}. Each term a_k is a run of a_k steps: right, left, right, ... So the expansion ${bs(S.terms, 12)} is a walk down the tree.`;
+    if (S.x.p <= 0n) pe.textContent = 'The tree holds positive fractions: type a positive number to see its path.';
+  }
+  function drawFarey(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const n = Math.max(1, Math.min(30, Number(q<HTMLInputElement>('.cf-fn').value) || 5)), F = CF.farey(n);
+    const X = (v: number) => 14 + v * (w - 28), y0 = h * 0.62;
+    x.strokeStyle = pal.muted; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(0), y0); x.lineTo(X(1), y0); x.stroke();
+    F.forEach(([a, b], i) => { const px = X(a / b), tall = 22 - Math.min(15, b * 0.6); x.strokeStyle = pal.accent; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, y0 - tall - 6); x.lineTo(px, y0 + 6); x.stroke(); if (n <= 8 || b <= 3 && n <= 14) { x.fillStyle = pal.ink; x.font = '11px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(`${a}/${b}`, px, y0 + 10 + (i % 2) * 13); } });
+    if (S && S.x.p >= 0n && S.x.p <= S.x.q) { const v = val(S.x.p, S.x.q); x.fillStyle = pal.accent2; x.beginPath(); x.arc(X(v), y0 - 36, 5, 0, 7); x.fill(); x.fillStyle = pal.muted; x.font = '11px system-ui, sans-serif'; x.textBaseline = 'bottom'; x.textAlign = 'center'; x.fillText('your number', X(v), y0 - 42); }
+    q('.cf-fy').textContent = `Farey sequence F${n} has ${F.length} fractions (1 + φ(1) + … + φ(${n})). Neighbours a/b, c/d satisfy c·b − a·d = 1, and a new fraction between them is the mediant (a + c)/(b + d), exactly what the Stern–Brocot tree does.${n <= 8 ? ' F' + n + ' = ' + F.map((f) => f.join('/')).join(', ') + '.' : ''}`;
+  }
+  function stats() {
+    const st = S; const box = q('.cf-stats'); box.innerHTML = '';
+    const all = pool.length ? pool : (st?.terms ?? []);
+    const add = (t: string, cls = '') => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; box.append(p); };
+    if (all.length < 2) { add('Not enough terms. A whole number or a very short fraction has none to average.', 'cf-warn'); return; }
+    const h = CF.histogram(all, 10), gm = CF.geometricMean(all);
+    add(`${pool.length ? `${poolCount} random decimals of 800 digits, ${h.total} terms` : `${h.total} term${h.total === 1 ? '' : 's'} of this number`}: share of 1s ${(100 * h.counts[0] / h.total).toFixed(2)} % (Gauss–Kuzmin ${(100 * CF.gaussKuzmin(1)).toFixed(2)} %), of 2s ${(100 * h.counts[1] / h.total).toFixed(2)} % (${(100 * CF.gaussKuzmin(2)).toFixed(2)} %), of 3s ${(100 * h.counts[2] / h.total).toFixed(2)} % (${(100 * CF.gaussKuzmin(3)).toFixed(2)} %).`);
+    add(`Geometric mean of the terms: ${gm.toFixed(4)}. For almost every number it tends to Khinchin's constant K = ${CF.KHINCHIN.toFixed(6)}.`);
+    if (!pool.length && st) { const lv = CF.levyEstimate(st.terms.slice(0, st.validTerms)); add(`q_n^(1/n) = ${Number.isFinite(lv) ? lv.toFixed(4) : '—'}; for almost every number it tends to Lévy's constant e^(π²/(12 ln 2)) = ${CF.LEVY.toFixed(6)}.`); }
+    if (st && !pool.length && (st.kind === 'rational')) add('A fraction has finitely many terms, so these limits are only a rough guide; they describe typical irrational numbers.', 'cf-warn');
+    if (st && !pool.length && (st.kind === 'sqrt' || st?.label.startsWith('golden'))) add('Special numbers can break the pattern: square roots repeat forever (so the average is a fixed value, not K), and the golden ratio has geometric mean 1.', 'cf-warn');
+    if (!pool.length && st && (st.terms.length < 40)) add('Only a few terms are available, so the averages are noisy. Add random numbers for a smooth picture.');
+  }
+  function drawGauss(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const m = 26, s = Math.min(w, h) - m - 6, X = (v: number) => m + v * s, Y = (v: number) => 6 + (1 - v) * s;
+    x.strokeStyle = pal.grid; x.lineWidth = 1; x.strokeRect(X(0), Y(1), s, s);
+    x.strokeStyle = pal.muted; x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(1), Y(1)); x.stroke();
+    x.strokeStyle = pal.ink; x.lineWidth = 1.8;
+    x.lineWidth = 1.2; for (let k = 1; k <= 10; k++) { x.beginPath(); for (let j = 0; j <= 80; j++) { const v = 1 / (k + 1) + ((1 / k - 1 / (k + 1)) * j) / 80; const gv = CF.gauss(v === 1 / k ? v * 0.999999 : v); if (j === 0) x.moveTo(X(v), Y(Math.min(1, gv))); else x.lineTo(X(v), Y(Math.min(1, gv))); } x.stroke(); }
+    x.fillStyle = pal.muted; x.font = '11px system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText('0', X(0), Y(0) + 3); x.fillText('1', X(1), Y(0) + 3); x.textAlign = 'right'; x.textBaseline = 'middle'; x.fillText('1', X(0) - 4, Y(1));
+    if (S) { // cobweb of the number: iterate x -> frac(1/x) with exact fractions
+      let p = S.x.p % S.x.q, qq = S.x.q; if (p < 0n) p += qq;
+      let cur = val(p, qq); x.strokeStyle = pal.accent; x.lineWidth = 2.2; x.beginPath(); x.moveTo(X(cur), Y(0));
+      for (let i = 0; i < 9 && p > 0n; i++) { const nxt = qq % p, a = qq / p; const g = val(nxt, p); x.lineTo(X(cur), Y(g)); x.lineTo(X(g), Y(g)); cur = g; [p, qq] = [nxt, p]; void a; if (nxt === 0n) break; }
+      x.stroke();
+    }
+    x.fillStyle = pal.muted; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('G(x) = frac(1/x), cobweb of your number', m + 6, 10, w - m - 12);
+  }
+  function drawHist(x: CanvasRenderingContext2D, w: number, h: number, pal: ReturnType<typeof pagePalette>) {
+    x.fillStyle = pal.bg; x.fillRect(0, 0, w, h);
+    const all = pool.length ? pool : (S?.terms ?? []); const hs = CF.histogram(all, 10);
+    const bw = (w - 50) / 10, base = h - 28, top = 18, mx = 0.5;
+    const Y = (v: number) => base - (v / mx) * (base - top);
+    x.strokeStyle = pal.grid; x.fillStyle = pal.muted; x.font = '11px system-ui, sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+    for (const t of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) { x.beginPath(); x.moveTo(40, Y(t)); x.lineTo(w - 6, Y(t)); x.stroke(); x.fillText(Math.round(t * 100) + '%', 36, Y(t)); }
+    x.textAlign = 'center'; x.textBaseline = 'top';
+    for (let i = 0; i < 10; i++) {
+      const gx = 44 + i * bw, share = hs.total ? hs.counts[i] / hs.total : 0, gk = CF.gaussKuzmin(i + 1);
+      x.fillStyle = pal.accent; x.fillRect(gx + bw * 0.12, Y(share), bw * 0.34, base - Y(share));
+      x.fillStyle = pal.accent2; x.fillRect(gx + bw * 0.5, Y(gk), bw * 0.34, base - Y(gk));
+      x.fillStyle = pal.muted; x.fillText(String(i + 1), gx + bw / 2, base + 4);
+    }
+    x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = pal.accent; x.fillText('■ your terms', 46, 2); x.fillStyle = pal.accent2; x.fillText('■ Gauss–Kuzmin law log₂(1 + 1/(m(m+2)))', 130, 2, w - 140);
+  }
+  function paint() {
+    if (!S) return; const pal = pagePalette();
+    if (view === 'conv') { let c = ctxOf(q('.cf-c1'), 0.42); drawLine(c.x, c.w, c.h, pal); c = ctxOf(q('.cf-c2'), 0.45); drawErr(c.x, c.w, c.h, pal); }
+    else if (view === 'tree') { let c = ctxOf(q('.cf-c3'), 0.7); drawTree(c.x, c.w, c.h, pal); c = ctxOf(q('.cf-c4'), 0.3); drawFarey(c.x, c.w, c.h, pal); }
+    else { let c = ctxOf(q('.cf-c5'), 0.75); drawGauss(c.x, c.w, c.h, pal); c = ctxOf(q('.cf-c6'), 0.5); drawHist(c.x, c.w, c.h, pal); stats(); }
+  }
+  // ---------- events ----------
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.cf-in')) { q('.cf-note').textContent = ''; run(); } else if (t.matches('.cf-n')) run(); else if (t.matches('.cf-z')) { q('.cf-zo').textContent = (t as HTMLInputElement).value; paint(); } else if (t.matches('.cf-fn')) { q('.cf-fno').textContent = (t as HTMLInputElement).value; paint(); } });
+  root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v!; root.querySelectorAll<HTMLElement>('[data-v]').forEach((o) => o.setAttribute('aria-pressed', String(o === b))); for (const k of ['conv', 'tree', 'gauss']) q('.cf-' + k).hidden = k !== view; paint(); }));
+  q('.cf-rand').addEventListener('click', () => { if (!pool.length) pool = [0n]; const base = poolCount; for (let i = 0; i < 100; i++) { const r = CF.randomDecimal(1000 + base + i, 800); for (const a of CF.cfRational(r.p, r.q).slice(1)) pool.push(a); } poolCount += 100; paint(); });
+  q('.cf-clr').addEventListener('click', () => { pool = []; poolCount = 0; paint(); });
+  q('.cf-csv').addEventListener('click', () => { if (rows.length) save(new Blob([csv(rows)], { type: 'text/csv' }), 'continued-fraction.csv', 'text/csv'); });
+  q('.cf-copy').addEventListener('click', async () => { const b = q('.cf-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.cf-png').addEventListener('click', () => {
+    const list = view === 'conv' ? ['.cf-c1', '.cf-c2'] : view === 'tree' ? ['.cf-c3', '.cf-c4'] : ['.cf-c5', '.cf-c6'];
+    const cs = list.map((s) => q<HTMLCanvasElement>(s)), w = Math.max(...cs.map((c) => c.width)), h = cs.reduce((a, c) => a + c.height, 0) + 80;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+    let y = 80; for (const k of cs) { x.drawImage(k, 0, y); y += k.height; }
+    x.fillStyle = '#000'; x.font = '600 28px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`Continued fraction of ${S?.label ?? ''}   (fibub.com)`, 14, 40);
+    c.toBlob((b) => { if (b) save(b, 'continued-fraction.png', 'image/png'); });
+  });
+  new ResizeObserver(() => paint()).observe(q('.cf-conv'));
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('euclid');
+</script>

@@ -1,0 +1,253 @@
+---
+// #T1399 Collatz dynamics: orbits of any size, stopping times and peaks, the tree of reverse paths, variants and cycles, and the smooth extension.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cd">
+  <div class="ax-card">
+    <label class="cd-w">Example <select class="cd-ex" aria-label="Example"></select></label>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="cd-w cd-sm">Start n <input class="cd-n" inputmode="numeric" value="27" spellcheck="false" autocomplete="off" aria-label="Start number n" /></label>
+      <label class="cd-w cd-xs">a <input class="cd-a" inputmode="numeric" value="3" aria-label="Multiplier a" /></label>
+      <label class="cd-w cd-xs">b <input class="cd-b" inputmode="numeric" value="1" aria-label="Added number b" /></label>
+    </div>
+    <p class="ax-help">The rule: if n is even, halve it; if n is odd, replace it by a×n + b. The classic Collatz problem is a = 3, b = 1. Any whole number n from 1 up, even one with hundreds of digits.</p>
+    <p class="ax-help cd-note" aria-live="polite"></p>
+    <p class="ax-err cd-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="cd-facts" aria-live="polite"></div>
+    <div class="ax-seg" role="group" aria-label="View" style="margin-top:12px">
+      <button type="button" data-v="orbit" aria-pressed="true">Orbit</button>
+      <button type="button" data-v="all" aria-pressed="false">1 to N</button>
+      <button type="button" data-v="tree" aria-pressed="false">Tree</button>
+      <button type="button" data-v="cyc" aria-pressed="false">Cycles</button>
+      <button type="button" data-v="smooth" aria-pressed="false">Smooth</button>
+    </div>
+    <div class="cd-view cd-orbit">
+      <canvas class="cd-c1" role="img" aria-label="Orbit of the start number, height on a log scale"></canvas>
+      <p class="ax-help cd-trace1">Height on a log scale (each gridline is ten times higher). Tap or slide to read a step.</p>
+      <div class="ax-scroll"><p class="cd-list"></p></div>
+    </div>
+    <div class="cd-view cd-all" hidden>
+      <label class="cd-w cd-sm">Start numbers 1 to N <select class="cd-N" aria-label="N"><option value="1000">1,000</option><option value="10000" selected>10,000</option><option value="100000">100,000</option><option value="1000000">1,000,000 (classic rule only)</option></select></label>
+      <canvas class="cd-c2" role="img" aria-label="Steps to reach 1 for every start number"></canvas>
+      <canvas class="cd-c3" role="img" aria-label="Highest value reached for every start number, log scale"></canvas>
+      <p class="ax-help cd-trace2">Tap a graph to read the start number under your finger.</p>
+      <p class="cd-stats"></p>
+    </div>
+    <div class="cd-view cd-tree" hidden>
+      <label class="cd-sl">Reverse steps from 1 <input type="range" class="cd-d" min="1" max="22" step="1" value="12" /><output class="cd-do"></output></label>
+      <canvas class="cd-c4" role="img" aria-label="Tree of numbers that reach 1, drawn by number of steps"></canvas>
+      <p class="ax-help cd-trace4">Every node is a number; the number below it is the one it turns into. Orange nodes are odd (they came from the 3n+1 step), blue are even.</p>
+      <p class="cd-levels"></p>
+    </div>
+    <div class="cd-view cd-cyc" hidden>
+      <p class="cd-cycles"></p>
+      <label class="cd-w cd-sm">Search starts 1 to <input class="cd-L" inputmode="numeric" value="200" aria-label="Search limit" /></label>
+    </div>
+    <div class="cd-view cd-smooth" hidden>
+      <p class="ax-help">The formula f(z) = (2 + 7z − (2 + 5z)·cos(πz)) / 4 gives n/2 for even n and 3n+1 for odd n, and fills in every number between (Letherman, Schleicher and Wood, 1999). The classic rule only; a and b are ignored here.</p>
+      <canvas class="cd-c5" role="img" aria-label="The smooth extension on the real line"></canvas>
+      <canvas class="cd-c6" role="img" aria-label="Escape picture of the smooth extension on the complex plane"></canvas>
+      <p class="ax-help cd-trace6">Tap the lower picture to start an orbit at a complex number. Colour: steps until it flies off (dark: it stays near the real line for 60 steps).</p>
+    </div>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary cd-png">PNG</button>
+      <button type="button" class="btn secondary cd-csv">CSV</button>
+      <button type="button" class="btn secondary cd-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .cd-w { display: flex; flex-direction: column; font-weight: 600; min-width: 0; flex: 1 1 200px; }
+  .cd-w input, .cd-w select { max-width: 100%; font-size: 17px; }
+  .cd-sm { flex: 1 1 12em; } .cd-xs { flex: 0 1 5.5em; }
+  .cd-facts { display: grid; gap: 6px; font-size: 16px; overflow-wrap: anywhere; }
+  .cd-facts p, .cd-view p { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .cd-view canvas { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; }
+  .cd-sl { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 12px; font-size: 15px; }
+  .cd-sl input { flex: 1 1 10em; accent-color: var(--accent); }
+  .cd-sl output { flex: 0 0 2.5em; }
+  .cd-warn { color: var(--bad, #b3261e); font-weight: 600; }
+  .cd-list { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .cd-view .cd-w { margin-top: 10px; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/collatz-dynamics';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Ex = { id: string; label: string; n: string; a?: string; b?: string; view?: string; note: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'n27', label: '27: 111 steps, climbs to 9232', n: '27', note: 'A small start with a long, wild orbit: it climbs to 9232 before it falls to 1, though it only began at 27.' },
+    { id: 'n97', label: '97: 118 steps', n: '97', note: 'The longest orbit of any start below 100.' },
+    { id: 'n871', label: '871: longest below 1000', n: '871', note: '178 steps, reaching 190996.' },
+    { id: 'pow', label: '2^100: a straight drop', n: '1267650600228229401496703205376', note: 'A power of two only halves, so it takes exactly 100 steps. Big integers are exact here: no rounding.' },
+    { id: 'big', label: '989345275647: 1348 steps', n: '989345275647', note: 'The smallest start with 1348 steps. Numbers this size need exact big-integer arithmetic.' },
+    { id: 'all', label: 'Every start up to N: bands', n: '27', view: 'all', note: 'Thousands of starts, each landing on 1, in clear bands of step counts. Nobody has proved that all of them do.' },
+    { id: 'tree', label: 'The tree of reverse paths', n: '27', view: 'tree', note: 'Run the rule backwards from 1: each number n has the parent 2n and, when (n-1)/3 is an odd whole number, a second parent. Every start up to 2^68 has been checked to land somewhere in this tree.' },
+    { id: 'grow', label: 'Broken: 5x+1 grows forever (7)', n: '7', a: '5', b: '1', broken: true, note: 'With 5n+1 the odd steps multiply by 5 but the even steps only halve: on average the orbit grows. 7 reaches 10^20 and keeps going; a few starts (1, 13, 17) fall into cycles, but most seem to escape. Nobody can prove any one of them does.' },
+    { id: 'cyc5', label: 'Broken: 5x+1 from 13 loops', n: '13', a: '5', b: '1', broken: true, note: 'Not every orbit reaches 1: 13 enters a loop of length 10 and never leaves.' },
+    { id: 'm3', label: 'Broken: 3x-1 has three cycles', n: '17', a: '3', b: '-1', view: 'cyc', broken: true, note: 'With 3n-1 the orbits settle into one of three loops, through 1, 5 and 17 (length 2, 5, 18). So "always reaches 1" is false for this rule; the classic rule is the special case nobody can settle.' },
+    { id: 'b0', label: 'Broken: a=3, b=0 grows', n: '5', a: '3', b: '0', broken: true, note: 'With b = 0 an odd n becomes 3n, which is odd again for odd n: from 5, the orbit 5, 15, 45, ... multiplies forever. A tiny change to the rule destroys the pattern.' },
+    { id: 'smooth', label: 'The smooth extension to complex numbers', n: '27', view: 'smooth', note: 'One formula that matches the rule on whole numbers and works for every real and complex number. On the real line it gives a smooth curve; in the plane the orbits fly off except along a narrow, fractal-edged region.' },
+  ];
+  const root = document.querySelector('.cd') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const sel = q<HTMLSelectElement>('.cd-ex'); EX.forEach((e) => sel.append(new Option(e.label, e.id)));
+  let view = 'orbit', rule: C.Rule = { a: 3n, b: 1n }, start = 27n, O: C.Orbit | null = null, text = '', rows: (string | number)[][] = [], W = 600, zc: [number, number] = [2.6, 0.5];
+  const err = (m: string) => { const e = q('.cd-err'); e.textContent = m; e.hidden = !m; };
+  const classic = () => rule.a === 3n && rule.b === 1n;
+  const log10 = (v: bigint) => { const s = (v < 0n ? -v : v).toString(); return s.length <= 15 ? Math.log10(Number(s) || 1) : s.length - 1 + Math.log10(Number(s.slice(0, 15)) / 1e14); };
+  const short = (v: bigint) => { const s = v.toString(); return s.length > 26 ? `${s.slice(0, 8)}…${s.slice(-6)} (${s.length} digits)` : s; };
+
+  function readInputs(): boolean {
+    const ns = q<HTMLInputElement>('.cd-n').value.trim().replace(/[,_\s]/g, ''), as = q<HTMLInputElement>('.cd-a').value.trim(), bs = q<HTMLInputElement>('.cd-b').value.trim();
+    if (!/^\d+$/.test(ns) || BigInt(ns) < 1n) { err('Start with a whole number from 1 up, such as 27.'); return false; }
+    if (ns.length > 300) { err('Keep the start number under 300 digits.'); return false; }
+    if (!/^\d+$/.test(as) || Number(as) < 1 || Number(as) > 999) { err('a must be a whole number from 1 to 999 (the classic problem uses 3).'); return false; }
+    if (!/^-?\d+$/.test(bs) || Math.abs(Number(bs)) > 999) { err('b must be a whole number from -999 to 999 (the classic problem uses 1).'); return false; }
+    start = BigInt(ns); rule = { a: BigInt(as), b: BigInt(bs) }; err(''); return true;
+  }
+  function facts() {
+    const box = q('.cd-facts'); box.innerHTML = ''; const lines: string[] = [];
+    const add = (t: string, cls = '') => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; box.append(p); lines.push(t); };
+    const o = (O = C.orbit(start, rule, 6000, 400)); const rn = `${rule.a}n ${rule.b < 0n ? '−' : '+'} ${rule.b < 0n ? -rule.b : rule.b}`;
+    const evens = o.path.slice(0, -1).filter((v) => v % 2n === 0n).length, odds = o.path.length - 1 - evens;
+    if (o.end === 'one') add(`n = ${short(start)}: reaches 1 after ${o.steps} steps, highest value ${short(o.peak)} (${evens} halvings, ${odds} odd steps with 3n + 1).`);
+    else if (o.end === 'cycle') { const cyc = o.path.slice(o.cycleStart, o.path.length - 1); add(`n = ${short(start)} with ${rn}: after ${o.cycleStart} step${o.cycleStart === 1 ? '' : 's'} it enters a loop of length ${cyc.length} and repeats forever: ${cyc.slice(0, 12).map(short).join(' → ')}${cyc.length > 12 ? ' → …' : ''} → ${short(cyc[0])}.`); add(`Highest value on the way: ${short(o.peak)}.`); }
+    else if (o.end === 'big' || o.end === 'limit') { add(`n = ${short(start)} with ${rn}: no loop and no end yet after ${o.steps} steps; the value has reached ${short(o.path[o.path.length - 1])} (highest ${short(o.peak)}). It appears to grow without bound, but that is not a proof: nobody can prove it for any single start.`, 'cd-warn'); }
+    else add(`The orbit reached ${o.path[o.path.length - 1]}, so it stopped.`, 'cd-warn');
+    if (classic() && o.end === 'one') { const st = C.stoppingTime(start); add(`Stopping time (first step below the start): ${st}.`); }
+    text = lines.join('\n');
+    rows = [['step', 'value']]; o.path.forEach((v, i) => rows.push([i, v.toString()]));
+    const L = q('.cd-list'); const p = o.path; L.textContent = 'Path: ' + (p.length <= 60 ? p.map(String).join(', ') : p.slice(0, 40).map(String).join(', ') + ' … ' + p.slice(-8).map(String).join(', '));
+  }
+  // ---- drawing ----
+  type Pal = ReturnType<typeof pagePalette>;
+  function ctxOf(c: HTMLCanvasElement, hFrac: number) {
+    W = Math.max(260, Math.min(680, Math.round(c.parentElement!.clientWidth - 2))); const H = Math.round(W * hFrac), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; const g = c.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w: W, h: H };
+  }
+  function ticks(lo: number, hi: number, k = 5) { const span = hi - lo || 1, raw = span / k, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw)!; const out: number[] = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toPrecision(12)); return out; }
+  function frame(g: CanvasRenderingContext2D, pal: Pal, w: number, h: number, x0: number, x1: number, y0: number, y1: number, ylog = false, yl?: string, m = { l: 44, r: 10, t: 14, b: 26 }) {
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    const X = (v: number) => m.l + ((v - x0) / (x1 - x0 || 1)) * (w - m.l - m.r), Y = (v: number) => h - m.b - ((v - y0) / (y1 - y0 || 1)) * (h - m.t - m.b);
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.font = '11px system-ui, sans-serif';
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of ticks(y0, y1, 5)) { g.beginPath(); g.moveTo(m.l, Y(t)); g.lineTo(w - m.r, Y(t)); g.stroke(); g.fillText(ylog ? (t <= 4 ? String(10 ** t) : '1e' + t) : String(t), m.l - 4, Y(t)); }
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (const t of ticks(x0, x1, 6)) { g.beginPath(); g.moveTo(X(t), m.t); g.lineTo(X(t), h - m.b); g.stroke(); g.fillText(String(t), X(t), h - m.b + 5); }
+    if (yl) { g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, m.l + 6, 2, w - m.l - 12); }
+    return { X, Y, m };
+  }
+  function drawOrbit(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const o = O!, p = o.path, ys = p.map(log10), hi = Math.max(1, Math.ceil(Math.max(...ys) + 0.2)), { X, Y } = frame(g, pal, w, h, 0, Math.max(1, p.length - 1), 0, hi, true, 'height (log scale) against step');
+    g.strokeStyle = pal.accent; g.lineWidth = 1.6; g.beginPath(); ys.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
+    g.fillStyle = pal.accent; if (p.length <= 90) ys.forEach((v, i) => { g.beginPath(); g.arc(X(i), Y(v), 2.6, 0, 7); g.fill(); });
+    const pk = ys.indexOf(Math.max(...ys)); g.fillStyle = pal.accent2; g.beginPath(); g.arc(X(pk), Y(ys[pk]), 5, 0, 7); g.fill(); g.font = '11.5px system-ui, sans-serif'; g.textAlign = pk > p.length * 0.6 ? 'right' : 'left'; g.textBaseline = 'bottom'; g.fillStyle = pal.accent2; g.fillText('peak ' + short(o.peak).split(' ')[0], X(pk) + (pk > p.length * 0.6 ? -8 : 8), Y(ys[pk]) - 4);
+    if (o.end === 'cycle') { g.strokeStyle = pal.bad; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(o.cycleStart), 10); g.lineTo(X(o.cycleStart), h - 26); g.stroke(); g.setLineDash([]); }
+  }
+  let T: { steps: Uint32Array; peak: Float64Array } | null = null, TN = 0, VAR: { steps: number[]; peak: number[]; cyc: number[] } | null = null;
+  function ensureAll(): number { const N = Number(q<HTMLSelectElement>('.cd-N').value);
+    if (classic()) { if (!T || TN !== N) { T = C.table(N); TN = N; } return N; }
+    const lim = Math.min(N, 3000); if (!VAR || VAR.steps.length !== lim + 1) { const st = [0], pk = [0], cy = [0]; for (let s = 1; s <= lim; s++) { const o = C.orbit(BigInt(s), rule, 2000, 40); st.push(o.steps); pk.push(Math.min(1e300, Number(o.peak > 10n ** 300n ? 10n ** 300n : o.peak))); cy.push(o.end === 'cycle' ? 1 : 0); } VAR = { steps: st, peak: pk, cyc: cy }; } return lim; }
+  function drawAll(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal, which: 1 | 2) {
+    const N = ensureAll(); let ys: ArrayLike<number>, yl: string;
+    if (classic() && T) { ys = which === 1 ? T.steps : Array.from(T.peak, (v) => Math.log10(Math.max(1, v))); } else { ys = which === 1 ? VAR!.steps : VAR!.peak.map((v) => Math.log10(Math.max(1, v))); }
+    yl = which === 1 ? (classic() ? 'steps to reach 1' : 'steps until a loop (or 2000 steps, no loop)') : 'highest value (log scale)';
+    let mx = 1; for (let i = 1; i <= N; i++) mx = Math.max(mx, ys[i]); const hi = which === 1 ? Math.ceil(mx * 1.05) : Math.ceil(mx + 0.2);
+    const { X, Y } = frame(g, pal, w, h, 0, N, 0, hi, which === 2, yl); const stride = Math.max(1, Math.floor(N / 50000));
+    for (let i = 1; i <= N; i += stride) { const unsettled = !classic() && !VAR!.cyc[i]; g.fillStyle = unsettled ? pal.bad : pal.accent; g.fillRect(X(i) - 0.5, Y(ys[i]) - 0.5, 1.6, 1.6); }
+    if (!classic()) { g.fillStyle = pal.bad; g.font = '11px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText('red: no loop found', w - 12, 16); }
+  }
+  function statsAll() {
+    const N = ensureAll(), el = q('.cd-stats');
+    if (classic() && T) { let bs = 1, bm = 0, hp = 1, hn = 1; for (let n = 1; n <= N; n++) { if (T.steps[n] > bm) { bm = T.steps[n]; bs = n; } if (T.peak[n] > hp) { hp = T.peak[n]; hn = n; } } el.textContent = `Up to ${N.toLocaleString()}: the longest orbit starts at ${bs.toLocaleString()} (${bm} steps); the highest peak is ${hp.toLocaleString()}, from ${hn.toLocaleString()}. Every start lands on 1.`; text = el.textContent!; rows = [['n', 'steps', 'peak']]; for (let n = 1; n <= Math.min(N, 100000); n++) rows.push([n, T.steps[n], T.peak[n]]); }
+    else { const bad = VAR!.cyc.slice(1).filter((v) => !v).length; el.textContent = `For ${rule.a}n ${rule.b < 0n ? '−' : '+'} ${rule.b < 0n ? -rule.b : rule.b} and starts 1 to ${N}: ${N - bad} fall into a loop within 2000 steps; ${bad} do not (red). Those may grow forever, or take far longer than 2000 steps; the tool cannot tell. Only 3000 starts are checked for other rules.`; text = el.textContent!; rows = [['n', 'steps', 'peak', 'loop found']]; for (let n = 1; n <= N; n++) rows.push([n, VAR!.steps[n], VAR!.peak[n], VAR!.cyc[n]]); }
+  }
+  type TNode = { v: bigint; d: number; x: number; y: number; kids: TNode[] };
+  let treeNodes: TNode[] = [];
+  function drawTree(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const D = Number(q<HTMLInputElement>('.cd-d').value); q('.cd-do').textContent = String(D);
+    const lv = C.treeLevels(D, rule, 1500); const map = new Map<bigint, TNode>(); const all: TNode[] = [];
+    lv.forEach((L, d) => L.forEach((v) => { const nd: TNode = { v, d, x: 0, y: 0, kids: [] }; map.set(v, nd); all.push(nd); }));
+    const kidsOf = (nd: TNode) => C.parents(nd.v, rule).map((p) => map.get(p)).filter((k): k is TNode => !!k && k.d === nd.d + 1);
+    let leaf = 0; const lay = (nd: TNode) => { nd.kids = kidsOf(nd); if (!nd.kids.length) { nd.x = leaf++; return; } nd.kids.forEach(lay); nd.x = (nd.kids[0].x + nd.kids[nd.kids.length - 1].x) / 2; };
+    const rootN = map.get(1n); g.fillStyle = pal.bg; g.fillRect(0, 0, w, h); if (!rootN) return; lay(rootN);
+    const maxD = lv.length - 1, X = (x: number) => 14 + (leaf <= 1 ? 0.5 : x / (leaf - 1)) * (w - 28), Y = (d: number) => h - 18 - (d / Math.max(1, maxD)) * (h - 36);
+    treeNodes = all; all.forEach((nd) => { nd.y = Y(nd.d); nd.x = X(nd.x); });
+    g.strokeStyle = pal.muted; g.lineWidth = 1; all.forEach((nd) => nd.kids.forEach((k) => { g.beginPath(); g.moveTo(nd.x, nd.y); g.lineTo(k.x, k.y); g.stroke(); }));
+    const r = all.length > 150 ? 2.2 : 3.6; all.forEach((nd) => { g.fillStyle = nd.v % 2n === 1n ? pal.accent2 : pal.accent; g.beginPath(); g.arc(nd.x, nd.y, r, 0, 7); g.fill(); });
+    if (all.length < 40) { g.fillStyle = pal.ink; g.font = '11px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; all.forEach((nd) => g.fillText(short(nd.v), nd.x, nd.y - 5)); }
+    g.fillStyle = pal.muted; g.font = '11.5px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('1 at the bottom; each row up is one more reverse step', 8, 4, w - 16);
+    q('.cd-levels').textContent = 'Numbers that reach 1 in exactly k steps, k = 0 to ' + maxD + ': ' + lv.map((L) => L.length).join(', ') + (classic() ? '. (OEIS A005186.)' : '.');
+  }
+  function cyclesText() {
+    const L = Math.max(1, Math.min(2000, Math.floor(Number(q<HTMLInputElement>('.cd-L').value)) || 200)), r = C.findCycles(rule, L, 4000, 60), el = q('.cd-cycles');
+    const lines = r.cycles.map((c) => `Loop through ${c.min}, length ${c.cycle.length}: ${c.cycle.slice(0, 14).map(short).join(' → ')}${c.cycle.length > 14 ? ' → …' : ''}`);
+    el.innerHTML = ''; const add = (t: string, cls = '') => { const p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; el.append(p); };
+    add(`Rule: halve if even, otherwise ${rule.a}n ${rule.b < 0n ? '−' : '+'} ${rule.b < 0n ? -rule.b : rule.b}. Starts 1 to ${L}.`); lines.forEach((t) => add(t)); if (!lines.length) add('No loops found.');
+    add(r.unsettled.length ? `${r.unsettled.length} start${r.unsettled.length === 1 ? '' : 's'} did not reach a loop in 4000 steps (or grew past 60 digits): ${r.unsettled.slice(0, 12).join(', ')}${r.unsettled.length > 12 ? ', …' : ''}. They may grow forever or loop at a huge height; the tool cannot tell which.` : 'Every start reached a loop.', r.unsettled.length ? 'cd-warn' : '');
+    text = [...lines, ''].join('\n');
+  }
+  const RE0 = -1.5, RE1 = 8.5, IM1 = 2.2;
+  function drawSmooth(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const { X, Y } = frame(g, pal, w, h, -0.5, 7.5, -1, 25, false, 'f(x): n/2 at even n, 3n+1 at odd n');
+    g.strokeStyle = pal.accent; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 400; i++) { const xx = -0.5 + (8 * i) / 400, v = C.smooth(xx); if (i) g.lineTo(X(xx), Y(Math.min(30, v))); else g.moveTo(X(xx), Y(v)); } g.stroke();
+    g.fillStyle = pal.accent2; for (let k = 0; k <= 7; k++) { const v = k % 2 ? 3 * k + 1 : k / 2; g.beginPath(); g.arc(X(k), Y(v), 4.5, 0, 7); g.fill(); }
+  }
+  function drawEscape(g: CanvasRenderingContext2D, w: number, h: number, pal: Pal) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1), pw = Math.round(w * dpr), ph = Math.round(h * dpr), img = g.createImageData(pw, ph), d = img.data, dark = pal.bg !== '#ffffff';
+    const A = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+    for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) {
+      const k = C.smoothEscape(RE0 + (i / pw) * (RE1 - RE0), IM1 - (j / ph) * 2 * IM1, 60), o = (j * pw + i) * 4; let r = dark ? 30 : 25, gg = r, b = r;
+      if (k >= 0) { const u = Math.min(1, Math.log(k) / Math.log(30)), p = u * 4, s = Math.min(3, Math.floor(p)), f = p - s; r = A[s][0] + (A[s + 1][0] - A[s][0]) * f; gg = A[s][1] + (A[s + 1][1] - A[s][1]) * f; b = A[s][2] + (A[s + 1][2] - A[s][2]) * f; }
+      d[o] = r; d[o + 1] = gg; d[o + 2] = b; d[o + 3] = 255;
+    }
+    const tmp = document.createElement('canvas'); tmp.width = pw; tmp.height = ph; tmp.getContext('2d')!.putImageData(img, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tmp, 0, 0); g.restore();
+    const X = (re: number) => ((re - RE0) / (RE1 - RE0)) * w, Y = (im: number) => ((IM1 - im) / (2 * IM1)) * h;
+    g.strokeStyle = '#fff'; g.globalAlpha = 0.5; g.lineWidth = 1; g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = '#fff'; for (let k = 0; k <= 8; k++) { g.beginPath(); g.arc(X(k), Y(0), 2.2, 0, 7); g.fill(); }
+    g.strokeStyle = '#000'; g.lineWidth = 2; g.fillStyle = '#fff'; g.beginPath(); g.arc(X(zc[0]), Y(zc[1]), 5.5, 0, 7); g.stroke(); g.fill();
+    g.font = '11px system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText('real axis → (dots: 0 to 8), imaginary ↑', 6, 6, w - 12);
+    const k = C.smoothEscape(zc[0], zc[1], 400); q('.cd-trace6').textContent = `z = ${zc[0].toFixed(3)} ${zc[1] < 0 ? '-' : '+'} ${Math.abs(zc[1]).toFixed(3)}i: ` + (k < 0 ? 'stays within the strip for 400 steps.' : `flies off after ${k} steps.`) + ' Tap anywhere to try another start.';
+  }
+  function paint() {
+    const pal = pagePalette(); if (!O) return;
+    if (view === 'orbit') { const c = ctxOf(q('.cd-c1'), 0.62); drawOrbit(c.g, c.w, c.h, pal); }
+    else if (view === 'all') { let c = ctxOf(q('.cd-c2'), 0.6); drawAll(c.g, c.w, c.h, pal, 1); c = ctxOf(q('.cd-c3'), 0.6); drawAll(c.g, c.w, c.h, pal, 2); statsAll(); }
+    else if (view === 'tree') { const c = ctxOf(q('.cd-c4'), 1.05); drawTree(c.g, c.w, c.h, pal); }
+    else if (view === 'cyc') cyclesText();
+    else { let c = ctxOf(q('.cd-c5'), 0.6); drawSmooth(c.g, c.w, c.h, pal); c = ctxOf(q('.cd-c6'), (2 * IM1) / (RE1 - RE0)); drawEscape(c.g, c.w, c.h, pal); }
+  }
+  function run() { if (!readInputs()) return; VAR = null; facts(); paint(); }
+  function loadExample(id: string) {
+    const e = EX.find((v) => v.id === id)!; sel.value = id; q<HTMLInputElement>('.cd-n').value = e.n; q<HTMLInputElement>('.cd-a').value = e.a ?? '3'; q<HTMLInputElement>('.cd-b').value = e.b ?? '1';
+    q('.cd-note').textContent = (e.broken ? 'Broken case. ' : '') + e.note; setView(e.view ?? 'orbit');
+  }
+  function setView(v: string) { view = v; root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v))); for (const k of ['orbit', 'all', 'tree', 'cyc', 'smooth']) q('.cd-' + k).hidden = k !== v; run(); }
+  // ---- events ----
+  sel.addEventListener('change', () => loadExample(sel.value));
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.cd-n,.cd-a,.cd-b')) { q('.cd-note').textContent = ''; run(); } else if (t.matches('.cd-d')) paint(); else if (t.matches('.cd-L')) paint(); });
+  q('.cd-N').addEventListener('change', () => paint());
+  root.querySelectorAll<HTMLElement>('[data-v]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v!)));
+  const c1 = q<HTMLCanvasElement>('.cd-c1'), rd1 = (ev: PointerEvent) => { if (!O) return; const r = c1.getBoundingClientRect(), K = O.path.length - 1, k = Math.max(0, Math.min(K, Math.round(((ev.clientX - r.left - 44) / (r.width - 54)) * K))); q('.cd-trace1').textContent = `step ${k}: ${short(O.path[k])}`; };
+  c1.addEventListener('pointermove', rd1); c1.addEventListener('pointerdown', rd1);
+  for (const [sl, which] of [['.cd-c2', 1], ['.cd-c3', 2]] as [string, number][]) { const c = q<HTMLCanvasElement>(sl); c.addEventListener('pointerdown', (ev) => { const r = c.getBoundingClientRect(), N = classic() ? TN : VAR ? VAR.steps.length - 1 : 0, n = Math.max(1, Math.min(N, Math.round(((ev.clientX - r.left - 44) / (r.width - 54)) * N))); const v = classic() && T ? (which === 1 ? T.steps[n] : T.peak[n]) : VAR ? (which === 1 ? VAR.steps[n] : VAR.peak[n]) : 0; q('.cd-trace2').textContent = `n = ${n.toLocaleString()}: ${which === 1 ? v + ' steps' : 'peak ' + v.toLocaleString()}. Tap "Orbit" after typing it to see the path.`; }); }
+  const c4 = q<HTMLCanvasElement>('.cd-c4'); c4.addEventListener('pointerdown', (ev) => { const r = c4.getBoundingClientRect(), px = ((ev.clientX - r.left) / r.width) * (c4.width / Math.min(3, window.devicePixelRatio || 1)), py = ((ev.clientY - r.top) / r.height) * (c4.height / Math.min(3, window.devicePixelRatio || 1)); let best: TNode | null = null, bd = 1e9; for (const nd of treeNodes) { const dd = Math.hypot(nd.x - px, nd.y - py); if (dd < bd) { bd = dd; best = nd; } } if (best) q('.cd-trace4').textContent = `${best.v} is ${best.d} step${best.d === 1 ? '' : 's'} from 1 (${best.v % 2n === 1n ? 'odd' : 'even'}).`; });
+  const c6 = q<HTMLCanvasElement>('.cd-c6'); c6.addEventListener('pointerdown', (ev) => { const r = c6.getBoundingClientRect(); zc = [RE0 + ((ev.clientX - r.left) / r.width) * (RE1 - RE0), IM1 - ((ev.clientY - r.top) / r.height) * 2 * IM1]; paint(); });
+  q('.cd-csv').addEventListener('click', () => { if (rows.length) save(new Blob([csv(rows)], { type: 'text/csv' }), 'collatz.csv', 'text/csv'); });
+  q('.cd-copy').addEventListener('click', async () => { const b = q('.cd-copy'); try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.cd-png').addEventListener('click', () => {
+    const list = view === 'orbit' ? ['.cd-c1'] : view === 'all' ? ['.cd-c2', '.cd-c3'] : view === 'tree' ? ['.cd-c4'] : view === 'smooth' ? ['.cd-c5', '.cd-c6'] : []; if (!list.length) return;
+    const cs = list.map((s) => q<HTMLCanvasElement>(s)), w = Math.max(...cs.map((c) => c.width)), h = cs.reduce((a, c) => a + c.height, 0) + 80; const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+    let y = 80; for (const k of cs) { g.drawImage(k, 0, y); y += k.height; } g.fillStyle = '#000'; g.font = '600 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(`Collatz dynamics, n = ${short(start)}   (fibub.com)`, 14, 40);
+    c.toBlob((b) => { if (b) save(b, 'collatz.png', 'image/png'); });
+  });
+  new ResizeObserver(() => { if (view !== 'smooth') paint(); }).observe(q('.cd-orbit'));
+  new MutationObserver(() => paint()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  loadExample('n27');
+</script>

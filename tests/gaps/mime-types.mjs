@@ -1,0 +1,13 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/mime-types.ts';
+ok(L.ROWS.length >= 300, 'at least 300 rows: ' + L.ROWS.length);
+eq(L.byExtension('.PNG').mime, 'image/png', 'png');
+eq(L.byExtension('photo.final.jpeg').mime, 'image/jpeg', 'jpeg from file name');
+eq(L.byExtension('*.docx').mime, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx');
+eq(L.byExtension('nope123'), undefined, 'unknown');
+eq(L.byMime('image/jpeg; charset=x').map((r) => r.ext).slice(0, 2), ['jpg', 'jpeg'], 'jpeg reverse');
+eq(L.search('woff')[0].ext, 'woff', 'exact first');
+ok(L.search('', 'font').every((r) => r.mime.startsWith('font/')), 'group filter');
+eq(L.header(L.byExtension('json')), 'Content-Type: application/json; charset=utf-8', 'json header');
+eq(L.header(L.byExtension('png')), 'Content-Type: image/png', 'png header');
+eq(new Set(L.ROWS.map((r) => r.ext)).size, L.ROWS.length, 'unique extensions');

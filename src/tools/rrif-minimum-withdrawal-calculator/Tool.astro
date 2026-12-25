@@ -1,0 +1,115 @@
+---
+// #T1175 RRIF minimum withdrawal calculator (Canada): CRA factor table, yearly schedule, withholding on the excess.
+---
+<div class="tool-ui rf">
+  <section class="panel">
+    <h2>Your RRIF</h2>
+    <div class="rf-grid">
+      <label>RRIF balance on 1 January (C$) <input data-k="bal" inputmode="decimal" value="500,000" /></label>
+      <label>Your age on 1 January <input data-k="age" inputmode="numeric" value="71" /></label>
+      <label>Younger spouse's age (optional) <input data-k="sp" inputmode="numeric" placeholder="leave blank if none" /></label>
+      <label>Use the spouse's age?
+        <select data-k="usesp"><option value="0" selected>No, use my age</option><option value="1">Yes, if my spouse is younger</option></select>
+      </label>
+      <label>Yearly growth you assume <span class="rf-suf"><input data-k="g" inputmode="decimal" value="5" /><i>% a year</i></span></label>
+      <label>Extra to take each year, above the minimum (C$) <input data-k="extra" inputmode="decimal" value="0" /></label>
+      <label>First year shown <input data-k="year" inputmode="numeric" value="2027" /></label>
+      <label>Where you live
+        <select data-k="qc"><option value="0" selected>Outside Quebec</option><option value="1">Quebec</option></select>
+      </label>
+    </div>
+    <p class="rf-hint">The minimum is your 1 January balance times a set percentage for your age. Using a younger spouse's age gives a smaller minimum, so more stays invested. The extra box is money you choose to take on top of the minimum.</p>
+    <p class="note bad rf-err" role="alert" hidden></p>
+  </section>
+  <section class="rf-res" aria-live="polite">
+    <div class="rf-stats">
+      <div class="good"><span class="rf-yr1"></span><b class="rf-min"></b></div>
+      <div><span>Factor used</span><b class="rf-fac"></b></div>
+      <div><span>Monthly (minimum)</span><b class="rf-mon"></b></div>
+      <div><span>Money lasts to</span><b class="rf-last"></b></div>
+    </div>
+    <p class="rf-line rf-work"></p>
+    <p class="rf-line rf-wh"></p>
+    <div class="rf-actions"><button type="button" class="btn rf-copy">Copy result</button><button type="button" class="btn secondary rf-csv">Download the table (CSV)</button></div>
+    <p class="rf-msg" role="status"></p>
+    <details class="panel" open>
+      <summary>Year by year</summary>
+      <div class="rf-wrap"><table>
+        <thead><tr><th>Year</th><th>Age</th><th>Start</th><th>Factor</th><th>Minimum</th><th>You take</th><th>End</th></tr></thead>
+        <tbody class="rf-body"></tbody>
+      </table></div>
+    </details>
+  </section>
+  <p class="rf-fine">Percentages are the CRA prescribed factors for a RRIF opened after 1992 with money from an RRSP (the "all other RRIFs" column); ages under 71 use 1 / (90 minus age). Source: canada.ca, "Chart of prescribed factors for RRIF", checked 2026-12-05. Withholding rates: canada.ca, "Tax rates on withdrawals". Growth is worked on the balance less half the year's withdrawals. Withholding is not your final tax: the whole withdrawal is added to your income. This is an estimate, not tax advice. Check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .rf > *, .rf-res > * { min-width: 0; }
+  .rf h2 { margin: 0 0 12px; font-size: 18px; }
+  .rf .panel { padding: 16px; }
+  .rf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .rf label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rf input, .rf select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .rf input:focus, .rf select:focus { border-color: var(--accent); outline: none; }
+  .rf-suf { position: relative; display: block; }
+  .rf-suf i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 13px; color: var(--muted); pointer-events: none; }
+  .rf-suf input { padding-right: 84px; }
+  .rf-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .rf-res { display: grid; gap: 12px; }
+  .rf-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .rf-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .rf-stats span { font-size: 13px; color: var(--muted); }
+  .rf-stats b { font-size: clamp(17px, 3.4vw, 24px); overflow-wrap: anywhere; }
+  .rf-stats .good b { color: var(--good); }
+  .rf-line { margin: 0; font-size: 15px; } .rf-line:empty { display: none; }
+  .rf-actions { display: flex; flex-wrap: wrap; gap: 8px; } .rf-actions .btn { min-height: 44px; }
+  .rf-msg { margin: 0; font-size: 13px; color: var(--muted); } .rf-msg:empty { display: none; }
+  .rf-wrap { overflow-x: auto; }
+  .rf table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .rf th, .rf td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .rf th:first-child, .rf td:first-child { text-align: left; }
+  .rf th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .rf details summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .rf-fine { margin: 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 720px) { .rf-stats { grid-template-columns: 1fr 1fr; } }
+</style>
+
+<script>
+  import { schedule, factor, minimum, withholdingRate, type Row } from '../../lib/money/rrif';
+  import { csv } from '../../lib/money/growth';
+  import { money, num } from '../../lib/money';
+  const root = document.querySelector<HTMLElement>('.rf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const f = (k: string) => q<HTMLInputElement>(`[data-k="${k}"]`);
+  const $ = (n: number) => money(n, 'CAD', 0);
+  const pct = (x: number) => (x * 100).toFixed(2) + '%';
+  let rows: Row[] = [], text = '';
+  function run() {
+    const bal = num(f('bal').value), age = Math.floor(num(f('age').value)), sp = Math.floor(num(f('sp').value));
+    const g = num(f('g').value), extra = num(f('extra').value), year = Math.floor(num(f('year').value));
+    const bad = !(bal > 0) ? 'Type your RRIF balance, more than 0.' : bal > 1e9 ? 'That balance is too large to work with. Try a smaller number.' : !(age >= 40 && age <= 120) ? 'Enter your age on 1 January, between 40 and 120.' : f('sp').value.trim() && !(sp >= 18 && sp <= 120) ? 'Enter the spouse\'s age between 18 and 120, or leave it blank.' : g < -50 || g > 30 ? 'Enter a yearly growth between -50 and 30, for example 5.' : extra < 0 ? 'Extra withdrawals cannot be negative.' : !(year >= 2020 && year <= 2100) ? 'Enter the first year as four digits, for example 2027.' : '';
+    q('.rf-err').hidden = !bad; q('.rf-err').textContent = bad; q('.rf-res').hidden = !!bad;
+    if (bad) return;
+    const useSpouse = f('usesp').value === '1' && !!sp && sp < age;
+    const qc = f('qc').value === '1';
+    rows = schedule({ balance: bal, age, spouseAge: sp || undefined, useSpouse, growth: g, extra, startYear: year, quebec: qc });
+    const r = rows[0], useAge = useSpouse ? sp : age;
+    q('.rf-yr1').textContent = `Minimum for ${r.year}`;
+    q('.rf-min').textContent = $(r.min);
+    q('.rf-fac').textContent = pct(r.factor);
+    q('.rf-mon').textContent = $(r.min / 12);
+    const last = rows[rows.length - 1];
+    q('.rf-last').textContent = last.end > 0.5 ? `age ${last.age}+ (${$(last.end)} left)` : `age ${last.age}`;
+    q('.rf-work').innerHTML = `At age ${useAge}${useSpouse ? " (your spouse's, the younger)" : ''} the factor is <b>${pct(r.factor)}</b>, so <b>${$(bal)}</b> × ${pct(r.factor)} = <b>${$(r.min)}</b> must come out in ${r.year}.`;
+    q('.rf-wh').textContent = extra > 0 ? `You asked for ${$(extra)} above the minimum. If it comes as one payment, the bank holds back about ${(withholdingRate(extra, qc) * 100).toFixed(qc ? 1 : 0)}% of it (${$(r.withheld)}) as tax in advance${qc ? ' (federal part only; Quebec tax is held too)' : ''}. The minimum itself has no tax held back.` : 'The minimum has no tax held back. Anything above it has tax held back at 10%, 20% or 30% depending on its size (5%, 10%, 15% federal in Quebec).';
+    q('.rf-body').innerHTML = rows.map((x) => `<tr><td>${x.year}</td><td>${x.age}</td><td>${$(x.start)}</td><td>${pct(x.factor)}</td><td>${$(x.min)}</td><td>${$(x.taken)}</td><td>${$(x.end)}</td></tr>`).join('');
+    text = `RRIF minimum for ${r.year}: ${$(r.min)} (${pct(r.factor)} of ${$(bal)}, age ${useAge}), about ${$(r.min / 12)} a month. Estimate; factors from canada.ca, checked 2026-12-05.`;
+  }
+  const say = (m: string) => { q('.rf-msg').textContent = m; };
+  q('.rf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); say('Copied.'); } catch { say('Your browser would not copy. Select the text and copy it.'); } });
+  q('.rf-csv').addEventListener('click', () => csv('rrif-schedule.csv', ['Year', 'Age', 'Start', 'Factor', 'Minimum', 'You take', 'Tax held on extra', 'End'], rows.map((x) => [x.year, x.age, Math.round(x.start), x.factor, Math.round(x.min), Math.round(x.taken), Math.round(x.withheld), Math.round(x.end)])));
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  run();
+  void minimum; void factor;
+</script>

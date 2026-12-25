@@ -41,4 +41,10 @@ export default async (check) => {
     rel('KRTAP36-1 C-vs-rest FIS', c.Fis, 0.02859477, 1e-7);
     rel('KRTAP36-1 C-vs-rest exact p', c.pExact, 0.693578, 1e-5);
   }
+  // New with the TLR3 rs3775291 case-control article (Wang et al. 2026, doi:10.3389/fgene.2026.1839603): absolute-difference helper.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t;
+    const c = popStats({ name: 'controls', AA: 51, AB: 170, BB: 224 }), z = popStats({ name: 'patients', AA: 32, AB: 168, BB: 194 });
+    check('TLR3 controls: HWE chi-square 4.44, one-df P 0.035, exact P 0.034', ad(c.chi2, 4.44, 0.005) && ad(c.pChi, 0.035, 0.001) && ad(c.pExact, 0.034, 0.001));
+    check('TLR3 patients: HWE chi-square 0.27, one-df P 0.60, exact P 0.72', ad(z.chi2, 0.27, 0.005) && ad(z.pChi, 0.60, 0.005) && ad(z.pExact, 0.716, 0.002));
+    check('TLR3 age strata add to the overall genotype counts', [[26, 60, 70], [25, 110, 154]].reduce((a, r) => a.map((v, i) => v + r[i]), [0, 0, 0]).join() === '51,170,224' && [[15, 97, 104], [17, 71, 90]].reduce((a, r) => a.map((v, i) => v + r[i]), [0, 0, 0]).join() === '32,168,194'); }
 };

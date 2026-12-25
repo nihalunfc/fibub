@@ -1,0 +1,149 @@
+---
+// #T2115 Frustrated magnets: exact ground states of spin-1/2 J1-J2 XXZ models on small periodic clusters of 2D lattices.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax frm">
+  <div class="ax-card">
+    <h2>Cluster and couplings</h2>
+    <div class="ax-grid">
+      <label>Example <select class="fm-pre"></select></label>
+      <label>Lattice <select class="fm-lat"><option value="square">Square</option><option value="triangular">Triangular</option><option value="honeycomb">Honeycomb</option><option value="kagome">Kagome</option></select></label>
+      <label title="First periodic vector of the cluster, in steps of the lattice's own two basic vectors (whole numbers)">T1 (m, n) <span class="fm-pair"><input class="fm-t" data-k="0" inputmode="numeric" value="4" /><input class="fm-t" data-k="1" inputmode="numeric" value="0" /></span></label>
+      <label title="Second periodic vector of the cluster">T2 (m, n) <span class="fm-pair"><input class="fm-t" data-k="2" inputmode="numeric" value="0" /><input class="fm-t" data-k="3" inputmode="numeric" value="4" /></span></label>
+      <label title="Nearest-neighbour exchange (positive = antiferromagnetic)">J1 <input class="fm-J1" inputmode="decimal" value="1" /></label>
+      <label title="Next-nearest-neighbour exchange, the frustrating bond">J2 <input class="fm-J2" inputmode="decimal" value="0" /></label>
+      <label title="Jz / Jxy. 1 is the Heisenberg model, 0 the XY model, large is the Ising limit">Anisotropy Delta <input class="fm-D" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="ax-help fm-info"></p>
+    <p class="ax-help">H = sum over bonds J [ Delta Sz Sz + (Sx Sx + Sy Sy) ] with spin-1/2 operators; the cluster repeats with the periodic vectors T1 and T2 (a 4x4 square torus is T1 = (4, 0), T2 = (0, 4)). Up to 20 spins: the Lanczos solver works in the Sz = 0 sector (184,756 states for 20 spins), in a background worker.</p>
+    <p class="ax-err fm-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small fm-run">Solve</button><button type="button" class="btn secondary small fm-stop" hidden>Stop</button><span class="ax-help fm-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card fm-out" hidden>
+    <h2>Ground state</h2>
+    <p class="ax-big fm-big"></p>
+    <p class="ax-help fm-note"></p>
+    <dl class="ax-facts fm-facts"></dl>
+    <h3>Bond energies on the cluster</h3>
+    <canvas class="ax-fig fm-f1"></canvas>
+    <p class="ax-help">Each line is a nearest-neighbour bond: its thickness is |&lt;S_i . S_j&gt;|, blue for antiferromagnetic (negative), orange for ferromagnetic. Uneven thickness means the state breaks the lattice symmetry or forms dimers.</p>
+    <h3>Static structure factor S(q)</h3>
+    <canvas class="ax-fig fm-f2"></canvas>
+    <p class="ax-help">S(q) = (1/N) sum_ij &lt;S_i . S_j&gt; cos(q . (r_i - r_j)), with q in units of 1/d (d = nearest-neighbour distance). A sharp peak means magnetic order at that wavevector; a spread-out pattern with no tall peak is the mark of a spin liquid. On a small cluster only a few q are allowed, so peaks are broad.</p>
+    <div class="fm-dim"><h3>Dimer-dimer correlations</h3><canvas class="ax-fig fm-f3"></canvas>
+    <p class="ax-help">C(b) = &lt;B_0 B_b&gt; - &lt;B_0&gt;&lt;B_b&gt; with B = S_i . S_j, between the first bond and every other nearest-neighbour bond, against the distance between bond centres. Slow decay or a staggered pattern signals dimer (valence-bond) order.</p></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small fm-csv">Download S(q) and correlations (CSV)</button><button type="button" class="btn secondary small fm-copy">Copy the results</button></div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .frm h3 { margin: 18px 0 8px; font-size: 15px; }
+  .frm canvas.ax-fig { width: 100%; max-width: 640px; }
+  .frm .fm-pair { display: flex; gap: 6px; } .frm .fm-pair input { min-width: 0; width: 100%; }
+</style>
+
+<script>
+  import * as F from '../../lib/sci/frustrated-magnets';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.frm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 5) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const showErr = (m: string) => { const e = q('.fm-err'); e.textContent = m; e.hidden = !m; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const figs: Record<string, Figure> = {};
+
+  sel('.fm-pre').replaceChildren(...F.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own cluster', 'own'));
+  const ts = () => [...root.querySelectorAll<HTMLInputElement>('.fm-t')];
+  function loadPre(i: number) { const p = F.PRESETS[i]; sel('.fm-lat').value = p.lat; const v = [p.T1[0], p.T1[1], p.T2[0], p.T2[1]]; ts().forEach((e, k) => (e.value = String(v[k]))); inp('.fm-J1').value = String(p.J1); inp('.fm-J2').value = String(p.J2); inp('.fm-D').value = String(p.Delta); q('.fm-note').textContent = p.note; info(); }
+  function read() {
+    const t = ts().map((e) => num(e.value)); if (!t.every(Number.isFinite)) throw new Error('The periodic vectors are whole numbers.');
+    const J1 = num(inp('.fm-J1').value), J2 = num(inp('.fm-J2').value), Delta = num(inp('.fm-D').value);
+    if (![J1, J2, Delta].every(Number.isFinite)) throw new Error('Type a number for J1, J2 and the anisotropy.');
+    if (J1 === 0 && J2 === 0) throw new Error('Set J1 or J2 to a nonzero value.');
+    return { lat: sel('.fm-lat').value as F.LatticeId, T1: [t[0], t[1]] as [number, number], T2: [t[2], t[3]] as [number, number], model: { J1, J2, Delta } };
+  }
+  function info() { try { const v = read(), c = F.makeCluster(v.lat, v.T1, v.T2); q('.fm-info').textContent = `${c.N} spins, ${c.bonds1.length} nearest-neighbour and ${c.bonds2.length} next-nearest-neighbour bonds.`; } catch (e) { q('.fm-info').textContent = (e as Error).message; } }
+
+  let worker: Worker | null = null, last: { cluster: F.Cluster; a: F.Analysis } | null = null, report: Section[] = [], summary = '';
+  async function run() {
+    showErr(''); let v; try { v = read(); F.makeCluster(v.lat, v.T1, v.T2); } catch (e) { showErr((e as Error).message); return; }
+    q('.fm-run').setAttribute('disabled', ''); q('.fm-stop').hidden = false; q('.fm-prog').textContent = 'Working (a 20-site cluster takes a few seconds)…';
+    try {
+      const r = await new Promise<any>((resolve, reject) => { worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); worker.onmessage = (e) => (e.data.kind === 'error' ? reject(new Error(e.data.message)) : resolve(e.data.result)); worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.')); worker.postMessage({ kind: 'run', ...v }); });
+      last = r; show(r.cluster, r.a, v);
+    } catch (e) { if (!q('.fm-stop').hidden) showErr((e as Error).message); }
+    q('.fm-run').removeAttribute('disabled'); q('.fm-stop').hidden = true; q('.fm-prog').textContent = '';
+  }
+  q('.fm-stop').addEventListener('click', () => { worker?.terminate(); q('.fm-stop').hidden = true; q('.fm-run').removeAttribute('disabled'); q('.fm-prog').textContent = 'Stopped.'; });
+
+  function bondFigure(c: F.Cluster, a: F.Analysis): Figure {
+    return { w: 560, h: 420, alt: 'Cluster with bond strengths', draw: (ctx, W, H, pal: Palette) => {
+      const lines: { x1: number; y1: number; x2: number; y2: number; v: number }[] = []; let xs: number[] = [], ys: number[] = [];
+      for (const [i, j] of c.bonds1) { const d = F.minImage(c, i, j), p = c.pos[i]; lines.push({ x1: p[0], y1: p[1], x2: p[0] + d[0], y2: p[1] + d[1], v: a.C[i * c.N + j] }); xs.push(p[0], p[0] + d[0]); ys.push(p[1], p[1] + d[1]); }
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = 26, s = Math.min((W - 2 * m) / Math.max(x1 - x0, 1e-9), (H - 2 * m) / Math.max(y1 - y0, 1e-9));
+      const X = (x: number) => m + (x - x0) * s + (W - 2 * m - (x1 - x0) * s) / 2, Y = (y: number) => H - m - (y - y0) * s - (H - 2 * m - (y1 - y0) * s) / 2;
+      ctx.lineCap = 'round';
+      for (const l of lines) { ctx.strokeStyle = l.v < 0 ? pal.accent : pal.accent2; ctx.lineWidth = 1 + 12 * Math.abs(l.v); ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.moveTo(X(l.x1), Y(l.y1)); ctx.lineTo(X(l.x2), Y(l.y2)); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.fillStyle = pal.ink;
+      for (const p of c.pos) { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 4, 0, 7); ctx.fill(); }
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('bonds that wrap around the edge are drawn from their first site', 8, H - 6);
+    } };
+  }
+  function sqFigure(a: F.Analysis): Figure {
+    const nq = 61, Smax = Math.max(...a.sq.S, 1e-9);
+    return { w: 520, h: 480, alt: 'Static structure factor', draw: (ctx, W, H, pal: Palette) => {
+      const L = 46, B = 40, T = 14, R = 14, pw = W - L - R, ph = H - T - B, cw = pw / nq, ch = ph / nq, span = 2 * Math.PI;
+      ctx.fillStyle = pal.accent;
+      for (let i = 0; i < nq; i++) for (let j = 0; j < nq; j++) { ctx.globalAlpha = Math.max(0, a.sq.S[i * nq + j] / Smax); ctx.fillRect(L + i * cw, T + (nq - 1 - j) * ch, cw + 0.6, ch + 0.6); }
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(L, T, pw, ph);
+      ctx.fillStyle = pal.ink; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (const t of [-2, -1, 0, 1, 2]) { const x = L + ((t * Math.PI + span) / (2 * span)) * pw; ctx.fillText(t === 0 ? '0' : `${t}π`, x, H - B + 16); const y = T + ph - ((t * Math.PI + span) / (2 * span)) * ph; ctx.textAlign = 'right'; ctx.fillText(t === 0 ? '0' : `${t}π`, L - 6, y + 4); ctx.textAlign = 'center'; }
+      ctx.fillText('qx d', L + pw / 2, H - 8); ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('qy d', 0, 0); ctx.restore();
+      const px = L + ((a.sq.peak.qx + span) / (2 * span)) * pw, py = T + ph - ((a.sq.peak.qy + span) / (2 * span)) * ph; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.stroke();
+    } };
+  }
+  function show(c: F.Cluster, a: F.Analysis, v: ReturnType<typeof read>) {
+    q('.fm-out').hidden = false;
+    q('.fm-big').textContent = `${c.N} spins: E0 = ${fmt(a.E0, 8)}   (${fmt(a.E0perSite, 6)} per site, ${fmt(a.E0perBond, 5)} per bond)`;
+    const lt = F.luttingerTisza(v.lat, v.model.J1, v.model.J2), heis = v.model.Delta === 1;
+    const f: [string, string, string?][] = [
+      ['Ground-state energy', fmt(a.E0, 9), `${a.dim.toLocaleString('en')} states in Sz = 0${a.converged ? '' : ' (Lanczos not fully converged)'}`],
+      ['Energy per site', fmt(a.E0perSite, 7)],
+      ['Spin gap E(Sz=1) - E(Sz=0)', fmt(a.spinGap, 5), 'cost of the lowest triplet; only a finite-size estimate'],
+      ['<S.S> nearest neighbour', fmt(a.bondE1, 5), 'average over J1 bonds; -0.75 would be a perfect singlet pair'],
+    ];
+    if (a.bondE2 !== null && v.model.J2 !== 0) f.push(['<S.S> next-nearest', fmt(a.bondE2, 5), 'average over J2 bonds']);
+    if (heis) f.push(['Classical (Luttinger-Tisza) E per site', fmt(lt.Eper, 5), `spins of length 1/2; quantum / classical = ${fmt(a.E0perSite / lt.Eper, 4)}. ${lt.flat ? 'The minimum is a flat band: a huge classical degeneracy.' : 'Ordering wavevector (' + fmt(lt.q[0], 3) + ', ' + fmt(lt.q[1], 3) + ')'}`]);
+    else f.push(['Classical (Luttinger-Tisza)', 'Heisenberg only', 'the classical comparison uses Delta = 1']);
+    f.push(['Peak of S(q)', fmt(a.sq.peak.S, 4), `at q d = (${fmt(a.sq.peak.qx, 3)}, ${fmt(a.sq.peak.qy, 3)})`], ['Check: total spin', fmt(a.s2, 3), 'sum of <S_i.S_j> = S(S+1); 0 for a singlet (Heisenberg)']);
+    setFacts(q('.fm-facts'), f);
+    figs.f1 = bondFigure(c, a); paint(q<HTMLCanvasElement>('.fm-f1'), figs.f1); figs.f2 = sqFigure(a); paint(q<HTMLCanvasElement>('.fm-f2'), figs.f2);
+    q('.fm-dim').hidden = !a.dimer;
+    if (a.dimer) { const d = a.dimer; figs.f3 = chartFigure({ series: [{ name: 'dimer correlation', x: d.dist, y: d.corr, mode: 'points', marker: 'circle', size: 4 }], xLabel: 'distance between bond centres (units of d)', yLabel: 'C(b)', w: 640, h: 300, legend: 'none' }, 'Dimer-dimer correlations'); paint(q<HTMLCanvasElement>('.fm-f3'), figs.f3); }
+    summary = [q('.fm-big').textContent, ...f.map(([k, x, s]) => `${k}: ${x}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Cluster', text: [`${F.LATTICES[v.lat].name} lattice, T1 = (${v.T1}), T2 = (${v.T2}), J1 = ${v.model.J1}, J2 = ${v.model.J2}, Delta = ${v.model.Delta}`], facts: f.map(([k, x]) => [k, x] as [string, string]) }, { title: 'Bond energies', figure: figs.f1 }, { title: 'Structure factor', figure: figs.f2 }, ...(a.dimer ? [{ title: 'Dimer correlations', figure: figs.f3 }] : [])];
+  }
+  q('.fm-csv').addEventListener('click', () => {
+    if (!last) return; const { cluster: c, a } = last, rows: (string | number)[][] = [['structure_factor_qx_d', 'qy_d', 'S_q']];
+    a.sq.qx.forEach((x, i) => rows.push([x, a.sq.qy[i], a.sq.S[i]])); rows.push([], ['site_i', 'site_j', 'x_i', 'y_i', 'x_j', 'y_j', 'S_i_dot_S_j']);
+    for (let i = 0; i < c.N; i++) for (let j = i + 1; j < c.N; j++) rows.push([i + 1, j + 1, c.pos[i][0], c.pos[i][1], c.pos[j][0], c.pos[j][1], a.C[i * c.N + j]]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'frustrated-magnets.csv', 'text/csv');
+  });
+  q('.fm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.fm-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Frustrated magnets', subtitle: q('.fm-big').textContent ?? '', file: 'frustrated-magnets', sections: report }));
+  const redraw = () => { for (const [id, s] of [['f1', '.fm-f1'], ['f2', '.fm-f2'], ['f3', '.fm-f3']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(s), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+  sel('.fm-pre').addEventListener('change', () => { if (sel('.fm-pre').value !== 'own') { loadPre(Number(sel('.fm-pre').value)); void run(); } });
+  for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select')) if (el !== sel('.fm-pre')) el.addEventListener('input', () => { sel('.fm-pre').value = 'own'; info(); });
+  q('.fm-run').addEventListener('click', run);
+  loadPre(0); void run();
+</script>

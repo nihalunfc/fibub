@@ -1,6 +1,8 @@
 // #190 transfection and plate layout planner. The worked example below is done by hand; the layout and every amount
 // were also checked against an independent NumPy script on 300 random plates, conditions and amounts (7454 values,
 // none off by more than 1e-9).
+import { moiForShare, pAtLeast } from '../../src/lib/sci/moi.ts';
+import { molarMass, NA } from '../../src/lib/sci/nucconc.ts';
 import { autoLayout, countWells, fillOrder, plan, fmtUL, fmtNg, sigs, STARTS, EXAMPLE, SIZES, PLATES } from '../../src/lib/sci/transfection.ts';
 
 export default async (check) => {
@@ -52,4 +54,25 @@ export default async (check) => {
   // Formatting.
   check('transfection: volumes formatted for pipetting', fmtUL(3.3) === '3.30 µL' && fmtUL(87.45) === '87.5 µL' && fmtUL(480.975) === '481 µL' && fmtUL(9900) === '9.90 mL' && fmtUL(0.105) === '0.11 µL');
   check('transfection: masses and significant figures', fmtNg(1650) === '1.65 µg' && fmtNg(275) === '275 ng' && sigs(20, 3) === '20.0' && sigs(0.012345, 3) === '0.0123');
+
+  // New with the article on the 2025 Pharmaceutics co-transfection study (doi:10.3390/pharmaceutics17070905): the
+  // per-well plan recovered from its dose per million cells, and the independent-uptake floor for co-transfection.
+  const abs2 = (a, b, tol) => Math.abs(a - b) <= tol;
+  const RATIO = 2.5; // uL of Lipofectamine per ug of DNA, from the paper's 2:5 DNA/Lipofectamine ratio
+  check('transfection: 2 ug per 1e6 cells at 5e5 cells per well is 1000 ng per well, the 12-well default', abs2((2 * 1000 * 5e5) / 1e6, STARTS[12].dna, 1e-12));
+  const pcond = [['eCFP'], ['eGFP'], ['mOrange'], ['mCherry']].map(([n], i) => ({ id: i + 1, name: n, kind: 'construct', stock: 500, reps: 3 }));
+  const pp = plan({ dna: 1000, ratio: RATIO, diluent: 100, share: 0.5, medium: 1000 }, pcond, countWells(autoLayout(12, pcond).map), 10);
+  check('transfection: the paper plan gives 2.5 uL of reagent, a 50 uL DNA tube, a 52.5 uL reagent tube and 102.5 uL of complex', abs2(pp.reagentPerWell, 2.5, 1e-12) && abs2(pp.dnaTubePerWell, 50, 1e-12) && abs2(pp.reagentTubePerWell, 52.5, 1e-12) && abs2(pp.complexPerWell, 102.5, 1e-12));
+  check('transfection: its shared mix is 762.3 uL holding 36.3 uL of reagent and 726 uL of diluent', abs2(pp.mix.total, 762.3, 1e-9) && abs2(pp.mix.reagent, 36.3, 1e-9) && abs2(pp.mix.diluent, 726, 1e-9));
+  check('transfection: each condition tube is 6.6 uL of DNA in 158.4 uL of diluent, with 173.25 uL of reagent mix', abs2(pp.rows[0].dnaUL, 6.6, 1e-9) && abs2(pp.rows[0].tubeDiluent, 158.4, 1e-9) && abs2(pp.rows[0].reagentMix, 173.25, 1e-9) && pp.errors.length === 0 && pp.warns.length === 0);
+  const tooWeak = plan({ dna: 10000, ratio: RATIO, diluent: 100, share: 0.5, medium: 1000 }, [{ id: 1, name: 'eGFP', kind: 'construct', stock: 100, reps: 1 }], new Map([[1, 1]]), 0);
+  check('transfection: 10 ug per well from a 100 ng/uL stock is refused, with 200 ng/uL as the minimum', tooWeak.errors.length === 1 && tooWeak.errors[0].includes('200 ng/µL') && plan({ dna: 10000, ratio: RATIO, diluent: 100, share: 0.5, medium: 1000 }, [{ id: 1, name: 'eGFP', kind: 'construct', stock: 500, reps: 1 }], new Map([[1, 1]]), 0).errors.length === 0);
+  // Molar amount of the paper's plasmid, and the independent-uptake floor (the MOI calculator's Poisson maths).
+  const MWp = molarMass('ds', 5450, '', true);
+  check('transfection: a 5450 bp circular plasmid is 3367550 g/mol, so 2 ug is 0.5939 pmol and 3.577e11 molecules', abs2(MWp, 3367550, 0.5) && abs2((2000 / MWp) * 1000, 0.5939, 5e-5) && abs2(((2000 / MWp) * 1000 * 1e-12 * NA) / 1e11, 3.577, 5e-4));
+  const mSingle = moiForShare(0.0769, 1);
+  check('transfection: a 7.69 % single-plasmid rate is a Poisson mean of 0.08002', abs2(mSingle, 0.0800177, 1e-6) && abs2(pAtLeast(mSingle, 1), 0.0769, 1e-12));
+  check('transfection: independent uptake gives 21.34 % and 27.39 % for any of three and four plasmids', abs2(100 * pAtLeast(3 * mSingle, 1), 21.34, 5e-3) && abs2(100 * pAtLeast(4 * mSingle, 1), 27.39, 5e-3));
+  check('transfection: independent uptake gives 0.045476 % and 0.0034984 % for all of three and four', abs2(100 * 0.0769 ** 3, 0.0454757, 1e-6) && abs2(100 * 0.0769 ** 4, 0.0034971, 1e-6));
+  check('transfection: the Poisson and plain-product routes for "all k" agree', [2, 3, 4, 5].every((k) => abs2(pAtLeast(mSingle, 1) ** k, 0.0769 ** k, 1e-12)));
 };

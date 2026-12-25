@@ -1,0 +1,31 @@
+// #T1326 Integral equations
+export const path = '/science/integral-equations/';
+export default async ({ page, check, BASE }) => {
+  await page.goto(`${BASE}/science/integral-equations/`); await page.waitForTimeout(2500);
+  const txt = async (s) => (await page.textContent(`.ie ${s}`)).trim();
+  const ex = async (label) => { await page.selectOption('.ie .ie-ex', { label }); await page.waitForTimeout(1500); };
+  check((await txt('.ie-status')).includes('Matches the exact'), 'integral-equations: Volterra y = 1 + int y matches e^x');
+  const y2 = await page.evaluate(() => { const c = window.__ie.curve[0]; return c.y[c.y.length - 1]; });
+  check(Math.abs(y2 - Math.exp(2)) < 1e-3, 'integral-equations: y(2) = e^2 (' + y2 + ')');
+  await ex('Fredholm: K = x·t (a degenerate kernel)');
+  const f = await page.evaluate(() => { const c = window.__ie.curve[0]; return c.y[c.y.length - 1]; });
+  check(Math.abs(f - 1.5) < 1e-9, 'integral-equations: Fredholm lam=1 gives y(1) = 1.5 (' + f + ')');
+  check((await txt('.ie-facts')).includes('3'), 'integral-equations: characteristic value 3 listed');
+  await ex('Broken: iteration diverges for λ = 4 (the equation is fine)');
+  check((await txt('.ie-status')).includes('diverges'), 'integral-equations: divergence flagged');
+  const g = await page.evaluate(() => { const c = window.__ie.curve[0]; return c.y[c.y.length - 1]; });
+  check(Math.abs(g + 3) < 1e-9, 'integral-equations: direct solve still gives -3 (' + g + ')');
+  await ex('Broken: λ = 3 is a characteristic value (no solution)');
+  check((await txt('.ie-status')).includes('characteristic value'), 'integral-equations: lam = 3 singular flagged');
+  await ex('First kind: deblurring, with 0.01 % noise');
+  check((await txt('.ie-status')).includes('exploded'), 'integral-equations: naive deblurring explodes');
+  await page.click('.ie .ie-sug'); await page.waitForTimeout(800);
+  const e = await page.evaluate(() => { const c = window.__ie.curve, t = c[0].y, r = c[2].y; return Math.sqrt(Array.from(r).reduce((s, v, i) => s + (v - t[i]) ** 2, 0) / r.length); });
+  check(e < 0.15, 'integral-equations: Tikhonov at the suggested alpha recovers (' + e.toFixed(3) + ')');
+  await ex('Abel’s equation with exact data: y = 1');
+  check((await txt('.ie-status')).includes('Recovered'), 'integral-equations: Abel y = 1 recovered');
+  await ex('Broken: Abel with 1 % noise');
+  check((await txt('.ie-facts')).includes('×'), 'integral-equations: Abel noise amplification shown');
+  await ex('Fredholm: K = min(x, t)'); await page.fill('.ie .ie-K', 'zz*t'); await page.waitForTimeout(500);
+  check((await txt('.ie-err')).includes('"zz"') && !(await page.textContent('.ie')).includes('NaN'), 'integral-equations: unknown letter gives a friendly message');
+};

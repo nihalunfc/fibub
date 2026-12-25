@@ -1,0 +1,122 @@
+---
+title: "Superspreading in COVID-19: the cluster-size numbers reproduce, and they reveal the threshold behind them"
+summary: "A BMC Infectious Diseases study fits a reproduction number of 0.561 and a dispersion of 0.221. We rebuild its offspring law in fibub's branching-process tool, reproduce its 3.87 per cent chance of a cluster of ten, and recover the unstated definition of a superspreading event: six or more secondary cases."
+tools: [branching-processes, epidemic-model, monte-carlo-integration, special-functions]
+updated: 2026-12-08
+sources:
+  - "Zhao, Y., Zhao, S., Guo, Z., Yuan, Z., Ran, J., Wu, L., Yu, L., Li, H., Shi, Y. and He, D. (2022), Differences in the superspreading potentials of COVID-19 across contact settings, BMC Infectious Diseases 22: 936, doi:10.1186/s12879-022-07928-9. Licence: 'This article is licensed under a Creative Commons Attribution 4.0 International License', quoted from the article page, checked 2026-12-08; no retraction or correction notice. Values used here: overall reproduction number R = 0.561 (95 % credible interval 0.496 to 0.640); negative-binomial dispersion k = 0.221 (0.186 to 0.262); probability that a seed case produces a cluster of ten or more cases, 3.87 % (2.94, 5.24); probability of observing a superspreading event, 1.75 % (1.57, 1.99); and the statement that 13.14 % of the most infectious seed cases produced 80 % of transmissions."
+  - "The offspring-law framework for superspreading: Lloyd-Smith, J. O., Schreiber, S. J., Kopp, P. E. and Getz, W. M. (2005), Superspreading and the effect of individual variation on disease emergence, Nature 438: 355-359."
+  - "The total-progeny formula P(total = n) = P(X1 + ... + Xn = n - 1) / n: Otter, R. (1949), Annals of Mathematical Statistics 20: 206-224; Dwass, M. (1969), Journal of Applied Probability 6: 682-686. Used here as a cross-check of the tool's simulated trees."
+paper:
+  title: "Differences in the superspreading potentials of COVID-19 across contact settings"
+  authors: "Zhao Y, Zhao S, Guo Z, Yuan Z, Ran J, Wu L, Yu L, Li H, Shi Y, He D"
+  journal: "BMC Infectious Diseases"
+  year: 2022
+  doi: "10.1186/s12879-022-07928-9"
+  url: "https://bmcinfectdis.biomedcentral.com/articles/10.1186/s12879-022-07928-9"
+  licence: "CC BY 4.0"
+  reviewed: true
+---
+
+Most people with a respiratory infection pass it to nobody. A few pass it to a crowd. That lopsidedness is captured by two numbers: the **reproduction number** R, the average number of people one case infects, and the **dispersion** k, which says how unequally those infections are spread. A 2022 study in *BMC Infectious Diseases* fitted both to COVID-19 transmission chains in different contact settings and reported R = 0.561 with k = 0.221, then quoted two derived probabilities. Those two numbers are exactly the kind of thing a branching process computes, and the [[branching-processes]] tool reproduces both from R and k alone — including one the paper never defines, which lets us read its definition back out. For the population side of the same question, see the [[epidemic-model]]; the random-tree side of this article is the same idea as [[monte-carlo-integration]].
+
+## The paper in brief
+
+The authors collected COVID-19 transmission records and fitted an **offspring law**: the probability that a given case infects 0, 1, 2, ... other people. The standard choice is the negative binomial with mean R and dispersion k, where small k means a long tail of very infectious cases. Fitting the whole data set gave R = **0.561** (95 % credible interval 0.496 to 0.640) and k = **0.221** (0.186 to 0.262), which is strong overdispersion: three-quarters of cases infect nobody.
+
+From that fit they quote two things that are not themselves data. First, the probability that one introduced case eventually leads to a cluster of ten or more cases: **3.87 %** (2.94, 5.24). Second, the probability of observing a **superspreading event**: **1.75 %** (1.57, 1.99). They also say that the most infectious 13.14 % of seed cases produced 80 % of all transmissions.
+
+What they never state is what counts as a superspreading event. That turns out to be recoverable.
+
+## Checked with the tools
+
+**Step 1: the law is right.** Written out as probabilities and fed to the tool's *Custom probabilities* box, the negative binomial with these two parameters gives a mean of 0.561 and a variance of **1.985** — exactly R + R²/k, the formula for this family, so our parametrisation is the paper's. The chance of infecting nobody is **75.63 %**. The tool reports the extinction probability as exactly **1**: with R below 1 every chain dies out eventually, so the interesting question is never *whether* but *how big* and *how likely* a flare-up is.
+
+<!-- fig:offspring -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 298" role="img" aria-label="The negative-binomial offspring law with mean 0.561 and dispersion 0.221, against a Poisson law of the same mean. The dispersed law gives 1.75 per cent of cases six or more secondary cases; the Poisson law gives 2e-6." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>How many people one case infects</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">How many people one case infects</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">1</text><line x1="58" x2="546" y1="100.5" y2="100.5" style="stroke:var(--line)"/><text x="52" y="104.5" text-anchor="end" style="fill:var(--muted)">1e-2</text><line x1="58" x2="546" y1="151" y2="151" style="stroke:var(--line)"/><text x="52" y="155" text-anchor="end" style="fill:var(--muted)">1e-4</text><line x1="58" x2="546" y1="201.5" y2="201.5" style="stroke:var(--line)"/><text x="52" y="205.5" text-anchor="end" style="fill:var(--muted)">1e-6</text><line x1="58" x2="546" y1="252" y2="252" style="stroke:var(--line)"/><text x="52" y="256" text-anchor="end" style="fill:var(--muted)">1e-8</text><line x1="70.4" x2="70.4" y1="252" y2="256" style="stroke:var(--muted)"/><text x="70.4" y="269" text-anchor="middle" style="fill:var(--muted)">0</text><line x1="163" x2="163" y1="252" y2="256" style="stroke:var(--muted)"/><text x="163" y="269" text-anchor="middle" style="fill:var(--muted)">3</text><line x1="255.7" x2="255.7" y1="252" y2="256" style="stroke:var(--muted)"/><text x="255.7" y="269" text-anchor="middle" style="fill:var(--muted)">6</text><line x1="348.3" x2="348.3" y1="252" y2="256" style="stroke:var(--muted)"/><text x="348.3" y="269" text-anchor="middle" style="fill:var(--muted)">9</text><line x1="441" x2="441" y1="252" y2="256" style="stroke:var(--muted)"/><text x="441" y="269" text-anchor="middle" style="fill:var(--muted)">12</text><line x1="533.6" x2="533.6" y1="252" y2="256" style="stroke:var(--muted)"/><text x="533.6" y="269" text-anchor="middle" style="fill:var(--muted)">15</text><line x1="58" x2="546" y1="252" y2="252" style="stroke:var(--muted)"/><text x="302" y="290" text-anchor="middle" style="fill:var(--ink)">Secondary cases from one case</text><text transform="translate(14 151) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Probability</text><line x1="255.7" x2="255.7" y1="50" y2="252" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="259.7" y="62" text-anchor="start" style="fill:var(--muted)">6 or more</text><circle cx="70.4" cy="53.1" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="101.2" cy="73.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="132.1" cy="82.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="163" cy="89.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="193.9" cy="95.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="224.8" cy="100.8" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="255.7" cy="105.9" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="286.6" cy="110.9" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="317.4" cy="115.6" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="348.3" cy="120.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="379.2" cy="124.8" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="410.1" cy="129.3" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="441" cy="133.6" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="471.9" cy="137.9" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="502.8" cy="142.2" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="533.6" cy="146.4" r="4" style="fill:var(--c-blog);opacity:1"/><circle cx="70.4" cy="56.2" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="101.2" cy="62.5" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="132.1" cy="76.4" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="163" cy="94.8" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="193.9" cy="116.4" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="224.8" cy="140.3" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="255.7" cy="166.3" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="286.6" cy="194" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="317.4" cy="223.2" r="4" style="fill:var(--c-tools);opacity:1"/><circle cx="63" cy="36" r="4" style="fill:var(--c-blog)"/><text x="74" y="40" style="fill:var(--muted)">k = 0.221</text><circle cx="153.8" cy="36" r="4" style="fill:var(--c-tools)"/><text x="164.8" y="40" style="fill:var(--muted)">Poisson</text><text class="fibub-mark" x="546" y="290" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 1. The paper's offspring law (negative binomial, mean 0.561, dispersion 0.221) against a Poisson law of the same mean, on a log scale. Recomputed from the paper's two fitted numbers.</figcaption></figure>
+<!-- /fig:offspring -->
+
+Figure 1 shows why dispersion matters so much. A Poisson law with the same mean — the "everyone is average" assumption — gives 6 or more secondary cases a probability of 0.0027 %. The fitted law gives **1.75 %**, about 650 times more.
+
+**Step 2: the cluster probability closes.** A cluster from one introduction is a Galton–Watson family tree, and its total size has a known law. Growing **300,000 trees** with the tool's own `rng`, `sampler` and `growTree` gives a probability of a total of ten or more cases of **3.93 % ± 0.07 %**, with a mean cluster size of 2.286 and one run reaching 265 cases. The exact total-progeny formula gives **3.868 %**, and the exact mean is 1/(1 − R) = **2.278**. The paper prints **3.87 %**. Two routes and the paper agree to three significant figures.
+
+<!-- fig:cluster -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 298" role="img" aria-label="Probability that a single introduction eventually produces n or more cases in total, exactly and from 300,000 random trees grown with the tool. At n = 10 both give 3.9 per cent, the figure the paper reports." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Chance that one introduction grows this big</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Chance that one introduction grows this big</text><line x1="58" x2="546" y1="53.8" y2="53.8" style="stroke:var(--line)"/><text x="52" y="57.8" text-anchor="end" style="fill:var(--muted)">1</text><line x1="58" x2="546" y1="130" y2="130" style="stroke:var(--line)"/><text x="52" y="134" text-anchor="end" style="fill:var(--muted)">1e-1</text><line x1="58" x2="546" y1="206.3" y2="206.3" style="stroke:var(--line)"/><text x="52" y="210.3" text-anchor="end" style="fill:var(--muted)">1e-2</text><line x1="139.3" x2="139.3" y1="252" y2="256" style="stroke:var(--muted)"/><text x="139.3" y="269" text-anchor="middle" style="fill:var(--muted)">5</text><line x1="241" x2="241" y1="252" y2="256" style="stroke:var(--muted)"/><text x="241" y="269" text-anchor="middle" style="fill:var(--muted)">10</text><line x1="342.7" x2="342.7" y1="252" y2="256" style="stroke:var(--muted)"/><text x="342.7" y="269" text-anchor="middle" style="fill:var(--muted)">15</text><line x1="444.3" x2="444.3" y1="252" y2="256" style="stroke:var(--muted)"/><text x="444.3" y="269" text-anchor="middle" style="fill:var(--muted)">20</text><line x1="546" x2="546" y1="252" y2="256" style="stroke:var(--muted)"/><text x="546" y="269" text-anchor="middle" style="fill:var(--muted)">25</text><line x1="58" x2="546" y1="252" y2="252" style="stroke:var(--muted)"/><text x="302" y="290" text-anchor="middle" style="fill:var(--ink)">Total cases in the cluster, n or more</text><text transform="translate(14 151) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Probability</text><line x1="241" x2="241" y1="50" y2="252" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="245" y="62" text-anchor="start" style="fill:var(--muted)">the paper's 3.87 %</text><path d="M58 53.8L78.3 100.6L98.7 116L119 126.3L139.3 134.3L159.7 141.1L180 146.9L200.3 152.2L220.7 157L241 161.5L261.3 165.6L281.7 169.6L302 173.3L322.3 176.8L342.7 180.2L363 183.5L383.3 186.7L403.7 189.7L424 192.7L444.3 195.5L464.7 198.4L485 201.1L505.3 203.8L525.7 206.4L546 208.9" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><circle cx="58" cy="53.8" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="78.3" cy="100.5" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="98.7" cy="116.1" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="119" cy="126.3" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="139.3" cy="134.3" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="159.7" cy="141" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="180" cy="146.7" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="200.3" cy="151.8" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="220.7" cy="156.5" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="241" cy="160.9" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="261.3" cy="165.2" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="281.7" cy="169.1" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="302" cy="172.8" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="322.3" cy="176.2" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="342.7" cy="179.7" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="363" cy="183.1" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="383.3" cy="186.3" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="403.7" cy="189.5" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="424" cy="192.5" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="444.3" cy="195.2" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="464.7" cy="197.9" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="485" cy="200.6" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="505.3" cy="203.4" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="525.7" cy="206.4" r="3" style="fill:var(--c-tools);opacity:1"/><circle cx="546" cy="208.9" r="3" style="fill:var(--c-tools);opacity:1"/><line x1="58" x2="70" y1="36" y2="36" style="stroke:var(--c-blog);stroke-width:2"/><text x="74" y="40" style="fill:var(--muted)">Exact</text><circle cx="125" cy="36" r="4" style="fill:var(--c-tools)"/><text x="136" y="40" style="fill:var(--muted)">Tool, 300k trees</text><text class="fibub-mark" x="546" y="290" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 2. Probability that one introduction eventually leads to n or more cases, from the exact total-progeny formula (line) and from 300,000 random trees grown with the Branching processes tool (dots). The dashed line marks n = 10, where the paper reports 3.87 per cent.</figcaption></figure>
+<!-- /fig:cluster -->
+
+**Step 3: the superspreading threshold, recovered.** A "superspreading event" has to mean "one case infected at least z others" for some z, but the paper does not say what z is. So we computed the tail of the fitted law at every plausible threshold:
+
+| Threshold z | P(a case infects z or more) | Share of all transmission from those cases |
+|---|---|---|
+| 3 | 7.124 % | 59.9 % |
+| 4 | 4.335 % | 45.0 % |
+| 5 | 2.723 % | 33.5 % |
+| **6** | **1.748 %** | **24.8 %** |
+| 7 | 1.139 % | 18.3 % |
+| 8 | 0.750 % | 13.4 % |
+
+Only z = 6 reproduces the paper's 1.75 %, and it does so to three figures. Nothing nearby is close: z = 5 is 56 % too high and z = 7 is 35 % too low. **The paper's superspreading events are cases that infect six or more others.** Worth noting for anyone re-using the number: this is not the common Lloyd-Smith convention of "more than the 99th percentile of a Poisson law with the same mean", which for R = 0.561 would be four or more, and would give 4.34 %, not 1.75 %. A free by-product of the same table: those 1.75 % of cases carry **24.8 %** of all transmission.
+
+**Step 4: the intervals say how they were made.** Both printed credible intervals come straight out of the corners of the parameter box, and which corners they are is informative:
+
+| Parameters | P(cluster of 10 or more) | P(6 or more secondary cases) |
+|---|---|---|
+| R = 0.496, k = 0.186 (both low) | 2.94 % | 1.573 % |
+| R = 0.496, k = 0.262 | 2.80 % | 1.116 % |
+| R = 0.640, k = 0.186 | 5.04 % | 2.562 % |
+| R = 0.640, k = 0.262 (both high) | 5.24 % | 1.990 % |
+| **The paper prints** | **3.87 % (2.94, 5.24)** | **1.75 % (1.57, 1.99)** |
+
+Both published intervals are exactly the **both-low** and **both-high** corners, for both quantities, to the digits printed. That is a signature of a joint posterior in which R and k rise and fall together, which is what a fit to the same chains would produce, and it is a good sign: the intervals are internally consistent across two different derived quantities.
+
+It also comes with a warning for anyone who re-uses the paper's two marginal intervals as if they were independent. Vary R and k separately within their stated ranges and the superspreading probability runs from **1.12 % to 2.56 %**, more than twice as wide as the printed 1.57 to 1.99, and the cluster probability starts at 2.80 % rather than 2.94 %. The published intervals are the right ones for the paper's own fit; they are not the ranges you get by plugging the marginal limits in by hand.
+
+| Check | Paper | Tool |
+|---|---|---|
+| Variance of the offspring law | not printed | 1.985 = R + R²/k |
+| P(cluster of 10 or more) | 3.87 % (2.94, 5.24) | 3.868 % exact; 3.93 ± 0.07 % from 300,000 trees |
+| P(superspreading event) | 1.75 % (1.57, 1.99) | 1.748 % if a superspreading event is 6 or more secondary cases |
+| Threshold for a superspreading event | not stated | 6 (5 gives 2.72 %, 7 gives 1.14 %) |
+| Extinction probability of one chain | not printed | exactly 1 (R below 1) |
+| Mean size of one cluster | not printed | 2.278 cases |
+
+## How we made the graphs
+
+Both charts and every number above come from `scripts/blog-figures/superspreading-cluster-size-and-the-recovered-sse-threshold.mjs` in fibub's public code. It imports `src/lib/sci/branching-processes.ts`, the maths behind the Branching processes tool, and calls `offspring` (to build and validate the custom law, and for the Poisson comparison), `extinction` (the smallest fixed point of the generating function), `dieOutBy`, and `rng`, `sampler` and `growTree` for the 300,000 random trees.
+
+The negative-binomial probabilities themselves are written out by the script, because the tool's built-in families are Poisson, geometric and binomial; the geometric case is the special case k = 1. The exact total-progeny law uses Otter's and Dwass's formula, which is **our own maths, not the tool's**, and is here only as an independent check on the simulated trees. The only inputs from the paper are R = 0.561, k = 0.221 and their two credible intervals. Nothing is fitted to data: the paper's fit is taken as given, and everything else follows from it.
+
+## How we test the maths
+
+On every change to fibub, `tests/sci.mjs` runs `tests/sci-tools/branching-processes.mjs`, which pins the branching maths to results that cannot drift:
+
+- For a Poisson law of mean 2 the extinction probability must satisfy q = exp(2(q − 1)) and come out as 0.2031878700; for the geometric law of mean m above 1 the closed form is exactly 1/m, checked at m = 2, 3 and 4.
+- A critical law (mean exactly 1) must give an extinction probability of 1, and Kolmogorov's estimate 2/(σ² n) must sit near the exact survival probability at generation 1,000.
+- New with this article: the paper's negative-binomial law must have mean 0.561 and variance R + R²/k = 1.985077, an extinction probability of exactly 1, a chance of no children of 0.756331, a tail at six or more of 1.748 % (the paper's 1.75 %) and at four or more of 4.335 %; and 40,000 trees grown from seed 20221212 must put a cluster of ten or more within 0.4 points of the exact 3.868 % and the mean cluster size within 0.08 of 1/(1 − R).
+
+## Check it yourself
+
+On the [[branching-processes]] tool:
+
+1. Set *Offspring law* to **Custom probabilities**.
+2. In *Probability of 0, 1, 2, ... children*, paste these 30 numbers (the fitted law, rounded to seven places, with the cut-off tail added back onto the first entry): `0.7563329, 0.1199114, 0.0525173, 0.0278924, 0.0161129, 0.0097583, 0.0060916, 0.0038837, 0.0025149, 0.0016480, 0.0010902, 0.0007267, 0.0004875, 0.0003288, 0.0002227, 0.0001515, 0.0001034, 0.0000708, 0.0000486, 0.0000334, 0.0000230, 0.0000159, 0.0000110, 0.0000076, 0.0000053, 0.0000037, 0.0000026, 0.0000018, 0.0000012, 0.0000009`
+3. The list already adds to 1, so the tool takes it straight away; if you shorten it, press **Make them add to 1**.
+4. **The answer** card reads *Mean children m* **0.5609**, *Variance σ²* about **1.983** (1.985 for the untruncated law), *Kind* **subcritical**, *Dies out (q)* **1** and *P(no children)* **0.7563**.
+5. Press **New random tree** a few times: most trees stop at the seed, and about one in twenty-five runs on past ten people.
+6. In **Survival: theory against simulation**, set *Simulated trees* to **20000** and *Generations* to **12**, press **Simulate again** and switch to **Log scale**. The theory curve falls to about **0.76 %** still alive by generation 6, so 99.24 % of chains are over by then.
+
+## What researchers can use it for
+
+- **Recover an unstated threshold.** When a paper quotes a probability derived from a fitted offspring law, tabulating the tail at each threshold usually identifies the definition, as it did here.
+- **Turn R and k into the numbers that matter for control**: the chance a single introduction fizzles, the chance it reaches ten or a hundred, and the mean cluster size, none of which are in most papers.
+- **Check whether dispersion was worth fitting.** Comparing the fitted tail with the Poisson tail of the same mean (650 times smaller here) is one line and settles it.
+- **Stress-test published intervals** by recomputing a derived quantity at the corners of the parameter box, which shows whether an interval came from a joint fit or from the marginals.
+- **Teach why R below 1 is not the whole story**: extinction is certain, and a cluster of a hundred is still possible.
+
+## The fine print
+
+- The paper's per-setting values are in a table we could not read as text, so everything here uses its **overall** R and k. The per-setting superspreading probabilities it lists in the abstract are untouched.
+- Writing a negative-binomial law out as 30 or 40 probabilities loses a little of the far tail (6e-8 at 40 entries), which moves the variance in the last decimal. The figures and the recovered threshold use the full law; only the paste-in list in "Check it yourself" is truncated.
+- The recovered threshold of six is the one value that reproduces the printed 1.75 %. It is a deduction from the paper's own numbers, not a statement from the authors.
+- The share of transmission carried by the top cases (24.8 % above the threshold of six) is a discrete count from the fitted law. The paper's own 13.14 %-for-80 % figure uses the continuous infectiousness distribution behind the same law, which is a different calculation and is not checked here.
+- Our 300,000 trees are a simulation, not the paper's data, and they stop at 200 generations or 20,000 living individuals. Neither limit was reached in these runs.

@@ -1,0 +1,141 @@
+---
+// #T1493 Maths worksheets: printable arithmetic sheets with an answer key. Logic: src/lib/gaps/math-worksheet-generator.ts
+---
+<div class="tool-ui mw">
+  <section class="panel">
+    <div class="mw-grid">
+      <label>Sheet type
+        <select data-k="kind">
+          <option value="add">Addition</option><option value="sub">Subtraction</option><option value="mul">Multiplication</option>
+          <option value="div">Division</option><option value="mixed">Mixed (choose below)</option><option value="frac">Fractions basics</option>
+        </select></label>
+      <label>How many questions (10 to 100) <input data-k="count" inputmode="numeric" value="20" /></label>
+      <label data-for="num">Digits in the first number <select data-k="da"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label data-for="num">Digits in the second number <select data-k="db"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>Layout <select data-k="layout"><option value="v">Vertical (stacked, for written sums)</option><option value="h">Horizontal (one line)</option></select></label>
+      <label>Paper <select data-k="paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+      <label>Seed <input data-k="seed" value="1" maxlength="20" spellcheck="false" /></label>
+      <label>Title <input data-k="title" value="Maths practice" maxlength="60" /></label>
+    </div>
+    <p class="mw-help">The seed picks the questions. The same seed and settings always give the same sheet, so you can print it again later. Press New sheet for a different one.</p>
+    <div class="mw-checks">
+      <label data-for="sub"><input type="checkbox" data-k="nn" checked /> Subtraction: no negative answers (the bigger number goes on top)</label>
+      <label data-for="div"><input type="checkbox" data-k="rem" /> Division: allow remainders (otherwise every answer is whole)</label>
+      <label data-for="frac"><input type="checkbox" data-k="unlike" /> Fractions: different denominators (otherwise the same bottom number)</label>
+      <label><input type="checkbox" data-k="key" checked /> Print the answer key on its own page</label>
+      <label><input type="checkbox" data-k="name" checked /> Name and date line</label>
+    </div>
+    <fieldset class="mw-mix" data-for="mixed"><legend>Mixed sheet uses</legend>
+      <label><input type="checkbox" data-op="+" checked /> Add</label><label><input type="checkbox" data-op="-" checked /> Subtract</label>
+      <label><input type="checkbox" data-op="×" checked /> Multiply</label><label><input type="checkbox" data-op="÷" checked /> Divide</label>
+    </fieldset>
+    <div class="mw-actions"><button type="button" class="btn mw-new">New sheet</button> <button type="button" class="btn secondary mw-print">Print</button></div>
+    <p class="mw-err" aria-live="polite"></p>
+  </section>
+  <section class="mw-area" aria-live="polite">
+    <div class="mw-sheet mw-page"><h2 class="mw-t"></h2><p class="mw-nm"></p><div class="mw-qs"></div><p class="mw-sd"></p></div>
+    <div class="mw-sheet mw-page mw-keyp"><h2 class="mw-kt"></h2><div class="mw-ks"></div></div>
+  </section>
+  <p class="mw-fine">Everything is made on this page; nothing you type leaves it. Print at 100 % size (no "fit to page") for the best result.</p>
+</div>
+
+<style is:inline>
+  .mw { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mw > *, .mw-area > * { min-width: 0; }
+  .mw .panel { padding: 16px; }
+  .mw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .mw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mw input:not([type="checkbox"]), .mw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .mw input:focus, .mw select:focus { border-color: var(--accent); outline: none; }
+  .mw-checks { display: grid; gap: 2px; margin-top: 10px; }
+  .mw-checks label, .mw-mix label { display: flex; gap: 8px; align-items: center; color: var(--ink); min-height: 36px; }
+  .mw input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+  .mw-mix { border: 1px solid var(--line); border-radius: 10px; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .mw-mix legend { font-size: 14px; color: var(--muted); padding: 0 6px; }
+  .mw-help, .mw-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .mw-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .mw-err { color: #b00020; font-size: 14px; min-height: 1em; margin: 6px 0 0; }
+  .mw-page { background: #fff; color: #000; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; overflow-x: auto; }
+  .mw-page h2 { margin: 0 0 6px; font-size: 22px; color: #000; }
+  .mw-nm { margin: 0 0 12px; font-size: 14px; }
+  .mw-qs, .mw-ks { display: grid; gap: 16px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mw-qs.h, .mw-ks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mw-q { break-inside: avoid; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .mw-q .n { display: block; font-size: 11px; color: #555; margin-bottom: 2px; }
+  .mw-v { display: inline-block; text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 20px; line-height: 1.35; }
+  .mw-v .l { border-bottom: 2px solid #000; padding-bottom: 2px; }
+  .mw-v .sp { height: 2.4em; }
+  .mw-h .ln { display: inline-block; border-bottom: 1px solid #000; min-width: 4.5em; margin-left: 6px; }
+  .mw-fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.15; font-size: 18px; margin: 0 4px; }
+  .mw-fr b { font-weight: 400; padding: 0 3px; } .mw-fr b:first-child { border-bottom: 1.5px solid #000; }
+  .mw-vf .sp { height: 1.2em; }
+  .mw-ks .a { font-size: 15px; }
+  .mw-sd { font-size: 11px; color: #555; margin: 12px 0 0; }
+  .mw [hidden] { display: none !important; }
+  @media (min-width: 700px) { .mw-qs:not(.h) { grid-template-columns: repeat(4, minmax(0, 1fr)); } .mw-qs.h { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mw-ks { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media print {
+    body * { visibility: hidden !important; }
+    .mw-area, .mw-area * { visibility: visible !important; }
+    .mw-area { position: absolute; left: 0; top: 0; width: 100%; }
+    .mw-page { border: 0; border-radius: 0; margin: 0; padding: 0; overflow: visible; }
+    .mw-keyp { break-before: page; page-break-before: always; }
+    .mw-qs:not(.h), .mw-ks { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .mw-qs.h { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+
+<script>
+  import { generate, seedFrom, type Opts, type Problem } from '../../lib/gaps/math-worksheet-generator';
+  const root = document.querySelector('.mw') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const pageStyle = document.createElement('style'); document.head.append(pageStyle);
+
+  const frac = (f: [number, number]) => { const s = document.createElement('span'); s.className = 'mw-fr'; s.innerHTML = `<b>${f[0]}</b><b>${f[1]}</b>`; return s; };
+  const render = () => {
+    const kind = el('kind').value, n = +el('count').value;
+    const err = $('.mw-err');
+    for (const x of root.querySelectorAll<HTMLElement>('[data-for]')) {
+      const f = x.dataset.for!; x.hidden = !(f === 'num' ? kind !== 'frac' : f === kind || (f === 'sub' && kind === 'mixed') || (f === 'div' && kind === 'mixed'));
+    }
+    if (!Number.isFinite(n) || n < 10 || n > 100) { err.textContent = 'Type a number of questions from 10 to 100.'; return; }
+    err.textContent = '';
+    const mixOps = [...root.querySelectorAll<HTMLInputElement>('[data-op]')].filter((c) => c.checked).map((c) => c.dataset.op!);
+    if (kind === 'mixed' && !mixOps.length) { err.textContent = 'Tick at least one operation for a mixed sheet.'; return; }
+    const seedText = el('seed').value.trim() || '1', seed = seedFrom(seedText);
+    const o: Opts = { kind: kind as Opts['kind'], count: n, digitsA: +el('da').value, digitsB: +el('db').value, seed, noNegatives: el('nn').checked, remainders: el('rem').checked, unlike: el('unlike').checked, mixOps };
+    const ps = generate(o), vertical = el('layout').value === 'v';
+    $('.mw-t').textContent = $('.mw-kt').textContent = el('title').value || 'Maths practice';
+    $('.mw-kt').textContent += ' (answers)';
+    $('.mw-nm').hidden = !el('name').checked; $('.mw-nm').textContent = 'Name: ____________________    Date: ______________';
+    const qs = $('.mw-qs'); qs.innerHTML = ''; qs.className = 'mw-qs' + (vertical && kind !== 'frac' ? '' : ' h');
+    ps.forEach((p, i) => qs.append(question(p, i, vertical)));
+    const ks = $('.mw-ks'); ks.innerHTML = '';
+    ps.forEach((p, i) => { const d = document.createElement('div'); d.className = 'a'; d.textContent = `${i + 1}. ${p.ans}`; ks.append(d); });
+    $('.mw-keyp').hidden = !el('key').checked;
+    $('.mw-sd').textContent = `fibub.com Maths worksheets, seed ${seedText}`;
+    const paper = el('paper').value;
+    pageStyle.textContent = `@media print { @page { size: ${paper === 'a4' ? 'A4' : 'letter'}; margin: 14mm; } }`;
+  };
+  function question(p: Problem, i: number, vertical: boolean): HTMLElement {
+    const d = document.createElement('div'); d.className = 'mw-q';
+    const num = document.createElement('span'); num.className = 'n'; num.textContent = `${i + 1}.`; d.append(num);
+    if (p.fa && p.fb) {
+      const w = document.createElement('span'); w.className = 'mw-h';
+      w.append(frac(p.fa), document.createTextNode(` ${p.op} `), frac(p.fb), document.createTextNode(' = '));
+      const ln = document.createElement('span'); ln.className = 'ln'; w.append(ln); d.append(w);
+    } else if (vertical) {
+      const v = document.createElement('div'); v.className = 'mw-v';
+      if (p.op === '÷') { v.className = 'mw-h'; v.innerHTML = `${p.a} ÷ ${p.b} = <span class="ln"></span>`; }
+      else { const w = Math.max(String(p.a).length, String(p.b).length) + 2; v.innerHTML = `<div>${String(p.a).padStart(w, ' ')}</div><div class="l">${p.op}${String(p.b).padStart(w - 1, ' ')}</div><div class="sp"></div>`; }
+      d.append(v);
+    } else {
+      const h = document.createElement('span'); h.className = 'mw-h'; h.innerHTML = `${p.a} ${p.op} ${p.b} = <span class="ln"></span>`; d.append(h);
+    }
+    return d;
+  }
+  root.addEventListener('input', render); root.addEventListener('change', render);
+  $('.mw-new').addEventListener('click', () => { el('seed').value = String(Math.floor(Math.random() * 99999) + 1); render(); });
+  $('.mw-print').addEventListener('click', () => { render(); if (!$('.mw-err').textContent) window.print(); });
+  render();
+</script>

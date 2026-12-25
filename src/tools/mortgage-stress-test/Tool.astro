@@ -1,0 +1,101 @@
+---
+// #T2015 Mortgage stress test mortgage-stress-test
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your numbers</h2>
+    <div class="mc-grid">
+      <label>Household income before tax, per year ($) <input data-k="income" inputmode="decimal" value="120,000" /></label>
+      <label>Other debt payments per month ($) <input data-k="debts" inputmode="decimal" value="500" /></label>
+      <label>Property tax per month ($) <input data-k="tax" inputmode="decimal" value="350" /></label>
+      <label>Heating per month ($) <input data-k="heat" inputmode="decimal" value="120" /></label>
+      <label>Condo fees per month ($) <input data-k="condo" inputmode="decimal" value="0" /></label>
+      <label>Contract rate you were offered (%) <input data-k="rate" inputmode="decimal" value="4.5" /></label>
+      <label>Amortisation (years) <select data-k="years"><option>25</option><option>30</option><option>20</option><option>15</option></select></label>
+      <label>Down payment ($) <input data-k="down" inputmode="decimal" value="100,000" /></label>
+      <label>A home price to test (optional, $) <input data-k="price" inputmode="decimal" value="" placeholder="e.g. 700,000" /></label>
+    </div>
+    <details class="mc-work"><summary>Change the rules</summary>
+      <div class="mc-grid">
+        <label>Extra on the contract rate (%) <input data-k="buffer" inputmode="decimal" value="2" /></label>
+        <label>Lowest qualifying rate (%) <input data-k="floor" inputmode="decimal" value="5.25" /></label>
+        <label>GDS limit (%) <input data-k="gds" inputmode="decimal" value="39" /></label>
+        <label>TDS limit (%) <input data-k="tdsl" inputmode="decimal" value="44" /></label>
+      </div>
+      <p class="mc-hint">These start at the figures in the rules below. Change them to see what a looser or tighter rule would do. Your lender may use its own.</p>
+    </details>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">Rules from OSFI and CMHC, checked 2026-12-08: you must qualify at the greater of your contract rate plus 2% or 5.25%, with GDS (home costs) at most 39% and TDS (home costs plus other debts) at most 44% of gross income. Home costs are principal and interest, property tax, heating and half of condo fees. Mortgage insurance premiums, closing costs and your lender's own limits are not included. Check the official source. Not financial advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt, pct } from '../../lib/money/calcpage.ts';
+  import { stress, checkHome, RULES } from '../../lib/money/mortgage-stress-test.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('CAD');
+  mount(root, (v) => {
+    const income = v.n('income');
+    if (income <= 0) return { line: 'Type your household income above to see what you could qualify for.' };
+    if (income > 1e8) return { line: 'That is a very large number. Check for an extra zero.' };
+    const rate = v.n('rate');
+    if (rate < 0 || rate > 30) return { line: 'Type a contract rate between 0 and 30 percent.' };
+    const i = { income, debts: Math.max(0, v.n('debts')), tax: Math.max(0, v.n('tax')), heat: Math.max(0, v.n('heat')), condo: Math.max(0, v.n('condo')), rate, years: v.n('years'), down: Math.max(0, v.n('down')),
+      buffer: v.blank('buffer') ? RULES.buffer : v.n('buffer'), floor: v.blank('floor') ? RULES.floor : v.n('floor'), gds: v.blank('gds') ? RULES.gds : v.n('gds'), tds: v.blank('tdsl') ? RULES.tds : v.n('tdsl') };
+    const s = stress(i);
+    if (s.loan <= 0) return { line: 'With these numbers there is no room left for a mortgage payment. Lower the debts or home costs, or raise the income.', warn: `Home costs and debts already use up the ${i.tds}% limit.` };
+    const stats: [string, string, string?][] = [['Largest mortgage', $(s.loan), 'good'], ['Home price with your down payment', $(s.price)], ['Qualifying rate used', pct(s.qRate / 100, 2)], ['Monthly payment at qualifying rate', $(s.payQual)], ['Monthly payment at your contract rate', $(s.payContract)]];
+    const notes = [`The ${s.binding} limit is the tighter one for you: it allows ${$(s.pi)} a month for principal and interest.`, s.floorApplies ? `Your contract rate plus ${i.buffer}% is below ${i.floor}%, so the ${i.floor}% floor is used.` : `Your contract rate plus ${i.buffer}% is above the ${i.floor}% floor, so that is the rate used.`];
+    let line = `You could qualify for a mortgage of about ${$(s.loan)}, a home around ${$(s.price)} with ${$(i.down)} down. You would pay ${$(s.payContract)} a month at your own rate.`;
+    let warn: string | undefined;
+    if (i.down / Math.max(1, s.price) < 0.2) notes.push('Your down payment is under 20% of that price, so you would also need mortgage insurance, which is not worked out here. Use the mortgage calculator for that.');
+    const price = v.n('price');
+    if (price > 0) {
+      const c = checkHome(i, price);
+      line = `A ${$(price)} home with ${$(i.down)} down: GDS ${pct(c.gds / 100)} and TDS ${pct(c.tds / 100)} at the qualifying rate. ${c.pass ? 'It passes the stress test.' : 'It does not pass the stress test.'}`;
+      if (!c.pass) warn = `Limits are ${i.gds}% and ${i.tds}%. The most you qualify for is about ${$(s.price)}.`;
+      stats.unshift(['GDS for that home', pct(c.gds / 100)], ['TDS for that home', pct(c.tds / 100)]);
+    }
+    return {
+      line, warn, stats, notes,
+      work: [['Yearly income / 12', $(income / 12)], [`GDS room: ${i.gds}% of that minus home costs ${$(s.housing)}`, $(s.byGds)], [`TDS room: ${i.tds}% of that minus home costs and debts`, $(s.byTds)], ['Payment room used (the smaller)', $(s.pi)], ['Qualifying rate', pct(s.qRate / 100, 2)], ['Amortisation', i.years + ' years']],
+      copy: `Mortgage stress test: qualifying rate ${pct(s.qRate / 100, 2)}, largest mortgage about ${$(s.loan)}, home about ${$(s.price)} with ${$(i.down)} down (GDS ${i.gds}%, TDS ${i.tds}%).`,
+    };
+  });
+</script>

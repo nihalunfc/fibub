@@ -1,0 +1,171 @@
+---
+// #T1560 Packing slip maker. Model, CSV reader and report sections in src/lib/docs/packing-slip-maker.ts; downloads from src/lib/report.ts.
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ps">
+  <form class="ps-form" autocomplete="off" onsubmit="return false">
+    <fieldset class="ps-card"><legend>Delivery</legend>
+      <div class="ps-grid">
+        <label>Order number <input type="text" data-k="number" /></label>
+        <label>Date <input type="date" data-k="date" /></label>
+        <label>Carrier <input type="text" data-k="carrier" placeholder="Optional" /></label>
+        <label>Tracking number <input type="text" data-k="tracking" placeholder="Optional" /></label>
+      </div>
+      <label>Ship to <textarea rows="3" data-k="shipTo" placeholder="Name and address"></textarea></label>
+      <label>From <textarea rows="2" data-k="from" placeholder="Your business name and address"></textarea></label>
+    </fieldset>
+    <fieldset class="ps-card"><legend>Items</legend>
+      <div class="ps-items"></div>
+      <button type="button" class="btn secondary ps-add">Add an item</button>
+      <label class="ps-chk"><input type="checkbox" class="ps-prices" /> Show prices (leave off for a slip without prices)</label>
+    </fieldset>
+    <fieldset class="ps-card"><legend>Notes</legend>
+      <textarea rows="2" data-k="notes" aria-label="Notes" placeholder="Handle with care, return policy, thank you"></textarea>
+    </fieldset>
+    <fieldset class="ps-card"><legend>Many orders from a CSV</legend>
+      <p class="ps-hint">Choose a CSV with one row per item and a column named <b>order</b>, plus <b>description</b> or <b>sku</b>, and optionally customer, address, qty, price, date, carrier, tracking. Rows with the same order number become one slip. The file is read in your browser only.</p>
+      <input type="file" class="ps-file" accept=".csv,.tsv,.txt,text/csv" aria-label="Choose a CSV file" />
+      <p class="ps-batch" aria-live="polite"></p>
+      <div class="ps-actions ps-batchbar" hidden><button type="button" class="btn secondary ps-zip">One PDF per order (ZIP)</button><button type="button" class="btn secondary ps-allpdf">All in one PDF</button><button type="button" class="ps-link ps-clearb">Clear the CSV orders</button></div>
+    </fieldset>
+  </form>
+
+  <section class="ps-res" aria-live="polite">
+    <p class="ps-say"></p>
+    <div class="ps-paper"><div class="ps-doc"></div></div>
+    <p class="ps-sum"></p>
+    <div class="ps-actions"><button type="button" class="btn secondary ps-copy">Copy summary</button><button type="button" class="btn secondary ps-print">Print</button></div>
+    <Downloads label="Download this slip" class="ps-dl" />
+    <p class="ps-hint">Made in your browser; nothing is uploaded or kept. Reloading clears the page, so download or print first.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .ps { display: grid; gap: 16px; margin-bottom: 32px; }
+  .ps-form { display: grid; gap: 10px; min-width: 0; }
+  .ps-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px 16px; display: grid; gap: 10px; min-width: 0; }
+  .ps-card legend { font-weight: 700; padding: 0 6px; }
+  .ps label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .ps input[type=text], .ps input[type=date], .ps textarea { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ps input:focus, .ps textarea:focus { border-color: var(--accent); outline: none; }
+  .ps .ps-chk { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .ps .ps-chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .ps-grid, .ps-item-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ps-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--bg); margin-bottom: 8px; }
+  .ps-item-h { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 600; }
+  .ps-link { font: inherit; font-size: 14px; background: none; border: 0; padding: 8px 0; min-height: 40px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .ps-res { display: grid; gap: 10px; min-width: 0; }
+  .ps-say, .ps-batch { margin: 0; font-size: 14px; color: var(--warn); }
+  .ps-hint { margin: 0; font-size: 13px; color: var(--muted); }
+  .ps-sum { margin: 0; font-size: 18px; font-weight: 700; }
+  .ps-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ps-paper { container-type: inline-size; background: #fff; color: #121826; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .ps-doc { padding: 5cqw; font: 2.6cqw/1.4 Helvetica, Arial, sans-serif; }
+  .ps-doc h3 { margin: 0 0 2cqw; font-size: 5cqw; text-align: right; }
+  .ps-doc .two { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; margin-top: 2cqw; }
+  .ps-doc .k { font-size: 2.2cqw; font-weight: 700; color: #4d5466; letter-spacing: .05em; }
+  .ps-doc .m { white-space: pre-line; overflow-wrap: anywhere; }
+  .ps-doc table { width: 100%; border-collapse: collapse; margin-top: 3cqw; }
+  .ps-doc th, .ps-doc td { padding: 1cqw; border-bottom: 1px solid #ccd0d9; text-align: right; overflow-wrap: anywhere; }
+  .ps-doc th { background: #f0f2f6; }
+  .ps-doc th:first-child, .ps-doc td:first-child, .ps-doc th:nth-child(2), .ps-doc td:nth-child(2) { text-align: left; }
+  .ps [hidden] { display: none !important; }
+  @media (min-width: 900px) { .ps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .ps-res { position: sticky; top: 72px; } }
+  @media (max-width: 480px) { .ps-grid, .ps-item-g { grid-template-columns: minmax(0, 1fr); } }
+  @media print { body * { visibility: hidden !important; } .ps-paper, .ps-paper * { visibility: visible !important; } .ps-paper { position: absolute; left: 0; top: 0; width: 100%; border: 0; } }
+</style>
+
+<script>
+  import { emptySlip, slipSections, slipsFromCsv, units, type Slip } from '../../lib/docs/packing-slip-maker';
+  import { wireDownloads, fileSafe, save, toPdf } from '../../lib/report';
+  const root = document.querySelector('.ps') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const V: Slip = emptySlip();
+  let prices = false;
+  let batch: Slip[] = [];
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const bind = () => root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((el) => { el.value = (V as any)[el.dataset.k!]; });
+  const items = () => {
+    q('.ps-items').innerHTML = V.lines.map((l, i) => `<div class="ps-item" data-i="${i}">
+      <div class="ps-item-h"><span>Item ${i + 1}</span>${V.lines.length > 1 ? `<button type="button" class="ps-link" data-del="${i}">Remove</button>` : ''}</div>
+      <label>Description <input type="text" data-f="desc" value="${esc(l.desc)}" /></label>
+      <div class="ps-item-g"><label>SKU or code <input type="text" data-f="sku" value="${esc(l.sku)}" /></label>
+      <label>Quantity <input type="text" inputmode="decimal" data-f="qty" value="${l.qty}" /></label>
+      <label class="ps-pr" ${prices ? '' : 'hidden'}>Price each <input type="text" inputmode="decimal" data-f="price" value="${l.price || ''}" /></label></div></div>`).join('');
+  };
+  const render = () => {
+    const bad = V.lines.some((l) => !(l.qty >= 0));
+    q('.ps-say').textContent = bad ? 'Quantities should be a number of 0 or more.' : '';
+    const has = V.lines.some((l) => l.desc.trim() || l.sku.trim());
+    if (!has && !bad) q('.ps-say').textContent = 'Add at least one item to see the slip.';
+    const rows = V.lines.filter((l) => l.desc.trim() || l.sku.trim());
+    q('.ps-doc').innerHTML = `<h3>PACKING SLIP</h3>
+      <div class="m"><b>Order ${esc(V.number || '-')}</b> · ${esc(V.date)}${V.carrier ? ` · ${esc(V.carrier)}` : ''}${V.tracking ? ` · tracking ${esc(V.tracking)}` : ''}</div>
+      <div class="two"><div><div class="k">SHIP TO</div><div class="m">${esc(V.shipTo || '-')}</div></div><div><div class="k">FROM</div><div class="m">${esc(V.from || '-')}</div></div></div>
+      <table><thead><tr><th>SKU</th><th>Description</th><th>Qty</th>${prices ? '<th>Price</th><th>Amount</th>' : ''}</tr></thead><tbody>
+      ${rows.map((l) => `<tr><td>${esc(l.sku || '-')}</td><td>${esc(l.desc || '-')}</td><td>${+l.qty.toFixed(4)}</td>${prices ? `<td>${l.price.toFixed(2)}</td><td>${(l.qty * l.price).toFixed(2)}</td>` : ''}</tr>`).join('')}</tbody></table>
+      ${V.notes.trim() ? `<div class="k" style="margin-top:3cqw">NOTES</div><div class="m">${esc(V.notes)}</div>` : ''}`;
+    q('.ps-sum').textContent = `${rows.length} ${rows.length === 1 ? 'line' : 'lines'}, ${+units({ ...V, lines: rows }).toFixed(4)} units`;
+  };
+  root.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.k) (V as any)[el.dataset.k] = el.value;
+    else if (el.dataset.f) {
+      const l = V.lines[+(el.closest('[data-i]') as HTMLElement).dataset.i!] as any;
+      l[el.dataset.f] = el.dataset.f === 'qty' || el.dataset.f === 'price' ? (el.value.trim() === '' ? 0 : parseFloat(el.value.replace(/,/g, ''))) : el.value;
+      if (Number.isNaN(l[el.dataset.f])) l[el.dataset.f] = -1; // shown as a message, never NaN
+    }
+    render();
+  });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (b?.dataset.del) { V.lines.splice(+b.dataset.del, 1); items(); render(); }
+  });
+  q<HTMLInputElement>('.ps-prices').addEventListener('change', (e) => { prices = (e.target as HTMLInputElement).checked; items(); render(); });
+  q('.ps-add').addEventListener('click', () => { V.lines.push({ sku: '', desc: '', qty: 1, price: 0 }); items(); render(); });
+  q('.ps-print').addEventListener('click', () => window.print());
+  q('.ps-copy').addEventListener('click', async (e) => {
+    const text = slipSections(V, prices).map((s) => [s.title, ...(s.text ?? []), ...(s.facts ?? []).map(([a, b]) => `${a}: ${b}`), ...(s.table?.rows ?? []).map((r) => r.join(' | '))].join('\n')).join('\n\n');
+    const b = e.currentTarget as HTMLButtonElement;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy summary'), 1500);
+  });
+  const clean = () => ({ ...V, lines: V.lines.filter((l) => (l.desc.trim() || l.sku.trim()) && l.qty >= 0) });
+  wireDownloads(q('.ps-dl'), () => {
+    const s = clean();
+    return { title: 'Packing slip', subtitle: `Order ${s.number}`, sections: s.lines.length ? slipSections(s, prices) : [], file: fileSafe(`packing-slip-${s.number}`) };
+  });
+
+  // Batch from a CSV: read in the browser, grouped by order number.
+  q<HTMLInputElement>('.ps-file').addEventListener('change', async (e) => {
+    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+    const r = slipsFromCsv(await f.text());
+    batch = r.slips;
+    q('.ps-batch').textContent = r.problem || `${batch.length} ${batch.length === 1 ? 'order' : 'orders'} found, ${batch.reduce((a, s) => a + s.lines.length, 0)} lines.`;
+    q('.ps-batchbar').hidden = !batch.length;
+    if (batch.length) { const first = batch[0]; Object.assign(V, { ...first, from: V.from, notes: V.notes }); bind(); items(); render(); }
+  });
+  q('.ps-clearb').addEventListener('click', () => { batch = []; q('.ps-batch').textContent = ''; q<HTMLInputElement>('.ps-file').value = ''; q('.ps-batchbar').hidden = true; });
+  const withFrom = (s: Slip): Slip => ({ ...s, notes: V.notes });
+  q('.ps-zip').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement; const old = b.textContent; b.disabled = true; b.textContent = 'Making…';
+    try {
+      const { zipSync } = await import('fflate');
+      const files: Record<string, Uint8Array> = {};
+      for (const s of batch) {
+        const bytes = (await toPdf('Packing slip', slipSections(withFrom(s), prices, V.from), `Order ${s.number}`)).bytes;
+        let name = `packing-slip-${fileSafe(s.number)}.pdf`; for (let i = 2; files[name]; i++) name = `packing-slip-${fileSafe(s.number)}-${i}.pdf`;
+        files[name] = bytes;
+      }
+      save(zipSync(files), 'packing-slips.zip', 'application/zip');
+    } finally { b.disabled = false; b.textContent = old; }
+  });
+  q('.ps-allpdf').addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement; const old = b.textContent; b.disabled = true; b.textContent = 'Making…';
+    try {
+      const secs = batch.flatMap((s) => [{ title: `Packing slip: order ${s.number}`, text: [`${s.date}`] }, ...slipSections(withFrom(s), prices, V.from)]);
+      save((await toPdf('Packing slips', secs, `${batch.length} orders`)).bytes, 'packing-slips.pdf', 'application/pdf');
+    } finally { b.disabled = false; b.textContent = old; }
+  });
+  bind(); items(); render();
+</script>

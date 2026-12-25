@@ -1,0 +1,104 @@
+---
+// #T2196 Thermostat setback
+---
+<div class="tool-ui ts">
+  <section class="panel">
+    <div class="ts-row">
+      <label>Temperature unit
+        <select data-k="u"><option value="F">Degrees Fahrenheit</option><option value="C">Degrees Celsius</option></select>
+      </label>
+      <label>Yearly heating bill <input data-k="bill" inputmode="decimal" value="1200" /></label>
+    </div>
+    <h3>Turn it down at night</h3>
+    <div class="ts-row">
+      <label>Degrees lower <input data-k="d1" inputmode="decimal" value="7" /></label>
+      <label>Hours a day <input data-k="h1" inputmode="decimal" value="8" /></label>
+    </div>
+    <h3>Turn it down while nobody is home</h3>
+    <div class="ts-row">
+      <label>Degrees lower <input data-k="d2" inputmode="decimal" value="0" /></label>
+      <label>Hours a day <input data-k="h2" inputmode="decimal" value="0" /></label>
+    </div>
+    <details class="ts-more">
+      <summary>Change the savings rule</summary>
+      <div class="ts-row">
+        <label><span class="ts-kl">Percent saved per degree F, for 8 hours a day</span> <input data-k="k" inputmode="decimal" value="1" /></label>
+      </div>
+      <p class="ts-small">This is a rule of thumb, not a measured value. Real savings depend on the climate, the insulation and the heating system. Heat pumps and cold homes often save less. Change it to match your own bills.</p>
+    </details>
+  </section>
+  <section class="panel ts-res" aria-live="polite">
+    <p class="ts-big ts-save"></p>
+    <p class="ts-pct"></p>
+    <p class="ts-new"></p>
+    <p class="ts-say"></p>
+    <div class="ts-btns"><button type="button" class="ts-copy">Copy result</button><button type="button" class="ts-reset">Reset</button></div>
+  </section>
+  <p class="ts-fine">An estimate to compare plans, not a promise. It adds up degree-hours (how many degrees lower, for how many hours) and multiplies by an editable percent. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ts { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ts .panel { padding: 16px; }
+  .ts h3 { font-size: 15px; margin: 14px 0 8px; }
+  .ts-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ts input, .ts select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ts input:focus, .ts select:focus { border-color: var(--accent); outline: none; }
+  .ts-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ts-big { font-size: 24px; font-weight: 700; }
+  .ts-say, .ts-small, .ts-fine { color: var(--muted); font-size: 13px; }
+  .ts-small { margin: 10px 0 0; }
+  .ts-fine { margin: 0; }
+  .ts-more { margin-top: 14px; }
+  .ts-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .ts-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .ts button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { setbackSavings, F_PER_C } from '../../lib/everyday/thermostat-setback-savings';
+  const root = document.querySelector('.ts') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let last = '', cur = 'F';
+
+  const calc = () => {
+    const u = el('u').value, bill = num('bill');
+    const blank = (m: string) => { out('ts-save').textContent = ''; out('ts-pct').textContent = ''; out('ts-new').textContent = ''; out('ts-say').textContent = m; last = ''; };
+    if (!(bill >= 0)) return blank('Type your yearly heating bill (0 or more).');
+    const s = [{ degrees: num('d1') || 0, hours: num('h1') || 0 }, { degrees: num('d2') || 0, hours: num('h2') || 0 }];
+    if (s.some((x) => x.degrees < 0 || x.hours < 0)) return blank('Degrees and hours must be 0 or more.');
+    if (s[0].hours + s[1].hours > 24) return blank('The hours add up to more than 24 in a day. Night and away hours should not overlap.');
+    const k = num('k');
+    if (!(k >= 0)) return blank('Type the percent saved per degree (0 or more).');
+    const r = setbackSavings(s, k, bill)!;
+    if (r.degreeHours === 0) return blank('Type how many degrees lower and for how many hours.');
+    out('ts-save').textContent = `About ${n(r.saving)} saved a year`;
+    out('ts-pct').textContent = `${n(r.pct, 1)}% of the heating bill, about ${n(r.saving / 12, 1)} a month over a year.`;
+    out('ts-new').textContent = `Bill goes from ${n(bill)} to about ${n(r.newBill)} a year.`;
+    out('ts-say').textContent = `Working: ${s.filter((x) => x.degrees && x.hours).map((x) => `${n(x.degrees, 1)} ° × ${n(x.hours, 1)} h`).join(' + ')} = ${n(r.degreeHours, 1)} degree-hours a day. ${n(r.degreeHours, 1)} ÷ 8 × ${n(k, 2)}% = ${n(r.pct, 1)}%. Bigger setbacks for longer save more, but a house that cools too far takes energy to warm up again.${u === 'C' ? ' (Celsius degrees; the rule is set per °C.)' : ''}`;
+    last = `Thermostat setback: about ${n(r.saving)} a year (${n(r.pct, 1)}% of a ${n(bill)} heating bill), from ${n(r.degreeHours, 1)} degree-hours a day. An estimate.`;
+  };
+
+  el('u').addEventListener('change', () => {
+    const next = el('u').value;
+    if (next !== cur) {
+      const f = next === 'C' ? 1 / F_PER_C : F_PER_C; // degrees: F -> C divides, C -> F multiplies
+      for (const k of ['d1', 'd2']) { const v = num(k); if (Number.isFinite(v)) el(k).value = String(+(v * f).toFixed(2)); }
+      const k = num('k'); if (Number.isFinite(k)) el('k').value = String(+(k * (next === 'C' ? F_PER_C : 1 / F_PER_C)).toFixed(2));
+      cur = next;
+    }
+    (root.querySelector('.ts-kl') as HTMLElement).textContent = `Percent saved per degree ${next}, for 8 hours a day`;
+    calc();
+  });
+  for (const k of ['bill', 'd1', 'h1', 'd2', 'h2', 'k']) el(k).addEventListener('input', calc);
+  (root.querySelector('.ts-copy') as HTMLElement).addEventListener('click', async (e) => { if (last) { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* ignore */ } } });
+  (root.querySelector('.ts-reset') as HTMLElement).addEventListener('click', () => {
+    cur = 'F'; el('u').value = 'F'; el('bill').value = '1200'; el('d1').value = '7'; el('h1').value = '8'; el('d2').value = '0'; el('h2').value = '0'; el('k').value = '1';
+    (root.querySelector('.ts-kl') as HTMLElement).textContent = 'Percent saved per degree F, for 8 hours a day'; calc();
+  });
+  calc();
+</script>

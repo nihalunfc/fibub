@@ -1,0 +1,353 @@
+---
+// #T1772 Sorption isotherm: BET area (Rouquerol criteria), Langmuir, t-plot / alpha-s, Dubinin-Radushkevich, BJH, and liquid-phase fits.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax si">
+  <div class="ax-card">
+    <h2>1. Your isotherm</h2>
+    <div class="ax-seg" role="group" aria-label="Kind of isotherm"><button type="button" class="si-mode" data-mode="gas" aria-pressed="true">Gas sorption (BET, pores)</button><button type="button" class="si-mode" data-mode="liq" aria-pressed="false">Liquid-phase adsorption</button></div>
+
+    <div class="si-gas">
+      <label style="margin-top:10px"><span>Two columns: relative pressure p/p0 and the amount adsorbed per gram. List the adsorption branch first (rising pressure), then the desorption branch (falling pressure) if you have it. A header row is fine.</span>
+        <textarea class="si-data" rows="8" spellcheck="false" wrap="off"></textarea></label>
+      <div class="si-file"><DataFile target=".si-data" maxCols={6} maxRows={5000} /></div>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Amount is in <select class="si-unit"><option value="cm3">cm³ STP per g</option><option value="mmol">mmol per g</option></select></label>
+        <label>Adsorbate <select class="si-ads"></select></label>
+        <label>Cross-section per molecule, nm² <input class="si-sigma" inputmode="decimal" /></label>
+      </div>
+      <details class="si-opts">
+        <summary>Ranges and options</summary>
+        <label class="ax-check"><input type="checkbox" class="si-bman" /> Choose the BET range myself (otherwise the widest range that passes the Rouquerol checks is used)</label>
+        <div class="ax-grid">
+          <label>BET from p/p0 <input class="si-blo" inputmode="decimal" value="0.05" /></label>
+          <label>BET to p/p0 <input class="si-bhi" inputmode="decimal" value="0.30" /></label>
+          <label>Langmuir from p/p0 <input class="si-llo" inputmode="decimal" value="0.05" /></label>
+          <label>Langmuir to p/p0 <input class="si-lhi" inputmode="decimal" value="0.30" /></label>
+          <label>t-plot from t, Å <input class="si-tlo" inputmode="decimal" value="3.5" /></label>
+          <label>t-plot to t, Å <input class="si-thi" inputmode="decimal" value="5.0" /></label>
+          <label>Alpha-s from <input class="si-alo" inputmode="decimal" value="0.7" /></label>
+          <label>Alpha-s to <input class="si-ahi" inputmode="decimal" value="1.5" /></label>
+          <label>Dubinin from p/p0 <input class="si-dlo" inputmode="decimal" value="0.005" /></label>
+          <label>Dubinin to p/p0 <input class="si-dhi" inputmode="decimal" value="0.1" /></label>
+          <label>Affinity coefficient β <input class="si-beta" inputmode="decimal" /></label>
+          <label>BJH lowest p/p0 <input class="si-bjx" inputmode="decimal" value="0.35" /></label>
+          <label>BJH uses <select class="si-bjb"><option value="auto" selected>Desorption branch (adsorption if none)</option><option value="ads">Adsorption branch</option></select></label>
+        </div>
+        <label style="margin-top:8px"><span>Optional alpha-s reference: the isotherm of a non-porous solid of the same kind (p/p0 and amount, same units). Leave empty to use the Harkins-Jura thickness (the usual t-plot).</span>
+          <textarea class="si-ref" rows="3" spellcheck="false" wrap="off"></textarea></label>
+      </details>
+    </div>
+
+    <div class="si-liq" hidden>
+      <label style="margin-top:10px"><span>Two columns: equilibrium concentration Ce and the amount adsorbed qe (per gram of adsorbent). A header row is fine.</span>
+        <textarea class="si-ldata" rows="8" spellcheck="false" wrap="off"></textarea></label>
+      <div class="si-lfile"><DataFile target=".si-ldata" maxCols={6} maxRows={2000} /></div>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>Ce unit (for labels) <input class="si-cu" value="mg/L" /></label>
+        <label>qe unit (for labels) <input class="si-qu" value="mg/g" /></label>
+        <label>Start concentration C0 (optional, for RL) <input class="si-c0" inputmode="decimal" placeholder="e.g. 150" /></label>
+      </div>
+      <div class="ax-row" style="margin-top:8px"><span>Models:</span>
+        <label class="ax-check"><input type="checkbox" class="si-m" data-m="langmuir" checked /> Langmuir</label>
+        <label class="ax-check"><input type="checkbox" class="si-m" data-m="freundlich" checked /> Freundlich</label>
+        <label class="ax-check"><input type="checkbox" class="si-m" data-m="temkin" checked /> Temkin</label>
+        <label class="ax-check"><input type="checkbox" class="si-m" data-m="sips" checked /> Sips</label>
+      </div>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small si-ex">Use the example</button></div>
+    <p class="ax-err si-err" hidden></p>
+  </div>
+
+  <div class="ax-card si-out" hidden>
+    <h2>2. Result</h2>
+    <p class="ax-big si-big"></p>
+    <p class="si-say"></p>
+    <dl class="ax-facts si-facts"></dl>
+    <div class="si-gres">
+      <h3>BET consistency checks (Rouquerol)</h3>
+      <div class="ax-scroll"><table class="si-crit"><thead></thead><tbody></tbody></table></div>
+    </div>
+    <h3 class="si-th">Results and the equations used</h3>
+    <div class="ax-scroll"><table class="si-tab"><thead></thead><tbody></tbody></table></div>
+    <h3>Plots</h3>
+    <div class="ax-row"><label>Show <select class="si-plot"></select></label><label class="ax-check si-logrow"><input type="checkbox" class="si-log" /> Log pressure axis</label></div>
+    <canvas class="ax-fig si-fig" role="img" aria-label="Plot"></canvas>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small si-svg">Plot as SVG</button><button type="button" class="btn secondary small si-png">Plot as PNG</button></div>
+    <details class="si-work"><summary>Show the working</summary><div class="si-workbody"></div></details>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small si-copy">Copy result</button>
+      <button type="button" class="btn secondary small si-csv">Download CSV</button>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .si h3 { margin: 16px 0 6px; font-size: 15px; }
+  .si textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .si .si-opts { margin-top: 12px; } .si summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .si .si-opts .ax-check { margin: 6px 0; }
+  .si .si-say { margin: 8px 0 12px; }
+  .si .si-facts { margin-bottom: 4px; }
+  .si canvas.ax-fig { max-width: 760px; background: #fff; border: 1px solid var(--line); margin-top: 8px; }
+  html[data-theme=dark] .si canvas.ax-fig, html.red-mode .si canvas.ax-fig { background: transparent; }
+  .si td.ok { color: var(--good, #146c34); font-weight: 600; } .si td.no { color: var(--bad, #b3261e); font-weight: 600; }
+  .si .si-workbody p { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+  .si table td:nth-child(3) { white-space: normal; }
+  .si .si-best { font-weight: 700; }
+</style>
+
+<script>
+  import { csv, sig } from '../../lib/sci/num';
+  import * as S from '../../lib/sci/sorption-isotherm';
+  import { drawChart, chartFigure, svgPainter, canvasPainter, type Chart } from '../../lib/sci/plot';
+  import { save, paint, wireDownloads, LIGHT, type Section, type Figure } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.si')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement | HTMLSelectElement>(c).value;
+  const numv = (c: string, d: number) => { const v = Number(val(c).replace(',', '.')); return Number.isFinite(v) ? v : d; };
+  let mode: 'gas' | 'liq' = 'gas';
+  const gasBox = q<HTMLTextAreaElement>('.si-data'), liqBox = q<HTMLTextAreaElement>('.si-ldata');
+  gasBox.value = S.EXAMPLE_GAS; liqBox.value = S.EXAMPLE_LIQUID;
+  const adsSel = q<HTMLSelectElement>('.si-ads');
+  S.ADSORBATES.forEach((a) => { const o = document.createElement('option'); o.value = a.id; o.textContent = a.name; adsSel.append(o); });
+  const syncAds = () => { const a = S.adsorbate(adsSel.value); q<HTMLInputElement>('.si-sigma').value = String(a.sigma); q<HTMLInputElement>('.si-beta').value = String(a.beta); };
+  syncAds();
+
+  type Plot = { id: string; name: string; chart: Omit<Chart, 'w' | 'h'>; alt: string };
+  let plots: Plot[] = [], report: Section[] = [], copyText = '', csvText = '';
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 4) : '–');
+  const fmtP = (v: number) => (Number.isFinite(v) ? String(+v.toPrecision(3)) : '–');
+
+  function table(tbl: HTMLElement, head: string[], rows: string[][], cls?: (r: number, c: number) => string) {
+    const th = tbl.querySelector('thead') as HTMLTableSectionElement, tb = tbl.querySelector('tbody') as HTMLTableSectionElement; th.replaceChildren(); tb.replaceChildren();
+    const hr = th.insertRow(); head.forEach((h, i) => { const c = document.createElement('th'); c.textContent = h; hr.append(c); });
+    rows.forEach((r, ri) => { const tr = tb.insertRow(); r.forEach((s, i) => { const c = tr.insertCell(); c.textContent = s; c.className = cls?.(ri, i) ?? ''; }); });
+  }
+  const addFact = (dl: HTMLElement, k: string, v: string, sub = '') => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; if (sub) { const s = document.createElement('small'); s.textContent = sub; dd.append(s); } d.append(dt, dd); dl.append(d); };
+
+  function fail(msg: string) { const e = q('.si-err'); e.textContent = msg; e.hidden = false; q('.si-out').hidden = true; plots = []; report = []; }
+
+  function readTable(text: string): number[][] {
+    return text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split(/[\t;,]\s*|\s+/).map((s) => Number(s.replace(',', '.')))).filter((r) => r.length >= 2 && Number.isFinite(r[0]) && Number.isFinite(r[1]));
+  }
+
+  // ------------------------------------------------------------------ gas
+  function gas() {
+    const a0 = S.adsorbate(val('.si-ads')), sigma = numv('.si-sigma', a0.sigma), beta = numv('.si-beta', a0.beta);
+    if (!(sigma > 0)) throw new Error('The cross-section per molecule must be a positive number (nm²).');
+    const A: S.Adsorbate = { ...a0, sigma, beta };
+    const unit = val('.si-unit') as 'cm3' | 'mmol';
+    const d = S.readIsotherm(readTable(gasBox.value)), nn = S.toCm3(d.n, unit);
+    const br = S.splitBranches(d.x, nn);
+    const out: { k: string; v: string; why: string }[] = [];
+    const notes: string[] = [];
+    if (d.dropped) notes.push(`${d.dropped} row${d.dropped === 1 ? '' : 's'} left out (a pressure outside 0 to 1, or a missing number).`);
+    if (br.note) notes.push(br.note);
+    const toUnit = (v: number) => (unit === 'mmol' ? v / S.MOLAR_VOLUME * 1000 : v);
+    const uName = unit === 'mmol' ? 'mmol/g' : 'cm³ STP/g';
+
+    // BET
+    let bt: S.BetResult | null = null;
+    try { bt = S.bet(br.ads, A, q<HTMLInputElement>('.si-bman').checked ? [numv('.si-blo', 0.05), numv('.si-bhi', 0.3)] : undefined); } catch (e) { out.push({ k: 'BET', v: '–', why: (e as Error).message }); }
+    const facts = q('.si-facts'); facts.replaceChildren();
+    if (bt) {
+      addFact(facts, 'BET surface area', `${f3(bt.area)} m²/g`, `${bt.points} points, p/p0 ${fmtP(bt.xLo)} to ${fmtP(bt.xHi)}${bt.auto ? ' (chosen by the Rouquerol rules)' : ' (your range)'}`);
+      addFact(facts, 'Monolayer amount nm', `${f3(toUnit(bt.nm))} ${uName}`, `BET constant C = ${f3(bt.C)}`);
+      out.push({ k: 'BET area', v: `${f3(bt.area)} m²/g`, why: 'nm / 22414 × N_A × σ, with nm = 1 / (slope + intercept)' });
+      out.push({ k: 'BET monolayer nm', v: `${f3(toUnit(bt.nm))} ${uName}`, why: 'From the line (p/p0) / [n (1 − p/p0)] = 1/(nm C) + (C − 1)/(nm C) · p/p0' });
+      out.push({ k: 'BET constant C', v: f3(bt.C), why: 'C = 1 + slope / intercept; larger means stronger adsorption on the surface' });
+      out.push({ k: 'BET range', v: `${fmtP(bt.xLo)} to ${fmtP(bt.xHi)} (${bt.points} points)`, why: `Line fit R² = ${bt.r2.toFixed(5)}` });
+      out.push({ k: 'BET monolayer pressure', v: f3(bt.xm), why: 'p/p0 at monolayer completion, 1 / (√C + 1)' });
+      bt.messages.forEach((m) => notes.push(m));
+      table(q('.si-crit'), ['Check', 'Result', 'Detail'], bt.criteria.map((c) => [c.label, c.ok ? 'passes' : 'fails', c.detail]), (r, c) => (c === 1 ? (bt!.criteria[r].ok ? 'ok' : 'no') : ''));
+    }
+    q('.si-gres').hidden = !bt;
+
+    // Langmuir
+    try { const L = S.langmuirGas(br.ads, A, [numv('.si-llo', 0.05), numv('.si-lhi', 0.3)]); out.push({ k: 'Langmuir area', v: `${f3(L.area)} m²/g`, why: `x/n = 1/(nm K) + x/nm over ${fmtP(L.xLo)} to ${fmtP(L.xHi)}; nm = ${f3(toUnit(L.nm))} ${uName}, K = ${f3(L.K)}, R² = ${L.r2.toFixed(4)}` }); } catch (e) { out.push({ k: 'Langmuir area', v: '–', why: (e as Error).message }); }
+
+    // t-plot or alpha-s
+    let tp: S.TPlotResult | null = null, ref: { iso: S.Isotherm; area: number } | undefined;
+    try {
+      const rt = q<HTMLTextAreaElement>('.si-ref').value.trim();
+      if (rt) { const r = S.readIsotherm(readTable(rt)), rb = S.splitBranches(r.x, S.toCm3(r.n, unit)), rbet = S.bet(rb.ads, A); ref = { iso: rb.ads, area: rbet.area }; }
+      const range: [number, number] = ref ? [numv('.si-alo', 0.7), numv('.si-ahi', 1.5)] : [numv('.si-tlo', 3.5), numv('.si-thi', 5)];
+      tp = S.tPlot(br.ads, A, range, ref);
+      const vm = Math.max(0, tp.vMicro);
+      out.push({ k: ref ? 'alpha-s external area' : 't-plot external area', v: `${f3(tp.sExt)} m²/g`, why: `Slope of amount against ${tp.refName} over ${f3(tp.tLo)} to ${f3(tp.tHi)} (${tp.points} points), R² = ${tp.r2.toFixed(4)}` });
+      out.push({ k: 'Micropore volume (t-plot)', v: tp.vMicro <= 0 ? '≈ 0 (intercept is not above zero)' : `${f3(vm)} cm³/g`, why: 'Intercept of the line at zero thickness, as liquid volume' });
+      if (bt && Number.isFinite(bt.area) && tp.vMicro > 0) out.push({ k: 'Micropore area (BET − external)', v: `${f3(Math.max(0, bt.area - tp.sExt))} m²/g`, why: 'Total BET area minus the external area from the slope' });
+      addFact(facts, ref ? 'External area (alpha-s)' : 'External area (t-plot)', `${f3(tp.sExt)} m²/g`, tp.vMicro > 0 ? `micropore volume ${f3(vm)} cm³/g` : 'no micropore volume found');
+    } catch (e) { out.push({ k: 't-plot / alpha-s', v: '–', why: (e as Error).message }); }
+
+    // Dubinin
+    let dr: S.DrResult | null = null;
+    try {
+      dr = S.dubininRadushkevich(br.ads, A, [numv('.si-dlo', 0.005), numv('.si-dhi', 0.1)], beta);
+      out.push({ k: 'Dubinin-Radushkevich W0', v: `${f3(dr.W0)} cm³/g`, why: `Micropore volume: intercept of ln W against ln²(1/x) over ${fmtP(dr.xLo)} to ${fmtP(dr.xHi)} (${dr.points} points), R² = ${dr.r2.toFixed(4)}` });
+      out.push({ k: 'Characteristic energy E0', v: Number.isFinite(dr.E0) ? `${f3(dr.E0)} kJ/mol` : '–', why: `E0 = R T / (β √D), β = ${beta}` });
+      if (Number.isFinite(dr.L)) out.push({ k: 'Mean micropore width', v: `${f3(dr.L)} nm`, why: 'L = 10.8 / (E0 − 11.4), for carbons (Stoeckli)' });
+    } catch (e) { out.push({ k: 'Dubinin-Radushkevich', v: '–', why: (e as Error).message }); }
+
+    // total pore volume
+    const tv = S.totalPoreVolume(br.ads, A);
+    if (tv) { out.push({ k: 'Total pore volume', v: `${f3(tv.v)} cm³/g`, why: `Amount at p/p0 = ${fmtP(tv.x)} as liquid` }); addFact(facts, 'Total pore volume', `${f3(tv.v)} cm³/g`, `at p/p0 = ${fmtP(tv.x)}`); }
+    else out.push({ k: 'Total pore volume', v: '–', why: 'Needs a point at p/p0 of 0.93 or more.' });
+
+    // BJH
+    let bj: S.BjhResult | null = null;
+    try {
+      const useDes = val('.si-bjb') === 'auto' && br.des;
+      bj = S.bjh(useDes ? br.des! : br.ads, A, useDes ? 'desorption' : 'adsorption', numv('.si-bjx', 0.35));
+      out.push({ k: 'BJH cumulative pore volume', v: `${f3(bj.totalV)} cm³/g`, why: `${bj.branch} branch down to p/p0 ${fmtP(bj.xMin)}` });
+      out.push({ k: 'BJH cumulative pore area', v: `${f3(bj.totalA)} m²/g`, why: 'Sum of 2V/r over the steps' });
+      out.push({ k: 'BJH peak pore diameter', v: `${f3(bj.peak)} nm`, why: 'Largest dV/dD' });
+      out.push({ k: 'BJH volume-weighted mean diameter', v: `${f3(bj.mean)} nm`, why: 'Σ V d / Σ V' });
+      addFact(facts, 'BJH pore size (peak)', `${f3(bj.peak)} nm`, `${bj.branch} branch, volume ${f3(bj.totalV)} cm³/g`);
+    } catch (e) { out.push({ k: 'BJH', v: '–', why: (e as Error).message }); }
+    const type = S.guessType(br, bt); 
+
+    // plots
+    plots = [];
+    const iso = (): Plot => ({ id: 'iso', name: 'Isotherm', alt: 'Adsorption isotherm', chart: { xLabel: 'Relative pressure p/p0', yLabel: `Amount adsorbed (${uName})`, legend: 'below', xLog: q<HTMLInputElement>('.si-log').checked, series: [
+      { name: 'Adsorption', x: br.ads.x, y: br.ads.n.map(toUnit), mode: 'both', marker: 'circle', size: 3 },
+      ...(br.des ? [{ name: 'Desorption', x: br.des.x, y: br.des.n.map(toUnit), mode: 'both' as const, marker: 'open-circle' as const, size: 3 }] : [])] } });
+    plots.push(iso());
+    if (bt) {
+      const b = bt, xs = br.ads.x, ys = xs.map((v, i) => v / (br.ads.n[i] * (1 - v)));
+      const inR = (i: number) => i >= b.i0 && i <= b.i1, lim = Math.min(xs.length - 1, Math.max(b.i1 + 3, b.rouquerolMax + 2));
+      const idx = xs.map((_, i) => i).filter((i) => i <= lim);
+      const xl = [xs[b.i0], xs[b.i1]];
+      plots.push({ id: 'bet', name: 'BET plot', alt: 'BET plot with the fitted range', chart: { xLabel: 'Relative pressure p/p0', yLabel: 'p/p0 ÷ [n (1 − p/p0)]  (g/cm³)', legend: 'below', series: [
+        { name: 'Not used', x: idx.filter((i) => !inR(i)).map((i) => xs[i]), y: idx.filter((i) => !inR(i)).map((i) => ys[i]), mode: 'points', marker: 'open-circle', size: 3.5, color: '#888888' },
+        { name: 'Used in the fit', x: idx.filter(inR).map((i) => xs[i]), y: idx.filter(inR).map((i) => ys[i]), mode: 'points', marker: 'circle', size: 3.5 },
+        { name: 'BET line', x: xl, y: xl.map((v) => b.intercept + b.slope * v), mode: 'line', width: 2 }] } });
+      const yy = xs.map((v, i) => br.ads.n[i] * (1 - v)).map(toUnit);
+      plots.push({ id: 'rou', name: 'Rouquerol plot n(1 − p/p0)', alt: 'Rouquerol plot', chart: { xLabel: 'Relative pressure p/p0', yLabel: `n (1 − p/p0)  (${uName})`, legend: 'below', series: [
+        { name: 'All points', x: xs.filter((v) => v < 0.6), y: yy.filter((_, i) => xs[i] < 0.6), mode: 'both', marker: 'open-circle', size: 3.5, color: '#888888' },
+        { name: 'BET range', x: xs.slice(b.i0, b.i1 + 1), y: yy.slice(b.i0, b.i1 + 1), mode: 'points', marker: 'circle', size: 3.5 }] } });
+    }
+    if (tp) {
+      const t = tp, lo = Math.min(...t.t), hi = Math.max(...t.t), lx = [0, Math.min(hi, t.tHi * 2.2)];
+      plots.push({ id: 'tplot', name: ref ? 'alpha-s plot' : 't-plot', alt: 't-plot', chart: { xLabel: ref ? 'α_s = n_ref / n_ref(0.4)' : 'Statistical thickness t (Å)', yLabel: `Amount adsorbed (${uName})`, legend: 'below', xMin: 0, series: [
+        { name: 'Data', x: t.t, y: br.ads.n.map(toUnit), mode: 'points', marker: 'circle', size: 3.5 },
+        { name: 'Fit (extended to zero)', x: lx, y: lx.map((v) => toUnit(t.intercept + t.slope * v)), mode: 'line', width: 2 }] } });
+      void lo;
+    }
+    if (dr) {
+      const d = dr, idx = br.ads.x.map((_, i) => i).filter((i) => br.ads.x[i] <= Math.min(0.3, d.xHi * 4) && br.ads.n[i] > 0);
+      const u = (i: number) => Math.log(1 / br.ads.x[i]) ** 2, ux = [Math.min(...idx.map(u)), Math.max(...idx.map(u))];
+      plots.push({ id: 'dr', name: 'Dubinin-Radushkevich plot', alt: 'Dubinin-Radushkevich plot', chart: { xLabel: 'ln²(p0/p)', yLabel: 'ln W (W in cm³ liquid/g)', legend: 'below', series: [
+        { name: 'Data', x: idx.map(u), y: idx.map((i) => Math.log(br.ads.n[i] * A.liq)), mode: 'points', marker: 'circle', size: 3.5 },
+        { name: 'Fit', x: ux, y: ux.map((v) => d.intercept + d.slope * v), mode: 'line', width: 2 }] } });
+    }
+    if (bj) {
+      plots.push({ id: 'psd', name: 'Pore size distribution (BJH)', alt: 'BJH pore size distribution', chart: { xLabel: 'Pore diameter (nm)', yLabel: 'dV/dD (cm³ g⁻¹ nm⁻¹)', legend: 'none', xLog: true, series: [{ name: 'dV/dD', x: bj.dia, y: bj.dVdD, mode: 'both', marker: 'circle', size: 3 }] } });
+      plots.push({ id: 'cum', name: 'Cumulative pore volume', alt: 'Cumulative BJH pore volume', chart: { xLabel: 'Pore diameter (nm)', yLabel: 'Cumulative volume (cm³/g)', legend: 'none', xLog: true, series: [{ name: 'Cumulative', x: bj.dia, y: bj.cumV, mode: 'both', marker: 'circle', size: 3 }] } });
+    }
+
+    q('.si-big').textContent = bt ? `BET surface area ${f3(bt.area)} m²/g` : 'No BET result';
+    q('.si-say').textContent = [type, ...notes].join(' ');
+    table(q('.si-tab'), ['Quantity', 'Value', 'How it is found'], out.map((r) => [r.k, r.v, r.why]));
+    q('.si-th').hidden = false; q('.si-logrow').hidden = false;
+    // downloads
+    const psd = bj ? [['Pore diameter nm', 'dV cm3/g', 'dV/dD cm3/g/nm', 'dV/dlogD cm3/g', 'Cumulative V cm3/g'], ...bj.dia.map((v, i) => [v, bj!.dV[i], bj!.dVdD[i], bj!.dVdlogD[i], bj!.cumV[i]].map((z) => String(+z.toPrecision(6))))] : [];
+    csvText = csv([['Quantity', 'Value', 'How it is found'], ...out.map((r) => [r.k, r.v, r.why]), [], ...psd]);
+    copyText = [q('.si-big').textContent, ...out.map((r) => `${r.k}: ${r.v}`)].join('\n');
+    const working = [
+      'Gas amounts are converted to cm³ STP per gram. BET: the line (p/p0) / [n (1 − p/p0)] against p/p0 gives slope s and intercept i; nm = 1 / (s + i), C = 1 + s / i, and the area is nm / 22414 × N_A × σ. The automatic range is the widest run of points, below the maximum of n (1 − p/p0), where C is positive, n (1 − p/p0) keeps rising, 1/(√C + 1) lies in the range and the isotherm reaches nm within 20 % of that pressure (Rouquerol et al. 2007).',
+      't-plot: the amount adsorbed is plotted against the Harkins-Jura thickness t = [13.99 / (0.034 − log p/p0)]^0.5 Å. Slope × 15.47 (nitrogen) is the external area in m²/g and the intercept is the micropore volume. Alpha-s does the same with a measured reference isotherm normalised at p/p0 = 0.4.',
+      'Dubinin-Radushkevich: ln W = ln W0 − D ln²(p0/p), with W the liquid volume adsorbed. E0 = R T / (β √D). Mean width L = 10.8 / (E0 − 11.4) nm is the Stoeckli relation for carbons.',
+      'BJH: stepping down the desorption branch, each step empties pores of Kelvin radius r_k = 9.53 / ln(p0/p) Å (nitrogen) plus a film t that also thins in pores emptied before. The liquid volume lost, less the thinning of the earlier pores, is scaled to pore volume by (r_p / (r_k + Δt/2))², with r_p = r_k + t. Cylindrical pores are assumed, and BJH is least reliable below about 4 nm.',
+    ];
+    q('.si-workbody').replaceChildren(...working.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    report = [
+      { title: 'Sorption isotherm', text: [q('.si-big').textContent!, q('.si-say').textContent!] },
+      { title: 'Results', table: { head: ['Quantity', 'Value', 'How it is found'], rows: out.map((r) => [r.k, r.v, r.why]), align: ['l', 'r', 'l'] } },
+      ...plots.filter((p) => ['iso', 'bet', 'tplot', 'psd'].includes(p.id)).map((p) => ({ title: p.name, figure: chartFigure(p.chart, p.alt) as Figure })),
+    ];
+  }
+
+  // ------------------------------------------------------------------ liquid
+  function liquid() {
+    const rows = readTable(liqBox.value).filter((r) => r[0] > 0 && r[1] >= 0);
+    if (rows.length < 5) throw new Error('Need at least 5 rows with Ce above zero and qe of zero or more.');
+    const c = rows.map((r) => r[0]), qe = rows.map((r) => r[1]), cu = val('.si-cu') || 'Ce', qu = val('.si-qu') || 'qe';
+    const chosen = S.LIQUID_MODELS.filter((m) => root.querySelector<HTMLInputElement>(`.si-m[data-m="${m.id}"]`)!.checked);
+    if (!chosen.length) throw new Error('Tick at least one model.');
+    const fits = chosen.map((m) => S.fitLiquid(c, qe, m));
+    const good = fits.filter((f) => f.ok);
+    const key = (f: S.LiquidFit) => (Number.isFinite(f.aicc) ? f.aicc : f.aic);
+    const best = good.length ? good.reduce((b, f) => (key(f) < key(b) ? f : b)) : null;
+    const c0 = numv('.si-c0', NaN);
+    const rows2: string[][] = [];
+    fits.forEach((f) => {
+      const par = f.model.params.map((p, i) => `${p} = ${f3(f.p[i])} ± ${f3(f.se[i])}`).join('; ');
+      rows2.push([f.model.name + (best === f ? ' (best)' : ''), f.ok ? par : f.message, f.ok ? f.r2.toFixed(4) : '–', f.ok ? f.adjR2.toFixed(4) : '–', f.ok ? f3(f.rmse) : '–', f.ok ? f3(key(f)) : '–', f.ok && best ? f3(key(f) - key(best)) : '–']);
+    });
+    q('.si-gres').hidden = true; q('.si-th').hidden = true;
+    const facts = q('.si-facts'); facts.replaceChildren();
+    if (best) {
+      q('.si-big').textContent = `Best fit: ${best.model.name} (R² ${best.r2.toFixed(4)})`;
+      best.model.params.forEach((p, i) => addFact(facts, p, `${f3(best.p[i])} ± ${f3(best.se[i])}`, best.model.units[i] ? (best.model.units[i].includes('Ce') ? `per ${cu}` : qu) : ''));
+    } else q('.si-big').textContent = 'No model fitted';
+    const say: string[] = [];
+    const lang = fits.find((f) => f.model.id === 'langmuir' && f.ok), fre = fits.find((f) => f.model.id === 'freundlich' && f.ok);
+    if (lang && Number.isFinite(c0)) say.push(`Langmuir separation factor RL = ${f3(S.separationFactor(lang.p[1], c0))} at C0 = ${c0} ${cu} (between 0 and 1 means favourable).`);
+    else if (lang) say.push(`Langmuir separation factor RL = ${f3(S.separationFactor(lang.p[1], Math.max(...c)))} at your highest Ce (between 0 and 1 means favourable).`);
+    if (fre) say.push(fre.p[1] < 1 ? `Freundlich 1/n = ${f3(fre.p[1])} is below 1: adsorption is favourable.` : `Freundlich 1/n = ${f3(fre.p[1])} is 1 or more: adsorption is not favourable.`);
+    say.push('Models are fitted directly (non-linear least squares), not by the straight-line transforms, and ranked by AICc: the lowest wins, and a difference above about 2 is meaningful. Four to five parameters on nine points is a lot, so compare with care.');
+    q('.si-say').textContent = say.join(' ');
+    const head = ['Model', 'Parameters ± SE', 'R²', 'Adj. R²', 'RMSE', 'AICc', 'ΔAICc'];
+    table(q('.si-tab'), head, rows2); q('.si-th').hidden = false; q('.si-th').textContent = 'Model comparison';
+    const lo = Math.min(...c), hi = Math.max(...c), grid = Array.from({ length: 120 }, (_, i) => lo * 0.2 + ((hi * 1.05 - lo * 0.2) * i) / 119);
+    plots = [{ id: 'liq', name: 'Isotherm and fits', alt: 'Adsorption isotherm with fitted models', chart: { xLabel: `Ce (${cu})`, yLabel: `qe (${qu})`, legend: 'below', xMin: 0, yMin: 0, series: [
+      { name: 'Data', x: c, y: qe, mode: 'points', marker: 'circle', size: 4.5, color: '#000000' },
+      ...good.map((f) => ({ name: f.model.name, x: grid, y: grid.map((v) => f.model.f(v, f.p)), mode: 'line' as const, width: 2 }))] } }];
+    q('.si-logrow').hidden = true;
+    csvText = csv([head, ...rows2, [], ['Ce', 'qe', ...good.map((f) => f.model.name + ' fitted')], ...c.map((v, i) => [v, qe[i], ...good.map((f) => String(+f.fitted[i].toPrecision(6)))])]);
+    copyText = [q('.si-big').textContent, ...rows2.map((r) => r.join('\t'))].join('\n');
+    q('.si-workbody').replaceChildren(...[
+      'Each model is fitted to qe against Ce by Levenberg-Marquardt least squares, with standard errors from the covariance matrix s² (JᵀJ)⁻¹. R² = 1 − SSE/SST, RMSE = √(SSE/n), AICc = n ln(SSE/n) + 2k + 2k(k + 1)/(n − k − 1) with k parameters.',
+      'Langmuir: q = qm KL Ce / (1 + KL Ce), a single layer on identical sites. Freundlich: q = KF Ce^(1/n), a heterogeneous surface. Temkin: q = B ln(A Ce), adsorption heat falling linearly with coverage. Sips: q = qm (Ks Ce)^(1/n) / (1 + (Ks Ce)^(1/n)), Langmuir-Freundlich, which tends to Langmuir when n = 1.',
+    ].map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+    report = [{ title: 'Liquid-phase adsorption', text: [q('.si-big').textContent!, q('.si-say').textContent!] }, { title: 'Model comparison', table: { head, rows: rows2, align: ['l', 'l', 'r', 'r', 'r', 'r', 'r'] } }, { title: 'Isotherm and fits', figure: chartFigure(plots[0].chart, plots[0].alt) as Figure }];
+  }
+
+  // ------------------------------------------------------------------ drawing and wiring
+  function showPlot() {
+    const sel = q<HTMLSelectElement>('.si-plot');
+    const keep = sel.value;
+    sel.replaceChildren(...plots.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; return o; }));
+    if (plots.some((p) => p.id === keep)) sel.value = keep;
+    draw();
+  }
+  const current = () => plots.find((p) => p.id === val('.si-plot')) ?? plots[0];
+  function draw() { const p = current(); if (p) paint(q<HTMLCanvasElement>('.si-fig'), chartFigure(p.chart, p.alt)); }
+
+  function calc() {
+    q('.si-err').hidden = true;
+    try { if (mode === 'gas') gas(); else liquid(); q('.si-out').hidden = false; showPlot(); }
+    catch (e) { fail((e as Error).message); }
+  }
+  let tmr = 0;
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).closest('.si-plot')) return; clearTimeout(tmr); tmr = window.setTimeout(calc, 450); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.closest('.si-plot')) { draw(); return; } if (t.closest('.si-log')) { calc(); return; } if (t.closest('.si-ads')) syncAds(); calc(); });
+  root.querySelectorAll<HTMLButtonElement>('.si-mode').forEach((b) => b.addEventListener('click', () => {
+    mode = b.dataset.mode as 'gas' | 'liq'; root.querySelectorAll('.si-mode').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    q('.si-gas').hidden = mode !== 'gas'; q('.si-liq').hidden = mode !== 'liq'; calc();
+  }));
+  q('.si-ex').addEventListener('click', () => { if (mode === 'gas') { gasBox.value = S.EXAMPLE_GAS; q<HTMLSelectElement>('.si-unit').value = 'cm3'; adsSel.value = 'N2'; syncAds(); } else liqBox.value = S.EXAMPLE_LIQUID; calc(); });
+  new MutationObserver(() => { if (!q('.si-out').hidden) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+  q('.si-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement, old = b.textContent; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = old), 1500); });
+  q('.si-csv').addEventListener('click', () => { if (csvText) save(new TextEncoder().encode(csvText), 'sorption-isotherm.csv', 'text/csv'); });
+  q('.si-svg').addEventListener('click', () => { const p = current(); if (!p) return; const w = 720, h = 420, Sv = svgPainter(w, h); drawChart(Sv, { ...p.chart, w, h, bg: '#ffffff', ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid }); save(new Blob([Sv.toString()], { type: 'image/svg+xml' }), `sorption-${p.id}.svg`, 'image/svg+xml'); });
+  q('.si-png').addEventListener('click', () => { const p = current(); if (!p) return; const c = document.createElement('canvas'); c.width = 1440; c.height = 840; const x = c.getContext('2d')!; x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, 720, 420); chartFigure(p.chart, p.alt).draw(x, 720, 420, LIGHT); c.toBlob((b) => { if (b) save(b, `sorption-${p.id}.png`, 'image/png'); }); void canvasPainter; });
+  wireDownloads(q('.dl'), () => ({ title: 'Sorption isotherm', subtitle: q('.si-big').textContent ?? '', file: 'sorption-isotherm', sections: report }));
+  calc();
+</script>

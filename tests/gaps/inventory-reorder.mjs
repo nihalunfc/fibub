@@ -1,0 +1,24 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/inventory-reorder.ts';
+// EOQ = sqrt(2*12000*50/2.4) = 707.107
+near(L.eoq(12000, 50, 2.4), 707.107, 0.001, 'eoq 12000/50/2.4');
+near(L.eoq(1000, 10, 2), 100, 1e-9, 'eoq textbook 1000/10/2 = 100');
+near(L.normInv(0.95), 1.64485, 1e-4, 'z 95%');
+near(L.normInv(0.975), 1.95996, 1e-4, 'z 97.5%');
+near(L.normInv(0.5), 0, 1e-9, 'z 50%');
+near(L.holdingFromPercent(12, 20), 2.4, 1e-9, 'holding 20% of 12');
+const base = { demand: 12000, orderCost: 50, holding: 2.4, unitCost: 12, leadDays: 7, daysPerYear: 365, method: 'service', servicePct: 95, sdDaily: 5, maxDaily: 50, maxLead: 10 };
+const r = L.compute(base);
+ok(r.ok, 'ok');
+near(r.ordersPerYear, 16.971, 0.001, 'orders per year');
+near(r.orderingCost, 848.53, 0.01, 'ordering cost');
+near(r.holdingCost, 848.53, 0.01, 'holding cost equals ordering cost at EOQ');
+near(r.totalVariable, 1697.06, 0.01, 'total variable');
+near(r.leadDemand, 230.137, 0.001, 'lead demand');
+near(r.safety, 1.64485 * 5 * Math.sqrt(7), 0.001, 'safety stock');
+near(r.reorderPoint, 230.137 + 21.759, 0.01, 'reorder point');
+near(r.totalWithPurchase, 1697.06 + 144000, 0.01, 'total with purchase');
+const m = L.compute({ ...base, method: 'maxmin' });
+near(m.safety, 50 * 10 - (12000 / 365) * 7, 1e-6, 'max-min safety');
+eq(L.compute({ ...base, holding: 0 }).ok, false, 'zero holding rejected');
+eq(L.compute({ ...base, servicePct: 100 }).ok, false, '100% rejected');

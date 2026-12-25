@@ -12,7 +12,7 @@ order: 1816
 icon: calculator
 works: offline
 updated: 2026-11-10
-related: [load-profit, fuel-cost, commute-cost, mileage-log]
+related: [load-profit, fuel-cost, commute-cost, mileage-log, car-maintenance-log]
 sources:
   - "Method: monthly fixed costs divided by distance driven, plus fuel (price divided by miles per gallon or km per litre), plus the per-distance costs you enter. The margin rate is cost divided by (1 minus the margin). All figures are yours; fibub's own drawing and formulas."
 flow:

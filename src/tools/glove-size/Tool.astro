@@ -1,0 +1,65 @@
+---
+// #T1971 Glove size
+---
+<div class="tool-ui gs">
+  <section class="panel gs-in">
+    <label>Around your hand (knuckles, thumb left out) <input class="gs-c" inputmode="decimal" value="8" /></label>
+    <label>Hand length, wrist crease to middle fingertip (optional) <input class="gs-l" inputmode="decimal" placeholder="e.g. 7.2" /></label>
+    <label>Unit <select class="gs-u"><option value="in">inches</option><option value="cm">cm</option></select></label>
+    <label>Gloves for <select class="gs-use"><option value="everyday">Everyday</option><option value="work">Work</option><option value="ski">Ski or snow</option><option value="golf">Golf</option></select></label>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="gs-big"></p>
+    <p class="gs-note"></p>
+    <p class="gs-note gs-use-note"></p>
+    <button type="button" class="btn gs-copy">Copy result</button>
+  </section>
+  <section class="panel">
+    <h2 class="gs-h">Size table</h2>
+    <table class="gs-tab"><thead><tr><th>Size</th><th>Letter</th><th>Around hand</th><th>Hand length</th></tr></thead><tbody></tbody></table>
+    <p class="gs-note">Hand sizes 6 to 11 as in the European glove standard EN 420 (ISO 21420). Brands differ by half a size, so check the maker's own chart. Kids' gloves are sold by age; measure the same way and compare with the maker's chart.</p>
+  </section>
+</div>
+
+<style is:inline>
+  .gs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .gs .panel { padding: 16px; }
+  .gs-in { display: grid; gap: 12px; }
+  .gs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .gs input, .gs select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px; }
+  .gs-big { font-size: 28px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .gs-note { color: var(--muted); font-size: 14px; margin: 6px 0; } .gs-note:empty { display: none; }
+  .gs-h { font-size: 16px; margin: 0 0 6px; }
+  .gs-tab { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .gs-tab th, .gs-tab td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  .gs-tab tr.on td { font-weight: 700; color: var(--accent); }
+  .gs .btn { min-height: 44px; margin-top: 6px; }
+</style>
+
+<script>
+  import { SIZES, toMm, gloveSize, USES } from '../../lib/everyday/glove-size';
+  const root = document.querySelector('.gs') as HTMLElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const c = $('.gs-c') as HTMLInputElement, l = $('.gs-l') as HTMLInputElement, u = $('.gs-u') as HTMLSelectElement, use = $('.gs-use') as HTMLSelectElement;
+  const num = (s: string) => parseFloat(s.replace(',', '.')) || 0;
+  const f1 = (n: number) => String(Math.round(n * 10) / 10);
+  let copyText = '';
+  const calc = () => {
+    const unit = u.value as 'cm' | 'in';
+    const r = gloveSize(toMm(num(c.value), unit), num(l.value) > 0 ? toMm(num(l.value), unit) : null);
+    $('.gs-use-note').textContent = USES[use.value];
+    if (!r.ok) { $('.gs-big').textContent = 'Size?'; $('.gs-note').textContent = r.msg!; copyText = ''; }
+    else {
+      $('.gs-big').textContent = `Size ${r.size} (${r.letter})`;
+      let n = r.byLen !== null && r.byLen! > r.byCirc! ? `Your hand length points to size ${r.byLen}, bigger than the ${r.byCirc} from the width, so the larger one is shown.` : r.byLen !== null && r.byLen! < r.byCirc! ? `Your hand length alone points to size ${r.byLen}; the width decides, so ${r.size} is shown.` : '';
+      if (r.between) n += ' You are between two sizes: choose the larger for a loose fit, the smaller for a snug one.';
+      if (r.offScale) n += r.offScale === 'small' ? ' Smaller than size 6: look at kids\' or youth gloves.' : ' Larger than size 11: look for makers of extra-large gloves.';
+      $('.gs-note').textContent = n.trim();
+      copyText = `Glove size ${r.size} (${r.letter})`;
+    }
+    $('.gs-tab tbody').innerHTML = SIZES.map((s) => `<tr class="${r.ok && s.size === r.size ? 'on' : ''}"><td>${s.size}</td><td>${s.letter}</td><td>${f1(s.circ / 25.4)} in / ${f1(s.circ / 10)} cm</td><td>${f1(s.len / 25.4)} in / ${f1(s.len / 10)} cm</td></tr>`).join('');
+  };
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  $('.gs-copy').addEventListener('click', async () => { if (!copyText) return; try { await navigator.clipboard.writeText(copyText); ($('.gs-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.gs-copy') as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* no clipboard */ } });
+  calc();
+</script>

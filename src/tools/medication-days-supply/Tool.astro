@@ -1,0 +1,111 @@
+---
+// #T1931 Medication supply
+---
+<div class="tool-ui mds">
+  <p class="mds-warn"><strong>Arithmetic only, not medical advice.</strong> This does not know your medicine. Use the dose on your label or from your prescriber, and never change a dose to make a supply last. Ask your pharmacist when a refill is due.</p>
+  <section class="panel">
+    <div class="mds-row">
+      <label>What kind of supply?
+        <select data-k="kind">
+          <option value="tab">Tablets or capsules</option>
+          <option value="liq">Liquid (ml)</option>
+          <option value="inh">Inhaler (puffs)</option>
+          <option value="pen">Insulin pen or vial (units)</option>
+        </select>
+      </label>
+      <label><span class="mds-l-total">Tablets in the pack</span> <input data-k="total" inputmode="decimal" value="60" /></label>
+      <label><span class="mds-l-dose">Tablets per dose</span> <input data-k="dose" inputmode="decimal" value="1" /></label>
+      <label>Doses a day <input data-k="per" inputmode="decimal" value="2" /></label>
+      <label>First day you take it <input data-k="start" type="date" /></label>
+    </div>
+    <details class="mds-more">
+      <summary>More: priming, throw-away days, already used, refill reminder</summary>
+      <div class="mds-row">
+        <label><span class="mds-l-waste">Lost each dose (priming)</span> <input data-k="waste" inputmode="decimal" value="0" /></label>
+        <label>Throw away this many days after opening (0 = no limit) <input data-k="discard" inputmode="numeric" value="0" /></label>
+        <label>Already used or spilled <input data-k="used" inputmode="decimal" value="0" /></label>
+        <label>Order a refill this many days early <input data-k="reserve" inputmode="numeric" value="7" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel mds-res" aria-live="polite">
+    <p class="mds-say"></p>
+    <ul class="mds-list"></ul>
+    <p class="mds-work"></p>
+  </section>
+  <div class="mds-btns"><button type="button" class="mds-copy">Copy result</button> <button type="button" class="mds-reset">Reset</button></div>
+  <p class="mds-fine">Plain arithmetic, no outside rates. Insulin priming (often 2 units) and the days an opened pen or vial may be used (often 28) are on the product leaflet: check the official source for your product. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mds { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mds .panel { padding: 16px; }
+  .mds-warn { margin: 0; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .mds-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .mds label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mds input, .mds select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mds input:focus, .mds select:focus { border-color: var(--accent); outline: none; }
+  .mds-more { margin-top: 12px; }
+  .mds-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .mds p { overflow-wrap: anywhere; }
+  .mds-say { margin: 0 0 8px; font-weight: 600; }
+  .mds-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .mds-list li { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .mds-list li.key { border-color: var(--accent); background: var(--accent-soft); }
+  .mds-work, .mds-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mds-fine { font-size: 13px; margin: 0; }
+  .mds button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mds button.mds-copy { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+
+<script>
+  import { supply, dates, fmtDate } from '../../lib/everyday/medication-days-supply';
+  const root = document.querySelector('.mds') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const KINDS: Record<string, { total: string; dose: string; waste: string; u: string; d: Record<string, string> }> = {
+    tab: { total: 'Tablets in the pack', dose: 'Tablets per dose', waste: 'Lost each dose', u: 'tablets', d: { total: '60', dose: '1', waste: '0', discard: '0' } },
+    liq: { total: 'Millilitres (ml) in the bottle', dose: 'ml per dose', waste: 'Lost each dose (ml)', u: 'ml', d: { total: '150', dose: '5', waste: '0', discard: '0' } },
+    inh: { total: 'Puffs in the inhaler', dose: 'Puffs per dose', waste: 'Priming puffs each dose', u: 'puffs', d: { total: '200', dose: '2', waste: '0', discard: '0' } },
+    pen: { total: 'Units in the pen or vial', dose: 'Units per dose', waste: 'Priming units each dose', u: 'units', d: { total: '300', dose: '20', waste: '2', discard: '28' } },
+  };
+  let copyText = '';
+  const label = () => {
+    const K = KINDS[el('kind').value];
+    out("mds-l-total").textContent = K.total; out('mds-l-dose').textContent = K.dose; out('mds-l-waste').textContent = K.waste;
+  };
+  const calc = () => {
+    const K = KINDS[el('kind').value];
+    out('mds-list').innerHTML = ''; out('mds-work').textContent = ''; copyText = '';
+    const say = out('mds-say');
+    const total = num(el('total').value), dose = num(el('dose').value), per = num(el('per').value);
+    const waste = num(el('waste').value), used = num(el('used').value), disc = num(el('discard').value), res = num(el('reserve').value);
+    if (!(total > 0)) { say.textContent = `Type how many ${K.u} you have, as a number above 0.`; return; }
+    if (!(dose > 0)) { say.textContent = 'Type the amount in one dose, above 0.'; return; }
+    if (!(per > 0 && per <= 24)) { say.textContent = 'Type the doses a day, above 0 and at most 24 (use 0.5 for every other day).'; return; }
+    if (waste < 0 || used < 0 || disc < 0 || res < 0 || [waste, used, disc, res].some((x) => !Number.isFinite(x))) { say.textContent = 'The extra boxes need numbers of 0 or more.'; return; }
+    const r = supply({ total, dose, perDay: per, waste, used, discardDays: disc })!;
+    if (r.days < 1) { say.textContent = r.doses < 1 ? `That is less than one full dose (${n(r.perDose, 2)} ${K.u}), so it does not cover a single day.` : 'That covers less than one day.'; return; }
+    say.textContent = `This lasts about ${n(r.days, 0)} ${r.days === 1 ? 'day' : 'days'}${r.limited ? ' (the throw-away limit comes first)' : ''}.`;
+    const lines: string[] = [say.textContent];
+    const add = (l: string, v: string, key = false) => { const li = document.createElement('li'); if (key) li.className = 'key'; li.innerHTML = '<span></span><b></b>'; (li.children[0] as HTMLElement).textContent = l; (li.children[1] as HTMLElement).textContent = v; out('mds-list').append(li); lines.push(`${l}: ${v}`); };
+    const d = dates(el('start').value, r.days, res);
+    add('Full doses in the supply', n(r.doses, 0));
+    if (d) {
+      add('Last day you have a dose', fmtDate(d.last));
+      add('First day without it', fmtDate(d.runOut));
+      add(`Ask for a refill by (${n(res, 0)} days early)`, fmtDate(d.refill), true);
+    } else add('Dates', 'choose the first day you take it');
+    out('mds-work').textContent = `Working: (${n(total, 2)}${used ? ' - ' + n(used, 2) + ' used' : ''}) / (${n(dose, 2)}${waste ? ' + ' + n(waste, 2) + ' priming' : ''}) = ${n(r.doses, 0)} doses; / ${n(per, 2)} a day = ${n(r.byAmount, 2)} days${r.limited ? `, held to ${n(r.discard, 0)} days after opening` : ''}, shown rounded down to whole days.`;
+    copyText = lines.join('\n');
+  };
+  const fill = () => { const K = KINDS[el('kind').value]; el('total').value = K.d.total; el('dose').value = K.d.dose; el('waste').value = K.d.waste; el('discard').value = K.d.discard; };
+  el('kind').addEventListener('change', () => { fill(); label(); calc(); });
+  for (const k of ['total', 'dose', 'per', 'start', 'waste', 'discard', 'used', 'reserve']) el(k).addEventListener('input', calc);
+  (root.querySelector('.mds-copy') as HTMLElement).addEventListener('click', async (e) => { const b = e.currentTarget as HTMLElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Copy it from the list above'; } setTimeout(() => (b.textContent = 'Copy result'), 1600); });
+  (root.querySelector('.mds-reset') as HTMLElement).addEventListener('click', () => { el('kind').value = 'tab'; fill(); label(); el('per').value = '2'; el('used').value = '0'; el('reserve').value = '7'; calc(); });
+  const now = new Date(); el('start').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  label(); calc();
+</script>

@@ -1,0 +1,11 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/time-decimal-converter.ts';
+eq(L.parseDuration('8:45'), 525, '8:45'); eq(L.parseDuration('8h 45m'), 525, '8h 45m'); eq(L.parseDuration('8.75'), 525, 'decimal 8.75');
+ok(Number.isNaN(L.parseDuration('8:75')), 'bad minutes'); ok(Number.isNaN(L.parseDuration('abc')), 'text');
+near(L.minToDecimal(525), 8.75, 1e-9, '8:45 is 8.75'); near(L.minToDecimal(7 * 60 + 20), 7.33, 1e-9, '7:20 is 7.33');
+eq(L.fmtHM(L.decimalToMin(7.4)), '7:24', '7.4 h is 7:24');
+const s = L.sumList(['8:45', '7:30', '', '6:50', 'x']); eq(s.total, 1385, 'sum'); eq(s.bad, [5], 'bad line'); eq(L.fmtHM(s.total), '23:05', 'sum shown');
+const b = L.between(L.parseClock('22:00'), L.parseClock('06:30'), 30); eq([b.span, b.over, b.worked], [510, true, 480], 'night shift');
+eq(L.parseClock('5:15 pm'), 17 * 60 + 15, 'pm');
+const e = L.eta(30, 120, 90, L.parseClock('10:30')); near(e.ratePerHour, 20, 1e-9, 'rate'); near(e.remainingMin, 270, 1e-9, 'remaining'); eq(L.fmtClock(e.finishMin), '15:00', 'finish');
+ok(L.eta(0, 10, 5).err, 'zero done');

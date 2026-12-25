@@ -12,7 +12,7 @@ order: 3015
 icon: ruler
 works: offline
 updated: 2026-11-16
-related: [pick-wall-plug, whats-in-your-wall, wallpaper-calculator, paint-calculator]
+related: [pick-wall-plug, whats-in-your-wall, wallpaper-calculator, paint-calculator, picture-frame-mat]
 sources:
   - "The 145 to 150 cm (57 to 60 in) centre height is the common gallery and interior-design guideline for eye level; the 15 to 25 cm gap above furniture is a common decorating rule of thumb. Hook height maths is fibub's own working. Drawings are fibub's own."
 flow:

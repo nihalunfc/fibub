@@ -33,5 +33,33 @@ export default async (check) => {
   check('GCS: not testable eyes and motor', gcs(NT, 4, NT).notation === 'ENTV4MNT' && gcs(NT, 4, NT).total === null);
   threw = 0; for (const bad of [[5, 5, 6], [4, 6, 6], [4, 5, 7], [0, 1, 1], [2.5, 1, 1]]) { try { gcs(...bad); } catch { threw++; } }
   check('GCS: out-of-range input refused', threw === 5);
+  // Added with the blog article on admission GCS (J Clin Med 14(15): 5195). A rounded mean of a small-integer
+  // score plus a band count fixes the cohort's total exactly and bounds its spread. Absolute tolerances throughout.
+  {
+    const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const { normCdf, normInv } = await import('../../src/lib/sci/stats.ts');
+    const N = 119, MILD = 106, LOW = N - MILD;
+    const fits = [];
+    for (let s = 3 * N; s <= 15 * N; s++) if (Math.round((s / N) * 100) / 100 === 14.09) fits.push(s);
+    check('GCS: only one integer total of 119 scores has a mean of 14.09, namely 1677', fits.length === 1 && fits[0] === 1677);
+    const SUM = fits[0];
+    const lowMin = Math.max(3 * LOW, SUM - 15 * MILD), lowMax = Math.min(12 * LOW, SUM - 13 * MILD);
+    check('GCS: the 13 non-mild scores must total 87 to 156', lowMin === 87 && lowMax === 156);
+    check('GCS: at least 37 of the 106 mild patients must have scored 15', SUM - lowMax - 14 * MILD === 37);
+    const minSq = (n, S) => { const q = Math.floor(S / n), r = S - q * n; return r * (q + 1) ** 2 + (n - r) * q ** 2; };
+    const maxSq = (n, S, lo, hi) => { const k = Math.floor((S - n * lo) / (hi - lo)), rem = S - n * lo - k * (hi - lo); return k * hi ** 2 + (k < n ? (lo + rem) ** 2 + (n - k - 1) * lo ** 2 : 0); };
+    const sdOf = (sq) => Math.sqrt((sq - SUM ** 2 / N) / (N - 1));
+    let lo = Infinity, hi = -Infinity;
+    for (let s = lowMin; s <= lowMax; s++) {
+      lo = Math.min(lo, sdOf(minSq(LOW, s) + minSq(MILD, SUM - s)));
+      hi = Math.max(hi, sdOf(maxSq(LOW, s, 3, 12) + maxSq(MILD, SUM - s, 13, 15)));
+    }
+    check('GCS: the cohort SD must lie between 0.863 and 2.963', abs(lo, 0.863, 5e-4) && abs(hi, 2.963, 5e-4));
+    const fisher = (rho, n) => { const zr = Math.atanh(rho), se = 1 / Math.sqrt(n - 3), z = zr / se;
+      return { ci: [Math.tanh(zr - normInv(0.975) * se), Math.tanh(zr + normInv(0.975) * se)], p: 2 * (1 - normCdf(Math.abs(z))) }; };
+    const a = fisher(-0.313, 106), b = fisher(-0.229, 119);
+    check("GCS: Fisher's z on n - 3 gives -0.475 to -0.130 for rho -0.313 at n = 106", abs(a.ci[0], -0.4755, 5e-4) && abs(a.ci[1], -0.1300, 5e-4) && abs(a.p, 0.00101, 2e-5));
+    check("GCS: Fisher's z gives p = 0.0120 for rho -0.229 at n = 119, so its interval excludes zero", abs(b.p, 0.0120, 5e-5) && b.ci[1] < 0);
+  }
   check('GCS: pickers cover each range plus not testable', [[GCS_EYE, 4], [GCS_VERBAL_ADULT, 5], [GCS_VERBAL_CHILD, 5], [GCS_MOTOR_ADULT, 6], [GCS_MOTOR_CHILD, 6]].every(([c, n]) => c.length === n + 1 && c.filter((x) => x.v !== NT).map((x) => x.v).join() === Array.from({ length: n }, (_, i) => n - i).join()));
 };

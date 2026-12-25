@@ -1,0 +1,100 @@
+---
+// #T1569 Recipe card maker. Layout and PDF in src/lib/everyday/recipe-card-maker.ts (pdf-lib, loaded on demand). Nothing is stored.
+import { SIZES } from '../../lib/everyday/recipe-card-maker';
+---
+<div class="tool-ui rc">
+  <section class="panel">
+    <label class="rc-w">Recipe name <input data-k="title" value="Banana bread" autocomplete="off" /></label>
+    <div class="rc-row">
+      <label>Serves <input data-k="serves" value="8" autocomplete="off" /></label>
+      <label>Prep time <input data-k="prep" value="10 min" autocomplete="off" /></label>
+      <label>Cook time <input data-k="cook" value="55 min" autocomplete="off" /></label>
+      <label>From (optional) <input data-k="from" value="Gran" autocomplete="off" /></label>
+    </div>
+    <label class="rc-w">Ingredients (one per line) <textarea data-k="ingredients" rows="7">3 ripe bananas
+1/3 cup melted butter
+3/4 cup sugar
+1 egg
+1 tsp vanilla
+1 tsp baking soda
+1 1/2 cups flour</textarea></label>
+    <label class="rc-w">Method (one step per line, no need to number) <textarea data-k="steps" rows="7">Heat the oven to 350 F and grease a loaf pan.
+Mash the bananas and stir in the melted butter.
+Mix in the sugar, egg and vanilla.
+Add the baking soda and flour and pour into the pan.
+Bake for 55 minutes.</textarea></label>
+    <label class="rc-w">Notes (optional) <textarea data-k="notes" rows="2">Freezes well.</textarea></label>
+  </section>
+  <section class="panel">
+    <h3>Card</h3>
+    <div class="rc-row">
+      <label>Size <select data-k="size">{Object.entries(SIZES).map(([k, v]) => <option value={k}>{v.name}</option>)}</select></label>
+      <label>Direction <select data-k="dir"><option value="land">Wide (landscape)</option><option value="port">Tall (portrait)</option></select></label>
+    </div>
+    <p class="rc-meaning">Wide cards put ingredients beside the method. Text shrinks to fit one card, and goes onto a second card if it is still too long.</p>
+  </section>
+  <section class="panel rc-res" aria-live="polite">
+    <p class="rc-big rc-status"></p>
+    <p class="rc-line rc-warn" hidden></p>
+    <div class="rc-prev"></div>
+    <div class="rc-btns"><button type="button" class="rc-pdf">Download PDF</button><button type="button" class="rc-copy">Copy as text</button></div>
+  </section>
+  <p class="rc-fine">The card is made on your device. Nothing you type is uploaded or kept. Print the PDF at 100% (actual size) on card stock or paper and cut to size.</p>
+</div>
+
+<style is:inline>
+  .rc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rc .panel { padding: 16px; }
+  .rc h3 { font-size: 16px; margin: 0 0 10px; }
+  .rc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .rc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rc .rc-w { margin-bottom: 10px; }
+  .rc input, .rc select, .rc textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .rc input:focus, .rc select:focus, .rc textarea:focus { border-color: var(--accent); outline: none; }
+  .rc-big { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+  .rc-meaning, .rc-fine { font-size: 13px; color: var(--muted); margin: 0; }
+  .rc-warn { color: #8a4b00; font-size: 14px; margin: 4px 0; }
+  html[data-theme=dark] .rc-warn { color: #ffcf8a; }
+  .rc-prev { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fff; color: #000; margin: 10px 0; font-size: 14px; }
+  .rc-prev h4 { margin: 0 0 2px; font-size: 18px; color: #000; }
+  .rc-prev p { margin: 2px 0; color: #000; font-size: 13px; }
+  .rc-prev ul, .rc-prev ol { margin: 2px 0 8px; padding-left: 20px; color: #000; }
+  .rc-prev h5 { margin: 8px 0 0; font-size: 14px; color: #000; }
+  .rc button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rc .rc-pdf { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .rc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { cardPdf, parseRecipe, recipeText, metaLine, clean, type Recipe, type CardSize } from '../../lib/everyday/recipe-card-maker';
+  const root = document.querySelector('.rc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const read = (): Recipe => ({ title: el('title').value, from: el('from').value, serves: el('serves').value, prep: el('prep').value, cook: el('cook').value, ingredients: el('ingredients').value, steps: el('steps').value, notes: el('notes').value });
+  let timer = 0, seq = 0;
+  const preview = (r: Recipe) => {
+    const box = out('rc-prev'); box.textContent = ''; const P = parseRecipe(r);
+    const h = document.createElement('h4'); h.textContent = clean(r.title) || 'Untitled recipe'; box.append(h);
+    const mm = metaLine(r).replace(/ {2}\| {2}/g, ' | '); const meta = mm + (clean(r.from) ? (mm ? ' | ' : '') + 'From ' + clean(r.from) : ''); if (meta) { const p = document.createElement('p'); p.textContent = meta; box.append(p); }
+    const list = (tag: 'ul' | 'ol', head: string, items: string[]) => { if (!items.length) return; const t = document.createElement('h5'); t.textContent = head; const l = document.createElement(tag); items.forEach((x) => { const li = document.createElement('li'); li.textContent = x; l.append(li); }); box.append(t, l); };
+    list('ul', 'Ingredients', P.ingredients); list('ol', 'Method', P.steps);
+    if (clean(r.notes)) { const t = document.createElement('h5'); t.textContent = 'Notes'; const p = document.createElement('p'); p.textContent = clean(r.notes); box.append(t, p); }
+  };
+  const make = () => cardPdf(read(), el('size').value as CardSize, el('dir').value === 'land');
+  const update = () => {
+    const r = read(); preview(r); const mine = ++seq;
+    clearTimeout(timer); timer = window.setTimeout(async () => {
+      const x = await make(); if (mine !== seq) return;
+      const empty = !parseRecipe(r).ingredients.length && !parseRecipe(r).steps.length;
+      out('rc-status').textContent = empty ? 'Add ingredients or steps to fill the card.' : x.fits ? `Fits on 1 card (text size ${x.fontSize} pt).` : `Too long for one card: it makes ${x.pages} cards at ${x.fontSize} pt. Try a bigger card or fewer words.`;
+      const w = out('rc-warn'); w.hidden = !x.lost.length; w.textContent = x.lost.length ? `These characters can't be shown in the PDF and were left out: ${x.lost.slice(0, 12).join(' ')}` : '';
+    }, 150);
+  };
+  root.addEventListener('input', update); root.addEventListener('change', update);
+  out('rc-pdf').addEventListener('click', async () => {
+    const x = await make(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([x.bytes as BlobPart], { type: 'application/pdf' }));
+    a.download = ((clean(el('title').value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recipe') + '-card.pdf'); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  out('rc-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(recipeText(read())); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; } setTimeout(() => (b.textContent = 'Copy as text'), 1500); });
+  update();
+</script>

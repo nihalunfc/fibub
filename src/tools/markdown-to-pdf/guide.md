@@ -12,7 +12,7 @@ order: 1790
 icon: pencil
 works: offline
 updated: 2026-11-10
-related: [file-converter, organise-pdf, word-counter, text-cleaner]
+related: [file-converter, organise-pdf, word-counter, text-cleaner, markdown-to-word]
 sources:
   - "The Markdown reader is fibub's own small parser (common CommonMark and GitHub-style tables and task lists). The PDF is made by your browser's own print feature."
 flow:

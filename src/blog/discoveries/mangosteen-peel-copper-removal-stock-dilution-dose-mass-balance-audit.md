@@ -1,0 +1,80 @@
+---
+title: "Copper removal by mangosteen peel: the printed 47.24 mL stock dilution gives 472 mg/L, not the reported 150 mg/L"
+summary: "A 2025 conference paper reports 99.95 % copper removal by treated mangosteen peel. We recompute its stock dilution and dose with fibub's Dilution calculator and find the printed volumes do not match its 150 mg/L."
+tools: [solution-calculator, concentration-converter]
+updated: 2026-11-30
+sources:
+  - "Anee, S. and Krishnan, S. (2025), Removal of copper (II) ions from aqueous solution using acid- and alkali-treated carbonized mangosteen peel as adsorbent, E3S Web of Conferences 603, 01017 (ISGST 2024), doi:10.1051/e3sconf/202560301017. Creative Commons Attribution 4.0 (Crossref licence record and the paper's own licence line, checked 2026-11-30; no correction or retraction in Crossref, no retraction mark on the PDF). Values used here (quoted from its running text, checked twice): copper stock 1000 mg/L from anhydrous copper nitrate in one litre; a batch mixture of 47.24 mL stock and 52.76 mL distilled water; working concentrations 50 and 150 mg/L with 150 mg/L best; adsorbent doses of 150, 100 and 50 mg; maximum removal 99.95 % (contact time, acid-treated peel) and 99.71 % (agitation); capacity about 25 mg/g; pseudo-first-order qe 8.36 mg/g. The paper has no data tables."
+  - "Standard atomic masses (IUPAC): Cu 63.546, N 14.007, O 15.999, H 1.008 g/mol, used for the copper nitrate mass. C1V1 = C2V2 is the standard dilution rule the Dilution calculator uses."
+paper:
+  title: "Removal of copper (II) ions from aqueous solution using acid- and alkali-treated carbonized mangosteen peel as adsorbent"
+  authors: "Anee S, Krishnan S"
+  journal: "E3S Web of Conferences"
+  year: 2025
+  doi: "10.1051/e3sconf/202560301017"
+  url: "https://doi.org/10.1051/e3sconf/202560301017"
+  licence: "CC BY 4.0"
+  reviewed: true
+---
+
+Fruit-waste adsorbents are a popular way to pull heavy metals out of water: carbonise a peel, treat it with acid or alkali, and stir it into a copper solution. A Malaysian conference paper reports that treated mangosteen peel removed up to 99.95 % of copper from a 150 mg/L solution. Because the paper prints its stock and batch volumes in the text, we can check the preparation arithmetic with the [[solution-calculator]], and a mass balance on the dose. The arithmetic does not close, and this article shows exactly where. Units such as mg/L and ppm are explained with the [[concentration-converter]].
+
+## The paper in brief
+
+The authors made a copper stock solution of **1000 mg/L** by dissolving anhydrous copper nitrate in one litre of water. They treated carbonised mangosteen peel with sulfuric acid or with potassium hydroxide, then stirred doses of **50, 100 and 150 mg** of it in batch mixtures of copper solution, varying stirring speed, contact time, pH and starting copper level. The best conditions were 300 rpm, a 60-minute contact time and **150 mg/L** copper, with the acid-treated peel doing better (maximum removal **99.95 %** against 93.73 % for the alkali-treated one). They fitted isotherms (Langmuir capacity about **25 mg/g**) and kinetics (pseudo-first-order uptake **8.36 mg/g**, and a pseudo-second-order fit with R² = 0.9993).
+
+The batch mixture is described as "47.24 ml of Cu(II) stock solution diluted with 52.76 ml of distilled water", a total of 100 mL. The paper has no data tables; its results sit in figures.
+
+## Checked with the tools
+
+This is a **recomputation** from numbers printed in the paper's text. We did not use its figures.
+
+**Step 1: the stock.** Copper is 63.546 g/mol and anhydrous copper nitrate Cu(NO3)2 is 187.554 g/mol, so one litre at 1000 mg/L of copper needs **2.9515 g** of the salt (3.802 g if it were the trihydrate; the paper does not print the mass). That part is fine.
+
+**Step 2: the dilution.** The Dilution calculator's C1V1 = C2V2 for 47.24 mL of 1000 mg/L stock made up to 100 mL gives **472.4 mg/L**, not 150 mg/L (Figure 1). To get 150 mg/L in 100 mL you need **15.0 mL** of stock plus 85.0 mL of water; for the other tested level, 50 mg/L, **5.0 mL**. So either the working solution was 472 mg/L, in which case the paper's 150 mg/L is wrong; or 47.24 mL was the volume for another step, or a different stock; or the number is a typing slip. We cannot tell which from the text.
+
+<!-- fig:dilution -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 250" role="img" aria-label="Concentration of copper after adding stock to a 100 mL flask. 15 mL gives 150 mg/L; the printed 47.24 mL gives 472.4 mg/L." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Copper concentration made from 1000 mg/L stock in 100 mL</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Copper concentration made from 1000 mg/L stock in 100 mL</text><line x1="58" x2="546" y1="204" y2="204" style="stroke:var(--line)"/><text x="52" y="208" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="137.8" y2="137.8" style="stroke:var(--line)"/><text x="52" y="141.8" text-anchor="end" style="fill:var(--muted)">200</text><line x1="58" x2="546" y1="71.7" y2="71.7" style="stroke:var(--line)"/><text x="52" y="75.7" text-anchor="end" style="fill:var(--muted)">400</text><line x1="58" x2="58" y1="204" y2="208" style="stroke:var(--muted)"/><text x="58" y="221" text-anchor="middle" style="fill:var(--muted)">0</text><line x1="139.3" x2="139.3" y1="204" y2="208" style="stroke:var(--muted)"/><text x="139.3" y="221" text-anchor="middle" style="fill:var(--muted)">10</text><line x1="220.7" x2="220.7" y1="204" y2="208" style="stroke:var(--muted)"/><text x="220.7" y="221" text-anchor="middle" style="fill:var(--muted)">20</text><line x1="302" x2="302" y1="204" y2="208" style="stroke:var(--muted)"/><text x="302" y="221" text-anchor="middle" style="fill:var(--muted)">30</text><line x1="383.3" x2="383.3" y1="204" y2="208" style="stroke:var(--muted)"/><text x="383.3" y="221" text-anchor="middle" style="fill:var(--muted)">40</text><line x1="464.7" x2="464.7" y1="204" y2="208" style="stroke:var(--muted)"/><text x="464.7" y="221" text-anchor="middle" style="fill:var(--muted)">50</text><line x1="546" x2="546" y1="204" y2="208" style="stroke:var(--muted)"/><text x="546" y="221" text-anchor="middle" style="fill:var(--muted)">60</text><line x1="58" x2="546" y1="204" y2="204" style="stroke:var(--muted)"/><text x="302" y="242" text-anchor="middle" style="fill:var(--ink)">Stock added to the flask (mL)</text><text transform="translate(14 118) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Cu(II) in the 100 mL (mg/L)</text><line x1="58" x2="546" y1="154.4" y2="154.4" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="542" y="149.4" text-anchor="end" style="fill:var(--muted)">150 mg/L (stated working level)</text><line x1="58" x2="546" y1="187.5" y2="187.5" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="542" y="182.5" text-anchor="end" style="fill:var(--muted)">50 mg/L</text><line x1="442.2" x2="442.2" y1="32" y2="204" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="438.2" y="44" text-anchor="end" style="fill:var(--muted)">47.24 mL as printed</text><line x1="180" x2="180" y1="32" y2="204" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="184" y="44" text-anchor="start" style="fill:var(--muted)">15 mL</text><path d="M58 204L546 5.5" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><text class="fibub-mark" x="546" y="242" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 1. The Dilution calculator's C1V1 arithmetic for a 1000 mg/L stock in a 100 mL flask. Our calculation from the volumes printed in the paper.</figcaption></figure>
+<!-- /fig:dilution -->
+
+**Step 3: the dose.** With 100 mL at 150 mg/L there is **15 mg of copper** in the flask. At 99.95 % removal, a 100 mg dose has taken up about **149.9 mg of copper per gram** of peel (50 mg dose: about 300 mg/g; 150 mg dose: 100 mg/g). If the batch really held 472.4 mg/L, the figure would be **472 mg/g** at 100 mg. The paper's own capacity numbers are far lower: about **25 mg/g** from the Langmuir fit and **8.36 mg/g** from the kinetic fit (Figure 2).
+
+<!-- fig:massbalance -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 288" role="img" aria-label="If nearly all the copper in a 100 mL batch is removed, the uptake per gram falls as the dose rises. At 100 mg it is about 150 mg/g for 150 mg/L and about 472 mg/g for 472.4 mg/L, far above the reported 25 mg/g." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Uptake if nearly all the copper sticks to the dose (100 mL batch)</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Uptake if nearly all the copper sticks to the dose (100 mL batch)</text><line x1="58" x2="546" y1="242" y2="242" style="stroke:var(--line)"/><text x="52" y="246" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="203.6" y2="203.6" style="stroke:var(--line)"/><text x="52" y="207.6" text-anchor="end" style="fill:var(--muted)">100</text><line x1="58" x2="546" y1="165.2" y2="165.2" style="stroke:var(--line)"/><text x="52" y="169.2" text-anchor="end" style="fill:var(--muted)">200</text><line x1="58" x2="546" y1="126.8" y2="126.8" style="stroke:var(--line)"/><text x="52" y="130.8" text-anchor="end" style="fill:var(--muted)">300</text><line x1="58" x2="546" y1="88.4" y2="88.4" style="stroke:var(--line)"/><text x="52" y="92.4" text-anchor="end" style="fill:var(--muted)">400</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">500</text><line x1="160.7" x2="160.7" y1="242" y2="246" style="stroke:var(--muted)"/><text x="160.7" y="259" text-anchor="middle" style="fill:var(--muted)">50</text><line x1="289.2" x2="289.2" y1="242" y2="246" style="stroke:var(--muted)"/><text x="289.2" y="259" text-anchor="middle" style="fill:var(--muted)">100</text><line x1="417.6" x2="417.6" y1="242" y2="246" style="stroke:var(--muted)"/><text x="417.6" y="259" text-anchor="middle" style="fill:var(--muted)">150</text><line x1="546" x2="546" y1="242" y2="246" style="stroke:var(--muted)"/><text x="546" y="259" text-anchor="middle" style="fill:var(--muted)">200</text><line x1="58" x2="546" y1="242" y2="242" style="stroke:var(--muted)"/><text x="302" y="280" text-anchor="middle" style="fill:var(--ink)">Adsorbent dose (mg)</text><text transform="translate(14 146) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Uptake per gram (mg/g)</text><line x1="58" x2="546" y1="232.4" y2="232.4" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="542" y="227.4" text-anchor="end" style="fill:var(--muted)">Reported capacity about 25 mg/g</text><path d="M58 -333.7L83.7 -45.8L109.4 50.1L135.1 98.1L160.7 126.8L186.4 146L212.1 159.7L237.8 170L263.5 178L289.2 184.4L314.8 189.7L340.5 194L366.2 197.7L391.9 200.9L417.6 203.6L443.3 206L468.9 208.1L494.6 210L520.3 211.7L546 213.2" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><path d="M58 -1571.1L83.7 -664.5L109.4 -362.4L135.1 -211.3L160.7 -120.6L186.4 -60.2L212.1 -17L237.8 15.4L263.5 40.6L289.2 60.7L314.8 77.2L340.5 90.9L366.2 102.5L391.9 112.5L417.6 121.1L443.3 128.7L468.9 135.4L494.6 141.3L520.3 146.6L546 151.3" style="fill:none;stroke:var(--c-tools);stroke-width:2;stroke-linejoin:round"/><line x1="58" x2="70" y1="36" y2="36" style="stroke:var(--c-blog);stroke-width:2"/><text x="74" y="40" style="fill:var(--muted)">Start 150 mg/L</text><line x1="184.8" x2="196.8" y1="36" y2="36" style="stroke:var(--c-tools);stroke-width:2"/><text x="200.8" y="40" style="fill:var(--muted)">Start 472.4 mg/L</text><text class="fibub-mark" x="546" y="280" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 2. Our mass balance: copper in a 100 mL batch (at either starting level) divided by the adsorbent dose, assuming 99.95 % removal as reported. Not a measurement.</figcaption></figure>
+<!-- /fig:massbalance -->
+
+Put another way: for near-complete removal at 150 mg/L and 25 mg/g capacity, a 100 mL batch needs about **600 mg** of peel, six times the largest dose tested; or, at a 100 mg dose, the batch volume could be at most about **16.7 mL** (5.6 mL for 8.36 mg/g). Several things could reconcile this: a smaller volume than 100 mL during the dose test, a lower starting level, doses printed in the wrong unit, or percentages that describe something other than total removal. None of them is stated, and the paper does not print how uptake qe was calculated.
+
+| Quantity | Paper says | Our calculation |
+|---|---|---|
+| Stock for 1 g of copper per litre | anhydrous copper nitrate, mass not printed | 2.9515 g of Cu(NO3)2 |
+| 47.24 mL stock made up to 100 mL | 150 mg/L working solution | 472.4 mg/L |
+| Stock for 150 mg/L in 100 mL | not stated | 15.0 mL (85.0 mL water) |
+| Uptake at 100 mg dose, 99.95 % removal, 150 mg/L | capacity about 25 mg/g | about 149.9 mg/g |
+
+## How we made the graphs
+
+The script `scripts/blog-figures/mangosteen-peel-copper-removal-stock-dilution-dose-mass-balance-audit.mjs` calls `c1v1` from `src/lib/sci/solution.ts`, which powers the Dilution calculator, and builds both charts. From the paper: 1000 mg/L, 47.24 mL, 100 mL, 150 and 50 mg/L, the doses, 99.95 %, 25 mg/g and 8.36 mg/g. From us: the standard atomic masses and the mass-balance arithmetic (copper mass = concentration x volume; uptake = copper removed / dose). We assumed the batch volume is the 100 mL of the printed mixture.
+
+## How we test the maths
+
+`node tests/sci.mjs` runs `tests/sci-tools/solution-calculator.mjs` (new with this article) on every change, alongside the existing dilution block in `tests/sci.mjs`. New checks: 47.24 mL of 1000 mg/L in 100 mL is **472.4 mg/L**; 150 mg/L in 100 mL needs **15 mL** of stock and **85 mL** of diluent; a 5 mg sample in 0.5 mL with molar mass 106.12 g/mol is **94.23 mM**; and the stock conversion from g/L to mg/mL is exact.
+
+## Check it yourself
+
+On the [[solution-calculator]], in the box **Dilute a stock (C1V1 = C2V2)**:
+
+1. Set **Stock concentration C1** to 1000, **Stock volume V1** to 47.24, **Final volume V2** to 100 and leave **Final concentration C2** empty. The answer is **472.4**.
+2. Now put 150 in **Final concentration C2**, clear **Stock volume V1**, and keep **Final volume V2** at 100. The answer is **15** for V1 (85 mL of diluent).
+3. For the dose arithmetic, no tool is needed: copper in the flask is 150 mg/L x 0.100 L = 15 mg, and 15 mg / 0.100 g = 150 mg/g.
+
+## What researchers can use it for
+
+- **Auditing methods sections**: recompute every stock and working solution a paper prints (mass, volume, concentration) before building on its numbers; the [[solution-calculator]] does it in seconds.
+- **Planning your own stocks**: find the salt mass for a metal stock from the molar masses, then the dilution volumes for each test level.
+- **Sanity-checking capacities**: copper in the flask divided by the dose gives an upper limit on uptake per gram that should sit under the reported capacity.
+- **Teaching**: the mismatch is a clear classroom example of why "units and volumes on every number" matters.
+
+## The fine print
+
+The paper is a short conference paper with no tables; we used only quantities printed in its running text, and we checked each of them twice against the text before writing. We have not contacted the authors, and we do not claim their experiment was done wrongly: the problem may be a printed number rather than the lab work. The batch volume in the dose tests is assumed to be the 100 mL of the printed mixture; the paper does not state a volume for them. Copper compounds and acids used in such work need proper laboratory safety; this article is only arithmetic on published numbers. General information, not advice.

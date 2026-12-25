@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, structure and function): island biogeography. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p912');
+export default {
+  group: 'p912',
+  passage: { title: 'Passage: why bigger islands hold more species', passage: `<p>A naturalist who counts the species of birds, plants or insects on islands soon notices two patterns. Large islands hold more species than small ones, and islands near a mainland hold more than those far out to sea. These regularities held across archipelagos with quite different climates, and they cried out for an explanation that did not depend on the peculiarities of any one place. In the 1960s two ecologists proposed one, and it has shaped the study of species ever since.</p>
+<p>Their idea was that the number of species on an island is not fixed by history alone but reflects a balance between two processes. New species arrive by crossing the water, and species already present die out. The rate of arrival falls as the island fills, since each new arrival is more likely to be a species that is already there. The rate of extinction rises, since more species mean smaller populations for each, and small populations are fragile. Where the two rates meet, the number of species stays roughly constant, though the identities of the species change as some vanish and others arrive. Distance and size then enter naturally. A distant island receives fewer immigrants, so its arrival rate is lower, and a small island supports smaller populations, so its extinction rate is higher. Both effects lower the balance point.</p>
+<p>The theory made predictions that could be tested, and a daring experiment tested them. Researchers surveyed the insects on several tiny mangrove islands, then covered some of them with tents and fumigated them, removing every animal. Within a year or two, the islands had been recolonised, and the number of species on each had returned to near its earlier figure, even though some of the species were different. The result supports the idea of balance, though it left open how much the balance depends on the type of animal and how long the islands had been isolated.</p>
+<p>The theory has since been applied far from the sea. A mountain top surrounded by lowland, a pond in a field and a patch of forest surrounded by farmland are all islands in the relevant sense, and conservationists have used the theory to estimate how many species a fragment of habitat can keep and to argue that a few large reserves may hold more than many small ones, though this last claim remains disputed, since several small areas may protect a wider range of habitats. The theory is best treated as a baseline, which tells us what to expect if only size and distance matter, and so shows where something else must be at work.</p>` },
+  items: [
+    it('lsat-rcs-7078', 2, 'primary purpose', 'The primary purpose of the passage is to',
+      ['present a theory that explains species numbers on islands, describe a test of it, and note how it has been extended', 'prove that large islands are always better for conservation', 'argue that mangrove islands are the best study sites', 'describe the climate of archipelagos', 'criticise naturalists for counting species'],
+      '<p>P1 poses the patterns; P2 gives the theory; P3 the test; P4 the extensions and limits. {A}. The passage says the reserve claim is disputed ({B}).</p>'),
+    it('lsat-rcs-7079', 2, 'function of a paragraph', 'The second paragraph primarily serves to',
+      ['explain how a balance between arrival and extinction accounts for the patterns of size and distance', 'describe the experiment on mangrove islands', 'argue that history alone fixes species numbers', 'list conservation policies', 'present objections to the theory'],
+      '<p>It sets out the two processes and shows how distance and size alter them. {A}. The experiment is in paragraph 3 ({B}).</p>'),
+    it('lsat-rcs-7080', 3, 'function of a sentence', 'The author mentions that “the identities of the species change as some vanish and others arrive” primarily to',
+      ['clarify that a constant number of species does not mean a fixed list of species', 'argue that no species ever dies out', 'show that islands are always empty', 'criticise the theory', 'describe how fumigation works'],
+      '<p>It qualifies "the number of species stays roughly constant". {A}.</p>'),
+    it('lsat-rcs-7081', 3, 'function of a paragraph', 'The third paragraph primarily serves to',
+      ['report an experiment that tested the theory’s prediction that numbers would return to balance', 'introduce the two ecologists', 'argue that the theory is false', 'define the term island', 'describe how species cross water'],
+      '<p>It describes the tents, the fumigation and the return to near the earlier figure. {A}. The two ecologists are mentioned in paragraph 1 ({B}).</p>'),
+    it('lsat-rcs-7082', 4, 'function of a sentence', 'The final sentence of the passage, “The theory is best treated as a baseline, which tells us what to expect if only size and distance matter”, functions primarily to',
+      ['suggest that departures from the theory’s predictions are themselves informative', 'claim that the theory explains every case', 'reject the theory', 'summarise the experiment', 'argue that small reserves are better than large ones'],
+      '<p>It adds that a baseline "shows where something else must be at work", so a failure of the prediction is useful. {A}. The author does not say the theory explains every case ({B}).</p>'),
+    it('lsat-rcs-7083', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['Observed patterns are presented, a theory is offered to explain them, an experiment tests it, and its wider use and limits are discussed.', 'A theory is stated and then abandoned.', 'Two rival theories are compared and one is chosen.', 'A chronological history of ecology is given.', 'A problem is posed and left unresolved.'],
+      '<p>P1 patterns; P2 theory; P3 experiment; P4 applications and limits. {A}.</p>'),
+    it('lsat-rcs-7084', 5, 'function of a sentence', 'The author mentions that several small areas may protect a wider range of habitats primarily to',
+      ['explain why the claim that a few large reserves are better remains disputed', 'prove that large reserves are always best', 'support the theory’s predictions about distance', 'describe the mangrove experiment', 'argue that mountains are not islands'],
+      '<p>It follows the claim about large reserves and gives a reason that "this last claim remains disputed". {A}. The author does not say large reserves are always best ({B}).</p>'),
+  ],
+};

@@ -1,0 +1,230 @@
+---
+// #T1826 Weak lensing: shear and convergence profiles of NFW, isothermal and point-mass lenses, a fit of M200 and c to a pasted shear profile,
+// and the aperture mass. Runs in the browser; nothing is uploaded. The example catalogue is simulated (made up) with a fixed seed.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { mockProfile, nfwHalo, ARCMIN } from '../../lib/sci/weak-lensing';
+import { distances } from '../../lib/sci/gravitational-lensing';
+const cos = { H0: 70, Om: 0.3 }, d = distances(0.3, 1, cos);
+const m = mockProfile({ M200: 8e14, c: 4.5, zl: 0.3, zs: 1, cos, rMin: 0.7, rMax: 20, bins: 10, nGal: 12, sigmaE: 0.25, seed: 7, reduced: true });
+const example = ['theta_arcmin\tg_t\tsigma', ...m.R.map((r, i) => `${(r / (d.Dl * ARCMIN)).toPrecision(3)}\t${m.g[i].toFixed(4)}\t${m.err[i].toFixed(4)}`)].join('\n');
+---
+<div class="ax wlc">
+  <div class="ax-card">
+    <h2>Lens and sources</h2>
+    <div class="ax-grid">
+      <label>Example <select class="wl-pre"></select></label>
+      <label>Lens redshift <input class="wl-zl" inputmode="decimal" value="0.3" /></label>
+      <label>Source redshift <input class="wl-zs" inputmode="decimal" value="1.0" /></label>
+      <label>H₀ (km/s/Mpc) <input class="wl-h0" inputmode="decimal" value="70" /></label>
+      <label>Ωm (flat universe) <input class="wl-om" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Lens model <select class="wl-m"><option value="nfw">NFW halo</option><option value="sis">Singular isothermal sphere</option><option value="point">Point mass</option></select></label>
+      <label class="wl-w-nfw">M₂₀₀ (solar masses) <input class="wl-mass" inputmode="decimal" value="8e14" /></label>
+      <label class="wl-w-nfw">Concentration c <input class="wl-c" inputmode="decimal" value="4.5" /></label>
+      <label class="wl-w-sis" hidden>Velocity dispersion σ (km/s) <input class="wl-sig" inputmode="decimal" value="1000" /></label>
+      <label class="wl-w-point" hidden>Mass (solar masses) <input class="wl-pm" inputmode="decimal" value="1e14" /></label>
+      <label>Show radius as <select class="wl-u"><option value="arcmin">arcminutes on the sky</option><option value="mpc">Mpc at the lens</option></select></label>
+    </div>
+    <label class="ax-check wl-w-nfw" style="margin-top:8px"><input type="checkbox" class="wl-duffy" /> Take c from the Duffy et al. (2008) mass-concentration relation</label>
+    <p class="ax-help">M₂₀₀ is the mass inside r₂₀₀, the sphere whose mean density is 200 times the critical density at the lens redshift. All sources are put at one redshift. The default example is a made-up massive cluster.</p>
+    <p class="ax-err wl-err" hidden></p>
+  </div>
+
+  <div class="ax-card wl-out">
+    <h2>Predicted lensing signal</h2>
+    <p class="ax-big wl-big"></p>
+    <dl class="ax-facts wl-facts"></dl>
+    <canvas class="ax-fig wl-fig1" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig wl-fig2" style="margin-top:10px"></canvas>
+    <h3>Aperture mass</h3>
+    <div class="ax-grid"><label>Aperture radius θ (arcmin) <input class="wl-ap" inputmode="decimal" value="6" /></label></div>
+    <p class="ax-help wl-apout"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small wl-csv">Download the profile (CSV)</button></div>
+  </div>
+
+  <div class="ax-card wl-fitc">
+    <h2>Fit a measured shear profile</h2>
+    <label>Columns: radius, tangential shear, uncertainty <textarea class="wl-in" rows="8" spellcheck="false">{example}</textarea></label>
+    <DataFile target=".wl-in" maxMB={5} maxCols={10} maxRows={20000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Radius is in <select class="wl-iu"><option value="arcmin">arcminutes</option><option value="mpc">Mpc at the lens</option></select></label>
+      <label>The shear column is <select class="wl-q"><option value="g">reduced shear g_t</option><option value="gamma">shear γ_t</option></select></label>
+      <label>Concentration <select class="wl-cm"><option value="free">fit it too</option><option value="duffy">from the Duffy relation</option><option value="fixed">fixed at the c above</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small wl-mock">Simulate a new catalogue from the lens above</button>
+      <label style="flex-direction:row;gap:6px;align-items:center">sources per arcmin² <input class="wl-ng" inputmode="decimal" value="12" style="width:5em" /></label>
+    </div>
+    <p class="ax-help wl-parse"></p>
+    <p class="ax-err wl-ferr" hidden></p>
+    <div class="wl-fout">
+      <p class="ax-big wl-fbig"></p>
+      <dl class="ax-facts wl-ffacts"></dl>
+      <canvas class="ax-fig wl-fig3" style="margin-top:12px"></canvas>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small wl-fcsv">Download data and fit (CSV)</button></div>
+    </div>
+    <p class="ax-help">Next steps: compare the mass with what the <a href="/science/halo-mass-function/">halo mass function</a> expects, or look at the strong-lensing arcs of the same cluster in the <a href="/science/gravitational-lensing/">gravitational lensing lab</a>. The fit weights each point by 1/σ² and assumes the points are independent; the cluster centre is assumed known.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { nfwHalo, shearAt, sigmaCritMpc, concDuffy, einsteinRadiusMpc, apertureMassModel, apertureMassData, fitNFW, mockProfile, ARCMIN, type LensModel } from '../../lib/sci/weak-lensing';
+  import { distances, ARCSEC } from '../../lib/sci/gravitational-lensing';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv, numericColumns, pm } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.wlc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const PRESETS: { name: string; m: string; zl: number; zs: number; mass?: string; c?: string; sig?: string; pm?: string }[] = [
+    { name: 'Massive cluster, NFW (M₂₀₀ = 8×10¹⁴, z = 0.3)', m: 'nfw', zl: 0.3, zs: 1, mass: '8e14', c: '4.5' },
+    { name: 'Galaxy group, NFW (M₂₀₀ = 2×10¹³, z = 0.2)', m: 'nfw', zl: 0.2, zs: 0.8, mass: '2e13', c: '5.5' },
+    { name: 'Very massive cluster, NFW (M₂₀₀ = 2×10¹⁵, z = 0.5)', m: 'nfw', zl: 0.5, zs: 1.2, mass: '2e15', c: '3.6' },
+    { name: 'Isothermal cluster (σ = 1000 km/s)', m: 'sis', zl: 0.3, zs: 1, sig: '1000' },
+    { name: 'Point mass (10¹⁴ solar masses)', m: 'point', zl: 0.3, zs: 1, pm: '1e14' },
+  ];
+  sel('.wl-pre').replaceChildren(...PRESETS.map((p, i) => new Option(p.name, String(i))));
+  let figs: Figure[] = [], report: Section[] = [], profRows: (string | number)[][] = [], fitRows: (string | number)[][] = [], fitFig: Figure | null = null, fitReport: Section[] = [], seed = 20;
+  const fmt = (x: number) => sig(x, 3);
+  const bad = (m: string) => { q('.wl-err').textContent = m; q('.wl-err').hidden = false; q('.wl-out').hidden = true; report = []; };
+
+  type Ctx = { zl: number; zs: number; cos: { H0: number; Om: number }; d: ReturnType<typeof distances>; sc: number; kpcArc: number };
+  function context(): Ctx | string {
+    const zl = num(inp('.wl-zl').value), zs = num(inp('.wl-zs').value), H0 = num(inp('.wl-h0').value), Om = num(inp('.wl-om').value);
+    if (!(zl > 0.01 && zl < 3)) return 'Lens redshift: type a number between 0.01 and 3.';
+    if (!(zs > zl && zs < 10)) return 'Source redshift: it must be larger than the lens redshift (and below 10).';
+    if (!(H0 > 20 && H0 < 150)) return 'H₀: type a number between 20 and 150 km/s/Mpc.';
+    if (!(Om > 0.01 && Om <= 1)) return 'Ωm: type a number between 0.01 and 1.';
+    const cos = { H0, Om }, d = distances(zl, zs, cos);
+    return { zl, zs, cos, d, sc: sigmaCritMpc(d), kpcArc: d.Dl * ARCSEC * 1000 };
+  }
+  function lens(c: Ctx): LensModel | string {
+    const kind = sel('.wl-m').value;
+    if (kind === 'nfw') {
+      const M = num(inp('.wl-mass').value); if (!(M >= 1e11 && M <= 1e17)) return 'M₂₀₀: type a mass between 1e11 and 1e17 solar masses (like 8e14).';
+      let cc = num(inp('.wl-c').value);
+      if (inp('.wl-duffy').checked) { cc = concDuffy(M, c.zl, c.cos.H0 / 100); inp('.wl-c').value = cc.toPrecision(3); }
+      if (!(cc >= 1 && cc <= 30)) return 'Concentration: type a number between 1 and 30.';
+      return { kind: 'nfw', halo: nfwHalo(M, cc, c.zl, c.cos) };
+    }
+    if (kind === 'sis') { const s = num(inp('.wl-sig').value); if (!(s >= 50 && s <= 3000)) return 'Velocity dispersion: type a number between 50 and 3000 km/s.'; return { kind: 'sis', sigma: s }; }
+    const M = num(inp('.wl-pm').value); if (!(M >= 1e5 && M <= 1e17)) return 'Mass: type a number between 1e5 and 1e17 solar masses.'; return { kind: 'point', M };
+  }
+  const logSpace = (a: number, b: number, n: number) => Array.from({ length: n }, (_, i) => a * Math.pow(b / a, i / (n - 1)));
+
+  function predict() {
+    const c = context(); if (typeof c === 'string') return bad(c);
+    const m = lens(c); if (typeof m === 'string') return bad(m);
+    q('.wl-err').hidden = true; q('.wl-out').hidden = false;
+    const arc = sel('.wl-u').value === 'arcmin', toX = (R: number) => (arc ? R / (c.d.Dl * ARCMIN) : R);
+    const Rs = logSpace(0.03, 6, 90), S = Rs.map((R) => shearAt(m, R, c.sc));
+    const pos = (v: number[], x: number[]) => ({ x: x.filter((_, i) => v[i] > 0 && Number.isFinite(v[i])), y: v.filter((u) => u > 0 && Number.isFinite(u)) });
+    const xs = Rs.map(toX), xl = arc ? 'Radius θ (arcmin)' : 'Radius R (Mpc)';
+    const sk = pos(S.map((s) => s.kappa), xs), sg = pos(S.map((s) => s.gamma), xs), sr = pos(S.map((s) => s.g), xs);
+    const c1 = chartFigure({ w: 380, h: 270, xLog: true, yLog: true, xLabel: xl, yLabel: 'dimensionless', legend: 'below', series: [
+      { name: 'convergence κ', ...sk, mode: 'line', width: 2 }, { name: 'shear γ_t', ...sg, mode: 'line', width: 2 }, { name: 'reduced shear g_t = γ_t/(1−κ)', ...sr, mode: 'line', width: 2, dash: [5, 3] }] }, 'Convergence, tangential shear and reduced shear against radius');
+    const ds = pos(S.map((s) => s.dSigma / 1e12), xs);
+    const c2 = chartFigure({ w: 380, h: 240, xLog: true, yLog: true, xLabel: xl, yLabel: 'ΔΣ (solar masses per pc²)', legend: 'none', series: [{ name: 'ΔΣ', ...ds, mode: 'line', width: 2 }] }, 'Excess surface density against radius');
+    paint(q<HTMLCanvasElement>('.wl-fig1'), c1); paint(q<HTMLCanvasElement>('.wl-fig2'), c2); figs = [c1, c2];
+    const s1 = shearAt(m, 1, c.sc), re = einsteinRadiusMpc(m, c.sc);
+    const facts = [fact('Critical density Σcr', `${fmt(c.sc / 1e12)} M☉/pc²`, `the surface density that makes κ = 1; Dls/Ds = ${fmt(c.d.Dls / c.d.Ds)}`)];
+    if (m.kind === 'nfw') facts.push(fact('r₂₀₀', `${fmt(m.halo.r200)} Mpc`, `${fmt(m.halo.r200 / (c.d.Dl * ARCMIN))} arcmin on the sky`), fact('Scale radius rs', `${fmt(m.halo.rs * 1000)} kpc`, `c = ${fmt(m.halo.c)}`), fact('Scale density ρs', `${fmt(m.halo.rhos / 1e9)} M☉/kpc³`, `δc = ${fmt(m.halo.deltaC)} times the critical density`));
+    if (m.kind === 'sis') facts.push(fact('Einstein radius', `${fmt((4 * Math.PI * (m.sigma / 299792.458) ** 2 * c.d.Dls / c.d.Ds) / ARCSEC)} arcsec`, 'θE = 4π(σ/c)² Dls/Ds'));
+    facts.push(fact('Convergence κ at 1 Mpc', fmt(s1.kappa), 'surface density in units of Σcr'), fact('Shear γ_t at 1 Mpc', fmt(s1.gamma), 'how much the galaxy shapes are stretched tangentially'), fact('Reduced shear g_t at 1 Mpc', fmt(s1.g), 'what is actually measured'), fact('Strong lensing', re ? `yes: θE ≈ ${fmt(re / c.d.Dl / ARCSEC)} arcsec` : 'no', re ? 'mean κ reaches 1 inside this radius' : 'mean κ stays below 1: weak lensing only'), fact('Scale on the sky', `${fmt(c.kpcArc)} kpc per arcsec`, `Dl = ${fmt(c.d.Dl)} Mpc`));
+    q('.wl-facts').replaceChildren(...facts);
+    q('.wl-big').textContent = `At 1 Mpc: κ = ${fmt(s1.kappa)}, γ_t = ${fmt(s1.gamma)}, g_t = ${fmt(s1.g)}`;
+    const ap = num(inp('.wl-ap').value);
+    if (ap > 0 && ap < 60) { const th = ap * ARCMIN * c.d.Dl, mp = apertureMassModel(m, c.sc, th); q('.wl-apout').textContent = `Model aperture mass at θ = ${ap} arcmin (${fmt(th)} Mpc): M_ap = ${fmt(mp)}. This is a weighted mean convergence, found from the tangential shear alone with the Schneider (1996) filter, so a constant sheet of mass does not change it.`; }
+    else q('.wl-apout').textContent = 'Type an aperture radius between 0 and 60 arcmin.';
+    profRows = [['R_Mpc', 'theta_arcmin', 'kappa', 'gamma_t', 'g_t', 'DeltaSigma_Msun_per_pc2'], ...Rs.map((R, i) => [+R.toPrecision(6), +(R / (c.d.Dl * ARCMIN)).toPrecision(6), +S[i].kappa.toPrecision(6), +S[i].gamma.toPrecision(6), +S[i].g.toPrecision(6), +(S[i].dSigma / 1e12).toPrecision(6)])];
+    report = [{ title: q('.wl-big').textContent!, text: [`Lens z = ${c.zl}, sources z = ${c.zs}, flat ΛCDM H₀ = ${c.cos.H0}, Ωm = ${c.cos.Om}.`], facts: facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: c1 }, { title: 'Excess surface density', figure: c2 }];
+    fit();
+  }
+
+  function fit() {
+    const c = context(), out = q('.wl-fout'), err = q('.wl-ferr');
+    const fail = (t: string) => { err.textContent = t; err.hidden = false; out.hidden = true; fitReport = []; };
+    if (typeof c === 'string') return fail(c);
+    const t = numericColumns(inp('.wl-in').value as string);
+    q('.wl-parse').textContent = t.rows ? `${t.rows} rows, ${t.headers.length} column${t.headers.length === 1 ? '' : 's'}.` : '';
+    if (t.headers.length < 3) return fail('Paste three columns: radius, shear and its uncertainty (one row per radial bin).');
+    const R: number[] = [], g: number[] = [], e: number[] = [], arc = sel('.wl-iu').value === 'arcmin';
+    for (let r = 0; r < t.rows; r++) {
+      const [a, b, s] = [t.cols[0][r], t.cols[1][r], t.cols[2][r]];
+      if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(s)) return fail(`Row ${r + 1}: radius, shear and uncertainty must all be numbers.`);
+      if (!(a > 0)) return fail(`Row ${r + 1}: the radius must be greater than 0.`);
+      if (!(s > 0)) return fail(`Row ${r + 1}: the uncertainty must be greater than 0.`);
+      R.push(arc ? a * ARCMIN * c.d.Dl : a); g.push(b); e.push(s);
+    }
+    const order = R.map((_, i) => i).sort((i, j) => R[i] - R[j]), Rr = order.map((i) => R[i]), gg = order.map((i) => g[i]), ee = order.map((i) => e[i]);
+    const cm = sel('.wl-cm').value, cFix = num(inp('.wl-c').value);
+    if (cm === 'fixed' && !(cFix >= 1 && cFix <= 30)) return fail('Fixed concentration: type c (between 1 and 30) in the lens box above.');
+    const f = fitNFW(Rr, gg, ee, { zl: c.zl, zs: c.zs, cos: c.cos, reduced: sel('.wl-q').value === 'g', freeC: cm === 'free', cFixed: cm === 'fixed' ? cFix : undefined });
+    if (typeof f === 'string') return fail(f);
+    if (![f.M200, f.c, f.chi2, f.logMerr].every(Number.isFinite)) return fail('The fit did not settle. Check the units and the shear column, or fix the concentration.');
+    err.hidden = true; out.hidden = false;
+    const dM = f.M200 * Math.LN10 * f.logMerr, sc = c.sc;
+    q('.wl-fbig').textContent = `M₂₀₀ = ${fmt(f.M200 / 1e14)} ± ${fmt(dM / 1e14)} × 10¹⁴ M☉` + (cm === 'free' ? `, c = ${fmt(f.c)} ± ${fmt(f.cErr)}` : `, c = ${fmt(f.c)} (${cm === 'duffy' ? 'Duffy relation' : 'fixed'})`);
+    const apT = num(inp('.wl-ap').value), th = apT * ARCMIN * c.d.Dl, apd = apT > 0 ? apertureMassData(Rr, gg, ee, th) : null, apm = apT > 0 ? apertureMassModel({ kind: 'nfw', halo: f.halo }, sc, th) : NaN;
+    const gof = f.chi2 / f.dof, facts = [
+      fact('log₁₀ M₂₀₀', `${f.logM.toFixed(3)} ± ${f.logMerr.toFixed(3)}`, `${(100 * f.logMerr * Math.LN10).toFixed(1)} % statistical error on the mass`),
+      fact('Concentration c', cm === 'free' ? pm(f.c, f.cErr) : fmt(f.c), cm === 'free' ? `correlation with mass ${f.corr.toFixed(2)}` : cm === 'duffy' ? `from Duffy et al. (2008) at the fitted mass` : 'held fixed'),
+      fact('r₂₀₀', `${fmt(f.halo.r200)} Mpc`, `${fmt(f.halo.r200 / (c.d.Dl * ARCMIN))} arcmin; rs = ${fmt(f.halo.rs * 1000)} kpc`),
+      fact('χ² / dof', `${fmt(f.chi2)} / ${f.dof}`, gof > 2 ? 'a poor fit: shape noise alone should give about 1' : 'about 1 means the model fits within the errors'),
+      fact('Convergence', f.converged ? 'yes' : 'not fully', 'Levenberg-Marquardt'),
+      ...(apd ? [fact(`Aperture mass at ${apT} arcmin`, pm(apd.map, apd.err), `data (${apd.used} bins); the fitted model gives ${fmt(apm)}`)] : []),
+    ];
+    q('.wl-ffacts').replaceChildren(...facts);
+    const xs = (r: number) => (arc ? r / (c.d.Dl * ARCMIN) : r), grid = logSpace(Rr[0] * 0.8, Rr[Rr.length - 1] * 1.2, 80);
+    const keep = Rr.map((_, i) => gg[i] > 0);
+    const lower = gg.map((v, i) => Math.min(ee[i], v * 0.99)), useLog = keep.every(Boolean);
+    const c3 = chartFigure({ w: 380, h: 260, xLog: true, yLog: useLog, xLabel: arc ? 'Radius θ (arcmin)' : 'Radius R (Mpc)', yLabel: sel('.wl-q').value === 'g' ? 'tangential reduced shear g_t' : 'tangential shear γ_t', legend: 'below', series: [
+      { name: 'Data', x: Rr.map(xs), y: gg, yErr: useLog ? lower : ee, mode: 'points', marker: 'circle', size: 3 },
+      { name: 'Best-fit NFW', x: grid.map(xs), y: grid.map(f.model), mode: 'line', width: 2 }] }, 'Measured shear points and the best-fit NFW profile');
+    paint(q<HTMLCanvasElement>('.wl-fig3'), c3); fitFig = c3;
+    fitRows = [['R_Mpc', 'theta_arcmin', 'g_data', 'sigma', 'g_fit'], ...Rr.map((r, i) => [+r.toPrecision(6), +(r / (c.d.Dl * ARCMIN)).toPrecision(6), gg[i], ee[i], +f.model(r).toPrecision(6)])];
+    fitReport = [{ title: q('.wl-fbig').textContent!, text: [`${Rr.length} radial bins, lens z = ${c.zl}, sources z = ${c.zs}, flat ΛCDM H₀ = ${c.cos.H0}, Ωm = ${c.cos.Om}. Least squares with weights 1/σ².`], facts: facts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: c3 }];
+  }
+
+  function applyPreset() {
+    const p = PRESETS[+sel('.wl-pre').value];
+    sel('.wl-m').value = p.m; inp('.wl-zl').value = String(p.zl); inp('.wl-zs').value = String(p.zs);
+    if (p.mass) inp('.wl-mass').value = p.mass; if (p.c) inp('.wl-c').value = p.c; if (p.sig) inp('.wl-sig').value = p.sig; if (p.pm) inp('.wl-pm').value = p.pm;
+    inp('.wl-duffy').checked = false; showModel();
+  }
+  function showModel() { const k = sel('.wl-m').value; for (const w of ['nfw', 'sis', 'point']) root.querySelectorAll<HTMLElement>('.wl-w-' + w).forEach((el) => { el.hidden = w !== k; }); }
+  function mock() {
+    const c = context(); if (typeof c === 'string') return bad(c);
+    const m = lens(c); if (typeof m === 'string') return bad(m); if (m.kind !== 'nfw') return bad('Simulated catalogues use the NFW model: pick NFW halo above.');
+    const ng = num(inp('.wl-ng').value); if (!(ng > 0.5 && ng < 500)) return bad('Sources per square arcmin: type a number between 0.5 and 500.');
+    const mp = mockProfile({ M200: m.halo.M200, c: m.halo.c, zl: c.zl, zs: c.zs, cos: c.cos, rMin: 0.7, rMax: 20, bins: 10, nGal: ng, sigmaE: 0.25, seed: ++seed, reduced: sel('.wl-q').value === 'g' });
+    sel('.wl-iu').value = 'arcmin';
+    inp('.wl-in').value = ['theta_arcmin\tg_t\tsigma', ...mp.R.map((r, i) => `${(r / (c.d.Dl * ARCMIN)).toPrecision(3)}\t${mp.g[i].toFixed(4)}\t${mp.err[i].toFixed(4)}`)].join('\n'); predict();
+  }
+  sel('.wl-pre').addEventListener('change', () => { applyPreset(); predict(); });
+  sel('.wl-m').addEventListener('change', () => { showModel(); predict(); });
+  for (const c of ['.wl-zl', '.wl-zs', '.wl-h0', '.wl-om', '.wl-mass', '.wl-c', '.wl-sig', '.wl-pm', '.wl-ap']) inp(c).addEventListener('input', predict);
+  inp('.wl-duffy').addEventListener('change', () => { inp('.wl-c').disabled = inp('.wl-duffy').checked; predict(); });
+  sel('.wl-u').addEventListener('change', predict);
+  for (const c of ['.wl-iu', '.wl-q', '.wl-cm']) sel(c).addEventListener('change', fit);
+  inp('.wl-in').addEventListener('input', fit); inp('.wl-in').addEventListener('change', fit);
+  q('.wl-mock').addEventListener('click', mock);
+  q('.wl-csv').addEventListener('click', () => save(new Blob([csv(profRows)], { type: 'text/csv' }), 'weak-lensing-profile.csv', 'text/csv'));
+  q('.wl-fcsv').addEventListener('click', () => save(new Blob([csv(fitRows)], { type: 'text/csv' }), 'weak-lensing-fit.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.wl-out').hidden) { paint(q<HTMLCanvasElement>('.wl-fig1'), figs[0]); paint(q<HTMLCanvasElement>('.wl-fig2'), figs[1]); } if (fitFig && !q('.wl-fout').hidden) paint(q<HTMLCanvasElement>('.wl-fig3'), fitFig); });
+  showModel(); predict();
+  wireDownloads(q('.dl'), () => ({ title: 'Weak lensing', subtitle: q('.wl-fbig').textContent ?? '', file: 'weak-lensing', sections: [...fitReport, ...report] }));
+</script>
+
+<style is:inline>
+  .wlc .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .wlc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .wlc a { color: var(--accent); }
+  .wlc .wl-in { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>

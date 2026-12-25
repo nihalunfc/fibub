@@ -12,7 +12,7 @@ order: 1068
 icon: star
 works: offline
 updated: 2026-11-16
-related: [photoelectric-lab, spectral-line-identifier, hydrogen-orbitals]
+related: [photoelectric-lab, spectral-line-identifier, hydrogen-orbitals, zeeman-stark]
 sources:
   - "Bohr model of hydrogen: Eₙ = −hcR_H/n², the Rydberg formula 1/λ = R_H(1/n₁² − 1/n₂²), series of Lyman, Balmer, Paschen, Brackett and Pfund, orbit radius n²a₀ and speed αc/n: standard physics."
   - "R∞ = 10,973,731.568160 m⁻¹, proton–electron mass ratio 1,836.15267343, Bohr radius a₀ = 0.0529177210903 nm (CODATA 2018); h, e and c exact SI values. Wavelengths are vacuum values from the Bohr model (real lines are split very slightly by fine structure)."

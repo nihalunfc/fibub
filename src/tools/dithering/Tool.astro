@@ -1,0 +1,266 @@
+---
+// #T1959 Dithering: grey image to a few colours with threshold, noise, ordered, blue-noise and error diffusion.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax dt">
+  <div class="ax-card">
+    <div class="ax-row dt-top"><label class="dt-w">Start from an example <select class="dt-ex" aria-label="Example"></select></label></div>
+    <p class="ax-help dt-why"></p>
+    <div class="ax-grid dt-grid">
+      <label>Picture <select class="dt-src"><option value="gradient">Grey ramp (black to white)</option><option value="circle">Shaded ball</option><option value="photo">Photo-like scene</option><option value="flat">One flat grey</option><option value="file">Your own picture</option></select></label>
+      <label>Size (longest side) <select class="dt-size"><option value="96">96 px</option><option value="160" selected>160 px</option><option value="256">256 px</option><option value="384">384 px</option></select></label>
+      <label class="dt-flatl" hidden>Grey level <b class="dt-lv">50%</b><input type="range" class="dt-level" min="1" max="99" step="1" value="50" aria-label="Grey level" /></label>
+      <label class="dt-filel" hidden>Open a picture (it stays on this device) <input type="file" class="dt-file" accept="image/*" aria-label="Open a picture" /></label>
+    </div>
+    <div class="ax-grid dt-grid">
+      <label>Method <select class="dt-meth" aria-label="Method"></select></label>
+      <label>Colours <select class="dt-pal" aria-label="Palette"></select></label>
+      <label>Blur for the "from far away" view <b class="dt-bv">2</b> px<input type="range" class="dt-blur" min="5" max="50" step="1" value="20" aria-label="Blur radius" /></label>
+    </div>
+    <label class="dt-pl" hidden>Your colours as hex codes, separated by spaces<textarea class="dt-ptxt" rows="2" spellcheck="false">#000000 #ff0000 #ffffff</textarea></label>
+    <p class="ax-help dt-mnote"></p>
+    <div class="ax-row dt-checks">
+      <label class="ax-check dt-serl"><input type="checkbox" class="dt-ser" /> Serpentine scan (left to right, then back)</label>
+      <label class="ax-check"><input type="checkbox" class="dt-lin" checked /> Count light properly (linear light)</label>
+    </div>
+    <p class="ax-help">Linear light matters because screens do not make 50% grey half as bright: pixel values are bent by a gamma curve. With the box ticked the black-and-white dots add up to the brightness you chose. Untick it to see what simple code does.</p>
+    <p class="ax-err dt-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Result</h2>
+    <p class="dt-verdict" aria-live="polite"></p>
+    <div class="dt-views">
+      <figure><canvas class="dt-c0" role="img" aria-label="The original grey picture"></canvas><figcaption>Original</figcaption></figure>
+      <figure><canvas class="dt-c1" role="img" aria-label="The dithered picture"></canvas><figcaption>Dithered</figcaption></figure>
+      <figure><canvas class="dt-c2" role="img" aria-label="The dithered picture blurred, as seen from far away"></canvas><figcaption>Dithered, blurred (from far)</figcaption></figure>
+    </div>
+    <dl class="ax-facts dt-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="dt-h2">How it decides</h2>
+    <p class="ax-help dt-how"></p>
+    <div class="ax-scroll"><table class="dt-ktab" aria-label="Weights"><tbody></tbody></table></div>
+    <canvas class="dt-mask" width="64" height="64" role="img" aria-label="Blue noise threshold mask" hidden></canvas>
+    <p class="ax-help dt-ksum"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>One row of the picture</h2>
+    <p class="ax-help">Light from one row of pixels. The line is the picture; the steps are what the few colours show; the dashed curve is their local average, which is what your eye sees. A good dither makes the dashed curve follow the line.</p>
+    <label class="dt-rowl">Row <b class="dt-rv">0</b><input type="range" class="dt-row" min="0" max="100" step="1" value="50" aria-label="Row number" /></label>
+    <canvas class="dt-slice" role="img" aria-label="One row of the picture before and after dithering" width="640" height="300"></canvas>
+  </div>
+
+  <div class="ax-card">
+    <h2>All methods side by side</h2>
+    <p class="ax-help">The same picture and colours with every method. "Mean error" is the change in average light (0 is perfect). "Blurred error" is the typical difference after blurring both pictures: lower looks closer to the original from a distance.</p>
+    <div class="ax-scroll"><table class="dt-cmp"><thead><tr><th>Method</th><th class="r">Mean error</th><th class="r">Blurred error</th></tr></thead><tbody></tbody></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary dt-png1">PNG</button><button type="button" class="btn secondary dt-png3">PNG x3 size</button><button type="button" class="btn secondary dt-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .dt-top { align-items: end; margin-top: 4px; }
+  .dt-w { flex: 1 1 260px; max-width: 520px; }
+  .dt-grid { margin-top: 10px; align-items: end; }
+  .dt-pl { margin-top: 10px; max-width: 520px; display: block; }
+  .dt-pl textarea { margin-top: 4px; }
+  .dt-checks { margin-top: 8px; gap: 6px 18px; }
+  .dt-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr)); gap: 10px; margin: 8px 0 14px; }
+  .dt-views figure { margin: 0; min-width: 0; }
+  .dt-views canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+  .dt-views figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; text-align: center; }
+  .dt-verdict { margin: 0; font-size: 15px; }
+  .dt-ktab { width: auto !important; margin: 6px 0; }
+  .dt-ktab td { text-align: center; padding: 6px 7px; min-width: 38px; border: 1px solid var(--line); font-size: 13px; }
+  .dt-ktab td.cur { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .dt-ktab td.off { border-color: transparent; }
+  .dt-mask { display: block; width: 128px; height: 128px; image-rendering: pixelated; border: 1px solid var(--line); margin-top: 8px; }
+  .dt-slice { display: block; width: 100%; max-width: 680px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ax .dt-rowl { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); }
+  .dt-rowl input, .dt-grid input[type=range] { width: 100%; max-width: 260px; accent-color: var(--accent); }
+  .dt-cmp td, .dt-cmp th { padding: 6px 6px; }
+  .dt-cmp tr.best td { font-weight: 700; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/dithering';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { pagePalette, save } from '../../lib/report';
+  import { sig } from '../../lib/sci/num';
+
+  const root = document.querySelector('.dt') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const sel = (s: string) => $<HTMLSelectElement>(s), inp = (s: string) => $<HTMLInputElement>(s);
+  const f = (v: number, n = 3) => (Number.isFinite(v) ? sig(v, n).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : 'n/a');
+  const pc = (v: number) => `${f(v * 100, 3)}%`;
+
+  const NAMES: Record<string, string> = { threshold: 'Threshold (no dithering)', random: 'Random noise', bayer2: 'Ordered: Bayer 2x2', bayer4: 'Ordered: Bayer 4x4', bayer8: 'Ordered: Bayer 8x8', blue: 'Blue noise', fs: 'Floyd-Steinberg', atkinson: 'Atkinson', jjn: 'Jarvis-Judice-Ninke', stucki: 'Stucki' };
+  const NOTE: Record<string, string> = {
+    threshold: 'Each pixel becomes the nearest colour. No tricks: smooth ramps turn into hard bands and detail is lost.',
+    random: 'Adds a little random noise before choosing the nearest colour. Smooth, but grainy, like film.',
+    bayer2: 'Compares each pixel with a fixed 2x2 pattern of thresholds repeated over the picture. Only 5 grey levels, obvious crosshatch.',
+    bayer4: 'A 4x4 pattern of thresholds: 17 grey levels with a regular, woven texture.',
+    bayer8: 'An 8x8 pattern: 65 grey levels and a finer texture. Fast and the same every time.',
+    blue: 'Thresholds from a 64x64 blue-noise mask: random-looking but evenly spread, so no clumps and no pattern.',
+    fs: 'Chooses the nearest colour, then pushes the leftover error onto 4 neighbours not yet decided. The classic.',
+    atkinson: 'Like Floyd-Steinberg but spreads only 3/4 of the error. Crisper midtones, but pure darks and lights clip.',
+    jjn: 'Spreads the error over 12 neighbours: smoother and with fewer worms, but slower.',
+    stucki: 'Like Jarvis-Judice-Ninke with weights that are powers of two, so it is quick to compute.',
+  };
+  const mSel = sel('.dt-meth');
+  mSel.innerHTML = `<optgroup label="No error carried">${['threshold', 'random'].map((m) => `<option value="${m}">${NAMES[m]}</option>`).join('')}</optgroup><optgroup label="Ordered (fixed pattern)">${['bayer2', 'bayer4', 'bayer8', 'blue'].map((m) => `<option value="${m}">${NAMES[m]}</option>`).join('')}</optgroup><optgroup label="Error diffusion">${['fs', 'atkinson', 'jjn', 'stucki'].map((m) => `<option value="${m}">${NAMES[m]}</option>`).join('')}</optgroup>`;
+  sel('.dt-pal').innerHTML = Object.entries(D.PALETTES).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('') + '<option value="typed">Your own colours (hex)</option>';
+
+  type Ex = { id: string; name: string; src: string; meth: string; pal: string; level?: number; lin?: boolean; ser?: boolean; ptxt?: string; why: string; broken?: boolean; blur?: number };
+  const EX: Ex[] = [
+    { id: 'ramp-fs', name: 'Grey ramp, Floyd-Steinberg, black and white', src: 'gradient', meth: 'fs', pal: 'one', why: 'A smooth ramp from only black and white dots: the density of white dots rises from left to right.' },
+    { id: 'ramp-thr', name: 'Grey ramp, plain threshold', src: 'gradient', meth: 'threshold', pal: 'one', why: 'With no dithering the ramp is cut in two at 50%: all the shades are lost.' },
+    { id: 'ramp-bayer', name: 'Grey ramp, Bayer 8x8 ordered', src: 'gradient', meth: 'bayer8', pal: 'one', why: 'A fixed pattern gives clean, even steps with a woven texture.' },
+    { id: 'ball-blue', name: 'Shaded ball, blue noise', src: 'circle', meth: 'blue', pal: 'one', why: 'Blue noise has no clumps and no repeating pattern.' },
+    { id: 'scene-atk', name: 'Scene, Atkinson, black and white', src: 'photo', meth: 'atkinson', pal: 'one', why: 'The old Macintosh look: crisp, high contrast, and the darkest and lightest parts clip to pure black and white.' },
+    { id: 'scene-g4', name: 'Scene, Stucki, 4 greys', src: 'photo', meth: 'stucki', pal: 'g4', why: 'With 4 greys the dithering only has to fill small gaps, so it is hard to see.' },
+    { id: 'scene-cga', name: 'Scene, Floyd-Steinberg, CGA colours', src: 'photo', meth: 'fs', pal: 'cga', why: 'The four CGA colours mixed in dots to imitate greys and shades.' },
+    { id: 'worms', name: 'Broken: worms on a flat light grey', src: 'flat', level: 12, meth: 'fs', pal: 'one', lin: false, broken: true, why: 'Broken: on a flat, very light grey, error diffusion falls into repeating worm-like lines of dots instead of an even scatter. Try serpentine, blue noise or Jarvis-Judice-Ninke.' },
+    { id: 'red', name: 'Broken: black and red cannot make grey', src: 'gradient', meth: 'fs', pal: 'typed', ptxt: '#000000 #ff0000', broken: true, why: 'Broken: dots of black and red can only average to a dark red, never a neutral grey, so the mean colour is wrong whatever the method. The palette lacks the right colours.' },
+    { id: 'dull', name: 'Broken: a palette that stops short of white', src: 'gradient', meth: 'fs', pal: 'typed', ptxt: '#444444 #999999', broken: true, why: 'Broken: no mix of two dull greys can be darker than the darker or lighter than the lighter one. The ends of the ramp cannot match.' },
+    { id: 'atk-clip', name: 'Broken: Atkinson clips a pale grey to white', src: 'flat', level: 90, meth: 'atkinson', pal: 'one', lin: false, broken: true, why: 'Broken: Atkinson throws away a quarter of each error, so a flat 90% grey ends up pure white. That is the price of its crisp look.' },
+    { id: 'gamma', name: 'Gamma: why plain code looks too bright', src: 'gradient', meth: 'fs', pal: 'one', lin: false, why: 'With "linear light" unticked, the dots are added up as pixel values, not light, so every shade looks too bright. Tick it again to compare.' },
+  ];
+  sel('.dt-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  let base: { g: Float32Array; w: number; h: number } = { g: new Float32Array(1), w: 1, h: 1 }, upload: { g: Float32Array; w: number; h: number } | null = null;
+  let res: D.Result | null = null, P: D.Palette = D.makePalette('x', ['#000000', '#ffffff']), rep: D.Report | null = null, mask: Int32Array | null = null, cmpTimer = 0;
+  const err = (s: string) => { const e = $('.dt-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+
+  function setBase(): boolean {
+    const s = sel('.dt-src').value, size = Number(sel('.dt-size').value);
+    ($('.dt-flatl') as HTMLElement).hidden = s !== 'flat'; ($('.dt-filel') as HTMLElement).hidden = s !== 'file';
+    if (s === 'file') { if (!upload) { err('Choose a picture to open. It is read in this browser and never sent anywhere.'); return false; } const k = size / Math.max(upload.w, upload.h); const w = Math.max(1, Math.round(upload.w * k)), h = Math.max(1, Math.round(upload.h * k)); base = rescale(upload, w, h); }
+    else { const lv = Number(inp('.dt-level').value) / 100; base = { g: D.preset(s as D.Preset, size, size, lv), w: size, h: size }; $('.dt-lv').textContent = `${Math.round(lv * 100)}%`; }
+    const rs = inp('.dt-row'); rs.max = String(base.h - 1); if (Number(rs.value) > base.h - 1) rs.value = String(base.h >> 1);
+    return true;
+  }
+  function rescale(u: { g: Float32Array; w: number; h: number }, w: number, h: number) { const g = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const sx0 = (x * u.w) / w, sx1 = ((x + 1) * u.w) / w, sy0 = (y * u.h) / h, sy1 = ((y + 1) * u.h) / h; let s = 0, c = 0; for (let yy = Math.floor(sy0); yy < Math.max(Math.floor(sy0) + 1, Math.ceil(sy1)); yy++) for (let xx = Math.floor(sx0); xx < Math.max(Math.floor(sx0) + 1, Math.ceil(sx1)); xx++) { s += D.toLinear(u.g[Math.min(u.h - 1, yy) * u.w + Math.min(u.w - 1, xx)]); c++; } g[y * w + x] = D.toSrgb(s / c); } return { g, w, h }; }
+  function setPalette(): boolean {
+    const k = sel('.dt-pal').value; ($('.dt-pl') as HTMLElement).hidden = k !== 'typed';
+    if (k === 'typed') { const r = D.parseHex(inp('.dt-ptxt').value); if ('error' in r) { err(r.error); return false; } P = D.makePalette('Your colours', r.colours); }
+    else P = D.makePalette(D.PALETTES[k].name, D.PALETTES[k].colours);
+    return true;
+  }
+  const cssRgb = (c: [number, number, number]) => `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`;
+
+  function run() {
+    err(''); if (!setBase() || !setPalette()) return;
+    const m = mSel.value as D.Method, isOrd = (D.ORDERED as readonly string[]).includes(m), isErr = !!D.KERNELS[m];
+    ($('.dt-serl') as HTMLElement).style.display = isErr ? '' : 'none';
+    if (m === 'blue' && !mask) mask = D.blueNoise(64, 1);
+    const sigma = Number(inp('.dt-blur').value) / 10; $('.dt-bv').textContent = f(sigma, 2);
+    const lin = (inp('.dt-lin') as HTMLInputElement).checked;
+    res = D.dither(base.g, base.w, base.h, { method: m, palette: P, serpentine: isErr && (inp('.dt-ser') as HTMLInputElement).checked, linear: lin, mask: mask ?? undefined, maskSide: 64 });
+    rep = D.report(base.g, res, P, sigma);
+    $('.dt-mnote').textContent = NOTE[m]; void isOrd;
+    draw(sigma); facts(m); how(m); slice(); clearTimeout(cmpTimer); cmpTimer = window.setTimeout(() => compare(sigma, lin), 30);
+  }
+
+  function put(c: HTMLCanvasElement, w: number, h: number, px: (i: number) => [number, number, number]) {
+    c.width = w; c.height = h; const x = c.getContext('2d')!, im = x.createImageData(w, h), d = im.data;
+    for (let i = 0; i < w * h; i++) { const [r, g, b] = px(i); d[i * 4] = r * 255; d[i * 4 + 1] = g * 255; d[i * 4 + 2] = b * 255; d[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0);
+  }
+  function draw(sigma: number) {
+    if (!res) return; const { w, h } = base, g = base.g;
+    put($('.dt-c0'), w, h, (i) => [g[i], g[i], g[i]]);
+    put($('.dt-c1'), w, h, (i) => P.colours[res!.idx[i]]);
+    const o = D.toLinearRgb(res, P), br = D.blur(o.r, w, h, sigma), bg = D.blur(o.g, w, h, sigma), bb = D.blur(o.b, w, h, sigma);
+    put($('.dt-c2'), w, h, (i) => [D.toSrgb(br[i]), D.toSrgb(bg[i]), D.toSrgb(bb[i])]);
+  }
+  function facts() {
+    if (!rep || !res) return; const r = rep, m = mSel.value as D.Method;
+    const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+    const miss = r.colourErr > 0.05, off = Math.abs(r.meanErr) > 0.02;
+    let v = `Average light ${off ? `is off by ${pc(Math.abs(r.meanErr))} (${r.meanErr > 0 ? 'too bright' : 'too dark'})` : `is kept (off by only ${pc(Math.abs(r.meanErr))})`}. After blurring, the typical difference from the original is ${pc(r.blurRmse)}.`;
+    if (miss) v += ' The palette has no mix of colours that matches the grey, so the average colour is wrong.';
+    else if (off && m === 'atkinson') v += ' Atkinson drops a quarter of each error, so shades drift to pure black or white.';
+    else if (off && !(inp('.dt-lin') as HTMLInputElement).checked) v += ' Without linear light the dots add up to the wrong brightness.';
+    else if (off && m === 'threshold') v += ' Plain thresholding keeps nothing of the in-between greys.';
+    $('.dt-verdict').textContent = v;
+    $('.dt-facts').innerHTML = row('Average light in', pc(r.meanIn), 'of white, linear light') + row('Average light out', pc(r.meanOut)) + row('Mean error', `${r.meanErr >= 0 ? '+' : '−'}${pc(Math.abs(r.meanErr))}`, 'out minus in') + row('Colour cast', pc(r.colourErr), 'average colour vs neutral') + row('Blurred error', pc(r.blurRmse), 'typical, from far away') + row('Colours used', `${r.used} of ${P.colours.length}`);
+  }
+  function how(m: string) {
+    const body = $('.dt-ktab tbody') as HTMLElement, mk = $<HTMLCanvasElement>('.dt-mask'); mk.hidden = true; body.innerHTML = '';
+    const h2 = $('.dt-h2'), ks = $('.dt-ksum'), how = $('.dt-how');
+    if (D.KERNELS[m]) {
+      const k = D.KERNELS[m]; h2.textContent = 'Where the error goes'; how.textContent = `After choosing a colour for the dot marked ●, the leftover (wanted minus shown) is shared with the pixels not yet decided. Each box is that pixel's share. ${k.note}`;
+      const cols = [-2, -1, 0, 1, 2]; let html = '';
+      for (let dy = 0; dy <= 2; dy++) { html += '<tr>'; for (const dx of cols) { const t = k.taps.find((q) => q[0] === dx && q[1] === dy); if (dy === 0 && dx === 0) html += '<td class="cur">●</td>'; else if (t) html += `<td>${t[2]}/${k.div}</td>`; else html += '<td class="off"></td>'; } html += '</tr>'; }
+      body.innerHTML = html; const s = D.kernelSum(k); ks.textContent = `The shares add to ${s}/${k.div} = ${f((s / k.div) * 100, 3)}% of the error.${s < k.div ? ' The rest is thrown away, so lights and darks clip.' : ' All of the error is passed on, so the average brightness is kept.'}`;
+    } else if (m === 'bayer2' || m === 'bayer4' || m === 'bayer8') {
+      const side = m === 'bayer2' ? 2 : m === 'bayer4' ? 4 : 8, B = D.bayer(side), N = side * side; h2.textContent = 'The threshold pattern'; how.textContent = `A pixel turns white when its grey is above the pattern number in its place (scaled to 0 to 1). The ${side}x${side} pattern repeats across the picture, so it makes ${N + 1} different greys.`;
+      body.innerHTML = B.map((r) => '<tr>' + r.map((v) => `<td style="background:rgba(120,120,120,${(0.08 + 0.4 * (v / N)).toFixed(2)})">${v}</td>`).join('') + '</tr>').join(''); ks.textContent = 'Small numbers turn white first, so a dark grey lights up only the lowest few spots.';
+    } else if (m === 'blue') {
+      h2.textContent = 'The blue-noise mask'; how.textContent = 'A 64x64 table of thresholds made by the void-and-cluster method: every low number sits as far as possible from the other low numbers. It repeats across the picture.'; ks.textContent = 'Dark = low threshold. No clumps, no lines.'; mk.hidden = false;
+      const x = mk.getContext('2d')!, im = x.createImageData(64, 64); for (let i = 0; i < 4096; i++) { const v = (mask![i] / 4095) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0);
+    } else if (m === 'random') { h2.textContent = 'How it decides'; how.textContent = 'A random number from −½ to +½ of a colour step is added to each pixel, then the nearest colour is chosen. No memory, no pattern: just grain.'; ks.textContent = ''; }
+    else { h2.textContent = 'How it decides'; how.textContent = 'Each pixel becomes the nearest colour in the palette. Nothing is carried to the next pixel.'; ks.textContent = ''; }
+  }
+
+  // ---------- one row ----------
+  function slice() {
+    if (!res) return; const cv = $<HTMLCanvasElement>('.dt-slice'), d = Math.min(2, window.devicePixelRatio || 1), W = Math.max(260, Math.min(680, cv.parentElement!.clientWidth - 34)), H = Math.round(W * 0.48);
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d); const x = cv.getContext('2d')!; x.setTransform(d, 0, 0, d, 0, 0); const pal = pagePalette();
+    const y = Math.min(base.h - 1, Number(inp('.dt-row').value)); $('.dt-rv').textContent = String(y);
+    const w = base.w, src: number[] = [], out: number[] = [];
+    for (let i = 0; i < w; i++) { src.push(D.toLinear(base.g[y * w + i])); out.push(D.lumLinear(P.colours[res.idx[y * w + i]])); }
+    const win = 9, avg = out.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(w - 1, i + 4); j++) { s += out[j]; c++; } return s / c; }); void win;
+    const L = 44, R = 10, T = 12, B = 30, pw = W - L - R, ph = H - T - B, X = (i: number) => L + ((i + 0.5) / w) * pw, Y = (v: number) => T + (1 - v) * ph;
+    x.fillStyle = pal.bg; x.fillRect(0, 0, W, H); x.font = '11.5px system-ui, sans-serif'; x.strokeStyle = pal.grid; x.fillStyle = pal.muted; x.lineWidth = 1; x.textAlign = 'right'; x.textBaseline = 'middle';
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) { x.beginPath(); x.moveTo(L, Y(t)); x.lineTo(L + pw, Y(t)); x.stroke(); x.fillText(String(t), L - 5, Y(t)); }
+    x.textAlign = 'center'; x.textBaseline = 'top'; const xt = niceTicks(0, w, 5); for (const t of xt) if (t <= w) x.fillText(String(t), L + (t / w) * pw, T + ph + 6); x.fillText('pixel along the row', L + pw / 2, H - 14);
+    x.strokeStyle = pal.muted; x.lineWidth = 1.2; x.beginPath(); out.forEach((v, i) => { const a = L + (i / w) * pw, b = L + ((i + 1) / w) * pw; i ? x.lineTo(a, Y(v)) : x.moveTo(a, Y(v)); x.lineTo(b, Y(v)); }); x.stroke();
+    x.strokeStyle = pal.accent2; x.lineWidth = 2; x.setLineDash([6, 4]); x.beginPath(); avg.forEach((v, i) => (i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)))); x.stroke(); x.setLineDash([]);
+    x.strokeStyle = pal.accent; x.lineWidth = 2.4; x.beginPath(); src.forEach((v, i) => (i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v)))); x.stroke();
+    x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = pal.accent; x.fillText('picture', L + 6, T + 3); x.fillStyle = pal.muted; x.fillText('what the few colours show', L + 6, T + 17); x.fillStyle = pal.accent2; x.fillText('their average over 9 pixels', L + 6, T + 31);
+  }
+
+  // ---------- compare ----------
+  function compare(sigma: number, lin: boolean) {
+    const rows: { m: string; r: D.Report }[] = [];
+    for (const m of D.METHODS) { const rr = D.dither(base.g, base.w, base.h, { method: m, palette: P, serpentine: !!D.KERNELS[m] && (inp('.dt-ser') as HTMLInputElement).checked, linear: lin, mask: m === 'blue' ? (mask ??= D.blueNoise(64, 1)) : undefined, maskSide: 64 }); rows.push({ m, r: D.report(base.g, rr, P, sigma) }); }
+    const best = Math.min(...rows.map((x) => x.r.blurRmse));
+    $('.dt-cmp tbody').innerHTML = rows.map((x) => `<tr class="${x.r.blurRmse === best ? 'best' : ''}"><td>${NAMES[x.m]}${x.m === mSel.value ? ' ◂' : ''}</td><td class="r">${x.r.meanErr >= 0 ? '+' : '−'}${pc(Math.abs(x.r.meanErr))}</td><td class="r">${pc(x.r.blurRmse)}</td></tr>`).join('');
+  }
+
+  // ---------- events ----------
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; sel('.dt-src').value = e.src; if (e.level != null) inp('.dt-level').value = String(e.level); sel('.dt-meth').value = e.meth; sel('.dt-pal').value = e.pal; if (e.ptxt) $<HTMLTextAreaElement>('.dt-ptxt').value = e.ptxt;
+    (inp('.dt-lin') as HTMLInputElement).checked = e.lin ?? true; (inp('.dt-ser') as HTMLInputElement).checked = !!e.ser; inp('.dt-blur').value = String(e.blur ?? 20);
+    const w = $('.dt-why'); w.textContent = e.why; w.style.color = e.broken ? 'var(--bad)' : ''; run();
+  }
+  sel('.dt-ex').addEventListener('change', () => loadEx(sel('.dt-ex').value));
+  let tm = 0; const later = () => { clearTimeout(tm); tm = window.setTimeout(run, 120); };
+  for (const s of ['.dt-src', '.dt-size', '.dt-meth', '.dt-pal', '.dt-lin', '.dt-ser']) $(s).addEventListener('change', () => { sel('.dt-ex').selectedIndex = -1; run(); });
+  for (const s of ['.dt-level', '.dt-blur', '.dt-ptxt']) $(s).addEventListener('input', () => { if (s !== '.dt-blur') sel('.dt-ex').selectedIndex = -1; later(); });
+  inp('.dt-row').addEventListener('input', slice);
+  window.addEventListener('resize', () => { if (res) slice(); });
+  new MutationObserver(() => { if (res) slice(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  inp('.dt-file').addEventListener('change', async () => {
+    const file = inp('.dt-file').files?.[0]; if (!file) return;
+    try {
+      const bmp = await createImageBitmap(file), k = Math.min(1, 512 / Math.max(bmp.width, bmp.height)), w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k)), c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) g[i] = D.toSrgb(0.2126 * D.toLinear(d[i * 4] / 255) + 0.7152 * D.toLinear(d[i * 4 + 1] / 255) + 0.0722 * D.toLinear(d[i * 4 + 2] / 255));
+      upload = { g, w, h }; sel('.dt-src').value = 'file'; sel('.dt-ex').selectedIndex = -1; run();
+    } catch { err('That file could not be read as a picture. Try a PNG or JPEG.'); }
+  });
+  const summary = () => { if (!rep) return ''; return `Dithering: ${NAMES[mSel.value]}, ${P.colours.length} colours (${P.name}). Mean error ${rep.meanErr >= 0 ? '+' : '-'}${pc(Math.abs(rep.meanErr))}, blurred error ${pc(rep.blurRmse)}${(inp('.dt-lin') as HTMLInputElement).checked ? ', linear light' : ', plain pixel values'}. fibub.com`; };
+  $('.dt-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  const png = (k: number, name: string) => { if (!res) return; const s = document.createElement('canvas'); s.width = base.w; s.height = base.h; const sx = s.getContext('2d')!, im = sx.createImageData(base.w, base.h); for (let i = 0; i < base.w * base.h; i++) { const c = P.colours[res.idx[i]]; im.data[i * 4] = c[0] * 255; im.data[i * 4 + 1] = c[1] * 255; im.data[i * 4 + 2] = c[2] * 255; im.data[i * 4 + 3] = 255; } sx.putImageData(im, 0, 0);
+    const o = document.createElement('canvas'); o.width = base.w * k; o.height = base.h * k; const ox = o.getContext('2d')!; ox.imageSmoothingEnabled = false; ox.drawImage(s, 0, 0, o.width, o.height); o.toBlob((b) => b && save(b, name, 'image/png')); };
+  $('.dt-png1').addEventListener('click', () => png(1, 'dithered.png')); $('.dt-png3').addEventListener('click', () => png(3, 'dithered-x3.png'));
+  void cssRgb;
+
+  loadEx('ramp-fs');
+</script>

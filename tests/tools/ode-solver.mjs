@@ -68,4 +68,30 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await txt('.od-perr')).includes('only x and L') && await page.isHidden(R + '.od-pout'), 'ode: bad start shape message');
   await page.fill(R + '.od-pu0', 'sin(pi*x/L)'); await page.fill(R + '.od-pnx', '2'); await page.waitForTimeout(500);
   check((await txt('.od-perr')).includes('between 5 and 2001'), 'ode: grid size checked');
+  // Upgrade: continuation of equilibria and basins of attraction.
+  await page.goto(`${BASE}/science/ode-solver/`); await page.waitForTimeout(900);
+  await page.selectOption(R + '.od-pre', { label: "Pitchfork: x' = rx − x³ (continuation)" }); await page.waitForTimeout(700);
+  check(!(await page.isHidden(R + '.od-pnote')), 'ode: example note shown');
+  await page.click(R + '.od-cgo'); await page.waitForSelector(R + '.od-cfig:not([hidden])', { timeout: 30000 });
+  { const t = await txt('.od-ctab'); check(t.includes('Pitchfork') && !t.includes('Fold') && /\b[34] branches/.test(await txt('.od-cnote')), `ode: pitchfork found with its two switched branches (${t.slice(0, 80)})`); }
+  { const rows = await dl('.od-ccsv', 'branches.csv'); const top = rows.slice(1).map((r) => r.split(',')).filter((r) => Math.abs(Number(r[0]) - 2) < 1e-4 && Number(r[1]) > 1); check(rows[0] === 'r,x,stable,branch' && top.length >= 1 && Math.abs(Number(top[0][1]) - Math.SQRT2) < 1e-4 && top[0][2] === '1', 'ode: branch CSV, x = sqrt 2 stable at r = 2'); }
+  await page.selectOption(R + '.od-pre', { label: "Fold turning back: x' = r + x − x³" }); await page.waitForTimeout(700);
+  await page.click(R + '.od-cgo'); await page.waitForSelector(R + '.od-cfig:not([hidden])', { timeout: 30000 });
+  { const t = await txt('.od-ctab'); check((t.match(/Fold/g) || []).length === 2 && t.includes('0.384900') && t.includes('−0.384900'), `ode: two folds at +-0.3849 (${t.slice(0, 120)})`); }
+  await page.selectOption(R + '.od-pre', { label: 'Brusselator (chemical oscillator)' }); await page.waitForTimeout(900);
+  await page.click(R + '.od-cgo'); await page.waitForSelector(R + '.od-cfig:not([hidden])', { timeout: 30000 });
+  { const t = await txt('.od-ctab'); check(t.includes('Hopf2') && t.includes('angular frequency 1'), `ode: Brusselator Hopf at b = 1 + a^2 (${t.slice(0, 120)})`); }
+  await page.selectOption(R + '.od-pre', { label: 'Damped Duffing double well (basins)' }); await page.waitForTimeout(900);
+  await page.selectOption(R + '.od-asz', '30'); await page.click(R + '.od-ago'); await page.waitForSelector(R + '.od-afig:not([hidden])', { timeout: 60000 }); await page.waitForTimeout(300);
+  { const t = await txt('.od-anote'); check(t.includes('900 start points') && t.includes('(x = −1, v = 0)') && t.includes('(x = 1, v = 0)') && /: 5\d(\.\d+)? %/.test(t), `ode: Duffing two basins, half each (${t.slice(0, 160)})`); }
+  await page.selectOption(R + '.od-pre', { label: "Basins on a line: x' = x − x³" }); await page.waitForTimeout(900);
+  await page.click(R + '.od-ago'); await page.waitForSelector(R + '.od-anote:not([hidden])', { timeout: 30000 });
+  check((await txt('.od-anote')).includes('x = −1): 50 %') && (await txt('.od-anote')).includes('x = 1): 50 %'), 'ode: x - x^3 basins split at 0');
+  // Time-dependent equations need the forcing period.
+  await page.selectOption(R + '.od-pre', { label: 'Forced Duffing oscillator' }); await page.waitForTimeout(900);
+  await page.click(R + '.od-ago'); await page.waitForTimeout(500);
+  check((await txt('.od-aerr')).includes('forcing period') && await page.isVisible(R + '.od-aper'), 'ode: forced system asks for the period');
+  await page.selectOption(R + '.od-pre', { label: 'Forced damped pendulum (fractal basins)' }); await page.waitForTimeout(900);
+  await page.selectOption(R + '.od-asz', '30'); await page.fill(R + '.od-at', '200'); await page.click(R + '.od-ago'); await page.waitForSelector(R + '.od-afig:not([hidden])', { timeout: 120000 });
+  check((await txt('.od-anote')).includes('state (theta') && (await txt('.od-anote')).includes('Poincar') === false && await page.isVisible(R + '.od-afig'), 'ode: pendulum Poincare basins drawn');
 };

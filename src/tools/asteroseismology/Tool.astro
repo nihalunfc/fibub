@@ -1,0 +1,265 @@
+---
+// #T1748 Stellar oscillations: nu_max and Delta_nu scaling relations, power spectrum, echelle diagram and mixed-mode period spacing.
+// Runs in the browser; nothing is uploaded. The example light curve is simulated by fibub.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+---
+<div class="ax asek">
+  <div class="ax-card">
+    <h2>Mass and radius from the oscillations</h2>
+    <div class="ax-grid">
+      <label>ν_max (µHz) <input class="as-nm" type="number" step="any" value="100" /></label>
+      <label>± <input class="as-enm" type="number" step="any" value="2" /></label>
+      <label>Δν (µHz) <input class="as-dn" type="number" step="any" value="9.2" /></label>
+      <label>± <input class="as-edn" type="number" step="any" value="0.1" /></label>
+      <label>Effective temperature (K) <input class="as-T" type="number" step="any" value="4700" /></label>
+      <label>± <input class="as-eT" type="number" step="any" value="80" /></label>
+      <label>Δν correction factor <input class="as-fd" type="number" step="any" value="1" /></label>
+    </div>
+    <p class="ax-big as-big" style="margin-top:12px"></p>
+    <dl class="ax-facts as-sfacts"></dl>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small as-use">Use the values measured below</button></div>
+    <h3>The other way round</h3>
+    <div class="ax-grid">
+      <label>Mass (solar) <input class="as-M" type="number" step="any" value="1.15" /></label>
+      <label>Radius (solar) <input class="as-R" type="number" step="any" value="6.3" /></label>
+      <label>Temperature (K) <input class="as-T2" type="number" step="any" value="4700" /></label>
+    </div>
+    <p class="ax-help as-exp"></p>
+    <p class="ax-err as-serr" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Light curve</h2>
+    <div class="ax-grid">
+      <label>Data <select class="as-src"><option value="sim">Simulated red giant (example)</option><option value="own">My light curve (paste or open)</option></select></label>
+      <label>Time column is in <select class="as-tu"><option value="d">days</option><option value="s">seconds</option><option value="h">hours</option></select></label>
+      <label>Lowest frequency (µHz) <input class="as-f0" type="number" step="any" value="5" /></label>
+      <label>Highest frequency (µHz) <input class="as-f1" type="number" step="any" value="250" /></label>
+      <label>Average into bins of (minutes, 0 = none) <input class="as-bin" type="number" step="any" value="0" /></label>
+    </div>
+    <div class="as-own" hidden>
+      <label style="margin-top:10px">Two columns: time and brightness (any unit) <textarea class="as-in" rows="6" spellcheck="false" placeholder="time_d  flux_ppm&#10;0.000  12.4&#10;0.021  -3.1"></textarea></label>
+      <DataFile target=".as-in" maxMB={20} maxCols={6} maxRows={100000} />
+    </div>
+    <p class="ax-help as-info"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small as-stop" hidden>Stop</button></div>
+    <p class="ax-err as-err" hidden></p>
+  </div>
+
+  <div class="ax-card as-out" hidden>
+    <h2>Power spectrum</h2>
+    <p class="ax-big as-res"></p>
+    <p class="ax-help as-warn" style="color:var(--warn)" hidden></p>
+    <dl class="ax-facts as-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig as-c1"></canvas>
+    <h3>Echelle diagram</h3>
+    <div class="ax-grid">
+      <label>Δν to fold at (µHz) <input class="as-edn2" type="number" step="any" /></label>
+      <label>Shift (fraction of Δν, blank = auto) <input class="as-sh" type="number" step="0.01" /></label>
+    </div>
+    <p class="ax-help">Stacks the spectrum one order per row. Dark = strong. If Δν is right the modes of each degree line up in a vertical ridge; a ridge that leans means Δν is a little too big or small. The grey ticks mark where red giants usually put their ℓ = 0, 2 and 1 modes.</p>
+    <canvas class="ax-fig as-c2"></canvas>
+    <canvas class="ax-fig as-c3"></canvas>
+    <h3>Mixed modes: period spacing</h3>
+    <label>Frequencies of the ℓ = 1 modes (µHz), one per line or separated by commas<textarea class="as-modes" rows="5" spellcheck="false"></textarea></label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Pick peaks from (µHz) <input class="as-p0" type="number" step="any" /></label>
+      <label>to (µHz) <input class="as-p1" type="number" step="any" /></label>
+      <label>Minimum height (× background) <input class="as-ps" type="number" step="any" value="8" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small as-pick">Pick the peaks in this range</button></div>
+    <p class="ax-big as-dpi" style="margin-top:10px"></p>
+    <p class="ax-help as-dpi2"></p>
+    <canvas class="ax-fig as-c4"></canvas>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small as-copy">Copy result</button>
+      <button type="button" class="btn secondary small as-csv">Spectrum (CSV)</button>
+    </div>
+    <p class="ax-help as-method"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as S from '../../lib/sci/asteroseismology';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section, type Palette } from '../../lib/report';
+  import { sig, csv, numericColumns, num } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.asek')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  let figs: Figure[] = [], report: Section[] = [], rows: (string | number)[][] = [], summary = '';
+  let spec: S.Spectrum | null = null, sn: Float64Array | null = null, bg: Float64Array | null = null;
+  let measured: { numax: number; dnu: number } | null = null, token = 0, stop = false;
+
+  // ---------------------------------------------------------------- scaling relations
+  function scal() {
+    const err = q('.as-serr'), obs = { numax: val('.as-nm'), dnu: val('.as-dn'), teff: val('.as-T'), eNumax: val('.as-enm') || 0, eDnu: val('.as-edn') || 0, eTeff: val('.as-eT') || 0, fdnu: val('.as-fd') || 1 };
+    if (![obs.numax, obs.dnu, obs.teff].every((v) => v > 0 && Number.isFinite(v))) { err.textContent = 'ν_max, Δν and the temperature must be numbers above 0.'; err.hidden = false; q('.as-big').textContent = ''; q('.as-sfacts').replaceChildren(); return; }
+    err.hidden = true;
+    const s = S.scaling(obs), pm = (v: number, e: number, n = 3) => (e > 0 ? `${sig(v, n)} ± ${sig(e, 2)}` : sig(v, n));
+    q('.as-big').textContent = `${pm(s.M, s.eM)} M☉, ${pm(s.R, s.eR)} R☉`;
+    q('.as-sfacts').replaceChildren(
+      fact('Mean density', `${pm(s.rho * 1.41, s.erho * 1.41)} g/cm³`, `${sig(s.rho, 3)} of the Sun's: ∝ Δν²`), fact('Surface gravity', `log g = ${pm(s.logg, s.elogg, 4)}`, 'from ν_max and the temperature'),
+      fact('Luminosity', `${pm(s.L, s.eL)} L☉`, 'R² T⁴'), fact('Cadence needed', `${sig(1e6 / (2 * obs.numax * 1.0) * 0.5 / 60, 2)} min or faster`, 'to reach 2 ν_max, the Nyquist limit'));
+    const m = +q<HTMLInputElement>('.as-M').value, r = +q<HTMLInputElement>('.as-R').value, t = +q<HTMLInputElement>('.as-T2').value;
+    q('.as-exp').textContent = m > 0 && r > 0 && t > 0 ? (() => { const e = S.expected(m, r, t, obs.fdnu); return `A star of ${sig(m, 3)} M☉ and ${sig(r, 3)} R☉ at ${sig(t, 4)} K should oscillate with ν_max = ${sig(e.numax, 4)} µHz and Δν = ${sig(e.dnu, 4)} µHz (log g = ${sig(e.logg, 4)}).`; })() : 'Enter a positive mass, radius and temperature.';
+  }
+
+  // ---------------------------------------------------------------- data
+  function readLight(): { t: number[]; y: number[] } | string {
+    if (q<HTMLSelectElement>('.as-src').value === 'sim') { const sim = S.simulate({ numax: 100, dnu: 9.2, eps: 1, dPi1: 80, days: 120, cadenceMin: 30, noise: 150, amp: 20, seed: 7 }); return sim.lc; }
+    const c = numericColumns(q<HTMLTextAreaElement>('.as-in').value);
+    if (c.headers.length < 2) return 'Paste two columns: time and brightness.';
+    const k = { d: 1, s: 1 / 86400, h: 1 / 24 }[q<HTMLSelectElement>('.as-tu').value as 'd' | 's' | 'h'];
+    const t: number[] = [], y: number[] = [];
+    for (let i = 0; i < c.rows; i++) { const a = c.cols[0][i], b = c.cols[1][i]; if (Number.isNaN(a) && Number.isNaN(b)) continue; if (!Number.isFinite(a) || !Number.isFinite(b)) { if (Number.isNaN(b)) continue; return `Row ${i + 1}: time and brightness must be numbers.`; } t.push(a * k); y.push(b); }
+    if (t.length > 100000) return 'More than 100,000 rows: average into bins first (see the box above).';
+    return { t, y };
+  }
+  function binned(lc: { t: number[]; y: number[] }, min: number) {
+    if (!(min > 0)) return lc;
+    const w = min / 1440, t: number[] = [], y: number[] = []; let s = 0, n = 0, ts = 0, b0 = Math.floor(lc.t[0] / w);
+    lc.t.forEach((x, i) => { const b = Math.floor(x / w); if (b !== b0 && n) { t.push(ts / n); y.push(s / n); s = 0; n = 0; ts = 0; b0 = b; } s += lc.y[i]; ts += x; n++; });
+    if (n) { t.push(ts / n); y.push(s / n); } return { t, y };
+  }
+
+  async function analyse() {
+    const my = ++token, err = q('.as-err'), out = q('.as-out');
+    const fail = (m: string) => { if (my !== token) return; err.textContent = m; err.hidden = false; out.hidden = true; q('.as-stop').hidden = true; report = []; };
+    let lc = readLight(); if (typeof lc === 'string') return fail(lc);
+    const f0 = val('.as-f0'), f1 = val('.as-f1'), bin = val('.as-bin') || 0;
+    lc = binned(lc, bin);
+    // the data must be in time order
+    const order = lc.t.map((_, i) => i).sort((a, b) => lc.t[a] - lc.t[b]); lc = { t: order.map((i) => lc.t[i]), y: order.map((i) => lc.y[i]) };
+    if (lc.t.length < 20) return fail('Need at least 20 measurements (time and brightness).');
+    const { dt, nyquist } = S.cadence(lc.t), T = lc.t[lc.t.length - 1] - lc.t[0];
+    if (!(f0 > 0 && f1 > f0)) return fail('The highest frequency must be above the lowest, and both above 0 (µHz).');
+    if (f1 > nyquist * 1.0001) return fail(`The highest frequency is above the Nyquist frequency of this data (${sig(nyquist, 4)} µHz, from a ${sig(dt / 60, 3)}-minute cadence). Lower it or use data with a faster cadence.`);
+    const nf = (f1 - f0) * 0.0864 * 3 * T;
+    if (lc.t.length * nf > 8e8) return fail(`That is ${sig(lc.t.length, 3)} points over ${sig(nf, 3)} frequencies, too slow for a browser. Narrow the frequency range or average into bins of a few minutes.`);
+    q('.as-info').textContent = `${lc.t.length.toLocaleString('en')} points over ${sig(T, 4)} days; cadence ${sig(dt / 60, 3)} minutes (Nyquist ${sig(nyquist, 4)} µHz); frequency resolution 1/T = ${sig(1e6 / (T * 86400), 3)} µHz.`;
+    err.hidden = true; q('.as-stop').hidden = false; stop = false;
+    let sp: S.Spectrum;
+    try { sp = await S.powerSpectrum(lc, f0, f1, 3, async () => { await new Promise((r) => requestAnimationFrame(() => r(null))); return !(stop || my !== token); }); }
+    catch (e) { if ((e as Error).message === 'Stopped') { q('.as-stop').hidden = true; return; } return fail(`${(e as Error).message}.`); }
+    if (my !== token) return;
+    q('.as-stop').hidden = true;
+    spec = sp; bg = S.background(sp); sn = S.snr(sp, bg);
+    const nm = S.findNumax(sp, sn);
+    let dn: ReturnType<typeof S.findDnu> | null = null, dnErr = '';
+    try { dn = S.findDnu(sp, sn, nm.numax); } catch (e) { dnErr = (e as Error).message; }
+    out.hidden = false;
+    measured = dn ? { numax: nm.numax, dnu: dn.dnu } : null;
+    const detected = nm.excess > 1.3;
+    q('.as-res').textContent = detected ? `ν_max = ${sig(nm.numax, 4)} µHz${dn ? `, Δν = ${sig(dn.dnu, 4)} µHz` : ''}` : 'No clear oscillation power excess found';
+    const wn = q('.as-warn'), w: string[] = [];
+    if (!detected) w.push('The strongest broad bump is only barely above the noise. The numbers below are not reliable; try a wider frequency range or longer data.');
+    if (dnErr) w.push(dnErr + '.');
+    if (nm.numax > nyquist * 0.8) w.push('ν_max is close to the Nyquist frequency, so modes may be folded back from higher frequencies.');
+    wn.textContent = w.join(' '); wn.hidden = !w.length;
+    const gd = S.dnuFromNumax(nm.numax);
+    const fcts = [fact('ν_max', `${sig(nm.numax, 4)} µHz`, `mean power ${sig(nm.excess, 3)} × background at the peak of the envelope`), fact('Envelope width', `${sig(S.envelopeFwhm(nm.numax), 3)} µHz`, 'FWHM from 0.66 ν_max^0.88')];
+    if (dn) { fcts.push(fact('Δν', `${sig(dn.dnu, 4)} µHz`, `autocorrelation ${sig(dn.strength, 2)}; the usual relation gives ${sig(gd, 3)}`), fact('Mean density', `${sig((dn.dnu / S.SUN.dnu) ** 2 * 1.41, 3)} g/cm³`, '')); }
+    fcts.push(fact('Frequency resolution', `${sig(1e6 / (T * 86400), 3)} µHz`, '1/T: modes closer than this blend'));
+    q('.as-facts').replaceChildren(...fcts);
+    const edn = dn ? dn.dnu : gd; inp('.as-edn2').value = String(+edn.toPrecision(4));
+    inp('.as-p0').value = inp('.as-p0').value || String(+(nm.numax - 0.5 * edn).toPrecision(4)); inp('.as-p1').value = inp('.as-p1').value || String(+(nm.numax + 0.5 * edn).toPrecision(4));
+    if (q<HTMLSelectElement>('.as-src').value === 'sim' && !q('.as-modes').textContent) { inp('.as-p0').value = '92.8'; inp('.as-p1').value = '99.9'; }
+    // chart 1
+    const stride = Math.max(1, Math.floor(sp.f.length / 1500));
+    const fx: number[] = [], py: number[] = [], by: number[] = [];
+    for (let i = 0; i < sp.f.length; i += stride) { let m = 0; for (let k = i; k < Math.min(sp.f.length, i + stride); k++) m = Math.max(m, sp.psd[k]); fx.push(sp.f[i]); py.push(m); by.push(bg[i]); }
+    const c1 = chartFigure({ w: 380, h: 270, xLabel: 'Frequency (µHz)', yLabel: 'Power density (flux²/µHz)', xLog: true, yLog: true, legend: 'below',
+      series: [{ name: 'Power spectrum', x: fx, y: py.map((v) => Math.max(v, 1e-30)), mode: 'line', width: 1, color: '#888888' }, { name: 'Background', x: fx, y: by, mode: 'line', width: 2, color: '#D55E00' }],
+      marks: [{ kind: 'vline', at: nm.numax, color: '#0072B2', dash: [5, 4], label: 'ν_max' }] }, 'Power spectrum of the light curve with its background and the position of nu max');
+    paint(q<HTMLCanvasElement>('.as-c1'), c1);
+    figs = [c1]; rows = [['frequency_uHz', 'power_density', 'background', 'power_over_background'], ...Array.from(sp.f, (f, i) => [+f.toPrecision(7), +sp.psd[i].toPrecision(6), +bg![i].toPrecision(6), +sn![i].toPrecision(6)])];
+    q('.as-c3').hidden = !dn;
+    if (dn) { const c3 = chartFigure({ w: 380, h: 200, xLabel: 'Lag (µHz)', yLabel: 'Autocorrelation', legend: 'none', series: [{ name: 'ACF', x: dn.lags, y: dn.acf, mode: 'line', width: 1.5 }], marks: [{ kind: 'vline', at: dn.dnu, color: '#D55E00', dash: [5, 4], label: 'Δν' }] }, 'Autocorrelation of the spectrum around nu max; the peak is the large separation'); paint(q<HTMLCanvasElement>('.as-c3'), c3); figs.push(c3); }
+    summary = `${q('.as-res').textContent}. ${lc.t.length} points over ${sig(T, 4)} d, cadence ${sig(dt / 60, 3)} min.`;
+    q('.as-method').textContent = 'Method: generalised Lomb-Scargle periodogram turned into a power density (Parseval); background = running median ÷ ln 2; ν_max from the strongest broad excess seen through a Gaussian of the envelope width; Δν from the autocorrelation near 0.263 ν_max^0.772; period spacing from the Rayleigh coherence of the periods.';
+    echelleDraw(); spacing();
+    report = [{ title: q('.as-res').textContent!, text: [summary, q('.as-method').textContent!], figure: c1, facts: fcts.map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.textContent!] as [string, string]) }];
+    if (echFig) report.push({ title: 'Echelle diagram', figure: echFig });
+    if (spFig) report.push({ title: q('.as-dpi').textContent || 'Period spacing', figure: spFig });
+  }
+
+  // ---------------------------------------------------------------- echelle
+  let echFig: Figure | null = null, spFig: Figure | null = null;
+  const hex = (h: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(h.trim()); if (m) { const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; } const r = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(h); return r ? [+r[1], +r[2], +r[3]] : [0, 0, 0]; };
+  function echelleDraw() {
+    const c = q<HTMLCanvasElement>('.as-c2');
+    if (!spec || !sn) return;
+    const dnu = val('.as-edn2'); if (!(dnu > 0)) { c.hidden = true; return; }
+    const nm = measured?.numax ?? spec.f[Math.floor(spec.f.length / 2)], lo = Math.max(spec.f[0], nm - 4 * dnu), hi = Math.min(spec.f[spec.f.length - 1], nm + 4 * dnu);
+    if (hi - lo < 2 * dnu) { c.hidden = true; return; }
+    c.hidden = false;
+    const sh = inp('.as-sh').value.trim() === '' ? undefined : ((val('.as-sh') % 1) + 1) % 1, e = S.echelle(spec, sn, dnu, lo, hi, 48, sh);
+    const eps = S.epsilonRG(dnu), shiftEff = e.shift;
+    const fr = (ph: number) => ((((ph - shiftEff) % 1) + 1) % 1) * dnu;
+    const fig: Figure = { w: 380, h: 340, alt: 'Echelle diagram: the spectrum folded at the large separation, one radial order per row', draw: (ctx, W, H, pal: Palette) => {
+      const L = 54, R = 10, Tm = 10, B = 44, pw = W - L - R, ph = H - Tm - B;
+      const off = document.createElement('canvas'); off.width = e.nx; off.height = e.ny; const g = off.getContext('2d')!, im = g.createImageData(e.nx, e.ny), a = hex(pal.bg), b = hex(pal.ink);
+      for (let o = 0; o < e.ny; o++) for (let k = 0; k < e.nx; k++) { const v = e.z[o * e.nx + k], t = Math.min(1, Math.max(0, Math.log(Math.max(v, 1)) / Math.log(12))), p = ((e.ny - 1 - o) * e.nx + k) * 4; for (let j = 0; j < 3; j++) im.data[p + j] = a[j] + (b[j] - a[j]) * t; im.data[p + 3] = 255; }
+      g.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(off, L, Tm, pw, ph);
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(L + 0.5, Tm + 0.5, pw - 1, ph - 1);
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center';
+      for (let i = 0; i <= 4; i++) { const x = (i / 4) * dnu; ctx.fillText(sig(x, 3), L + (i / 4) * pw, Tm + ph + 16); }
+      ctx.fillStyle = pal.ink; ctx.fillText('Frequency mod Δν (µHz)', L + pw / 2, H - 6);
+      ctx.textAlign = 'right'; ctx.fillStyle = pal.muted;
+      const rowH = ph / e.ny, every = Math.max(1, Math.ceil(e.ny / 8));
+      for (let o = 0; o < e.ny; o += every) ctx.fillText(sig(e.y[o] + 0.5 * 0, 4), L - 5, Tm + ph - (o + 0.5) * rowH + 4);
+      ctx.save(); ctx.translate(12, Tm + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillStyle = pal.ink; ctx.fillText('Frequency (µHz)', 0, 0); ctx.restore();
+      ctx.strokeStyle = pal.muted; ctx.lineWidth = 2;
+      for (const [ph0, lab] of [[eps, '0'], [eps - 0.12, '2'], [eps + 0.5, '1']] as [number, string][]) { const x = L + (fr(ph0) / dnu) * pw; ctx.beginPath(); ctx.moveTo(x, Tm + ph); ctx.lineTo(x, Tm + ph + 5); ctx.stroke(); ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText('ℓ=' + lab, x, Tm + 12); }
+    } };
+    paint(c, fig); echFig = fig;
+  }
+
+  // ---------------------------------------------------------------- period spacing
+  function modesList(): number[] { return q<HTMLTextAreaElement>('.as-modes').value.split(/[\s,;]+/).map((s) => num(s)).filter((v) => Number.isFinite(v) && v > 0); }
+  function spacing() {
+    const big = q('.as-dpi'), sub = q('.as-dpi2'), c = q<HTMLCanvasElement>('.as-c4'), f = modesList();
+    if (f.length < 4) { big.textContent = ''; sub.textContent = f.length ? 'Give at least 4 mode frequencies.' : 'Pick the peaks from the spectrum, or paste your own ℓ = 1 mode frequencies.'; c.hidden = true; spFig = null; return; }
+    let r; try { r = S.periodSpacing(f); } catch (e) { big.textContent = ''; sub.textContent = (e as Error).message + '.'; c.hidden = true; return; }
+    big.textContent = `ΔΠ₁ = ${sig(r.dPi, 3)} s`;
+    sub.textContent = `${r.N} modes, coherence ${sig(r.coherence, 2)} (1 = perfectly regular). This looks like ${S.classify(r.dPi)}. Observed spacings of mixed modes are slightly smaller than the asymptotic ΔΠ₁ because of coupling to the p modes.`;
+    const mid = r.periods.slice(1).map((p, i) => (p + r.periods[i]) / 2);
+    const fig = chartFigure({ w: 380, h: 220, xLabel: 'Period (s)', yLabel: 'Spacing to the next mode (s)', legend: 'none', series: [{ name: 'ΔP', x: mid, y: r.gaps, mode: 'both', marker: 'circle', size: 3.5 }], marks: [{ kind: 'hline', at: r.dPi, color: '#D55E00', dash: [5, 4] }] }, 'Spacing between neighbouring mixed-mode periods');
+    paint(c, fig); c.hidden = false; spFig = fig;
+    report = report.filter((s) => !s.title.startsWith('ΔΠ')); report.push({ title: big.textContent, text: [sub.textContent], figure: fig });
+  }
+  function pick() {
+    if (!spec || !sn) return; const a = val('.as-p0'), b = val('.as-p1'), m = val('.as-ps');
+    if (!(b > a) || !(m > 1)) { q('.as-dpi2').textContent = 'Choose a range (low to high) and a minimum height above 1.'; return; }
+    const pk = S.pickPeaks(spec, sn, a, b, m); q<HTMLTextAreaElement>('.as-modes').value = pk.map((p) => p.f.toFixed(3)).join('\n'); spacing();
+  }
+
+  // ---------------------------------------------------------------- wiring
+  const dbn = (fn: () => void, ms: number) => { let h = 0; return () => { clearTimeout(h); h = window.setTimeout(fn, ms); }; };
+  const reRun = dbn(() => { void analyse(); }, 450);
+  ['.as-f0', '.as-f1', '.as-bin', '.as-in'].forEach((c) => q(c).addEventListener('input', reRun));
+  ['.as-src', '.as-tu'].forEach((c) => q(c).addEventListener('change', () => { q('.as-own').hidden = q<HTMLSelectElement>('.as-src').value !== 'own'; if (q<HTMLSelectElement>('.as-src').value === 'own') { q('.as-out').hidden = true; q('.as-info').textContent = ''; if (!q<HTMLTextAreaElement>('.as-in').value.trim()) { q('.as-err').textContent = 'Paste or open a light curve: two columns, time and brightness.'; q('.as-err').hidden = false; token++; return; } } else { inp('.as-f0').value = '5'; inp(".as-f1").value = "250"; q<HTMLTextAreaElement>('.as-modes').value = ''; inp('.as-p0').value = ''; inp('.as-p1').value = ''; } reRun(); }));
+  q('.as-in').addEventListener('change', reRun);
+  ['.as-nm', '.as-enm', '.as-dn', '.as-edn', '.as-T', '.as-eT', '.as-fd', '.as-M', '.as-R', '.as-T2'].forEach((c) => q(c).addEventListener('input', scal));
+  q('.as-use').addEventListener('click', () => { if (measured) { inp('.as-nm').value = String(+measured.numax.toPrecision(4)); inp('.as-dn').value = String(+measured.dnu.toPrecision(4)); scal(); } });
+  q('.as-stop').addEventListener('click', () => { stop = true; });
+  ['.as-edn2', '.as-sh'].forEach((c) => q(c).addEventListener('input', echelleDraw));
+  q('.as-pick').addEventListener('click', pick); q('.as-modes').addEventListener('input', spacing);
+  q('.as-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(`${summary} ${q('.as-dpi').textContent}`.trim()); } catch { /* ignore */ } q('.as-copy').textContent = 'Copied'; setTimeout(() => { q('.as-copy').textContent = 'Copy result'; }, 1500); });
+  q('.as-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'power-spectrum.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => {  figs.forEach((f, i) => paint(q<HTMLCanvasElement>(i === 0 ? '.as-c1' : '.as-c3'), f)); echelleDraw(); if (spFig && !q('.as-c4').hidden) paint(q<HTMLCanvasElement>('.as-c4'), spFig); });
+  scal(); void analyse().then(() => { if (spec) pick(); });
+  wireDownloads(q('.dl'), () => ({ title: 'Stellar oscillations', subtitle: q('.as-res').textContent ?? '', file: 'stellar-oscillations', sections: report }));
+</script>
+
+<style is:inline>
+  .asek h3 { margin: 18px 0 8px; font-size: 15px; }
+  .asek .as-out canvas { margin-top: 12px; }
+</style>

@@ -1,0 +1,200 @@
+---
+// #T1506 Batch file renamer
+---
+<div class="tool-ui bf">
+  <section class="panel">
+    <h3>1. Pick your files</h3>
+    <div class="bf-btns"><button type="button" class="bf-addf">Add files</button><button type="button" class="bf-addd">Add a folder</button><button type="button" class="bf-clear">Clear</button></div>
+    <input class="bf-files" type="file" multiple hidden />
+    <input class="bf-dir" type="file" webkitdirectory multiple hidden />
+    <p class="bf-help">Files are only read in this page. Your originals are never changed: you get renamed copies.</p>
+  </section>
+  <section class="panel">
+    <h3>2. Rules (applied top to bottom)</h3>
+    <div class="bf-add">
+      <label>Add a rule
+        <select class="bf-type">
+          <option value="replace">Find and replace</option><option value="prefix">Add text at the start</option><option value="suffix">Add text at the end</option>
+          <option value="number">Numbering</option><option value="case">Change case</option><option value="date">Add a date</option>
+        </select>
+      </label>
+      <button type="button" class="bf-addrule">Add rule</button>
+    </div>
+    <div class="bf-rules"></div>
+    <label class="bf-ck"><input type="checkbox" class="bf-ext" checked /> Keep the file extension (rules change only the name before the dot)</label>
+  </section>
+  <section class="panel">
+    <h3>3. Preview</h3>
+    <p class="bf-sum" aria-live="polite">No files yet.</p>
+    <div class="bf-scroll"><table class="bf-tab"><thead><tr><th>Old name</th><th>New name</th></tr></thead><tbody class="bf-rows"></tbody></table></div>
+    <div class="bf-btns"><button type="button" class="bf-zip">Download renamed copies as ZIP</button><button type="button" class="bf-folder" hidden>Save renamed copies into a folder</button></div>
+    <p class="bf-msg" aria-live="polite"></p>
+  </section>
+  <p class="bf-fine">Characters Windows does not allow in names (\ / : * ? " &lt; &gt; |) become an underscore. Nothing leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bf .panel { padding: 16px; }
+  .bf h3 { font-size: 16px; margin: 0 0 10px; }
+  .bf-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .bf button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .bf .bf-zip { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .bf button:disabled { opacity: .5; cursor: not-allowed; }
+  .bf-add { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .bf label { font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+  .bf-ck { display: flex !important; gap: 8px; align-items: center; margin-top: 10px; }
+  .bf input:not([type="file"]):not([type="checkbox"]), .bf select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bf input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .bf-rule { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 10px; }
+  .bf-rule h4 { margin: 0 0 8px; font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+  .bf-rule h4 span { display: flex; gap: 4px; }
+  .bf-rule h4 button { min-height: 36px; padding: 2px 10px; }
+  .bf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .bf-grid .bf-ck { margin: 0; }
+  .bf-scroll { overflow-x: auto; max-height: 420px; overflow-y: auto; margin-top: 8px; }
+  .bf-tab { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .bf-tab th, .bf-tab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .bf-tab tr.clash td:nth-child(2) { color: #b00020; font-weight: 700; }
+  .bf-help, .bf-fine, .bf-sum { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .bf-msg { font-size: 14px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { applyRules, findClashes, splitExt, type Rule, type Item } from '../../lib/gaps/batch-file-renamer';
+  import { readExif } from '../../lib/gaps/exif-viewer';
+  import { cleanZipPath } from '../../lib/gaps/zip-maker';
+  const root = document.querySelector('.bf') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  let files: { file: File; dir: string; taken: Date | null }[] = [];
+  type R = { kind: string; v: Record<string, string | boolean> };
+  let rules: R[] = [];
+  const msg = $('.bf-msg');
+  const fi = $<HTMLInputElement>('.bf-files'), di = $<HTMLInputElement>('.bf-dir');
+
+  function exifDate(s: unknown): Date | null {
+    const m = typeof s === 'string' && s.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+  }
+  async function add(inp: HTMLInputElement) {
+    const list = [...(inp.files || [])]; inp.value = '';
+    for (const f of list) {
+      const rel = cleanZipPath((f as any).webkitRelativePath || ''); const dir = rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/') + 1) : '';
+      let taken: Date | null = null;
+      if (/\.(jpe?g|tiff?|png|webp|heic|heif)$/i.test(f.name)) { try { const b = new Uint8Array(await f.slice(0, 262144).arrayBuffer()); const r = readExif(b); taken = exifDate(r.tags.DateTimeOriginal || r.tags.DateTimeDigitized); } catch { /* no date */ } }
+      files.push({ file: f, dir, taken });
+    }
+    render();
+  }
+  $('.bf-addf').addEventListener('click', () => fi.click()); $('.bf-addd').addEventListener('click', () => di.click());
+  fi.addEventListener('change', () => add(fi)); di.addEventListener('change', () => add(di));
+  $('.bf-clear').addEventListener('click', () => { files = []; msg.textContent = ''; render(); });
+
+  const defs: Record<string, { title: string; fields: [string, string, string, string?][] }> = {
+    replace: { title: 'Find and replace', fields: [['find', 'text', 'Find'], ['with', 'text', 'Replace with'], ['regex', 'check', 'Use a regular expression'], ['ignoreCase', 'check', 'Ignore capital letters']] },
+    prefix: { title: 'Add text at the start', fields: [['text', 'text', 'Text']] },
+    suffix: { title: 'Add text at the end', fields: [['text', 'text', 'Text']] },
+    number: { title: 'Numbering', fields: [['start', 'number', 'Start at'], ['step', 'number', 'Step'], ['pad', 'number', 'Digits (padding)'], ['where', 'select:start=At the start|end=At the end', 'Put number'], ['sep', 'text', 'Separator']] },
+    case: { title: 'Change case', fields: [['mode', 'select:lower=lowercase|upper=UPPERCASE|title=Title Case|sentence=Sentence case', 'Case']] },
+    date: { title: 'Add a date', fields: [['source', 'select:modified=File modified date|taken=Photo taken date (else modified)', 'Date from'], ['format', 'text', 'Format (YYYY MM DD HH mm ss)'], ['where', 'select:start=At the start|end=At the end', 'Put date'], ['sep', 'text', 'Separator']] },
+  };
+  const initial: Record<string, Record<string, string | boolean>> = {
+    replace: { find: '', with: '', regex: false, ignoreCase: false }, prefix: { text: '' }, suffix: { text: '' },
+    number: { start: '1', step: '1', pad: '3', where: 'end', sep: '_' }, case: { mode: 'lower' },
+    date: { source: 'modified', format: 'YYYY-MM-DD', where: 'start', sep: '_' },
+  };
+  function drawRules() {
+    const box = $('.bf-rules'); box.textContent = '';
+    rules.forEach((r, i) => {
+      const d = defs[r.kind]; const card = document.createElement('div'); card.className = 'bf-rule';
+      const h = document.createElement('h4'); const t = document.createElement('strong'); t.textContent = (i + 1) + '. ' + d.title; h.append(t);
+      const ctl = document.createElement('span');
+      const mk = (label: string, fn: () => void, dis = false) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = dis; b.addEventListener('click', fn); ctl.append(b); };
+      mk('Up', () => { [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]]; drawRules(); render(); }, i === 0);
+      mk('Down', () => { [rules[i + 1], rules[i]] = [rules[i], rules[i + 1]]; drawRules(); render(); }, i === rules.length - 1);
+      mk('Remove', () => { rules.splice(i, 1); drawRules(); render(); }); h.append(ctl); card.append(h);
+      const g = document.createElement('div'); g.className = 'bf-grid';
+      d.fields.forEach(([key, type, label]) => {
+        const l = document.createElement('label'); let el: HTMLInputElement | HTMLSelectElement;
+        if (type === 'check') { l.className = 'bf-ck'; el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!r.v[key]; el.addEventListener('change', () => { r.v[key] = (el as HTMLInputElement).checked; render(); }); l.append(el, document.createTextNode(' ' + label)); }
+        else {
+          l.append(document.createTextNode(label));
+          if (type.startsWith('select:')) { el = document.createElement('select'); type.slice(7).split('|').forEach((o) => { const [v, n] = o.split('='); const op = document.createElement('option'); op.value = v; op.textContent = n; el.append(op); }); el.value = String(r.v[key]); }
+          else { el = document.createElement('input'); el.type = type; if (type === 'number') (el as HTMLInputElement).step = '1'; el.value = String(r.v[key]); el.spellcheck = false; }
+          el.addEventListener('input', () => { r.v[key] = el.value; render(); }); l.append(el);
+        }
+        g.append(l);
+      });
+      card.append(g); box.append(card);
+    });
+  }
+  $('.bf-addrule').addEventListener('click', () => { const k = $<HTMLSelectElement>('.bf-type').value; rules.push({ kind: k, v: { ...initial[k] } }); drawRules(); render(); });
+  $<HTMLInputElement>('.bf-ext').addEventListener('change', render);
+
+  let names: string[] = [];
+  function compute(): { out: string; error?: string }[] {
+    // A rule needs per-file dates, so apply rules one by one keeping the list of dates per file.
+    const keep = $<HTMLInputElement>('.bf-ext').checked;
+    const rl: Rule[] = rules.map((r) => {
+      const v = r.v;
+      if (r.kind === 'replace') return { type: 'replace', find: String(v.find), with: String(v.with), regex: !!v.regex, ignoreCase: !!v.ignoreCase };
+      if (r.kind === 'prefix' || r.kind === 'suffix') return { type: r.kind, text: String(v.text) } as Rule;
+      if (r.kind === 'number') return { type: 'number', start: +v.start || 0, step: Number.isFinite(+v.step) ? +v.step : 1, pad: Math.max(1, Math.min(10, +v.pad || 1)), where: v.where as 'start', sep: String(v.sep) };
+      if (r.kind === 'case') return { type: 'case', mode: v.mode as 'lower' };
+      return { type: 'date', where: v.where as 'start', format: String(v.format), sep: String(v.sep) };
+    });
+    const exts = files.map((f) => (keep ? splitExt(f.file.name).ext : ''));
+    let cur = files.map((f) => (keep ? splitExt(f.file.name).base : f.file.name));
+    let error: string | undefined;
+    let i = 0;
+    while (i < rl.length) {
+      const r = rl[i];
+      let dates: (Date | null)[] | undefined;
+      if (r.type === 'date') { const src = rules[i].v.source; dates = files.map((f) => (src === 'taken' && f.taken ? f.taken : new Date(f.file.lastModified))); }
+      const res = applyRules(cur.map((n, k) => ({ name: n, date: dates ? dates[k] : null })), [r], false);
+      cur = res.map((x) => x.out); if (res[0]?.error) error = res[0].error; i++;
+    }
+    return cur.map((c, k) => ({ out: (c.trim() || 'file') + exts[k], error }));
+  }
+  function render() {
+    const tb = $('.bf-rows'); tb.textContent = '';
+    const res = files.length ? compute() : [];
+    names = res.map((r, i) => files[i].dir + r.out);
+    const clash = findClashes(names);
+    res.forEach((r, i) => {
+      const tr = document.createElement('tr'); if (clash.has(i)) tr.className = 'clash';
+      const a = document.createElement('td'); a.textContent = files[i].dir + files[i].file.name;
+      const b = document.createElement('td'); b.textContent = names[i] + (clash.has(i) ? '  (clash: same name as another file)' : ''); tr.append(a, b); tb.append(tr);
+    });
+    const bad = res.find((r) => r.error);
+    $('.bf-sum').textContent = !files.length ? 'No files yet.' : files.length + ' file' + (files.length === 1 ? '' : 's') + '. ' + (bad ? bad.error + ' ' : '') + (clash.size ? clash.size + ' share a name: change the rules until none are flagged.' : 'No clashes.');
+    const dis = !files.length || clash.size > 0; ($('.bf-zip') as HTMLButtonElement).disabled = dis; ($('.bf-folder') as HTMLButtonElement).disabled = dis;
+  }
+  if ((window as any).showDirectoryPicker) $('.bf-folder').removeAttribute('hidden');
+  $('.bf-zip').addEventListener('click', async () => {
+    const { Zip, ZipPassThrough } = await import('fflate'); const parts: BlobPart[] = []; let failed = false;
+    const zip = new Zip((err, chunk) => { if (err) failed = true; else parts.push(chunk as Uint8Array<ArrayBuffer>); });
+    msg.textContent = 'Working...';
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const e = new ZipPassThrough(names[i]); zip.add(e); const rd = files[i].file.stream().getReader();
+        for (;;) { const { done, value } = await rd.read(); if (done) break; e.push(value, false); }
+        e.push(new Uint8Array(0), true);
+      }
+      zip.end(); if (failed) throw new Error('zip');
+      const u = URL.createObjectURL(new Blob(parts, { type: 'application/zip' })); const a = document.createElement('a'); a.href = u; a.download = 'renamed-files.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      msg.textContent = 'Downloaded renamed-files.zip.';
+    } catch { msg.textContent = 'Could not make the ZIP.'; }
+  });
+  $('.bf-folder').addEventListener('click', async () => {
+    try {
+      const dir = await (window as any).showDirectoryPicker({ mode: 'readwrite' });
+      for (let i = 0; i < files.length; i++) {
+        let h = dir; const parts = names[i].split('/'); const fn = parts.pop() as string;
+        for (const d of parts) h = await h.getDirectoryHandle(d, { create: true });
+        const fh = await h.getFileHandle(fn, { create: true }); const w = await fh.createWritable(); await files[i].file.stream().pipeTo(w);
+      }
+      msg.textContent = 'Saved ' + files.length + ' renamed copies into the folder.';
+    } catch { msg.textContent = 'Nothing was saved (cancelled or not allowed).'; }
+  });
+  render();
+</script>

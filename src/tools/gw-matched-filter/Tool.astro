@@ -1,0 +1,218 @@
+---
+// #T1827 GW matched filter: TaylorF2 template, detector noise curves, optimal SNR, horizon distance, and an FFT matched filter on simulated noise
+// with a chirp-mass search. Runs in the browser (the filter in a Web Worker); nothing is uploaded. Example systems are made up.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { NOISE_INFO } from '../../lib/sci/gw-matched-filter';
+const customExample = '# frequency (Hz), amplitude spectral density (1/sqrt(Hz))\n10\t2e-22\n20\t2.5e-23\n50\t6e-24\n100\t4e-24\n200\t3.5e-24\n500\t6e-24\n1000\t1.2e-23\n3000\t5e-23';
+---
+<div class="ax gmc">
+  <div class="ax-card">
+    <h2>Binary and detector</h2>
+    <div class="ax-grid">
+      <label>Example <select class="gm-pre"></select></label>
+      <label>Mass 1 (solar masses) <input class="gm-m1" inputmode="decimal" value="36" /></label>
+      <label>Mass 2 (solar masses) <input class="gm-m2" inputmode="decimal" value="29" /></label>
+      <label>Redshift z (0 = nearby) <input class="gm-z" inputmode="decimal" value="0" /></label>
+      <label class="gm-dw">Distance (Mpc) <input class="gm-d" inputmode="decimal" value="410" /></label>
+      <label>Start frequency (Hz) <input class="gm-fl" inputmode="decimal" value="20" /></label>
+      <label>Detector noise <select class="gm-n">{NOISE_INFO.map((n) => <option value={n.id}>{n.name}</option>)}</select></label>
+      <label>Source orientation <select class="gm-o"><option value="opt">Best case: face-on, overhead</option><option value="avg">Average over sky and orientation (×0.4)</option><option value="custom">My own: inclination and antenna factors</option></select></label>
+    </div>
+    <div class="ax-grid gm-ow" style="margin-top:10px" hidden>
+      <label>Inclination (degrees) <input class="gm-inc" inputmode="decimal" value="60" /></label>
+      <label>Antenna F+ <input class="gm-fp" inputmode="decimal" value="0.8" /></label>
+      <label>Antenna F× <input class="gm-fx" inputmode="decimal" value="0.3" /></label>
+    </div>
+    <p class="ax-help gm-nnote"></p>
+    <div class="gm-cw" hidden>
+      <label>Noise curve: frequency (Hz), ASD (1/√Hz) <textarea class="gm-cin" rows="6" spellcheck="false">{customExample}</textarea></label>
+      <DataFile target=".gm-cin" maxMB={5} maxCols={4} maxRows={20000} />
+    </div>
+    <h3>Template</h3>
+    <div class="ax-grid">
+      <label>Phasing accuracy <select class="gm-ord"><option value="0">Newtonian (0PN)</option><option value="2">1PN</option><option value="3">1.5PN</option><option value="4">2PN</option><option value="5">2.5PN</option><option value="6">3PN</option><option value="7" selected>3.5PN</option></select></label>
+      <label>Spin of body 1 (aligned, −1 to 1) <input class="gm-c1" inputmode="decimal" value="0" /></label>
+      <label>Spin of body 2 (aligned, −1 to 1) <input class="gm-c2" inputmode="decimal" value="0" /></label>
+      <label>Detection threshold (SNR) <input class="gm-thr" inputmode="decimal" value="8" /></label>
+    </div>
+    <p class="ax-help">Masses are the source's own; with a redshift they are multiplied by 1 + z and the distance comes from the redshift (flat ΛCDM, H₀ = 70, Ωm = 0.3). The template is the frequency-domain TaylorF2 inspiral, which stops at the innermost stable orbit; the merger and ringdown are not in it. The example systems are made up.</p>
+    <p class="ax-err gm-err" hidden></p>
+  </div>
+
+  <div class="ax-card gm-out">
+    <h2>Signal-to-noise</h2>
+    <p class="ax-big gm-big"></p>
+    <dl class="ax-facts gm-facts"></dl>
+    <canvas class="ax-fig gm-fig1" style="margin-top:12px"></canvas>
+    <canvas class="ax-fig gm-fig2" style="margin-top:10px"></canvas>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small gm-csv">Download the spectra (CSV)</button></div>
+  </div>
+
+  <div class="ax-card gm-fc">
+    <h2>Matched filter on simulated noise</h2>
+    <p class="ax-help" style="margin-top:0">Builds a stretch of noise coloured like the detector, hides the signal above in it, then filters with the template at the same masses (a copy placed at every time) and with a grid of chirp masses.</p>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>Random seed <input class="gm-seed" inputmode="numeric" value="1" /></label>
+      <label>Chirp-mass search, ± % <input class="gm-span" inputmode="decimal" value="15" /></label>
+      <label class="ax-check" style="align-self:end"><input type="checkbox" class="gm-add" checked /> Add the noise</label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small gm-run">Run the matched filter</button>
+      <button type="button" class="btn secondary small gm-new">Draw new noise</button>
+      <button type="button" class="btn secondary small gm-stop" hidden>Stop</button>
+      <span class="ax-help gm-status" style="margin:0"></span>
+    </div>
+    <p class="ax-err gm-ferr" hidden></p>
+    <div class="gm-fout" hidden>
+      <p class="ax-big gm-fbig"></p>
+      <dl class="ax-facts gm-ffacts"></dl>
+      <canvas class="ax-fig gm-fig3" style="margin-top:12px"></canvas>
+      <canvas class="ax-fig gm-fig4" style="margin-top:10px"></canvas>
+      <canvas class="ax-fig gm-fig5" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small gm-fcsv">Download the SNR series and search (CSV)</button></div>
+    </div>
+    <p class="ax-help">Next steps: see how the frequency and strain rise with the <a href="/science/gw-chirp/">gravitational wave chirp</a> calculator, or follow the orbit of the final plunge with the <a href="/science/schwarzschild-orbits/">Schwarzschild orbits</a> tool. The matched filter assumes Gaussian noise that does not change over the segment; real data have glitches, and real searches also vary the spins and the second mass.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as G from '../../lib/sci/gw-matched-filter';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv, parseTable } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.gmc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const factRows = (fs: HTMLElement[]) => fs.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent!] as [string, string]);
+  const PRE = [
+    { name: 'GW150914-like: 36 + 29 solar masses at 410 Mpc', m1: 36, m2: 29, z: 0, d: 410, fl: 20, n: 'aligo' },
+    { name: 'Neutron-star pair: 1.4 + 1.4 at 100 Mpc (from 25 Hz)', m1: 1.4, m2: 1.4, z: 0, d: 100, fl: 25, n: 'aligo' },
+    { name: 'Heavy black holes: 80 + 70 at 1000 Mpc', m1: 80, m2: 70, z: 0, d: 1000, fl: 15, n: 'aligo' },
+    { name: 'Third generation: 30 + 30 at z = 2, Einstein Telescope-like', m1: 30, m2: 30, z: 2, d: 0, fl: 5, n: 'et' },
+    { name: 'Textbook: 10 + 10 at 100 Mpc in flat noise', m1: 10, m2: 10, z: 0, d: 100, fl: 20, n: 'white' },
+  ];
+  sel('.gm-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))));
+  let figs: Figure[] = [], report: Section[] = [], specRows: (string | number)[][] = [], fFigs: Figure[] = [], fReport: Section[] = [], fRows: (string | number)[][] = [];
+  let worker: Worker | null = null, running = false;
+  const fmt = (x: number) => sig(x, 3);
+
+  type S = { setup: G.Setup; m1: number; m2: number; z: number; D: number; noiseId: G.NoiseId; rows: [number, number][]; orient: number; mc: number };
+  function read(): S | string {
+    const m1 = num(inp('.gm-m1').value), m2 = num(inp('.gm-m2').value), z = num(inp('.gm-z').value || '0'), fl = num(inp('.gm-fl').value), c1 = num(inp('.gm-c1').value), c2 = num(inp('.gm-c2').value);
+    if (!(m1 >= 0.1 && m1 <= 1e4) || !(m2 >= 0.1 && m2 <= 1e4)) return 'Masses: type numbers between 0.1 and 10000 solar masses.';
+    if (!(z >= 0 && z <= 20)) return 'Redshift: type 0 (nearby) or a number up to 20.';
+    let D = num(inp('.gm-d').value); if (z > 0) D = G.lumDist(z); else if (!(D > 0 && D < 1e6)) return 'Distance: type a number of megaparsecs greater than 0.';
+    if (!(fl >= 1 && fl <= 2000)) return 'Start frequency: type a number between 1 and 2000 Hz.';
+    if (!(Math.abs(c1) <= 1 && Math.abs(c2) <= 1)) return 'Spins: type numbers between −1 and 1.';
+    const noiseId = sel('.gm-n').value as G.NoiseId; let rows: [number, number][] = [];
+    if (noiseId === 'custom') rows = parseTable(inp('.gm-cin').value).map((r) => [num(r[0]), num(r[1])] as [number, number]).filter((r) => Number.isFinite(r[0]) && Number.isFinite(r[1]));
+    const noise = G.noiseFrom(noiseId, rows); if (typeof noise === 'string') return noise;
+    let orient = 1; const o = sel('.gm-o').value;
+    if (o === 'avg') orient = 0.4; else if (o === 'custom') { const inc = num(inp('.gm-inc').value), fp = num(inp('.gm-fp').value), fx = num(inp('.gm-fx').value); if (![inc, fp, fx].every(Number.isFinite)) return 'Orientation: type the inclination and both antenna factors as numbers.'; orient = G.orientation(inc, fp, fx); }
+    const bin = { m1: m1 * (1 + z), m2: m2 * (1 + z), chi1: c1, chi2: c2, order: +sel('.gm-ord').value };
+    return { setup: { bin, noise, flow: fl, orient, D }, m1, m2, z, D, noiseId, rows, orient, mc: G.chirpMass(bin.m1, bin.m2) };
+  }
+
+  function calc() {
+    const err = q('.gm-err'), out = q('.gm-out');
+    const s = read();
+    if (typeof s === 'string') { err.textContent = s; err.hidden = false; out.hidden = true; report = []; return; }
+    const { setup } = s, M = G.total(setup.bin), fisco = G.fIsco(M);
+    if (!(fisco > setup.flow * 1.02)) { err.textContent = `This binary reaches its innermost stable orbit at ${fmt(fisco)} Hz, below the start frequency of ${setup.flow} Hz, so there is no inspiral in the band. Lower the start frequency or the masses.`; err.hidden = false; out.hidden = true; report = []; return; }
+    err.hidden = true; out.hidden = false;
+    const rho = G.optimalSnr(setup), thr = Math.max(num(inp('.gm-thr').value), 0.1) || 8, dur = G.durationLO(setup);
+    const eta = setup.bin.m1 * setup.bin.m2 / (M * M), hz = G.horizon({ ...setup, D: 1 }, thr), zh = G.horizonRedshift({ ...setup, bin: { ...setup.bin, m1: s.m1, m2: s.m2 } }, thr);
+    q('.gm-big').textContent = `Optimal SNR ${fmt(rho)}: ${rho >= thr ? 'detectable' : 'below the threshold'} (threshold ${fmt(thr)})`;
+    const facts = [
+      fact('Chirp mass', `${fmt(s.mc)} M☉`, s.z > 0 ? 'in the detector frame, (1 + z) times the source value' : 'sets the chirp'),
+      fact('Total mass, η', `${fmt(M)} M☉, η = ${fmt(eta)}`, `mass ratio ${fmt(Math.min(setup.bin.m1, setup.bin.m2) / Math.max(setup.bin.m1, setup.bin.m2))}`),
+      fact('Last stable orbit', `${fmt(fisco)} Hz`, 'the template stops here'),
+      fact('Time in band', `${fmt(dur)} s`, `from ${setup.flow} Hz, leading order`),
+      fact('Distance used', `${fmt(s.D)} Mpc`, s.z > 0 ? `luminosity distance at z = ${s.z}` : 'luminosity distance'),
+      fact('Horizon distance', `${fmt(hz)} Mpc`, `where this signal would reach SNR ${fmt(thr)} (same orientation)`),
+      fact('Horizon redshift', zh === null ? 'above 100' : fmt(zh), 'for these source-frame masses, SNR at the threshold'),
+    ];
+    q('.gm-facts').replaceChildren(...facts);
+    const fHi = Math.min(Math.max(fisco * 3, 400), 6000), fr = Array.from({ length: 160 }, (_, i) => 1 * Math.pow(fHi / 1, i / 159));
+    const noise = setup.noise, Mc = s.mc;
+    const hn = fr.map((f) => Math.sqrt(f * noise(f))), keepN = fr.filter((_, i) => Number.isFinite(hn[i]) && hn[i] > 0 && hn[i] < 1e-10);
+    const hnK = hn.filter((v) => Number.isFinite(v) && v > 0 && v < 1e-10);
+    const fs = Array.from({ length: 60 }, (_, i) => setup.flow * Math.pow(fisco / setup.flow, i / 59)), hc = fs.map((f) => 2 * f * (setup.orient ?? 1) * G.ampF2(f, Mc, s.D));
+    const c1 = chartFigure({ w: 380, h: 270, xLog: true, yLog: true, xLabel: 'Frequency (Hz)', yLabel: 'dimensionless strain', legend: 'below', series: [
+      { name: 'Detector noise √(f S)', x: keepN, y: hnK, mode: 'line', width: 2 }, { name: 'Signal 2f|h(f)|', x: fs, y: hc, mode: 'line', width: 2 }] }, 'Detector noise and the strength of the signal against frequency; where the signal is above the noise it can be detected');
+    const fc = Array.from({ length: 80 }, (_, i) => setup.flow * Math.pow(fisco / setup.flow, i / 79)), cum = G.cumulativeSnr(setup, fc);
+    const c2 = chartFigure({ w: 380, h: 230, xLog: true, xLabel: 'Frequency (Hz)', yLabel: 'accumulated SNR', legend: 'none', series: [{ name: 'SNR', x: fc, y: cum, mode: 'line', width: 2 }] }, 'Signal-to-noise ratio gathered from the start frequency up to each frequency');
+    paint(q<HTMLCanvasElement>('.gm-fig1'), c1); paint(q<HTMLCanvasElement>('.gm-fig2'), c2); figs = [c1, c2];
+    specRows = [['f_Hz', 'noise_sqrt_fS', 'signal_2f_h', 'accumulated_snr'], ...fc.map((f, i) => [+f.toPrecision(6), +Math.sqrt(f * noise(f)).toPrecision(6), +(2 * f * (setup.orient ?? 1) * G.ampF2(f, Mc, s.D)).toPrecision(6), +cum[i].toPrecision(6)])];
+    report = [{ title: q('.gm-big').textContent!, text: [`${fmt(s.m1)} + ${fmt(s.m2)} solar masses${s.z > 0 ? ` at z = ${s.z}` : ''}, ${sel('.gm-n').selectedOptions[0].textContent}, start ${setup.flow} Hz, TaylorF2 phasing to ${sel('.gm-ord').selectedOptions[0].textContent}.`], facts: factRows(facts as unknown as HTMLElement[]), figure: c1 }, { title: 'Accumulated SNR', figure: c2 }];
+    const info = G.NOISE_INFO.find((n) => n.id === s.noiseId); q('.gm-nnote').textContent = info?.note ?? '';
+  }
+
+  function stop() { worker?.terminate(); worker = null; running = false; q('.gm-stop').hidden = true; q('.gm-run').toggleAttribute('disabled', false); }
+  function run() {
+    const s = read(), err = q('.gm-ferr');
+    if (typeof s === 'string') { err.textContent = s; err.hidden = false; q('.gm-fout').hidden = true; return; }
+    const seed = Math.round(num(inp('.gm-seed').value)), span = num(inp('.gm-span').value);
+    if (!Number.isFinite(seed)) { err.textContent = 'Random seed: type a whole number.'; err.hidden = false; return; }
+    if (!(span >= 0 && span <= 50)) { err.textContent = 'Chirp-mass search: type a width between 0 and 50 percent.'; err.hidden = false; return; }
+    stop(); err.hidden = true; running = true; q('.gm-stop').hidden = false; q('.gm-run').toggleAttribute('disabled', true);
+    q('.gm-status').textContent = 'Filtering…';
+    worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (ev: MessageEvent<{ result?: G.FilterResult; error?: string }>) => {
+      stop(); q('.gm-status').textContent = '';
+      if (ev.data.error) { err.textContent = ev.data.error; err.hidden = false; q('.gm-fout').hidden = true; return; }
+      show(ev.data.result!, s);
+    };
+    worker.onerror = () => { stop(); q('.gm-status').textContent = ''; err.textContent = 'The filter could not run in this browser.'; err.hidden = false; };
+    worker.postMessage({ bin: s.setup.bin, D: s.D, noiseId: s.noiseId, rows: s.rows, flow: s.setup.flow, orient: s.orient, seed, addNoise: inp('.gm-add').checked, gridSpan: span / 100, gridN: span > 0 ? 31 : 1 });
+  }
+  function show(r: G.FilterResult, s: S) {
+    q('.gm-fout').hidden = false;
+    const add = inp('.gm-add').checked, found = Math.abs(r.peak.t - r.tc) < 0.05, mcErr = (r.bestMc / r.trueMc - 1) * 100;
+    q('.gm-fbig').textContent = `Peak SNR ${fmt(r.peak.snr)} at t = ${r.peak.t.toFixed(2)} s (the signal merges at ${r.tc.toFixed(2)} s): ${found ? 'found' : 'not at the injected time'}`;
+    const facts = [
+      fact('Peak matched-filter SNR', fmt(r.peak.snr), `optimal (noise-free) value ${fmt(r.expected)}; the noise adds a spread of about ±1`),
+      fact('Recovered chirp mass', `${fmt(r.bestMc)} M☉`, `injected ${fmt(r.trueMc)}; difference ${mcErr >= 0 ? '+' : ''}${mcErr.toFixed(2)} %`),
+      fact('Segment', `${fmt(r.T)} s at ${r.fs} Hz`, `${r.N.toLocaleString('en')} samples; ${add ? 'coloured Gaussian noise, seed ' + inp('.gm-seed').value : 'no noise added'}`),
+    ];
+    q('.gm-ffacts').replaceChildren(...facts);
+    const c3 = chartFigure({ w: 380, h: 220, xLabel: 'Time (s)', yLabel: 'whitened strain (noise σ = 1)', legend: 'none', series: [{ name: 'Whitened data', x: r.tWhite, y: r.white, mode: 'line', width: 1 }] }, 'Whitened data: the signal is hidden in the noise');
+    const c4 = chartFigure({ w: 380, h: 220, xLabel: 'Time (s)', yLabel: 'matched-filter SNR', legend: 'none', series: [{ name: 'SNR', x: r.tSnr, y: r.snr, mode: 'line', width: 1.5 }], marks: [{ kind: 'vline', at: r.tc, dash: [4, 4] }, { kind: 'hline', at: 8, dash: [4, 4] }] }, 'Matched-filter SNR against time, with a clear peak at the merger time');
+    const c5 = chartFigure({ w: 380, h: 220, xLabel: 'Trial chirp mass (solar masses)', yLabel: 'peak SNR', legend: 'none', series: [{ name: 'Peak SNR', x: r.gridMc, y: r.gridSnr, mode: 'both', marker: 'circle', size: 2.5, width: 1.5 }], marks: [{ kind: 'vline', at: r.trueMc, dash: [4, 4] }] }, 'Peak SNR against trial chirp mass; the dashed line is the true value');
+    paint(q<HTMLCanvasElement>('.gm-fig3'), c3); paint(q<HTMLCanvasElement>('.gm-fig4'), c4); paint(q<HTMLCanvasElement>('.gm-fig5'), c5); fFigs = [c3, c4, c5];
+    fRows = [['time_s', 'snr'], ...r.tSnr.map((t, i) => [+t.toFixed(5), +r.snr[i].toPrecision(6)]), [], ['trial_chirp_mass', 'peak_snr'], ...r.gridMc.map((m, i) => [+m.toPrecision(8), +r.gridSnr[i].toPrecision(6)])];
+    fReport = [{ title: q('.gm-fbig').textContent!, facts: factRows(facts as unknown as HTMLElement[]), figure: c4 }, { title: 'Whitened data', figure: c3 }, { title: 'Chirp-mass search', figure: c5 }];
+    void s;
+  }
+
+  function applyPreset() {
+    const p = PRE[+sel('.gm-pre').value];
+    inp('.gm-m1').value = String(p.m1); inp('.gm-m2').value = String(p.m2); inp('.gm-z').value = String(p.z); if (p.d) inp('.gm-d').value = String(p.d); inp('.gm-fl').value = String(p.fl); sel('.gm-n').value = p.n;
+    inp('.gm-c1').value = '0'; inp('.gm-c2').value = '0'; sync();
+  }
+  function sync() { q('.gm-cw').hidden = sel('.gm-n').value !== 'custom'; q('.gm-ow').hidden = sel('.gm-o').value !== 'custom'; q('.gm-dw').hidden = num(inp('.gm-z').value) > 0; }
+  const live = ['.gm-m1', '.gm-m2', '.gm-z', '.gm-d', '.gm-fl', '.gm-inc', '.gm-fp', '.gm-fx', '.gm-c1', '.gm-c2', '.gm-thr', '.gm-cin'];
+  live.forEach((c) => q(c).addEventListener('input', () => { sync(); calc(); }));
+  ['.gm-n', '.gm-o', '.gm-ord'].forEach((c) => sel(c).addEventListener('change', () => { sync(); calc(); }));
+  sel('.gm-pre').addEventListener('change', () => { applyPreset(); calc(); run(); });
+  q('.gm-run').addEventListener('click', run);
+  q('.gm-new').addEventListener('click', () => { inp('.gm-seed').value = String(Math.round(num(inp('.gm-seed').value) || 0) + 1); run(); });
+  q('.gm-stop').addEventListener('click', () => { stop(); q('.gm-status').textContent = 'Stopped.'; });
+  q('.gm-csv').addEventListener('click', () => save(new Blob([csv(specRows)], { type: 'text/csv' }), 'gw-snr-spectra.csv', 'text/csv'));
+  q('.gm-fcsv').addEventListener('click', () => save(new Blob([csv(fRows)], { type: 'text/csv' }), 'gw-matched-filter.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.gm-out').hidden) { paint(q<HTMLCanvasElement>('.gm-fig1'), figs[0]); paint(q<HTMLCanvasElement>('.gm-fig2'), figs[1]); } if (fFigs.length && !q('.gm-fout').hidden) fFigs.forEach((f, i) => paint(q<HTMLCanvasElement>('.gm-fig' + (3 + i)), f)); });
+  sync(); calc(); run();
+  wireDownloads(q('.dl'), () => ({ title: 'GW matched filter', subtitle: q('.gm-big').textContent ?? '', file: 'gw-matched-filter', sections: [...report, ...fReport] }));
+</script>
+
+<style is:inline>
+  .gmc .ax-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+  .gmc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .gmc a { color: var(--accent); }
+  .gmc .gm-cin { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+</style>

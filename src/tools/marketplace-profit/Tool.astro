@@ -1,0 +1,101 @@
+---
+// #T1409 Marketplace Profit. Maths in src/lib/gaps/marketplace-profit.ts.
+---
+<div class="tool-ui mp">
+  <section class="panel">
+    <h3>Fees (type the ones your marketplace charges)</h3>
+    <label>Start from an example
+      <select data-k="preset">
+        <option value="">Blank</option>
+        <option value="a">Example only: 10% commission + 20 fixed fee + 2% payment fee</option>
+        <option value="b">Example only: same, with 18% tax on the fees (GST style)</option>
+      </select>
+    </label>
+    <p class="mp-help">The examples are made-up numbers to show how it works, not any real marketplace's rates. Fees change often: copy the numbers from your seller dashboard or fee page.</p>
+    <div class="mp-row mp-gap">
+      <label>Commission (% of price) <input data-k="commissionPct" inputmode="decimal" value="10" /></label>
+      <label>Fixed fee per order <input data-k="fixedFee" inputmode="decimal" value="20" /></label>
+      <label>Payment fee (% of price) <input data-k="paymentPct" inputmode="decimal" value="2" /></label>
+      <label>Tax on the fees (%) <input data-k="feeTaxPct" inputmode="decimal" value="18" /></label>
+    </div>
+    <p class="mp-help">Tax on fees is what is added on top of the fees themselves (for example GST on commission). Leave 0 if none.</p>
+  </section>
+  <section class="panel">
+    <h3>Your sale</h3>
+    <div class="mp-row">
+      <label>Selling price (before sales tax) <input data-k="price" inputmode="decimal" value="1000" /></label>
+      <label>Product cost per unit <input data-k="cost" inputmode="decimal" value="400" /></label>
+      <label>Shipping you pay per order <input data-k="shipping" inputmode="decimal" value="60" /></label>
+      <label>Ad cost per order <input data-k="adCost" inputmode="decimal" value="30" /></label>
+      <label>Returns (% of orders) <input data-k="returnsPct" inputmode="decimal" value="0" /></label>
+      <label>Money lost on each return <input data-k="returnLoss" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="mp-help">Money lost on each return: return shipping, fees the marketplace keeps and any stock you cannot resell. A returned order earns nothing, so profit is averaged over all orders.</p>
+    <div class="mp-row mp-gap">
+      <label>Target margin % (profit / price) <input data-k="target" inputmode="decimal" value="20" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="mp-big mp-main"></p>
+    <div class="mp-scroll"><table><tbody class="mp-rows"></tbody></table></div>
+    <p class="mp-help mp-say"></p>
+    <div class="mp-btns"><button type="button" class="mp-copy">Copy result</button></div>
+  </section>
+  <p class="mp-fine">Prices and costs are per order, in one currency. Margin is profit divided by the selling price. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .mp-gap { margin-top: 12px; }
+  .mp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mp .panel { padding: 16px; }
+  .mp h3 { font-size: 16px; margin: 0 0 10px; }
+  .mp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .mp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mp input, .mp select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mp input:focus, .mp select:focus { border-color: var(--accent); outline: none; }
+  .mp-help, .mp-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .mp-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .mp button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .mp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mp-scroll { overflow-x: auto; }
+  .mp table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mp th, .mp td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .mp td.num, .mp th.num { text-align: right; white-space: nowrap; }
+  .mp-bad { color: var(--bad, #b00020); }
+  .mp-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { compute, priceFor } from '../../lib/gaps/marketplace-profit';
+  const root = document.querySelector('.mp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => { const s = el(k).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-');
+  const PRESETS: Record<string, Record<string, string>> = {
+    a: { commissionPct: '10', fixedFee: '20', paymentPct: '2', feeTaxPct: '0' },
+    b: { commissionPct: '10', fixedFee: '20', paymentPct: '2', feeTaxPct: '18' },
+  };
+  let text = '';
+  const run = () => {
+    const i = { price: num('price'), cost: num('cost') || 0, commissionPct: num('commissionPct') || 0, fixedFee: num('fixedFee') || 0, paymentPct: num('paymentPct') || 0, shipping: num('shipping') || 0, adCost: num('adCost') || 0, feeTaxPct: num('feeTaxPct') || 0, returnsPct: num('returnsPct') || 0, returnLoss: num('returnLoss') || 0 };
+    const rows = q('mp-rows');
+    if (!Number.isFinite(i.price) || i.price < 0) { q('mp-main').textContent = ''; rows.innerHTML = ''; q('mp-say').textContent = 'Type the selling price to see your profit.'; text = ''; return; }
+    const r = compute(i), be = priceFor(i, 0), tp = priceFor(i, Number.isFinite(num('target')) ? num('target') : 0);
+    q('mp-main').textContent = `Profit per order ${f(r.profit)} (${f(r.marginPct, 1)}% margin)`;
+    const data: [string, string][] = [
+      ['Commission', f(r.commission)], ['Payment fee', f(r.payment)], ['Fixed fee', f(r.fixed)], ['Tax on fees', f(r.feeTax)],
+      ['All marketplace fees', f(r.totalFees)], ['Profit on a kept sale', f(r.profitKept)],
+      ...(i.returnsPct > 0 ? [['Taken off by returns', f(r.returnDrag)] as [string, string]] : []),
+      ['Profit per order (average)', f(r.profit)], ['Margin', `${f(r.marginPct, 1)}%`],
+      ['Break-even price', f(be)], [`Price for a ${f(num('target') || 0, 1)}% margin`, f(tp)],
+    ];
+    rows.innerHTML = data.map(([a, b]) => `<tr><td>${a}</td><td class="num"><strong>${b}</strong></td></tr>`).join('');
+    q('mp-say').textContent = !Number.isFinite(be) ? 'The fees and returns take more than the whole price, so no price can break even.' : !Number.isFinite(tp) ? 'That target margin is too high for these fees: no price reaches it.' : r.profit < 0 ? 'At this price you lose money on each order.' : '';
+    text = data.map(([a, b]) => `${a}: ${b}`).join('\n');
+  };
+  root.querySelectorAll('input').forEach((e) => e.addEventListener('input', run));
+  el('preset').addEventListener('input', () => { const p = PRESETS[el('preset').value]; if (p) for (const k in p) el(k).value = p[k]; run(); });
+  q('mp-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  run();
+</script>

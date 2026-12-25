@@ -1,0 +1,81 @@
+---
+// #T1189 Property tax calculator: assessed value x rate, exemptions, monthly escrow.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your property</h2>
+    <div class="mc-grid">
+      <label>Home value (market or assessed) <input data-k="value" inputmode="decimal" value="400,000" /></label>
+      <label>Assessment ratio (% of value that is taxed) <input data-k="ratio" inputmode="decimal" value="100" /></label>
+      <label>Tax rate <input data-k="rate" inputmode="decimal" value="1.2" /></label>
+      <label>The rate is quoted as <select data-k="kind"><option value="pct">percent of value (1.2 = 1.2%)</option><option value="mills">mills (12 = $12 per $1,000)</option><option value="per100">dollars per $100 of value</option></select></label>
+      <label>Exemption or homestead amount <input data-k="exempt" inputmode="decimal" value="0" /></label>
+      <label>Flat fees on the bill (garbage, school, etc.) <input data-k="fees" inputmode="decimal" value="0" /></label>
+      <label>Home insurance a year (for escrow) <input data-k="ins" inputmode="decimal" value="1,200" /></label>
+      <label>Yearly rise in taxable value (%) <input data-k="growth" inputmode="decimal" value="2" /></label>
+    </div>
+    <p class="mc-hint">No rates are built in, because they change by town, school district and year. Look yours up on the bill or the assessor's site. In the US a rate is often quoted in mills or as a percent; in Canada as a mill rate or a percent (for example "0.8%"). In the UK, council tax is a fixed yearly amount for your band (A to H), not a rate: type that amount into "flat fees" with a value of 0 to see it as monthly payments.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">An estimate from the numbers you type. Check the official source (your assessor or council) for your actual bill, caps and exemptions. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt, pct } from '../../lib/money/calcpage.ts';
+  import { propertyTax } from '../../lib/money/property-tax.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('USD');
+  mount(root, (v) => {
+    const value = v.n('value'), fees = Math.max(0, v.n('fees'));
+    if (value <= 0 && fees <= 0) return { line: 'Type your home value and tax rate above to see the yearly bill.' };
+    if (value > 1e10) return { line: 'That is a very large number. Check for an extra zero.' };
+    if (v.n('ratio') < 0 || v.n('ratio') > 100 || v.n('rate') < 0) return { line: 'The assessment ratio goes from 0 to 100, and the rate cannot be negative.' };
+    const r = propertyTax({ value, ratio: v.blank('ratio') ? 100 : v.n('ratio'), rate: v.n('rate'), kind: v.s('kind') as any, exempt: Math.max(0, v.n('exempt')), fees, insurance: Math.max(0, v.n('ins')), growth: v.n('growth'), years: 5 });
+    const rows = r.rows.map((x) => [x.year === 0 ? 'Now' : 'Year ' + x.year, $(x.value), $(x.bill), $(x.bill / 12)]);
+    return {
+      line: `Your property tax is about ${$(r.bill)} a year, or ${$(r.monthly)} a month. With insurance, a lender's escrow payment would be about ${$(r.escrow)} a month.`,
+      stats: [['Yearly property tax', $(r.bill), 'good'], ['Per month', $(r.monthly)], ['Escrow with insurance', $(r.escrow)], ['Tax as share of value', pct(r.effective, 2)], ['Same rate in mills', r.mills + ' mills']],
+      work: [['Home value', $(value)], ['Assessed value (after the ratio)', $(r.assessed)], ['Taxable after exemption', $(r.taxable)], ['Exemption saves', $(r.saved)], ['Tax plus flat fees', $(r.bill)]],
+      table: { title: 'If taxable value keeps rising and the rate stays the same', head: ['When', 'Taxable value', 'Yearly tax', 'Monthly'], rows },
+      notes: ['Escrow is the monthly amount a mortgage lender collects for tax and insurance, then pays the bills for you. Lenders may also hold a small cushion on top.', 'A mill is one tenth of a cent: 12 mills is $12 for every $1,000 of taxable value, the same as 1.2%.'],
+      copy: `Property tax: ${$(r.bill)} a year (${$(r.monthly)} a month) on ${$(value)}; taxable value ${$(r.taxable)}; escrow with insurance ${$(r.escrow)} a month.`,
+      csv: [['When', 'Taxable value', 'Yearly tax'], ...r.rows.map((x) => [x.year === 0 ? 'Now' : 'Year ' + x.year, String(x.value), String(x.bill)])], csvName: 'property-tax.csv',
+    };
+  });
+</script>

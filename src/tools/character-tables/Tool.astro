@@ -1,0 +1,206 @@
+---
+// #T2038 Character tables: point groups and small finite groups, reduce a representation, direct products, vibrations with IR and Raman activity.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cht">
+  <div class="ax-card">
+    <h2>Group</h2>
+    <div class="ax-grid">
+      <label>Crystallographic point group <select class="ct-sel"></select></label>
+      <label>Or type any point group (C5v, D4d, S8, Ih ...) <input class="ct-typed" placeholder="for example D4d" autocomplete="off" /></label>
+      <label>Or a small abstract group <select class="ct-abs"><option value="">none</option><option value="Z:n">Cyclic Z_n</option><option value="D:n">Dihedral D_n (order 2n)</option><option value="S3">S3</option><option value="S4">S4</option><option value="A4">A4</option><option value="A5">A5</option><option value="Q8">Quaternion Q8</option><option value="V4">Klein V4</option></select></label>
+      <label class="ct-nwrap">n for Z_n or D_n <input class="ct-n" inputmode="numeric" value="6" /></label>
+    </div>
+    <p class="ax-err ct-err" hidden></p>
+    <p class="ax-help ct-info"></p>
+  </div>
+
+  <div class="ax-card ct-out" hidden>
+    <h2>Character table</h2>
+    <p class="ax-big ct-big"></p>
+    <div class="ax-scroll"><table class="ct-table"></table></div>
+    <p class="ax-help ct-tnote"></p>
+    <dl class="ax-facts ct-facts"></dl>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ct-copy">Copy table</button><button type="button" class="btn secondary small ct-csv">Download table (CSV)</button></div>
+
+    <h3>Reduce a representation</h3>
+    <div class="ax-grid" style="max-width:640px"><label>Characters, one per class in the order above <input class="ct-red" placeholder="for example 3, 0, 1" /></label></div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small ct-useV">Fill with x, y, z</button><button type="button" class="btn secondary small ct-useR">Fill with rotations</button></div>
+    <p class="ax-help ct-redout" aria-live="polite"></p>
+
+    <h3>Products and squares</h3>
+    <div class="ax-grid" style="max-width:520px"><label>First <select class="ct-pa"></select></label><label>Second <select class="ct-pb"></select></label></div>
+    <p class="ax-help ct-prodout" aria-live="polite"></p>
+
+    <div class="ct-molbox">
+    <h3>Vibrations of a molecule</h3>
+    <div class="ax-grid"><label>Example <select class="ct-mol"></select></label></div>
+    <label style="display:block;margin-top:8px">Atoms in the group's standard orientation (element x y z, one per line)<textarea class="ct-atoms" rows="6" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ct-vib">Analyse vibrations</button></div>
+    <p class="ax-err ct-merr" hidden></p>
+    <div class="ct-vibout" hidden>
+      <p class="ax-big ct-vbig"></p>
+      <div class="ax-scroll"><table class="ct-vtable"></table></div>
+      <p class="ax-help ct-vnote"></p>
+      <h4>Symmetry-adapted combinations of one s orbital per atom</h4>
+      <div class="ct-salc ax-help"></div>
+    </div>
+    </div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as C from '../../lib/sci/character-tables';
+  import * as G from '../../lib/sci/groups';
+  import { isChiral, isPolar } from '../../lib/sci/pointgroup';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { wireDownloads, save, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cht')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const SYS: Record<string, string> = Object.fromEntries(C.CRYSTAL32.map((g) => [g.name, `${g.hm}, ${g.system}`]));
+  C.CRYSTAL32.forEach((g) => { const o = document.createElement('option'); o.value = g.name; o.textContent = `${g.name}  (${g.hm}, ${g.system})`; sel('.ct-sel').append(o); });
+  for (const n of ['I', 'Ih']) { const o = document.createElement('option'); o.value = n; o.textContent = `${n}  (icosahedral)`; sel('.ct-sel').append(o); }
+  let rep: { pt?: C.PointTable; abs?: C.Abstract; title: string; classNames: string[]; labels: string[]; table: C.Table; fns?: C.Functions } | null = null;
+  let copyText = '', csvText = '', report: Section[] = [];
+  const fnum = (x: number) => { if (Math.abs(x - Math.round(x)) < 1e-9) return String(Math.round(x) + 0); const s = sig(x, 4); return s; };
+  const nice = (x: number) => { for (const [v, t] of [[Math.SQRT2, '√2'], [-Math.SQRT2, '−√2'], [Math.sqrt(3), '√3'], [-Math.sqrt(3), '−√3'], [(1 + Math.sqrt(5)) / 2, 'φ'], [-(1 + Math.sqrt(5)) / 2, '−φ'], [(1 - Math.sqrt(5)) / 2, '1−φ'], [-(1 - Math.sqrt(5)) / 2, 'φ−1']] as [number, string][]) if (Math.abs(x - v) < 1e-6) return t; return fnum(x); };
+  const lab = (i: number) => rep!.labels[i];
+  const termList = (m: number[]) => { const parts = m.map((k, i) => (k ? `${k > 1 ? k : ''}${lab(i)}` : '')).filter(Boolean); return parts.length ? parts.join(' + ') : '0'; };
+
+  function pick(): { kind: 'point' | 'abs'; name: string } | string {
+    const typed = inp('.ct-typed').value.trim(), a = sel('.ct-abs').value;
+    q('.ct-nwrap').hidden = !/^(Z|D):n$/.test(a);
+    if (typed) { const p = C.parsePointGroup(typed); return p ? { kind: 'point', name: p } : `"${typed}" is not a point group I know. Try C2v, D3h, Td, Oh, C5v, D4d, S6, Ih (C, D or S with n from 1 to 12, then v, h or d).`; }
+    if (a) { const n = num(inp('.ct-n').value); if (/^(Z|D):n$/.test(a)) { if (!(Number.isInteger(n) && n >= 1 && n <= 30)) return 'For Z_n or D_n use a whole number n from 1 to 30.'; if (a[0] === 'D' && n < 2) return 'D_n needs n of 2 or more.'; return { kind: 'abs', name: `${a[0]}${n}` }; } return { kind: 'abs', name: a }; }
+    return { kind: 'point', name: sel('.ct-sel').value };
+  }
+  function build(): string {
+    const p = pick(); if (typeof p === 'string') return p;
+    try {
+      if (p.kind === 'point') { const pt = C.pointTable(p.name); const fns = C.functionsByIrrep(pt); rep = { pt, title: pt.name, classNames: pt.classNames, labels: pt.labels, table: pt.table, fns }; }
+      else {
+        let g: G.Group; const k = p.name;
+        if (k[0] === 'Z') g = G.cyclic(+k.slice(1)); else if (k[0] === 'D' && /^D\d+$/.test(k)) g = G.dihedral(+k.slice(1)); else if (k === 'S3') g = G.symmetric(3); else if (k === 'S4') g = G.symmetric(4); else if (k === 'A4') g = G.alternating(4); else if (k === 'A5') g = G.alternating(5); else if (k === 'Q8') g = G.quaternion(); else g = G.klein();
+        const a = C.abstractTable(g.mul); rep = { abs: a, title: g.name, classNames: a.classNames, labels: a.labels, table: a.table };
+      }
+    } catch (e) { return (e as Error).message; }
+    return '';
+  }
+  function render() {
+    q('.ct-err').hidden = true; const err = build(); if (err) { q('.ct-err').textContent = err; q('.ct-err').hidden = false; return; }
+    const r = rep!, t = r.table; q('.ct-out').hidden = false;
+    const molbox = q('.ct-molbox'); molbox.hidden = !r.pt;
+    const nCls = t.classes.length, dims = t.irreps.map((x) => x.d * x.mult);
+    const info = r.pt ? `${r.pt.name}${SYS[r.pt.name] ? ` (${SYS[r.pt.name]})` : ''}` : r.title;
+    q('.ct-big').textContent = `${info}: order ${t.n}, ${nCls} classes, ${t.irreps.length} irreducible representation${t.irreps.length > 1 ? 's' : ''}.`;
+    const tbl = q<HTMLTableElement>('.ct-table'); tbl.replaceChildren();
+    const head = document.createElement('tr'); const th = (s: string) => { const e = document.createElement('th'); e.textContent = s; return e; };
+    head.append(th(r.title), ...r.classNames.map(th)); if (r.fns) head.append(th('linear, rotations'), th('quadratic'));
+    const thead = document.createElement('thead'); thead.append(head); tbl.append(thead);
+    const body = document.createElement('tbody'); const rowsCsv: (string | number)[][] = [[r.title, ...r.classNames, ...(r.fns ? ['linear, rotations', 'quadratic'] : [])]];
+    t.irreps.forEach((ir, i) => {
+      const tr = document.createElement('tr'); const h = document.createElement('th'); h.scope = 'row'; h.textContent = r.labels[i]; tr.append(h);
+      ir.chars.forEach((x) => { const td = document.createElement('td'); td.textContent = nice(x); tr.append(td); });
+      const lin = r.fns ? [...r.fns.linear[i], ...r.fns.rotations[i]].join(', ') : '', qd = r.fns ? r.fns.quadratic[i].join(', ') : '';
+      if (r.fns) { const a = document.createElement('td'); a.textContent = lin; a.className = 'ct-l'; const b = document.createElement('td'); b.textContent = qd; b.className = 'ct-l'; tr.append(a, b); }
+      body.append(tr); rowsCsv.push([r.labels[i], ...ir.chars.map((x) => +x.toFixed(9)), ...(r.fns ? [lin, qd] : [])]);
+    }); tbl.append(body);
+    const pairs = t.irreps.some((x) => x.mult === 2);
+    q('.ct-tnote').textContent = (pairs ? 'A complex-conjugate pair of one-dimensional representations is shown as one two-dimensional real representation (E, or E with a subscript), as chemistry texts do. ' : '') + (r.pt ? 'The linear and quadratic columns list the functions that transform as each irrep (one possible basis); the main axis is z. Subscripts 1 and 2, and which perpendicular axis is C2′, follow Cotton\'s conventions.' : 'Classes are named by the order of their elements; representations by their dimension.');
+    const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = ' ' + sm; dd.append(e); } return d; };
+    const abelian = t.classes.every((c) => c.length === 1), nOne = t.irreps.reduce((s, x) => s + (x.d === 1 ? x.mult : 0), 0);
+    const facts = [fact('Order', String(t.n), 'number of symmetry operations'), fact('Classes', String(nCls), 'equals the number of irreps (complex pairs counted twice)'), fact('Dimensions', dims.join(', '), 'sum of squares of the complex dimensions equals the order'), fact('Abelian', abelian ? 'yes' : 'no', `${nOne} one-dimensional representation${nOne > 1 ? 's' : ''}`)];
+    if (r.pt) { const nm = r.pt.name; facts.push(fact('Chiral', isChiral(nm) ? 'can be' : 'no', 'only groups with rotations alone allow optical activity'), fact('Polar', isPolar(nm) ? 'can have a dipole' : 'no', 'a permanent dipole needs a polar group')); }
+    q('.ct-facts').replaceChildren(...facts);
+    const sels = [q<HTMLSelectElement>('.ct-pa'), q<HTMLSelectElement>('.ct-pb')]; sels.forEach((s, k) => { const v = s.value; s.replaceChildren(...r.labels.map((l, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = l; return o; })); s.value = v && +v < r.labels.length ? v : String(Math.min(k, r.labels.length - 1)); });
+    inp('.ct-red').placeholder = `${nCls} numbers, for example ${t.classes.map((_, i) => (i === 0 ? 3 : 0)).join(', ')}`; inp('.ct-red').value = '';
+    q('.ct-redout').textContent = 'Type the characters of any representation (for example the characters of a set of orbitals or atoms) to see which irreps it contains.';
+    const names = r.classNames; copyText = [r.title + '\t' + names.join('\t'), ...t.irreps.map((ir, i) => r.labels[i] + '\t' + ir.chars.map(nice).join('\t'))].join('\n');
+    csvText = csv(rowsCsv);
+    report = [{ title: info, facts: [['Order', String(t.n)], ['Classes', String(nCls)]], table: { head: [r.title, ...names], rows: t.irreps.map((ir, i) => [r.labels[i], ...ir.chars.map(nice)]) }, note: q('.ct-tnote').textContent! }];
+    prod(); if (r.pt) loadMol(); else q('.ct-vibout').hidden = true;
+  }
+  function prod() {
+    if (!rep) return; const t = rep.table, a = +sel('.ct-pa').value, b = +sel('.ct-pb').value, A = t.irreps[a].chars, B = t.irreps[b].chars;
+    const red = (c: number[]) => { const m = C.reduce(t, c); return m ? termList(m) : 'not a representation of this group'; };
+    q('.ct-prodout').textContent = `${lab(a)} × ${lab(b)} = ${red(C.product(A, B))}.   Symmetric square [${lab(a)}²] = ${red(C.symSquare(t, A))}; antisymmetric square {${lab(a)}²} = ${red(C.antiSquare(t, A))}.`;
+  }
+  function reduceTyped() {
+    if (!rep) return; const t = rep.table, v = inp('.ct-red').value.split(/[\s,;]+/).filter(Boolean).map(num);
+    if (!v.length) { q('.ct-redout').textContent = 'Type one character for each class, in the order of the columns.'; return; }
+    if (v.length !== t.classes.length || v.some((x) => !Number.isFinite(x))) { q('.ct-redout').textContent = `You need ${t.classes.length} numbers, one per class (you typed ${v.length}).`; return; }
+    const m = C.reduce(t, v); q('.ct-redout').textContent = m ? `Γ = ${termList(m)}   (dimension ${v[0]}).` : 'These characters do not form a representation of this group: the multiplicities are not whole numbers (check the order of the classes and the identity value).';
+  }
+  function fillChars(kind: 'xyz' | 'rot') { if (!rep?.pt) { q('.ct-redout').textContent = 'This is available for point groups.'; return; } const pt = rep.pt, cs = pt.table.classes.map((c) => { const m = pt.mats[c[0]]; const tr = m[0] + m[4] + m[8]; return kind === 'xyz' ? tr : det3(m) * tr; }); inp('.ct-red').value = cs.map((x) => +x.toFixed(9)).join(', '); reduceTyped(); }
+  const det3 = (a: number[]) => a[0] * (a[4] * a[8] - a[5] * a[7]) - a[1] * (a[3] * a[8] - a[5] * a[6]) + a[2] * (a[3] * a[7] - a[4] * a[6]);
+
+  // molecules
+  const phi = (1 + Math.sqrt(5)) / 2, f4 = (x: number) => x.toFixed(5);
+  const ring = (n: number, rc: number, rh: number) => Array.from({ length: n }, (_, k) => { const a = (2 * Math.PI * k) / n; return `C ${f4(rc * Math.cos(a))} ${f4(rc * Math.sin(a))} 0\nH ${f4(rh * Math.cos(a))} ${f4(rh * Math.sin(a))} 0`; }).join('\n');
+  const c60 = () => { const base = [[0, 1, 3 * phi], [1, 2 + phi, 2 * phi], [phi, 2, 2 * phi + 1]], seen = new Map<string, number[]>(); for (const b of base) for (const sx of [1, -1]) for (const sy of [1, -1]) for (const sz of [1, -1]) { const v = [b[0] * sx, b[1] * sy, b[2] * sz]; for (const p of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) { const w = p.map((i) => v[i]); seen.set(w.map(f4).join(), w); } } return [...seen.values()].map((w) => `C ${w.map(f4).join(' ')}`).join('\n'); };
+  const MOLS: { id: string; name: string; group: string; atoms: () => string; note: string }[] = [
+    { id: 'h2o', name: 'Water, H2O (C2v)', group: 'C2v', atoms: () => 'O 0 0 0\nH 0 0.757 0.586\nH 0 -0.757 0.586', note: 'Bent molecule in the yz plane.' },
+    { id: 'nh3', name: 'Ammonia, NH3 (C3v)', group: 'C3v', atoms: () => 'N 0 0 0.12\nH 0.94 0 -0.28\nH -0.47 0.814 -0.28\nH -0.47 -0.814 -0.28', note: 'Pyramid, one N-H bond in the xz plane.' },
+    { id: 'ch4', name: 'Methane, CH4 (Td)', group: 'Td', atoms: () => 'C 0 0 0\nH 0.629 0.629 0.629\nH 0.629 -0.629 -0.629\nH -0.629 0.629 -0.629\nH -0.629 -0.629 0.629', note: 'Hydrogens at alternate corners of a cube.' },
+    { id: 'bf3', name: 'Boron trifluoride, BF3 (D3h)', group: 'D3h', atoms: () => 'B 0 0 0\nF 1.31 0 0\nF -0.655 1.1345 0\nF -0.655 -1.1345 0', note: 'Flat triangle, one B-F bond on the x axis (a C2 axis).' },
+    { id: 'sf6', name: 'Sulfur hexafluoride, SF6 (Oh)', group: 'Oh', atoms: () => 'S 0 0 0\nF 1.56 0 0\nF -1.56 0 0\nF 0 1.56 0\nF 0 -1.56 0\nF 0 0 1.56\nF 0 0 -1.56', note: 'Octahedron on the axes.' },
+    { id: 'c6h6', name: 'Benzene, C6H6 (D6h)', group: 'D6h', atoms: () => ring(6, 1.397, 2.48), note: 'Flat ring in the xy plane, the x axis through a carbon and its hydrogen.' },
+    { id: 'c60', name: 'Buckminsterfullerene, C60 (Ih)', group: 'Ih', atoms: c60, note: 'Truncated icosahedron: 60 equal carbons (coordinates in arbitrary units).' },
+  ];
+  MOLS.forEach((m) => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; sel('.ct-mol').append(o); });
+  const customOpt = document.createElement('option'); customOpt.value = ''; customOpt.textContent = 'My own atoms'; sel('.ct-mol').append(customOpt);
+  function loadMol() { const m = MOLS.find((x) => x.id === sel('.ct-mol').value); if (m && m.group === rep?.pt?.name) { ta().value = m.atoms(); q('.ct-vnote').textContent = m.note; vib(); } else { q('.ct-vibout').hidden = true; } }
+  const ta = () => q<HTMLTextAreaElement>('.ct-atoms');
+  function vib() {
+    q('.ct-merr').hidden = true; if (!rep?.pt) return; const pt = rep.pt;
+    const fail = (m: string) => { q('.ct-merr').textContent = m; q('.ct-merr').hidden = false; q('.ct-vibout').hidden = true; };
+    const pa = C.parseAtoms(ta().value); if (pa.error) return fail(pa.error);
+    const pm = C.atomPermutations(pt, pa.atoms); if (pm.error) return fail(pm.error);
+    const u = C.unshiftedCounts(pt, pm.perms), v = C.vibrations(pt, u, pa.atoms.length); if (!v.ok) return fail(v.message);
+    const t = pt.table, vt = q<HTMLTableElement>('.ct-vtable'); vt.replaceChildren();
+    const mk = (cells: string[], th = false) => { const tr = document.createElement('tr'); cells.forEach((c, i) => { const e = document.createElement(th || i === 0 ? 'th' : 'td'); e.textContent = c; tr.append(e); }); return tr; };
+    vt.append(mk(['', ...pt.classNames], true), mk(['unshifted atoms', ...u.map(String)]), mk(['Γ(3N)', ...v.gamma3N.map(nice)]), mk(['Γ(vib)', ...v.vib.map(nice)]));
+    const vmods = pt.labels.map((l, i) => ({ l, m: v.mult[i], ir: v.activity[i].ir, ra: v.activity[i].raman, d: t.irreps[i].d * t.irreps[i].mult })).filter((x) => x.m > 0);
+    const text = vmods.map((x) => `${x.m > 1 ? x.m : ''}${x.l}`).join(' + '), irs = vmods.filter((x) => x.ir), ras = vmods.filter((x) => x.ra), both = vmods.filter((x) => x.ir && x.ra);
+    const bands = (a: typeof vmods) => a.reduce((s, x) => s + x.m, 0);
+    q('.ct-vbig').textContent = `Γ(vib) = ${text}   (${v.modes} vibrations).`;
+    q('.ct-vnote').textContent = `Infrared active (transform like x, y or z): ${irs.length ? irs.map((x) => `${x.m > 1 ? x.m : ''}${x.l}`).join(' + ') : 'none'} (${bands(irs)} band${bands(irs) === 1 ? '' : 's'}). Raman active (transform like x², xy ...): ${ras.length ? ras.map((x) => `${x.m > 1 ? x.m : ''}${x.l}`).join(' + ') : 'none'} (${bands(ras)} band${bands(ras) === 1 ? '' : 's'}). Both: ${both.length ? both.map((x) => x.l).join(', ') : 'none'}${pt.hasInversion ? ' (with a centre of inversion the two never overlap: the rule of mutual exclusion)' : ''}. Each degenerate set counts as one band.`;
+    const sc = C.salcs(pt, pm.perms).filter((s) => s.vectors.length), box = q('.ct-salc'); box.replaceChildren();
+    const nShow = pa.atoms.length;
+    if (nShow > 16) { box.textContent = 'Too many atoms to list the combinations here (more than 16).'; }
+    else sc.forEach((s) => { const p = document.createElement('p'); p.style.margin = '4px 0'; const vs = s.vectors.map((vec) => { const mx = Math.max(...vec.map(Math.abs)); const w = vec.map((x) => x / mx); const ratios = [1, 2, 3, 4, 6].find((k) => w.every((x) => Math.abs(x * k - Math.round(x * k)) < 1e-6)); const sc2 = ratios ?? 1; return '(' + w.map((x) => fnum(+(x * sc2).toFixed(4))).join(', ') + ')'; }); p.textContent = `${s.label}: ${s.vectors.length} combination${s.vectors.length > 1 ? 's' : ''}, coefficients on atoms 1 to ${nShow}: ${vs.join('  ')}`; box.append(p); });
+    q('.ct-vibout').hidden = false;
+    report = report.slice(0, 1).concat([{ title: 'Vibrations', text: [q('.ct-vbig').textContent!, q('.ct-vnote').textContent!] }]);
+    copyText = copyText.split('\n\nΓ(vib)')[0] + `\n\nΓ(vib) = ${text}\n${q('.ct-vnote').textContent}`;
+  }
+  sel('.ct-sel').addEventListener('change', () => { inp('.ct-typed').value = ''; sel('.ct-abs').value = ''; render(); });
+  inp('.ct-typed').addEventListener('input', () => { sel('.ct-abs').value = ''; render(); });
+  sel('.ct-abs').addEventListener('change', () => { inp('.ct-typed').value = ''; render(); });
+  inp('.ct-n').addEventListener('input', render);
+  sel('.ct-mol').addEventListener('change', () => { const m = MOLS.find((x) => x.id === sel('.ct-mol').value); if (m) { inp('.ct-typed').value = ''; sel('.ct-abs').value = ''; sel('.ct-sel').value = [...sel('.ct-sel').options].some((o) => o.value === m.group) ? m.group : sel('.ct-sel').value; if (![...sel('.ct-sel').options].some((o) => o.value === m.group)) inp('.ct-typed').value = m.group; render(); } });
+  sel('.ct-pa').addEventListener('change', prod); sel('.ct-pb').addEventListener('change', prod);
+  inp('.ct-red').addEventListener('input', reduceTyped); q('.ct-useV').addEventListener('click', () => fillChars('xyz')); q('.ct-useR').addEventListener('click', () => fillChars('rot'));
+  q('.ct-vib').addEventListener('click', vib);
+  q('.ct-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), `character-table-${rep?.title ?? 'group'}.csv`, 'text/csv'));
+  q('.ct-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.ct-copy').textContent = 'Copied'; } catch { q('.ct-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.ct-copy').textContent = 'Copy table'; }, 1500); });
+  sel('.ct-sel').value = 'C3v'; sel('.ct-mol').value = 'nh3'; render();
+  wireDownloads(q('.dl'), () => ({ title: `Character table of ${rep?.title ?? ''}`, subtitle: q('.ct-big').textContent ?? '', file: 'character-table', sections: report }));
+</script>
+
+<style is:inline>
+  .cht h3 { margin: 20px 0 8px; font-size: 15px; }
+  .cht h4 { margin: 14px 0 6px; font-size: 14px; }
+  .cht .ct-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .cht table { border-collapse: collapse; font-size: 14px; margin: 6px 0; }
+  .cht th, .cht td { border: 1px solid var(--line, #cfcfcf); padding: 4px 8px; text-align: center; white-space: nowrap; }
+  .cht thead th { background: var(--soft, transparent); }
+  .cht tbody th { text-align: left; }
+  .cht td.ct-l { text-align: left; }
+  .cht textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; box-sizing: border-box; }
+  .cht [hidden] { display: none !important; }
+</style>

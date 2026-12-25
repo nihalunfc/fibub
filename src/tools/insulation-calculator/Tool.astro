@@ -1,0 +1,151 @@
+---
+// #T1213 Insulation calculator
+---
+<div class="tool-ui in">
+  <section class="panel">
+    <h3>Assembly layers</h3>
+    <div class="in-row">
+      <label>Units <select data-k="u"><option value="m">Metric (mm, m²)</option><option value="i">Imperial (in, sq ft)</option></select></label>
+      <label>Start from <select data-k="pre"><option value="wall">Wall (2×4 stud, batt)</option><option value="attic">Attic floor (blown cellulose)</option><option value="blank">Empty</option></select></label>
+    </div>
+    <ul class="in-list" aria-label="Layers"></ul>
+    <button type="button" class="in-add">Add a layer</button>
+  </section>
+  <section class="panel">
+    <h3>Added insulation, climate and prices</h3>
+    <div class="in-row">
+      <label>Add this insulation <select data-k="addm"></select></label>
+      <label><span class="in-tl">Added thickness (mm)</span> <input data-k="addt" inputmode="decimal" value="50" /></label>
+      <label>Climate zone (IECC / DOE) <select data-k="zone"><option value="1">1 (hot, humid)</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4 (mixed)</option><option value="5">5 (cold)</option><option value="6">6</option><option value="7">7</option><option value="8">8 (subarctic)</option></select></label>
+      <label><span class="in-al">Area (m²)</span> <input data-k="area" inputmode="decimal" value="50" /></label>
+      <label><span class="in-hl">Heating degree days (°C·days)</span> <input data-k="hdd" inputmode="decimal" value="3000" /></label>
+      <label>Heating efficiency (%) <input data-k="eff" inputmode="decimal" value="90" /></label>
+      <label>Fuel price per kWh of fuel (your currency) <input data-k="price" inputmode="decimal" value="0.12" /></label>
+    </div>
+  </section>
+  <section class="panel in-res" aria-live="polite">
+    <p class="in-big in-r"></p>
+    <p class="in-u"></p>
+    <p class="in-rec"></p>
+    <p class="in-new"></p>
+    <p class="in-loss"></p>
+    <p class="in-save"></p>
+    <p class="in-work"></p>
+    <p class="in-say"></p>
+  </section>
+  <div class="in-btns"><button type="button" class="in-copy">Copy result</button> <button type="button" class="in-dl">Download CSV</button> <button type="button" class="in-reset">Reset</button></div>
+  <p class="in-fine">R per inch from US DOE Energy Saver and NRCan; zone targets rounded from DOE and the 2021 IECC; all checked 2026-12-05; check the official source and your local code. Estimates only: framing, gaps and moisture lower the real R. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .in { display: grid; gap: 14px; margin-bottom: 32px; }
+  .in .panel { padding: 16px; }
+  .in h3 { font-size: 16px; margin: 0 0 10px; }
+  .in-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 12px 0; }
+  .in-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+  .in-list li { display: grid; grid-template-columns: 1fr 90px 44px; gap: 6px; align-items: center; }
+  .in label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .in input, .in select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .in input:disabled { opacity: 0.5; }
+  .in input:focus, .in select:focus { border-color: var(--accent); outline: none; }
+  .in-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .in-big { font-size: 24px; font-weight: 700; }
+  .in-say, .in-work { color: var(--muted); font-size: 14px; }
+  .in button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .in-list button { padding: 0; min-width: 44px; }
+  .in-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .in-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.in') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  // name, R per inch, fixed R (no thickness)
+  const MAT: [string, number, number | null][] = [
+    ['Inside air film', 0, 0.68], ['Outside air film', 0, 0.17], ['Air space (3.5 in, closed)', 0, 1.0],
+    ['Gypsum board (plasterboard)', 0.9, null], ['Fibreglass batt', 3.2, null], ['Fibreglass, blown loose-fill', 2.5, null], ['Cellulose, loose-fill', 3.7, null], ['Mineral wool batt', 3.3, null],
+    ['EPS foam board', 4.0, null], ['XPS foam board', 5.0, null], ['Polyiso foam board', 6.0, null], ['Spray foam, closed-cell', 6.0, null], ['Spray foam, open-cell', 3.7, null],
+    ['Softwood lumber / plywood / OSB', 1.25, null], ['Brick', 0.2, null], ['Concrete', 0.08, null], ['Siding (wood or vinyl, thin)', 0, 0.6], ['Roof shingles / sheathing, thin', 0, 0.5],
+  ];
+  const ZONE: Record<string, [string, string]> = { '1': ['R30 to R49', 'R13'], '2': ['R30 to R60', 'R13'], '3': ['R30 to R60', 'R13 to R20'], '4': ['R38 to R60', 'R20 to R30'], '5': ['R49 to R60', 'R20 to R30'], '6': ['R49 to R60', 'R20 to R30'], '7': ['R49 to R60', 'R20 to R30'], '8': ['R49 to R60', 'R20 to R30'] };
+  const RSI = 5.678263, IN = 25.4, FT2 = 0.09290304;
+  const list = root.querySelector('.in-list') as HTMLElement;
+  const imp = () => el('u').value === 'i';
+  const tf = () => (imp() ? 1 : IN); // display thickness per inch
+  let text = '', csv = '';
+  const addm = el('addm');
+  MAT.forEach(([nm, r, f], i) => { if (f === null && r >= 2) { const o = document.createElement('option'); o.value = String(i); o.textContent = `${nm} (R ${r}/in)`; addm.append(o); } });
+  addm.value = String(MAT.findIndex((m) => m[0] === 'XPS foam board'));
+  const addLayer = (mi: number, mm: number) => { // thickness given in mm
+    const li = document.createElement('li');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Material');
+    MAT.forEach(([nm, r, f], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = f !== null ? `${nm} (R ${f})` : `${nm} (R ${r}/in)`; sel.append(o); }); sel.value = String(mi);
+    const t = document.createElement('input'); t.inputMode = 'decimal'; t.setAttribute('aria-label', 'Thickness'); t.className = 'in-t';
+    t.value = String(+(imp() ? mm / IN : mm).toFixed(imp() ? 3 : 0));
+    const sync = () => { const fx = MAT[+sel.value][2] !== null; t.disabled = fx; if (fx) t.value = ''; };
+    sel.addEventListener('change', () => { sync(); calc(); }); t.addEventListener('input', calc); sync();
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', 'Remove this layer'); rm.addEventListener('click', () => { li.remove(); calc(); });
+    li.append(sel, t, rm); list.append(li);
+  };
+  const idx = (nm: string) => MAT.findIndex((m) => m[0] === nm);
+  const load = (p: string) => {
+    list.innerHTML = '';
+    if (p === 'wall') { addLayer(0, 0); addLayer(3, 13); addLayer(4, 89); addLayer(13, 12); addLayer(1, 0); }
+    else if (p === 'attic') { addLayer(0, 0); addLayer(3, 13); addLayer(6, 150); addLayer(1, 0); }
+  };
+  const relabel = () => {
+    const I = imp();
+    root.querySelector('.in-tl')!.textContent = `Added thickness (${I ? 'in' : 'mm'})`;
+    root.querySelector('.in-al')!.textContent = `Area (${I ? 'sq ft' : 'm²'})`;
+    root.querySelector('.in-hl')!.textContent = `Heating degree days (${I ? '°F·days' : '°C·days'})`;
+  };
+  const calc = () => {
+    const I = imp(), k = tf();
+    const layers = [...list.children].map((li) => { const m = MAT[+(li.querySelector('select') as HTMLSelectElement).value], t = num((li.querySelector('.in-t') as HTMLInputElement).value); return { m, t }; });
+    const names = ['in-r', 'in-u', 'in-rec', 'in-new', 'in-loss', 'in-save', 'in-work'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('in-say').textContent = m; text = csv = ''; };
+    if (!layers.length) return bad('Add at least one layer.');
+    if (layers.some((l) => l.m[2] === null && (!(l.t >= 0) || l.t / k > 40))) return bad('Each layer with a thickness needs a thickness of 0 or more (and under 40 in).');
+    const rOf = (m: [string, number, number | null], t: number) => (m[2] !== null ? m[2] : (m[1] * t) / k);
+    const parts = layers.map((l) => rOf(l.m, l.t)), R = parts.reduce((a, b) => a + b, 0);
+    if (!(R > 0)) return bad('The total R-value must be more than 0: add a layer with a thickness.');
+    const am = MAT[+addm.value], at = num(el('addt').value);
+    if (!(at >= 0)) return bad('Type the added insulation thickness (0 or more).');
+    const add = rOf(am, at), R2 = R + add;
+    const area = num(el('area').value) * (I ? FT2 : 1), hdd = num(el('hdd').value) / (I ? 1.8 : 1), eff = num(el('eff').value), price = num(el('price').value);
+    out('in-r').textContent = `R ${n(R)} (RSI ${n(R / RSI)})`;
+    out('in-u').textContent = `U-value: ${n(RSI / R, 3)} W/m²K (${n(1 / R, 3)} BTU/h·ft²·°F)`;
+    const z = ZONE[el('zone').value];
+    out('in-rec').textContent = `Usual target for zone ${el('zone').value}: attic ${z[0]}, wood-frame wall ${z[1]} (rounded; check your code).`;
+    out('in-new').textContent = `With the added insulation: R ${n(R2)} (RSI ${n(R2 / RSI)}), U ${n(RSI / R2, 3)} W/m²K. It adds R ${n(add)}.`;
+    out('in-work').textContent = `Working: ${parts.map((p) => n(p)).join(' + ')} = ${n(R)}; new total ${n(R)} + ${n(add)} = ${n(R2)}.`;
+    if (!(area > 0) || !(hdd >= 0) || !(eff > 0 && eff <= 600) || !(price >= 0)) { out('in-loss').textContent = ''; out('in-save').textContent = ''; out('in-say').textContent = 'Type an area more than 0, degree days of 0 or more, an efficiency (1 to 600%) and a price to see heat loss and savings.'; text = out('in-r').textContent!; csv = ''; return; }
+    const kwh = (r: number) => (RSI / r) * area * hdd * 24 / 1000;
+    const a = kwh(R), b = kwh(R2), saved = a - b, money = (saved / (eff / 100)) * price;
+    out('in-loss').textContent = `Heat lost through the area: about ${n(a, 0)} kWh a year now, ${n(b, 0)} kWh with the added insulation (${n(RSI / R * area * 20, 0)} W now at 20 degrees difference).`;
+    out('in-save').textContent = `Yearly saving: about ${n(saved, 0)} kWh of heat = ${n(money, 0)} in fuel cost.`;
+    out('in-say').textContent = 'Estimates, not engineering advice. Studs and gaps make real walls a little worse than this total; air leaks matter too. Check the official source for code minimums.';
+    text = [out('in-r'), out('in-new'), out('in-loss'), out('in-save')].map((x) => x.textContent).join('\n');
+    csv = 'Layer,R\n' + layers.map((l, i) => `"${l.m[0]}",${parts[i].toFixed(3)}`).join('\n') + `\nTotal R,${R.toFixed(3)}\nAdded R,${add.toFixed(3)}\nNew R,${R2.toFixed(3)}\nHeat loss now kWh/yr,${a.toFixed(0)}\nHeat loss after kWh/yr,${b.toFixed(0)}\nSaving per year,${money.toFixed(0)}\n`;
+  };
+  el('u').addEventListener('change', () => {
+    const I = imp(), f = (v: number) => (I ? v / IN : v * IN);
+    list.querySelectorAll('.in-t').forEach((i) => { const v = num((i as HTMLInputElement).value); if (Number.isFinite(v)) (i as HTMLInputElement).value = String(+f(v).toFixed(I ? 3 : 0)); });
+    const at = num(el('addt').value); if (Number.isFinite(at)) el('addt').value = String(+f(at).toFixed(I ? 3 : 0));
+    const ar = num(el('area').value); if (Number.isFinite(ar)) el('area').value = String(+(I ? ar / FT2 : ar * FT2).toFixed(1));
+    const hd = num(el('hdd').value); if (Number.isFinite(hd)) el('hdd').value = String(+(I ? hd * 1.8 : hd / 1.8).toFixed(0));
+    relabel(); calc();
+  });
+  el('pre').addEventListener('change', () => { load(el('pre').value); calc(); });
+  for (const k of ['addm', 'zone']) el(k).addEventListener('change', calc);
+  for (const k of ['addt', 'area', 'hdd', 'eff', 'price']) el(k).addEventListener('input', calc);
+  root.querySelector('.in-add')!.addEventListener('click', () => { addLayer(idx('Fibreglass batt'), imp() ? 25.4 : 25); calc(); });
+  out('in-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('in-copy').textContent = 'Copied'; setTimeout(() => (out('in-copy').textContent = 'Copy result'), 1500); } catch { out('in-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('in-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'insulation.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { el('u').value = 'm'; el('pre').value = 'wall'; el('addm').value = String(idx('XPS foam board')); el('addt').value = '50'; el('zone').value = '4'; el('area').value = '50'; el('hdd').value = '3000'; el('eff').value = '90'; el('price').value = '0.12'; load('wall'); relabel(); calc(); };
+  out('in-reset').addEventListener('click', reset);
+  reset();
+</script>

@@ -12,7 +12,7 @@ order: 863
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [carrier-concentration, beer-lambert-calculator, plot-maker, thin-film-thickness, solar-cell-iv, quantum-dot-size, spectrometer-calibration]
+related: [carrier-concentration, beer-lambert-calculator, plot-maker, thin-film-thickness, solar-cell-iv, quantum-dot-size, spectrometer-calibration, xps-peak-fitter]
 sources:
   - "The Tauc relation (αhν)^n ∝ (hν − Eg), the Kubelka-Munk function, the Urbach rule and straight-line fitting with delta-method errors are standard; the code is written by fibub and checked in the tests against NumPy (polyfit with covariance) and exact synthetic spectra with known gaps."
   - "The example spectrum is made up by the page: a 400 nm film with a direct gap of 2.40 eV and a 50 meV Urbach tail, with made-up noise."

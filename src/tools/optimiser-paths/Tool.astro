@@ -1,0 +1,359 @@
+---
+// #T1632 Optimiser paths: gradient descent, momentum, Nesterov, AdaGrad, RMSprop, Adam and Newton racing on f(x, y).
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax op">
+  <div class="ax-card">
+    <label class="op-exl">Example <select class="op-ex" aria-label="Example"></select></label>
+    <p class="op-plain" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <label class="op-fl"><span>f(x, y) =</span> <input class="op-f" spellcheck="false" autocapitalize="off" autocomplete="off" /></label>
+    <p class="ax-help">Type any formula in x and y. The slope and curvature are worked out for you.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Start x <input class="op-x0" inputmode="decimal" /></label>
+      <label>Start y <input class="op-y0" inputmode="decimal" /></label>
+      <label>Steps (at most) <input class="op-n" inputmode="numeric" /></label>
+    </div>
+    <details class="op-box"><summary>Window shown on the map</summary>
+      <div class="ax-grid" style="margin-top:8px">
+        <label>x from <input class="op-xa" inputmode="decimal" /></label>
+        <label>x to <input class="op-xb" inputmode="decimal" /></label>
+        <label>y from <input class="op-ya" inputmode="decimal" /></label>
+        <label>y to <input class="op-yb" inputmode="decimal" /></label>
+      </div>
+    </details>
+    <h2 class="op-h">Who races</h2>
+    <div class="op-chips"></div>
+    <div class="op-lrs">
+      <label class="op-lr"><span>Step size: GD, momentum, Nesterov</span><input type="range" class="op-s1" min="-4.5" max="1" step="0.01" aria-label="Step size slider for gradient descent, momentum and Nesterov" /><input class="op-v1" inputmode="decimal" aria-label="Step size for gradient descent, momentum and Nesterov" /></label>
+      <label class="op-lr"><span>Step size: AdaGrad, RMSprop, Adam</span><input type="range" class="op-s2" min="-4.5" max="1" step="0.01" aria-label="Step size slider for AdaGrad, RMSprop and Adam" /><input class="op-v2" inputmode="decimal" aria-label="Step size for AdaGrad, RMSprop and Adam" /></label>
+      <label class="op-lr"><span>Newton: share of the step taken (1 = full)</span><input type="range" class="op-s3" min="0.05" max="1.5" step="0.05" aria-label="Newton damping slider" /><input class="op-v3" inputmode="decimal" aria-label="Newton step share" /></label>
+    </div>
+    <p class="ax-err op-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="op-cap">The map: dark is low, light is high, and the thin bands are contour lines. Tap the map to move the start point.</p>
+    <canvas class="op-cv op-cv1" role="img" aria-label="Contour map with the optimiser paths"></canvas>
+    <div class="ax-legend op-leg"></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small op-play">Play</button>
+      <input type="range" class="op-k" min="0" max="100" step="1" value="0" aria-label="Number of steps shown" />
+      <span class="op-kv ax-help"></span>
+    </div>
+    <p class="op-read" aria-live="polite">Tap the map to set the start. Tap the loss graph to read values at a step.</p>
+    <p class="op-cap">Loss graph: how far above the lowest value found each method is after each step (log scale: a straight downward line means steady geometric progress).</p>
+    <canvas class="op-cv op-cv2" role="img" aria-label="Loss against step"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary op-png">PNG</button>
+      <button type="button" class="btn secondary op-csv">CSV</button>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How each one did</h2>
+    <div class="op-res"></div>
+    <p class="op-why"></p>
+    <h2 class="op-h">Shape of the ground at the start</h2>
+    <dl class="ax-facts op-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Speed against condition number</h2>
+    <p class="ax-help">Steps needed to cut the loss of the bowl f = (x² + κy²)/2 by a factor of a million, from (1, 1), each method at its textbook best step size. κ is how much steeper the bowl is in one direction than the other. Gradient descent needs about κ steps, momentum about √κ, Newton one.</p>
+    <canvas class="op-cv op-cv3" role="img" aria-label="Steps needed against condition number"></canvas>
+    <div class="ax-legend op-leg3"></div>
+  </div>
+</div>
+
+<style is:inline>
+  .op-exl, .op-fl { display: grid; max-width: 640px; }
+  .op-plain { margin: 10px 0 0; font-size: 15px; }
+  .op input.op-f { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .op-box { margin-top: 10px; }
+  .op-box summary { cursor: pointer; font-weight: 600; }
+  .op-h { margin: 16px 0 6px; font-size: 16px; }
+  .op-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .op-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; background: var(--surface); min-height: 36px; }
+  .op-chip input { accent-color: var(--accent); margin: 0; }
+  .op-chip i { width: 16px; height: 4px; border-radius: 2px; display: inline-block; }
+  .op-lrs { display: grid; gap: 10px; margin-top: 12px; }
+  .op-lr { display: grid; grid-template-columns: minmax(0, 1fr) 6em; gap: 4px 10px; align-items: center; }
+  .op-lr span { grid-column: 1 / -1; font-size: 14px; }
+  .op input[type=range] { width: 100%; accent-color: var(--accent); }
+  .op-cv { display: block; width: 100%; max-width: 760px; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: pan-y; cursor: crosshair; }
+  .op-cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .op-read { margin: 8px 0; font-size: 15px; min-height: 1.4em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .op-leg i, .op-leg3 i { width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; display: inline-block; margin-right: 5px; }
+  .op-res { display: grid; gap: 8px; }
+  .op-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .op-row:first-child { border-top: 0; }
+  .op-row b { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .op-row small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .op-why { margin: 10px 0 0; font-size: 15px; }
+  .op-why:empty { display: none; }
+  .op [hidden] { display: none !important; }
+</style>
+
+<script>
+  import * as O from '../../lib/sci/optimiser-paths';
+  import { drawPlot, autoRange, fmtNum, mapper, cividis, type Line } from '../../lib/sci/fractional-derivatives-plot';
+  import { liveCanvas, readFormula, num } from '../../lib/sci/fractional-derivatives-ui';
+  import { niceTicks, tickLabel, OKABE_ITO } from '../../lib/sci/plot';
+  import { save, LIGHT, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  type Ex = { label: string; key?: string; text: string; start: [number, number]; box: [number, number, number, number]; s1: number; s2: number; steps: number; on: O.Method[]; fstar?: number; plain: string; why?: string; broken?: boolean };
+  const TEXT: Record<string, string> = {
+    rosenbrock: '(1-x)^2 + 100*(y-x^2)^2', beale: '(1.5-x+x*y)^2 + (2.25-x+x*y^2)^2 + (2.625-x+x*y^3)^2', himmelblau: '(x^2+y-11)^2 + (x+y^2-7)^2',
+    saddle: 'x^2 - y^2 + y^4/4', bowl: '0.5*(x^2 + 50*y^2)', rastrigin: '20 + x^2 - 10*cos(2*pi*x) + y^2 - 10*cos(2*pi*y)', plateau: '-exp(-(x^2+y^2)/2)',
+  };
+  const ALL: O.Method[] = ['gd', 'momentum', 'nesterov', 'adagrad', 'rmsprop', 'adam', 'newton'];
+  const EX: Ex[] = [
+    { label: 'Rosenbrock banana valley', key: 'rosenbrock', text: TEXT.rosenbrock, start: [-1.2, 1], box: [-2, 2, -1, 3], s1: 0.001, s2: 0.05, steps: 3000, on: ['gd', 'momentum', 'adam', 'newton'], fstar: 0, plain: 'A curved, narrow valley with a gentle floor, the classic test. Plain gradient descent zig-zags across the walls and crawls along the floor; momentum and Adam follow the valley; Newton, which feels the curvature, is there in a handful of steps.' },
+    { label: 'Beale: a long flat canyon', key: 'beale', text: TEXT.beale, start: [1, 1.5], box: [-1, 4.5, -2, 2], s1: 0.01, s2: 0.05, steps: 3000, on: ['gd', 'adam', 'rmsprop', 'newton'], fstar: 0, plain: 'A sharp-walled canyon leading to the minimum at (3, 0.5). Momentum with this step size overshoots the walls and blows up (switch it on to see), while the per-direction methods cope.' },
+    { label: 'Himmelblau: four minima', key: 'himmelblau', text: TEXT.himmelblau, start: [0, 0], box: [-5, 5, -5, 5], s1: 0.01, s2: 0.1, steps: 600, on: ['gd', 'momentum', 'nesterov', 'adam', 'newton'], fstar: 0, plain: 'Four equally deep bowls. Which one a method ends in depends on the start point and on the method: tap the map to move the start and watch the choice change.' },
+    { label: 'Saddle with two valleys', key: 'saddle', text: TEXT.saddle, start: [1, 0.3], box: [-2, 2, -2, 2], s1: 0.1, s2: 0.1, steps: 300, on: ['gd', 'momentum', 'adam', 'newton'], fstar: -1, plain: 'A pass between two valleys (minima at y = ±1.41). The slope is zero at the saddle point (0, 0) too. The descent methods slide off it into a valley; Newton, which only looks for a zero of the slope, is drawn straight onto the saddle.' },
+    { label: 'Ill-conditioned bowl (κ = 50)', key: 'bowl', text: TEXT.bowl, start: [2, 1], box: [-2.5, 2.5, -1.4, 1.4], s1: 0.01, s2: 0.1, steps: 400, on: ['gd', 'momentum', 'nesterov', 'rmsprop', 'newton'], fstar: 0, plain: 'A bowl 50 times steeper one way than the other. Gradient descent must keep its step small for the steep direction, so it is slow along the shallow one. Newton solves a bowl in one step.' },
+    { label: 'Rastrigin: a field of local minima', key: 'rastrigin', text: TEXT.rastrigin, start: [2.2, 2.4], box: [-3.5, 3.5, -3.5, 3.5], s1: 0.004, s2: 0.05, steps: 600, on: ['gd', 'momentum', 'adam', 'newton'], fstar: 0, plain: 'A bowl covered in dimples. Every method rolls into the nearest dimple (value about 7.96), not the true minimum at (0, 0). Nothing here is wrong with the maths: going downhill only finds a local minimum.' },
+    { label: 'Broken: step size past 2/L diverges', key: 'bowl', text: TEXT.bowl, start: [1, 1], box: [-2.5, 2.5, -1.4, 1.4], s1: 0.0415, s2: 0.1, steps: 300, on: ['gd'], fstar: 0, broken: true, plain: 'The bowl is at most 50 steep (L = 50), so plain gradient descent is safe only below 2/L = 0.04. At 0.0415 the steep direction overshoots by a bit more each step and the path flies off.', why: 'Each step multiplies the steep coordinate by 1 − 50 × step size. Past 2/L that factor is below −1, so the error grows instead of shrinking.' },
+    { label: 'Broken: Newton lands on a saddle', key: 'saddle', text: TEXT.saddle, start: [1, 0.5], box: [-2, 2, -2, 2], s1: 0.1, s2: 0.1, steps: 60, on: ['gd', 'newton'], fstar: -1, broken: true, plain: 'Newton\'s method looks for a point where the slope is zero. A saddle has zero slope too, and the method has no way to tell a valley from a pass.', why: 'Newton solves "slope = 0", not "go downhill". The Hessian at the end has one negative eigenvalue (see the numbers below), so it is a saddle and not a minimum.' },
+    { label: 'Broken: stuck on a plateau', key: 'plateau', text: TEXT.plateau, start: [3.6, 3.6], box: [-4, 4, -4, 4], s1: 1, s2: 0.05, steps: 400, on: ['gd', 'momentum', 'adam'], fstar: -1, broken: true, plain: 'A smooth well in the middle of a flat sheet. Out at (3.6, 3.6) the slope is about 10⁻⁵, so gradient descent hardly moves, and its own stopping rule can mistake the flat ground for a minimum. Adam rescales the slope and escapes.', why: 'The slope shrinks like e^(−r²/2). A method that steps by "step size × slope" is stopped by a tiny slope; one that divides by the slope size (Adam) is not.' },
+    { label: 'Broken: Newton on a hill', key: 'plateau', text: TEXT.plateau, start: [1.6, 0.3], box: [-4, 4, -4, 4], s1: 1, s2: 0.05, steps: 40, on: ['gd', 'newton'], fstar: -1, broken: true, plain: 'On the outer slope of the well the surface curves downward like a hill. Newton fits a hill, jumps to its top, and ends up far away on the flat sheet.', why: 'Where the Hessian has a negative eigenvalue, the "best-fit bowl" is really a dome, and Newton\'s step goes uphill. Real implementations then switch to gradient steps or add a damping term.' },
+  ];
+
+  const root = document.querySelector('.op') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const sel = $<HTMLSelectElement>('.op-ex');
+  sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const cv1 = $<HTMLCanvasElement>('.op-cv1'), cv2 = $<HTMLCanvasElement>('.op-cv2'), cv3 = $<HTMLCanvasElement>('.op-cv3');
+  const on = new Set<O.Method>();
+  $('.op-chips').innerHTML = O.METHODS.map((m) => `<label class="op-chip" title="${m.one}"><input type="checkbox" data-m="${m.id}" /><i data-c="${m.id}"></i>${m.short}</label>`).join('');
+
+  const COL = (pal: Palette): Record<O.Method, string> => {
+    const light = pal.bg === '#ffffff', c = pal.red ? ['#c00000', '#a30000', '#8a0000', '#c00000', '#a30000', '#8a0000'] : light ? [OKABE_ITO[0], OKABE_ITO[1], OKABE_ITO[2], OKABE_ITO[3], OKABE_ITO[4], OKABE_ITO[5]] : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59fc9', '#f0e442', '#9ab8ff'];
+    return { gd: c[0], momentum: c[1], nesterov: c[2], adagrad: c[3], rmsprop: c[4], adam: c[5], newton: pal.ink };
+  };
+  const DASH: Record<O.Method, number[]> = { gd: [], momentum: [], nesterov: [7, 4], adagrad: [], rmsprop: [7, 4], adam: [], newton: [2, 3] };
+
+  let exI = 0, obj: O.Obj = O.PRESETS.rosenbrock, usingPreset = true, fstar = 0;
+  let box: [number, number, number, number] = [-2, 2, -1, 3];
+  let start: [number, number] = [-1.2, 1], runs: Partial<Record<O.Method, O.Run>> = {}, N = 0, kShown = 0, playing = 0;
+  let heat: { c: HTMLCanvasElement; key: string } | null = null;
+  let lossLines: Line[] = [], lossO: any = { xlim: [0, 1], ylim: [1e-12, 1] }, probeK: number | null = null;
+  const err = (m: string) => { const e = $('.op-err'); e.textContent = m; e.hidden = !m; };
+
+  function readInputs(): { f: O.Obj; box: [number, number, number, number]; start: [number, number]; steps: number; s1: number; s2: number; s3: number } | null {
+    const txt = inp('.op-f').value, key = EX[exI].key;
+    let f: O.Obj;
+    if (key && usingPreset && txt.trim() === TEXT[key]) f = O.PRESETS[key];
+    else {
+      const c = readFormula(txt, ['x', 'y']); if (!c.ok) { err('f(x, y): ' + c.msg); return null; }
+      f = O.numericObj((x, y) => c.f([x, y]));
+    }
+    const b = [inp('.op-xa'), inp('.op-xb'), inp('.op-ya'), inp('.op-yb')].map((e) => num(e.value)) as [number, number, number, number];
+    if (b.some((v) => !Number.isFinite(v)) || !(b[1] > b[0]) || !(b[3] > b[2])) { err('The window needs numbers, with "from" smaller than "to".'); return null; }
+    const st: [number, number] = [num(inp('.op-x0').value), num(inp('.op-y0').value)];
+    if (st.some((v) => !Number.isFinite(v))) { err('The start point needs two numbers.'); return null; }
+    const steps = Math.round(num(inp('.op-n').value));
+    if (!(steps >= 1) || steps > 20000) { err('Steps must be a whole number from 1 to 20000.'); return null; }
+    const s1 = num(inp('.op-v1').value), s2 = num(inp('.op-v2').value), s3 = num(inp('.op-v3').value);
+    if (!(s1 > 0) || !(s2 > 0)) { err('Step sizes must be positive numbers.'); return null; }
+    if (!(s3 > 0) || s3 > 2) { err('The Newton step share must be between 0 and 2.'); return null; }
+    if (!Number.isFinite(f.f(st[0], st[1])) || !f.g(st[0], st[1]).every(Number.isFinite)) { err('f is not a finite number at the start point. Move the start or change the formula.'); return null; }
+    err('');
+    return { f, box: b, start: st, steps, s1, s2, s3 };
+  }
+
+  function recompute() {
+    const r = readInputs(); if (!r) return;
+    obj = r.f; box = r.box; start = r.start; N = r.steps; heat = null;
+    runs = {};
+    for (const m of ALL) if (on.has(m)) runs[m] = O.run(obj, m, start[0], start[1], m === 'newton' ? r.s3 : ['gd', 'momentum', 'nesterov'].includes(m) ? r.s1 : r.s2, N);
+    // lowest value seen, for the loss axis
+    const ex = EX[exI]; const known = usingPreset && ex.key && inp('.op-f').value.trim() === TEXT[ex.key] ? ex.fstar : undefined;
+    let lo = Infinity; for (const m of ALL) { const R = runs[m]; if (R) for (const v of R.f) if (Number.isFinite(v) && v < lo) lo = v; }
+    fstar = known ?? (Number.isFinite(lo) ? lo : 0);
+    const kmax = Math.max(1, ...ALL.map((m) => runs[m]?.steps ?? 0));
+    const k = $<HTMLInputElement>('.op-k'); k.max = String(kmax);
+    kShown = Math.min(kmax, kShown || kmax); if (playing === 0) kShown = kmax; k.value = String(kShown);
+    results(); redrawAll();
+  }
+
+  function results() {
+    const box1 = $('.op-res'); box1.replaceChildren();
+    const rows: string[] = [];
+    for (const m of ALL) {
+      const R = runs[m]; if (!R) continue;
+      const nm = O.METHODS.find((q) => q.id === m)!.name, ex = R.x.length - 1, X = R.x[ex], Y = R.y[ex], F = R.f[ex];
+      let verdict = '', cls = 'good';
+      if (R.status === 'diverged') { cls = 'bad'; verdict = 'Diverged: the path flew off to infinity.'; }
+      else if (R.status === 'singular') { cls = 'warn'; verdict = 'Stopped: the curvature matrix cannot be inverted here.'; }
+      else {
+        const kind = O.endKind(obj, X, Y), g = R.gn[ex];
+        if (R.status === 'converged') {
+          if (kind === 'minimum') verdict = `Reached a minimum in ${R.steps} steps.`;
+          else if (kind === 'saddle') { cls = 'warn'; verdict = `Stopped at a saddle point after ${R.steps} steps: the slope is zero but it is not a minimum.`; }
+          else if (kind === 'maximum') { cls = 'warn'; verdict = `Stopped on a hilltop after ${R.steps} steps: the slope is zero but it is a maximum.`; }
+          else { cls = 'warn'; verdict = `Stopped on flat ground after ${R.steps} steps: the slope is almost zero here, which is not the same as being at the bottom.`; }
+        } else { cls = 'warn'; verdict = `Still moving after ${R.steps} steps (slope ${fmtNum(g, 3)}).`; }
+      }
+      rows.push(`<div class="op-row"><b><i style="width:16px;height:4px;border-radius:2px;display:inline-block;background:var(--c-${m})"></i>${nm} <span class="ax-pill ${cls}">${R.status === 'converged' ? 'stopped' : R.status === 'running' ? 'still going' : R.status}</span></b><span>${verdict}</span><small>End point (${fmtNum(X, 5)}, ${fmtNum(Y, 5)}), f = ${fmtNum(F, 5)}</small></div>`);
+    }
+    box1.innerHTML = rows.join('') || '<p class="ax-help">Switch on at least one method.</p>';
+    recolourChips();
+    $('.op-why').textContent = EX[exI].why ?? '';
+    // curvature at the start
+    const [a, b, c] = obj.h(start[0], start[1]), e = O.eig2(a, b, c), g = obj.g(start[0], start[1]);
+    const facts: [string, string, string?][] = [['f at the start', fmtNum(obj.f(start[0], start[1]), 5)], ['Slope there', fmtNum(Math.hypot(g[0], g[1]), 4), 'steepness of the ground']];
+    facts.push(['Curvatures', `${fmtNum(e[0], 4)} and ${fmtNum(e[1], 4)}`, 'eigenvalues of the Hessian']);
+    let kap = NaN;
+    if (e[1] > 1e-12 && e[0] > 0) { kap = e[0] / e[1]; facts.push(['Condition number κ', fmtNum(kap, 4), kap > 100 ? 'a long narrow bowl: hard for plain gradient descent' : 'a roundish bowl: easy']); facts.push(['Safe plain step size', '< ' + fmtNum(2 / e[0], 3), 'the 2/L rule at this point']); }
+    else facts.push(['Shape here', e[0] < 0 ? 'a dome' : e[1] < -1e-12 ? 'a saddle' : 'flat', 'no bowl, so Newton\'s step is unreliable here']);
+    $('.op-facts').innerHTML = facts.map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}${s ? `<small>${s}</small>` : ''}</dd></div>`).join('');
+    kappaNow = kap;
+    c3.redraw();
+  }
+  let kappaNow = NaN;
+  function recolourChips() {
+    const pal = (window as any).__oppal as Palette | undefined, c = COL(pal ?? LIGHT);
+    for (const m of ALL) { root.style.setProperty('--c-' + m, c[m]); root.querySelectorAll<HTMLElement>(`i[data-c="${m}"]`).forEach((i) => (i.style.background = c[m])); }
+  }
+
+  // ---------- drawing ----------
+  const M = { l: 40, r: 8, t: 8, b: 26 };
+  function paintHeat(w: number, h: number): HTMLCanvasElement {
+    const pw = w - M.l - M.r, ph = h - M.t - M.b, key = [pw, ph, ...box, inp('.op-f').value].join('|');
+    if (heat && heat.key === key) return heat.c;
+    const nx = Math.min(180, Math.max(40, Math.round(pw / 3))), ny = Math.max(30, Math.round(nx * ph / pw));
+    const F = O.field(obj, box[0], box[1], box[2], box[3], nx, ny);
+    const c = document.createElement('canvas'); c.width = nx; c.height = ny; const x = c.getContext('2d')!, img = x.createImageData(nx, ny);
+    const K = 400, den = Math.log1p(K);
+    for (let i = 0; i < F.v.length; i++) {
+      const v = F.v[i]; let t = Number.isFinite(v) ? Math.log1p(K * ((v - F.lo) / (F.hi - F.lo))) / den : 1; t = Math.max(0, Math.min(1, t));
+      const col = cividis(t), band = (t * 16) % 1 < 0.12 ? 0.82 : 1;
+      img.data[i * 4] = col[0] * band; img.data[i * 4 + 1] = col[1] * band; img.data[i * 4 + 2] = col[2] * band; img.data[i * 4 + 3] = 255;
+    }
+    x.putImageData(img, 0, 0); heat = { c, key }; return c;
+  }
+  const sxy = (w: number, h: number) => ({ sx: (v: number) => M.l + ((v - box[0]) / (box[1] - box[0])) * (w - M.l - M.r), sy: (v: number) => M.t + (h - M.t - M.b) - ((v - box[2]) / (box[3] - box[2])) * (h - M.t - M.b) });
+
+  function drawMap(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, k = kShown) {
+    (window as any).__oppal = pal;
+    const col = COL(pal), pw = w - M.l - M.r, ph = h - M.t - M.b, { sx, sy } = sxy(w, h);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(paintHeat(w, h), M.l, M.t, pw, ph);
+    ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.strokeRect(M.l + 0.5, M.t + 0.5, pw, ph);
+    ctx.font = '11.5px system-ui, sans-serif'; ctx.fillStyle = pal.muted;
+    const xt = niceTicks(box[0], box[1], Math.max(3, Math.round(pw / 70))), yt = niceTicks(box[2], box[3], Math.max(3, Math.round(ph / 48)));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; for (const v of xt) ctx.fillText(tickLabel(v, xt[1] - xt[0]), sx(v), M.t + ph + 5);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; for (const v of yt) ctx.fillText(tickLabel(v, yt[1] - yt[0]), M.l - 5, sy(v));
+    ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, pw, ph); ctx.clip();
+    for (const m of ALL) {
+      const R = runs[m]; if (!R) continue; const n = Math.min(k, R.steps);
+      const draw = (style: string, lw: number, dash: number[]) => { ctx.strokeStyle = style; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.lineJoin = 'round'; ctx.beginPath(); for (let i = 0; i <= n; i++) { const px = sx(R.x[i]), py = Math.max(-5000, Math.min(h + 5000, sy(R.y[i]))); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); ctx.setLineDash([]); };
+      draw('rgba(255,255,255,0.9)', 4.6, []); draw(col[m], 2.4, DASH[m]);
+      const px = sx(R.x[n]), py = sy(R.y[n]); ctx.beginPath(); ctx.arc(px, py, 5.5, 0, 7); ctx.fillStyle = col[m]; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(sx(start[0]), sy(start[1]), 6.5, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.4; ctx.stroke(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+  }
+  const c1 = liveCanvas(cv1, 0.8, (ctx, w, h, pal) => drawMap(ctx, w, h, pal));
+  const c2 = liveCanvas(cv2, 0.6, (ctx, w, h, pal) => drawPlot(ctx, w, h, pal, lossLines.map((l) => ({ ...l, color: (l as any).m ? COL(pal)[(l as any).m as O.Method] : l.color })), { ...lossO, probeX: probeK, vlines: [kShown] }));
+
+  function buildLoss() {
+    lossLines = []; let hi = 1e-12, lo = 1e300;
+    for (const m of ALL) {
+      const R = runs[m]; if (!R) continue;
+      const y = R.f.map((v) => (Number.isFinite(v) ? Math.max(1e-13, v - fstar) : NaN));
+      for (const v of y) if (Number.isFinite(v)) { hi = Math.max(hi, v); lo = Math.min(lo, v); }
+      lossLines.push({ x: R.f.map((_, i) => i), y, color: '', width: 2.2, dash: DASH[m], m } as any);
+    }
+    const top = Math.min(1e30, 10 ** Math.ceil(Math.log10(hi * 1.2))), bot = Math.max(1e-13, 10 ** Math.floor(Math.log10(Math.max(lo, 1e-13))));
+    lossO = { xlim: [0, Math.max(1, ...ALL.map((m) => runs[m]?.steps ?? 0))], ylim: [Math.min(bot, top / 10), top], ylog: true, xlabel: 'step', ylabel: 'loss above the lowest value' };
+  }
+  function redrawAll() { buildLoss(); c1.redraw(); c2.redraw(); $('.op-kv').textContent = `${kShown} of ${$<HTMLInputElement>('.op-k').max} steps`; legend(); }
+  function legend() {
+    const c = COL((window as any).__oppal ?? LIGHT);
+    $('.op-leg').innerHTML = ALL.filter((m) => on.has(m)).map((m) => `<span><i style="background:${c[m]}"></i>${O.METHODS.find((q) => q.id === m)!.short}</span>`).join('') + '<span>White ring: start</span>';
+  }
+
+  // ---------- speed against condition number ----------
+  const KAP = Array.from({ length: 25 }, (_, i) => 10 ** (i / 6));
+  const kapSteps: Record<string, number[]> = {};
+  function kapData() {
+    if (kapSteps.gd) return;
+    kapSteps.gd = KAP.map((k) => O.stepsForKappa('gd', k)); kapSteps.safe = KAP.map((k) => O.stepsForKappa('gd-safe', k)); kapSteps.mom = KAP.map((k) => O.stepsForKappa('momentum', k)); kapSteps.newton = KAP.map((k) => O.stepsForKappa('newton', k));
+  }
+  const c3 = liveCanvas(cv3, 0.62, (ctx, w, h, pal) => {
+    kapData(); const cc = COL(pal), pick = [cc.gd, cc.adagrad, cc.momentum, cc.newton];
+    const ks = ['gd', 'safe', 'mom', 'newton'], lines: Line[] = ks.map((k, i) => ({ x: KAP.slice(1), y: kapSteps[k].slice(1).map((v) => (Number.isFinite(v) ? Math.max(1, v) : NaN)), color: pick[i], width: 2.4, dash: i === 1 ? [7, 4] : [] }));
+    drawPlot(ctx, w, h, pal, lines, { xlim: [1.5, 1e4], ylim: [0.9, 1e5], xlog: true, ylog: true, xlabel: 'condition number κ', ylabel: 'steps for a millionfold drop', vlines: Number.isFinite(kappaNow) && kappaNow >= 1.5 && kappaNow <= 1e4 ? [kappaNow] : [] });
+    $('.op-leg3').innerHTML = [['Gradient descent, best step 2/(L+μ)', pick[0]], ['Gradient descent, safe step 1/L', pick[1]], ['Momentum, best settings', pick[2]], ['Newton', pick[3]]].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('') + (Number.isFinite(kappaNow) ? '<span>Dashed line: κ at the start point</span>' : '');
+  });
+
+  // ---------- controls ----------
+  function load(i: number, keepStart = false) {
+    stop(); exI = i; sel.value = String(i); const e = EX[i];
+    usingPreset = true; inp('.op-f').value = e.text;
+    if (!keepStart) { inp('.op-x0').value = String(e.start[0]); inp('.op-y0').value = String(e.start[1]); }
+    [inp('.op-xa').value, inp('.op-xb').value, inp('.op-ya').value, inp('.op-yb').value] = e.box.map(String);
+    inp('.op-n').value = String(e.steps);
+    setLr(1, e.s1); setLr(2, e.s2); inp('.op-v3').value = '1'; inp('.op-s3').value = '1';
+    on.clear(); e.on.forEach((m) => on.add(m)); root.querySelectorAll<HTMLInputElement>('input[data-m]').forEach((c) => (c.checked = on.has(c.dataset.m as O.Method)));
+    $('.op-plain').textContent = (e.broken ? 'Broken: ' : '') + e.plain; kShown = 0;
+    recompute();
+  }
+  function setLr(n: 1 | 2, v: number) { inp('.op-v' + n).value = String(+v.toPrecision(3)); inp('.op-s' + n).value = String(Math.log10(v)); }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLInputElement;
+    if (t.matches('input[data-m]')) { if (t.checked) on.add(t.dataset.m as O.Method); else on.delete(t.dataset.m as O.Method); kShown = 0; stop(); recompute(); return; }
+    if (t.classList.contains('op-s1') || t.classList.contains('op-s2')) { const n = t.classList.contains('op-s1') ? 1 : 2; inp('.op-v' + n).value = String(+(10 ** Number(t.value)).toPrecision(3)); kShown = 0; stop(); recompute(); return; }
+    if (t.classList.contains('op-v1') || t.classList.contains('op-v2')) { const v = num(t.value); if (v > 0) inp('.op-s' + (t.classList.contains('op-v1') ? 1 : 2)).value = String(Math.log10(v)); kShown = 0; stop(); recompute(); return; }
+    if (t.classList.contains('op-s3')) { inp('.op-v3').value = t.value; kShown = 0; stop(); recompute(); return; }
+    if (t.classList.contains('op-v3')) { const v = num(t.value); if (v > 0) inp('.op-s3').value = String(v); kShown = 0; stop(); recompute(); return; }
+    if (t.classList.contains('op-k')) { stop(); kShown = Number(t.value); redrawAll(); return; }
+    if (t.matches('.op-f')) usingPreset = t.value.trim() === TEXT[EX[exI].key ?? ''];
+    if (t.matches('.op-f, .op-x0, .op-y0, .op-n, .op-xa, .op-xb, .op-ya, .op-yb')) { kShown = 0; stop(); recompute(); }
+  });
+  function stop() { if (playing) { cancelAnimationFrame(playing); playing = 0; } $('.op-play').textContent = 'Play'; }
+  $('.op-play').addEventListener('click', () => {
+    if (playing) { stop(); return; }
+    const kmax = Number($<HTMLInputElement>('.op-k').max); if (kShown >= kmax) kShown = 0;
+    const per = Math.max(1, Math.ceil(kmax / 240)); $('.op-play').textContent = 'Pause';
+    const tick = () => { kShown = Math.min(kmax, kShown + per); $<HTMLInputElement>('.op-k').value = String(kShown); redrawAll(); if (kShown >= kmax) { playing = 0; $('.op-play').textContent = 'Play'; } else playing = requestAnimationFrame(tick); };
+    playing = requestAnimationFrame(tick);
+  });
+  cv1.addEventListener('pointerdown', (e) => {
+    const r = cv1.getBoundingClientRect(), w = r.width, h = r.height, px = e.clientX - r.left, py = e.clientY - r.top;
+    const x = box[0] + ((px - M.l) / (w - M.l - M.r)) * (box[1] - box[0]), y = box[3] - ((py - M.t) / (h - M.t - M.b)) * (box[3] - box[2]);
+    if (x < box[0] || x > box[1] || y < box[2] || y > box[3]) return;
+    inp('.op-x0').value = String(+x.toPrecision(4)); inp('.op-y0').value = String(+y.toPrecision(4)); kShown = 0; stop(); recompute();
+    $('.op-read').textContent = `Start moved to (${fmtNum(x, 4)}, ${fmtNum(y, 4)}), f = ${fmtNum(obj.f(x, y), 5)}`;
+  });
+  function readLoss(e: PointerEvent) {
+    const r = cv2.getBoundingClientRect(), m = mapper(r.width, r.height, lossO), k = Math.max(0, Math.min(lossO.xlim[1], Math.round(m.ix(e.clientX - r.left))));
+    probeK = k; const parts = ALL.filter((q) => runs[q]).map((q) => { const R = runs[q]!; const i = Math.min(k, R.steps); return `${O.METHODS.find((z) => z.id === q)!.short} ${fmtNum(R.f[i] - fstar, 3)}`; });
+    $('.op-read').textContent = `Step ${k}: loss ${parts.join(', ')}`; c2.redraw();
+  }
+  cv2.addEventListener('pointerdown', readLoss); cv2.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) readLoss(e); });
+
+  $('.op-png').addEventListener('click', () => {
+    const w = 1200, h = 960, c = document.createElement('canvas'); c.width = w; c.height = h + 70; const x = c.getContext('2d')!;
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 70); x.save(); x.translate(0, 70); drawMap(x, w, h, LIGHT, kShown); x.restore();
+    x.fillStyle = '#000'; x.font = '600 26px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText(`${EX[exI].label}: f = ${inp('.op-f').value.slice(0, 60)}   (fibub.com)`, 14, 36);
+    c.toBlob((b) => { if (b) save(b, 'optimiser-paths.png', 'image/png'); });
+  });
+  $('.op-csv').addEventListener('click', () => {
+    const ms = ALL.filter((m) => runs[m]), n = Math.max(0, ...ms.map((m) => runs[m]!.steps)), rows: (string | number)[][] = [['step', ...ms.flatMap((m) => [m + '_x', m + '_y', m + '_f'])]];
+    for (let i = 0; i <= n; i++) rows.push([i, ...ms.flatMap((m) => { const R = runs[m]!; return i < R.x.length ? [+R.x[i].toPrecision(10), +R.y[i].toPrecision(10), +R.f[i].toPrecision(10)] : ['', '', '']; })]);
+    save(new Blob([csv(rows)], { type: 'text/csv' }), 'optimiser-paths.csv', 'text/csv');
+  });
+  (window as any).__op = { get runs() { return runs; }, get obj() { return obj; } };
+  load(0);
+</script>

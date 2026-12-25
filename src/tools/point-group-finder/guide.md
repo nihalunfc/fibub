@@ -12,7 +12,7 @@ order: 3
 icon: compass
 works: offline
 updated: 2026-11-08
-related: [crystal-field-calculator, electron-count-calculator, huckel-mo-calculator, ir-band-finder]
+related: [crystal-field-calculator, electron-count-calculator, huckel-mo-calculator, ir-band-finder, character-tables]
 sources:
   - "Method: the standard point-group flowchart of molecular symmetry, as taught in inorganic chemistry courses."
   - "Example molecules: idealised geometries built by fibub from typical bond lengths and angles, not copied from a structure database."

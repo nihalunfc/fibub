@@ -1,0 +1,138 @@
+---
+// #T1212 Board foot calculator
+---
+<div class="tool-ui bf">
+  <section class="panel">
+    <h3>Your pieces</h3>
+    <div class="bf-row">
+      <label>Units <select data-k="u"><option value="i">Inches and feet</option><option value="m">Millimetres and metres</option></select></label>
+      <label>Count by <select data-k="mode"><option value="n">Nominal size (how it is sold)</option><option value="a">Actual size (what you get)</option></select></label>
+      <label>Waste (%) <input data-k="waste" inputmode="decimal" value="10" /></label>
+    </div>
+    <ul class="bf-list" aria-label="Pieces"></ul>
+    <button type="button" class="bf-add">Add a piece</button>
+  </section>
+  <section class="panel bf-res" aria-live="polite">
+    <p class="bf-big bf-tot"></p>
+    <p class="bf-m3"></p>
+    <p class="bf-buy"></p>
+    <p class="bf-cost"></p>
+    <ul class="bf-pcs"></ul>
+    <p class="bf-say"></p>
+  </section>
+  <details class="panel bf-tbl-d"><summary>Nominal and actual lumber sizes (dressed, dry softwood)</summary>
+    <table class="bf-tbl"><thead><tr><th>Nominal</th><th>Actual in</th><th>Actual mm</th></tr></thead><tbody></tbody></table>
+  </details>
+  <div class="bf-btns"><button type="button" class="bf-copy">Copy result</button> <button type="button" class="bf-dl">Download CSV</button> <button type="button" class="bf-reset">Reset</button></div>
+  <p class="bf-fine">1 board foot = 144 cubic inches (USDA Forest Products Laboratory); nominal and actual sizes from the American Softwood Lumber Standard PS 20 (NIST); checked 2026-12-05; check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bf { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bf .panel { padding: 16px; }
+  .bf h3 { font-size: 16px; margin: 0 0 10px; }
+  .bf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 12px 0; }
+  .bf-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 14px; }
+  .bf-list li { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-items: end; }
+  .bf-list li > select.bf-pre { grid-column: 1 / -1; }
+  .bf-list li > .bf-pt { grid-column: span 2; }
+  .bf label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .bf input, .bf select { font: inherit; color: var(--ink); padding: 9px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bf input:focus, .bf select:focus { border-color: var(--accent); outline: none; }
+  .bf-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .bf-big { font-size: 24px; font-weight: 700; }
+  .bf-say { color: var(--muted); font-size: 14px; }
+  .bf-pcs { margin: 6px 0 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .bf button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .bf-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bf-tbl-d summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .bf-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bf-tbl th, .bf-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bf-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  const root = document.querySelector('.bf') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const list = root.querySelector('.bf-list') as HTMLElement;
+  // nominal label, nominal thickness, nominal width, actual thickness, actual width (inches)
+  const SZ: [string, number, number, number, number][] = [['1 × 2', 1, 2, 0.75, 1.5], ['1 × 3', 1, 3, 0.75, 2.5], ['1 × 4', 1, 4, 0.75, 3.5], ['1 × 6', 1, 6, 0.75, 5.5], ['1 × 8', 1, 8, 0.75, 7.25], ['1 × 10', 1, 10, 0.75, 9.25], ['1 × 12', 1, 12, 0.75, 11.25], ['2 × 2', 2, 2, 1.5, 1.5], ['2 × 4', 2, 4, 1.5, 3.5], ['2 × 6', 2, 6, 1.5, 5.5], ['2 × 8', 2, 8, 1.5, 7.25], ['2 × 10', 2, 10, 1.5, 9.25], ['2 × 12', 2, 12, 1.5, 11.25], ['4 × 4', 4, 4, 3.5, 3.5], ['6 × 6', 6, 6, 5.5, 5.5]];
+  const CUSTOM = SZ.length;
+  const tb = root.querySelector('.bf-tbl tbody') as HTMLElement;
+  SZ.forEach((s) => { const tr = document.createElement('tr'); [s[0], `${s[3]} × ${s[4]}`, `${n(s[3] * 25.4, 0)} × ${n(s[4] * 25.4, 0)}`].forEach((c) => { const td = document.createElement('td'); td.textContent = c; tr.append(td); }); tb.append(tr); });
+  const M = () => el('u').value === 'm';
+  const sf = () => (M() ? 25.4 : 1);       // inches -> display small unit
+  const lf = () => (M() ? 0.3048 : 1);     // feet -> display length unit
+  let text = '', csv = '';
+  const addRow = (p: number, len: string, q: string) => {
+    const li = document.createElement('li');
+    const pre = document.createElement('select'); pre.className = 'bf-pre'; pre.setAttribute('aria-label', 'Standard size');
+    SZ.forEach((s, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = s[0] + ' in'; pre.append(o); });
+    const oc = document.createElement('option'); oc.value = String(CUSTOM); oc.textContent = 'Custom size'; pre.append(oc); pre.value = String(p);
+    const mk = (lab: string, cls: string, v: string) => { const l = document.createElement('label'); const s = document.createElement('span'); s.textContent = lab; s.className = 'bf-l-' + cls; const i = document.createElement('input'); i.inputMode = 'decimal'; i.className = 'bf-' + cls; i.value = v; l.append(s, i); i.addEventListener('input', () => { if (cls === 't' || cls === 'w') pre.value = String(CUSTOM); calc(); }); return l; };
+    const lt = mk('Thickness', 't', ''), lw = mk('Width', 'w', ''), ll = mk('Length', 'l', len), lq = mk('Quantity', 'q', q);
+    const pp = mk('Price (optional)', 'p', '');
+    const pt = document.createElement('label'); pt.className = 'bf-pt'; pt.append('Price per'); const ps = document.createElement('select'); ps.className = 'bf-pty';
+    [['bf', 'board foot'], ['lf', 'linear foot'], ['pc', 'piece']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; ps.append(o); }); ps.addEventListener('change', calc); pt.append(ps);
+    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove'; rm.addEventListener('click', () => { li.remove(); calc(); });
+    pre.addEventListener('change', () => { fill(li); calc(); });
+    li.append(pre, lt, lw, ll, lq, pp, pt, rm); list.append(li); fill(li); relabel();
+  };
+  const fill = (li: Element) => {
+    const i = +(li.querySelector('.bf-pre') as HTMLSelectElement).value; if (i >= CUSTOM) return;
+    const a = el('mode').value === 'a';
+    (li.querySelector('.bf-t') as HTMLInputElement).value = String(+((a ? SZ[i][3] : SZ[i][1]) * sf()).toFixed(2));
+    (li.querySelector('.bf-w') as HTMLInputElement).value = String(+((a ? SZ[i][4] : SZ[i][2]) * sf()).toFixed(2));
+  };
+  const relabel = () => {
+    const s = M() ? 'mm' : 'in', l = M() ? 'm' : 'ft';
+    list.querySelectorAll('.bf-l-t').forEach((e) => (e.textContent = `Thickness (${s})`));
+    list.querySelectorAll('.bf-l-w').forEach((e) => (e.textContent = `Width (${s})`));
+    list.querySelectorAll('.bf-l-l').forEach((e) => (e.textContent = `Length (${l})`));
+    list.querySelectorAll('.bf-pty').forEach((sel) => { (sel.children[0] as HTMLOptionElement).textContent = M() ? 'board foot' : 'board foot'; (sel.children[1] as HTMLOptionElement).textContent = M() ? 'metre' : 'linear foot'; });
+  };
+  const calc = () => {
+    const rows = [...list.children].map((li) => { const q = (c: string) => li.querySelector('.bf-' + c) as HTMLInputElement; return { t: num(q('t').value) / sf(), w: num(q('w').value) / sf(), l: num(q('l').value) / lf(), q: num(q('q').value), p: num(q('p').value), pty: (li.querySelector('.bf-pty') as HTMLSelectElement).value, name: (li.querySelector('.bf-pre') as HTMLSelectElement).selectedOptions[0].textContent!.replace(' in', '') }; });
+    const waste = num(el('waste').value);
+    const names = ['bf-tot', 'bf-m3', 'bf-buy', 'bf-cost'];
+    const bad = (m: string) => { names.forEach((c) => (out(c).textContent = '')); out('bf-pcs').innerHTML = ''; out('bf-say').textContent = m; text = csv = ''; };
+    if (!rows.length) return bad('Add at least one piece.');
+    if (rows.some((r) => !(r.t > 0) || !(r.w > 0) || !(r.l > 0) || !(r.q > 0))) return bad('Each piece needs a thickness, width, length and quantity more than 0.');
+    if (rows.some((r) => r.t > 24 || r.w > 120 || r.l > 100 || r.q > 100000)) return bad('A size or quantity looks too large. Check the units.');
+    if (!(waste >= 0) || waste > 100) return bad('Waste must be between 0 and 100%.');
+    const k = 1 + waste / 100;
+    const each = rows.map((r) => (r.t * r.w * r.l) / 12), tot = rows.reduce((s, r, i) => s + each[i] * r.q, 0);
+    const costRow = rows.map((r, i) => (r.p > 0 ? r.p * (r.pty === 'bf' ? each[i] * r.q : r.pty === 'lf' ? r.l * r.q : r.q) : 0));
+    const cost = costRow.reduce((a, b) => a + b, 0) * k;
+    out('bf-tot').textContent = `${n(tot)} board feet`;
+    out('bf-m3').textContent = `= ${n(tot * 0.00235974, 4)} m³ (${n(tot * 0.083333, 2)} cubic feet)`;
+    out('bf-buy').textContent = `With ${n(waste, 0)}% waste, buy about ${n(tot * k)} board feet.`;
+    out('bf-cost').textContent = cost > 0 ? `Cost with waste: about ${n(cost, 2)}` : '';
+    const ul = out('bf-pcs'); ul.innerHTML = '';
+    rows.forEach((r, i) => { const li = document.createElement('li'); li.textContent = `${r.q} × ${n(r.t, 3)} in × ${n(r.w, 3)} in × ${n(r.l, 2)} ft: ${n(r.t, 3)} × ${n(r.w, 3)} × ${n(r.l, 2)} ÷ 12 = ${n(each[i], 3)} bf each, ${n(each[i] * r.q)} bf`; ul.append(li); });
+    out('bf-say').textContent = el('mode').value === 'n' ? 'Counting by nominal size, as softwood is sold. Switch to actual size for the wood you hold.' : 'Counting by actual size. Sellers usually price softwood by nominal size, so the bill may be higher.';
+    text = `${out('bf-tot').textContent}\n${out('bf-buy').textContent}` + (cost > 0 ? `\n${out('bf-cost').textContent}` : '');
+    csv = 'Piece,Thickness in,Width in,Length ft,Quantity,Board feet\n' + rows.map((r, i) => `"${r.name}",${r.t.toFixed(3)},${r.w.toFixed(3)},${r.l.toFixed(2)},${r.q},${(each[i] * r.q).toFixed(3)}`).join('\n') + `\nTotal,,,,,${tot.toFixed(3)}\n`;
+  };
+  el('mode').addEventListener('change', () => { list.querySelectorAll('li').forEach(fill); calc(); });
+  el('waste').addEventListener('input', calc);
+  el('u').addEventListener('change', () => {
+    const m = M();
+    list.querySelectorAll('li').forEach((li) => {
+      const pre = +(li.querySelector('.bf-pre') as HTMLSelectElement).value;
+      if (pre < CUSTOM) fill(li);
+      else for (const c of ['t', 'w']) { const e = li.querySelector('.bf-' + c) as HTMLInputElement, v = num(e.value); if (Number.isFinite(v)) e.value = String(+(m ? v * 25.4 : v / 25.4).toFixed(m ? 1 : 3)); }
+      const l = li.querySelector('.bf-l') as HTMLInputElement, v = num(l.value); if (Number.isFinite(v)) l.value = String(+(m ? v * 0.3048 : v / 0.3048).toFixed(4));
+    });
+    relabel(); calc();
+  });
+  root.querySelector('.bf-add')!.addEventListener('click', () => { addRow(8, M() ? '2.4' : '8', '1'); calc(); });
+  out('bf-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); out('bf-copy').textContent = 'Copied'; setTimeout(() => (out('bf-copy').textContent = 'Copy result'), 1500); } catch { out('bf-say').textContent = 'Copy did not work here; select the text by hand.'; } });
+  out('bf-dl').addEventListener('click', () => { if (!csv) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'board-feet.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+  const reset = () => { el('u').value = 'i'; el('mode').value = 'n'; el('waste').value = '10'; list.innerHTML = ''; addRow(8, '8', '10'); addRow(3, '10', '4'); calc(); };
+  out('bf-reset').addEventListener('click', reset);
+  reset();
+</script>

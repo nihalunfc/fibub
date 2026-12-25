@@ -1,0 +1,101 @@
+---
+// #T1115 Body fat. Maths in src/lib/everyday/bodyfat.ts
+---
+<div class="tool-ui bfc">
+  <section class="panel">
+    <div class="bfc-row">
+      <label>Sex (used in the formulas)
+        <select data-k="sex"><option value="m">Male</option><option value="f">Female</option></select>
+      </label>
+      <label>Units
+        <select data-k="u"><option value="cm">Centimetres and kilograms</option><option value="in">Inches and pounds</option></select>
+      </label>
+      <label>Age (years) <input data-k="age" inputmode="decimal" value="30" /></label>
+      <label><span class="bfc-w">Weight (kg)</span> <input data-k="wt" inputmode="decimal" value="80" /></label>
+      <label><span class="bfc-h">Height (cm)</span> <input data-k="ht" inputmode="decimal" value="178" /></label>
+      <label><span class="bfc-n">Neck (cm), just below the Adam's apple</span> <input data-k="neck" inputmode="decimal" value="38" /></label>
+      <label><span class="bfc-a">Waist (cm), at the navel</span> <input data-k="waist" inputmode="decimal" value="90" /></label>
+      <label class="bfc-hipl"><span class="bfc-p">Hip (cm), widest point</span> <input data-k="hip" inputmode="decimal" value="100" /></label>
+    </div>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bfc-big"></p>
+    <p class="bfc-sum"></p>
+    <p class="bfc-bmi"></p>
+    <p class="bfc-say"></p>
+    <div class="bfc-btns"><button type="button" class="btn bfc-copy">Copy result</button> <button type="button" class="btn secondary bfc-reset">Reset</button></div>
+  </section>
+  <details class="panel"><summary>Body fat categories (American Council on Exercise)</summary>
+    <table class="bfc-tbl"><thead><tr><th>Category</th><th>Men</th><th>Women</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="bfc-fine">Estimates only, not medical advice. A doctor or a DEXA scan gives a better reading, and the formulas can be off by several points. Navy method: Hodgdon and Beckett, US Navy (1984). BMI-based method: Deurenberg, Weststrate and Seidell, British Journal of Nutrition (1991), for adults. Categories: American Council on Exercise (acefitness.org), checked 2026-12-05. Measurements stay on this page.</p>
+</div>
+
+<style is:inline>
+  .bfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bfc .panel { padding: 16px; }
+  .bfc-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bfc input, .bfc select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .bfc input:focus, .bfc select:focus { border-color: var(--accent); outline: none; }
+  .bfc-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .bfc-sum, .bfc-bmi, .bfc-say { margin: 4px 0; overflow-wrap: anywhere; } .bfc-say { color: var(--muted); font-size: 14px; }
+  .bfc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .bfc summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .bfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bfc-tbl th, .bfc-tbl td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bfc-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .bfc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { navy, deurenberg, category, masses, CATS, IN, LB, type Sex } from '../../lib/everyday/bodyfat';
+  const root = document.querySelector('.bfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (k: string) => (el(k).value.trim() === '' ? NaN : Number(el(k).value));
+  const tb = q('.bfc-tbl tbody');
+  const range = (t: [string, number, number][], i: number) => (i === 0 ? `${t[i][1]}% to ${t[i][2]}%` : i === t.length - 1 ? `${t[i][1]}% and above` : `${t[i][1]}% to ${t[i][2]}%`);
+  CATS.m.forEach((c, i) => { const tr = document.createElement('tr'); tr.dataset.n = c[0]; for (const x of [c[0], range(CATS.m, i), range(CATS.f, i)]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); } tb.append(tr); });
+  let text = '';
+  const calc = () => {
+    const sex = el('sex').value as Sex, inch = el('u').value === 'in';
+    const L = inch ? IN : 1, W = inch ? LB : 1;
+    q('.bfc-hipl').style.display = sex === 'f' ? '' : 'none';
+    const vals = { age: num('age'), wt: num('wt') * W, ht: num('ht') * L, neck: num('neck') * L, waist: num('waist') * L, hip: num('hip') * L };
+    const clear = (m: string) => { for (const c of ['.bfc-big', '.bfc-sum', '.bfc-bmi']) q(c).textContent = ''; q('.bfc-say').textContent = m; text = ''; tb.querySelectorAll('tr').forEach((r) => r.classList.remove('now')); };
+    const need = sex === 'f' ? ['wt', 'ht', 'neck', 'waist', 'hip', 'age'] : ['wt', 'ht', 'neck', 'waist', 'age'];
+    if (need.some((k) => !Number.isFinite((vals as any)[k]))) return clear('Fill in every box with a number.');
+    if (need.some((k) => !((vals as any)[k] > 0))) return clear('Every measurement must be more than 0.');
+    if (vals.age < 18 || vals.age > 100) return clear('These formulas are for adults, ages 18 to 100.');
+    if (vals.ht < 100 || vals.ht > 250 || vals.wt > 400) return clear('Check the height and weight: they look outside the usual range.');
+    const nv = navy(sex, vals.ht, vals.neck, vals.waist, vals.hip);
+    const dv = deurenberg(sex, vals.wt, vals.ht, vals.age);
+    if (nv === null || dv === null) return clear('The waist must be larger than the neck for the Navy method. Check the measurements.');
+    if (nv < 0 || nv > 70) return clear('The Navy result is outside 0% to 70%, so a measurement is probably wrong. Re-measure the neck, waist and hip.');
+    const m = masses(vals.wt, nv), unit = inch ? 'lb' : 'kg', f = inch ? 1 / LB : 1;
+    const cat = category(sex, nv);
+    q('.bfc-big').textContent = `About ${n(nv)}% body fat (Navy method)`;
+    q('.bfc-sum').textContent = `${cat}. Fat mass about ${n(m.fat * f)} ${unit}, lean mass about ${n(m.lean * f)} ${unit}.`;
+    const bmi = vals.wt / (vals.ht / 100) ** 2;
+    q('.bfc-bmi').textContent = `BMI-based estimate (Deurenberg): ${n(dv)}% (BMI ${n(bmi)}). It uses only height, weight, age and sex, so it can be far off for muscular or very lean people.`;
+    q('.bfc-say').textContent = sex === 'm' ? 'Navy method: 495 ÷ (1.0324 − 0.19077·log₁₀(waist − neck) + 0.15456·log₁₀(height)) − 450, lengths in cm.' : 'Navy method: 495 ÷ (1.29579 − 0.35004·log₁₀(waist + hip − neck) + 0.22100·log₁₀(height)) − 450, lengths in cm.';
+    tb.querySelectorAll('tr').forEach((r) => r.classList.toggle('now', (r as HTMLElement).dataset.n === cat));
+    text = `Body fat about ${n(nv)}% (US Navy method), ${cat}; BMI-based ${n(dv)}%. Fat mass ${n(m.fat * f)} ${unit}, lean mass ${n(m.lean * f)} ${unit}. Estimate, not medical advice.`;
+  };
+  const labels = () => {
+    const i = el('u').value === 'in', u = i ? 'in' : 'cm';
+    q('.bfc-w').textContent = `Weight (${i ? 'lb' : 'kg'})`; q('.bfc-h').textContent = `Height (${u})`;
+    q('.bfc-n').textContent = `Neck (${u}), just below the Adam's apple`; q('.bfc-a').textContent = `Waist (${u}), at the navel`; q('.bfc-p').textContent = `Hip (${u}), widest point`;
+  };
+  el('u').addEventListener('change', () => {
+    const toIn = el('u').value === 'in';
+    for (const [k, w] of [['wt', 1], ['ht', 0], ['neck', 0], ['waist', 0], ['hip', 0]] as [string, number][]) { const v = num(k); if (Number.isFinite(v)) el(k).value = String(+(w ? (toIn ? v / LB : v * LB) : (toIn ? v / IN : v * IN)).toFixed(1)); }
+    labels(); calc();
+  });
+  root.querySelectorAll('input, select').forEach((e) => { e.addEventListener('input', calc); e.addEventListener('change', calc); });
+  q('.bfc-reset').addEventListener('click', () => { const d: Record<string, string> = { sex: 'm', u: 'cm', age: '30', wt: '80', ht: '178', neck: '38', waist: '90', hip: '100' }; for (const k in d) el(k).value = d[k]; labels(); calc(); });
+  q('.bfc-copy').addEventListener('click', async () => { if (!text) return; try { await navigator.clipboard.writeText(text); q('.bfc-copy').textContent = 'Copied'; setTimeout(() => (q('.bfc-copy').textContent = 'Copy result'), 1500); } catch { q('.bfc-say').textContent = 'Copy did not work here; select the text and copy it by hand.'; } });
+  labels(); calc();
+</script>

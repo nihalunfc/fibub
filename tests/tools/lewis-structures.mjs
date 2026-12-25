@@ -56,7 +56,10 @@ export default async ({ page, check, BASE }) => {
   const qs = await page.$$eval('.lws .lw-q1 label', (l) => l.map((x) => x.firstChild.textContent));
   check(qs.length === 4, 'lewis: 4 questions');
   const ans = qs.map((s) => {
-    const m = EXAMPLES.find((e) => s.includes(` ${e.name}?`) || s.includes(` ${e.name} `) || s.endsWith(`${e.name}? (type −1 as -1)`));
+    // Match on the name with the space in front of it, and take the longest match: several example names are
+    // substrings of others (O₂ inside SO₂, O₃ inside NO₃⁻, CO inside CO₂), so an unanchored or shortest-first
+    // match reads the wrong molecule out of the question and then marks the tool wrong for a random draw.
+    const m = EXAMPLES.filter((e) => s.includes(` ${e.name}?`) || s.includes(` ${e.name} `)).sort((a, b) => b.name.length - a.name.length)[0];
     const f = solve(m).forms[0];
     if (s.includes('valence electrons')) return totalValence(m);
     if (s.includes('lone pairs')) return f.lone[0] / 2;

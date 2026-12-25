@@ -1,0 +1,151 @@
+---
+// #T1489 Invitation maker
+import { TEMPLATES, DESIGNS, SIZES } from '../../lib/gaps/invitation-maker';
+---
+<div class="tool-ui inv">
+  <div class="inv-grid">
+    <div class="inv-form">
+      <section class="panel">
+        <h3>1. Pick a kind and a look</h3>
+        <div class="inv-opts">
+          <label>Kind of invitation
+            <select class="inv-tpl">{TEMPLATES.map((t) => <option value={t.id}>{t.label}</option>)}</select>
+          </label>
+          <label>Design
+            <select class="inv-des">{DESIGNS.map((d) => <option value={d.id}>{d.label}</option>)}</select>
+          </label>
+          <label>Size
+            <select class="inv-size">{SIZES.map((s) => <option value={s.id}>{s.label}</option>)}</select>
+          </label>
+        </div>
+        <p class="inv-help">Choosing a kind fills the boxes below with example words. Change anything you like.</p>
+      </section>
+      <section class="panel">
+        <h3>2. Your words</h3>
+        <div class="inv-fields">
+          <label>Line above the title <input data-k="lead" maxlength="80" /></label>
+          <label>Title <input data-k="title" maxlength="80" /></label>
+          <label>Names or second line <input data-k="names" maxlength="100" /></label>
+          <label>Date <input data-k="date" type="date" /></label>
+          <label>Time <input data-k="time" type="time" /></label>
+          <label>Place <input data-k="place" maxlength="120" /></label>
+          <label>RSVP <input data-k="rsvp" maxlength="120" /></label>
+          <label>Note <input data-k="note" maxlength="160" /></label>
+        </div>
+        <label class="inv-photo">Photo (optional, stays on your device)
+          <input type="file" class="inv-file" accept="image/*" />
+        </label>
+        <button type="button" class="inv-nophoto" hidden>Remove photo</button>
+      </section>
+    </div>
+    <section class="panel inv-out">
+      <canvas class="inv-cv" role="img" aria-label="Invitation preview"></canvas>
+      <div class="inv-btns">
+        <button type="button" class="inv-png">Download PNG</button>
+        <button type="button" class="inv-print">Print or save as PDF</button>
+      </div>
+      <p class="inv-msg" role="status" aria-live="polite"></p>
+      <p class="inv-help">Print tip: in the print box choose "Save as PDF", set margins to None and scale to 100%.</p>
+    </section>
+  </div>
+  <div class="inv-printbox"><img class="inv-img" alt="Invitation" /></div>
+  <p class="inv-fine">Everything stays on this page. Your words and photo are never uploaded or saved.</p>
+</div>
+
+<style is:inline>
+  .inv { margin-bottom: 32px; }
+  .inv-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .inv-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; } .inv-out { position: sticky; top: 8px; } }
+  .inv-form { display: grid; gap: 14px; }
+  .inv .panel { padding: 14px; min-width: 0; }
+  .inv h3 { font-size: 16px; margin: 0 0 8px; }
+  .inv-help, .inv-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .inv-opts, .inv-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+  .inv label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .inv input:not([type="file"]), .inv select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .inv-photo { margin-top: 12px; }
+  .inv-cv { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 6px; max-width: 420px; margin: 0 auto; }
+  .inv-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; justify-content: center; }
+  .inv button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .inv-msg { font-size: 14px; min-height: 1.2em; margin: 6px 0 0; text-align: center; }
+  .inv-printbox { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .inv-printbox, .inv-printbox * { visibility: visible !important; }
+    .inv-printbox { display: block; position: absolute; left: 0; top: 0; width: 100%; }
+    .inv-img { width: 100%; height: auto; display: block; }
+  }
+</style>
+
+<script>
+  import { TEMPLATES, DESIGNS, SIZES, FONTS, buildLayout } from '../../lib/gaps/invitation-maker';
+  import type { Fields } from '../../lib/gaps/invitation-maker';
+  const root = document.querySelector('.inv') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const tpl = $<HTMLSelectElement>('.inv-tpl'), des = $<HTMLSelectElement>('.inv-des'), sz = $<HTMLSelectElement>('.inv-size');
+  const cv = $<HTMLCanvasElement>('.inv-cv'), msg = $<HTMLElement>('.inv-msg'), file = $<HTMLInputElement>('.inv-file'), rm = $<HTMLButtonElement>('.inv-nophoto');
+  const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-k]')];
+  let photo: HTMLImageElement | null = null;
+
+  function setFields(f: Fields) { for (const i of inputs) i.value = (f as any)[i.dataset.k!] ?? ''; }
+  function getFields(): Fields { const f: any = {}; for (const i of inputs) f[i.dataset.k!] = i.value; return f as Fields; }
+  function loadTemplate() {
+    const t = TEMPLATES.find((x) => x.id === tpl.value)!;
+    const d = new Date(Date.now() + 14 * 86400000);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    setFields({ ...t.defaults, date: iso, time: '15:00' });
+    render();
+  }
+
+  function draw(c: HTMLCanvasElement) {
+    const size = SIZES.find((s) => s.id === sz.value)!, design = DESIGNS.find((d) => d.id === des.value)!;
+    c.width = size.w; c.height = size.h;
+    const ctx = c.getContext('2d')!;
+    const fontStr = (px: number, bold: boolean, f: 'serif' | 'sans') => `${bold ? '700' : '400'} ${px}px ${FONTS[f]}`;
+    const measure = (t: string, px: number, bold: boolean) => { ctx.font = fontStr(px, bold, design.font); return ctx.measureText(t).width; };
+    const lay = buildLayout(size, design, getFields(), measure, !!photo);
+    for (const o of lay.ops) {
+      if (o.t === 'rect') { ctx.fillStyle = o.fill; ctx.fillRect(o.x, o.y, o.w, o.h); }
+      else if (o.t === 'frame') { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw; ctx.beginPath(); if (o.r) ctx.roundRect(o.x, o.y, o.w, o.h, o.r); else ctx.rect(o.x, o.y, o.w, o.h); ctx.stroke(); }
+      else if (o.t === 'text') {
+        ctx.font = fontStr(o.px, o.bold, o.font); ctx.fillStyle = o.color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        (ctx as any).letterSpacing = o.caps ? (o.px * 0.12).toFixed(1) + 'px' : '0px';
+        ctx.fillText(o.text, o.x, o.y);
+        (ctx as any).letterSpacing = '0px';
+      } else if (o.t === 'photo' && photo) {
+        ctx.save(); ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, 0, Math.PI * 2); ctx.clip();
+        const s = Math.max(o.w / photo.naturalWidth, o.h / photo.naturalHeight), dw = photo.naturalWidth * s, dh = photo.naturalHeight * s;
+        ctx.drawImage(photo, o.x + (o.w - dw) / 2, o.y + (o.h - dh) / 2, dw, dh); ctx.restore();
+        ctx.strokeStyle = design.accent; ctx.lineWidth = o.w * 0.015; ctx.beginPath(); ctx.arc(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    return size;
+  }
+  function render() { draw(cv); }
+
+  tpl.addEventListener('change', loadTemplate);
+  des.addEventListener('change', render); sz.addEventListener('change', render);
+  for (const i of inputs) i.addEventListener('input', render);
+  file.addEventListener('change', () => {
+    const f = file.files?.[0]; if (!f) return;
+    const url = URL.createObjectURL(f); const im = new Image();
+    im.onload = () => { photo = im; rm.hidden = false; render(); setTimeout(() => URL.revokeObjectURL(url), 2000); };
+    im.onerror = () => { msg.textContent = 'That file could not be read as a picture.'; URL.revokeObjectURL(url); };
+    im.src = url;
+  });
+  rm.addEventListener('click', () => { photo = null; file.value = ''; rm.hidden = true; render(); });
+
+  $<HTMLElement>('.inv-png').addEventListener('click', () => {
+    cv.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `invitation-${tpl.value}.png`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); msg.textContent = 'PNG downloaded.'; }, 'image/png');
+  });
+  $<HTMLElement>('.inv-print').addEventListener('click', () => {
+    const size = SIZES.find((s) => s.id === sz.value)!;
+    let st = document.getElementById('inv-page-style') as HTMLStyleElement | null;
+    if (!st) { st = document.createElement('style'); st.id = 'inv-page-style'; document.head.append(st); }
+    st.textContent = `@page { size: ${size.page}; margin: 0; }`;
+    const img = $<HTMLImageElement>('.inv-img');
+    img.src = cv.toDataURL('image/png');
+    setTimeout(() => window.print(), 100);
+  });
+  loadTemplate();
+</script>

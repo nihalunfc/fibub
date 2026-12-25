@@ -23,4 +23,7 @@ export default async (check) => {
     check('breeding: ics text escaped', ics([{ ...ev[0], title: 'A, b; c' }], new Date(0)).includes('SUMMARY:A\\, b\\; c'));
     const rows = csvRows(r.plans); check('breeding: CSV rows', rows.length === 6 && rows[1].join() === 'Daisy 214,Cow,2026-01-12,2026-02-16,2026-02-02,2026-02-23,,2026-10-12,2026-10-22,2026-11-01,283'); }
   check('breeding: folding keeps UTF-8 characters whole', fold('DESCRIPTION:' + 'é'.repeat(80)).split('\r\n').map((l) => new TextEncoder().encode(l).length).join() === '74,75,25');
+  // New with the beef-heifer timed-AI article: a cow inseminated on 2026-05-14 (Python datetime: +21, +42, +35, +283, +273, +293 days).
+  { const p = plan('Heifers', dayOf('2026-05-14'), sp('cow'), 2);
+    check('breeding: timed-AI cow 2026-05-14 (heats 06-04 and 06-25, check 06-18, due 2027-02-21, window 02-11 to 03-03)', p.heats.map(iso).join() === '2026-06-04,2026-06-25' && iso(p.check) === '2026-06-18' && iso(p.due) === '2027-02-21' && iso(p.early) === '2027-02-11' && iso(p.late) === '2027-03-03'); }
 };

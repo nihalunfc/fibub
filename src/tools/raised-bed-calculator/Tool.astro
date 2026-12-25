@@ -1,0 +1,231 @@
+---
+// #T1469 Raised bed soil. Maths in src/lib/gaps/raised-bed-calculator.ts.
+---
+<div class="tool-ui rb">
+  <section class="panel">
+    <div class="rb-row">
+      <label>Units
+        <select class="rb-units"><option value="m">Metric (metres, cm)</option><option value="i">Imperial (feet, inches)</option></select>
+      </label>
+      <label>Extra for settling (%)
+        <input class="rb-extra" inputmode="decimal" value="10" />
+      </label>
+    </div>
+    <p class="rb-help">Fresh soil sinks a little in the first weeks, so a small extra is added. Set it to 0 for the plain volume.</p>
+    <div class="rb-beds"></div>
+    <button type="button" class="rb-add">Add another bed</button>
+  </section>
+
+  <section class="panel rb-res" aria-live="polite">
+    <h3>Soil you need</h3>
+    <p class="rb-big rb-main"></p>
+    <p class="rb-line rb-vols"></p>
+    <p class="rb-line rb-per"></p>
+    <div class="rb-row">
+      <label>Bag size
+        <input class="rb-bag" inputmode="decimal" value="40" />
+      </label>
+      <label>Bag size is in
+        <select class="rb-bagu"><option value="l">litres</option><option value="cf">cubic feet</option></select>
+      </label>
+    </div>
+    <p class="rb-big rb-bags"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Soil mix recipe</h3>
+    <p class="rb-help">Parts are shares of the total, and are scaled to add up to 100%. Change the names and numbers to suit your mix.</p>
+    <div class="rb-recipe">
+      <div class="rb-rrow"><input class="rb-rn" value="Topsoil" aria-label="Ingredient 1" /><input class="rb-rp" inputmode="decimal" value="60" aria-label="Ingredient 1 percent" /><span>%</span></div>
+      <div class="rb-rrow"><input class="rb-rn" value="Compost" aria-label="Ingredient 2" /><input class="rb-rp" inputmode="decimal" value="30" aria-label="Ingredient 2 percent" /><span>%</span></div>
+      <div class="rb-rrow"><input class="rb-rn" value="Perlite or coarse sand" aria-label="Ingredient 3" /><input class="rb-rp" inputmode="decimal" value="10" aria-label="Ingredient 3 percent" /><span>%</span></div>
+    </div>
+    <div class="rb-scroll"><table class="rb-tbl rb-rtbl"><thead><tr><th>Ingredient</th><th>Share</th><th>Litres</th><th>cu ft</th><th>Bags</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h3>Plants per bed</h3>
+    <div class="rb-row">
+      <label>Layout
+        <select class="rb-lay"><option value="square">Square grid (same spacing both ways)</option><option value="row">Rows (in the row, between rows)</option><option value="hex">Staggered (triangle) spacing</option></select>
+      </label>
+      <label>Spacing <span class="rb-su">(cm)</span>
+        <input class="rb-sp" inputmode="decimal" value="30" />
+      </label>
+      <label class="rb-gapl">Between rows <span class="rb-su">(cm)</span>
+        <input class="rb-gap" inputmode="decimal" value="45" />
+      </label>
+    </div>
+    <p class="rb-help">Use the spacing on the seed packet. Square-foot gardening puts one square at 30 cm (1 ft) and sets how many plants fit in it.</p>
+    <p class="rb-line rb-plants"></p>
+    <p class="rb-line rb-sqft"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Compost mix helper (aim for about 30 parts carbon to 1 of nitrogen)</h3>
+    <p class="rb-help">Enter how much of each material you have, in kilograms as weighed. Greens give nitrogen, browns give carbon. The mix is worked out after taking out each material's typical water.</p>
+    <div class="rb-scroll"><table class="rb-tbl rb-ctbl"><thead><tr><th>Material</th><th>Kind</th><th>C:N</th><th>kg</th></tr></thead><tbody></tbody></table></div>
+    <p class="rb-big rb-cn"></p>
+    <p class="rb-line rb-cnsay"></p>
+    <p class="rb-line rb-cnadd"></p>
+  </section>
+
+  <p class="rb-fine">C:N and nitrogen values are typical figures from the Cornell Waste Management Institute and university extension composting tables (checked 2026-12-07). Real materials vary a lot, so treat the answer as a starting point and check your local extension service. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rb .panel { padding: 16px; display: grid; gap: 10px; }
+  .rb h3 { font-size: 16px; margin: 0; }
+  .rb p { margin: 0; }
+  .rb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .rb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rb input, .rb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rb input:focus, .rb select:focus { border-color: var(--accent); outline: none; }
+  .rb-help, .rb-fine { color: var(--muted); font-size: 13px; }
+  .rb-big { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .rb-line { overflow-wrap: anywhere; }
+  .rb-bed { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+  .rb-bed-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+  .rb-rrow { display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .rb button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; justify-self: start; }
+  .rb-scroll { overflow-x: auto; }
+  .rb-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .rb-tbl th, .rb-tbl td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
+  .rb-ctbl input { width: 90px; padding: 6px 8px; }
+</style>
+
+<script>
+  import { bedArea, bedVolume, volumes, withExtra, bagsNeeded, recipe, plantsFor, perSquareFoot, mixCN, brownNeeded, MATERIALS, CUFT_TO_L, type Bed, type Layout } from '../../lib/gaps/raised-bed-calculator';
+  const root = document.querySelector('.rb') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => $(c) as HTMLInputElement;
+  const num = (s: string) => { const x = Number(String(s).trim().replace(/,/g, '')); return s.trim() === '' || !Number.isFinite(x) ? NaN : x; };
+  const f = (v: number, d = 1) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const M_PER_FT = 0.3048, CM_PER_IN = 2.54;
+  let imperial = false;
+  const bedsEl = $('rb-beds');
+  const lenU = () => (imperial ? 'ft' : 'm'), depU = () => (imperial ? 'in' : 'cm');
+
+  const field = (k: string, label: string, v: string) => `<label>${label}<input data-k="${k}" inputmode="decimal" value="${v}" /></label>`;
+  const bedHtml = (shape: string, vals: Record<string, string>) => {
+    const u = lenU();
+    const dims = shape === 'rect' ? field('length', `Length (${u})`, vals.length) + field('width', `Width (${u})`, vals.width)
+      : shape === 'round' ? field('diameter', `Diameter (${u})`, vals.diameter)
+      : field('length1', `Arm 1 length (${u})`, vals.length1) + field('width1', `Arm 1 width (${u})`, vals.width1) + field('length2', `Arm 2 length (${u})`, vals.length2) + field('width2', `Arm 2 width (${u})`, vals.width2);
+    return `<div class="rb-bed" data-shape="${shape}"><div class="rb-bed-h"><span class="rb-bn"></span><button type="button" class="rb-del">Remove</button></div>
+      <label>Shape<select data-k="shape"><option value="rect"${shape === 'rect' ? ' selected' : ''}>Rectangle</option><option value="round"${shape === 'round' ? ' selected' : ''}>Round</option><option value="L"${shape === 'L' ? ' selected' : ''}>L shape (two arms)</option></select></label>
+      <div class="rb-row">${dims}${field('depth', `Soil depth (${depU()})`, vals.depth)}${field('count', 'How many like this', vals.count)}</div></div>`;
+  };
+  const DEF_M = { length: '2.4', width: '1.2', diameter: '1.5', length1: '2', width1: '0.5', length2: '1', width2: '0.5', depth: '30', count: '1' };
+  const DEF_I = { length: '8', width: '4', diameter: '5', length1: '6', width1: '2', length2: '3', width2: '2', depth: '12', count: '1' };
+  const addBed = (shape = 'rect', vals?: Record<string, string>) => {
+    bedsEl.insertAdjacentHTML('beforeend', bedHtml(shape, vals || (imperial ? DEF_I : DEF_M)));
+    renumber();
+  };
+  const renumber = () => {
+    const all = bedsEl.querySelectorAll('.rb-bed');
+    all.forEach((b, i) => { (b.querySelector('.rb-bn') as HTMLElement).textContent = `Bed ${i + 1}`; (b.querySelector('.rb-del') as HTMLElement).hidden = all.length < 2; });
+  };
+  const readBed = (el: HTMLElement) => {
+    const g = (k: string) => num((el.querySelector(`[data-k="${k}"]`) as HTMLInputElement | null)?.value ?? '');
+    const lf = imperial ? M_PER_FT : 1, df = imperial ? CM_PER_IN : 1;
+    const depth = g('depth') * df, count = g('count');
+    const shape = el.dataset.shape;
+    let bed: Bed;
+    if (shape === 'rect') bed = { shape: 'rect', length: g('length') * lf, width: g('width') * lf, depth, count };
+    else if (shape === 'round') bed = { shape: 'round', diameter: g('diameter') * lf, depth, count };
+    else bed = { shape: 'L', length1: g('length1') * lf, width1: g('width1') * lf, length2: g('length2') * lf, width2: g('width2') * lf, depth, count };
+    return bed;
+  };
+  const valid = (b: Bed) => Object.values(b).every((v) => typeof v === 'string' || (Number.isFinite(v) && v > 0));
+
+  const compostRows = MATERIALS.map((m) => `<tr><td>${m.name}</td><td>${m.kind}</td><td>${m.cn}</td><td><input data-m="${m.id}" inputmode="decimal" aria-label="${m.name} in kilograms" placeholder="0" /></td></tr>`).join('');
+  ($('rb-ctbl').querySelector('tbody') as HTMLElement).innerHTML = compostRows;
+
+  const calc = () => {
+    const beds = [...bedsEl.querySelectorAll<HTMLElement>('.rb-bed')].map(readBed);
+    const bad = beds.findIndex((b) => !valid(b));
+    const extra = Math.max(0, num(inp('rb-extra').value) || 0);
+    let totalM3 = 0, totalArea = 0;
+    const per: string[] = [];
+    if (bad >= 0) {
+      $('rb-main').textContent = `Fill in every size for bed ${bad + 1} (numbers above 0).`;
+      $('rb-vols').textContent = ''; $('rb-per').textContent = ''; $('rb-bags').textContent = '';
+      $('rb-plants').textContent = ''; $('rb-sqft').textContent = '';
+      ($('rb-rtbl').querySelector('tbody') as HTMLElement).innerHTML = '';
+      return;
+    }
+    beds.forEach((b, i) => {
+      const v = bedVolume(b); totalM3 += v; totalArea += bedArea(b) * b.count;
+      per.push(`Bed ${i + 1}: ${f(bedArea(b), 2)} m² each, ${f(v * 1000, 0)} litres${b.count !== 1 ? ` for ${b.count}` : ''}`);
+    });
+    const vol = volumes(withExtra(totalM3, extra));
+    $('rb-main').textContent = `${f(vol.litres, 0)} litres`;
+    $('rb-vols').textContent = `${f(vol.m3, 3)} m³ · ${f(vol.cuft, 1)} cubic feet · ${f(vol.cuyd, 2)} cubic yards${extra > 0 ? ` (includes ${f(extra, 0)}% extra)` : ''}`;
+    $('rb-per').textContent = per.join('. ') + '.';
+    const bagRaw = num(inp('rb-bag').value);
+    const bagL = inp('rb-bagu').value === 'cf' ? bagRaw * CUFT_TO_L : bagRaw;
+    $('rb-bags').textContent = bagL > 0 ? `${bagsNeeded(vol.litres, bagL)} bags of ${f(bagRaw, bagRaw % 1 ? 1 : 0)} ${inp('rb-bagu').value === 'cf' ? 'cu ft' : 'litres'}` : 'Enter a bag size to count bags.';
+
+    // recipe
+    const parts = [...root.querySelectorAll<HTMLElement>('.rb-rrow')].map((r) => ({ name: (r.querySelector('.rb-rn') as HTMLInputElement).value, pct: num((r.querySelector('.rb-rp') as HTMLInputElement).value) || 0 }));
+    const rc = recipe(parts, vol.litres, bagL > 0 ? bagL : NaN);
+    ($('rb-rtbl').querySelector('tbody') as HTMLElement).innerHTML = rc.lines.map((l) => `<tr><td>${l.name.replace(/[&<>"]/g, '')}</td><td>${f(l.share * 100, 0)}%</td><td>${f(l.litres, 0)}</td><td>${f(l.cuft, 1)}</td><td>${bagL > 0 ? l.bags : '-'}</td></tr>`).join('') || '<tr><td colspan="5">Add an ingredient and a percentage.</td></tr>';
+
+    // plants
+    const lay = inp('rb-lay').value as Layout;
+    $('rb-gapl').hidden = lay !== 'row';
+    const sf = imperial ? CM_PER_IN : 1;
+    root.querySelectorAll('.rb-su').forEach((s) => (s.textContent = `(${imperial ? 'in' : 'cm'})`));
+    const sp = num(inp('rb-sp').value) * sf, gp = num(inp('rb-gap').value) * sf;
+    if (sp > 0 && (lay !== 'row' || gp > 0)) {
+      const each = beds.map((b) => plantsFor(bedArea(b), lay, sp, gp));
+      const total = beds.reduce((s, b, i) => s + each[i] * b.count, 0);
+      $('rb-plants').textContent = `About ${total} plants in all (${beds.map((b, i) => `bed ${i + 1}: ${each[i]}${b.count > 1 ? ' each' : ''}`).join(', ')}). Edges and paths may take a few away.`;
+      $('rb-sqft').textContent = `Square-foot style: ${perSquareFoot(sp)} plant${perSquareFoot(sp) === 1 ? '' : 's'} in each 30 cm (1 ft) square.`;
+    } else { $('rb-plants').textContent = 'Enter a spacing to count plants.'; $('rb-sqft').textContent = ''; }
+
+    // compost
+    const rows = MATERIALS.map((m) => ({ m, kg: num((root.querySelector(`[data-m="${m.id}"]`) as HTMLInputElement).value) || 0 })).filter((r) => r.kg > 0);
+    const cn = mixCN(rows.map((r) => ({ cn: r.m.cn, nPct: r.m.nPct, moisture: r.m.moisture, kg: r.kg })));
+    if (!Number.isFinite(cn)) { $('rb-cn').textContent = 'Enter some kilograms above.'; $('rb-cnsay').textContent = ''; $('rb-cnadd').textContent = ''; return; }
+    $('rb-cn').textContent = `Mix is about ${f(cn, 0)}:1`;
+    $('rb-cnsay').textContent = cn < 25 ? 'Too much nitrogen. It may turn smelly and wet. Add browns (leaves, straw, cardboard).' : cn > 35 ? 'Too much carbon. It will rot slowly. Add greens (grass, scraps, manure).' : 'In the good range of about 25:1 to 35:1.';
+    const greens = rows.filter((r) => r.m.kind === 'green').map((r) => ({ cn: r.m.cn, nPct: r.m.nPct, moisture: r.m.moisture, kg: r.kg }));
+    const browns = MATERIALS.filter((m) => m.kind === 'brown');
+    if (greens.length && !rows.some((r) => r.m.kind === 'brown')) {
+      $('rb-cnadd').textContent = 'To reach 30:1 with these greens, add about: ' + browns.map((b) => `${f(brownNeeded(greens, b, 30), 1)} kg ${b.name.toLowerCase()}`).join(', ') + ' (one of them, not all).';
+    } else $('rb-cnadd').textContent = '';
+  };
+
+  root.addEventListener('input', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.matches('[data-k="shape"]')) { const bed = t.closest('.rb-bed') as HTMLElement; const sel = (t as HTMLSelectElement).value; const d = bed.querySelector('[data-k="depth"]') as HTMLInputElement, c = bed.querySelector('[data-k="count"]') as HTMLInputElement; const vals = { ...(imperial ? DEF_I : DEF_M), depth: d.value, count: c.value }; bed.outerHTML = bedHtml(sel, vals); renumber(); }
+    calc();
+  });
+  root.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.matches('.rb-add')) { addBed(); calc(); }
+    if (t.matches('.rb-del')) { t.closest('.rb-bed')?.remove(); renumber(); calc(); }
+  });
+  inp('rb-units').addEventListener('change', () => {
+    const toI = inp('rb-units').value === 'i';
+    const lf = toI ? 1 / M_PER_FT : M_PER_FT, df = toI ? 1 / CM_PER_IN : CM_PER_IN;
+    const cvt = (el: HTMLInputElement, k: number) => { const x = num(el.value); if (Number.isFinite(x)) el.value = String(+(x * k).toFixed(2)); };
+    const old = [...bedsEl.querySelectorAll<HTMLElement>('.rb-bed')].map((b) => ({ shape: b.dataset.shape!, vals: Object.fromEntries([...b.querySelectorAll<HTMLInputElement>('input[data-k]')].map((i) => [i.dataset.k!, i.value])) }));
+    imperial = toI;
+    bedsEl.innerHTML = '';
+    old.forEach((o) => {
+      const v = { ...(imperial ? DEF_I : DEF_M), ...o.vals };
+      const tmp = document.createElement('div'); tmp.innerHTML = bedHtml(o.shape, v);
+      tmp.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) => { if (i.dataset.k !== 'count') cvt(i, i.dataset.k === 'depth' ? df : lf); });
+      bedsEl.append(...tmp.children);
+    });
+    renumber();
+    const sp = inp('rb-sp'), gp = inp('rb-gap'); cvt(sp, df); cvt(gp, df);
+    const bag = inp('rb-bagu'); if (toI && bag.value === 'l') { bag.value = 'cf'; inp('rb-bag').value = '1.5'; } else if (!toI && bag.value === 'cf') { bag.value = 'l'; inp('rb-bag').value = '40'; }
+    calc();
+  });
+  addBed(); calc();
+</script>

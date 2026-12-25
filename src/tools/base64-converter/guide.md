@@ -12,7 +12,7 @@ order: 2001
 icon: convert
 works: offline
 updated: 2026-11-10
-related: [url-encoder, hash-checker, jwt-decoder]
+related: [url-encoder, hash-checker, jwt-decoder, text-encoder, morse-code-translator]
 sources:
   - "RFC 4648, The Base16, Base32, and Base64 Data Encodings (IETF), sections 4 (standard) and 5 (URL-safe). RFC 2397 for data: URLs."
 flow:

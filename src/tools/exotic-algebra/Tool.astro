@@ -1,0 +1,340 @@
+---
+// #T1330 Tropical and p-adic: max-plus polynomials and curves, p-adic numbers and the p-adic tree.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ea">
+  <div class="ax-card">
+    <div class="ax-seg ea-modes" role="group" aria-label="What to explore">
+      <button type="button" data-m="t1" aria-pressed="true">Tropical roots</button>
+      <button type="button" data-m="t2" aria-pressed="false">Tropical curve</button>
+      <button type="button" data-m="pn" aria-pressed="false">p-adic number</button>
+      <button type="button" data-m="pe" aria-pressed="false">p-adic equation</button>
+    </div>
+    <label class="ea-fl">Example <select class="ea-ex" aria-label="Example"></select></label>
+
+    <div class="ea-in ea-in-t1">
+      <div class="ax-grid">
+        <label>Coefficients c0, c1, c2, … (use - for a missing term) <input class="ea-co" spellcheck="false" value="0, 4, 3" /></label>
+        <label>Convention <select class="ea-mode"><option value="max">max-plus: p(x) = max of (cᵢ + i·x)</option><option value="min">min-plus: p(x) = min of (cᵢ + i·x)</option></select></label>
+        <label>Compare with Σ e^(K·cᵢ) zⁱ, K = <output class="ea-kv"></output><input class="ea-K" type="range" min="0.5" max="8" step="0.1" value="3" aria-label="K" /></label>
+      </div>
+      <p class="ea-help ax-help">Tropical addition is "take the larger", tropical multiplication is "add". The term cᵢ ⊗ xⁱ is the straight line cᵢ + i·x.</p>
+    </div>
+
+    <div class="ea-in ea-in-t2" hidden>
+      <label>One term per line: coefficient, power of x, power of y <textarea class="ea-terms" rows="6" spellcheck="false">0, 0, 0
+0, 1, 0
+0, 0, 1</textarea></label>
+      <label style="margin-top:8px">Convention <select class="ea-mode2"><option value="max">max-plus</option><option value="min">min-plus</option></select></label>
+    </div>
+
+    <div class="ea-in ea-in-pn" hidden>
+      <div class="ax-grid">
+        <label>Number, as a or a/b <input class="ea-a" spellcheck="false" inputmode="text" value="-1" /></label>
+        <label>Prime p <input class="ea-p" inputmode="numeric" value="2" /></label>
+        <label>Digits to show: <output class="ea-nv"></output><input class="ea-n" type="range" min="6" max="40" value="20" aria-label="Digits" /></label>
+      </div>
+    </div>
+
+    <div class="ea-in ea-in-pe" hidden>
+      <div class="ax-grid">
+        <label>Polynomial f, highest power first, e.g. 1, 0, -2 means x² − 2 <input class="ea-poly" spellcheck="false" value="1, 0, -2" /></label>
+        <label>Prime p <input class="ea-p2" inputmode="numeric" value="7" /></label>
+        <label>Digits: <output class="ea-nv2"></output><input class="ea-n2" type="range" min="2" max="14" value="8" aria-label="Digits" /></label>
+      </div>
+    </div>
+    <p class="ea-note"></p>
+    <p class="ax-err ea-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ea-figs">
+      <figure><canvas class="ea-c1" role="img"></canvas><figcaption class="ea-cap1"></figcaption></figure>
+      <figure><canvas class="ea-c2" role="img"></canvas><figcaption class="ea-cap2"></figcaption></figure>
+    </div>
+    <p class="ea-probe ax-help" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ea-png">PNG</button><button type="button" class="btn secondary ea-csv">CSV</button><button type="button" class="btn secondary small ea-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the numbers say</h2>
+    <dl class="ax-facts ea-facts"></dl>
+    <p class="ea-formula"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .ea-fl { display: flex; flex-direction: column; font-weight: 600; margin-top: 12px; }
+  .ea-in { margin-top: 12px; }
+  .ea-in label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  .ea-in input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ea-in textarea { font: inherit; font-family: ui-monospace, Menlo, monospace; font-size: 14px; width: 100%; box-sizing: border-box; }
+  .ea-note { margin: 12px 0 0; font-size: 15px; overflow-wrap: anywhere; }
+  .ea-note b { color: var(--bad); }
+  .ea-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+  .ea-figs figure { margin: 0; min-width: 0; }
+  .ea-figs figure[hidden] { display: none; }
+  .ea-figs canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: crosshair; touch-action: pan-y; }
+  .ea-figs figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .ea-probe { min-height: 1.4em; margin: 10px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .ea-formula { font-family: ui-serif, Georgia, serif; font-size: 16px; overflow-wrap: anywhere; white-space: pre-wrap; margin: 10px 0 0; }
+  .ea-dig { font-family: ui-monospace, Menlo, monospace; font-size: 15px; letter-spacing: .06em; }
+</style>
+
+<script>
+  import * as E from '../../lib/sci/exotic-algebra';
+  import { polyRoots, cabs } from '../../lib/sci/transform-visualiser';
+  import { axes, polyline, dot, COLS, sizeCanvas, stackPng } from '../../lib/sci/transform-visualiser-plot';
+  import { sig, csv } from '../../lib/sci/num';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Mode = 't1' | 't2' | 'pn' | 'pe';
+  const root = document.querySelector<HTMLElement>('.ea')!;
+  const q = <El extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as El;
+  const qi = (c: string) => q<HTMLInputElement>(c);
+  const cv = [q<HTMLCanvasElement>('.ea-c1'), q<HTMLCanvasElement>('.ea-c2')], cap = [q('.ea-cap1'), q('.ea-cap2')];
+  const fmt = (v: number, n = 5) => { if (!Number.isFinite(v)) return 'not defined'; const t = sig(v, n); return /e|×/i.test(t) ? t : t.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); };
+  const showErr = (m: string) => { const e = q('.ea-err'); e.textContent = m; e.hidden = !m; };
+  let mode: Mode = 't1', copyText = '', csvRows: (string | number)[][] = [];
+  const set = (id: string, v: string | number) => { const e = qi(id); if (e) e.value = String(v); };
+  const genC = (i: number, j: number) => 2 * Math.sin(i * 1.7 + j * 2.9 + i * j * 0.37 + 1);
+
+  type Ex = { id: string; group: string; label: string; note: string; why?: string; set: () => void };
+  const T1: Ex[] = [
+    { id: 'quad', group: 'Tropical polynomials', label: 'max(0, 4 + x, 3 + 2x): two roots', note: 'The graph is the upper edge of three straight lines. It bends where two lines cross: those corners, x = −4 and x = 1, are the tropical roots.', set: () => { set('.ea-co', '0, 4, 3'); set('.ea-mode', 'max'); } },
+    { id: 'cubic', group: 'Tropical polynomials', label: 'A cubic with a double root', note: 'Roots are −0.5 (twice) and 2. The multiplicity is the change of slope of the graph at the corner.', set: () => { set('.ea-co', '1, -1, 2, 0'); set('.ea-mode', 'max'); } },
+    { id: 'gap', group: 'Tropical polynomials', label: 'Missing terms: 1 ⊕ (−2 ⊗ x³)', note: 'Only the end terms are present, so all three roots coincide at x = 1 (a triple root), like x³ − 1 has the three cube roots of 1 of the same size.', set: () => { set('.ea-co', '1, -, -, -2'); set('.ea-mode', 'max'); } },
+    { id: 'min', group: 'Tropical polynomials', label: 'The same coefficients with min-plus', note: 'Min-plus flips the picture. The root set is the hull from below: here one double root at −1.5.', set: () => { set('.ea-co', '0, 4, 3'); set('.ea-mode', 'min'); } },
+    { id: 'same', group: 'Broken or strange', label: 'Different polynomials, the same function', note: 'max(0, −5 + x, 2x) and max(0, 0 + x, 2x) draw exactly the same graph: a double root at 0.', why: 'The middle term sits below the other two at every x, so it never wins. Unlike ordinary polynomials, tropical polynomials are not determined by their coefficients: only the corner terms matter. This is also why you cannot subtract or divide tropically.', set: () => { set('.ea-co', '0, -5, 0'); set('.ea-mode', 'max'); } },
+    { id: 'dream', group: 'Broken or strange', label: 'The freshman\'s dream: (x ⊕ 0)² = x² ⊕ 0', note: '(x ⊕ 0) ⊗ (x ⊕ 0) expands to x² ⊕ x ⊕ 0, but the middle term never matters: the result is the same as x² ⊕ 0.', why: 'In ordinary algebra (x + 1)² has a middle term 2x. In tropical algebra the middle term is always the smaller of the other two, so the square of a sum is the sum of the squares. (Mathematicians call this the "freshman\'s dream", it also holds modulo p.)', set: () => { set('.ea-co', '0, 0, 0'); set('.ea-mode', 'max'); } },
+    { id: 'close', group: 'Broken or strange', label: 'Roots too close for the picture to be exact', note: 'The coefficients 0, 0.3, 0 give roots at ±0.3, but the true roots of Σ e^(Kc) zⁱ only come close to them when K is large.', why: 'The tropical roots are the limit of the log-sizes of ordinary roots as the coefficients spread out (K → ∞). With small K, slide it up and watch the ordinary roots (orange ticks) move onto the tropical ones.', set: () => { set('.ea-co', '0, 0.3, 0'); set('.ea-mode', 'max'); set('.ea-K', 1); } },
+  ];
+  const T2: Ex[] = [
+    { id: 'line', group: 'Tropical curves', label: 'A tropical line: max(0, x, y)', note: 'Three rays meeting at one vertex. Every tropical line looks like this Y shape, and any two cross in exactly one point (like ordinary lines).', set: () => { set('.ea-terms', '0, 0, 0\n0, 1, 0\n0, 0, 1'); set('.ea-mode2', 'max'); } },
+    { id: 'conic', group: 'Tropical curves', label: 'A tropical conic (generic coefficients)', note: 'Six unbounded rays (3 × degree 2) and a few vertices. The right-hand picture is the dual subdivision of the triangle: every vertex of the curve is a triangle, every edge is a rung.', set: () => { const t: string[] = []; for (let i = 0; i <= 2; i++) for (let j = 0; i + j <= 2; j++) t.push(`${genC(i, j).toFixed(2)}, ${i}, ${j}`); set('.ea-terms', t.join('\n')); set('.ea-mode2', 'max'); } },
+    { id: 'cubic', group: 'Tropical curves', label: 'A cubic with a hole (genus one)', note: 'The middle term xy is raised high enough to win in its own bounded cell: the hexagon is the tropical version of the loop in an elliptic curve. Nine rays go to infinity (3 × degree 3).', set: () => { const t: string[] = []; for (let i = 0; i <= 3; i++) for (let j = 0; i + j <= 3; j++) t.push(`${(-0.2 * (i * i + i * j + j * j)).toFixed(2)}, ${i}, ${j}`); set('.ea-terms', t.join('\n')); set('.ea-mode2', 'max'); } },
+    { id: 'minline', group: 'Tropical curves', label: 'The same line with min-plus', note: 'With min instead of max the Y shape points the other way.', set: () => { set('.ea-terms', '0, 0, 0\n0, 1, 0\n0, 0, 1'); set('.ea-mode2', 'min'); } },
+    { id: 'flat', group: 'Broken or strange', label: 'All coefficients equal: a degenerate conic', note: 'The six terms all tie along the same three rays, so the picture looks like a tropical line but with weight 2.', why: 'With non-generic coefficients several terms tie at once, so the curve is a line drawn twice (weight 2) and the dual subdivision is not a triangulation (the middle lattice points are not corners). Nudge any coefficient slightly and it splits into a proper conic.', set: () => { const t: string[] = []; for (let i = 0; i <= 2; i++) for (let j = 0; i + j <= 2; j++) t.push(`0, ${i}, ${j}`); set('.ea-terms', t.join('\n')); set('.ea-mode2', 'max'); } },
+    { id: 'dup', group: 'Broken or strange', label: 'A repeated monomial: only the larger coefficient counts', note: 'The two terms 0·x and 2·x are the same monomial; the curve is the same as with 2·x alone.', why: 'Tropical addition keeps the larger number, so repeating a monomial just keeps the bigger coefficient.', set: () => { set('.ea-terms', '0, 0, 0\n0, 1, 0\n2, 1, 0\n0, 0, 1'); set('.ea-mode2', 'max'); } },
+  ];
+  const PN: Ex[] = [
+    { id: 'm1', group: 'Integers and fractions', label: '−1 in the 2-adics: …1111', note: 'In Q₂ the number −1 is the infinite string of ones, because adding 1 gives 0 with a carry that runs off for ever. Equivalently 1 + 2 + 4 + 8 + … = −1.', set: () => { set('.ea-a', '-1'); set('.ea-p', 2); } },
+    { id: 'third', group: 'Integers and fractions', label: '1/3 in the 5-adics', note: 'Every fraction whose denominator is not a multiple of p has an infinite expansion in Z_p. Fractions give digits that repeat, just like decimals do for rationals.', set: () => { set('.ea-a', '1/3'); set('.ea-p', 5); } },
+    { id: 'geo', group: 'Integers and fractions', label: '1/(1 − 3) = 1 + 3 + 9 + … in the 3-adics', note: '1/(−2) = −1/2 has all digits 1 in base 3 (checks: 1 + 3 + 9 + … = 1/(1 − 3)).', set: () => { set('.ea-a', '-1/2'); set('.ea-p', 3); } },
+    { id: 'big', group: 'Integers and fractions', label: '−12/35: norms at 2, 3, 5 and 7 (product formula)', note: 'The product of |x|_p over all primes times the usual size |x| is exactly 1. Here: ¼ × ⅓ × 5 × 7 × 12/35 = 1.', set: () => { set('.ea-a', '-12/35'); set('.ea-p', 5); } },
+    { id: 'neg', group: 'Integers and fractions', label: '1/50 in the 5-adics: valuation −2', note: 'Denominators divisible by p make the number "big" (norm p²) and the expansion starts at p⁻².', set: () => { set('.ea-a', '1/50'); set('.ea-p', 5); } },
+    { id: 'sum', group: 'Broken or strange', label: '1 + 2 + 4 + 8 + …: diverges in R, converges in Q₂', note: 'The same series has no sum in the real numbers but equals 1/(1 − 2) = −1 in the 2-adics.', why: 'In the p-adic world a number is small when it is divisible by a high power of p. The terms 2ⁿ shrink to 0 in the 2-adic size, and a series whose terms shrink to 0 converges (the ultrametric rule), unlike in R.', set: () => { set('.ea-a', '-1'); set('.ea-p', 2); } },
+    { id: 'zero', group: 'Broken or strange', label: 'p not prime: p = 6', note: 'Try a composite base such as p = 6: the tool refuses and tells you why.', why: 'For a composite base the "p-adic numbers" are not a field: 2 × 3 = 0 can happen in the limit (6-adic numbers split as 2-adic × 3-adic), so valuations and norms are not well defined. The tool asks for a prime.', set: () => { set('.ea-a', '1/5'); set('.ea-p', 6); } },
+  ];
+  const PE: Ex[] = [
+    { id: 'sqrt2', group: 'Square roots', label: 'x² = 2 in Z₇ (a root exists)', note: '2 is a square mod 7 (3² = 9 = 2), and since f′(3) = 6 is not divisible by 7, Hensel\'s lemma lifts it to a p-adic number: √2 = 3 + 1·7 + 2·49 + …', set: () => { set('.ea-poly', '1, 0, -2'); set('.ea-p2', 7); set('.ea-n2', 8); } },
+    { id: 'i5', group: 'Square roots', label: 'x² = −1 in Z₅: two roots 2 and 3 mod 5', note: 'Since 5 ≡ 1 (mod 4), −1 is a square in the 5-adics: a p-adic "i".', set: () => { set('.ea-poly', '1, 0, 1'); set('.ea-p2', 5); set('.ea-n2', 8); } },
+    { id: 'cube', group: 'Square roots', label: 'x³ = 2 in Z₇: three possible cube roots mod 7?', note: 'Cubes mod 7 are only 0, 1 and 6, so 2 is not a cube mod 7 and there is no root.', why: 'A p-adic root must first exist modulo p. Cubes mod 7 are {0, 1, 6}, so x³ = 2 has no solution (it has one in the reals).', set: () => { set('.ea-poly', '1, 0, 0, -2'); set('.ea-p2', 7); set('.ea-n2', 6); } },
+    { id: 'no5', group: 'Broken or strange', label: 'x² = 2 in Z₅: no root', note: 'The real number √2 exists, but 2 is not a square mod 5 (squares mod 5: 0, 1, 4), so there is no 5-adic √2.', why: 'A solution mod 5 has to exist before Hensel lifting can start. The p-adic and real worlds have different numbers: the real √2 is not 5-adic.', set: () => { set('.ea-poly', '1, 0, -2'); set('.ea-p2', 5); set('.ea-n2', 8); } },
+    { id: 'no3', group: 'Broken or strange', label: 'x² = −1 in Z₃: no root', note: '−1 is not a square mod 3, hence not in the 3-adics (a quadratic extension is needed).', set: () => { set('.ea-poly', '1, 0, 1'); set('.ea-p2', 3); set('.ea-n2', 8); } },
+    { id: 'two', group: 'Broken or strange', label: 'x² = 17 in Z₂: Hensel needs care at p = 2', note: 'Four solutions modulo 2⁶ show up: ±r and ±r + 32. Only two of them are true 2-adic roots (the others are artefacts of working modulo 2⁶).', why: 'At p = 2 the derivative 2x is always divisible by 2, so the simple "Newton step" version of Hensel\'s lemma does not apply. The root exists because 17 ≡ 1 mod 8 (squares of odd numbers are 1 mod 8), and each root is found by lifting one digit at a time.', set: () => { set('.ea-poly', '1, 0, -17'); set('.ea-p2', 2); set('.ea-n2', 6); } },
+    { id: 'dbl', group: 'Broken or strange', label: 'x² = 0 in Z₃: a double root spreads out', note: 'Modulo 3ⁿ the equation x² ≡ 0 has many solutions (all multiples of 3^⌈n/2⌉), though in Z₃ the only root is 0.', why: 'Near a repeated root the polynomial is flat, so "almost a solution" modulo p^n includes many numbers that never lift to exact solutions. Hensel\'s lemma needs a simple root.', set: () => { set('.ea-poly', '1, 0, 0'); set('.ea-p2', 3); set('.ea-n2', 6); } },
+  ];
+  const lists: Record<Mode, Ex[]> = { t1: T1, t2: T2, pn: PN, pe: PE };
+
+  // -------------- tropical, one variable --------------
+  let ax1: ReturnType<typeof axes> | null = null, t1c: (number | null)[] = [], t1m: 'max' | 'min' = 'max';
+  function t1Draw() {
+    const parts = qi('.ea-co').value.replace(/[−–]/g, '-').split(/[,;\s]+/).filter(Boolean);
+    const c = parts.map((s) => (/^(-|x|\*|none|inf|-inf|−∞)$/i.test(s) ? null : Number(s)));
+    if (c.length < 2 || c.length > 12 || c.some((v) => v !== null && !Number.isFinite(v))) { showErr('Type 2 to 12 numbers separated by commas; use - for a term that is not there.'); return; }
+    if (c.filter((v) => v !== null).length < 2) { showErr('At least two terms are needed for a root.'); return; }
+    showErr(''); const m = q<HTMLSelectElement>('.ea-mode').value as 'max' | 'min'; t1c = c; t1m = m;
+    const K = Number(qi('.ea-K').value); q('.ea-kv').textContent = String(K);
+    const pal = pagePalette(), col = COLS(pal), tr = E.tropRoots(c, m);
+    // ordinary comparison roots
+    const co = c.map((v) => (v == null ? 0 : Math.exp(K * (m === 'max' ? v : -v)))); // for min: use the mirrored polynomial
+    let ord: number[] = [];
+    try { const rr = polyRoots(co.slice().reverse()); ord = rr.map((z) => Math.log(cabs(z)) / K * (m === 'max' ? 1 : -1)).filter(Number.isFinite); } catch { ord = []; }
+    const rx = tr.roots.map((r) => r.x); const span = rx.length ? Math.max(...rx.map(Math.abs), 1) : 1;
+    const xa = -span * 1.5 - 1, xb = span * 1.5 + 1, xs = Array.from({ length: 601 }, (_, i) => xa + ((xb - xa) * i) / 600);
+    const ys = xs.map((x) => E.tropEval(c, x, m));
+    const lines = c.map((ci, i) => (ci == null ? null : xs.map((x) => ci + i * x)));
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.7); const all = [...ys, ...lines.flat().filter((v): v is number => v !== null && Math.abs(v) < 1e9)]; let lo = Math.min(...ys), hi = Math.max(...ys); const pad = (hi - lo) * 0.1 || 1;
+      void all; const ax = (ax1 = axes(ctx, W, H, pal, [xa, xb], [lo - pad, hi + pad], { xlabel: 'x', ylabel: 'p(x)', left: 44 }));
+      lines.forEach((l, i) => { if (l) polyline(ctx, ax, xs, l, pal.grid === '#ececec' ? '#c9c9c9' : '#555', 1, []); });
+      polyline(ctx, ax, xs, ys, col[0], 3);
+      for (const r of tr.roots) { dot(ctx, ax.X(r.x), ax.Y(E.tropEval(c, r.x, m)), 5.5, col[1], pal.bg, 1.5); if (r.mult > 1) { ctx.fillStyle = col[1]; ctx.font = '12px system-ui'; ctx.textAlign = 'left'; ctx.fillText('×' + r.mult, ax.X(r.x) + 7, ax.Y(E.tropEval(c, r.x, m)) - 8); } }
+      ctx.fillStyle = col[2]; for (const o of ord) { if (o < xa || o > xb) continue; ctx.beginPath(); ctx.moveTo(ax.X(o), ax.b); ctx.lineTo(ax.X(o) - 5, ax.b - 11); ctx.lineTo(ax.X(o) + 5, ax.b - 11); ctx.fill(); }
+      cv[0].setAttribute('aria-label', 'Tropical polynomial graph with its roots'); }
+    cap[0].innerHTML = `<span style="color:${col[0]}">■</span> p(x) &nbsp; grey: the single terms cᵢ + i·x &nbsp; <span style="color:${col[1]}">●</span> tropical roots (corners) &nbsp; <span style="color:${col[2]}">▲</span> log-sizes of the roots of the ordinary polynomial with coefficients e^(K·cᵢ). Tap to read p(x).`;
+    // Newton polygon
+    cv[1].parentElement!.hidden = false;
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.7); const pts = c.map((v, i) => (v == null ? null : [i, v] as [number, number])).filter(Boolean) as [number, number][];
+      const vs = pts.map((p) => p[1]); const lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.15 || 1; const ax = axes(ctx, W, H, pal, [-0.5, c.length - 0.5], [lo - pad, hi + pad], { xlabel: 'power i', ylabel: 'coefficient cᵢ', left: 44 });
+      const hull = tr.hull.map((i) => [i, c[i]!] as [number, number]); ctx.strokeStyle = col[0]; ctx.lineWidth = 2.5; ctx.beginPath(); hull.forEach(([i, v], k) => (k ? ctx.lineTo(ax.X(i), ax.Y(v)) : ctx.moveTo(ax.X(i), ax.Y(v)))); ctx.stroke();
+      for (const [i, v] of pts) dot(ctx, ax.X(i), ax.Y(v), 5, tr.hull.includes(i) ? col[0] : pal.bg, tr.hull.includes(i) ? pal.bg : pal.muted, 1.8);
+      cv[1].setAttribute('aria-label', 'Newton polygon of the coefficients'); }
+    cap[1].textContent = `The ${m === 'max' ? 'upper' : 'lower'} hull of the points (i, cᵢ) (the "Newton polygon"). Each edge gives a root: its slope is −root, its width is the multiplicity. Open dots are terms that never win.`;
+    const deg = c.length - 1, present = c.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0);
+    const facts: [string, string, string?][] = [['Tropical roots', tr.roots.map((r) => `${fmt(r.x, 6)}${r.mult > 1 ? ' (×' + r.mult + ')' : ''}`).join(',  ') || 'none'], ['Total multiplicity', `${tr.roots.reduce((s, r) => s + r.mult, 0)} (from the lowest term x^${present[0]} to the highest x^${present[present.length - 1]}; degree ${deg})`, 'good'],
+      ['Terms that never win', tr.hull.length === present.length ? 'none' : present.filter((i) => !tr.hull.includes(i)).map((i) => `${fmt(c[i]!)}·x^${i}`).join(', ') + ' (these can be changed without changing the function)', tr.hull.length === present.length ? 'good' : 'warn']];
+    if (ord.length) { const sorted = ord.slice().sort((a, b) => a - b); const dev = tr.roots.length ? Math.max(...tr.roots.flatMap((r) => Array.from({ length: r.mult }, () => r.x)).sort((a, b) => a - b).map((x, i) => Math.abs(x - (sorted[i + (present[0] > 0 ? 0 : 0)] ?? x)))) : 0; facts.push([`Ordinary roots at K = ${K}`, `log-sizes ${sorted.map((v) => fmt(v, 4)).join(', ')}${tr.roots.length ? `; largest gap to the tropical roots ${fmt(dev, 3)}` : ''}`]); }
+    q('.ea-facts').innerHTML = facts.map(([k, , cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="ea-${cl}"` : ''}></dd></div>`).join(''); q('.ea-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.ea-formula').textContent = `p(x) = ${m === 'max' ? 'max' : 'min'}( ${c.map((v, i) => (v == null ? '' : `${fmt(v)} + ${i}x`)).filter(Boolean).join(',  ')} )`;
+    copyText = q('.ea-formula').textContent + '\n' + facts.map((f) => f[0] + ': ' + f[1]).join('\n');
+    csvRows = [['x', 'p(x)'], ...xs.map((x, i) => [+x.toPrecision(8), +ys[i].toPrecision(10)])];
+  }
+  cv[0].addEventListener('pointerdown', (e) => {
+    const r = cv[0].getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    if (mode === 't1' && ax1) { const x = ax1.ix(px); q('.ea-probe').textContent = `p(${fmt(x, 5)}) = ${fmt(E.tropEval(t1c, x, t1m), 6)}, from the term ${(() => { let bi = -1, bv = t1m === 'max' ? -Infinity : Infinity; t1c.forEach((ci, i) => { if (ci == null) return; const v = ci + i * x; if (t1m === 'max' ? v > bv : v < bv) { bv = v; bi = i; } }); return `${fmt(t1c[bi]!)} + ${bi}x`; })()}`; }
+    if (mode === 't2' && ax2) { const x = ax2.ix(px), y = ax2.iy(py), w = E.tropEval2(t2t, x, y, t2m); q('.ea-probe').textContent = `At (${fmt(x, 4)}, ${fmt(y, 4)}): p = ${fmt(w.v, 5)}, won by the term ${fmt(t2t[w.k].c, 4)} + ${t2t[w.k].i}x + ${t2t[w.k].j}y.`; }
+  });
+
+  // -------------- tropical curve --------------
+  let ax2: ReturnType<typeof axes> | null = null, t2t: E.Term[] = [], t2m: 'max' | 'min' = 'max';
+  function t2Draw() {
+    const lines = qi('.ea-terms').value.split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean); let terms: E.Term[] = [];
+    for (const l of lines) { const p = l.replace(/[−–]/g, '-').split(/[,;\s]+/).filter(Boolean).map(Number); if (p.length !== 3 || p.some((v) => !Number.isFinite(v)) || !Number.isInteger(p[1]) || !Number.isInteger(p[2]) || p[1] < 0 || p[2] < 0) { showErr(`Each line needs: coefficient, power of x, power of y (the powers whole numbers 0 or more). Problem line: "${l}"`); return; } terms.push({ c: p[0], i: p[1], j: p[2] }); }
+    const m = q<HTMLSelectElement>('.ea-mode2').value as 'max' | 'min';
+    if (terms.length < 3 || terms.length > 28) { showErr('Give between 3 and 28 terms.'); return; }
+    // keep only the dominant coefficient of a repeated monomial
+    const byMono = new Map<string, E.Term>(); let dup = 0; for (const t of terms) { const k = t.i + ',' + t.j, o = byMono.get(k); if (o) { dup++; if (m === 'max' ? t.c > o.c : t.c < o.c) byMono.set(k, t); } else byMono.set(k, t); } terms = [...byMono.values()];
+    showErr(''); t2t = terms; t2m = m;
+    const pal = pagePalette(), col = COLS(pal);
+    let segs = E.tropCurve(terms, 200, m); const inner = segs.flatMap((s) => [s.a, s.b]).filter((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])) < 199);
+    let R = inner.length ? Math.min(200, Math.max(...inner.map((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])))) * 1.6 + 2) : 4; R = Math.max(R, 3);
+    segs = E.tropCurve(terms, R, m);
+    { const { ctx, W, H } = sizeCanvas(cv[0], 1); const ax = (ax2 = axes(ctx, W, H, pal, [-R, R], [-R, R], { xlabel: 'x', ylabel: 'y', noGrid: true }));
+      // region tint by winning term
+      const g = 120, tmp = document.createElement('canvas'); tmp.width = tmp.height = g; const tx = tmp.getContext('2d')!, im = tx.createImageData(g, g);
+      const tint = pal.bg === '#ffffff' ? [[0, 114, 178], [230, 159, 0], [0, 158, 115], [204, 121, 167], [86, 180, 233], [213, 94, 0], [240, 228, 66], [120, 120, 120]] : [[86, 180, 233], [230, 159, 0], [95, 211, 168], [231, 163, 209], [0, 114, 178], [213, 94, 0], [240, 228, 66], [180, 180, 180]];
+      for (let a = 0; a < g; a++) for (let b = 0; b < g; b++) { const w = E.tropEval2(terms, -R + ((b + 0.5) / g) * 2 * R, R - ((a + 0.5) / g) * 2 * R, m), cc = pal.red ? [120, 0, 0] : tint[w.k % 8]; const o = 4 * (a * g + b); im.data[o] = cc[0]; im.data[o + 1] = cc[1]; im.data[o + 2] = cc[2]; im.data[o + 3] = 55; }
+      tx.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(tmp, ax.l, ax.t, ax.r - ax.l, ax.b - ax.t);
+      ctx.lineCap = 'round'; for (const s of segs) { ctx.strokeStyle = s.weight > 1 ? col[1] : pal.ink; ctx.lineWidth = 1.8 + 1.6 * (s.weight - 1); ctx.beginPath(); ctx.moveTo(ax.X(s.a[0]), ax.Y(s.a[1])); ctx.lineTo(ax.X(s.b[0]), ax.Y(s.b[1])); ctx.stroke(); }
+      // vertices: end points shared by 3+ segments
+      const cnt = new Map<string, number>(); const key = (p: [number, number]) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`; for (const s of segs) for (const p of [s.a, s.b]) if (Math.max(Math.abs(p[0]), Math.abs(p[1])) < R - 1e-6) cnt.set(key(p), (cnt.get(key(p)) ?? 0) + 1);
+      for (const [k, n] of cnt) if (n >= 3) { const [x, y] = k.split(',').map(Number); dot(ctx, ax.X(x), ax.Y(y), 4, col[0], pal.bg, 1.5); }
+      cv[0].setAttribute('aria-label', 'Tropical curve');
+    }
+    cap[0].innerHTML = 'The tropical curve: the points where the biggest term is tied with another (black lines; orange = weight 2 or more). Tinted regions show which term wins. Dots are vertices. Tap to read.';
+    cv[1].parentElement!.hidden = false;
+    { const { ctx, W, H } = sizeCanvas(cv[1], 1); const mi = Math.max(...terms.map((t) => t.i)), mj = Math.max(...terms.map((t) => t.j)), M = Math.max(mi, mj); const ax = axes(ctx, W, H, pal, [-0.5, M + 0.5], [-0.5, M + 0.5], { xlabel: 'power of x', ylabel: 'power of y', noGrid: true });
+      ctx.strokeStyle = col[0]; ctx.lineWidth = 2; ctx.beginPath(); const seen = new Set<string>(); for (const s of segs) { const k = `${Math.min(s.k, s.l)}-${Math.max(s.k, s.l)}`; if (seen.has(k)) continue; seen.add(k); ctx.moveTo(ax.X(terms[s.k].i), ax.Y(terms[s.k].j)); ctx.lineTo(ax.X(terms[s.l].i), ax.Y(terms[s.l].j)); } ctx.stroke();
+      const active = new Set<number>(); for (const s of segs) { active.add(s.k); active.add(s.l); }
+      terms.forEach((t, k) => dot(ctx, ax.X(t.i), ax.Y(t.j), 5, active.has(k) ? col[1] : pal.bg, active.has(k) ? pal.bg : pal.muted, 1.8));
+      cv[1].setAttribute('aria-label', 'Dual subdivision'); }
+    cap[1].textContent = 'The dual picture: each term is a lattice point (i, j); an edge joins two terms that tie along some part of the curve. Open dots are terms that never win.';
+    // facts
+    const cntv = new Map<string, number>(); const key = (p: [number, number]) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`; for (const s of segs) for (const p of [s.a, s.b]) if (Math.max(Math.abs(p[0]), Math.abs(p[1])) < R - 1e-6) cntv.set(key(p), (cntv.get(key(p)) ?? 0) + 1);
+    const vertices = [...cntv.values()].filter((n) => n >= 3).length;
+    const loops = terms.map((_, k) => k).filter((k) => { const mine = segs.filter((s) => s.k === k || s.l === k); return mine.length >= 3 && mine.every((s) => [s.a, s.b].every((p) => Math.max(Math.abs(p[0]), Math.abs(p[1])) < R - 1e-6)); }).length;
+    const deg = Math.max(...terms.map((t) => t.i + t.j)), uw = E.unboundedWeight(segs, R);
+    const full = terms.length === ((deg + 1) * (deg + 2)) / 2; const identical = new Set(segs.map((s) => `${s.a.map((v) => v.toFixed(5))}|${s.b.map((v) => v.toFixed(5))}`)).size < segs.length;
+    const facts: [string, string, string?][] = [['Vertices (3 or more terms tie)', String(vertices)], ['Bounded cells (loops)', String(loops), loops ? 'good' : undefined], ['Degree', String(deg)], ['Unbounded rays, counted with weight', `${uw}${full && !identical ? (uw === 3 * deg ? ` = 3 × degree, as it should be` : ` (3 × degree would be ${3 * deg})`) : ''}`, full && !identical && uw === 3 * deg ? 'good' : undefined]];
+    if (identical) facts.push(['Non-generic', 'several terms tie along the same stretch, so the picture is a degenerate (repeated) curve', 'warn']);
+    if (dup) facts.push(['Repeated monomials', `${dup} merged, keeping the ${m === 'max' ? 'larger' : 'smaller'} coefficient`, 'warn']);
+    q('.ea-facts').innerHTML = facts.map(([k, , cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="ea-${cl}"` : ''}></dd></div>`).join(''); q('.ea-facts').querySelectorAll('dd').forEach((d, i) => (d.textContent = facts[i][1]));
+    q('.ea-formula').textContent = `p(x, y) = ${m}( ${terms.map((t) => `${fmt(t.c, 3)} + ${t.i}x + ${t.j}y`).join(',  ')} )`;
+    copyText = q('.ea-formula').textContent + '\n' + facts.map((f) => f[0] + ': ' + f[1]).join('\n');
+    csvRows = [['x1', 'y1', 'x2', 'y2', 'weight'], ...segs.map((s) => [+s.a[0].toFixed(6), +s.a[1].toFixed(6), +s.b[0].toFixed(6), +s.b[1].toFixed(6), s.weight])];
+  }
+
+  // -------------- p-adic number --------------
+  const dtext = (d: E.PAdic, N: number) => { const per = E.digitPeriod(d.digits); const body = d.digits.slice(0, N).slice().reverse(); return { str: '…' + body.join(' '), per }; };
+  function parseFrac(s: string): [bigint, bigint] | null { const t = s.replace(/[−–]/g, '-').replace(/\s/g, ''); const m = /^(-?\d+)(?:\/(-?\d+))?$/.exec(t); if (!m) return null; let a = BigInt(m[1]), b = m[2] ? BigInt(m[2]) : 1n; if (b === 0n) return null; if (b < 0n) { a = -a; b = -b; } return [a, b]; }
+  function pnDraw() {
+    const fr = parseFrac(qi('.ea-a').value); if (!fr) { showErr('Type a whole number or a fraction like -12/35 (denominator not 0).'); return; }
+    const p = Number(qi('.ea-p').value), N = Number(qi('.ea-n').value); q('.ea-nv').textContent = String(N);
+    if (!Number.isInteger(p) || p < 2 || p > 997) { showErr('Choose a prime p between 2 and 997.'); return; }
+    if (!E.isPrime(p)) { showErr(`${p} is not a prime. p-adic numbers need a prime: composite bases are not fields (for example, in base 6, 2 × 3 = 0 in the limit). Try ${[2, 3, 5, 7, 11, 13].find((x) => x >= p) ?? 2}.`); return; }
+    if (fr[0] > 10n ** 12n || fr[0] < -(10n ** 12n) || fr[1] > 10n ** 12n) { showErr('Keep numerator and denominator below 10^12.'); return; }
+    showErr(''); const [a, b] = fr, pal = pagePalette(), col = COLS(pal);
+    if (a === 0n) { q('.ea-facts').innerHTML = '<div><dt>Zero</dt><dd>0 has valuation ∞ and norm 0 in every p-adic world.</dd></div>'; q('.ea-formula').textContent = ''; copyText = '0'; return; }
+    const x = E.padic(a, b, p, N), v = x.v, nm = E.normP(a, b, p), per = E.digitPeriod(x.digits);
+    // bar chart of valuations
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.62); const n = 60, vs = Array.from({ length: n }, (_, i) => E.vp(i + 1, p)); const top = Math.max(2, ...vs) + 0.5; const ax = axes(ctx, W, H, pal, [0, n + 1], [0, top], { xlabel: 'whole number n', ylabel: `v_${p}(n)` });
+      ctx.fillStyle = col[0]; vs.forEach((vv, i) => { if (vv > 0) ctx.fillRect(ax.X(i + 1) - Math.max(1, (ax.X(2) - ax.X(1)) * 0.35), ax.Y(vv), Math.max(2, (ax.X(2) - ax.X(1)) * 0.7), ax.Y(0) - ax.Y(vv)); }); cv[0].setAttribute('aria-label', 'p-adic valuation of the integers 1 to 60'); }
+    cap[0].textContent = `How many times ${p} divides each whole number: the "p-adic ruler". A number is p-adically small when this is large, so 0 is the smallest of all and ${p ** 3 <= 60 ? p ** 3 : p * p} is smaller than ${p ** 3 <= 60 ? p ** 2 : p}.`;
+    // norm table over primes
+    const pf = E.productFormula(a, b); cv[1].parentElement!.hidden = false;
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.62); const ps = [...pf.primes.map((q2) => q2.p)]; if (!ps.includes(p)) ps.push(p); ps.sort((x2, y) => x2 - y);
+      const rows = ps.map((pp) => { const nn = E.normP(a, b, pp); return { pp, val: Number(nn.num) / Number(nn.den), v: E.vpRat(a, b, pp) }; });
+      const ab = Math.abs(Number(a) / Number(b)); const allv = [...rows.map((r) => Math.log10(r.val)), Math.log10(ab)]; const lo = Math.min(...allv, 0) - 0.2, hi = Math.max(...allv, 0) + 0.2;
+      const ax = axes(ctx, W, H, pal, [-0.5, rows.length + 0.5], [lo, hi], { ylabel: 'log₁₀ of the size', left: 44 }); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = pal.muted; ctx.font = '12px system-ui';
+      const all = [...rows.map((r) => ({ lab: `|x|_${r.pp}`, v: Math.log10(r.val), hot: r.pp === p })), { lab: '|x|', v: Math.log10(ab), hot: false }];
+      ax.xr; all.forEach((r, i) => { const xx = ax.l + ((i + 0.5) / all.length) * (ax.r - ax.l), y0 = ax.Y(0), y1 = ax.Y(r.v); ctx.fillStyle = r.hot ? col[1] : col[0]; ctx.fillRect(xx - 12, Math.min(y0, y1), 24, Math.abs(y1 - y0) || 1); ctx.fillStyle = pal.muted; ctx.fillText(r.lab, xx, ax.b + 3); });
+      cv[1].setAttribute('aria-label', 'Sizes of the number at each prime and the usual size'); }
+    cap[1].textContent = 'The size of x at each prime that matters (bars up = big, down = small) and the usual size |x|. Their logarithms add up to exactly 0: the product formula.';
+    const per0 = per; const dt = dtext(x, N);
+    const prod = pf.product.num === pf.product.den;
+    const facts: [string, string, string?][] = [
+      [`Valuation v_${p}(x)`, String(v)], [`Size |x|_${p}`, nm.den === 1n ? String(nm.num) : `1/${nm.den}`],
+      [`Digits of x in base ${p}`, dt.str + (v !== 0 ? `  (times ${p}^${v})` : '') + (per0 ? `   ← repeats from digit ${per0.pre + 1} with period ${per0.period}` : '')],
+      ['Check', (() => { const M = BigInt(p) ** BigInt(N); const u = E.digitsToInt(x.digits, p); const A = a / BigInt(p) ** BigInt(E.vp(a, p)), B = b / BigInt(p) ** BigInt(E.vp(b, p)); return ((u * B - A) % M === 0n) ? `digits × denominator = numerator (mod ${p}^${N}) ✓` : 'mismatch'; })(), 'good'],
+      ['Product formula', `|x| × ${pf.primes.map((q2) => `|x|_${q2.p}`).join(' × ')} = ${pf.abs} × ${pf.primes.map((q2) => q2.norm).join(' × ')} = ${prod ? 1 : pf.product.num + '/' + pf.product.den}`, prod ? 'good' : 'bad'],
+    ];
+    q('.ea-facts').innerHTML = facts.map(([k, , cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="ea-${cl}"` : ''}></dd></div>`).join(''); q('.ea-facts').querySelectorAll('dd').forEach((d, i) => { d.textContent = facts[i][1]; if (i === 2) d.classList.add('ea-dig'); });
+    q('.ea-formula').textContent = `${a}/${b} = ${p}^${v} · (${x.digits.slice(0, 6).map((d, i) => `${d}${i ? '·' + p + (i > 1 ? '^' + i : '') : ''}`).join(' + ')} + …)`;
+    copyText = q('.ea-formula').textContent + '\n' + facts.map((f) => f[0] + ': ' + f[1]).join('\n');
+    csvRows = [['digit index', 'digit'], ...x.digits.map((d, i) => [i, d])];
+  }
+
+  // -------------- p-adic equation + tree --------------
+  function pDraw() {
+    const co = qi('.ea-poly').value.replace(/[−–]/g, '-').split(/[,;\s]+/).filter(Boolean).map(Number); const p = Number(qi('.ea-p2').value), N = Number(qi('.ea-n2').value); q('.ea-nv2').textContent = String(N);
+    if (co.length < 2 || co.length > 8 || co.some((v) => !Number.isInteger(v) || Math.abs(v) > 1e6)) { showErr('Type 2 to 8 whole-number coefficients (highest power first), for example 1, 0, -2.'); return; }
+    if (!Number.isInteger(p) || !E.isPrime(p) || p > 97) { showErr('Choose a prime p up to 97.'); return; }
+    showErr(''); const pal = pagePalette(), col = COLS(pal);
+    const res = E.henselRoots(co, p, N, 600);
+    const roots = res.roots.map((r) => E.intDigits(Number(r % BigInt(p) ** BigInt(Math.min(N, 12))), p, Math.min(N, 12)));
+    // tree
+    let D = 1; while (p ** (D + 1) <= 130 && D < 7) D++;
+    const level = Math.min(D, N);
+    { const { ctx, W, H } = sizeCanvas(cv[0], 0.75), top = 14, bot = H - 24, dy = (bot - top) / level; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+      const posX = (digs: number[]) => { let s = 0, w = 1 / p; for (const d of digs) { s += d * w; w /= p; } return (s + (p ** -digs.length) / 2) * (W - 24) + 12; };
+      const rootSet = roots.map((r) => r.slice(0, level)); ctx.lineWidth = 1;
+      const hot = (digs: number[]) => rootSet.some((r) => digs.every((d, i) => r[i] === d));
+      const draw = (digs: number[]) => { const k = digs.length; if (k >= level) return; for (let d = 0; d < p; d++) { const nd = [...digs, d], x0 = k === 0 ? W / 2 : posX(digs), y0 = top + k * dy, x1 = posX(nd), y1 = top + (k + 1) * dy; const on = hot(nd); ctx.strokeStyle = on ? col[1] : pal.grid === '#ececec' ? '#bdbdbd' : '#444'; ctx.lineWidth = on ? 2.2 : 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); draw(nd); } };
+      draw([]);
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(`${level} digit${level > 1 ? 's' : ''} deep: ${p ** level} leaves = residues mod ${p}^${level}`, W / 2, H - 6);
+      cv[0].setAttribute('aria-label', 'The tree of p-adic integers with the roots highlighted'); }
+    cap[0].textContent = `The p-adic integers as a tree: each node has ${p} children (the next digit). Two numbers are close when their paths stay together for many levels. Orange paths lead to roots of f.`;
+    // graph of f on Z/p^k
+    cv[1].parentElement!.hidden = false;
+    { const { ctx, W, H } = sizeCanvas(cv[1], 0.9); let k = 1; while (p ** (k + 1) <= 4000 && k < N) k++; const M = p ** k; const ev = (x: number) => { let r = 0n; const X = BigInt(x), MM = BigInt(M); for (const c of co) r = (r * X + BigInt(c)) % MM; return Number(((r % MM) + MM) % MM); };
+      const ax = axes(ctx, W, H, pal, [0, 1], [0, 1], { xlabel: `x in Z_${p} (digits reversed, mod ${p}^${k})`, ylabel: 'f(x)', noGrid: true }); ctx.fillStyle = col[0];
+      let zeros = 0; for (let x = 0; x < M; x++) { const y = ev(x); if (y === 0) { zeros++; } const mx = E.monna(E.intDigits(x, p, k), p), my = E.monna(E.intDigits(y, p, k), p); ctx.fillRect(ax.X(mx) - 1, ax.Y(my) - 1, Math.max(2, (ax.r - ax.l) / M * 0.9), 2.4); }
+      ctx.fillStyle = col[1]; for (let x = 0; x < M; x++) if (ev(x) === 0) { const mx = E.monna(E.intDigits(x, p, k), p); dot(ctx, ax.X(mx), ax.Y(0), 4, col[1], pal.bg, 1); }
+      cv[1].setAttribute('aria-label', 'Graph of the polynomial on the integers mod p^k'); cap[1].textContent = `The graph of f on the ${M} residues mod ${p}^${k}, with positions given by reversed digits (the Monna map). Orange dots sit on y = 0: solutions mod ${p}^${k} (${zeros}). The staircase pattern is continuity: nearby p-adic numbers map to nearby numbers.`; }
+    // facts
+    const uniq = res.roots.length;
+    const facts: [string, string, string?][] = [[`Solutions of f(x) ≡ 0 mod ${p}^${N}`, res.cut ? `more than 600 (search stopped)` : String(uniq), uniq ? 'good' : 'bad']];
+    const first = res.roots.slice(0, 4).map((r) => { const d = E.intDigits(Number(r % BigInt(p) ** BigInt(Math.min(N, 12))), p, Math.min(N, 12)); return '…' + d.slice().reverse().join(' ') + `  (= ${r})`; });
+    if (first.length) facts.push(['First solutions (digits, top = highest)', first.join('\n')]);
+    // residues mod p and derivative test
+    const evalAt = (x: number, m: number) => { let r = 0n; for (const c of co) r = (r * BigInt(x) + BigInt(c)) % BigInt(m); return Number(((r % BigInt(m)) + BigInt(m)) % BigInt(m)); };
+    const dco = co.slice(0, -1).map((c, i) => c * (co.length - 1 - i)); const rp = Array.from({ length: p }, (_, x) => x).filter((x) => evalAt(x, p) === 0);
+    facts.push([`Roots of f mod ${p}`, rp.length ? rp.map((x) => `${x} (f′ ≡ ${dco.length ? evalAt2(dco, x, p) : 0})`).join(',  ') : `none: so no root in Z_${p}`, rp.length ? undefined : 'bad']);
+    if (rp.length) facts.push(['Hensel\'s lemma', rp.every((x) => evalAt2(dco, x, p) !== 0) ? 'every root mod p has f′ ≠ 0 mod p, so each lifts to exactly one p-adic root' : 'some root mod p has f′ ≡ 0 mod p: lifting is not automatic (repeated or 2-adic cases)', rp.every((x) => evalAt2(dco, x, p) !== 0) ? 'good' : 'warn']);
+    q('.ea-facts').innerHTML = facts.map(([k, , cl]) => `<div><dt>${k}</dt><dd${cl ? ` class="ea-${cl}"` : ''}></dd></div>`).join(''); q('.ea-facts').querySelectorAll('dd').forEach((d, i) => { d.textContent = facts[i][1]; (d as HTMLElement).style.whiteSpace = 'pre-wrap'; });
+    q('.ea-formula').textContent = 'f(x) = ' + co.map((c, i) => { const pw = co.length - 1 - i; return c === 0 ? '' : `${c < 0 ? '−' : '+'} ${Math.abs(c) === 1 && pw > 0 ? '' : Math.abs(c)}${pw ? 'x' + (pw > 1 ? '^' + pw : '') : ''}`; }).filter(Boolean).join(' ').replace(/^\+ /, '');
+    copyText = q('.ea-formula').textContent + `  in Z_${p}\n` + facts.map((f) => f[0] + ': ' + f[1]).join('\n');
+    csvRows = [['root mod p^N'], ...res.roots.map((r) => [r.toString()])];
+  }
+  function evalAt2(co: number[], x: number, p: number) { let r = 0n; for (const c of co) r = (r * BigInt(x) + BigInt(c)) % BigInt(p); return Number(((r % BigInt(p)) + BigInt(p)) % BigInt(p)); }
+
+  // -------------- wiring --------------
+  const sel = q<HTMLSelectElement>('.ea-ex');
+  const redraw = () => { cv[1].parentElement!.hidden = false; if (mode === 't1') t1Draw(); else if (mode === 't2') t2Draw(); else if (mode === 'pn') pnDraw(); else pDraw(); };
+  function note(e?: Ex) { const n = q('.ea-note'); n.textContent = e ? e.note : 'Your own entries.'; if (e?.why) { const b = document.createElement('b'); b.textContent = ' Why: '; n.append(b, document.createTextNode(e.why)); } }
+  function fill() { const list = lists[mode], groups = [...new Set(list.map((e) => e.group))]; sel.innerHTML = '<option value="custom">Your own (use the boxes)</option>' + groups.map((g) => `<optgroup label="${g}">${list.filter((e) => e.group === g).map((e) => `<option value="${e.id}">${e.label}</option>`).join('')}</optgroup>`).join(''); }
+  function apply() { q('.ea-probe').textContent = ''; const e = lists[mode].find((x) => x.id === sel.value); if (e) e.set(); note(e); redraw(); }
+  function setMode(m: Mode) { mode = m; root.querySelectorAll<HTMLElement>('.ea-modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m))); root.querySelectorAll<HTMLElement>('.ea-in').forEach((d) => (d.hidden = !d.classList.contains('ea-in-' + m))); fill(); sel.value = lists[m][0].id; apply(); }
+  root.querySelectorAll<HTMLElement>('.ea-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  sel.addEventListener('change', apply);
+  let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); };
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.matches('.ea-co, .ea-terms, .ea-a, .ea-p, .ea-poly, .ea-p2, .ea-mode, .ea-mode2')) { if (sel.value !== 'custom') { sel.value = 'custom'; note(); } } later(); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('.ea-mode, .ea-mode2')) { if (sel.value !== 'custom') { sel.value = 'custom'; note(); } later(); } });
+  q('.ea-png').addEventListener('click', async () => { const b = await stackPng(cv.filter((c) => !c.parentElement!.hidden), 'Tropical and p-adic', '#ffffff', '#000000'); if (b) save(b, `exotic-${mode}.png`, 'image/png'); });
+  q('.ea-csv').addEventListener('click', () => save(new Blob([csv(csvRows)], { type: 'text/csv' }), `exotic-${mode}.csv`, 'text/csv'));
+  q('.ea-copy').addEventListener('click', async (e) => { const b = e.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(copyText); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text above'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  let lastW = 0; new ResizeObserver(() => { const w = Math.round(root.clientWidth); if (w !== lastW) { lastW = w; later(); } }).observe(root);
+  new MutationObserver(() => later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  setMode('t1');
+</script>

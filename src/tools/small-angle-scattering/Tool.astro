@@ -1,0 +1,272 @@
+---
+// #T1820 Small-angle scattering: model SAXS/SANS curves, fit pasted I(q), Guinier and Porod analysis.
+// Runs in the browser; the data file is read on this device and never uploaded. The example data are synthetic.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+import DataFile from '../../components/DataFile.astro';
+import { MODELS } from '../../lib/sci/small-angle-scattering';
+---
+<div class="ax sasc">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <label>Columns: q, intensity I and (optional) its uncertainty <textarea class="sa-in" rows="7" spellcheck="false"></textarea></label>
+    <DataFile target=".sa-in" maxMB={10} maxCols={10} maxRows={100000} />
+    <div class="ax-grid" style="margin-top:8px">
+      <label>q is in <select class="sa-qu"><option value="1">1/Å (SasView, SANS)</option><option value="0.1">1/nm (many SAXS files)</option></select></label>
+      <label>Weights <select class="sa-wt"><option value="sigma">Use the uncertainty column</option><option value="rel">10 % of each intensity</option><option value="rel3">3 % of each intensity</option></select></label>
+    </div>
+    <p class="ax-help sa-parse"></p>
+    <p class="ax-help">Intensity is read as absolute units (1/cm) when the model volume fraction and contrast are meant to mean something; for a relative curve, fit the volume fraction as a free scale. Lines starting with # are skipped. The built-in example is synthetic: polydisperse spheres of 50 Å radius with 4 % noise.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Model</h2>
+    <div class="ax-grid">
+      <label>Particle shape <select class="sa-m">{MODELS.map((m) => <option value={m.id}>{m.name}</option>)}</select></label>
+      <label>Size distribution <select class="sa-dist"><option value="gaussian">Gaussian</option><option value="lognormal">Log-normal</option><option value="schulz">Schulz (gamma)</option></select></label>
+    </div>
+    <div class="sa-params" style="margin-top:10px"></div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="sa-hs" /> Hard-sphere interaction S(q)</label>
+    </div>
+    <div class="ax-grid sa-hsbox" hidden style="margin-top:8px"><label>Hard-sphere radius, Å (blank = equal-volume radius of the particle) <input class="sa-rhs" type="text" inputmode="decimal" /></label></div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small sa-fit">Fit the ticked parameters</button>
+      <button type="button" class="btn secondary small sa-stop" hidden>Stop</button>
+      <button type="button" class="btn secondary small sa-reset">Reset the model</button>
+      <span class="ax-help sa-status" style="margin:0" aria-live="polite"></span>
+    </div>
+    <p class="ax-help">Tick "fit" beside a parameter to let the fit change it; leave a box unticked to hold it fixed. Volume fraction and contrast (SLD) are tied together in the overall intensity: fit only one of them unless you know the other from independent measurements. Intensities are I(q) = 10⁻⁴·φ·Δρ²·⟨V·P(q)⟩·S(q) + background in 1/cm with q in 1/Å, lengths in Å and SLD in 10⁻⁶/Å².</p>
+    <p class="ax-err sa-err" hidden></p>
+  </div>
+
+  <div class="ax-card sa-out">
+    <h2>Result</h2>
+    <p class="ax-big sa-big"></p>
+    <div class="ax-scroll"><table class="sa-tab"></table></div>
+    <dl class="ax-facts sa-facts" style="margin-top:12px"></dl>
+    <div class="ax-grid" style="margin-top:12px"><label>Plot <select class="sa-plot"><option value="loglog">I(q), log-log</option><option value="guinier">Guinier: ln I against q²</option><option value="kratky">Kratky: q²·I against q</option><option value="porod">Porod: I·q⁴ against q</option></select></label></div>
+    <canvas class="ax-fig sa-fig1"></canvas>
+    <canvas class="ax-fig sa-fig2"></canvas>
+    <h3>Guinier and Porod analysis of the data</h3>
+    <div class="ax-grid">
+      <label>Guinier type <select class="sa-gm"><option value="globular">Globular (Rg)</option><option value="rod">Rod cross-section (Rc)</option><option value="sheet">Sheet thickness (T)</option></select></label>
+      <label>Guinier q from, 1/Å <input class="sa-g0" type="text" inputmode="decimal" /></label>
+      <label>to, 1/Å <input class="sa-g1" type="text" inputmode="decimal" /></label>
+      <label>Porod q from, 1/Å <input class="sa-p0" type="text" inputmode="decimal" /></label>
+      <label>to, 1/Å <input class="sa-p1" type="text" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sa-auto">Choose the Guinier range automatically</button></div>
+    <dl class="ax-facts sa-gfacts" style="margin-top:12px"></dl>
+    <p class="ax-err sa-gerr" hidden></p>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small sa-copy">Copy result</button>
+      <button type="button" class="btn secondary small sa-csv">Download curves (CSV)</button>
+      <button type="button" class="btn secondary small sa-svg">Download plot (SVG)</button>
+    </div>
+    <p class="ax-help">Next steps: compare sizes with a <a href="/science/mie-scattering/">light-scattering calculation</a>, convert units and sizes in the <a href="/science/nanoparticle-calculator/">nanoparticle calculator</a>, or analyse crystalline peaks with the <a href="/science/powder-pattern/">powder pattern simulator</a>. Particles are assumed randomly oriented and dilute unless the hard-sphere box is ticked.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import { MODELS, modelOf, defaults, intensity, guinier, autoGuinier, porod, invariant, specificSurface, exampleData, type Setup, type Dist, type FitOutput, type GuinierMode } from '../../lib/sci/small-angle-scattering';
+  import { chartFigure, chartPdf, drawChart, svgPainter, OKABE_ITO } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { num, sig, csv, numericColumns, pm } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.sasc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  type Data = { q: number[]; I: number[]; s?: number[] };
+  let data: Data = { q: [], I: [] }, figs: Figure[] = [], report: Section[] = [], rows: (string | number)[][] = [], summary = '', lastFit: FitOutput | null = null, uncert: Record<string, number> = {};
+  let worker: Worker | null = null, jobId = 0, chart1: Parameters<typeof drawChart>[1] | null = null;
+
+  const EX = exampleData();
+  q<HTMLTextAreaElement>('.sa-in').value = 'q_per_A\tI_per_cm\tdI\n' + EX.q.map((x, i) => `${+x.toPrecision(5)}\t${+EX.I[i].toPrecision(5)}\t${+EX.sigma[i].toPrecision(4)}`).join('\n');
+
+  // ----- parameter inputs -----
+  function buildParams(id: string) {
+    const m = modelOf(id), box = q('.sa-params'); box.replaceChildren();
+    const grid = document.createElement('div'); grid.className = 'ax-grid sa-pgrid';
+    const add = (pid: string, label: string, unit: string, val: number, fit: boolean, help: string) => {
+      const l = document.createElement('label'); l.title = help;
+      const top = document.createElement('span'); top.textContent = `${label}${unit ? ' (' + unit + ')' : ''}`;
+      const row = document.createElement('span'); row.className = 'sa-prow';
+      const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'decimal'; i.dataset.p = pid; i.value = String(val); i.addEventListener('input', () => { uncert[pid] = NaN; refresh(); });
+      const c = document.createElement('input'); c.type = 'checkbox'; c.dataset.fit = pid; c.checked = fit; c.title = 'fit this parameter'; c.setAttribute('aria-label', `fit ${label}`);
+      const t = document.createElement('small'); t.textContent = 'fit'; t.className = 'sa-fitlab';
+      const u = document.createElement('small'); u.className = 'sa-u'; u.dataset.u = pid;
+      row.append(i, c, t); l.append(top, row, u); grid.append(l);
+    };
+    m.params.forEach((p) => add(p.id, p.label, p.unit, p.def, p.fit, p.help));
+    add('pd', 'Size spread (σ/mean)', '', id === 'coil' ? 0 : 0.1, false, 'relative width of the size distribution of the main size parameter');
+    add('bkg', 'Background', '1/cm', 0.02, false, 'flat background added to the intensity');
+    box.append(grid);
+  }
+  const pval = (id: string) => num(root.querySelector<HTMLInputElement>(`[data-p="${id}"]`)!.value);
+  const pfit = (id: string) => root.querySelector<HTMLInputElement>(`[data-fit="${id}"]`)!.checked;
+  function setValue(id: string, v: number) { root.querySelector<HTMLInputElement>(`[data-p="${id}"]`)!.value = String(+v.toPrecision(6)); }
+
+  function readSetup(): Setup | string {
+    const m = modelOf(sel('.sa-m').value), p: Record<string, number> = {};
+    for (const d of m.params) { const v = pval(d.id); if (!Number.isFinite(v)) return `${d.label}: type a number.`; if (v < d.min || v > d.max) return `${d.label} must be between ${d.min} and ${d.max} ${d.unit}.`; p[d.id] = v; }
+    const pd = pval('pd'), bkg = pval('bkg');
+    if (!Number.isFinite(pd) || pd < 0 || pd > 0.6) return 'Size spread must be between 0 and 0.6 (as a fraction of the mean size).';
+    if (!Number.isFinite(bkg)) return 'Background: type a number.';
+    const hs = inp('.sa-hs').checked;
+    if (hs && p.phi > 0.64) return 'A hard-sphere fluid cannot have a volume fraction above 0.64.';
+    const rhs = num(inp('.sa-rhs').value);
+    return { model: m.id, p, pd, dist: sel('.sa-dist').value as Dist, bkg, hs, rhs: Number.isFinite(rhs) && rhs > 0 ? rhs : undefined };
+  }
+
+  function readData() {
+    const t = numericColumns(q<HTMLTextAreaElement>('.sa-in').value), f = +sel('.sa-qu').value, d: Data = { q: [], I: [] }, s: number[] = [];
+    let bad = 0, hasS = t.cols.length > 2;
+    for (let r = 0; r < t.rows; r++) { const a = t.cols[0]?.[r], b = t.cols[1]?.[r]; if (!(a > 0) || !Number.isFinite(b)) { bad++; continue; } d.q.push(a * f); d.I.push(b); s.push(hasS ? t.cols[2][r] : NaN); }
+    const wt = sel('.sa-wt').value;
+    if (wt === 'sigma' && hasS && s.every((v) => v > 0)) d.s = s; else if (wt === 'sigma' && hasS) { hasS = false; }
+    q('.sa-parse').textContent = t.rows ? `${d.q.length} usable points of ${t.rows} rows, ${t.cols.length} columns${bad ? ` (${bad} rows skipped: q must be above 0 and I a number)` : ''}${d.s || wt !== 'sigma' ? '' : '. No uncertainty column found, so the fit weights each point by 10 % of its intensity'}.` : 'Paste q and I(q) columns to compare the model with data.';
+    data = d;
+  }
+  const relErr = () => (sel('.sa-wt').value === 'rel3' ? 0.03 : 0.1);
+
+  // ----- drawing -----
+  function refresh() {
+    const err = q('.sa-err'), out = q('.sa-out'), s = readSetup();
+    if (typeof s === 'string') { err.textContent = s; err.hidden = false; out.hidden = true; report = []; return; }
+    err.hidden = true; out.hidden = false;
+    const m = modelOf(s.model), qlo = data.q.length ? Math.min(...data.q) : 0.005, qhi = data.q.length ? Math.max(...data.q) : 0.5;
+    const qm = Array.from({ length: 240 }, (_, i) => qlo * Math.pow(qhi / qlo, i / 239)), Im = intensity(qm, s), Id = data.q.length ? intensity(data.q, s) : [];
+    q('.sa-big').textContent = data.q.length ? bigLine(s, Id) : `${m.name}: I(0) = ${sig(intensity([1e-6], s)[0], 4)} 1/cm`;
+    const vol = m.vol(s.p), rg = m.rg(s.p), re = m.reff(s.p);
+    q('.sa-facts').replaceChildren(fact('Particle volume', `${sig(vol, 4)} Å³`, `${sig(vol / 1000, 3)} nm³`), fact('Radius of gyration (model)', `${sig(rg, 4)} Å`, 'what a Guinier fit of this model would give for monodisperse particles'), fact('Equal-volume radius', `${sig(re, 4)} Å`, 'radius of the sphere with the same volume'), fact('I(q → 0)', `${sig(intensity([1e-6], s)[0] - s.bkg, 4)} 1/cm`, 'forward scattering without background'));
+    const plot = sel('.sa-plot').value;
+    const ok = data.q.map((_, i) => data.I[i] > 0);
+    const dq = data.q.filter((_, i) => ok[i]), dI = data.I.filter((_, i) => ok[i]), dS = data.s ? data.s.filter((_, i) => ok[i]) : undefined;
+    const xf = (x: number) => (plot === 'guinier' ? x * x : x);
+    const yf = (x: number, v: number) => (plot === 'kratky' ? x * x * v : plot === 'porod' ? v * x ** 4 : v);
+    const G = guinierNow();
+    const series = [
+      ...(dq.length ? [{ name: 'Data', x: dq.map(xf), y: dq.map((x, i) => yf(x, dI[i])), yErr: dS ? dS.map((e, i) => (plot === 'kratky' ? dq[i] ** 2 * e : plot === 'porod' ? e * dq[i] ** 4 : e)) : undefined, mode: 'points' as const, marker: 'circle' as const, size: 2.5 }] : []),
+      { name: s.hs ? 'Model with S(q)' : 'Model', x: qm.map(xf), y: qm.map((x, i) => yf(x, Im[i])), mode: 'line' as const, width: 2 },
+      ...(plot === 'guinier' && sel('.sa-gm').value === 'globular' && G && !('error' in G) ? [{ name: 'Guinier line', x: [data.q.length ? Math.max(0, +inp('.sa-g0').value) ** 2 : 0, (+inp('.sa-g1').value) ** 2], y: [0, 0].map((_, k) => G.i0 * Math.exp(-(G.rg ** 2 / 3) * ([+inp('.sa-g0').value, +inp('.sa-g1').value][k] ** 2))), mode: 'line' as const, color: OKABE_ITO[1], dash: [5, 4], width: 2 }] : []),
+    ];
+    const xl = plot === 'guinier' ? 'q² (1/Å²)' : 'q (1/Å)', yl = plot === 'kratky' ? 'q²·I (Å⁻²/cm)' : plot === 'porod' ? 'I·q⁴ (Å⁻⁴/cm)' : 'I (1/cm)';
+    chart1 = { w: 380, h: 270, xLabel: xl, yLabel: yl, legend: 'below', xLog: plot === 'loglog' || plot === 'porod', yLog: plot !== 'kratky', series } as never;
+    const c1 = chartFigure({ w: 380, h: 270, xLabel: xl, yLabel: yl, legend: 'below', xLog: plot === 'loglog' || plot === 'porod', yLog: plot !== 'kratky', series }, `Scattering intensity: data and ${m.name} model`);
+    figs = [c1]; paint(q<HTMLCanvasElement>('.sa-fig1'), c1);
+    const f2 = q<HTMLCanvasElement>('.sa-fig2');
+    if (data.q.length) {
+      const sg = data.s ?? data.I.map((v) => relErr() * Math.abs(v)), res = data.q.map((x, i) => (sg[i] > 0 ? (data.I[i] - Id[i]) / sg[i] : NaN));
+      const c2 = chartFigure({ w: 380, h: 170, xLabel: 'q (1/Å)', yLabel: 'Residual ÷ σ', legend: 'none', xLog: true, series: [{ name: 'Residuals', x: data.q, y: res, mode: 'points', marker: 'circle', size: 2.5 }], marks: [{ kind: 'hline', at: 0 }, { kind: 'hline', at: 2, dash: [4, 4] }, { kind: 'hline', at: -2, dash: [4, 4] }] }, 'Residuals in units of the uncertainty; they should scatter evenly about zero');
+      figs.push(c2); paint(f2, c2); f2.style.display = '';
+    } else f2.style.display = 'none';
+    // table of parameters
+    const tab = q<HTMLTableElement>('.sa-tab'); tab.innerHTML = '<thead><tr><th>Parameter</th><th class="r">Value</th><th class="r">± (fit)</th></tr></thead><tbody></tbody>';
+    const list: [string, number, string][] = [...m.params.map((d) => [`${d.label}${d.unit ? ' (' + d.unit + ')' : ''}`, s.p[d.id], d.id] as [string, number, string]), ['Size spread σ/mean', s.pd, 'pd'], ['Background (1/cm)', s.bkg, 'bkg']];
+    list.forEach(([n, v, id]) => { const tr = tab.tBodies[0].insertRow(); const e = uncert[id]; [n, e > 0 ? pm(v, e) : sig(v, 5), e > 0 ? sig(e, 2) : '–'].forEach((c, j) => { const td = tr.insertCell(); td.textContent = c; if (j) td.className = 'r'; }); });
+    rows = [['q_per_A', 'I_data_per_cm', 'sigma_per_cm', 'I_model_per_cm'], ...data.q.map((x, i) => [x, data.I[i], data.s ? data.s[i] : '', +Id[i].toPrecision(8)])];
+    if (!data.q.length) rows = [['q_per_A', 'I_model_per_cm'], ...qm.map((x, i) => [x, +Im[i].toPrecision(8)])];
+    analyse(s);
+    summary = `${q('.sa-big').textContent}. ${list.map(([n, v]) => `${n} = ${sig(v, 5)}`).join('; ')}. ${[...q('.sa-gfacts').children].map((d) => d.textContent).join('; ')}`;
+    report = [{ title: q('.sa-big').textContent!, text: [`${m.name}, ${s.hs ? 'with hard-sphere S(q), ' : ''}${s.pd > 0 ? `${sel('.sa-dist').value} size spread ${sig(s.pd, 3)}` : 'monodisperse'}.`], table: { head: ['Parameter', 'Value', '± (fit)'], rows: list.map(([n, v, id]) => [n, sig(v, 5), uncert[id] > 0 ? sig(uncert[id], 2) : '–']), align: ['l', 'r', 'r'] }, figure: c1 }, ...(figs[1] ? [{ title: 'Residuals', figure: figs[1] }] : [])];
+  }
+  function bigLine(s: Setup, Id: number[]) {
+    const sg = data.s ?? data.I.map((v) => relErr() * Math.abs(v)); let chi = 0, n = 0;
+    data.q.forEach((_, i) => { if (sg[i] > 0) { chi += ((data.I[i] - Id[i]) / sg[i]) ** 2; n++; } });
+    const nfree = [...root.querySelectorAll<HTMLInputElement>('[data-fit]')].filter((c) => c.checked).length;
+    const dof = Math.max(n - nfree, 1);
+    return `${modelOf(s.model).name}: χ²/dof = ${sig(chi / dof, 3)} over ${n} points${data.s ? '' : ' (with assumed errors)'}`;
+  }
+
+  function guinierNow() {
+    const g0 = num(inp('.sa-g0').value), g1 = num(inp('.sa-g1').value);
+    if (!(g1 > g0) || !data.q.length) return null;
+    return guinier(data.q, data.I, data.s ?? data.q.map(() => undefined), g0, g1, sel('.sa-gm').value as GuinierMode);
+  }
+  function analyse(s: Setup) {
+    const ge = q('.sa-gerr'), facts: HTMLElement[] = []; ge.hidden = true;
+    if (!data.q.length) { q('.sa-gfacts').replaceChildren(); return; }
+    const mode = sel('.sa-gm').value as GuinierMode, lab = mode === 'globular' ? 'Rg' : mode === 'rod' ? 'Rc' : 'T';
+    const g = guinierNow();
+    if (g && 'error' in g) { ge.textContent = g.error; ge.hidden = false; }
+    else if (g) {
+      facts.push(fact(`Guinier ${lab}`, `${pm(g.rg, g.rgErr)} Å`, `from ${g.n} points; q·${lab} up to ${sig(g.qRgMax, 3)}${g.qRgMax > 1.3 && mode === 'globular' ? ' (above 1.3, so the range is too wide)' : ''}`), fact('Guinier I(0)', `${sig(g.i0, 4)} 1/cm`, `R² of the line ${sig(g.r2, 4)}`));
+    }
+    const p0 = num(inp('.sa-p0').value), p1 = num(inp('.sa-p1').value);
+    if (p1 > p0) {
+      const pr = porod(data.q, data.I, p0, p1);
+      if ('error' in pr) { ge.textContent = (ge.hidden ? '' : ge.textContent + ' ') + pr.error; ge.hidden = false; }
+      else {
+        facts.push(fact('Porod exponent', `${sig(pr.exponent, 3)} ± ${sig(pr.err, 2)}`, pr.exponent > 3.7 && pr.exponent < 4.3 ? 'about 4: smooth, sharp surfaces' : pr.exponent < 3 ? 'below 3: mass fractal or rough, open structure' : pr.exponent < 4 ? 'between 3 and 4: surface fractal' : 'above 4: a diffuse interface'));
+        facts.push(fact('Porod constant K = mean of I·q⁴', `${sig(pr.K, 4)} Å⁻⁴/cm`));
+        const Q = invariant(data.q, data.I);
+        if (Number.isFinite(Q) && Q > 0) { facts.push(fact('Invariant Q*', `${sig(Q, 4)} Å⁻³/cm`, 'integral of q²·I, flat below the lowest q and a q⁻⁴ tail above the highest')); const sv = specificSurface(pr.K, Q, s.p.phi ?? 0.01) * 1e4; if (Number.isFinite(sv) && s.p.phi < 1) facts.push(fact('Surface per sample volume', `${sig(sv, 3)} m²/cm³`, 'π·φ·(1−φ)·K/Q* with the volume fraction φ from the model box; assumes a two-phase sample with sharp interfaces')); }
+      }
+    }
+    q('.sa-gfacts').replaceChildren(...facts);
+  }
+  function defaultRanges() {
+    if (!data.q.length) return;
+    const a = autoGuinier(data.q, data.I, data.s ?? data.q.map(() => undefined));
+    if (!('error' in a)) { inp('.sa-g0').value = String(+a.qmin.toPrecision(3)); inp('.sa-g1').value = String(+a.qmax.toPrecision(3)); }
+    const qs = [...data.q].sort((x, y) => x - y); inp('.sa-p0').value = String(+qs[Math.floor(qs.length * 0.75)].toPrecision(3)); inp('.sa-p1').value = String(+qs[qs.length - 1].toPrecision(3));
+  }
+
+  // ----- fitting in a worker -----
+  function runFit() {
+    const s = readSetup(), st = q('.sa-status'); if (typeof s === 'string') return;
+    if (!data.q.length) { st.textContent = 'Paste data first, then fit.'; return; }
+    const m = modelOf(s.model), fitIds = m.params.filter((d) => pfit(d.id)).map((d) => d.id), fitPd = pfit('pd'), fitBkg = pfit('bkg');
+    if (!fitIds.length && !fitPd && !fitBkg) { st.textContent = 'Tick at least one parameter to fit.'; return; }
+    worker?.terminate(); worker = new Worker(new URL('../../lib/sci/small-angle-scattering.worker.ts', import.meta.url), { type: 'module' });
+    const id = ++jobId; q('.sa-stop').hidden = false; q<HTMLButtonElement>('.sa-fit').disabled = true; st.textContent = 'Fitting…';
+    worker.onmessage = (e: MessageEvent) => {
+      if (e.data.id !== id) return;
+      if (e.data.progress) { st.textContent = `Fitting… step ${e.data.progress.it}, χ² = ${sig(e.data.progress.chi2, 4)}`; return; }
+      done(); const out = e.data.out as FitOutput | { error: string };
+      if ('error' in out) { st.textContent = out.error; return; }
+      lastFit = out; uncert = {}; out.names.forEach((n, i) => { uncert[n] = out.se[i]; setValue(n, out.values[i]); });
+      st.textContent = `Fit finished in ${out.iterations} steps: reduced χ² = ${sig(out.redChi2, 3)}${out.converged ? '' : ' (not fully converged: press Fit again or change the starting values)'}. Weights: ${out.weighting}.`;
+      refresh();
+    };
+    worker.onerror = () => { done(); st.textContent = 'The fit stopped unexpectedly. Try other starting values.'; };
+    worker.postMessage({ id, input: { q: data.q, I: data.I, sigma: data.s, setup: s, fitIds, fitPd, fitBkg, relative: relErr() } });
+  }
+  function done() { q('.sa-stop').hidden = true; q<HTMLButtonElement>('.sa-fit').disabled = false; worker?.terminate(); worker = null; }
+
+  // ----- wiring -----
+  const onData = () => { readData(); defaultRanges(); refresh(); };
+  q('.sa-in').addEventListener('input', onData); sel('.sa-qu').addEventListener('change', onData); sel('.sa-wt').addEventListener('change', onData);
+  sel('.sa-m').addEventListener('change', () => { buildParams(sel('.sa-m').value); uncert = {}; refresh(); });
+  ['.sa-dist', '.sa-plot', '.sa-gm'].forEach((c) => sel(c).addEventListener('change', refresh));
+  ['.sa-rhs', '.sa-g0', '.sa-g1', '.sa-p0', '.sa-p1'].forEach((c) => inp(c).addEventListener('input', refresh));
+  inp('.sa-hs').addEventListener('change', () => { q('.sa-hsbox').hidden = !inp('.sa-hs').checked; refresh(); });
+  q('.sa-fit').addEventListener('click', runFit);
+  q('.sa-stop').addEventListener('click', () => { done(); q('.sa-status').textContent = 'Stopped. The values shown are the starting values.'; });
+  q('.sa-reset').addEventListener('click', () => { buildParams(sel('.sa-m').value); uncert = {}; q('.sa-status').textContent = ''; refresh(); });
+  q('.sa-auto').addEventListener('click', () => { defaultRanges(); refresh(); });
+  q('.sa-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); q('.sa-copy').textContent = 'Copied'; setTimeout(() => (q('.sa-copy').textContent = 'Copy result'), 1500); } catch { /* ignore */ } });
+  q('.sa-csv').addEventListener('click', () => save(new Blob([csv(rows)], { type: 'text/csv' }), 'sas-curves.csv', 'text/csv'));
+  q('.sa-svg').addEventListener('click', () => { if (!chart1) return; const P = svgPainter(chart1.w, chart1.h); drawChart(P, { ...chart1, colors: OKABE_ITO, ink: '#0a0a0a', muted: '#5c5c5c', gridColor: '#ececec', bg: '#ffffff' } as never); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'sas-plot.svg', 'image/svg+xml'); });
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.sa-out').hidden) { paint(q<HTMLCanvasElement>('.sa-fig1'), figs[0]); if (figs[1]) paint(q<HTMLCanvasElement>('.sa-fig2'), figs[1]); } });
+  void chartPdf; void MODELS; void defaults;
+  buildParams('sphere'); setValue('radius', 40); setValue('pd', 0.05); setValue('rho', 1.41); root.querySelector<HTMLInputElement>('[data-fit="pd"]')!.checked = true; root.querySelector<HTMLInputElement>('[data-fit="bkg"]')!.checked = true; root.querySelector<HTMLInputElement>('[data-fit="phi"]')!.checked = true;
+  onData();
+  wireDownloads(q('.dl'), () => ({ title: 'Small-angle scattering', subtitle: q('.sa-big').textContent ?? '', file: 'small-angle-scattering', sections: report }));
+  if (data.q.length) runFit();
+  void lastFit;
+</script>
+
+<style is:inline>
+  .sasc canvas.ax-fig { max-width: 640px; }
+  .sasc h3 { margin: 18px 0 8px; font-size: 15px; }
+  .sasc .sa-out a, .sasc .ax-help a { color: var(--accent); }
+  .sasc .sa-prow { display: flex; align-items: center; gap: 6px; }
+  .sasc .sa-prow input[type=text] { flex: 1; min-width: 0; width: 100%; }
+  .sasc .sa-fitlab { font-size: 12px; color: var(--muted); }
+  .sasc td { white-space: nowrap; }
+</style>

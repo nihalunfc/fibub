@@ -1,0 +1,157 @@
+---
+// #T1550 Gradebook: students x assignments, weighted categories, drop-lowest, letter scale, CSV in and out.
+---
+<div class="tool-ui gb">
+  <section class="panel">
+    <h2>1. Categories and weights</h2>
+    <p class="gb-fine">Each category counts for its share of the final grade. "Drop lowest" ignores that many of the lowest scores in the category (it always keeps at least one).</p>
+    <div class="gb-wrap"><table class="gb-t gb-cats"><thead><tr><th>Category</th><th>Weight %</th><th>Drop lowest</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="gb-wsum"></p>
+    <button type="button" class="btn secondary gb-addcat">Add category</button>
+  </section>
+  <section class="panel">
+    <h2>2. Assignments</h2>
+    <div class="gb-wrap"><table class="gb-t gb-assigns"><thead><tr><th>Assignment</th><th>Category</th><th>Out of</th><th></th></tr></thead><tbody></tbody></table></div>
+    <button type="button" class="btn secondary gb-addas">Add assignment</button>
+  </section>
+  <section class="panel">
+    <h2>3. Students and scores</h2>
+    <p class="gb-fine">Leave a score blank if it is not graded yet (it is skipped, not counted as zero). Type 0 for a real zero.</p>
+    <div class="gb-wrap gb-big"><table class="gb-t gb-scores"></table></div>
+    <label class="gb-names">Add students, one name per line <textarea class="gb-newnames" rows="3" placeholder="Type or paste names"></textarea></label>
+    <button type="button" class="btn secondary gb-addst">Add students</button>
+  </section>
+  <section class="panel">
+    <h2>Letter grades</h2>
+    <label class="gb-names">One grade per line: lowest percentage, then the letter <textarea class="gb-scale" rows="5"></textarea></label>
+    <p class="gb-msg" hidden></p>
+  </section>
+  <section class="gb-res" aria-live="polite">
+    <p class="gb-sum"></p>
+    <p class="gb-meaning">Overall is the weighted average of the category percentages. A category with nothing graded yet is left out and the other weights scale up, so unfinished work does not pull anyone down.</p>
+    <div class="gb-actions"><button type="button" class="btn gb-csv">Download CSV</button> <label class="btn secondary gb-imp">Import CSV <input type="file" accept=".csv,text/csv" hidden class="gb-file" /></label> <button type="button" class="btn secondary gb-copy">Copy results</button> <button type="button" class="btn secondary gb-print">Print</button> <button type="button" class="btn secondary gb-sample">Load example</button> <span class="gb-ok" hidden>Copied</span></div>
+    <p class="gb-note" hidden></p>
+  </section>
+  <section class="panel">
+    <label class="gb-keep"><input type="checkbox" class="gb-remember" /> Keep this gradebook on this device</label>
+    <p class="gb-fine">Off by default. Student names and scores are personal data: when ticked they are saved in this browser only and never sent anywhere, so use a private device. <button type="button" class="btn secondary gb-clear">Clear saved gradebook</button></p>
+  </section>
+  <p class="gb-fine">Related: <a href="/everyday/weighted-grade-calculator/">Weighted grade calculator</a> for one student, <a href="/everyday/final-grade-calculator/">Final grade calculator</a>, <a href="/collecting/grade-scale/">Grade scale</a> and <a href="/documents/gpa-converter/">GPA converter</a>.</p>
+</div>
+
+<style is:inline>
+  .gb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .gb > *, .gb-res > * { min-width: 0; }
+  .gb .panel { padding: 16px; }
+  .gb h2 { margin: 0 0 6px; font-size: 18px; }
+  .gb-fine { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .gb-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; max-width: 100%; }
+  .gb-big { max-height: 480px; overflow: auto; }
+  .gb-t { border-collapse: collapse; font-size: 14px; width: 100%; }
+  .gb-t th, .gb-t td { border-bottom: 1px solid var(--line); padding: 4px; text-align: left; white-space: nowrap; }
+  .gb-t th { background: var(--surface); position: sticky; top: 0; font-weight: 600; }
+  .gb-t input, .gb-t select, .gb-names textarea { font: inherit; color: var(--ink); padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); min-height: 40px; min-width: 0; }
+  .gb-t input { width: 90px; } .gb-t input.nm { width: 130px; } .gb-t select { max-width: 130px; }
+  .gb-t input.sc { width: 64px; }
+  .gb-t .rm { min-height: 40px; min-width: 40px; padding: 0 8px; }
+  .gb-t td.out { font-weight: 700; }
+  .gb-names { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .gb-names textarea { width: 100%; }
+  .gb-msg, .gb-note { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .gb-res { display: grid; gap: 10px; }
+  .gb-sum { margin: 0; font-size: 16px; font-weight: 600; }
+  .gb-meaning { margin: 0; font-size: 13px; color: var(--muted); }
+  .gb-wsum.bad { color: #b3261e; } .gb-wsum { margin: 0 0 8px; font-size: 14px; }
+  .gb-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .gb-imp { cursor: pointer; display: inline-flex; align-items: center; }
+  .gb-keep { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+  .gb-keep input { width: 22px; height: 22px; accent-color: var(--accent); }
+  @media print { .gb .panel, .gb-actions, .gb-fine, .gb-meaning { display: none !important; } .gb .panel.gb-printme { display: block !important; } }
+</style>
+
+<script>
+  import { sampleBook, parseScale, grade, summary, weightTotal, toCsv, fromCsv, DEFAULT_SCALE, type Book } from '../../lib/gradebook';
+  const root = document.querySelector<HTMLElement>('.gb')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const KEY = 'fibub-gradebook-v1';
+  let book: Book = sampleBook();
+  const remember = () => q<HTMLInputElement>('.gb-remember').checked;
+  const store = () => { try { if (remember()) localStorage.setItem(KEY, JSON.stringify(book)); } catch { /* ignore */ } };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.cats) && Array.isArray(s.assigns) && Array.isArray(s.students)) { book = s; q<HTMLInputElement>('.gb-remember').checked = true; } } catch { /* ignore */ }
+  q<HTMLTextAreaElement>('.gb-scale').value = book.scale || DEFAULT_SCALE;
+  const el = <K extends keyof HTMLElementTagNameMap>(t: K, p: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) => { const e = Object.assign(document.createElement(t), p); e.append(...kids); return e; };
+  const num = (v: string) => { const x = parseFloat(v); return isFinite(x) ? x : NaN; };
+  const r1 = (x: number) => (isFinite(x) ? String(Math.round(x * 10) / 10) : '-');
+
+  function build() {
+    const cb = q('.gb-cats tbody'); cb.replaceChildren();
+    book.cats.forEach((c, i) => {
+      const tr = cb.insertRow();
+      const n = el('input', { className: 'nm', value: c.name }); n.addEventListener('input', () => { c.name = n.value; refreshCatNames(); calc(); });
+      const w = el('input', { value: String(c.weight), inputMode: 'decimal' }); w.addEventListener('input', () => { c.weight = Math.max(0, num(w.value) || 0); calc(); });
+      const d = el('input', { value: String(c.drop), inputMode: 'numeric' }); d.addEventListener('input', () => { c.drop = Math.max(0, Math.floor(num(d.value)) || 0); calc(); });
+      const rm = el('button', { type: 'button', className: 'btn secondary rm', textContent: 'x', title: 'Remove category' }); rm.setAttribute('aria-label', `Remove category ${c.name}`);
+      rm.addEventListener('click', () => { if (book.cats.length < 2) return; book.cats.splice(i, 1); book.assigns.forEach((a) => { if (a.cat === i) a.cat = 0; else if (a.cat > i) a.cat--; }); build(); calc(); });
+      [n, w, d, rm].forEach((x) => tr.insertCell().append(x));
+    });
+    const ab = q('.gb-assigns tbody'); ab.replaceChildren();
+    book.assigns.forEach((a, i) => {
+      const tr = ab.insertRow();
+      const n = el('input', { className: 'nm', value: a.name }); n.addEventListener('input', () => { a.name = n.value; const th = q('.gb-scores').querySelectorAll('th')[i + 1]; if (th) th.textContent = n.value; });
+      const s = el('select'); book.cats.forEach((c, ci) => s.add(new Option(c.name || `Category ${ci + 1}`, String(ci)))); s.value = String(a.cat); s.addEventListener('change', () => { a.cat = +s.value; calc(); });
+      const m = el('input', { value: String(a.max), inputMode: 'decimal' }); m.addEventListener('input', () => { a.max = num(m.value) > 0 ? num(m.value) : 0; calc(); });
+      const rm = el('button', { type: 'button', className: 'btn secondary rm', textContent: 'x', title: 'Remove assignment' }); rm.setAttribute('aria-label', `Remove ${a.name}`);
+      rm.addEventListener('click', () => { book.assigns.splice(i, 1); book.students.forEach((st) => st.scores.splice(i, 1)); build(); calc(); });
+      [n, s, m, rm].forEach((x) => tr.insertCell().append(x));
+    });
+    const t = q<HTMLTableElement>('.gb-scores'); t.replaceChildren();
+    const hr = t.createTHead().insertRow(); ['Student', ...book.assigns.map((a) => a.name), 'Overall %', 'Grade', ''].forEach((h) => hr.append(el('th', { textContent: h })));
+    const tb = t.createTBody();
+    book.students.forEach((s, si) => {
+      const tr = tb.insertRow();
+      const n = el('input', { className: 'nm', value: s.name }); n.addEventListener('input', () => { s.name = n.value; store(); }); tr.insertCell().append(n);
+      book.assigns.forEach((a, ai) => {
+        const i = el('input', { className: 'sc', value: s.scores[ai] === null || s.scores[ai] === undefined ? '' : String(s.scores[ai]), inputMode: 'decimal' }); i.setAttribute('aria-label', `${s.name} ${a.name}`);
+        i.addEventListener('input', () => { const v = i.value.trim() === '' ? null : num(i.value); s.scores[ai] = v === null || !isFinite(v) || v < 0 ? null : v; i.style.borderColor = v !== null && isFinite(v) && a.max > 0 && v > a.max ? '#b3261e' : ''; calc(); });
+        tr.insertCell().append(i);
+      });
+      tr.insertCell().className = 'out o-pct'; tr.insertCell().className = 'out o-let';
+      const rm = el('button', { type: 'button', className: 'btn secondary rm', textContent: 'x', title: 'Remove student' }); rm.setAttribute('aria-label', `Remove ${s.name}`);
+      rm.addEventListener('click', () => { book.students.splice(si, 1); build(); calc(); }); tr.insertCell().append(rm);
+    });
+  }
+  function refreshCatNames() { q('.gb-assigns tbody').querySelectorAll('select').forEach((s, ai) => { [...s.options].forEach((o, ci) => (o.textContent = book.cats[ci]?.name || `Category ${ci + 1}`)); s.value = String(book.assigns[ai].cat); }); }
+  function calc() {
+    book.scale = q<HTMLTextAreaElement>('.gb-scale').value;
+    const sc = parseScale(book.scale), msg = q('.gb-msg'); msg.hidden = !sc.error; msg.textContent = sc.error;
+    const rows = sc.error && !sc.rows.length ? parseScale(DEFAULT_SCALE).rows : sc.rows;
+    const wt = weightTotal(book), ws = q('.gb-wsum');
+    ws.textContent = wt === 100 ? 'Weights add up to 100%.' : wt === 0 ? 'Give at least one category a weight above 0.' : `Weights add up to ${Math.round(wt * 100) / 100}%, not 100%. That is fine: they are scaled to 100% when working out grades.`;
+    ws.classList.toggle('bad', wt !== 100);
+    const rs = book.students.map((s) => grade(book, s, rows));
+    q('.gb-scores').querySelectorAll('tbody tr').forEach((tr, i) => { tr.querySelector('.o-pct')!.textContent = r1(rs[i].overall); tr.querySelector('.o-let')!.textContent = rs[i].letter; });
+    const sm = summary(rs, rows);
+    q('.gb-sum').textContent = !book.students.length ? 'Add some students to see grades.' : !sm.graded ? 'No grades yet: type some scores.' : `${sm.graded} of ${book.students.length} graded. Class average ${r1(sm.mean)}% (highest ${r1(sm.high)}%, lowest ${r1(sm.low)}%). ${sm.byLetter.filter(([, n]) => n).map(([l, n]) => `${l}: ${n}`).join(', ')}`;
+    store();
+  }
+  const download = (text: string, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  q('.gb-scale').addEventListener('input', calc);
+  q('.gb-addcat').addEventListener('click', () => { book.cats.push({ name: `Category ${book.cats.length + 1}`, weight: 0, drop: 0 }); build(); calc(); });
+  q('.gb-addas').addEventListener('click', () => { book.assigns.push({ name: `Assignment ${book.assigns.length + 1}`, cat: 0, max: 100 }); book.students.forEach((s) => s.scores.push(null)); build(); calc(); });
+  q('.gb-addst').addEventListener('click', () => { const ta = q<HTMLTextAreaElement>('.gb-newnames'); ta.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 500).forEach((n) => book.students.push({ name: n, scores: book.assigns.map(() => null) })); ta.value = ''; build(); calc(); });
+  q('.gb-csv').addEventListener('click', () => download(toCsv(book), 'gradebook.csv'));
+  q('.gb-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(toCsv(book).replace(/,/g, '\t')); } catch { /* ignore */ } const ok = q('.gb-ok'); ok.hidden = false; setTimeout(() => (ok.hidden = true), 1500); });
+  q('.gb-print').addEventListener('click', () => { q('.gb-scores').closest('.panel')!.classList.add('gb-printme'); window.print(); q('.gb-scores').closest('.panel')!.classList.remove('gb-printme'); });
+  q('.gb-sample').addEventListener('click', () => { book = sampleBook(); q<HTMLTextAreaElement>('.gb-scale').value = book.scale; build(); calc(); });
+  q<HTMLInputElement>('.gb-file').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (!f) return;
+    const note = q('.gb-note'); note.hidden = false;
+    if (f.size > 2e6) { note.textContent = 'That file is over 2 MB, which is too big for a gradebook.'; return; }
+    const r = fromCsv(await f.text(), book);
+    if (!r.book) { note.textContent = r.error; return; }
+    book = r.book; build(); calc(); note.textContent = `Imported ${book.students.length} students and ${book.assigns.length} assignments. ${r.notes.join(' ')}`;
+  });
+  q('.gb-remember').addEventListener('change', () => { if (remember()) store(); else { try { localStorage.removeItem(KEY); } catch { /* ignore */ } } });
+  q('.gb-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } q<HTMLInputElement>('.gb-remember').checked = false; });
+  build(); calc();
+</script>

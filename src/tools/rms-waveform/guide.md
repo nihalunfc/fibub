@@ -66,6 +66,10 @@ Switch to **Square** with the same peak and the rms is the full 325 V; switch to
 
 ## FAQ
 
+**My meter reads much less than this page says. Why?** Probably because it averages. A cheap multimeter rectifies the signal, takes its average and multiplies by 1.11072, the ratio of rms to average magnitude **for a sine wave**. On any other shape that factor is wrong, and always in the same direction: on a half-wave rectified sine such a meter reads 29.3 % low, and on the current drawn by a small switch-mode supply, which flows in a narrow spike near the peak of each half cycle, it can read more than 50 % low. The ratio that governs it is the **form factor**, rms ÷ average magnitude: 1.11072 for a sine, exactly 1 for a square wave, 2/√3 for a triangle, exactly π/2 for a half-wave rectified sine. An averaging meter under-reads by 1 − 1.11072 ÷ (the real form factor), so the further a waveform is from a sine, the worse it gets. A meter marked "true RMS" does the squaring properly and is unaffected.
+
+**What does a distorted current do to the rms value?** If the distortion is quoted as a percentage of the fundamental, the rms current is √(1 + THD²) times the fundamental alone. At the 140 % distortion a household LED bulb's current can reach, that is 1.72, so the wire carries nearly three times the heating a sine of the same useful current would — and the true power factor falls to the displacement factor divided by the same 1.72.
+
 **How do I find the rms value from the peak?** For a sine wave V_rms = V₀/√2 = 0.707 V₀, so a 325 V peak is 230 V rms; other waveforms use other factors (square 1, triangle and sawtooth 1/√3, half-wave 1/2), all handled by the card above.
 
 **Why not just use the average?** For a symmetric wave the average is zero, which tells you nothing about how much it heats or lights things. The rms value does.

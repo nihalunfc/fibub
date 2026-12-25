@@ -1,0 +1,163 @@
+---
+// #T1485 Social image sizes: one picture, every common social media size. Nothing is uploaded.
+import { SIZES, SOURCES, CHECKED, ratio } from '../../lib/gaps/social-image-resizer.ts';
+const platforms = [...new Set(SIZES.map((s) => s.platform))];
+---
+<div class="tool-ui si">
+  <section class="panel">
+    <label class="si-drop">
+      <b>Choose a picture</b>
+      <span>Choose, drop or paste one picture (JPG, PNG or WebP). It stays on this device.</span>
+      <input class="si-file" type="file" accept="image/*" />
+    </label>
+    <p class="note bad si-err" role="alert" hidden></p>
+  </section>
+
+  <section class="panel si-opts" hidden>
+    <h3>How to fit it</h3>
+    <div class="si-grid">
+      <label>Picture inside each size
+        <select class="si-mode"><option value="fill">Fill (crop the edges)</option><option value="fit">Fit (whole picture, with background)</option></select>
+      </label>
+      <label class="si-fitonly" hidden>Background
+        <select class="si-bgmode"><option value="blur">Blurred copy of the picture</option><option value="color">One colour</option></select>
+      </label>
+      <label class="si-fitonly si-colorrow" hidden>Colour <input class="si-color" type="color" value="#ffffff" /></label>
+      <label>Save as
+        <select class="si-fmt"><option value="png">PNG</option><option value="jpg">JPG (smaller)</option></select>
+      </label>
+    </div>
+    <div class="si-fillonly">
+      <p class="si-help">Fill crops each size around the focus point. Tap or drag on the picture to move it to the part that matters, such as a face.</p>
+      <div class="si-focus"><img class="si-src" alt="Your picture. Tap or drag to set the focus point." /><span class="si-dot" aria-hidden="true"></span></div>
+    </div>
+    <p class="si-help si-low" hidden></p>
+    <div class="si-picks" role="group" aria-label="Sizes to make">
+      {platforms.map((p) => <fieldset><legend>{p}</legend>{SIZES.filter((s) => s.platform === p).map((s) => <label class="si-ck"><input type="checkbox" data-id={s.id} checked /> {s.name} <small>{s.w} × {s.h}</small></label>)}</fieldset>)}
+    </div>
+  </section>
+
+  <section class="panel si-out" hidden>
+    <div class="si-row"><button type="button" class="btn si-zip">Download all as zip</button><span class="si-status" aria-live="polite"></span></div>
+    <div class="si-grid2"></div>
+  </section>
+
+  <section class="panel">
+    <h3>Sizes and where they come from</h3>
+    <p class="si-help">Platforms change their sizes often. These are common recommended sizes, checked {CHECKED}. Check the platform before you rely on one.</p>
+    <div class="si-scroll"><table class="si-table"><thead><tr><th>Platform</th><th>Use</th><th>Pixels</th><th>Shape</th><th>Note</th></tr></thead><tbody>
+      {SIZES.map((s) => <tr><td>{s.platform}</td><td>{s.name}</td><td>{s.w} × {s.h}</td><td>{ratio(s.w, s.h)}</td><td>{s.note}</td></tr>)}
+    </tbody></table></div>
+    <ul class="si-src-list">{platforms.map((p) => <li><b>{p}</b>: {SOURCES[p].page} ({SOURCES[p].host}), checked {CHECKED}.</li>)}</ul>
+  </section>
+  <p class="si-fine">Your picture is resized by your browser on this device. Nothing is uploaded, and it works offline once the page has loaded.</p>
+</div>
+
+<style is:inline>
+  .si { display: grid; gap: 14px; margin-bottom: 32px; }
+  .si .panel { display: grid; gap: 12px; padding: 16px; }
+  .si h3 { font-size: 16px; margin: 0; }
+  .si p { margin: 0; }
+  .si-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .si-drop:focus-within, .si-drop.over { border-color: var(--accent); }
+  .si-drop span, .si-help, .si-fine, .si-status, .si-src-list { color: var(--muted); font-size: 14px; }
+  .si-src-list { margin: 0; padding-left: 18px; }
+  .si label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .si label[hidden], .si-fitonly[hidden], .si-fillonly[hidden] { display: none; }
+  .si select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .si input[type=color] { width: 60px; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .si-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .si-focus { position: relative; display: inline-block; max-width: 100%; touch-action: none; cursor: crosshair; justify-self: start; line-height: 0; }
+  .si-src { max-width: 100%; max-height: 300px; border-radius: 8px; user-select: none; -webkit-user-drag: none; }
+  .si-dot { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000; pointer-events: none; }
+  .si-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+  .si-picks fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: 0; display: grid; gap: 4px; min-width: 0; }
+  .si-picks legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
+  .si label.si-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 32px; flex-wrap: wrap; }
+  .si-ck small { color: var(--muted); }
+  .si-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .si-grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; align-items: start; }
+  .si-tile { display: grid; gap: 6px; font-size: 13px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+  .si-tile canvas { width: 100%; height: auto; max-height: 220px; object-fit: contain; background: var(--surface); border-radius: 6px; }
+  .si-tile .btn { justify-self: start; }
+  .si-scroll { overflow-x: auto; }
+  .si-table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .si-table th, .si-table td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+</style>
+
+<script>
+  import { SIZES, fitRect, cropRect, isSharp, fileName } from '../../lib/gaps/social-image-resizer';
+  const root = document.querySelector('.si') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const file = $<HTMLInputElement>('.si-file'), err = $('.si-err'), grid = $('.si-grid2'), status = $('.si-status'), srcImg = $<HTMLImageElement>('.si-src'), dot = $('.si-dot'), low = $('.si-low');
+  const mode = $<HTMLSelectElement>('.si-mode'), bgm = $<HTMLSelectElement>('.si-bgmode'), color = $<HTMLInputElement>('.si-color'), fmt = $<HTMLSelectElement>('.si-fmt');
+  let bmp: ImageBitmap | null = null, name = 'image', fx = 0.5, fy = 0.5, timer = 0;
+  const checked = () => Array.from(root.querySelectorAll<HTMLInputElement>('.si-picks input:checked')).map((c) => SIZES.find((s) => s.id === c.dataset.id)!);
+  const ext = () => (fmt.value === 'jpg' ? 'jpg' : 'png');
+  const blobOf = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('The browser could not save that size.'))), fmt.value === 'jpg' ? 'image/jpeg' : 'image/png', 0.92));
+
+  const draw = (c: HTMLCanvasElement, W: number, H: number) => {
+    c.width = W; c.height = H; const ctx = c.getContext('2d')!, b = bmp!;
+    if (mode.value === 'fill') { const r = cropRect(b.width, b.height, W, H, fx, fy); ctx.drawImage(b, r.sx, r.sy, r.cw, r.ch, 0, 0, W, H); return; }
+    if (bgm.value === 'color') { ctx.fillStyle = color.value; ctx.fillRect(0, 0, W, H); }
+    else { // blurred background: shrink a covering copy and stretch it back up with smoothing (works in every browser)
+      const t = document.createElement('canvas'), k = 24 / Math.max(W, H); t.width = Math.max(2, Math.round(W * k)); t.height = Math.max(2, Math.round(H * k));
+      const r = cropRect(b.width, b.height, W, H, 0.5, 0.5); t.getContext('2d')!.drawImage(b, r.sx, r.sy, r.cw, r.ch, 0, 0, t.width, t.height);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(0, 0, W, H);
+    }
+    const f = fitRect(b.width, b.height, W, H); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(b, f.dx, f.dy, f.dw, f.dh);
+  };
+  const build = () => {
+    if (!bmp) return; grid.innerHTML = ''; const sel = checked();
+    $('.si-out').hidden = sel.length === 0;
+    const soft = sel.filter((s) => !isSharp(bmp!.width, bmp!.height, s.w, s.h, mode.value as 'fit' | 'fill'));
+    low.hidden = !soft.length; low.textContent = soft.length ? `Your picture is ${bmp.width} × ${bmp.height} px, so it will be stretched (and look soft) for: ${soft.map((s) => s.platform + ' ' + s.name).join(', ')}.` : '';
+    for (const s of sel) {
+      const tile = document.createElement('div'); tile.className = 'si-tile';
+      const c = document.createElement('canvas'); draw(c, s.w, s.h); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${s.platform} ${s.name} preview`);
+      const cap = document.createElement('span'); cap.textContent = `${s.platform}: ${s.name}, ${s.w} × ${s.h}`;
+      const a = document.createElement('button'); a.type = 'button'; a.className = 'btn secondary'; a.textContent = 'Download';
+      a.addEventListener('click', async () => { const u = URL.createObjectURL(await blobOf(c)), l = document.createElement('a'); l.href = u; l.download = fileName(name, s, ext()); l.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); });
+      tile.append(c, cap, a); grid.append(tile);
+    }
+    status.textContent = `${sel.length} size${sel.length === 1 ? '' : 's'} ready.`;
+  };
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(build, 80); };
+  const sync = () => {
+    const fill = mode.value === 'fill'; $('.si-fillonly').hidden = !fill;
+    root.querySelectorAll<HTMLElement>('.si-fitonly').forEach((e) => { e.hidden = fill; }); if (!fill) $('.si-colorrow').hidden = bgm.value !== 'color'; later();
+  };
+  const moveDot = () => { dot.style.left = fx * 100 + '%'; dot.style.top = fy * 100 + '%'; };
+  const pick = (e: PointerEvent) => { const r = srcImg.getBoundingClientRect(); fx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); fy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); moveDot(); later(); };
+  const focus = $('.si-focus'); let dragging = false;
+  focus.addEventListener('pointerdown', (e) => { dragging = true; focus.setPointerCapture(e.pointerId); pick(e); });
+  focus.addEventListener('pointermove', (e) => { if (dragging) pick(e); });
+  focus.addEventListener('pointerup', () => { dragging = false; });
+
+  let srcUrl = '';
+  const open = async (f: File) => {
+    err.hidden = true;
+    try { bmp = await createImageBitmap(f); } catch { err.textContent = 'This browser cannot read that file. Try a JPG, PNG or WebP picture.'; err.hidden = false; return; }
+    name = f.name.replace(/\.[^.]+$/, '') || 'image'; fx = fy = 0.5; moveDot();
+    if (srcUrl) URL.revokeObjectURL(srcUrl); srcUrl = URL.createObjectURL(f); srcImg.src = srcUrl;
+    $('.si-opts').hidden = false; sync(); build();
+  };
+  file.addEventListener('change', () => { if (file.files?.[0]) open(file.files[0]); });
+  const drop = $('.si-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) open(f); });
+  document.addEventListener('paste', (e) => { const f = Array.from(e.clipboardData?.files || []).find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); open(f); } });
+  for (const el of [mode, bgm, color, fmt]) el.addEventListener('input', sync);
+  root.querySelectorAll('.si-picks input').forEach((c) => c.addEventListener('change', later));
+  $('.si-zip').addEventListener('click', async () => {
+    if (!bmp) return; const sel = checked(); status.textContent = 'Making the zip…';
+    try {
+      const { zipSync } = await import('fflate'); const data: Record<string, Uint8Array> = {}; const c = document.createElement('canvas');
+      for (const s of sel) { draw(c, s.w, s.h); data[fileName(name, s, ext())] = new Uint8Array(await (await blobOf(c)).arrayBuffer()); }
+      const blob = new Blob([zipSync(data, { level: 0 }) as BlobPart], { type: 'application/zip' }), u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = `${name}-social-sizes.zip`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); status.textContent = `Zip with ${sel.length} images downloaded.`;
+    } catch (e) { status.textContent = (e as Error).message; }
+  });
+</script>

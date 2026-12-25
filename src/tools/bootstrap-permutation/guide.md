@@ -12,7 +12,7 @@ order: 562
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [hypothesis-tests, effect-size-converter, uncertainty-calculator, plot-maker, data-cleaner, distribution-explorer, bayesian-ab-test, regression-workbench, sample-size]
+related: [hypothesis-tests, effect-size-converter, uncertainty-calculator, plot-maker, data-cleaner, distribution-explorer, bayesian-ab-test, regression-workbench, sample-size, mcmc-fitter]
 sources:
   - "Methods: Efron and Tibshirani (1993), An Introduction to the Bootstrap; as in scipy.stats.bootstrap and scipy.stats.permutation_test. Example data made up."
 flow:

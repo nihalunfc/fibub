@@ -1,0 +1,216 @@
+---
+// #T1460 Image markup
+const tools = [
+  ['select', 'Select'], ['arrow', 'Arrow'], ['rect', 'Box'], ['ellipse', 'Oval'], ['line', 'Line'], ['pen', 'Pen'],
+  ['text', 'Text'], ['hl', 'Highlight'], ['badge', 'Step number'], ['blur', 'Blur box'], ['crop', 'Crop'],
+];
+---
+<div class="tool-ui im">
+  <label class="im-drop">Choose a screenshot or photo <input class="im-file" type="file" accept="image/*" /></label>
+  <p class="im-msg" role="status" aria-live="polite">Or paste one with Ctrl+V (Cmd+V on a Mac). It stays on your device and nothing is uploaded.</p>
+  <div class="im-work" hidden>
+    <div class="im-tools" role="group" aria-label="Tools">
+      {tools.map(([id, n]) => <button type="button" class="im-tool" data-tool={id} aria-pressed="false">{n}</button>)}
+    </div>
+    <div class="im-opts">
+      <label>Colour <input class="im-col" type="color" value="#e11d48" /></label>
+      <label>Line width <select class="im-w"><option value="3">Thin</option><option value="6" selected>Medium</option><option value="10">Thick</option></select></label>
+      <label>Text size <select class="im-sz"><option value="20">Small</option><option value="32" selected>Medium</option><option value="52">Large</option></select></label>
+      <label class="im-textlab">Text to place <input class="im-txt" type="text" maxlength="120" value="Note" /></label>
+    </div>
+    <p class="im-help" aria-live="polite"></p>
+    <div class="im-stage"><canvas class="im-cv" aria-label="Picture to mark up"></canvas></div>
+    <div class="im-row">
+      <button type="button" class="im-undo">Undo</button>
+      <button type="button" class="im-redo">Redo</button>
+      <button type="button" class="im-del">Delete selected (or last)</button>
+      <button type="button" class="im-nocrop">Remove crop</button>
+    </div>
+    <p class="im-stat" aria-live="polite"></p>
+    <div class="im-row">
+      <button type="button" class="btn im-png">Download PNG</button>
+      <button type="button" class="btn secondary im-jpg">Download JPG</button>
+      <button type="button" class="btn secondary im-copy">Copy picture</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .im { display: grid; gap: .75rem; margin-bottom: 32px; }
+  .im-drop { display: grid; gap: .4rem; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--radius); font-weight: 600; }
+  .im-msg, .im-stat, .im-help { margin: 0; font-size: 14px; } .im-msg.err { color: var(--warn); } .im-help { color: var(--muted); min-height: 1.3em; }
+  .im-work { display: grid; gap: .75rem; } .im-work[hidden] { display: none; }
+  .im-tools, .im-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .im button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .im-tool[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .im-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+  .im-opts label { display: grid; gap: .25rem; font-weight: 600; font-size: 14px; }
+  .im-opts select, .im-opts input[type=text] { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .im-opts input[type=color] { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--surface); }
+  .im-stage { overflow: auto; max-width: 100%; border: 1px solid var(--line); background: var(--surface); }
+  .im-cv { display: block; max-width: 100%; height: auto; touch-action: none; cursor: crosshair; margin: 0 auto; }
+</style>
+
+<script>
+  import { arrowHead, normRect, topHit, bbox, nextBadge, pixelate, clampRect, badgeRadius } from '../../lib/gaps/image-markup';
+  import type { Item, Kind, Rect } from '../../lib/gaps/image-markup';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.im') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.im-cv'), ctx = cv.getContext('2d', { willReadFrequently: true })!;
+  const msg = $<HTMLElement>('.im-msg'), help = $<HTMLElement>('.im-help'), stat = $<HTMLElement>('.im-stat'), work = $<HTMLElement>('.im-work');
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  const HELP: Record<string, string> = {
+    select: 'Tap a mark to select it, then press Delete selected.', arrow: 'Drag from the tail to the point.', rect: 'Drag to draw a box outline.',
+    ellipse: 'Drag to draw an oval outline.', line: 'Drag to draw a straight line.', pen: 'Draw freehand.', text: 'Tap where the text should start. Type the words in "Text to place" first.',
+    hl: 'Drag over text to highlight it.', badge: 'Tap to drop the next step number (1, 2, 3...).',
+    blur: 'Drag over private details to pixelate them. This cannot be undone once downloaded.', crop: 'Drag the part of the picture to keep.',
+  };
+  let base = document.createElement('canvas'), W = 0, H = 0, name = 'markup';
+  let items: Item[] = [], crop: Rect | null = null, sel = -1, tool: string = 'arrow';
+  let undo: string[] = [], redo: string[] = [];
+  let draft: Item | null = null, draftCrop: Rect | null = null, start: [number, number] = [0, 0];
+  const scale = () => Math.max(1, Math.max(W, H) / 1000);
+  const snap = () => JSON.stringify({ items, crop });
+  const commit = () => { undo.push(snap()); if (undo.length > 100) undo.shift(); redo = []; };
+  const restore = (s: string) => { const o = JSON.parse(s); items = o.items; crop = o.crop; sel = -1; };
+
+  function drawItem(c: CanvasRenderingContext2D, it: Item) {
+    c.save(); c.strokeStyle = it.color; c.fillStyle = it.color; c.lineWidth = it.w; c.lineCap = 'round'; c.lineJoin = 'round';
+    const r = normRect(it.x1, it.y1, it.x2, it.y2);
+    switch (it.t) {
+      case 'line': c.beginPath(); c.moveTo(it.x1, it.y1); c.lineTo(it.x2, it.y2); c.stroke(); break;
+      case 'arrow': {
+        const [a, b] = arrowHead(it.x1, it.y1, it.x2, it.y2, it.w);
+        c.beginPath(); c.moveTo(it.x1, it.y1); c.lineTo(it.x2, it.y2); c.stroke();
+        c.beginPath(); c.moveTo(it.x2, it.y2); c.lineTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.closePath(); c.fill(); c.stroke(); break;
+      }
+      case 'rect': c.strokeRect(r.x, r.y, r.w, r.h); break;
+      case 'ellipse': c.beginPath(); c.ellipse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 0, 0, Math.PI * 2); c.stroke(); break;
+      case 'pen': {
+        const p = it.pts || []; c.beginPath(); c.moveTo(p[0], p[1]);
+        if (p.length === 2) c.lineTo(p[0] + 0.01, p[1]);
+        for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+        c.stroke(); break;
+      }
+      case 'hl': c.globalAlpha = 0.35; c.fillRect(r.x, r.y, r.w, r.h); break;
+      case 'text': {
+        const s = it.size || 24; c.font = 'bold ' + s + 'px system-ui, sans-serif'; c.textBaseline = 'top';
+        c.lineWidth = Math.max(2, s / 8); c.strokeStyle = '#fff'; c.strokeText(it.text || '', it.x1, it.y1); c.fillText(it.text || '', it.x1, it.y1); break;
+      }
+      case 'badge': {
+        const rad = badgeRadius(it); c.beginPath(); c.arc(it.x1, it.y1, rad, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.font = 'bold ' + Math.round(rad * 1.1) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(String(it.n || 1), it.x1, it.y1 + rad * 0.05); break;
+      }
+      case 'blur': {
+        const b = clampRect(r, W, H), x = Math.floor(b.x), y = Math.floor(b.y), w = Math.min(W - x, Math.ceil(b.w)), h = Math.min(H - y, Math.ceil(b.h));
+        if (w > 0 && h > 0) { const d = c.getImageData(x, y, w, h); pixelate(d.data, w, h, { x: 0, y: 0, w, h }, Math.max(6, Math.round(Math.max(W, H) / 90))); c.putImageData(d, x, y); }
+        break;
+      }
+    }
+    c.restore();
+  }
+  function paint(c: CanvasRenderingContext2D, list: Item[]) { c.clearRect(0, 0, W, H); c.drawImage(base, 0, 0); for (const it of list) drawItem(c, it); }
+
+  function render() {
+    if (!W) return;
+    paint(ctx, draft ? [...items, draft] : items);
+    ctx.save();
+    const k = scale();
+    if (sel >= 0 && items[sel]) { const b = bbox(items[sel]); ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 2 * k; ctx.strokeStyle = '#2563eb'; ctx.strokeRect(b.x - 4 * k, b.y - 4 * k, b.w + 8 * k, b.h + 8 * k); ctx.setLineDash([]); }
+    const cr = draftCrop || crop;
+    if (cr) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, 0, W, cr.y); ctx.fillRect(0, cr.y + cr.h, W, H - cr.y - cr.h); ctx.fillRect(0, cr.y, cr.x, cr.h); ctx.fillRect(cr.x + cr.w, cr.y, W - cr.x - cr.w, cr.h);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.strokeRect(cr.x, cr.y, cr.w, cr.h);
+    }
+    ctx.restore();
+    stat.textContent = items.length + (items.length === 1 ? ' mark' : ' marks') + (crop ? ', cropped to ' + Math.round(crop.w) + ' x ' + Math.round(crop.h) : '') + ' (picture ' + W + ' x ' + H + ')';
+    $<HTMLButtonElement>('.im-undo').disabled = !undo.length; $<HTMLButtonElement>('.im-redo').disabled = !redo.length;
+    $<HTMLButtonElement>('.im-nocrop').disabled = !crop;
+  }
+
+  function setTool(t: string) {
+    tool = t; sel = -1; help.textContent = HELP[t] || '';
+    root.querySelectorAll('.im-tool').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.tool === t)));
+    render();
+  }
+  root.querySelectorAll('.im-tool').forEach((b) => b.addEventListener('click', () => setTool((b as HTMLElement).dataset.tool as string)));
+
+  const pt = (e: PointerEvent): [number, number] => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  const style = () => ({ color: $<HTMLInputElement>('.im-col').value, w: parseFloat($<HTMLSelectElement>('.im-w').value) * scale() });
+  cv.addEventListener('pointerdown', (e) => {
+    if (!W) return; e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const [x, y] = pt(e); start = [x, y];
+    const st = style(), tx = $<HTMLInputElement>('.im-txt').value;
+    if (tool === 'select') { sel = topHit(items, x, y, 10 * scale()); render(); return; }
+    if (tool === 'text') {
+      if (!tx.trim()) { help.textContent = 'Type some words in "Text to place" first.'; return; }
+      commit(); items.push({ t: 'text', x1: x, y1: y, x2: x, y2: y, color: st.color, w: st.w, text: tx, size: parseFloat($<HTMLSelectElement>('.im-sz').value) * scale() }); render(); return;
+    }
+    if (tool === 'badge') { commit(); items.push({ t: 'badge', x1: x, y1: y, x2: x, y2: y, color: st.color, w: st.w, n: nextBadge(items), size: 30 * scale() }); render(); return; }
+    if (tool === 'crop') { draftCrop = { x, y, w: 0, h: 0 }; return; }
+    draft = { t: tool as Kind, x1: x, y1: y, x2: x, y2: y, color: st.color, w: st.w, ...(tool === 'pen' ? { pts: [x, y] } : {}) };
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!W || (!draft && !draftCrop)) return; const [x, y] = pt(e);
+    if (draftCrop) draftCrop = clampRect(normRect(start[0], start[1], x, y), W, H);
+    else if (draft) { draft.x2 = x; draft.y2 = y; if (draft.t === 'pen') draft.pts!.push(x, y); }
+    render();
+  });
+  const finish = () => {
+    if (draftCrop) { if (draftCrop.w > 8 && draftCrop.h > 8) { commit(); crop = draftCrop; } draftCrop = null; }
+    if (draft) {
+      const big = draft.t === 'pen' || Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > 4 * scale();
+      if (big) { commit(); items.push(draft); }
+      draft = null;
+    }
+    render();
+  };
+  cv.addEventListener('pointerup', finish);
+  cv.addEventListener('pointercancel', finish);
+
+  $<HTMLElement>('.im-undo').addEventListener('click', () => { if (!undo.length) return; redo.push(snap()); restore(undo.pop() as string); render(); });
+  $<HTMLElement>('.im-redo').addEventListener('click', () => { if (!redo.length) return; undo.push(snap()); restore(redo.pop() as string); render(); });
+  $<HTMLElement>('.im-del').addEventListener('click', () => { if (!items.length) return; commit(); items.splice(sel >= 0 ? sel : items.length - 1, 1); sel = -1; render(); });
+  $<HTMLElement>('.im-nocrop').addEventListener('click', () => { if (crop) { commit(); crop = null; render(); } });
+  root.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); $<HTMLElement>(e.shiftKey ? '.im-redo' : '.im-undo').click(); }
+    else if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0 && (e.target as HTMLElement).tagName !== 'INPUT') { e.preventDefault(); $<HTMLElement>('.im-del').click(); }
+  });
+
+  async function load(blob: Blob, label: string) {
+    let bmp: ImageBitmap;
+    try { bmp = await createImageBitmap(blob); } catch { say('That file could not be read as a picture.', true); return; }
+    const lim = 4096, f = Math.min(1, lim / Math.max(bmp.width, bmp.height));
+    W = Math.round(bmp.width * f); H = Math.round(bmp.height * f);
+    base = document.createElement('canvas'); base.width = W; base.height = H; base.getContext('2d')!.drawImage(bmp, 0, 0, W, H);
+    cv.width = W; cv.height = H; items = []; crop = null; sel = -1; undo = []; redo = []; name = label.replace(/\.[^.]+$/, '') || 'markup';
+    work.hidden = false; say(W + ' x ' + H + ' picture loaded' + (f < 1 ? ' (shrunk to fit 4096 px)' : '') + '. Pick a tool and draw.'); setTool(tool);
+  }
+  $<HTMLInputElement>('.im-file').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) load(f, f.name); });
+  document.addEventListener('paste', (e) => {
+    const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith('image/'));
+    if (f) { e.preventDefault(); load(f, 'pasted-image'); }
+  });
+  root.addEventListener('dragover', (e) => e.preventDefault());
+  root.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (f && f.type.startsWith('image/')) { e.preventDefault(); load(f, f.name); } });
+
+  function exportCanvas(jpg: boolean) {
+    const full = document.createElement('canvas'); full.width = W; full.height = H;
+    const fc = full.getContext('2d', { willReadFrequently: true })!; paint(fc, items);
+    const r = crop || { x: 0, y: 0, w: W, h: H }, out = document.createElement('canvas');
+    out.width = Math.round(r.w); out.height = Math.round(r.h); const oc = out.getContext('2d')!;
+    if (jpg) { oc.fillStyle = '#fff'; oc.fillRect(0, 0, out.width, out.height); }
+    oc.drawImage(full, r.x, r.y, r.w, r.h, 0, 0, out.width, out.height);
+    return out;
+  }
+  const toBlob = (c: HTMLCanvasElement, type: string) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('no blob'))), type, 0.92));
+  $<HTMLElement>('.im-png').addEventListener('click', async () => download(await toBlob(exportCanvas(false), 'image/png'), name + '-marked.png', 'image/png'));
+  $<HTMLElement>('.im-jpg').addEventListener('click', async () => download(await toBlob(exportCanvas(true), 'image/jpeg'), name + '-marked.jpg', 'image/jpeg'));
+  $<HTMLElement>('.im-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toBlob(exportCanvas(false), 'image/png') })]); say('Picture copied. Paste it into a message or document.'); }
+    catch { say('Your browser would not copy the picture. Use Download PNG instead.', true); }
+  });
+</script>

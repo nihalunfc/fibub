@@ -1,0 +1,14 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/utm-builder.ts';
+const u = { source: 'newsletter', medium: 'email', campaign: 'spring sale' };
+eq(L.buildUtm('https://example.com/shop', u), 'https://example.com/shop?utm_source=newsletter&utm_medium=email&utm_campaign=spring%20sale', 'basic');
+eq(L.buildUtm('example.com/a?x=1#top', { source: 'A', medium: 'B' }, true), 'https://example.com/a?x=1&utm_source=a&utm_medium=b#top', 'keeps query and hash, lowercase');
+eq(L.buildUtm('https://example.com/?utm_source=old', { source: 'new' }), 'https://example.com/?utm_source=new', 'replaces old tag');
+eq(L.buildUtm('not a url', u), null, 'bad url');
+eq(L.buildUtm('ftp://x.com', u), null, 'not http');
+eq(L.buildUtm('https://e.com', { id: 'c42', term: 'red shoes', content: 'banner' }), 'https://e.com/?utm_term=red%20shoes&utm_content=banner&utm_id=c42', 'order term, content, id');
+const b = L.buildBulk('https://a.com\n\nb.com/x', { source: 's' });
+eq(b.length, 2, 'bulk skips blanks'); eq(b[1].out, 'https://b.com/x?utm_source=s', 'bulk second');
+const p = L.parseUtm('https://e.com/p?a=1&utm_source=x&utm_medium=email#h');
+eq(p.tags, { utm_source: 'x', utm_medium: 'email' }, 'parse tags'); eq(p.otherQuery, 'a=1', 'other query'); eq(p.hash, '#h', 'hash'); eq(p.base, 'https://e.com/p', 'base');
+ok(L.warnings({}).length === 3, 'three missing warnings');

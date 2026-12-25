@@ -20,5 +20,18 @@ export default async (check) => {
   for (let j = 347998; j < 2600000; j += 997) for (const c of cals) { if (c === 'islamic' && j < 1948440) continue; const r = C.fromJdn(c, j); if (C.toJdn(c, r.y, r.m, r.d) !== j || C.invalid(c, r.y, r.m, r.d)) ok = false; }
   check('calendars: every 997th day from AM 1 to AD 2405 round-trips and is a valid date', ok);
   check('calendars: invalid dates are caught', C.invalid('gregorian', 1900, 2, 29) === 'February 1900 has 28 days.' && C.invalid('julian', 1900, 2, 29) === '' && C.invalid('hebrew', 5785, 13, 1).includes('no Adar II') && C.invalid('islamic', 0, 1, 1).includes('AH 1') && C.invalid('islamic', 1445, 12, 30) === '' && C.invalid('islamic', 1444, 12, 30) !== '');
+  // Added with /blog/discoveries/hijri-date-verification-civil-and-astronomical-calendars-differ-by-one-day/
+  // (Zein and El-Wakil 2021, Religions 12(1) 42, CC BY 4.0). Eight of its twelve Hijri dates fall on the tabular
+  // civil calendar, four fall one day earlier (the astronomical epoch). Each entry: Hijri y, m, d and the Julian
+  // y, m, d the paper prints, with the expected offset in days (0 = civil, 1 = the paper is a day earlier).
+  const hijri = [
+    [1, 1, 1, 622, 7, 16, 0, 'Friday'], [0, 3, 12, 621, 10, 5, 0, 'Monday'], [1, 9, 17, 623, 3, 25, 0, 'Friday'],
+    [9, 9, 3, 630, 12, 14, 0, 'Friday'], [11, 2, 28, 632, 5, 25, 0, 'Monday'], [12, 3, 2, 633, 5, 17, 0, 'Monday'],
+    [13, 3, 12, 634, 5, 16, 0, 'Monday'], [42, 8, 17, 662, 12, 5, 0, 'Monday'],
+    [10, 12, 9, 632, 3, 6, 1, 'Friday'], [4, 4, 29, 625, 10, 7, 1, 'Monday'], [-11, 9, 17, 611, 8, 2, 1, 'Monday'], [-51, 3, 12, 572, 4, 11, 1, 'Monday'],
+  ];
+  check('calendars: twelve published Hijri dates are 0 or 1 day from the civil calendar as expected', hijri.every(([ay, am, ad, jy, jm, jd, off]) => C.islamicToJdn(ay, am, ad) - C.julianToJdn(jy, jm, jd) === off));
+  check('calendars: and every one of their printed weekdays is right', hijri.every(([, , , jy, jm, jd, , wd]) => C.WEEKDAYS[C.weekday(C.julianToJdn(jy, jm, jd))] === wd));
+  check('calendars: the tabular Hijri mean month over a 30-year cycle is 10631/360 days', Math.abs((C.islamicToJdn(31, 1, 1) - C.islamicToJdn(1, 1, 1)) / 360 - 10631 / 360) < 1e-12 && C.islamicToJdn(31, 1, 1) - C.islamicToJdn(1, 1, 1) === 10631);
   check('calendars: names', C.format('hebrew', { y: 5784, m: 12, d: 1 }) === '1 Adar I 5784 AM' && C.format('islamic', { y: 1445, m: 9, d: 1 }) === '1 Ramadan 1445 AH' && C.format('julian', { y: 0, m: 3, d: 1 }) === '1 March 1 BC');
 };

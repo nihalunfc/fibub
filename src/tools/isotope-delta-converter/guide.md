@@ -12,7 +12,7 @@ order: 2
 icon: percent
 works: offline
 updated: 2026-11-08
-related: [radiometric-age-calculator, isotope-pattern-calculator, radiocarbon-calibration, uncertainty-calculator]
+related: [radiometric-age-calculator, isotope-pattern-calculator, radiocarbon-calibration, uncertainty-calculator, isotope-mixing-model]
 sources:
   - "Delta notation, scale changes, fractionation factors and Δ′17O: standard stable isotope geochemistry, written from the definitions (IUPAC recommendations on delta notation)."
   - "Reference ratios of VSMOW, VPDB, AIR, VCDT, NIST SRM 951 and SMOC, and VPDB = +30.92 ‰ on the VSMOW scale: commonly adopted reference constants, shown on the page with a note that labs differ slightly. Checked 2026-11-08."

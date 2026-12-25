@@ -1,0 +1,78 @@
+---
+// #T2005 Home appreciation
+---
+<div class="tool-ui ha">
+  <section class="panel">
+    <label>What do you want to find? <select data-k="mode"><option value="fv">Future value at a growth rate</option><option value="cagr">Yearly growth between two prices</option></select></label>
+    <div class="ha-grid">
+      <label class="m-fv m-cagr"><span data-l="a">Home value today</span> <input data-k="a" inputmode="decimal" value="400000" /></label>
+      <label class="m-cagr">Later price <input data-k="b" inputmode="decimal" value="520000" /></label>
+      <label class="m-fv">Growth a year (%) <input data-k="rate" inputmode="decimal" value="4" /></label>
+      <label>Years <input data-k="years" inputmode="decimal" value="10" /></label>
+      <label>Inflation a year (%), for the real value <input data-k="infl" inputmode="decimal" value="2.5" /></label>
+    </div>
+    <p class="ha-fine">Growth rates are your own guess. Past growth does not promise future growth, and local markets differ a lot. Look up your area's history for a better guess.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="ha-big"></p>
+    <dl class="ha-rows"></dl>
+    <p class="ha-warn" role="alert"></p>
+    <button type="button" class="btn secondary ha-copy">Copy result</button>
+  </section>
+  <details class="panel"><summary>Year by year</summary><div class="ha-scroll"><table class="ha-tab"><thead><tr><th>Year</th><th>Value</th><th>In today's money</th></tr></thead><tbody></tbody></table></div></details>
+  <p class="ha-fine">Plain compound growth, before selling costs, taxes and what you spend on the home. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ha { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ha [hidden] { display: none; }
+  .ha .panel { padding: 16px; }
+  .ha-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 12px; }
+  .ha label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ha input, .ha select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ha input:focus, .ha select:focus { border-color: var(--accent); outline: none; }
+  .ha-big { font-size: 24px; font-weight: 700; margin: 0 0 10px; }
+  .ha-rows { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+  .ha-rows dt { color: var(--muted); } .ha-rows dd { margin: 0; text-align: right; font-weight: 600; }
+  .ha-warn { color: var(--bad); margin: 10px 0 0; } .ha-warn:empty { display: none; }
+  .ha-fine { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .ha summary { cursor: pointer; } .ha-scroll { overflow-x: auto; }
+  .ha-tab { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ha-tab th, .ha-tab td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ha-tab th:first-child, .ha-tab td:first-child { text-align: left; }
+</style>
+
+<script>
+  import { futureValue, cagr, realRate, deflate, path } from '../../lib/everyday/home-appreciation-calculator';
+  const root = document.querySelector('.ha') as HTMLElement;
+  const q = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const $ = (s: string) => root.querySelector(s) as HTMLElement;
+  const num = (k: string) => parseFloat(q(k).value.replace(/,/g, ''));
+  const m0 = (v: number) => Math.round(v).toLocaleString('en-US');
+  const pc = (v: number) => v.toFixed(2) + '%';
+  let text = '';
+  const calc = () => {
+    const mode = q('mode').value;
+    root.querySelectorAll('.m-fv').forEach((e) => ((e as HTMLElement).hidden = mode !== 'fv' && !e.classList.contains('m-cagr')));
+    root.querySelectorAll('.m-cagr').forEach((e) => ((e as HTMLElement).hidden = mode !== 'cagr' && !e.classList.contains('m-fv')));
+    ($('[data-l="a"]') as HTMLElement).textContent = mode === 'fv' ? 'Home value today' : 'Price then';
+    const a = num('a'), b = num('b'), rate = num('rate'), years = num('years'), infl = isNaN(num('infl')) ? 0 : num('infl');
+    const big = $('.ha-big'), rows = $('.ha-rows'), warn = $('.ha-warn'), tb = $('.ha-tab tbody');
+    const fail = (m: string) => { big.textContent = ''; rows.innerHTML = ''; tb.innerHTML = ''; warn.textContent = m; text = ''; };
+    if (!(a > 0)) return fail('Type a home value more than 0.');
+    if (!(years > 0 && years <= 100)) return fail('Type 0.1 to 100 years.');
+    if (!(infl > -50 && infl < 100)) return fail('Type inflation as a percent, such as 2.5.');
+    let g: number, end: number;
+    if (mode === 'fv') { if (!(rate > -50 && rate < 100)) return fail('Type a growth rate as a percent, such as 4.'); g = rate; end = futureValue(a, g, years); }
+    else { if (!(b > 0)) return fail('Type the later price (more than 0).'); end = b; g = cagr(a, b, years); }
+    warn.textContent = '';
+    const real = deflate(end, infl, years), rg = realRate(g, infl), line = (x: string, y: string) => `<dt>${x}</dt><dd>${y}</dd>`;
+    big.textContent = mode === 'fv' ? `About ${m0(end)} after ${years} years` : `Grew ${pc(g)} a year`;
+    rows.innerHTML = (mode === 'fv' ? line('Growth a year', pc(g)) : line('Later price', m0(end))) + line('Total change', `${m0(end - a)} (${((end / a - 1) * 100).toFixed(1)}%)`) + line('Same value in today\'s money', m0(real)) + line('Growth after inflation', pc(rg)) + line('Doubles in about', g > 0 ? `${(Math.log(2) / Math.log(1 + g / 100)).toFixed(1)} years` : 'never at this rate');
+    tb.innerHTML = path(a, g, infl, years).map((r) => `<tr><td>${r.year}</td><td>${m0(r.nominal)}</td><td>${m0(r.real)}</td></tr>`).join('');
+    text = `${big.textContent}. ${m0(a)} to ${m0(end)} over ${years} years; in today's money ${m0(real)} (${pc(rg)} a year after ${infl}% inflation).`;
+  };
+  $('.ha-copy').addEventListener('click', () => { if (text) navigator.clipboard?.writeText(text); ($('.ha-copy') as HTMLElement).textContent = 'Copied'; setTimeout(() => (($('.ha-copy') as HTMLElement).textContent = 'Copy result'), 1500); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  calc();
+</script>

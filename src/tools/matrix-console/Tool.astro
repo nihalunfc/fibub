@@ -1,0 +1,226 @@
+---
+// #T1311 Matrix console: a MATLAB / GNU Octave style command window and script editor. The script is parsed and
+// run by our own interpreter (src/lib/sci/matrix-console.ts, no eval) inside a Web Worker with a step and time limit.
+import '../../styles/astro.css';
+import { MC_EXAMPLES } from '../../lib/sci/matrix-console-examples';
+const examples = MC_EXAMPLES.map((e) => ({ id: e.id, name: e.name }));
+const codes = Object.fromEntries(MC_EXAMPLES.map((e) => [e.id, e.code]));
+const codesJson = JSON.stringify(codes);
+---
+<div class="ax mcn" data-codes={codesJson}>
+  <div class="ax-card">
+    <h2>Script editor</h2>
+    <div class="ax-grid">
+      <label>Example <select class="mcn-ex">{examples.map((e) => <option value={e.id}>{e.name}</option>)}</select></label>
+      <label>Stop after <select class="mcn-lim"><option value="3000">3 seconds</option><option value="8000" selected>8 seconds</option><option value="30000">30 seconds</option></select></label>
+    </div>
+    <label style="margin-top:10px"><span>Script (MATLAB or Octave syntax). Ctrl+Enter runs it.</span> <textarea class="mcn-code" rows="16" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea></label>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn small mcn-run">Run script</button>
+      <button type="button" class="btn secondary small mcn-stop" hidden>Stop</button>
+      <button type="button" class="btn secondary small mcn-dlm">Download .m</button>
+      <span class="ax-help mcn-status" aria-live="polite" style="margin:0"></span>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="mcn-keep" /> Keep my script on this device</label>
+    <p class="ax-help">Off by default. When ticked, the script is saved in this browser only and never sent anywhere. <button type="button" class="btn secondary small mcn-clearkeep" style="padding:3px 10px;font-size:13px">Clear saved script</button></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Command window</h2>
+    <pre class="mcn-out" role="log" aria-live="polite" tabindex="0"></pre>
+    <div class="mcn-cmd"><span class="mcn-prompt" aria-hidden="true">&gt;&gt;</span><input class="mcn-in" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Command" placeholder="type a command, press Enter (Up and Down recall earlier ones)" /></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small mcn-copy">Copy output</button>
+      <button type="button" class="btn secondary small mcn-dlt">Download output (.txt)</button>
+      <button type="button" class="btn secondary small mcn-clr">Clear output</button>
+      <button type="button" class="btn secondary small mcn-reset">Reset workspace</button>
+    </div>
+    <p class="ax-help">Examples to try: <code>A = [2 1; 1 3]; eig(A)</code>, <code>x = linspace(0, 2*pi, 100); plot(x, sin(x))</code>, <code>help</code>.</p>
+  </div>
+
+  <div class="ax-card mcn-figcard" hidden>
+    <h2>Figures</h2>
+    <div class="mcn-figs"></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Workspace</h2>
+    <div class="ax-scroll"><table class="mcn-ws"><thead><tr><th>Name</th><th>Size</th><th>Class</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help mcn-wsnote">Click a name to show it in the command window.</p>
+    <details class="mcn-hist"><summary>Command history</summary><ol class="mcn-histl"></ol></details>
+  </div>
+</div>
+
+<style is:inline>
+  .mcn .mcn-out { margin: 0; padding: 10px 12px; min-height: 120px; max-height: 420px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font: 13.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; color: var(--ink); }
+  .mcn .mcn-out .i { color: var(--accent); }
+  .mcn .mcn-out .e { color: var(--bad); }
+  .mcn .mcn-out .w { color: var(--warn); }
+  .mcn .mcn-cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .mcn .mcn-prompt { font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent); font-weight: 700; }
+  .mcn .mcn-in { flex: 1; font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; }
+  .mcn .mcn-code { tab-size: 4; white-space: pre; overflow: auto; }
+  .mcn .mcn-figs { display: grid; gap: 14px; }
+  .mcn .mcn-fig { display: grid; gap: 6px; }
+  .mcn .mcn-fig h3 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .mcn .mcn-axes { display: grid; gap: 8px; }
+  .mcn .mcn-ws td:first-child button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .mcn .mcn-ws td:last-child { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; max-width: 28ch; }
+  .mcn .mcn-hist { margin-top: 10px; font-size: 14px; }
+  .mcn .mcn-histl { margin: 6px 0 0; padding-left: 22px; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; max-height: 200px; overflow: auto; }
+  .mcn .mcn-histl li { cursor: pointer; overflow-wrap: anywhere; }
+  .mcn .mcn-histl li:hover { color: var(--accent); }
+</style>
+
+<script>
+  import { paint, save, type Figure } from '../../lib/report';
+  import { drawChart, canvasPainter } from '../../lib/sci/plot';
+  import { axToChart } from '../../lib/sci/matrix-console-plot';
+  import type { RunResult, Fig } from '../../lib/sci/matrix-console';
+
+  const root = document.querySelector<HTMLElement>('.mcn')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const codes: Record<string, string> = JSON.parse(root.dataset.codes!);
+  const out = q('.mcn-out'), inp = q<HTMLInputElement>('.mcn-in'), code = q<HTMLTextAreaElement>('.mcn-code');
+  const KEY = 'fibub-matrix-console-v1';
+  let worker: Worker | null = null, reqId = 0, pending: { id: number; resolve: (r: RunResult | null) => void; timer: number } | null = null;
+  const hist: string[] = []; let hpos = 0, plain = '', lastFigs: Fig[] = [];
+
+  const startWorker = () => {
+    worker = new Worker(new URL('../../lib/sci/matrix-console-worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (e: MessageEvent<any>) => {
+      const m = e.data; if (!pending || m.id !== pending.id) return;
+      clearTimeout(pending.timer); const p = pending; pending = null;
+      if (m.ok) p.resolve(m.result as RunResult); else { add('e', 'error: ' + m.error + '\n'); p.resolve(null); }
+    };
+    worker.onerror = () => { if (pending) { clearTimeout(pending.timer); const p = pending; pending = null; add('e', 'error: the interpreter stopped unexpectedly. The workspace was reset.\n'); p.resolve(null); } startWorker(); };
+  };
+  const add = (cls: '' | 'i' | 'e' | 'w', text: string) => {
+    plain += text; const s = document.createElement('span'); if (cls) s.className = cls; s.textContent = text; out.appendChild(s); out.scrollTop = out.scrollHeight;
+  };
+  const limitMs = () => Number(q<HTMLSelectElement>('.mcn-lim').value);
+  const status = (t: string) => { q('.mcn-status').textContent = t; };
+  const busy = (on: boolean) => { q('.mcn-stop').hidden = !on; q<HTMLButtonElement>('.mcn-run').disabled = on; inp.disabled = on; status(on ? 'Running…' : ''); };
+
+  function send(codeText: string): Promise<RunResult | null> {
+    if (!worker) startWorker();
+    return new Promise((resolve) => {
+      const id = ++reqId, ms = limitMs();
+      busy(true);
+      const timer = window.setTimeout(() => { // the interpreter did not answer in time: restart it
+        worker?.terminate(); worker = null; pending = null; add('e', 'error: stopped after waiting too long. The workspace was reset.\n'); resolve(null);
+      }, ms + 5000);
+      pending = { id, resolve, timer };
+      worker!.postMessage({ id, cmd: 'run', code: codeText, limits: { maxMs: ms } });
+    }).then((r) => { busy(false); return r as RunResult | null; });
+  }
+  function stop() {
+    if (!pending) return; clearTimeout(pending.timer); worker?.terminate(); worker = null; const p = pending; pending = null;
+    add('e', 'error: stopped. The workspace was reset.\n'); p.resolve(null); renderWs([]);
+  }
+
+  function show(r: RunResult | null) {
+    if (!r) return;
+    for (const o of r.out) add(o.k === 'err' ? 'e' : o.k === 'warn' ? 'w' : '', o.s + (o.k === 'err' || o.k === 'warn' ? '\n' : ''));
+    renderWs(r.vars); renderFigs(r.figs);
+    status(r.stopped ? '' : `${r.steps.toLocaleString('en')} steps`);
+  }
+  const clean = (s: string) => s.replace(/\x0c/g, '');
+  async function runScript() {
+    const text = code.value; if (!text.trim()) return;
+    add('i', '>> (script)\n');
+    const r = await send(text); if (r) { r.out.forEach((o) => { o.s = clean(o.s); }); } show(r);
+    if (q<HTMLInputElement>('.mcn-keep').checked) try { localStorage.setItem(KEY, code.value); } catch { /* storage may be blocked */ }
+  }
+  async function runCmd(c: string) {
+    if (!c.trim()) return;
+    if (hist[hist.length - 1] !== c) { hist.push(c); renderHist(); }
+    hpos = hist.length;
+    add('i', '>> ' + c + '\n');
+    if (c.trim() === 'help') { add('', HELP); return; }
+    const r = await send(c);
+    if (r && r.out.some((o) => o.s === '\x0c')) { out.textContent = ''; plain = ''; r.out = r.out.filter((o) => o.s !== '\x0c'); }
+    show(r); inp.focus();
+  }
+  const HELP = `Matrix console: a MATLAB / Octave style command window.
+  Matrices        A = [1 2; 3 4];  A(2,:)  A(end,1)  A'  A\\b  A.*A  1:5  linspace(0,1,5)
+  Linear algebra  inv det rank trace eig svd qr lu chol expm kron pinv norm cond null orth
+  Numbers         sum prod cumsum mean median std var max min sort find any all abs sqrt exp log sin cos
+  Calculus        polyfit polyval roots interp1 spline trapz integral fzero fminsearch fminbnd ode45
+  Programs        for, while, if, switch, function ... end, @(x) anonymous functions, try/catch
+  Output          disp fprintf sprintf num2str mat2str  (end a line with ; to hide its result)
+  Graphs          plot hold on xlabel ylabel title legend grid subplot semilogy scatter bar hist fplot
+  Other           rng(seed), rand randn randi, format long, clear, clc  (cell arrays are not supported)
+`;
+
+  // ----- workspace, history, figures -----
+  function renderWs(vars: RunResult['vars']) {
+    const tb = q('.mcn-ws tbody'); tb.textContent = '';
+    if (!vars.length) { const tr = document.createElement('tr'); tr.innerHTML = '<td colspan="4" style="color:var(--muted)">No variables yet.</td>'; tb.appendChild(tr); return; }
+    for (const v of vars) {
+      const tr = document.createElement('tr'), td = (t: string) => { const c = document.createElement('td'); c.textContent = t; tr.appendChild(c); return c; };
+      const c0 = td(''); const b = document.createElement('button'); b.type = 'button'; b.textContent = v.name; b.addEventListener('click', () => runCmd(v.name)); c0.appendChild(b);
+      td(v.size); td(v.cls); td(v.preview); tb.appendChild(tr);
+    }
+  }
+  function renderHist() {
+    const ol = q('.mcn-histl'); ol.textContent = '';
+    hist.slice(-60).forEach((c) => { const li = document.createElement('li'); li.textContent = c; li.addEventListener('click', () => { inp.value = c; inp.focus(); }); ol.appendChild(li); });
+  }
+  function renderFigs(figs: Fig[]) {
+    lastFigs = figs;
+    const card = q('.mcn-figcard'), box = q('.mcn-figs'); box.textContent = '';
+    const have = figs.filter((f) => Object.values(f.axes).some((a) => a.series.length));
+    card.hidden = !have.length; if (!have.length) return;
+    for (const f of have) {
+      const wrap = document.createElement('div'); wrap.className = 'mcn-fig';
+      const h = document.createElement('h3'); h.textContent = 'Figure ' + f.id; wrap.appendChild(h);
+      const grid = document.createElement('div'); grid.className = 'mcn-axes'; grid.style.gridTemplateColumns = `repeat(${f.cols}, minmax(0, 1fr))`;
+      const total = f.rows * f.cols, cw = Math.max(280, Math.min(900, box.clientWidth || 600) / f.cols - 8);
+      for (let k = 1; k <= total; k++) {
+        const ax = f.axes[k]; const cv = document.createElement('canvas'); cv.className = 'ax-fig'; grid.appendChild(cv);
+        const w = Math.round(cw), hgt = Math.round(f.rows > 1 || f.cols > 1 ? w * 0.68 : w * 0.6);
+        const fig: Figure = { w, h: hgt, alt: ax ? `Plot ${k}: ${ax.title ?? 'graph'}` : 'empty axes', draw: (ctx, W, H, pal) => { if (ax) drawChart(canvasPainter(ctx), { ...axToChart(ax, W, H, w < 420 ? 11 : 13), ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: pal.bg }); } };
+        paint(cv, fig);
+      }
+      wrap.appendChild(grid);
+      const row = document.createElement('div'); row.className = 'ax-row';
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn secondary small'; btn.textContent = 'Download PNG';
+      btn.addEventListener('click', () => {
+        const cvs = [...grid.querySelectorAll('canvas')] as HTMLCanvasElement[]; const w0 = cvs[0].width, h0 = cvs[0].height;
+        const all = document.createElement('canvas'); all.width = w0 * f.cols; all.height = h0 * f.rows; const cx = all.getContext('2d')!;
+        cvs.forEach((c, i) => cx.drawImage(c, (i % f.cols) * w0, Math.floor(i / f.cols) * h0));
+        all.toBlob((b) => b && save(b, `matrix-console-figure-${f.id}.png`, 'image/png'));
+      });
+      row.appendChild(btn); wrap.appendChild(row); box.appendChild(wrap);
+    }
+  }
+
+  // ----- wiring -----
+  q('.mcn-run').addEventListener('click', runScript);
+  q('.mcn-stop').addEventListener('click', stop);
+  code.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runScript(); }
+    if (e.key === 'Tab') { e.preventDefault(); const s = code.selectionStart; code.setRangeText('    ', s, code.selectionEnd, 'end'); }
+  });
+  inp.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const c = inp.value; inp.value = ''; runCmd(c); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (hpos > 0) { hpos--; inp.value = hist[hpos] ?? ''; } }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (hpos < hist.length) { hpos++; inp.value = hist[hpos] ?? ''; } }
+  });
+  q<HTMLSelectElement>('.mcn-ex').addEventListener('change', (e) => { code.value = codes[(e.target as HTMLSelectElement).value]; if (q<HTMLInputElement>('.mcn-keep').checked) try { localStorage.setItem(KEY, code.value); } catch { /* ignore */ } });
+  q('.mcn-clr').addEventListener('click', () => { out.textContent = ''; plain = ''; });
+  q('.mcn-reset').addEventListener('click', () => { worker?.terminate(); worker = null; if (pending) { clearTimeout(pending.timer); pending.resolve(null); pending = null; busy(false); } add('i', '(workspace cleared)\n'); renderWs([]); renderFigs([]); });
+  q('.mcn-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(plain); status('Output copied'); } catch { status('Copy is blocked here: select the output and copy it'); } });
+  q('.mcn-dlt').addEventListener('click', () => save(new Blob([plain], { type: 'text/plain' }), 'matrix-console-output.txt', 'text/plain'));
+  q('.mcn-dlm').addEventListener('click', () => save(new Blob([code.value], { type: 'text/plain' }), 'script.m', 'text/plain'));
+  q<HTMLInputElement>('.mcn-keep').addEventListener('change', (e) => { try { if ((e.target as HTMLInputElement).checked) localStorage.setItem(KEY, code.value); else localStorage.removeItem(KEY); } catch { /* ignore */ } });
+  q('.mcn-clearkeep').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } q<HTMLInputElement>('.mcn-keep').checked = false; status('Saved script cleared'); });
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = window.setTimeout(() => { if (lastFigs.length) renderFigs(lastFigs); }, 200); });
+
+  // start: the first example, run at once so a result is on the page
+  let saved: string | null = null; try { saved = localStorage.getItem(KEY); } catch { /* ignore */ }
+  if (saved) { code.value = saved; q<HTMLInputElement>('.mcn-keep').checked = true; } else code.value = codes[q<HTMLSelectElement>('.mcn-ex').value];
+  renderWs([]); runScript();
+  (window as any).__mcn = { run: runCmd, script: runScript };
+</script>

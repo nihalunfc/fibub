@@ -30,4 +30,8 @@ export default async (check) => {
     return rel(d, 0.006560237661836504, 1e-9) && rel(dg, 0.002791762383206316, 1e-9)
       && Math.abs(d / dg - 2.3498) < 1e-3 && rel(S.absorptionDb(0.005, d), 6.620102872640033, 1e-9);
   })());
+  // Blog: stranded-cable-conductor-ac-resistance-skin-effect-factor-iec-60287-check (Jiang et al. 2019: 1800 mm2 copper, 50 Hz; our rho and temperature coefficient).
+  { const ad = (x, y, t) => Math.abs(x - y) <= t, a = 0.04787 / 2;
+    check('skin: 47.87 mm copper conductor (rho 1.7241e-8) at 50 Hz: δ = 9.3458 mm, R_ac/R_dc = 1.5369', ad(S.skinDepth(1.7241e-8, 50), 0.0093458, 1e-7) && ad(S.wireRatio(a, S.skinDepth(1.7241e-8, 50)).r, 1.53687, 2e-5));
+    check('skin: same conductor at rho = 2.2526e-8 (copper near 98 °C): R_ac/R_dc = 1.3743', ad(S.wireRatio(a, S.skinDepth(2.2526e-8, 50)).r, 1.37426, 2e-5)); }
 };

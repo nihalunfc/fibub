@@ -13,7 +13,7 @@ order: 2250
 icon: shrink
 works: offline
 updated: 2026-11-16
-related: [compress-file, video-trimmer, rotate-video, mute-video, video-info]
+related: [compress-file, video-trimmer, rotate-video, mute-video, video-info, video-file-size]
 sources:
   - "Reading, writing and converting video with Mediabunny (MPL-2.0, credited in NOTICE), using the browser's own WebCodecs encoder and decoder (W3C). Nothing is uploaded."
 flow:

@@ -1,0 +1,150 @@
+---
+// #T2112 Stellar ionisation: Saha-Boltzmann ionisation fractions, hydrogen n = 2 population (Balmer strength), Ca II against H, spectral types.
+// Everything is computed in the page; nothing is uploaded.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+const els = ['H', 'He', 'C', 'N', 'O', 'Na', 'Mg', 'Al', 'Si', 'S', 'K', 'Ca', 'Ti', 'Cr', 'Fe', 'Sr', 'Ba'];
+---
+<div class="tool-ui ax sti">
+  <div class="ax-card">
+    <h2>Stellar atmosphere</h2>
+    <div class="ax-grid">
+      <label>Preset <select class="sti-pre">
+        <option value="a0">A0 star (9700 K): Balmer lines strongest</option>
+        <option value="sun">Sun-like G2 star (5770 K)</option>
+        <option value="b2">B2 star (20 600 K): helium lines</option>
+        <option value="f5">F5 star (6550 K)</option>
+        <option value="k5">K5 star (4440 K): neutral metals</option>
+        <option value="o5">O5 star (41 400 K)</option>
+      </select></label>
+      <label>Temperature T (K) <input class="sti-T" inputmode="decimal" /></label>
+      <label>Pressure given as <select class="sti-mode"><option value="pe">electron pressure P_e</option><option value="pg">total gas pressure P_g</option></select></label>
+      <label><span class="sti-plabel">log P_e (dyn cm⁻²)</span> <input class="sti-lp" inputmode="decimal" /></label>
+      <label>Element to show <select class="sti-el">{els.map((e) => <option value={e} selected={e === 'Ca'}>{e}</option>)}</select></label>
+      <label>Metals [M/H] (dex) <input class="sti-met" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="ax-help">The Saha equation gives the ionisation balance of a gas in thermal equilibrium; the Boltzmann factor gives how many atoms sit in an excited level. Electron pressure P_e is the pressure of the free electrons alone: a few tens to hundreds of dyn cm⁻² in the visible layers of A to G stars. With total gas pressure P_g the tool finds P_e itself from the solar mix of 17 elements.</p>
+    <p class="ax-err sti-err" hidden></p>
+  </div>
+
+  <div class="ax-card sti-out">
+    <h2>Result</h2>
+    <p class="ax-big sti-big"></p>
+    <div class="ax-scroll"><table class="sti-facts"></table></div>
+    <h3>Ionisation stages of <span class="sti-eln"></span></h3>
+    <canvas class="ax-fig sti-f1"></canvas>
+    <p class="ax-help">Fraction of the element's atoms in each stage (I neutral, II once ionised, III twice) against temperature at this pressure. The dashed line is your temperature. A stage dominates where its curve is highest; the crossing where a curve passes 1/2 is half-ionised.</p>
+    <h3>Line strengths against temperature (the Payne curves)</h3>
+    <canvas class="ax-fig sti-f2"></canvas>
+    <p class="ax-help">Population of the lower level of each line relative to its own maximum (peak = 1; compare where lines peak, not how strong they are). H: n = 2 level of the Balmer lines. He I: the 2³S level (19.8 eV). Ca II: ground state (H and K). Ca I, Fe I, Fe II: ground state (neutral fraction or ion fraction divided by the partition function). Lines also depend on how many atoms there are and on oscillator strengths; this is only the population.</p>
+    <h3>Calcium against hydrogen</h3>
+    <canvas class="ax-fig sti-f3"></canvas>
+    <p class="ax-help">N(Ca II, ground) / N(H, n = 2): the ratio that sets how the Ca II K line compares with Hδ in an A to F star. It climbs steeply towards cooler stars as the Balmer lines weaken while calcium stays once-ionised.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small sti-copy">Copy result</button><button type="button" class="btn secondary small sti-csv">Curves (CSV)</button><button type="button" class="btn secondary small sti-svg">Payne plot (SVG)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>A list of temperatures</h2>
+    <label>One temperature per line (K), optionally followed by log P_e (or log P_g in that mode)
+      <textarea class="sti-list" rows="4" spellcheck="false" placeholder="5770&#10;9700, 2.0&#10;20600"></textarea></label>
+    <div class="ax-scroll"><table class="sti-tab"></table></div>
+    <div class="ax-row"><button type="button" class="btn secondary small sti-tabcsv">Table (CSV)</button></div>
+    <p class="ax-help">Spectral types are the nearest main-sequence type in the dwarf temperature scale of Pecaut and Mamajek (2013). Next steps: line wavelengths in the <a href="/science/spectral-line-identifier/">spectral line identifier</a>, the continuum shape in the <a href="/science/blackbody-calculator/">blackbody calculator</a>, interiors in <a href="/science/stellar-structure/">stellar structure</a>.</p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as S from '../../lib/sci/stellar-ionisation';
+  import { chartFigure, svgPainter, drawChart } from '../../lib/sci/plot';
+  import { num, sig, csv, parseTable } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sti')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const val = (c: string) => q<HTMLInputElement>(c).value;
+  const PRE: Record<string, [number, number]> = { a0: [9700, 2], sun: [5770, 1.3], b2: [20600, 1.6], f5: [6550, 1.6], k5: [4440, 0.8], o5: [41400, 2.4] };
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#000000'];
+  let figs: [string, Figure][] = [], report: Section[] = [], copyText = '', tab = '', svgText = '', listCsv = '';
+  const fillTable = (t: HTMLTableElement, head: string[], rows: string[][]) => {
+    t.innerHTML = ''; const th = t.createTHead().insertRow(); head.forEach((h) => { const c = document.createElement('th'); c.textContent = h; th.append(c); });
+    const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((v) => { tr.insertCell().textContent = v; }); });
+  };
+  const line = (name: string, x: number[], y: number[], i: number, dash?: number[]) => ({ name, x, y, mode: 'line' as const, width: 1.8, color: COL[i % COL.length], dash });
+  const pct = (x: number) => (x >= 0.001 ? `${sig(100 * x, 4)} %` : x > 0 ? `${sig(100 * x, 2)} %` : '0 %');
+  const pe = (T: number, lp: number, mode: string, metal: number) => (mode === 'pg' ? S.solvePe(T, Math.pow(10, lp), metal) : Math.pow(10, lp));
+
+  function update() {
+    const err = q('.sti-err'); err.hidden = true;
+    const T = num(val('.sti-T')), lp = num(val('.sti-lp')), mode = val('.sti-mode'), el = val('.sti-el'), metal = num(val('.sti-met'));
+    q('.sti-plabel').textContent = mode === 'pg' ? 'log P_g (dyn cm⁻²)' : 'log P_e (dyn cm⁻²)'; q('.sti-eln').textContent = `${S.NAMES[el]} (${el})`;
+    const bad = !(T >= 2500 && T <= 100000) ? 'The temperature must be between 2500 K and 100 000 K.' : !(lp >= -2 && lp <= (mode === 'pg' ? 8 : 6)) ? 'The log pressure must be between -2 and ' + (mode === 'pg' ? '8.' : '6.') : !(metal >= -4 && metal <= 1) ? 'The metal content [M/H] must be between -4 and 1.' : null;
+    if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const Pe = pe(T, lp, mode, metal), a = S.atmosphere(T, Pe, metal), f = S.stages(el, T, Pe);
+    const pk = S.peakT((t) => S.atmosphere(t, pe(t, lp, mode, metal), metal).n2, 3000, 30000, 240), n2pk = pk.v;
+    const rel = n2pk > 0 ? a.n2 / n2pk : 0;
+    q('.sti-big').textContent = `${sig(T, 5)} K is closest to type ${S.spectralType(T)}: hydrogen ${pct(a.fH[0])} neutral, Balmer lines at ${sig(100 * rel, 3)} % of their peak`;
+    const ext = S.beyondTable(T) ? ['Partition functions above 10 000 K', 'extended', 'the Barklem and Collet tables stop at 10 000 K; above it ln U follows its last slope (a rough extension)'] : null;
+    const rows: string[][] = [
+      ['Electron pressure P_e', `${sig(Pe, 4)} dyn cm⁻²`, mode === 'pg' ? 'worked out from the gas pressure and the solar mix' : 'as you typed it'],
+      ['Hydrogen: H I, H II', `${pct(a.fH[0])}, ${pct(a.fH[1])}`, 'neutral and ionised'],
+      ['Helium: He I, II, III', `${pct(a.fHe[0])}, ${pct(a.fHe[1])}, ${pct(a.fHe[2])}`, 'He II needs about 25 000 K and more'],
+      [`${el}: I, II, III`, `${pct(f[0])}, ${pct(f[1])}, ${pct(f[2])}`, `stage fractions of ${S.NAMES[el].toLowerCase()}`],
+      ['Partition functions U (I, II, III)', [0, 1, 2].map((s) => sig(S.partition(el, s, T), 4)).join(', '), 'statistical weight sum of all levels, from Barklem and Collet (2016)'],
+      ['Hydrogen in n = 2', sig(a.n2, 4), 'fraction of all hydrogen in the level that makes the Balmer lines'],
+      ['Balmer strength relative to peak', `${sig(100 * rel, 3)} %`, `the n = 2 population peaks near ${sig(pk.T, 3)} K at this pressure`],
+      ['N(Ca II) / N(H n = 2)', sig(a.caHratio, 3), 'ratio of the lower-level populations of the Ca II K and Balmer lines'],
+      ...(ext ? [ext] : []),
+    ];
+    fillTable(q<HTMLTableElement>('.sti-facts'), ['Quantity', 'Value', 'Meaning'], rows);
+    // curves
+    const Ts: number[] = []; for (let i = 0; i <= 200; i++) Ts.push(3000 * Math.pow(40000 / 3000, i / 200));
+    const st = Ts.map((t) => S.stages(el, t, pe(t, lp, mode, metal)));
+    const fig1 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'fraction of atoms', xLog: true, legend: 'below', yMin: 0, yMax: 1.02, xMin: 3000, xMax: 40000, series: [line(`${el} I`, Ts, st.map((s) => s[0]), 0), line(`${el} II`, Ts, st.map((s) => s[1]), 1), ...(S.ELEMENTS[el].chi[1] > 0 && el !== 'H' ? [line(`${el} III`, Ts, st.map((s) => s[2]), 2)] : [])], w: 600, h: 300, marks: [{ kind: 'vline', at: T, color: '#555555', dash: [4, 3] }] }, 'Ionisation stages against temperature');
+    const pes = Ts.map((t) => pe(t, lp, mode, metal)), at = Ts.map((t, i) => S.atmosphere(t, pes[i], metal));
+    const norm = (v: number[]) => { const m = Math.max(...v); return v.map((x) => (m > 0 ? x / m : 0)); };
+    const heI = Ts.map((t, i) => at[i].fHe[0] * S.boltzmann('He', 0, t, 3, 19.8196)), caII = Ts.map((t, i) => S.stages('Ca', t, pes[i])[1] / S.partition('Ca', 1, t));
+    const caI = Ts.map((t, i) => S.stages('Ca', t, pes[i])[0] / S.partition('Ca', 0, t)), feI = Ts.map((t, i) => S.stages('Fe', t, pes[i])[0] / S.partition('Fe', 0, t)), feII = Ts.map((t, i) => S.stages('Fe', t, pes[i])[1] / S.partition('Fe', 1, t));
+    const curves: [string, number[]][] = [['H n = 2 (Balmer)', norm(at.map((x) => x.n2))], ['He I 2³S', norm(heI)], ['Ca II ground (H, K)', norm(caII)], ['Ca I ground', norm(caI)], ['Fe I ground', norm(feI)], ['Fe II ground', norm(feII)]];
+    const fig2 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'population relative to its peak', xLog: true, legend: 'below', yMin: 0, yMax: 1.05, xMin: 3000, xMax: 40000, series: curves.map(([n, v], i) => line(n, Ts, v, i)), w: 600, h: 320, marks: [{ kind: 'vline', at: T, color: '#555555', dash: [4, 3] }] }, 'Relative level populations against temperature');
+    const ratio = at.map((x) => (x.caHratio > 0 && Number.isFinite(x.caHratio) ? x.caHratio : NaN));
+    const fig3 = chartFigure({ xLabel: 'temperature T (K)', yLabel: 'N(Ca II) / N(H, n = 2)', xLog: true, yLog: true, legend: 'none', xMin: 3000, xMax: 40000, series: [line('ratio', Ts, ratio, 0)], w: 600, h: 280, marks: [{ kind: 'vline', at: T, color: '#555555', dash: [4, 3] }] }, 'Calcium II to hydrogen n=2 population ratio');
+    figs = [['.sti-f1', fig1], ['.sti-f2', fig2], ['.sti-f3', fig3]]; figs.forEach(([k, g]) => paint(q<HTMLCanvasElement>(k), g));
+    const sv = svgPainter(600, 320); drawChart(sv, { w: 600, h: 320, xLabel: 'temperature T (K)', yLabel: 'population relative to its peak', xLog: true, legend: 'below', yMin: 0, yMax: 1.05, colors: COL, series: curves.map(([n, v], i) => line(n, Ts, v, i)) }); svgText = String(sv);
+    tab = csv([['T_K', 'Pe_dyn_cm2', `${el}_I`, `${el}_II`, `${el}_III`, 'H_n2_fraction', 'HeI_2s3S_rel', 'CaII_rel', 'CaI_rel', 'FeI_rel', 'FeII_rel', 'CaII_over_Hn2'], ...Ts.map((t, i) => [t, pes[i], ...st[i], at[i].n2, curves[1][1][i], curves[2][1][i], curves[3][1][i], curves[4][1][i], curves[5][1][i], ratio[i]])]);
+    copyText = ['Stellar ionisation (Saha-Boltzmann)', `T=${T} K, Pe=${sig(Pe, 4)} dyn/cm2, [M/H]=${metal}`, q('.sti-big').textContent!, ...rows.map((r) => `${r[0]}: ${r[1]}`)].join('\n');
+    report = [{ title: 'Stellar ionisation', text: [copyText.split('\n')[1], q('.sti-big').textContent!], table: { head: ['Quantity', 'Value', 'Meaning'], rows, align: ['l', 'r', 'l'] }, figure: fig1 }, { title: 'Line strengths against temperature', figure: fig2 }, { title: 'Calcium against hydrogen', figure: fig3 }];
+    list();
+  }
+  function list() {
+    const mode = val('.sti-mode'), el = val('.sti-el'), lp0 = num(val('.sti-lp')), metal = num(val('.sti-met')), rows = parseTable(val('.sti-list')), out: string[][] = [];
+    for (const r of rows) {
+      const T = num(r[0]), lp = r.length > 1 && Number.isFinite(num(r[1])) ? num(r[1]) : lp0; if (!(T >= 2500 && T <= 100000)) { out.push([r[0], 'temperature must be 2500 to 100 000 K', '', '', '', '', '']); continue; }
+      const P = pe(T, lp, mode, metal), a = S.atmosphere(T, P, metal), f = S.stages(el, T, P);
+      out.push([sig(T, 5), S.spectralType(T), sig(P, 3), pct(a.fH[0]), sig(a.n2, 3), sig(a.caHratio, 3), `${pct(f[0])} / ${pct(f[1])} / ${pct(f[2])}`]);
+    }
+    fillTable(q<HTMLTableElement>('.sti-tab'), ['T (K)', 'nearest type', 'P_e', 'H I', 'H n = 2', 'Ca II / H n=2', `${el} I / II / III`], out);
+    listCsv = csv([['T_K', 'type', 'Pe', 'H_I', 'H_n2', 'CaII_over_Hn2', `${el}_I_II_III`], ...out]);
+  }
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 200); };
+  const setPreset = (id: string) => { const [T, lp] = PRE[id]; q<HTMLInputElement>('.sti-T').value = String(T); q<HTMLInputElement>('.sti-lp').value = String(lp); q<HTMLSelectElement>('.sti-mode').value = 'pe'; };
+  q('.sti-pre').addEventListener('change', () => { setPreset(val('.sti-pre')); update(); });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).classList.contains('sti-pre')) return; later(); });
+  q('.sti-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.sti-copy').textContent = 'Copied'; } catch { q('.sti-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.sti-copy').textContent = 'Copy result'; }, 1500); });
+  q('.sti-csv').addEventListener('click', () => save(new Blob([tab], { type: 'text/csv' }), 'stellar-ionisation.csv', 'text/csv'));
+  q('.sti-tabcsv').addEventListener('click', () => save(new Blob([listCsv], { type: 'text/csv' }), 'stellar-ionisation-table.csv', 'text/csv'));
+  q('.sti-svg').addEventListener('click', () => svgText && save(new Blob([svgText], { type: 'image/svg+xml' }), 'payne-curves.svg', 'image/svg+xml'));
+  document.addEventListener('fibub:theme', () => figs.forEach(([k, g]) => paint(q<HTMLCanvasElement>(k), g)));
+  setPreset('a0'); update();
+  wireDownloads(q('.dl'), () => ({ title: 'Stellar ionisation', subtitle: copyText.split('\n')[1] ?? '', file: 'stellar-ionisation', sections: report }));
+</script>
+
+<style is:inline>
+  .sti h3 { margin: 18px 0 8px; font-size: 15px; }
+  .sti a { color: var(--accent); }
+  .sti .sti-facts td, .sti .sti-facts th, .sti .sti-tab td, .sti .sti-tab th { text-align: left; padding: 5px 12px 5px 0; vertical-align: top; }
+  .sti .sti-facts td:last-child { color: var(--muted); font-size: 13px; }
+  .sti .ax-big { margin: 0 0 10px; font-size: clamp(18px, 4.5vw, 24px); }
+  .sti textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; }
+  .sti .ax-card + .ax-card { margin-top: 12px; }
+</style>

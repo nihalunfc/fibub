@@ -12,7 +12,7 @@ order: 896
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [psychrometric-calculator, skew-t-sounding, station-data-viewer, weather-log, density-altitude, uv-index-estimator]
+related: [psychrometric-calculator, skew-t-sounding, station-data-viewer, weather-log, density-altitude, uv-index-estimator, dew-point-calculator]
 sources:
   - "Wind chill: the 2001 wind chill temperature index of the Joint Action Group for Temperature Indices (JAG/TI), as used by the US National Weather Service and Environment and Climate Change Canada (government formula). Risk categories: Environment and Climate Change Canada."
   - "Heat index: US National Weather Service method (Steadman's simple formula and the Rothfusz regression with the NWS adjustments) and its caution bands (government formula)."

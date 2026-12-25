@@ -1,0 +1,114 @@
+---
+// #T1998 Rent split calculator. Maths in src/lib/everyday/rent-split-calculator.ts.
+---
+<div class="tool-ui rsc">
+  <div class="rsc-grid">
+    <label>Monthly rent
+      <input type="text" inputmode="decimal" data-k="rent" value="2400" />
+    </label>
+    <label>Utilities per month (all together)
+      <input type="text" inputmode="decimal" data-k="util" value="150" />
+    </label>
+    <label>Shared space, % of the rent
+      <input type="text" inputmode="decimal" data-k="common" value="20" />
+    </label>
+    <label>Private bath counts as extra room, %
+      <input type="text" inputmode="decimal" data-k="bath" value="10" />
+    </label>
+    <label>Parking fee, per space
+      <input type="text" inputmode="decimal" data-k="park" value="100" />
+    </label>
+    <label>Split utilities
+      <select data-k="utilBy"><option value="even">Evenly</option><option value="use">By use (weights below)</option></select>
+    </label>
+  </div>
+
+  <div class="rsc-people" role="group" aria-label="People and rooms"></div>
+  <button type="button" class="btn secondary rsc-add">Add a person</button>
+
+  <div class="rsc-res" aria-live="polite">
+    <p class="rsc-msg" hidden></p>
+    <div class="rsc-ok">
+      <div class="rsc-tbl-wrap"><table class="rsc-tbl">
+        <thead><tr><th>Name</th><th>Rent</th><th>Utilities</th><th>Total</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="rsc-note"></p>
+      <ol class="rsc-steps"></ol>
+    </div>
+    <button type="button" class="btn secondary rsc-copy">Copy result</button>
+  </div>
+  <p class="rsc-warn">Shares are an agreement between people, not a legal rule. Write down what you agree. Money amounts use the same currency throughout and no symbol is added. A landlord's lease and local tenancy rules come first: check the official source.</p>
+</div>
+
+<style is:inline>
+  .rsc { display: grid; gap: 14px; margin-bottom: 28px; }
+  .rsc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rsc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .rsc input[type=text], .rsc select { font: inherit; font-size: 16px; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .rsc input:focus, .rsc select:focus { border-color: var(--accent); outline: none; }
+  .rsc-people { display: grid; gap: 10px; }
+  .rsc-p { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rsc-p .rsc-name { grid-column: 1 / -1; }
+  .rsc-chk { display: flex !important; align-items: center; gap: 8px !important; min-height: 44px; color: var(--ink) !important; }
+  .rsc-chk input { width: 22px; height: 22px; min-height: 0; }
+  .rsc-del { grid-column: 1 / -1; justify-self: start; min-height: 44px; }
+  .rsc-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; }
+  .rsc-tbl-wrap { overflow-x: auto; }
+  .rsc-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .rsc-tbl th, .rsc-tbl td { text-align: right; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .rsc-tbl th:first-child, .rsc-tbl td:first-child { text-align: left; overflow-wrap: anywhere; }
+  .rsc-tbl td.t { font-weight: 700; }
+  .rsc-note, .rsc-warn { margin: 0; font-size: 13px; color: var(--muted); }
+  .rsc-steps { margin: 0; padding-left: 20px; font-size: 14px; }
+  .rsc-msg { margin: 0; color: var(--warn); }
+  .rsc [hidden] { display: none !important; }
+  .rsc-copy { justify-self: start; }
+  .rsc-add { justify-self: start; }
+  @media (max-width: 480px) { .rsc-grid { grid-template-columns: minmax(0, 1fr); } .rsc-p { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+
+<script>
+  import { split, fm, type Person } from '../../lib/everyday/rent-split-calculator';
+  const root = document.querySelector('.rsc') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const num = (v: string) => { const x = parseFloat(v.replace(/,/g, '')); return Number.isFinite(x) ? x : NaN; };
+  const box = q('.rsc-people');
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const add = (p: Person) => {
+    const d = document.createElement('div'); d.className = 'rsc-p';
+    d.innerHTML = `<label class="rsc-name">Name<input type="text" data-p="name" value="${esc(p.name)}" /></label>
+      <label>Room size<input type="text" inputmode="decimal" data-p="size" value="${p.size}" /></label>
+      <label>Use weight<input type="text" inputmode="decimal" data-p="use" value="${p.use}" /></label>
+      <span></span>
+      <label class="rsc-chk"><input type="checkbox" data-p="bath" ${p.bath ? 'checked' : ''} /> Private bath</label>
+      <label class="rsc-chk"><input type="checkbox" data-p="parking" ${p.parking ? 'checked' : ''} /> Parking space</label>
+      <button type="button" class="btn secondary rsc-del">Remove</button>`;
+    box.appendChild(d);
+  };
+  [{ name: 'Alex', size: 200, bath: true, parking: false, use: 1 }, { name: 'Sam', size: 150, bath: false, parking: false, use: 1 }, { name: 'Jo', size: 120, bath: false, parking: true, use: 1 }].forEach(add);
+  const people = (): Person[] => [...box.querySelectorAll<HTMLElement>('.rsc-p')].map((d) => {
+    const g = (k: string) => d.querySelector(`[data-p="${k}"]`) as HTMLInputElement;
+    return { name: g('name').value.trim(), size: num(g('size').value), use: num(g('use').value) || 0, bath: g('bath').checked, parking: g('parking').checked };
+  });
+  let text = '';
+  const run = () => {
+    const r = split({ rent: num(el('rent').value), utilities: el('util').value.trim() === '' ? 0 : num(el('util').value), commonPct: num(el('common').value), bathPct: num(el('bath').value), parkingFee: el('park').value.trim() === '' ? 0 : num(el('park').value), utilBy: el('utilBy').value as 'even' | 'use', people: people() });
+    const msg = q('.rsc-msg'), ok = q('.rsc-ok');
+    msg.hidden = r.ok; ok.hidden = !r.ok;
+    if (!r.ok) { msg.textContent = r.msg; text = ''; return; }
+    q('.rsc-tbl tbody').innerHTML = r.rows.map((x) => `<tr><td>${esc(x.name)}</td><td>${fm(x.rent)}</td><td>${fm(x.utilities)}</td><td class="t">${fm(x.total)}</td></tr>`).join('');
+    q('.rsc-note').textContent = `Rent shares: ${r.rows.map((x) => `${x.name} ${x.pct.toFixed(1)}%`).join(', ')}. Rent adds up to ${fm(r.rentTotal)}.`;
+    q('.rsc-steps').innerHTML = r.steps.map((s) => `<li>${esc(s)}</li>`).join('');
+    text = r.rows.map((x) => `${x.name}: rent ${fm(x.rent)} + utilities ${fm(x.utilities)} = ${fm(x.total)}`).join('\n');
+  };
+  root.addEventListener('input', run); root.addEventListener('change', run);
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.classList.contains('rsc-del')) { if (box.children.length > 1) { t.closest('.rsc-p')!.remove(); run(); } }
+  });
+  q('.rsc-add').addEventListener('click', () => { if (box.children.length < 10) { add({ name: `Person ${box.children.length + 1}`, size: 120, bath: false, parking: false, use: 1 }); run(); } });
+  q('.rsc-copy').addEventListener('click', async (e) => { if (!text) return; try { await navigator.clipboard.writeText(text); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch {} });
+  run();
+</script>

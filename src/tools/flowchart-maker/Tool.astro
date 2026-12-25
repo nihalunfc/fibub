@@ -1,0 +1,92 @@
+---
+// #T1237 Flowchart maker
+import { SYNTAX } from '../../lib/everyday/flowchart-maker';
+const help = [
+  ['A -> B -> C', 'Arrows between steps make a line of boxes.'],
+  ['Is it ok? -> yes: Go; no: Stop', 'A step ending in ? is a decision (diamond). After it, write each answer, a colon and where it goes, separated by semicolons.'],
+  ['Start, End, Stop, Begin, Finish', 'These names become rounded start and end shapes.'],
+  ['Same words, same box', 'Writing a step again on another line points to the same box, so branches can join: "Approve -> End" and "Reject -> End".'],
+  ['# a note', 'Lines starting with # are ignored.'],
+];
+---
+<div class="tool-ui flc">
+  <section class="panel">
+    <label>Your flow, one line per path
+      <textarea data-k="t" rows="7" spellcheck="false">{SYNTAX}</textarea>
+    </label>
+    <div class="flc-row">
+      <button type="button" class="btn secondary" data-a="ex">Show a bigger example</button>
+      <button type="button" class="btn secondary" data-a="clear">Clear</button>
+    </div>
+    <details class="flc-help"><summary>Syntax help</summary>
+      <table class="flc-tbl"><tbody>
+        {help.map(([a, b]) => <tr><td><code>{a}</code></td><td>{b}</td></tr>)}
+      </tbody></table>
+    </details>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="flc-say"></p>
+    <p class="flc-warn"></p>
+    <div class="flc-chart" tabindex="0" aria-label="Flowchart"></div>
+  </section>
+  <div class="flc-btns">
+    <button type="button" class="btn" data-a="svg">Download SVG</button>
+    <button type="button" class="btn secondary" data-a="png">Download PNG</button>
+    <button type="button" class="btn secondary" data-a="pdf">Download PDF</button>
+  </div>
+  <p class="flc-msg" aria-live="polite"></p>
+  <p class="flc-fine">Rounded shapes start and end, rectangles are steps, diamonds are yes/no questions. The chart is drawn on this page; nothing you type leaves your device and nothing is stored.</p>
+</div>
+
+<style is:inline>
+  .flc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .flc .panel { padding: 16px; }
+  .flc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .flc textarea { font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+  .flc textarea:focus { border-color: var(--accent); outline: none; }
+  .flc-row, .flc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .flc-btns { margin-top: 0; }
+  .flc .btn { min-height: 44px; }
+  .flc-help summary { cursor: pointer; font-size: 14px; margin-top: 10px; }
+  .flc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  .flc-tbl td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .flc-tbl code { font-size: 13px; }
+  .flc-chart { overflow: auto; max-width: 100%; max-height: 75vh; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .flc-chart svg { display: block; max-width: none; }
+  .flc-say, .flc-msg, .flc-fine { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .flc-warn { color: var(--warn, #8a5300); font-size: 14px; margin: 4px 0; }
+</style>
+
+<script>
+  import { build } from '../../lib/everyday/flowchart-maker';
+  import { svgToPng, svgToPdf } from '../../lib/everyday/org-chart-maker';
+  import { save } from '../../lib/report';
+  const root = document.querySelector('.flc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  let svg = '';
+  const BIG = 'Start -> Enter order -> In stock? -> yes: Pack order; no: Back-order\nPack order -> Paid? -> yes: Ship; no: Ask for payment\nAsk for payment -> Paid?\nBack-order -> End\nShip -> End';
+  const run = () => {
+    const f = build(el('t').value);
+    q('flc-warn').textContent = f.warnings.join(' ');
+    if (f.error) { q('flc-say').textContent = f.error; q('flc-chart').innerHTML = ''; svg = ''; return; }
+    svg = f.svg; q('flc-chart').innerHTML = svg;
+    const d = f.nodes.filter((n) => n.kind === 'dec').length;
+    q('flc-say').textContent = `${f.nodes.length} shapes (${d} decision${d === 1 ? '' : 's'}), ${f.edges.length} arrows.`;
+  };
+  root.addEventListener('input', run);
+  root.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+    const a = (b as HTMLElement).dataset.a!, m = q('flc-msg');
+    if (a === 'clear') { el('t').value = ''; run(); return; }
+    if (a === 'ex') { el('t').value = BIG; run(); return; }
+    if (!svg) { m.textContent = 'Type some steps first.'; return; }
+    try {
+      m.textContent = 'Working...';
+      if (a === 'svg') save(new Blob([svg], { type: 'image/svg+xml' }), 'flowchart.svg', 'image/svg+xml');
+      else if (a === 'png') save(await svgToPng(svg, 2), 'flowchart.png', 'image/png');
+      else save(await svgToPdf(svg), 'flowchart.pdf', 'application/pdf');
+      m.textContent = 'Saved.';
+    } catch { m.textContent = 'Could not make that file here. Try the SVG.'; }
+  }));
+  run();
+</script>

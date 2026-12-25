@@ -1,0 +1,97 @@
+---
+// #T1843 Words to pages
+import { FONTS } from '../../lib/everyday/words-to-pages';
+---
+<div class="tool-ui wtp">
+  <section class="panel">
+    <div class="wtp-row">
+      <label>Start from
+        <select data-k="preset">
+          <option value="essay">Essay: 12 pt Times, double, 1 in</option>
+          <option value="report">Report: 11 pt Calibri, single, 1 in</option>
+          <option value="ms">Manuscript: standard 250-word page</option>
+          <option value="custom">My own settings</option>
+        </select>
+      </label>
+      <label>Paper <select data-k="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+      <label>Font <select data-k="font">{FONTS.map((f) => <option value={f.id}>{f.name}</option>)}</select></label>
+      <label>Size (points) <input data-k="size" inputmode="decimal" value="12" /></label>
+      <label>Line spacing
+        <select data-k="spacing"><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2" selected>Double</option></select>
+      </label>
+      <label>Margins (all sides, inches) <input data-k="margin" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="wtp-per" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <div class="wtp-row">
+      <label>Words <input data-k="words" inputmode="numeric" value="2000" /></label>
+      <label>Pages <input data-k="pages" inputmode="decimal" /></label>
+    </div>
+    <p class="wtp-big wtp-out" aria-live="polite"></p>
+    <p class="wtp-say"></p>
+    <label>Or paste your text to count its words
+      <textarea data-k="text" rows="4" placeholder="Paste text here. It stays on this page."></textarea>
+    </label>
+  </section>
+  <div class="wtp-btns"><button type="button" class="wtp-copy">Copy result</button> <button type="button" class="wtp-reset">Reset</button></div>
+  <p class="wtp-small">An estimate from typical letter widths and line heights: each font, your words and your headings change the real count by a few percent. Open the real document in your word processor for the exact page count. Nothing you type or paste leaves this page.</p>
+</div>
+
+<style is:inline>
+  .wtp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wtp .panel { padding: 16px; display: grid; gap: 10px; }
+  .wtp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .wtp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wtp input, .wtp select, .wtp textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wtp input:focus, .wtp select:focus, .wtp textarea:focus { border-color: var(--accent); outline: none; }
+  .wtp button { font: inherit; font-size: 14px; padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wtp-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wtp-big { font-size: 22px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .wtp-per, .wtp-say, .wtp-small { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { wordsPerPage, pagesFor, wordsFor, countWords, MANUSCRIPT_WORDS } from '../../lib/everyday/words-to-pages';
+  const root = document.querySelector('.wtp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const PRE: Record<string, Record<string, string>> = {
+    essay: { font: 'times', size: '12', spacing: '2', margin: '1' },
+    report: { font: 'calibri', size: '11', spacing: '1', margin: '1' },
+  };
+  let from: 'words' | 'pages' = 'words', last = '';
+
+  const calc = () => {
+    const ms = el('preset').value === 'ms';
+    for (const k of ['paper', 'font', 'size', 'spacing', 'margin']) el(k).disabled = ms;
+    const r = wordsPerPage({ font: el('font').value, size: Number(el('size').value), spacing: Number(el('spacing').value), margin: Number(el('margin').value), paper: el('paper').value as 'letter' | 'a4' });
+    let perPage = MANUSCRIPT_WORDS;
+    if (ms) out('wtp-per').textContent = `Standard manuscript page: ${MANUSCRIPT_WORDS} words (12 pt, double spaced, 1 inch margins). Publishers count by this rule, not by the real layout.`;
+    else if (!r.ok) { out('wtp-per').textContent = r.msg; out('wtp-out').textContent = ''; out('wtp-say').textContent = ''; last = ''; return; }
+    else { perPage = r.perPage; out('wtp-per').textContent = `About ${n(r.perPage, 0)} words per page (${r.lines} lines of about ${n(r.perLine, 1)} words).`; }
+    const w = Number(el('words').value), p = Number(el('pages').value);
+    if (from === 'words') {
+      if (el('words').value.trim() === '' || !(w >= 0) || !Number.isFinite(w)) { out('wtp-out').textContent = ''; out('wtp-say').textContent = 'Type the number of words (0 or more), or the pages.'; last = ''; return; }
+      const pg = pagesFor(w, perPage); el('pages').value = n(pg, 2).replace(/,/g, '');
+      out('wtp-out').textContent = `${n(w, 0)} words = about ${n(pg, 1)} pages`;
+      out('wtp-say').textContent = `${n(w, 0)} ÷ ${n(perPage, 0)} words per page = ${n(pg, 2)}, so ${Math.ceil(pg)} page${Math.ceil(pg) === 1 ? '' : 's'} if you round up.`;
+    } else {
+      if (el('pages').value.trim() === '' || !(p >= 0) || !Number.isFinite(p)) { out('wtp-out').textContent = ''; out('wtp-say').textContent = 'Type the number of pages (0 or more), or the words.'; last = ''; return; }
+      const wd = wordsFor(p, perPage); el('words').value = String(wd);
+      out('wtp-out').textContent = `${n(p, 2)} pages = about ${n(wd, 0)} words`;
+      out('wtp-say').textContent = `${n(p, 2)} pages × ${n(perPage, 0)} words per page = ${n(wd, 0)}.`;
+    }
+    last = `${out('wtp-out').textContent}. ${out('wtp-per').textContent}`;
+  };
+  const apply = () => { const p = PRE[el('preset').value]; if (p) for (const k in p) el(k).value = p[k]; };
+  el('preset').addEventListener('change', () => { apply(); calc(); });
+  for (const k of ['paper', 'font', 'size', 'spacing', 'margin']) el(k).addEventListener('input', () => { if (el('preset').value !== 'ms') el('preset').value = 'custom'; calc(); });
+  el('words').addEventListener('input', () => { from = 'words'; calc(); });
+  el('pages').addEventListener('input', () => { from = 'pages'; calc(); });
+  el('text').addEventListener('input', () => { el('words').value = String(countWords(el('text').value)); from = 'words'; calc(); });
+  out('wtp-reset').addEventListener('click', () => { el('preset').value = 'essay'; apply(); el('paper').value = 'letter'; el('words').value = '2000'; el('text').value = ''; from = 'words'; calc(); });
+  out('wtp-copy').addEventListener('click', async () => { if (last) { try { await navigator.clipboard.writeText(last); out('wtp-say').textContent = 'Copied.'; } catch { out('wtp-say').textContent = 'Could not copy; select the text instead.'; } } });
+  calc();
+</script>

@@ -12,7 +12,7 @@ order: 1806
 icon: wallet
 works: offline
 updated: 2026-11-16
-related: [car-loan, budget-calculator, lease-vs-buy]
+related: [car-loan, budget-calculator, lease-vs-buy, towing-capacity-calculator]
 sources:
   - "The 20/4/10 rule is a common personal-finance rule of thumb, not a law or a lender's test. Loan size is the present value of the payments at the monthly rate (rate / 12), the same level-payment formula lenders use. Drawings are fibub's own."
 flow:

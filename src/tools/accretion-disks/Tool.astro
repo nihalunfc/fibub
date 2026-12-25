@@ -1,0 +1,206 @@
+---
+// #T1746 Accretion disks: thin-disk temperature profile, multicolour spectrum, efficiency vs spin, zones and timescales.
+// Runs in the browser; nothing is uploaded. All presets are made up for illustration.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax adk">
+  <div class="ax-card">
+    <h2>The disk</h2>
+    <div class="ax-grid">
+      <label>Example <select class="ad-pre">
+        <option value="agn">Quasar: 1e8 solar masses, 10 % Eddington</option>
+        <option value="xrb">X-ray binary: 10 solar masses, 10 % Eddington</option>
+        <option value="spin">Fast spinning hole (a = 0.9)</option>
+        <option value="retro">Retrograde disk (a = -0.9)</option>
+        <option value="cv">White dwarf (cataclysmic variable)</option>
+        <option value="low">Low accretion rate: 1 % Eddington, 1e9 solar masses</option>
+        <option value="custom">My own numbers</option>
+      </select></label>
+      <label>Central object <select class="ad-obj"><option value="bh">Black hole (inner edge = ISCO)</option><option value="star">Star (inner edge = surface)</option></select></label>
+      <label>Mass (solar masses) <input class="ad-m" type="number" step="any" value="1e8" /></label>
+      <label class="ad-bh">Spin a (−0.998 to 0.998) <input class="ad-a" type="number" step="0.01" value="0" /></label>
+      <label class="ad-st" hidden>Star radius (km) <input class="ad-rs" type="number" step="any" value="7000" /></label>
+      <label>Accretion given as <select class="ad-mode"><option value="ledd">Luminosity ÷ Eddington</option><option value="msun">Solar masses per year</option></select></label>
+      <label><span class="ad-vl">L ÷ L_Edd</span> <input class="ad-v" type="number" step="any" value="0.1" /></label>
+      <label>Disk model <select class="ad-prof"><option value="nt">Novikov-Thorne (relativistic)</option><option value="ss">Shakura-Sunyaev (Newtonian)</option><option value="p75">Multicolour disk, T ∝ r^(−3/4)</option></select></label>
+      <label>Colour correction f_col <input class="ad-fc" type="number" step="0.1" min="1" value="1" /></label>
+      <label>Viscosity α <input class="ad-al" type="number" step="0.01" min="0.001" max="1" value="0.1" /></label>
+      <label>Outer radius (r_g) <input class="ad-ro" type="number" step="any" value="10000" /></label>
+      <label>Look closely at radius (r_g) <input class="ad-rl" type="number" step="any" value="30" /></label>
+      <label>Distance (Mpc, optional) <input class="ad-d" type="number" step="any" value="" placeholder="e.g. 100" /></label>
+      <label>Inclination (degrees) <input class="ad-i" type="number" step="1" value="30" /></label>
+    </div>
+    <p class="ax-help">r_g = GM/c² is the gravitational radius (1.477 km per solar mass). The disk is thin and optically thick; the gas is 70 % hydrogen. F_col = 1 means each ring radiates as a perfect blackbody; real disks look hotter (1.4 to 1.8 for X-ray binaries).</p>
+    <p class="ax-err ad-err" hidden></p>
+  </div>
+
+  <div class="ax-card ad-out">
+    <h2>Result</h2>
+    <p class="ax-big ad-big"></p>
+    <p class="ax-help ad-warn" style="color:var(--warn)" hidden></p>
+    <dl class="ax-facts ad-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig ad-f1"></canvas>
+    <canvas class="ax-fig ad-f2"></canvas>
+    <canvas class="ax-fig ad-f3"></canvas>
+    <h3>Zones of the disk</h3>
+    <div class="ax-scroll"><table class="ad-zt"></table></div>
+    <h3>Structure and timescales at the chosen radius</h3>
+    <div class="ax-scroll"><table class="ad-st-t"></table></div>
+    <div class="ax-row" style="margin-top:10px">
+      <button type="button" class="btn secondary small ad-copy">Copy result</button>
+      <button type="button" class="btn secondary small ad-csv1">Spectrum (CSV)</button>
+      <button type="button" class="btn secondary small ad-csv2">Temperature profile (CSV)</button>
+    </div>
+    <p class="ax-help ad-method"></p>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as A from '../../lib/sci/accretion-disks';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+  import { sig, csv } from '../../lib/sci/num';
+
+  const root = document.querySelector<HTMLElement>('.adk')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const val = (c: string) => Number(inp(c).value);
+  const PRE: Record<string, Record<string, string>> = {
+    agn: { m: '1e8', a: '0', v: '0.1', mode: 'ledd', prof: 'nt', fc: '1', ro: '10000', rl: '30', obj: 'bh', i: '30' },
+    xrb: { m: '10', a: '0', v: '0.1', mode: 'ledd', prof: 'nt', fc: '1.7', ro: '100000', rl: '30', obj: 'bh', i: '60' },
+    spin: { m: '1e8', a: '0.9', v: '0.1', mode: 'ledd', prof: 'nt', fc: '1', ro: '10000', rl: '30', obj: 'bh', i: '30' },
+    retro: { m: '1e8', a: '-0.9', v: '0.1', mode: 'ledd', prof: 'nt', fc: '1', ro: '10000', rl: '30', obj: 'bh', i: '30' },
+    cv: { m: '0.8', a: '0', v: '1e-9', mode: 'msun', prof: 'ss', fc: '1', ro: '300000', rl: '20000', obj: 'star', i: '60', rs: '7000' },
+    low: { m: '1e9', a: '0', v: '0.01', mode: 'ledd', prof: 'nt', fc: '1', ro: '10000', rl: '100', obj: 'bh', i: '30' },
+  };
+  let figs: Figure[] = [], report: Section[] = [], rows1: (string | number)[][] = [], rows2: (string | number)[][] = [], summary = '';
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; d.querySelector('dd')!.textContent = v; if (sm) { const e = document.createElement('small'); e.textContent = sm; d.querySelector('dd')!.append(e); } return d; };
+  const fill = (tab: HTMLTableElement, head: string[], rows: string[][]) => {
+    tab.innerHTML = '<thead><tr></tr></thead><tbody></tbody>';
+    head.forEach((h, j) => { const th = document.createElement('th'); th.textContent = h; if (j > 0) th.className = ''; tab.tHead!.rows[0].append(th); });
+    rows.forEach((rw) => { const tr = tab.tBodies[0].insertRow(); rw.forEach((c) => { tr.insertCell().textContent = c; }); });
+  };
+  const ZN: Record<string, string> = { inner: 'Inner: radiation pressure, electron scattering', middle: 'Middle: gas pressure, electron scattering', outer: 'Outer: gas pressure, free-free opacity' };
+  const kev = (T: number) => A.KB * T / A.EV / 1000;
+
+  function calc() {
+    const err = q('.ad-err'), out = q('.ad-out');
+    const fail = (m: string) => { err.textContent = m; err.hidden = false; out.hidden = true; report = []; };
+    const star = q<HTMLSelectElement>('.ad-obj').value === 'star';
+    const M = val('.ad-m'), a = val('.ad-a'), v = val('.ad-v'), fc = val('.ad-fc'), al = val('.ad-al'), ro = val('.ad-ro'), rl = val('.ad-rl'), Dm = inp('.ad-d').value.trim() === '' ? NaN : val('.ad-d'), inc = val('.ad-i');
+    if (!(M > 0) || !Number.isFinite(M)) return fail('Mass: enter a number above 0 (in solar masses).');
+    if (!star && !(Math.abs(a) <= 0.998)) return fail('Spin: enter a number between −0.998 and 0.998 (0.998 is the usual upper limit for a real accreting hole).');
+    if (star && !(val('.ad-rs') > 0)) return fail('Star radius: enter a number above 0 (in km).');
+    if (!(v > 0) || !Number.isFinite(v)) return fail('Accretion: enter a number above 0.');
+    if (!(fc >= 1 && fc <= 5)) return fail('Colour correction: enter a number from 1 to 5.');
+    if (!(al > 0 && al <= 1)) return fail('Viscosity α: enter a number from 0.001 to 1.');
+    const mode = q<HTMLSelectElement>('.ad-mode').value;
+    const prof = q<HTMLSelectElement>('.ad-prof').value as A.Profile;
+    let d: A.Disk;
+    try {
+      d = A.disk({ mSun: M, spin: star ? 0 : a, star: star ? val('.ad-rs') : undefined, ...(mode === 'ledd' ? { ledd: v } : { mdot: v * A.MSUN / A.YR }), rout: ro, profile: prof, fcol: fc, alpha: al, X: 0.7 });
+    } catch { return fail('Those numbers do not give a disk. Check the mass, spin and accretion rate.'); }
+    if (!(ro > d.rin * 1.5)) return fail(`Outer radius: it must be larger than 1.5 times the inner edge (${sig(d.rin, 3)} r_g).`);
+    if (!(rl > d.rin * 1.001 && rl <= ro)) return fail(`Look closely at: choose a radius between ${sig(d.rin * 1.001, 4)} and ${sig(ro, 4)} r_g.`);
+    err.hidden = true; out.hidden = false;
+    const nu = A.nuRange(d, fc), sp = A.spectrum(d, fc, nu);
+    let pk = 0; sp.nuLnu.forEach((x, i) => { if (x > sp.nuLnu[pk]) pk = i; });
+    const mdotY = d.mdot * A.YR / A.MSUN, kT = kev(fc * d.tmax), lacc = d.lacc;
+    q('.ad-big').textContent = `L = ${sig(d.lum, 3)} erg/s (${sig(d.lum / d.ledd, 3)} L_Edd), hottest ring ${sig(d.tmax, 3)} K`;
+    const wn = q('.ad-warn'), zs0 = A.zoneEdges(M, d.mdot, d.rin, ro, al), zs = { ...zs0, edges: zs0.edges.filter((e) => e.r > d.rin * 1.05) }, s = A.structure(rl, M, d.mdot, d.rin, al)!;
+    const hmax = Math.max(...[1.5, 3, 6, 12, 30, 100, 300, 1000, 1e4].filter((r) => r > d.rin * 1.2 && r <= ro).map((r) => A.structure(r, M, d.mdot, d.rin, al)!.H / (r * d.rg)), 0);
+    const warn: string[] = [];
+    if (d.lum / d.ledd > 0.3 || hmax > 0.2) warn.push(`The disk is not thin here (H/R up to ${sig(hmax, 2)}, L/L_Edd = ${sig(d.lum / d.ledd, 2)}): a thin-disk model overstates the temperature, and real disks at this rate puff up and advect heat.`);
+    if (!star && d.lum / d.lacc > 1.2) warn.push('The Newtonian profile radiates more than the efficiency allows because it ignores relativity; pick Novikov-Thorne for a hole.');
+    if (zs.selfGrav !== null && zs.selfGrav < ro) warn.push(`Beyond ${sig(zs.selfGrav, 3)} r_g the disk is heavy enough to pull itself together (Toomre Q < 1): the model no longer holds there, and stars may form.`);
+    wn.textContent = warn.join(' '); wn.hidden = !warn.length;
+    const fcts = [
+      fact('Efficiency η', `${sig(d.eta * 100, 3)} %`, star ? 'GM/(2Rc²): half the infall energy is radiated by the disk' : 'share of the rest-mass energy radiated, 1 − E at the ISCO'),
+      fact('Inner edge', `${sig(d.rin, 4)} r_g`, `${sig(d.rin * d.rg / 1e5, 4)} km`),
+      fact('Accretion rate', `${sig(mdotY, 3)} M☉/yr`, `${sig(d.mdot, 3)} g/s`),
+      fact('Eddington rate', `${sig(d.mdotEdd * A.YR / A.MSUN, 3)} M☉/yr`, 'rate that would radiate exactly L_Edd'),
+      fact('Eddington luminosity', `${sig(d.ledd, 3)} erg/s`, 'where radiation pushes out as hard as gravity pulls in'),
+      fact('Hottest ring', `${sig(d.tmax, 4)} K`, `at ${sig(d.rTmax, 3)} r_g; ${sig(kT, 3)} keV with f_col`),
+      fact('Spectrum peaks (νLν)', `${sig(nu[pk], 3)} Hz`, `${sig(A.H * nu[pk] / A.EV, 3)} eV, ${sig(A.C / nu[pk] * 1e7, 3)} nm`),
+      fact('Radiated power', `${sig(d.lum, 4)} erg/s`, `η Mdot c² = ${sig(lacc, 4)} erg/s`),
+    ];
+    const Dcm = Dm * 3.0856775814913673e24;
+    let fluxLine = '';
+    if (Number.isFinite(Dm) && Dm > 0) {
+      const ci = Math.cos(inc * Math.PI / 180), fmax = sp.Lnu[pk] * ci / (2 * Math.PI * Dcm * Dcm) / 1e-26 * 1000;
+      fcts.push(fact('Flux at the peak', `${sig(fmax, 3)} mJy`, `${sig(Dm, 3)} Mpc, i = ${sig(inc, 3)}° (one face seen, cos i)`));
+      if (prof === 'p75') { const K = (d.rin * d.rg / 1e5 / (Dm * 100)) ** 2 * ci; fluxLine = `diskbb normalisation K = (r_in/km ÷ D/10 kpc)² cos i = ${sig(K, 3)}`; }
+    }
+    q('.ad-facts').replaceChildren(...fcts);
+    // charts
+    const xs = nu, ys = sp.nuLnu;
+    const ymax = Math.max(...ys);
+    const c1 = chartFigure({ w: 380, h: 270, xLabel: 'Frequency (Hz)', yLabel: 'νL_ν (erg/s)', xLog: true, yLog: true, yMin: ymax * 1e-4, yMax: ymax * 2, legend: 'below', series: [
+      { name: `Disk (f_col = ${sig(fc, 3)})`, x: xs, y: ys, mode: 'line', width: 2 },
+      ...(fc > 1 ? [{ name: 'No colour correction', x: xs, y: A.spectrum(d, 1, xs).nuLnu, mode: 'line' as const, dash: [5, 4], width: 1.5 }] : []),
+    ] }, 'Spectrum of the accretion disk, nu L nu against frequency');
+    const rr = d.r, T = d.T;
+    const c2 = chartFigure({ w: 380, h: 250, xLabel: 'Radius (r_g)', yLabel: 'Effective temperature (K)', xLog: true, yLog: true, yMin: Math.max(1, Math.min(...T.filter((x) => x > 0)) * 0.8), legend: 'none',
+      series: [{ name: 'T(r)', x: rr.slice(1), y: T.slice(1), mode: 'line', width: 2 }],
+      marks: [...zs.edges.filter((e) => e.r > d.rin * 1.05).map((e) => ({ kind: 'vline' as const, at: e.r, dash: [4, 4], label: e.to })), { kind: 'vline' as const, at: rl, color: '#D55E00' }] }, 'Temperature of the disk against radius, with the zone boundaries');
+    const sw = A.spinSweepEff(), c3 = chartFigure({ w: 380, h: 220, xLabel: 'Spin a', yLabel: 'Efficiency η', legend: 'none', series: [
+      { name: 'η', x: sw.a, y: sw.eta, mode: 'line', width: 2 }, ...(star ? [] : [{ name: 'This disk', x: [a], y: [d.eta], mode: 'points' as const, marker: 'circle' as const, size: 5, color: '#D55E00' }]),
+    ] }, 'Radiative efficiency of a thin disk against black hole spin');
+    paint(q<HTMLCanvasElement>('.ad-f1'), c1); paint(q<HTMLCanvasElement>('.ad-f2'), c2); paint(q<HTMLCanvasElement>('.ad-f3'), c3);
+    q<HTMLCanvasElement>('.ad-f3').hidden = star;
+    figs = [c1, c2, ...(star ? [] : [c3])];
+    // tables
+    const zrows: string[][] = []; { let from = d.rin; let cur: string = zs.edges.length ? zs.edges[0].from : A.structure(ro * 0.9, M, d.mdot, d.rin, al)!.zone;
+      for (const e of zs.edges) { zrows.push([ZN[cur], `${sig(from, 3)} to ${sig(e.r, 3)}`, `${sig(from * d.rg / 1e5, 3)} to ${sig(e.r * d.rg / 1e5, 3)}`]); from = e.r; cur = e.to; }
+      zrows.push([ZN[cur], `${sig(from, 3)} to ${sig(ro, 3)}`, `${sig(from * d.rg / 1e5, 3)} to ${sig(ro * d.rg / 1e5, 3)}`]); }
+    fill(q<HTMLTableElement>('.ad-zt'), ['Zone', 'r_g', 'km'], zrows);
+    const srows = [
+      ['Zone', ZN[s.zone], ''], ['Surface density Σ', `${sig(s.Sigma, 4)} g/cm²`, 'gas per unit area of the disk'], ['Central density ρ', `${sig(s.rho, 4)} g/cm³`, ''],
+      ['Central temperature', `${sig(s.Tc, 4)} K`, 'hotter than the surface by (3τ/8)^(1/4)'], ['Scale height H', `${sig(s.H, 4)} cm (H/R = ${sig(s.H / (rl * d.rg), 3)})`, 'half-thickness of the disk'],
+      ['Optical depth τ', sig(s.tau, 4), 'above the midplane, electron scattering plus free-free'], ['Radiation ÷ gas pressure', sig(s.pr, 3), 'above 1: radiation pressure dominates'],
+      ['Toomre Q', sig(s.Q, 3), 'below 1: the disk would fragment under its own gravity'],
+      ['Dynamical time', `${sig(s.tdyn, 3)} s`, '1/Ω: about one sixth of an orbit'], ['Thermal time', `${sig(s.tth, 3)} s`, '1/(αΩ): how fast it adjusts its temperature'], ['Viscous time', `${sig(s.tvisc, 3)} s = ${sig(s.tvisc / 86400, 3)} d`, 'R²/ν: how fast gas drifts inward'],
+      ['Orbital period (Newtonian)', `${sig(2 * Math.PI * s.tdyn, 3)} s`, ''],
+    ];
+    fill(q<HTMLTableElement>('.ad-st-t'), ['Quantity', 'Value', 'Meaning'], srows);
+    const prfn = { nt: 'Novikov-Thorne relativistic flux (Page and Thorne 1974)', ss: 'Shakura-Sunyaev zero-torque flux', p75: 'T ∝ r^(−3/4) multicolour disk' }[prof];
+    q('.ad-method').textContent = `Method: ${prfn}; the spectrum adds blackbodies of every ring (no light bending or redshift). Zones and the structure table solve the α-viscosity disk equations at each radius with Kramers and electron-scattering opacity, using the Newtonian zero-torque stress.${fluxLine ? ' ' + fluxLine + '.' : ''}`;
+    summary = `${q('.ad-big').textContent}. M = ${sig(M, 3)} M☉, ${star ? 'star radius ' + val('.ad-rs') + ' km' : 'spin ' + a}, efficiency ${sig(d.eta * 100, 3)} %, accretion ${sig(mdotY, 3)} M☉/yr, inner edge ${sig(d.rin, 3)} r_g.`;
+    rows1 = [['frequency_Hz', 'wavelength_nm', 'L_nu_erg_s_Hz', 'nuL_nu_erg_s', ...(Number.isFinite(Dm) && Dm > 0 ? ['F_nu_mJy'] : [])], ...nu.map((f, i) => [+f.toPrecision(7), +(A.C / f * 1e7).toPrecision(7), +sp.Lnu[i].toPrecision(7), +sp.nuLnu[i].toPrecision(7), ...(Number.isFinite(Dm) && Dm > 0 ? [+(sp.Lnu[i] * Math.cos(inc * Math.PI / 180) / (2 * Math.PI * Dcm * Dcm) / 1e-26 * 1000).toPrecision(7)] : [])])];
+    rows2 = [['radius_rg', 'radius_km', 'flux_erg_s_cm2', 'T_eff_K'], ...d.r.map((r, i) => [+r.toPrecision(7), +(r * d.rg / 1e5).toPrecision(7), +d.F[i].toPrecision(7), +d.T[i].toPrecision(7)])];
+    report = [
+      { title: q('.ad-big').textContent!, text: [summary, q('.ad-method').textContent!], facts: fcts.map((dd) => [dd.querySelector('dt')!.textContent!, dd.querySelector('dd')!.childNodes[0].textContent! + ' ' + (dd.querySelector('small')?.textContent ?? '')] as [string, string]), figure: c1 },
+      { title: 'Temperature profile', figure: c2 }, ...(star ? [] : [{ title: 'Efficiency against spin', figure: c3 }]),
+      { title: 'Zones', table: { head: ['Zone', 'r_g', 'km'], rows: zrows } }, { title: 'Structure at r = ' + sig(rl, 4) + ' r_g', table: { head: ['Quantity', 'Value', 'Meaning'], rows: srows, align: ['l', 'l', 'l'] } },
+    ];
+  }
+
+  function applyPreset(k: string) {
+    const p = PRE[k]; if (!p) return;
+    inp('.ad-m').value = p.m; inp('.ad-a').value = p.a; inp('.ad-v').value = p.v; q<HTMLSelectElement>('.ad-mode').value = p.mode; q<HTMLSelectElement>('.ad-prof').value = p.prof;
+    inp('.ad-fc').value = p.fc; inp('.ad-ro').value = p.ro; inp('.ad-rl').value = p.rl; q<HTMLSelectElement>('.ad-obj').value = p.obj; inp('.ad-i').value = p.i; if (p.rs) inp('.ad-rs').value = p.rs;
+    sync();
+  }
+  function sync() {
+    const star = q<HTMLSelectElement>('.ad-obj').value === 'star';
+    q('.ad-bh').hidden = star; q('.ad-st').hidden = !star;
+    q('.ad-vl').textContent = q<HTMLSelectElement>('.ad-mode').value === 'ledd' ? 'L ÷ L_Edd' : 'Accretion (M☉/yr)';
+  }
+  root.addEventListener('input', (e) => { if (!(e.target as HTMLElement).classList.contains('ad-pre')) q<HTMLSelectElement>('.ad-pre').value = 'custom'; sync(); calc(); });
+  q('.ad-pre').addEventListener('change', (e) => { applyPreset((e.target as HTMLSelectElement).value); calc(); });
+  root.addEventListener('change', () => { sync(); calc(); });
+  q('.ad-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); } catch { /* ignore */ } q('.ad-copy').textContent = 'Copied'; setTimeout(() => { q('.ad-copy').textContent = 'Copy result'; }, 1500); });
+  q('.ad-csv1').addEventListener('click', () => save(new Blob([csv(rows1)], { type: 'text/csv' }), 'accretion-disk-spectrum.csv', 'text/csv'));
+  q('.ad-csv2').addEventListener('click', () => save(new Blob([csv(rows2)], { type: 'text/csv' }), 'accretion-disk-temperature.csv', 'text/csv'));
+  document.addEventListener('fibub:theme', () => { if (figs.length && !q('.ad-out').hidden) { paint(q<HTMLCanvasElement>('.ad-f1'), figs[0]); paint(q<HTMLCanvasElement>('.ad-f2'), figs[1]); if (figs[2]) paint(q<HTMLCanvasElement>('.ad-f3'), figs[2]); } });
+  sync(); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Accretion disk', subtitle: q('.ad-big').textContent ?? '', file: 'accretion-disk', sections: report }));
+</script>
+
+<style is:inline>
+  .adk h3 { margin: 18px 0 8px; font-size: 15px; }
+  .adk .ad-st-t td:nth-child(2), .adk .ad-zt td { white-space: normal; }
+  .adk .ad-out canvas { margin-top: 12px; }
+</style>

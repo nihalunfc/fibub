@@ -1,0 +1,31 @@
+import { eq, ok } from './_h.mjs';
+import * as Q from '../../src/lib/gaps/qr-encode.ts';
+import jsQR from 'jsqr';
+const dec = (q, opt = {}) => { const r = Q.toRgba(q, 4, 4, opt.fg, opt.bg); return jsQR(r.data, r.width, r.height, { inversionAttempts: 'dontInvert' }); };
+const rt = (text, ecl, o, label) => { let q; try { q = Q.encode(text, ecl, o); } catch (e) { ok(false, label + ' threw ' + e.message); return null; } const d = dec(q); ok(d && d.data === text, `${label}: v${q.version} ${ecl} decodes (${d ? d.data.slice(0, 20) : 'null'})`); return q; };
+eq(Q.encode('A', 'L').version, 1, 'one byte is version 1');
+eq(Q.encode('A', 'L').size, 21, 'version 1 is 21 modules');
+eq(Q.dataCodewords(1, 'M'), 16, 'v1 M has 16 data codewords');
+eq(Q.dataCodewords(40, 'L'), 2956, 'v40 L has 2956 data codewords');
+eq(Q.dataCodewords(10, 'Q'), 154, 'v10 Q has 122 data codewords');
+eq(Q.rawModules(40), 29648, 'v40 raw modules');
+for (const e of ['L', 'M', 'Q', 'H']) {
+  rt('https://fibub.com/', e, {}, 'url');
+  rt('HELLO WORLD', e, {}, 'hello');
+  rt('x'.repeat(200), e, {}, '200 chars');
+  rt('abc'.repeat(300), e, {}, '900 chars');
+  rt('Caf\u00e9 \u20b9 100 \u4e2d\u6587', e, {}, 'utf8');
+}
+for (const v of [1, 2, 6, 7, 9, 10, 14, 20, 27, 32, 33, 40]) for (const e of ['L', 'H']) rt('v' + v + ' ' + 'z'.repeat(Math.max(0, Math.floor(Q.dataCodewords(v, e) * 0.6))), e, { minVersion: v }, 'forced version ' + v);
+for (let m = 0; m < 8; m++) rt('mask test 12345', 'M', { mask: m }, 'mask ' + m);
+const big = 'q'.repeat(Q.maxBytes('L')); const qb = rt(big, 'L', {}, 'max L'); eq(qb && qb.version, 40, 'max payload is version 40');
+let threw = false; try { Q.encode('q'.repeat(Q.maxBytes('L') + 1), 'L'); } catch { threw = true; } ok(threw, 'too long throws');
+const col = Q.encode('colours', 'Q'); const dc = jsQR(...(() => { const r = Q.toRgba(col, 5, 4, [10, 40, 90], [250, 250, 230]); return [r.data, r.width, r.height]; })()); ok(dc && dc.data === 'colours', 'coloured symbol decodes');
+eq(Q.wifiPayload('Home;Net', 'p:ss', 'WPA'), 'WIFI:T:WPA;S:Home\\;Net;P:p\\:ss;;', 'wifi escapes');
+eq(Q.wifiPayload('Cafe', '', 'nopass', true), 'WIFI:T:nopass;S:Cafe;H:true;;', 'wifi open hidden');
+eq(Q.emailPayload('a@b.com', 'Hi there', 'x&y'), 'mailto:a@b.com?subject=Hi%20there&body=x%26y', 'mailto');
+eq(Q.smsPayload('+1 555-0100', 'Hello'), 'SMSTO:+15550100:Hello', 'sms');
+eq(Q.phonePayload('(555) 010-0'), 'tel:5550100', 'tel');
+ok(Q.vcardPayload({ first: 'Asha', last: 'Rao', phone: '+91 98765 43210' }).includes('TEL:+919876543210'), 'vcard tel');
+rt(Q.vcardPayload({ first: 'Asha', last: 'Rao', org: 'Fibub', phone: '+91 98765 43210', email: 'a@b.in' }), 'M', {}, 'vcard');
+ok(Q.toSvg(Q.encode('hi', 'L')).startsWith('<svg'), 'svg output');

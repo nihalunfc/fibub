@@ -1,0 +1,84 @@
+---
+// #T1781 Amps to watts
+---
+<div class="tool-ui atw">
+  <section class="panel">
+    <div class="atw-row">
+      <label>System
+        <select data-k="sys">
+          <option value="ac1">AC single-phase (home)</option>
+          <option value="ac3">AC three-phase</option>
+          <option value="dc">DC (battery, car, solar)</option>
+        </select>
+      </label>
+      <label>Volts <input data-k="v" inputmode="decimal" value="230" /></label>
+      <label class="atw-pfl">Power factor (0 to 1) <input data-k="pf" inputmode="decimal" value="1" /></label>
+      <label>I know the
+        <select data-k="known">
+          <option value="amps">Current (amps)</option>
+          <option value="watts">Power (watts)</option>
+          <option value="kva" class="atw-kvaopt">Apparent power (kVA)</option>
+        </select>
+      </label>
+      <label><span class="atw-vl">Amps</span> <input data-k="val" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="atw-small">Power factor is how much of the current does useful work: 1 for heaters and lamps, about 0.8 to 0.9 for motors. Three-phase volts are line to line (for example 400 V). Leave it at 1 if you do not know.</p>
+  </section>
+  <section class="panel atw-res" aria-live="polite">
+    <p class="atw-big atw-out"></p>
+    <p class="atw-more"></p>
+    <p class="atw-work"></p>
+    <p class="atw-say"></p>
+    <div class="atw-btns"><button type="button" class="atw-copy">Copy result</button><button type="button" class="atw-reset">Reset</button></div>
+  </section>
+  <p class="atw-fine">Standard formulas: DC P = V × I; single-phase P = V × I × PF; three-phase P = √3 × V × I × PF. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .atw { display: grid; gap: 14px; margin-bottom: 32px; }
+  .atw .panel { padding: 16px; }
+  .atw-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .atw label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .atw input, .atw select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .atw input:focus, .atw select:focus { border-color: var(--accent); outline: none; }
+  .atw-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .atw-big { font-size: 24px; font-weight: 700; }
+  .atw-small, .atw-fine, .atw-say { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .atw-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .atw button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { solve } from '../../lib/everyday/amps-to-watts';
+  import type { System, Known } from '../../lib/everyday/amps-to-watts';
+  const root = document.querySelector('.atw') as HTMLElement;
+  const k = (s: string) => root.querySelector(`[data-k="${s}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let text = '';
+  const calc = () => {
+    const sys = k('sys').value as System, known = k('known').value as Known;
+    const dc = sys === 'dc';
+    (root.querySelector('.atw-pfl') as HTMLElement).style.display = dc ? 'none' : '';
+    (root.querySelector('.atw-kvaopt') as HTMLOptionElement).disabled = dc;
+    if (dc && known === 'kva') k('known').value = 'amps';
+    const kn = k('known').value as Known;
+    (root.querySelector('.atw-vl') as HTMLElement).textContent = kn === 'amps' ? 'Amps' : kn === 'watts' ? 'Watts' : 'kVA';
+    const r = solve(sys, num(k('v').value), dc ? 1 : num(k('pf').value), kn, num(k('val').value));
+    text = '';
+    for (const c of ['atw-out', 'atw-more', 'atw-work', 'atw-say']) out(c).textContent = '';
+    if (!r.ok) { out('atw-say').textContent = r.msg; return; }
+    out('atw-out').textContent = kn === 'amps' ? `${n(r.watts, 1)} W (${n(r.kw, 3)} kW)` : kn === 'watts' ? `${n(r.amps, 3)} A` : `${n(r.amps, 3)} A and ${n(r.watts, 1)} W`;
+    out('atw-more').textContent = `${n(r.amps, 3)} A · ${n(r.watts, 1)} W · ${r.kva === null ? 'no kVA for DC' : n(r.kva, 3) + ' kVA'}`;
+    out('atw-work').textContent = 'Working: ' + r.formula.join('; ');
+    if (!dc && k('pf').value.trim() !== '' && num(k('pf').value) < 0.5) out('atw-say').textContent = 'A power factor under 0.5 is unusual: check it.';
+    text = `${sys === 'dc' ? 'DC' : sys === 'ac1' ? 'Single-phase' : 'Three-phase'} ${n(num(k('v').value), 1)} V: ${n(r.amps, 3)} A, ${n(r.watts, 1)} W${r.kva === null ? '' : ', ' + n(r.kva, 3) + ' kVA'}.`;
+  };
+  for (const s of ['v', 'pf', 'val']) k(s).addEventListener('input', calc);
+  for (const s of ['sys', 'known']) k(s).addEventListener('change', calc);
+  k('sys').addEventListener('change', () => { if (k('sys').value === 'ac3' && k('v').value === '230') k('v').value = '400'; else if (k('sys').value === 'dc' && k('v').value === '230') k('v').value = '12'; });
+  out('atw-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  out('atw-reset').addEventListener('click', () => { k('sys').value = 'ac1'; k('v').value = '230'; k('pf').value = '1'; k('known').value = 'amps'; k('val').value = '10'; calc(); });
+  calc();
+</script>

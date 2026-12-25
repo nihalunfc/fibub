@@ -1,0 +1,132 @@
+---
+// #T1982 Pool heater size
+import { SPEEDS } from '../../lib/everyday/pool-heater-size';
+---
+<div class="tool-ui phs">
+  <section class="panel">
+    <h3>Your pool</h3>
+    <div class="phs-row">
+      <label>Units <select data-k="units"><option value="us">Feet, gallons, °F</option><option value="m">Metres, litres, °C</option></select></label>
+      <label>Shape <select data-k="shape"><option value="rect">Rectangle</option><option value="oval">Oval</option><option value="round">Round</option></select></label>
+      <label><span class="phs-ll">Length (ft)</span> <input data-k="len" inputmode="decimal" value="32" /></label>
+      <label class="phs-wl-w"><span class="phs-wl">Width (ft)</span> <input data-k="wid" inputmode="decimal" value="16" /></label>
+      <label><span class="phs-dl">Average depth (ft)</span> <input data-k="dep" inputmode="decimal" value="5" /></label>
+    </div>
+    <h3 class="phs-h2">Temperatures</h3>
+    <div class="phs-row">
+      <label><span class="phs-t1">Wanted water temperature (°F)</span> <input data-k="target" inputmode="decimal" value="80" /></label>
+      <label><span class="phs-t2">Average air temperature in your coldest swim month (°F)</span> <input data-k="air" inputmode="decimal" value="60" /></label>
+      <label><span class="phs-t3">Water temperature now (°F), for the heat-up time</span> <input data-k="now" inputmode="decimal" value="65" /></label>
+      <label>How fast should it warm?
+        <select data-k="speed">{SPEEDS.map((s) => <option value={String(s.f)}>{s.name}</option>)}</select>
+      </label>
+    </div>
+    <details class="phs-more">
+      <summary>Efficiency, running cost and cover</summary>
+      <div class="phs-row">
+        <label>Gas heater efficiency (%) <input data-k="eff" inputmode="decimal" value="82" /></label>
+        <label>Heat pump COP (heat out per unit of electricity in) <input data-k="cop" inputmode="decimal" value="5" /></label>
+        <label>Heat lost while heating up (%) <input data-k="loss" inputmode="decimal" value="20" /></label>
+        <label>Gas price per therm (100,000 Btu) <input data-k="therm" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Electricity price per kWh <input data-k="kwh" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Your heating cost per month now <input data-k="month" inputmode="decimal" placeholder="Optional" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel phs-res" aria-live="polite">
+    <p class="phs-big phs-out"></p>
+    <p class="phs-pool"></p>
+    <p class="phs-gas"></p>
+    <p class="phs-hp"></p>
+    <p class="phs-time"></p>
+    <p class="phs-cost"></p>
+    <p class="phs-cover"></p>
+    <p class="phs-say"></p>
+    <div class="phs-btns"><button type="button" class="phs-copy">Copy result</button> <button type="button" class="phs-reset">Reset</button></div>
+  </section>
+  <p class="phs-fine">Sizing rule from the US Department of Energy (Energy Saver, pool heaters; checked 2026-12-08): output in Btu/h = pool area in sq ft × temperature rise in °F × 12, and the DOE advises that a pool professional does the final sizing. Wind, low humidity and cool nights call for a bigger unit. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .phs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .phs .panel { padding: 16px; }
+  .phs h3 { font-size: 16px; margin: 0 0 10px; }
+  .phs h3.phs-h2 { margin-top: 16px; }
+  .phs-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .phs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .phs input, .phs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .phs input:focus, .phs select:focus { border-color: var(--accent); outline: none; }
+  .phs-more { margin-top: 14px; }
+  .phs-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .phs-res p { margin: 6px 0; overflow-wrap: anywhere; }
+  .phs-big { font-size: 24px; font-weight: 700; }
+  .phs-say, .phs-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .phs button { font: inherit; font-size: 14px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .phs-btns { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+
+<script>
+  import { area, gallons, outputBtu, gasInput, nextSize, heatNeeded, heatUpHours, gasCost, hpCost, coverSaving, GAS_SIZES, HP_SIZES, F_TO_C, C_TO_F } from '../../lib/everyday/pool-heater-size';
+  import type { Shape } from '../../lib/everyday/pool-heater-size';
+  const root = document.querySelector('.phs') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector(c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const FT = 0.3048, L_GAL = 3.785411784;
+  let summary = '';
+  const calc = () => {
+    const us = el('units').value === 'us', shape = el('shape').value as Shape;
+    q('.phs-wl-w').style.display = shape === 'round' ? 'none' : '';
+    q('.phs-ll').textContent = (shape === 'round' ? 'Diameter' : 'Length') + (us ? ' (ft)' : ' (m)');
+    q('.phs-wl').textContent = 'Width' + (us ? ' (ft)' : ' (m)'); q('.phs-dl').textContent = 'Average depth' + (us ? ' (ft)' : ' (m)');
+    const u = us ? '°F' : '°C';
+    q('.phs-t1').textContent = `Wanted water temperature (${u})`; q('.phs-t2').textContent = `Average air temperature in your coldest swim month (${u})`; q('.phs-t3').textContent = `Water temperature now (${u}), for the heat-up time`;
+    const L = num(el('len').value) / (us ? 1 : FT), W = num(el('wid').value) / (us ? 1 : FT), D = num(el('dep').value) / (us ? 1 : FT);
+    const tf = (s: string) => { const v = num(el(s).value); return us ? v : C_TO_F(v); };
+    const tgt = tf('target'), air = tf('air'), now = tf('now');
+    const clear = (m: string) => { for (const c of ['phs-out', 'phs-pool', 'phs-gas', 'phs-hp', 'phs-time', 'phs-cost', 'phs-cover']) q('.' + c).textContent = ''; q('.phs-say').textContent = m; summary = ''; };
+    const a = area(shape, L, W), g = gallons(a, D);
+    if (!(a > 0)) return clear('Type the pool length' + (shape === 'round' ? '' : ' and width') + ' (numbers more than 0).');
+    if (!(g > 0)) return clear('Type the average depth (a number more than 0).');
+    if (!Number.isFinite(tgt) || !Number.isFinite(air)) return clear('Type the wanted water temperature and the average coldest-month air temperature.');
+    const rise = tgt - air;
+    if (rise <= 0) return clear('The air is already as warm as the water you want, so no heater is needed for that month. Lower the air temperature or pick a colder month.');
+    const spd = num(el('speed').value) || 1, eff = num(el('eff').value) / 100, cop = num(el('cop').value), loss = num(el('loss').value) || 0;
+    if (!(eff > 0 && eff <= 1) || !(cop > 0)) return clear('Gas efficiency must be between 1 and 100 percent, and the heat pump COP more than 0.');
+    const out = outputBtu(a, rise, spd), input = gasInput(out, eff), gasSz = nextSize(input, GAS_SIZES), hpSz = nextSize(out, HP_SIZES);
+    q('.phs-out').textContent = `About ${n(out)} Btu/h of heat output (${n(out / 3412.14, 1)} kW)`;
+    q('.phs-pool').textContent = `Pool: ${n(us ? a : a * FT * FT, 0)} ${us ? 'sq ft' : 'm²'} of surface, about ${n(us ? g : g * L_GAL, 0)} ${us ? 'gallons' : 'litres'}. Rule: ${n(a, 0)} sq ft × ${n(rise, 1)} °F rise × 12${spd > 1 ? ' × ' + spd : ''}.`;
+    q('.phs-gas').textContent = `Gas heater: needs about ${n(input)} Btu/h input at ${n(eff * 100)}% efficiency. ` + (gasSz ? `Next common size: ${n(gasSz)} Btu/h.` : 'More than the largest common size (400,000): ask a pool professional about two heaters.');
+    q('.phs-hp').textContent = `Heat pump: about ${n(out)} Btu/h output. ` + (hpSz ? `Next common size: ${n(hpSz)} Btu/h output.` : 'More than the largest common heat pump: ask a professional (or use two).');
+    const dT = tgt - now;
+    const lines: string[] = [];
+    if (Number.isFinite(dT) && dT > 0) {
+      const heat = heatNeeded(g, dT);
+      const th = gasSz ? heatUpHours(g, dT, gasSz * eff, loss) : NaN, hh = hpSz ? heatUpHours(g, dT, hpSz, loss) : NaN;
+      const hs = (h: number) => (Number.isFinite(h) ? (h < 48 ? `${n(h, 1)} hours` : `${n(h / 24, 1)} days`) : 'n/a');
+      q('.phs-time').textContent = `Warming it ${n(dT, 1)} °F (${n(heat / 1e6, 2)} million Btu): about ${hs(th)} with the gas size above, ${hs(hh)} with the heat pump size (allowing ${n(loss)}% heat loss while heating).`;
+      const gp = num(el('therm').value), kp = num(el('kwh').value);
+      const parts: string[] = [];
+      if (gp > 0) parts.push(`gas about ${n(gasCost(heat, eff, gp), 2)}`);
+      if (kp > 0) parts.push(`heat pump about ${n(hpCost(heat, cop, kp), 2)}`);
+      q('.phs-cost').textContent = parts.length ? `One warm-up costs roughly: ${parts.join(', ')} (your currency). A heat pump costs more to buy but less to run; it works best in warm air.` : 'Type a gas and electricity price under "Efficiency, running cost and cover" to compare the cost of one warm-up.';
+      lines.push(`heat-up about ${hs(th)} gas / ${hs(hh)} heat pump`);
+    } else { q('.phs-time').textContent = 'Type a current water temperature below the wanted one to see the heat-up time.'; q('.phs-cost').textContent = ''; }
+    const m = num(el('month').value);
+    q('.phs-cover').textContent = m > 0 ? `A pool cover when nobody swims can save 50% to 70% of heating cost (US DOE): about ${n(coverSaving(m)[0], 0)} to ${n(coverSaving(m)[1], 0)} a month on ${n(m, 0)}.` : 'A cover when nobody swims is the biggest saver: the US DOE says 50% to 70% of heating cost, because most heat leaves by evaporation.';
+    q('.phs-say').textContent = 'A rough size for planning. Wind, shade and night temperatures change it: ask a pool professional before buying.';
+    summary = `Pool heater estimate: ${n(out)} Btu/h output for a ${n(a, 0)} sq ft pool, ${n(rise, 1)} °F rise. Gas input ${n(input)} Btu/h; ` + lines.join('; ') + '. Check with a pool professional.';
+  };
+  root.addEventListener('input', calc);
+  el('shape').addEventListener('change', calc); el('speed').addEventListener('change', calc);
+  el('units').addEventListener('change', () => {
+    const us = el('units').value === 'us';
+    for (const k of ['len', 'wid', 'dep']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(us ? v / FT : v * FT).toFixed(2)); }
+    for (const k of ['target', 'air', 'now']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(+(us ? C_TO_F(v) : F_TO_C(v)).toFixed(1)); }
+    calc();
+  });
+  q('.phs-copy').addEventListener('click', async (e) => { const b = e.target as HTMLElement; try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; } catch { b.textContent = 'Copy not allowed here'; } setTimeout(() => (b.textContent = 'Copy result'), 1500); });
+  q('.phs-reset').addEventListener('click', () => { const d: Record<string, string> = { units: 'us', shape: 'rect', len: '32', wid: '16', dep: '5', target: '80', air: '60', now: '65', speed: '1', eff: '82', cop: '5', loss: '20', therm: '', kwh: '', month: '' }; for (const k in d) el(k).value = d[k]; calc(); });
+  calc();
+</script>

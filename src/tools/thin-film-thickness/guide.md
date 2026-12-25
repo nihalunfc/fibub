@@ -12,7 +12,7 @@ order: 865
 icon: ruler
 works: offline
 updated: 2026-11-09
-related: [tauc-plot, carrier-concentration, wave-calculator, plot-maker, thin-film-coating, sellmeier-fitter, afm-roughness]
+related: [tauc-plot, carrier-concentration, wave-calculator, plot-maker, thin-film-coating, sellmeier-fitter, afm-roughness, reflectometry]
 sources:
   - "The thin-film transmittance formula and envelope method of Swanepoel (1983), interference orders 2nd = mλ, the Cauchy dispersion formula and fringe counting are standard optics; the code is written by fibub and checked in the tests against an independent transfer-matrix calculation, SciPy (find_peaks, CubicSpline) and NumPy."
   - "The example spectrum is made up by the page: a 1000 nm film with n = 2.2 + 3×10⁴/λ² (λ in nm) and weak absorption on a substrate with s = 1.5, with made-up noise."

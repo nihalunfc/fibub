@@ -20,4 +20,22 @@ export default async (check) => {
   check('eruption: buoyancy flux from mass rate equals numpy, and inverts', TH.every(([Q, cp, dT, rA, cA, tA, F]) => { const t = { cp, dT, rhoA: rA, cA, tA }; return Math.abs(E.fluxFromQ(Q, t) / F - 1) < 1e-10 && Math.abs(E.qFromFlux(F, t) / Q - 1) < 1e-10; }));
   { const r = E.totals(1e7, 3 * 3600, 2500, 1000);
     check('eruption: 1e7 kg/s for 3 h is 1.08e11 kg, 4.32e7 m³ DRE, 1.08e8 m³ bulk', Math.abs(r.mass - 1.08e11) < 1 && Math.abs(r.dre - 4.32e7) < 1e-3 && Math.abs(r.bulk - 1.08e8) < 1e-3 && E.totals(1, 1, 2500).bulk === undefined); }
+  // New with the Mazama article (Wiejaczka and Giachetti 2022, Front. Earth Sci. 10:853021, CC BY): plume heights of 19, 25 and 30 km
+  // with mass eruption rates of 3.1e7, 8.6e7 and 2e8 kg/s. The Mastin power law at 2500 kg/m3 must land within 9 % of all three.
+  { const q = (H) => E.vFromHeight(H, 2, 0.241) * 2500, ok = [[19, 3.1e7], [25, 8.6e7], [30, 2e8]].every(([H, Q]) => Math.abs(q(H) / Q - 1) < 0.09);
+    check('eruption: Mastin power law gives 2.85e7, 8.90e7 and 1.90e8 kg/s for 19, 25 and 30 km, within 9 % of the Mazama paper', ok && Math.abs(q(19) / 2.85e7 - 1) < 2e-3 && Math.abs(q(25) / 8.90e7 - 1) < 2e-3 && Math.abs(q(30) / 1.897e8 - 1) < 2e-3); }
+  // New with the Etna 12 March 2021 article (Kampouri et al. 2025, Atmos. Chem. Phys. 25, 7343-7368, CC BY 4.0):
+  // mass eruption rates of 12,000, 58,800 and 6,300 kg/s with plume heights of 5.8 and 10 km above sea level.
+  // With a 3.3 km vent (our assumption) and a dense-rock density of 2500 kg/m3, two of the three pairs agree with the
+  // power law and the 10 km one is out by a factor of 6.4; plume theory cannot close that gap at a normal stratification.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t, RHO = 2500, VENT = 3.3;
+    const TH = { cp: 1100, dT: 1000, rhoA: 1.0, cA: 1000, tA: 273 };
+    const hv = (Q) => E.heightFromV(Q / RHO, 2, 0.241), qh = (hAsl) => E.vFromHeight(hAsl - VENT, 2, 0.241) * RHO;
+    const top = (Q, N) => E.mttHeight(E.fluxFromQ(Q, TH), 0.1, N).top / 1000;
+    check('eruption: 12,000 kg/s gives 2.919 km above the vent, 6.22 km above sea level', ad(hv(12000), 2.919, 5e-4) && ad(hv(12000) + VENT, 6.22, 5e-3));
+    check('eruption: 6,300 kg/s reproduces the paper’s own 5.80 km above sea level', ad(hv(6300) + VENT, 5.80, 5e-3) && ad(qh(5.8), 6310, 5));
+    check('eruption: a 10 km a.s.l. top over a 3.3 km vent needs 377,180 kg/s, 6.4 times the printed 58,800', ad(qh(10), 377180, 5) && ad(qh(10) / 58800, 6.41, 0.01) && ad(hv(58800) + VENT, 7.58, 5e-3));
+    check('eruption: plume theory at alpha 0.1 reaches 8.63 km a.s.l. on 58,800 kg/s with N = 0.010, and needs N = 0.00738 for 10 km', ad(top(58800, 0.010) + VENT, 8.63, 5e-3) && ad(top(58800, 0.012) + VENT, 7.95, 5e-3) && ad(top(58800, 0.00738) + VENT, 10, 5e-3));
+    check('eruption: 58,800 kg/s for 1 h 45 min is 3.704e8 kg, and 377,180 kg/s would be 2.376e9 kg', ad(E.totals(58800, 1.75 * 3600, RHO).mass, 3.7044e8, 1) && ad(E.totals(377180, 1.75 * 3600, RHO).mass / 1e6, 2376, 1));
+  }
 };

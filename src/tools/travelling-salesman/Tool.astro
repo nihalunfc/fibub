@@ -1,0 +1,252 @@
+---
+// #T1901 Travelling salesman: build, improve and anneal tours, exact Held-Karp for 13 cities, spanning-tree and 1-tree lower bounds.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ts">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ts-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ts-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Cities <select class="ts-kind" aria-label="Kind of cities"><option value="random">Random</option><option value="clustered">Clustered</option><option value="circle">On a circle</option><option value="grid">On a grid</option><option value="line">On a line</option></select></label>
+      <label>How many (3 to 300) <input class="ts-n" type="number" min="3" max="300" step="1" value="40" inputmode="numeric" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small ts-gen">New cities</button><button type="button" class="btn secondary small ts-undo">Undo last</button><button type="button" class="btn secondary small ts-clear">Clear</button></div>
+    <p class="ax-help">Or tap the map to add a city of your own (up to 300).</p>
+    <p class="ax-err ts-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="ts-cv" role="img" aria-label="Map of cities and the tour"></canvas>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="ts-showmst" /> Show the minimum spanning tree (dashed)</label>
+    <div class="ts-ctl">
+      <label>Build a tour with <select class="ts-build" aria-label="Construction method">
+        <option value="nn">Nearest neighbour</option><option value="greedy">Greedy edge</option><option value="cheapest">Cheapest insertion</option><option value="farthest">Farthest insertion</option><option value="double">Spanning tree walk</option><option value="random">Random order</option></select></label>
+      <button type="button" class="btn small ts-do-build">Build</button>
+    </div>
+    <div class="ts-ctl">
+      <label>Improve with <select class="ts-imp" aria-label="Improvement method">
+        <option value="both">2-opt + Or-opt</option><option value="2opt">2-opt only</option><option value="oropt">Or-opt only</option><option value="anneal">Simulated annealing</option></select></label>
+      <label class="ts-effl">Annealing length <select class="ts-eff" aria-label="Annealing length"><option value="1">Short</option><option value="3" selected>Normal</option><option value="10">Long</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn small ts-play">Play</button><button type="button" class="btn secondary small ts-step">Step</button><button type="button" class="btn secondary small ts-fin">Finish now</button>
+      <button type="button" class="btn secondary small ts-exact">Exact (Held-Karp)</button>
+    </div>
+    <p class="ts-msg" aria-live="polite"></p>
+    <dl class="ax-facts ts-facts" style="margin-top:10px"></dl>
+    <div class="dl" style="margin-top:12px"><span class="dl-l">Download</span><button type="button" class="btn secondary ts-png">PNG</button><button type="button" class="btn secondary ts-csv">Tour CSV</button></div>
+  </div>
+
+  <div class="ax-card ts-res">
+    <h2>Every method so far</h2>
+    <p class="ax-help" style="margin:0 0 8px">Each method you run is kept until the cities change. "Over bound" is how far above the lower bound the tour is; the best tour cannot be below 0%.</p>
+    <div class="ax-scroll"><table class="ts-tbl"></table></div>
+  </div>
+
+  <div class="ax-card ts-ann" hidden>
+    <h2>Annealing: temperature and tour length</h2>
+    <canvas class="ts-pl" role="img" aria-label="Temperature and tour length while annealing"></canvas>
+    <p class="ax-legend ts-plleg"></p>
+    <p class="ax-help">Early on the temperature is high enough to accept moves that make the tour longer, so it can climb out of dead ends. As it cools it only accepts better tours.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>How bad can nearest neighbour be?</h2>
+    <div class="ax-row"><button type="button" class="btn secondary small ts-test">Test 40 random sets of 11 cities</button></div>
+    <p class="ts-testout" aria-live="polite" style="margin:10px 0 0"></p>
+    <p class="ax-help">For a large random set nearest neighbour typically ends up near 25% above the best tour (Johnson and McGeoch). In the worst case it can be worse by a factor that grows like log n (Rosenkrantz, Stearns and Lewis, 1977). Christofides' method guarantees at most 1.5 times the best (1976).</p>
+    <h2 style="margin-top:18px">Why exact search stops</h2>
+    <div class="ax-scroll"><table class="ts-boom"></table></div>
+    <p class="ax-help">The dynamic programme of Held and Karp checks 2<sup>n</sup>·n² steps instead of all (n−1)!/2 round trips, which is far fewer but still doubles with every extra city. It stops here at 13 cities. The cleverest solvers (Concorde) prove optimality for tens of thousands of cities, but with much more machinery than a browser page.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .ts-cv { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; cursor: crosshair; }
+  .ts-pl { display: block; width: 100%; max-width: 560px; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .ts-ctl { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-top: 10px; }
+  .ts-ctl label { flex: 1 1 200px; }
+  .ts-ctl .btn { flex: none; }
+  .ts-msg { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .ts-tbl td, .ts-tbl th, .ts-boom td, .ts-boom th { white-space: nowrap; }
+  .ts-tbl tr.best td { font-weight: 700; }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/travelling-salesman';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.ts') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.ts-cv'), kindSel = q<HTMLSelectElement>('.ts-kind'), nIn = q<HTMLInputElement>('.ts-n');
+  const MAXN = 300;
+  let P: T.Pts = { x: [], y: [] }, kind = 'random', seed = 1;
+  let tour: number[] | null = null, tourName = '', results = new Map<string, number>(), mstEdges: [number, number][] = [], mstLen = 0, bound = 0, optimal = false;
+  let anneal: T.Anneal | null = null, hist: { it: number; T: number; cur: number; best: number }[] = [];
+  let playing = false, raf = 0;
+  const fmt = (v: number, d = 3) => (Number.isFinite(v) ? v.toFixed(d) : '—');
+  const BUILD: Record<string, string> = { nn: 'Nearest neighbour', greedy: 'Greedy edge', cheapest: 'Cheapest insertion', farthest: 'Farthest insertion', double: 'Spanning tree walk', random: 'Random order' };
+  const IMP: Record<string, string> = { both: '+ 2-opt and Or-opt', '2opt': '+ 2-opt', oropt: '+ Or-opt', anneal: '+ annealing' };
+
+  // ---------- cities ----------
+  function setPoints(p: T.Pts, k: string) { P = p; kind = k; tour = null; tourName = ''; results = new Map(); optimal = false; anneal = null; hist = []; stop(); q('.ts-ann').hidden = true; refreshBounds(); show(); }
+  function generate() {
+    const err = q('.ts-err'); err.hidden = true;
+    let n = Math.round(Number(nIn.value)); if (!Number.isFinite(n)) n = 40; if (n < 3 || n > MAXN) { err.textContent = `Choose between 3 and ${MAXN} cities; using ${Math.min(MAXN, Math.max(3, n || 40))}.`; err.hidden = false; n = Math.min(MAXN, Math.max(3, n || 40)); }
+    nIn.value = String(n); seed = 1 + Math.floor(Math.random() * 1e6);
+    setPoints(T.makePoints(kindSel.value as T.Kind, n, seed), kindSel.value);
+  }
+  function refreshBounds() {
+    const n = T.count(P);
+    mstLen = 0; mstEdges = []; bound = 0;
+    if (n >= 2) { const m = T.mst(P); mstEdges = m.edges; mstLen = m.length; }
+    if (n >= 3) { const ub = T.tourLength(P, T.nearestNeighbour(P)); bound = ub < 1e-12 ? 0 : T.heldKarpBound(P, ub, n > 150 ? 40 : 70); } else if (n === 2) bound = 2 * T.dist(P, 0, 1);
+  }
+  cv.addEventListener('click', (e) => {
+    if (T.count(P) >= MAXN) { q('.ts-msg').textContent = `That is the limit: ${MAXN} cities.`; return; }
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    const p = { x: P.x.concat(Math.min(1, Math.max(0, x))), y: P.y.concat(Math.min(1, Math.max(0, y))) }; nIn.value = String(p.x.length);
+    setPoints(p, 'custom');
+  });
+  q('.ts-undo').addEventListener('click', () => { if (T.count(P) > 0) setPoints({ x: P.x.slice(0, -1), y: P.y.slice(0, -1) }, 'custom'); nIn.value = String(Math.max(3, T.count(P))); });
+  q('.ts-clear').addEventListener('click', () => setPoints({ x: [], y: [] }, 'custom'));
+  q('.ts-gen').addEventListener('click', generate); kindSel.addEventListener('change', generate); nIn.addEventListener('change', generate);
+
+  // ---------- tours ----------
+  const len = () => (tour ? T.tourLength(P, tour) : 0);
+  function note(name: string) { if (tour) results.set(name, Math.min(results.get(name) ?? Infinity, len())); }
+  function build(m: string) {
+    stop(); const n = T.count(P); if (n < 3) { q('.ts-msg').textContent = 'Add at least 3 cities first.'; return; }
+    tour = m === 'nn' ? T.nearestNeighbour(P) : m === 'greedy' ? T.greedyEdge(P) : m === 'cheapest' ? T.insertion(P, 'cheapest') : m === 'farthest' ? T.insertion(P, 'farthest') : m === 'double' ? T.mstDoubling(P) : T.randomTour(P, seed);
+    tourName = BUILD[m]; optimal = false; anneal = null; note(tourName); say(`${tourName}: built a tour. Now improve it, or try another method.`); show();
+  }
+  const impSel = q<HTMLSelectElement>('.ts-imp'), effSel = q<HTMLSelectElement>('.ts-eff');
+  function ensureTour() { if (!tour) build('nn'); return !!tour; }
+  function stepOnce(): boolean { // one move; false when nothing is left
+    if (!tour) return false; const m = impSel.value;
+    if (m === 'anneal') { if (!anneal) startAnneal(); const a = anneal!; const more = T.annealRun(P, a, Math.max(500, Math.floor(a.total / 60))); logAnneal(); tour = a.t; return more; }
+    if (m !== 'oropt' && T.twoOptMove(P, tour) > 0) return true; if (m !== '2opt' && T.orOptMove(P, tour) > 0) return true; return false;
+  }
+  function startAnneal() {
+    const n = T.count(P), total = Math.min(6_000_000, Math.max(20000, 40 * n * n * +effSel.value));
+    anneal = T.annealStart(P, tour!, total, seed); hist = [{ it: 0, T: anneal.T, cur: anneal.cur, best: anneal.bestLen }]; q('.ts-ann').hidden = false;
+  }
+  function logAnneal() { const a = anneal!; hist.push({ it: a.it, T: a.T, cur: a.cur, best: a.bestLen }); }
+  function finishedMsg() {
+    const m = impSel.value, name = `${tourName.replace(/ \+ .*/, '')} ${IMP[m]}`;
+    if (m === 'anneal' && anneal) { tour = anneal.best.slice(); anneal = null; }
+    tourName = name; note(name);
+    say(m === 'anneal' ? `Annealing finished: best tour found ${fmt(len())}.` : `${IMP[m].slice(2)} finished: no move left that shortens the tour (a local optimum, not necessarily the best tour).`); show();
+  }
+  function tick() {
+    raf = 0; if (!playing) return; const t0 = performance.now(); let more = true;
+    do { more = stepOnce(); } while (more && performance.now() - t0 < 10 && impSel.value !== 'anneal');
+    show(); if (more) raf = requestAnimationFrame(tick); else { playing = false; setPlay(); finishedMsg(); }
+  }
+  function setPlay() { q('.ts-play').textContent = playing ? 'Pause' : 'Play'; }
+  function stop() { playing = false; if (raf) cancelAnimationFrame(raf); raf = 0; setPlay(); }
+  q('.ts-play').addEventListener('click', () => { if (playing) { stop(); return; } if (T.count(P) < 4 || !ensureTour()) return; optimal = false; playing = true; setPlay(); raf = requestAnimationFrame(tick); });
+  q('.ts-step').addEventListener('click', () => { stop(); if (T.count(P) < 4 || !ensureTour()) return; if (!stepOnce()) finishedMsg(); else { show(); say('One move made. Press Step again, or Play.'); } });
+  q('.ts-fin').addEventListener('click', () => { stop(); if (T.count(P) < 4 || !ensureTour()) return; finish(); });
+  function finish() { let g = 0; while (stepOnce() && g++ < 2_000_000); finishedMsg(); }
+  q('.ts-do-build').addEventListener('click', () => build((q<HTMLSelectElement>('.ts-build')).value));
+  impSel.addEventListener('change', () => { anneal = null; q<HTMLElement>('.ts-effl').style.display = impSel.value === 'anneal' ? '' : 'none'; });
+  q('.ts-showmst').addEventListener('change', show);
+  q('.ts-exact').addEventListener('click', () => {
+    stop(); const n = T.count(P); if (n < 3) { say('Add at least 3 cities first.'); return; }
+    if (n > T.HK_MAX) { say(`Exact search stops at ${T.HK_MAX} cities: ${n} cities have ${bigFmt(n)} round trips. See the table below.`); return; }
+    const t0 = performance.now(), r = T.heldKarp(P); tour = r.tour; tourName = 'Exact (Held-Karp)'; optimal = true; anneal = null; note(tourName);
+    say(`Exact answer: ${fmt(r.length)}, found in ${Math.max(1, Math.round(performance.now() - t0))} ms by checking ${(2 ** (n - 1) * (n - 1) * (n - 1)).toLocaleString('en')} steps instead of ${bigFmt(n)} round trips.`); show();
+  });
+  function say(s: string) { q('.ts-msg').textContent = s; }
+  function bigFmt(n: number): string { if (n <= 25) return T.tourCount(n).toLocaleString('en'); let l = 0; for (let i = 2; i <= n - 1; i++) l += Math.log10(i); l -= Math.log10(2); const e = Math.floor(l); return `about ${Math.pow(10, l - e).toFixed(1)} × 10^${e}`; }
+
+  // ---------- drawing ----------
+  const W = 560, H = 560;
+  function draw(ctx: CanvasRenderingContext2D, pal: Palette, dpr: number) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const pad = 16, X = (x: number) => pad + x * (W - 2 * pad), Y = (y: number) => pad + y * (H - 2 * pad), n = T.count(P);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.strokeRect(pad, pad, W - 2 * pad, H - 2 * pad);
+    if (q<HTMLInputElement>('.ts-showmst').checked) { ctx.strokeStyle = pal.muted; ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]); ctx.beginPath(); for (const [a, b] of mstEdges) { ctx.moveTo(X(P.x[a]), Y(P.y[a])); ctx.lineTo(X(P.x[b]), Y(P.y[b])); } ctx.stroke(); ctx.setLineDash([]); }
+    if (tour && tour.length > 1) { ctx.strokeStyle = optimal ? pal.good : pal.accent; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath(); tour.forEach((c, i) => { const px = X(P.x[c]), py = Y(P.y[c]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); ctx.stroke(); }
+    const r = n > 150 ? 2.6 : n > 60 ? 3.4 : 4.4; ctx.fillStyle = pal.ink; for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(X(P.x[i]), Y(P.y[i]), r, 0, 7); ctx.fill(); }
+    if (n > 0 && tour) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(P.x[tour[0]]), Y(P.y[tour[0]]), r + 4, 0, 7); ctx.stroke(); }
+    if (n === 0) { ctx.fillStyle = pal.muted; ctx.font = '16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Tap here to place cities', W / 2, H / 2); }
+  }
+  function show() {
+    const dpr = Math.min(3, window.devicePixelRatio || 1); cv.width = W * dpr; cv.height = H * dpr; cv.style.aspectRatio = `${W} / ${H}`;
+    draw(cv.getContext('2d')!, pagePalette(), dpr);
+    const n = T.count(P), L = len(), fa: [string, string, string][] = [];
+    fa.push(['Cities', String(n), '']);
+    if (tour) fa.push(['Tour length', fmt(L), tourName + (optimal ? ' (the best possible)' : '')]);
+    if (n >= 3) {
+      fa.push(['Lower bound', fmt(bound), 'no tour can be shorter (1-tree with Held-Karp ascent)']);
+      fa.push(['Spanning tree', fmt(mstLen), tour && mstLen > 1e-12 ? `${fmt(L / mstLen, 2)} × tree; any tour ≥ tree` : 'any tour is at least this long']);
+      if (tour) fa.push(['Tour ÷ bound', bound > 1e-12 ? fmt(L / bound, 3) : '—', bound > 1e-12 ? `at most ${fmt((L / bound - 1) * 100, 1)}% above the best possible` : 'all cities in one spot']);
+      if (kind === 'random' && n >= 20) fa.push(['Random-points estimate', fmt(T.bhh(n)), '0.7124 √(n·area): the typical best tour for n uniform random points; small sets run a bit higher']);
+    }
+    q('.ts-facts').innerHTML = fa.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ? `<small>${c}</small>` : ''}</dd></div>`).join('');
+    // results table
+    const rows = [...results.entries()].sort((a, b) => a[1] - b[1]);
+    q('.ts-tbl').innerHTML = rows.length ? `<tr><th>Method</th><th class="r">Length</th><th class="r">Over bound</th></tr>` + rows.map(([k, v], i) => `<tr class="${i === 0 ? 'best' : ''}"><td>${k}</td><td class="r">${fmt(v)}</td><td class="r">${bound > 1e-12 ? '+' + fmt((v / bound - 1) * 100, 1) + '%' : '—'}</td></tr>`).join('') : '<tr><td>Nothing yet. Press Build.</td></tr>';
+    q('.ts-exact').toggleAttribute('disabled', false);
+    if (anneal || hist.length) plotAnneal();
+  }
+  function plotAnneal() {
+    const c = q<HTMLCanvasElement>('.ts-pl'), w = 560, h = 260, dpr = Math.min(3, window.devicePixelRatio || 1), pal = pagePalette(); c.width = w * dpr; c.height = h * dpr; c.style.aspectRatio = `${w} / ${h}`;
+    const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    const L = 52, R = 52, Tp = 14, B = 26, pw = w - L - R, ph = h - Tp - B, tot = anneal?.total ?? hist[hist.length - 1].it ?? 1;
+    const lo = Math.min(...hist.map((p) => p.best)), hi = Math.max(...hist.map((p) => p.cur)), T0 = hist[0].T;
+    const X = (it: number) => L + (it / Math.max(1, tot)) * pw, YL = (v: number) => Tp + ph - ((v - lo) / Math.max(1e-9, hi - lo)) * ph, YT = (v: number) => Tp + ph - (v / T0) * ph;
+    ctx.strokeStyle = pal.grid; ctx.strokeRect(L, Tp, pw, ph); ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; ctx.fillText(fmt(hi), L - 4, Tp + 8); ctx.fillText(fmt(lo), L - 4, Tp + ph); ctx.textAlign = 'left'; ctx.fillText(fmt(T0, 3), w - R + 4, Tp + 8); ctx.fillText('0', w - R + 4, Tp + ph); ctx.textAlign = 'center'; ctx.fillText('moves tried →', L + pw / 2, h - 6);
+    const line = (f: (p: (typeof hist)[0]) => number, Y: (v: number) => number, col: string, lw: number) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); hist.forEach((p, i) => { const x = X(p.it), y = Y(f(p)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
+    line((p) => p.T, YT, pal.accent2, 1.6); line((p) => p.cur, YL, pal.muted, 1.4); line((p) => p.best, YL, pal.accent, 2.2);
+    q('.ts-plleg').innerHTML = `<span><i style="background:${pal.accent}"></i>best tour so far (left scale)</span><span><i style="background:${pal.muted}"></i>current tour</span><span><i style="background:${pal.accent2}"></i>temperature (right scale)</span>`;
+  }
+  q('.ts-png').addEventListener('click', () => {
+    const dpr = 2, c = document.createElement('canvas'); c.width = W * dpr; c.height = (H + 70) * dpr; const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0a0a0a'; ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText(`Travelling salesman: ${T.count(P)} cities${tour ? ', ' + tourName : ''}`, 16, 28); ctx.font = '14px system-ui, sans-serif'; ctx.fillStyle = '#5c5c5c'; ctx.fillText(`${tour ? 'length ' + fmt(len()) + ', ' : ''}lower bound ${fmt(bound)}. fibub.com`, 16, 52);
+    ctx.save(); ctx.translate(0, 70); draw(ctx, LIGHT, 1); ctx.restore(); c.toBlob((b) => { if (b) save(b, 'travelling-salesman.png', 'image/png'); });
+  });
+  q('.ts-csv').addEventListener('click', () => { const t = tour ?? P.x.map((_, i) => i); save(new Blob([csv([['order', 'city', 'x', 'y'], ...t.map((c, i) => [i + 1, c + 1, P.x[c].toFixed(5), P.y[c].toFixed(5)])])], { type: 'text/csv' }), 'tour.csv', 'text/csv'); });
+
+  // ---------- tests of nearest neighbour, table of explosion ----------
+  q('.ts-test').addEventListener('click', () => {
+    let sumNN = 0, worst = 0, sumG = 0; const R = 40;
+    for (let s = 0; s < R; s++) { const Q = T.makePoints('random', 11, 1000 + s * 7 + Math.floor(Math.random() * 1e5)), opt = T.heldKarp(Q).length, a = T.tourLength(Q, T.nearestNeighbour(Q)) / opt; sumNN += a; worst = Math.max(worst, a); sumG += T.tourLength(Q, T.greedyEdge(Q)) / opt; }
+    q('.ts-testout').innerHTML = `Against the exact best tour: nearest neighbour averaged <b>+${((sumNN / R - 1) * 100).toFixed(1)}%</b> and was <b>+${((worst - 1) * 100).toFixed(0)}%</b> at its worst; greedy edge averaged +${((sumG / R - 1) * 100).toFixed(1)}%.`;
+  });
+  function boom() {
+    const sci = (l: number) => { const e = Math.floor(l); return `${Math.pow(10, l - e).toFixed(1)} × 10^${e}`; };
+    const rows = [5, 10, 13, 20, 30, 100, 300].map((n) => { let l = -Math.log10(2); for (let i = 2; i <= n - 1; i++) l += Math.log10(i); const hk = Math.log10(n * n) + n * Math.log10(2); return `<tr><td class="r">${n}</td><td class="r">${n <= 13 ? T.tourCount(n).toLocaleString('en') : sci(l)}</td><td class="r">${hk < 8 ? Math.round(10 ** hk).toLocaleString('en') : sci(hk)}</td></tr>`; });
+    q('.ts-boom').innerHTML = `<tr><th class="r">Cities n</th><th class="r">Round trips (n−1)!/2</th><th class="r">Held-Karp steps 2ⁿ·n²</th></tr>${rows.join('')}`;
+  }
+  boom();
+
+  // ---------- examples ----------
+  const TRAP: T.Pts = { x: [0.555, 0.298, 0.708, 0.615, 0.324, 0.187, 0.439, 0.295, 0.363, 0.539, 0.477, 0.403], y: [0.03, 0.225, 0.03, 0.366, 0.575, 0.083, 0.902, 0.798, 0.97, 0.641, 0.819, 0.03] };
+  const gen = (k: string, n: number, sd: number) => { kindSel.value = k; nIn.value = String(n); seed = sd; setPoints(T.makePoints(k as T.Kind, n, sd), k); };
+  const run = (b: string, imp?: string, fin = true) => { build(b); if (imp) { impSel.value = imp; impSel.dispatchEvent(new Event('change')); if (fin) finish(); } };
+  type Ex = { name: string; note: string; go: () => void };
+  const EX: Ex[] = [
+    { name: 'Random 40 cities: greedy edge, then 2-opt and Or-opt', note: 'Greedy edge builds a decent tour, then 2-opt undoes crossings and Or-opt moves short runs of cities.', go: () => { gen('random', 40, 11); run('greedy', 'both'); } },
+    { name: 'Random 150 cities: all the quick heuristics', note: 'Build with each method (the table keeps them) and compare with the lower bound.', go: () => { gen('random', 150, 5); run('nn'); build('greedy'); build('farthest'); build('cheapest'); build('double'); build('nn'); } },
+    { name: 'Clustered 80 cities, farthest insertion', note: 'Cities in clumps: the tour should visit each clump once.', go: () => { gen('clustered', 80, 3); run('farthest', 'both'); } },
+    { name: 'Circle of 24 cities: untangling a random order', note: 'The best tour is the circle itself. Start from a random order and 2-opt removes every crossing.', go: () => { gen('circle', 24, 1); run('random', '2opt'); } },
+    { name: 'Grid of 36 cities: ties everywhere', note: 'Many tours have exactly the same length, so there are many best answers.', go: () => { gen('grid', 36, 1); run('nn', 'both'); } },
+    { name: 'Random 12 cities: exact answer and the heuristics', note: 'With 12 cities the exact tour is found by dynamic programming. See how close each heuristic gets.', go: () => { gen('random', 12, 8); run('nn'); build('greedy'); build('farthest'); q<HTMLElement>('.ts-exact').click(); } },
+    { name: 'Random 300 cities: the 0.7124 √n estimate', note: 'For many random points the best tour is close to 0.7124 √(n × area). Compare it with a good heuristic tour.', go: () => { gen('random', 300, 2); run('greedy', 'both'); } },
+    { name: 'Annealing 60 cities (press Play)', note: 'Watch the tour wriggle while the temperature falls. The plot below shows temperature and length.', go: () => { gen('random', 60, 4); run('nn', 'anneal', false); impSel.value = 'anneal'; q<HTMLElement>('.ts-fin').scrollIntoView?.call(null); } },
+    { name: 'Broken: a nearest-neighbour trap', note: 'Twelve cities where always going to the nearest unvisited city is about 75% worse than the best tour: it strands cities and has to cross back at the end.', go: () => { kindSel.value = 'random'; nIn.value = '12'; setPoints({ x: TRAP.x.slice(), y: TRAP.y.slice() }, 'custom'); run('nn'); q<HTMLElement>('.ts-exact').click(); build('nn'); } },
+    { name: 'Broken: exact search at 13 cities', note: 'Already 239,500,800 round trips; the dynamic programme copes with 13 but each extra city roughly doubles the work, and 20 cities would not finish in a browser.', go: () => { gen('random', 13, 6); q<HTMLElement>('.ts-exact').click(); } },
+    { name: 'Broken: cities on a line, the tree bound is half', note: 'The best tour goes out and back, so it is twice the spanning tree. The simple tree bound is 2 times too low here; the 1-tree ascent bound repairs most of that.', go: () => { gen('line', 15, 1); run('nn', 'both'); q<HTMLInputElement>('.ts-showmst').checked = true; show(); } },
+  ];
+  const exSel = q<HTMLSelectElement>('.ts-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.ts-exnote').textContent = e.note; e.go(); });
+  impSel.dispatchEvent(new Event('change'));
+  q('.ts-exnote').textContent = EX[0].note; EX[0].go();
+  new MutationObserver(() => show()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__ts = { get P() { return P; }, get tour() { return tour; }, get bound() { return bound; }, T };
+</script>

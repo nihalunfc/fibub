@@ -12,7 +12,7 @@ order: 1757
 icon: sliders
 works: offline
 updated: 2026-11-10
-related: [break-even, hourly-salary, invoice-maker, percentage-calculator, budget-calculator]
+related: [break-even, hourly-salary, invoice-maker, percentage-calculator, budget-calculator, self-employment-tax-calculator]
 sources:
   - "Plain arithmetic: billing needed = take-home / (1 - tax rate) + business costs, divided by billable hours. Your own tax rate varies, so check your tax authority's official source."
 flow:

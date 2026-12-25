@@ -7,7 +7,7 @@
 import * as Q from '../../src/lib/sci/qcout.ts';
 import { GAUSSIAN_WATER as G, ORCA_FORMALDEHYDE as O } from '../../src/lib/sci/qcexample.ts';
 
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, t = 1e-9) => Math.abs(a - b) <= t;
   const g = Q.parseOutput(G), o = Q.parseOutput(O);
   check('detect: Gaussian and ORCA', Q.detect(G) === 'Gaussian' && Q.detect(O) === 'ORCA' && Q.detect('hello') === null);
@@ -43,4 +43,34 @@ export default async (check) => {
   const area = sp.y.reduce((a, b) => a + b, 0) * 0.5, peak = sp.y[sp.x.indexOf(900)];
   check('spectrum: area ≈ intensity, peak at scaled frequency', Math.abs(area - 100) < 0.5 && area < 100 && near(peak, 100 * 2 / (Math.PI * 20), 1e-9) && Math.max(...sp.y) === peak);
   check('xyz and formula', Q.toXyz(g.geometries[3], 'water') === '3\nwater\nO      0.000000     0.000000     0.119400\nH      0.000000     0.761700    -0.477600\nH      0.000000    -0.761700    -0.477600\n' && Q.formulaOf(o.geometries[0]) === 'CH2O' && Q.formulaOf(g.geometries[0]) === 'H2O');
+
+  // New with the copper corrosion inhibitor article (E3S Web Conf. 481, 05004): the paper's six frontier pairs,
+  // written into a minimal ORCA-shaped output in hartree and read back in electronvolts.
+  const EH = Q.EH_EV;
+  const orca = (homoEV, lumoEV) => {
+    const eh = (v) => (v / EH).toFixed(6), evs = (v) => v.toFixed(4);
+    return ['                                 * O   R   C   A *', 'Program Version 5.0.4', '', 'FINAL SINGLE POINT ENERGY      -1.000000000000', '', 'ORBITAL ENERGIES', '----------------', '  NO   OCC          E(Eh)            E(eV)',
+      `   0   2.0000      ${eh(homoEV - 1)}       ${evs(homoEV - 1)}`,
+      `   1   2.0000      ${eh(homoEV)}       ${evs(homoEV)}`,
+      `   2   0.0000      ${eh(lumoEV)}       ${evs(lumoEV)}`,
+      `   3   0.0000      ${eh(lumoEV + 1)}       ${evs(lumoEV + 1)}`, '', '****ORCA TERMINATED NORMALLY****'].join('\n');
+  };
+  const PAIRS = [[-6.0011, -0.1578], [-8.2828, 3.6392], [-5.9788, -0.1945], [-8.2080, 3.5948], [-5.4648, -0.1722], [-7.8246, 3.5415]];
+  const fr0 = Q.frontier(Q.parseOutput(orca(-6.0011, -0.1578)).orbitals);
+  h.near('qc reader: carvacrol B3LYP HOMO -0.220536 Eh reads back as -6.0011 eV', fr0.homo * EH, -6.0011, 2e-4);
+  h.near('qc reader: and its LUMO as -0.1578 eV', fr0.lumo * EH, -0.1578, 2e-4);
+  h.near('qc reader: the gap is +5.8433 eV, where the paper prints -5.8433', fr0.gapEV, 5.8433, 2e-4);
+  let worstGap = 0, worstEta = 0;
+  for (const [hi, lo] of PAIRS) {
+    const f = Q.frontier(Q.parseOutput(orca(hi, lo)).orbitals);
+    worstGap = Math.max(worstGap, Math.abs(f.gapEV - (lo - hi)));
+    const I = -hi, A = -lo, eta = (I - A) / 2;
+    worstEta = Math.max(worstEta, Math.abs(f.gapEV - 2 * eta));
+    if (f.gapEV <= 0) worstGap = NaN;
+  }
+  h.near('qc reader: all six frontier pairs give a positive gap equal to LUMO minus HOMO', worstGap, 0, 2e-4);
+  h.near('qc reader: and the gap is twice the Parr-Pearson hardness in every one', worstEta, 0, 2e-4);
+  const dN = (ref, chi, eta) => (ref - chi) / (2 * eta);
+  h.near('conceptual DFT: carvacrol dN is 0.2397 against the copper work function 4.48 eV', dN(4.48, 3.0795, 2.9216), 0.2397, 5e-5);
+  h.near('conceptual DFT: and 0.6709 against the 7.0 eV the paper states', dN(7.0, 3.0795, 2.9216), 0.67095, 5e-5);
 };

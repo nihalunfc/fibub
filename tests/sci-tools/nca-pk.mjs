@@ -35,4 +35,11 @@ export default async (check) => {
   const throws = (f) => { try { f(); return false; } catch { return true; } };
   check('nca: rejects repeated times, negatives, too few rows', throws(() => cleanProfile([[0, 1], [1, 2], [1, 3]])) && throws(() => cleanProfile([[0, 1], [1, -2], [2, 3]])) && throws(() => cleanProfile([[0, 1], [1, 2]])));
   check('nca: no lambda_z when the tail does not fall', nca(cleanProfile([[0, 0], [1, 5], [2, 9], [4, 10]]), { route: 'ev', method: 'linlog' }).term === null);
+  // New with the factor VIII switch article (Chovi-Trull et al. 2025, doi:10.3390/hematolrep17050053): absolute-difference helper.
+  { const ad = (a, b, t) => Math.abs(a - b) <= t;
+    const e = nca([{ t: 24, c: 290 }, { t: 48, c: 141 }, { t: 72, c: 68 }], { route: 'bolus', method: 'linlog', dose: 28.9, lambda: { mode: 'best' } });
+    check('nca: three median factor VIII levels give a half-life of 22.94 h (paper 22.9)', ad(e.halfLife, 22.94, 0.01));
+    check('nca: same profile, AUC to infinity within 0.5 % of 19,811 and clearance 28.9 / AUC', Math.abs(e.aucInf / 19811 - 1) < 0.005 && ad(e.cl, 28.9 / e.aucInf, 1e-12));
+    const lam = Math.LN2 / e.halfLife;
+    check('nca: time for 29 to fall to 5 IU/dL after 24 h is 82.2 h by the fitted rate', ad(24 + Math.log(29 / 5) / lam, 82.2, 0.1)); }
 };

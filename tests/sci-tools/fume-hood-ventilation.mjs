@@ -2,6 +2,7 @@
 // dilution ventilation model V dC/dt = G − (Q/K) C against SciPy solve_ivp (DOP853, rtol 1e-11) including the time
 // a concentration takes to cross a target (solve_ivp event), molar volume and ppm <-> mg/m³ against scipy.constants.R,
 // and hand values (24.465 L/mol at 25 °C; 1 ppm acetone = 2.374 mg/m³; 1 ft/min = 0.00508 m/s).
+import { parseFormula, molarMass } from '../../src/lib/sci/chem.ts';
 import { parseGrid, traverse, hoodFlow, sashTable, ach, tau, steady, concAt, timeTo, curve, molarVolume, ppmToMg, mgToPpm, rateMgS, FPM, CFM, FLOW, LEN } from '../../src/lib/sci/fumehood.ts';
 const EXP = {"trav": {"mean": 0.5086666666666667, "sd": 0.04240395309514479, "mn": 0.42, "mx": 0.57, "dev": [2.228047182175617, 8.125819134993446, 12.057667103538645, 6.159895150720836, -1.703800786369602, -3.669724770642212, 4.193971166448226, 10.091743119266056, 2.228047182175617, -7.601572739187431, -13.49934469200525, -1.703800786369602, 4.193971166448226, -3.669724770642212, -17.43119266055047]}, "flow": 0.34335000000000004, "ode": [{"c": [1187.0, 1115.944041376048, 640.2767110931976, 186.29520565975267, 29.238335005833818], "tt": 3078.4808702864816, "css": 0.0}, {"c": [0.0, 47.202637314470095, 107.33177251734013, 166.69812285512677, 177.64215166375263], "tt": 1805.1422460553267, "css": 177.75}, {"c": [391.44786853977337, 323.9267099708208, 97.582121647483], "tt": 741.4360097146119, "css": 75.0}, {"c": [38.357807971173116, 97.98362846122703, 192.15529832913694], "tt": 2299.5193630316708, "css": 208.33333333333334}], "vm": [24.465403697038127, 22.413969545014137, 24.05511686663333, 26.53188781782268], "conv": [1186.9822529646503, 491.6223092405951, 86.82005652280175]};
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -45,4 +46,22 @@ export default async (check) => {
   check('fume hood: 1 ppm acetone is 2.374 mg/m³ at 25 °C; the round trip is exact', near(ppmToMg(1, 58.08, vm25), 2.374, 5e-4) && near(mgToPpm(ppmToMg(123.4, 46.07, vm20), 46.07, vm20), 123.4, 1e-12));
   check('fume hood: rate units (2 mL/min at 0.79 g/mL = 26.33 mg/s)', near(rateMgS(2, 'mL/min', 0.79), 1580 / 60, 1e-12) && near(rateMgS(3.6, 'g/h'), 1, 1e-12) && near(rateMgS(60, 'mg/min'), 1, 1e-12) && near(rateMgS(0.06, 'g/min'), 1, 1e-12) && near(rateMgS(3.6, 'mL/h', 1), 1, 1e-12) && rateMgS(5, 'mg/s') === 5);
   check('fume hood: steady state 2 mL/min acetone, 1600 m³/h, K 3 = 177.75 mg/m³ = 74.9 ppm', near(steady(1580 / 60, 1600 / 3600, 3), 177.75, 1e-9) && near(mgToPpm(177.75, 58.08, vm25), 74.88, 0.01));
+
+  // New with the article on the 2021 Fluids fume hood containment study (doi:10.3390/fluids6080279): the SF6 tracer
+  // release worked through the gas-law path and the plain volume-ratio path, the containment factors the fixed
+  // 0.65 ppm pass mark implies, and the sash opening recovered from the reported face velocity.
+  const abs = (a, b, tol) => Math.abs(a - b) <= tol;
+  const MW6 = molarMass(parseFormula('SF6')), vmSf6 = molarVolume(20, 101.325);
+  check('fume hood: SF6 parses to 146.048 g/mol and the molar volume at 20 C is 24.0551 L/mol', abs(MW6, 146.048, 5e-4) && abs(vmSf6, 24.0551, 5e-5));
+  const sf6Lmin = 0.45, gSf6 = ((sf6Lmin / vmSf6) * MW6 * 1000) / 60;
+  check('fume hood: 0.45 L/min of SF6 is 45.535 mg/s', abs(gSf6, 45.535, 5e-4));
+  const duct410 = steady(gSf6, 410 / 3600, 1);
+  check('fume hood: 0.45 L/min of SF6 into 410 m3/h is 399.82 mg/m3 = 65.8537 ppm', abs(duct410, 399.82, 5e-3) && abs(mgToPpm(duct410, MW6, vmSf6), 65.8537, 5e-5));
+  check('fume hood: the gas-law path and the plain volume ratio give the same ppm', [410, 360, 320].every((q) => abs(mgToPpm(steady(gSf6, q / 3600, 1), MW6, vmSf6), (sf6Lmin / ((q * 1000) / 60)) * 1e6, 1e-9)));
+  const fac = (q) => mgToPpm(steady(gSf6, q / 3600, 1), MW6, vmSf6) / 0.65;
+  check('fume hood: containment factors for a 0.65 ppm pass mark are 101.3, 115.4 and 129.8', abs(fac(410), 101.3, 0.05) && abs(fac(360), 115.4, 0.05) && abs(fac(320), 129.8, 0.05));
+  check('fume hood: a 22 % flow cut is a 28 % stricter containment requirement', abs(fac(320) / fac(410) - 1, 0.28125, 1e-6) && abs(fac(360) / fac(410) - 1, 410 / 360 - 1, 1e-12));
+  const sashArea = 410 / 3600 / 0.2;
+  check('fume hood: 0.2 m/s at 410 m3/h means a 0.5694 m2 opening, 0.4745 m high on a 1.2 m hood', abs(sashArea, 0.5694, 5e-5) && abs(sashArea / 1.2, 0.4745, 5e-5) && abs(hoodFlow(1.2, sashArea / 1.2, 0.2), 410 / 3600, 1e-12));
+  check('fume hood: constant-volume face velocity at a 0.5 m sash on a 1.2 m hood', [[410, 0.1898], [360, 0.1667], [320, 0.1481]].every(([q, v]) => abs(sashTable(1.2, [0.5], q / 3600, 0.2)[0].vCav, v, 5e-5)));
 };

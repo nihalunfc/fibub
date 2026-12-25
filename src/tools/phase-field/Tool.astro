@@ -1,0 +1,203 @@
+---
+// #T1940 Phase field: Cahn-Hilliard and Allen-Cahn on a periodic grid, free-energy curves, coarsening law.
+// Nothing is uploaded; everything is computed in this browser tab.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax pfd">
+  <div class="ax-card">
+    <h2>Model and run</h2>
+    <div class="ax-grid">
+      <label>Example <select class="pf-pre"></select></label>
+      <label>Equation <select class="pf-model"><option value="ch">Cahn-Hilliard (conserved)</option><option value="ac">Allen-Cahn (not conserved)</option></select></label>
+      <label>Grid points per side <select class="pf-n"><option>64</option><option selected>128</option><option>256</option></select></label>
+      <label>Grid spacing dx <input class="pf-dx" inputmode="decimal" value="1" /></label>
+      <label>Interface parameter ε <input class="pf-eps" inputmode="decimal" value="1" /></label>
+      <label>Mean φ₀ <input class="pf-phi0" inputmode="decimal" value="0" /></label>
+      <label>Noise (std of φ) <input class="pf-noise" inputmode="decimal" value="0.05" /></label>
+      <label>Time step dt <input class="pf-dt" inputmode="decimal" value="0.5" /></label>
+      <label>Run to time <input class="pf-tend" inputmode="decimal" value="3000" /></label>
+      <label>Random seed <input class="pf-seed" inputmode="numeric" value="11" /></label>
+    </div>
+    <p class="ax-help pf-note"></p>
+    <p class="ax-err pf-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small pf-run">Run</button><button type="button" class="btn secondary small pf-stop" hidden>Stop</button><progress class="pf-prog" max="100" value="0"></progress><span class="ax-help pf-status" style="margin:0" aria-live="polite"></span></div>
+  </div>
+
+  <div class="ax-card pf-out">
+    <h2>Result</h2>
+    <p class="ax-big pf-big" aria-live="polite"></p>
+    <div class="pf-pair"><div><canvas class="pf-field" width="128" height="128" role="img" aria-label="Phase field"></canvas><p class="ax-help">Blue is φ = −1, orange φ = +1, white is the interface (φ = 0).</p></div>
+      <div class="pf-facts"></div></div>
+    <h3>Domain size against time</h3><canvas class="ax-fig pf-f1"></canvas>
+    <p class="ax-help pf-fit"></p>
+    <h3>Free energy against time</h3><canvas class="ax-fig pf-f2"></canvas>
+    <h3>Structure factor</h3><canvas class="ax-fig pf-f3"></canvas>
+    <p class="ax-help">S(k) is the average of |φ̂(k)|² over a ring of wave numbers k. In spinodal decomposition it starts as a peak near the fastest-growing wave number k_m (dashed line) and the peak moves to smaller k as domains coarsen.</p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small pf-copy">Copy result</button><button type="button" class="btn secondary small pf-csv">Download history (CSV)</button><button type="button" class="btn secondary small pf-img">Field PNG</button><select class="pf-fig" aria-label="Figure to save"><option value="1">Domain size</option><option value="2">Free energy</option><option value="3">Structure factor</option></select><button type="button" class="btn secondary small pf-png">PNG</button><button type="button" class="btn secondary small pf-svg">SVG</button></div>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>Free-energy curve and stability</h2>
+    <div class="ax-grid">
+      <label>Free energy <select class="pf-fe"><option value="double">Double well (as in the simulation)</option><option value="regular">Regular solution (T below Tc)</option></select></label>
+      <label class="pf-trow">T / Tc <input class="pf-tt" inputmode="decimal" value="0.6" /></label>
+      <label class="pf-prow">Mean φ₀ for stability <input class="pf-p2" inputmode="decimal" value="0" /></label>
+    </div>
+    <canvas class="ax-fig pf-f4"></canvas>
+    <div class="pf-theory"></div>
+  </div>
+</div>
+
+<script>
+  import { PhaseField, growthRate, fastestK, fpp, surfaceTension, interfaceWidth, exponent, regularF, regularFp, regularSpinodal, regularBinodal, type Model } from '../../lib/sci/phase-field';
+  import { drawChart, svgPainter, canvasPainter, OKABE_ITO, type Chart, type Series } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, LIGHT, type Figure, type Section, type Palette } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.pfd')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  type Pre = { id: string; name: string; model: Model; n: number; phi0: number; dt: number; tend: number; eps: number; note: string };
+  const PRESETS: Pre[] = [
+    { id: 'spin', name: 'Spinodal decomposition, 50/50 mixture', model: 'ch', n: 128, phi0: 0, dt: 0.5, tend: 3000, eps: 1, note: 'A symmetric mixture quenched into the unstable region: a labyrinth forms at the fastest-growing wavelength, then coarsens. Theory: L grows as t^(1/3).' },
+    { id: 'drops', name: 'Off-critical mixture (droplets)', model: 'ch', n: 128, phi0: 0.4, dt: 0.5, tend: 3000, eps: 1, note: 'Less of the orange phase: it ends as droplets that ripen by Lifshitz-Slyozov diffusion. L still grows as t^(1/3).' },
+    { id: 'stable', name: 'Outside the spinodal (nothing grows)', model: 'ch', n: 128, phi0: 0.7, dt: 0.5, tend: 400, eps: 1, note: 'Mean |φ₀| above 1/√3 = 0.577: small waves decay. Only a large enough seed could nucleate a droplet; noise this small cannot.' },
+    { id: 'ac', name: 'Allen-Cahn (curvature-driven)', model: 'ac', n: 128, phi0: 0, dt: 0.2, tend: 800, eps: 1, note: 'No conservation law: domains shrink under their own curvature. Theory: L grows as t^(1/2).' },
+  ];
+  PRESETS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; sel('.pf-pre').append(o); });
+
+  let sim: PhaseField | null = null, running = false, raf = 0, tEnd = 3000, nextSample = 0, dtS = 0.5;
+  let hist: { t: number[]; F: number[]; LE: number[]; LS: number[]; frac: number[]; mean: number[] } = { t: [], F: [], LE: [], LS: [], frac: [], mean: [] };
+  let figs: (Figure & { svg: () => string })[] = [], lastPlot = 0, csvText = '', copyText = '', report: Section[] = [], fe: (Figure & { svg: () => string }) | null = null;
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '–');
+  const Ptype = () => sel('.pf-model').value as Model;
+
+  function setPreset(id: string) {
+    const p = PRESETS.find((x) => x.id === id)!;
+    sel('.pf-model').value = p.model; sel('.pf-n').value = String(p.n); inp('.pf-phi0').value = String(p.phi0); inp('.pf-dt').value = String(p.dt); inp('.pf-tend').value = String(p.tend); inp('.pf-eps').value = String(p.eps); inp('.pf-dx').value = '1'; inp('.pf-noise').value = '0.05';
+    q('.pf-note').textContent = p.note; drawTheory();
+  }
+  function read() {
+    const n = Number(sel('.pf-n').value), dx = num(inp('.pf-dx').value), eps = num(inp('.pf-eps').value), phi0 = num(inp('.pf-phi0').value), noise = num(inp('.pf-noise').value), dt = num(inp('.pf-dt').value), tend = num(inp('.pf-tend').value), seed = Math.round(num(inp('.pf-seed').value));
+    if (!(dx > 0) || !(eps > 0)) return 'The grid spacing and ε must be numbers above 0.';
+    if (eps / dx < 0.4) return `The interface is about ${fmt(interfaceWidth(eps), 3)} wide: use a grid spacing of at most ${fmt(eps * 1.4, 2)} (ε/dx at least 0.7) so it is resolved.`;
+    if (!(Math.abs(phi0) < 1)) return 'The mean φ₀ must be between −1 and 1.';
+    if (!(noise >= 0) || noise > 0.5) return 'Noise must be between 0 and 0.5.';
+    if (!(dt > 0) || dt > 2) return 'The time step must be above 0 and at most 2.';
+    if (!(tend > dt)) return 'Run to a time longer than one time step.';
+    if (tend / dt > 200000) return 'That needs more than 200,000 steps: raise dt or shorten the run.';
+    if (!Number.isFinite(seed)) return 'The seed must be a whole number.';
+    return { n, dx, eps, phi0, noise, dt, tend, seed };
+  }
+  function fail(m: string) { q('.pf-err').textContent = m; q('.pf-err').hidden = false; }
+  function reset() {
+    cancelAnimationFrame(raf); running = false; q('.pf-err').hidden = true;
+    const r = read(); if (typeof r === 'string') { fail(r); busy(false); return false; }
+    sim = new PhaseField({ n: r.n, dx: r.dx, eps: r.eps, phi0: r.phi0, dt: r.dt, model: Ptype(), noise: r.noise, seed: r.seed }); tEnd = r.tend; dtS = r.dt; nextSample = r.dt * 2;
+    hist = { t: [], F: [], LE: [], LS: [], frac: [], mean: [] }; sample(); return true;
+  }
+  const busy = (on: boolean) => { q('.pf-run').hidden = on; q('.pf-stop').hidden = !on; };
+  function sample() { const s = sim!; hist.t.push(s.t); hist.F.push(s.energy()); hist.LE.push(s.lengthEnergy()); hist.LS.push(s.length()); hist.frac.push(s.fractionPositive()); hist.mean.push(s.mean()); }
+  function start() { if (!reset()) return; running = true; busy(true); drawField(); loop(); }
+  function loop() {
+    if (!running || !sim) return; const t0 = performance.now(); const s = sim;
+    while (s.t < tEnd - 1e-9 && performance.now() - t0 < 12) { s.step(); if (s.t >= nextSample) { sample(); nextSample *= 1.06; } }
+    if (!Number.isFinite(s.phi[0]) || !Number.isFinite(s.energy())) { running = false; busy(false); fail('The numbers blew up: use a smaller time step.'); return; }
+    q<HTMLProgressElement>('.pf-prog').value = (100 * s.t) / tEnd; drawField();
+    const done = s.t >= tEnd - 1e-9;
+    if (done) { sample(); running = false; busy(false); showAll(); q('.pf-status').textContent = `Done: t = ${fmt(s.t, 5)}, ${s.steps} steps.`; return; }
+    q('.pf-status').textContent = `t = ${fmt(s.t, 4)} of ${fmt(tEnd, 4)}`;
+    if (performance.now() - lastPlot > 400) { lastPlot = performance.now(); showAll(); }
+    raf = requestAnimationFrame(loop);
+  }
+  function drawField() {
+    if (!sim) return; const n = sim.p.n, cv = q<HTMLCanvasElement>('.pf-field'); if (cv.width !== n) { cv.width = n; cv.height = n; }
+    const ctx = cv.getContext('2d')!, img = ctx.createImageData(n, n), a = [0, 114, 178], b = [213, 94, 0];
+    for (let i = 0; i < n * n; i++) { const v = Math.max(-1, Math.min(1, sim.phi[i])), w = Math.abs(v), c = v < 0 ? a : b; for (let k = 0; k < 3; k++) img.data[4 * i + k] = Math.round(255 + (c[k] - 255) * w); img.data[4 * i + 3] = 255; }
+    ctx.putImageData(img, 0, 0);
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#7a0000', '#c00000'] : pal.bg === '#ffffff' ? OKABE_ITO : ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1', '#ffffff', '#d55e00']);
+  function mkFig(build: () => Omit<Chart, 'w' | 'h'>, w: number, h: number, alt: string): Figure & { svg: () => string } {
+    return {
+      w, h, alt,
+      draw: (ctx, W, H, pal) => { drawChart(canvasPainter(ctx), { ...build(), w: W, h: H, ink: pal.ink, muted: pal.muted, gridColor: pal.grid, bg: null, colors: colors(pal) }); },
+      svg: () => { const P = svgPainter(w, h); drawChart(P, { ...build(), w, h, ink: LIGHT.ink, muted: LIGHT.muted, gridColor: LIGHT.grid, bg: '#ffffff', colors: colors(LIGHT) }); return P.toString(); },
+    };
+  }
+  function fitWindow() { const t = hist.t, tmin = Math.max(tEnd / 30, 0); return exponent(t, hist.LE, tmin); }
+  function showAll() {
+    if (!sim || hist.t.length < 2) return; const s = sim, model = s.p.model, th = model === 'ch' ? 1 / 3 : 1 / 2;
+    const fit = fitWindow(), Lnow = s.lengthEnergy(), kn = s.structure();
+    q('.pf-big').textContent = `t = ${fmt(s.t, 4)}: domain size L = ${fmt(Lnow, 3)}, free energy per area ${fmt(s.energy(), 4)}`;
+    q('.pf-fit').textContent = fit ? `Fitted over t ≥ ${fmt(tEnd / 30, 3)}: L ∝ t^${fit.slope.toFixed(2)} ± ${fmt(fit.err, 1)}. Theory for ${model === 'ch' ? 'Cahn-Hilliard' : 'Allen-Cahn'}: t^${model === 'ch' ? '1/3 = 0.33' : '1/2 = 0.50'}. L is the interface length scale σ/F, which is a clean measure while the interfaces are thin; early times and the last few domains on a small grid bend the line.` : 'Run to a later time to fit the coarsening exponent (it needs points after t = end/30).';
+    q('.pf-facts').innerHTML = '';
+    const rows: [string, string][] = [['Mean of φ', fmt(s.mean(), 4)], ['Area with φ > 0', `${(100 * s.fractionPositive()).toFixed(1)} %`], ['L from S(k) (2π/⟨k⟩)', fmt(s.length(), 3)], ['Interface surface tension σ', fmt(surfaceTension(s.p.eps), 4)], ['Interface width (10-90 %)', fmt(interfaceWidth(s.p.eps), 3)], ['Steps taken', String(s.steps)]];
+    const dl = document.createElement('dl'); dl.className = 'pf-dl'; rows.forEach(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; dl.append(dt, dd); }); q('.pf-facts').append(dl);
+    const tt = hist.t.slice(1), guide = (L: number[], p: number): Series => { const i = Math.min(tt.length - 1, Math.max(0, Math.floor(tt.length * 0.6))), c = L[i + 1] / Math.pow(tt[i], p); return { name: `guide t^${p === 1 / 3 ? '1/3' : '1/2'}`, x: tt, y: tt.map((x) => c * Math.pow(x, p)), mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 }; };
+    const f1 = mkFig(() => ({ xLog: true, yLog: true, xLabel: 'time t', yLabel: 'domain size L', legend: 'below', series: [{ name: 'L = σ/F', x: tt, y: hist.LE.slice(1), mode: 'line' }, guide(hist.LE, th)] }), 720, 320, 'Domain size against time on log axes');
+    const f2 = mkFig(() => ({ xLog: true, yLog: true, xLabel: 'time t', yLabel: 'free energy per area F', legend: 'none', series: [{ name: 'F', x: tt, y: hist.F.slice(1), mode: 'line' }] }), 720, 300, 'Free energy against time');
+    const pts = kn.k.map((_, i) => i).filter((i) => kn.S[i] > 0), km = model === 'ch' ? fastestK(s.p.phi0, s.p.eps) : 0;
+    const f3 = mkFig(() => ({ xLabel: 'wave number k', yLabel: 'S(k)', yLog: true, legend: 'none', series: [{ name: 'S', x: pts.map((i) => kn.k[i]), y: pts.map((i) => kn.S[i]), mode: 'line' }], marks: km > 0 ? [{ kind: 'vline', at: km, color: '#777777', dash: [4, 3], label: 'k_m' }] : [] }), 720, 300, 'Structure factor');
+    figs = [f1, f2, f3]; paint(q('.pf-f1'), f1); paint(q('.pf-f2'), f2); paint(q('.pf-f3'), f3);
+    csvText = csv([['t', 'free_energy', 'L_energy', 'L_structure', 'fraction_positive', 'mean_phi'], ...hist.t.map((t, i) => [t, hist.F[i], hist.LE[i], hist.LS[i], hist.frac[i], hist.mean[i]])]);
+    copyText = `${q('.pf-big').textContent}. ${q('.pf-fit').textContent.split(' L is the')[0]} ${model === 'ch' ? 'Cahn-Hilliard' : 'Allen-Cahn'}, ε = ${s.p.eps}, dx = ${s.p.dx}, dt = ${s.p.dt}, n = ${s.p.n}, φ₀ = ${s.p.phi0}.`;
+    report = [{ title: 'Result', text: [q('.pf-big').textContent!, q('.pf-fit').textContent!], facts: rows }, { title: 'Domain size', figure: f1 }, { title: 'Free energy', figure: f2 }, { title: 'Structure factor', figure: f3 }];
+  }
+  // ---- free energy and stability card
+  function drawTheory() {
+    const kind = sel('.pf-fe').value, th = document.querySelector('.pfd .pf-theory') as HTMLElement; q('.pf-trow').hidden = kind !== 'regular';
+    const eps = num(inp('.pf-eps').value) || 1, phi0 = num(inp('.pf-p2').value), model = Ptype();
+    const lines: string[] = []; let series: Series[]; let marks: Chart['marks'] = []; let xl: string, yl: string;
+    if (kind === 'double') {
+      const x = Array.from({ length: 201 }, (_, i) => -1.3 + (2.6 * i) / 200); xl = 'φ'; yl = 'f(φ) = (1 − φ²)² / 4';
+      series = [{ name: 'f', x, y: x.map((v) => 0.25 * (1 - v * v) ** 2), mode: 'line' }];
+      marks = [-1, 1].map((v) => ({ kind: 'vline' as const, at: v, color: '#009E73', dash: [3, 3] })).concat([-1 / Math.sqrt(3), 1 / Math.sqrt(3)].map((v) => ({ kind: 'vline' as const, at: v, color: '#D55E00', dash: [3, 3] })));
+      lines.push('Green dashed: equilibrium (binodal) compositions φ = ±1. Orange dashed: spinodal φ = ±1/√3 = ±0.577, where f″ = 3φ² − 1 changes sign.');
+    } else {
+      const T = num(inp('.pf-tt').value);
+      if (!(T > 0) || T >= 1) { th.innerHTML = '<p class="ax-err">T/Tc must be between 0 and 1 (below the critical point).</p>'; return; }
+      const x = Array.from({ length: 399 }, (_, i) => 0.0025 + (0.995 * i) / 398); xl = 'composition c'; yl = 'f / RT (relative)';
+      const y = x.map((c) => regularF(c, T)), c0 = regularF(0.5, T); void c0;
+      series = [{ name: 'f(c) / RT', x, y, mode: 'line' }];
+      const b = regularBinodal(T)!, sp = regularSpinodal(T)!, f1v = regularF(b[0], T), sl = regularFp(b[0], T);
+      series.push({ name: 'common tangent', x: [0, 1], y: [f1v - sl * b[0], f1v + sl * (1 - b[0])], mode: 'line', dash: [5, 4], color: '#777777', width: 1.5 });
+      marks = b.map((v) => ({ kind: 'vline' as const, at: v, color: '#009E73', dash: [3, 3] })).concat(sp.map((v) => ({ kind: 'vline' as const, at: v, color: '#D55E00', dash: [3, 3] })));
+      lines.push(`f/RT = c ln c + (1 − c) ln(1 − c) + 2 (Tc/T) c (1 − c). At T/Tc = ${fmt(T, 3)}: binodal c = ${fmt(b[0], 5)} and ${fmt(b[1], 5)} (green), spinodal c = ${fmt(sp[0], 5)} and ${fmt(sp[1], 5)} (orange). Mixtures between the green lines separate into two phases; between the orange lines they do so spontaneously (spinodal decomposition), outside the orange lines but inside the green ones they need a nucleus.`);
+    }
+    fe = mkFig(() => ({ xLabel: xl, yLabel: yl, legend: 'below', series, marks }), 720, 300, 'Free-energy curve');
+    paint(q('.pf-f4'), fe);
+    const d = fpp(phi0), km = fastestK(phi0, eps), bad = !(Math.abs(phi0) < 1);
+    if (bad) lines.push('Enter a mean φ₀ between −1 and 1 for the stability numbers.');
+    else {
+      lines.push(`Stability of a uniform mixture at φ₀ = ${fmt(phi0, 3)} (double-well model, ε = ${fmt(eps, 3)}): f″ = ${fmt(d, 4)}. ${d < 0 ? `Unstable: waves with k below ${fmt(Math.sqrt(-d) / eps, 4)} grow. The fastest is k_m = ${fmt(km, 4)} (wavelength ${fmt((2 * Math.PI) / km, 4)}) with growth rate ${fmt(growthRate(model, phi0, eps, km), 4)} per unit time (${model === 'ch' ? 'Cahn-Hilliard' : 'Allen-Cahn'}).` : 'Stable against small waves: all decay, so a transformation here needs a nucleus (or a large fluctuation).'} Flat-interface surface tension σ = ${fmt(surfaceTension(eps), 4)}, width (10-90 %) ${fmt(interfaceWidth(eps), 3)}.`);
+    }
+    th.innerHTML = ''; lines.forEach((l) => { const p = document.createElement('p'); p.className = 'ax-help'; p.textContent = l; th.append(p); });
+  }
+  q('.pf-pre').addEventListener('change', () => { setPreset(sel('.pf-pre').value); start(); });
+  q('.pf-run').addEventListener('click', start);
+  q('.pf-stop').addEventListener('click', () => { running = false; busy(false); cancelAnimationFrame(raf); showAll(); q('.pf-status').textContent = 'Stopped.'; });
+  ['.pf-fe', '.pf-tt', '.pf-p2', '.pf-model', '.pf-eps'].forEach((c) => q(c).addEventListener('input', drawTheory));
+  q('.pf-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'phase-field.csv', 'text/csv'));
+  q('.pf-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.pf-copy').textContent = 'Copied'; } catch { q('.pf-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.pf-copy').textContent = 'Copy result'; }, 1500); });
+  q('.pf-svg').addEventListener('click', () => { const f = figs[Number(sel('.pf-fig').value) - 1]; if (f) save(new Blob([f.svg()], { type: 'image/svg+xml' }), 'phase-field-figure.svg', 'image/svg+xml'); });
+  q('.pf-png').addEventListener('click', () => { const cv = q<HTMLCanvasElement>(['.pf-f1', '.pf-f2', '.pf-f3'][Number(sel('.pf-fig').value) - 1]); cv.toBlob((b) => { if (b) save(b, 'phase-field-figure.png', 'image/png'); }); });
+  q('.pf-img').addEventListener('click', () => { q<HTMLCanvasElement>('.pf-field').toBlob((b) => { if (b) save(b, 'phase-field-snapshot.png', 'image/png'); }); });
+  document.addEventListener('fibub:theme', () => { if (figs.length) { paint(q('.pf-f1'), figs[0]); paint(q('.pf-f2'), figs[1]); paint(q('.pf-f3'), figs[2]); } if (fe) paint(q('.pf-f4'), fe); });
+  wireDownloads(q('.dl'), () => ({ title: 'Phase field', subtitle: q('.pf-big').textContent ?? '', file: 'phase-field', sections: report }));
+  setPreset('spin'); start();
+</script>
+
+<style is:inline>
+  .pfd h3 { margin: 18px 0 8px; font-size: 15px; }
+  .pfd .pf-big { font-size: clamp(14px, 3.4vw, 18px); overflow-wrap: anywhere; }
+  .pfd .pf-prog { width: 120px; accent-color: var(--accent); }
+  .pfd .pf-pair { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 16px; align-items: start; }
+  .pfd .pf-field { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid var(--line, #ccc); image-rendering: pixelated; }
+  .pfd .pf-dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .pfd .pf-dl dt { color: var(--muted); } .pfd .pf-dl dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+  .pfd .pf-fig { width: auto; padding: 6px 8px; }
+  .pfd [hidden] { display: none !important; }
+  @media (max-width: 640px) { .pfd .pf-pair { grid-template-columns: 1fr; } }
+</style>

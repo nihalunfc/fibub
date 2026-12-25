@@ -1,0 +1,152 @@
+---
+// #T1224 Moving box calculator
+---
+<div class="tool-ui mv">
+  <section class="panel">
+    <h3>1. Your home</h3>
+    <div class="mv-row mv-counts"></div>
+    <div class="mv-row">
+      <label>How full is your home? <select data-k="fill"><option value="light">Light: lived in lightly (about 30% fewer)</option><option value="average" selected>Average</option><option value="heavy">Heavy: lots of books and kitchen stuff (about 40% more)</option></select></label>
+      <label>Moving day <input data-k="date" type="date" /></label>
+    </div>
+    <details class="mv-more"><summary>Change the rule-of-thumb table (boxes per room)</summary>
+      <p class="mv-small">These are fibub's own rounded rules of thumb, not an industry standard. Edit any number to match your home. S, M, L are small, medium and large boxes; W is a wardrobe box; Furn is cubic feet of furniture per room.</p>
+      <div class="mv-scroll"><table class="mv-rules"><thead><tr><th>Per room</th><th>S</th><th>M</th><th>L</th><th>W</th><th>Furn</th></tr></thead><tbody></tbody></table></div>
+    </details>
+  </section>
+  <section class="panel mv-res" aria-live="polite">
+    <p class="mv-big mv-total"></p>
+    <ul class="mv-sizes"></ul>
+    <p class="mv-supplies"></p>
+    <p class="mv-truck"></p>
+    <p class="mv-small mv-truck-note"></p>
+  </section>
+  <section class="panel">
+    <h3>2. Eight-week moving checklist</h3>
+    <p class="mv-small mv-prog"></p>
+    <div class="mv-list"></div>
+    <div class="mv-btns">
+      <button type="button" class="btn secondary mv-copy">Copy summary</button>
+      <button type="button" class="btn secondary mv-print-b">Print checklist</button>
+      <button type="button" class="btn secondary mv-reset">Reset</button>
+    </div>
+  </section>
+  <section class="panel">
+    <label class="mv-ck"><input type="checkbox" data-k="remember" /> Remember my numbers and ticks on this device</label>
+    <p class="mv-small">Off by default. If you tick it, your rooms, date and ticked jobs stay in this browser only and are never sent anywhere.</p>
+    <button type="button" class="btn secondary mv-clear">Clear remembered data</button> <span class="mv-cleared" aria-live="polite"></span>
+  </section>
+  <p class="mv-small">Box sizes of 1.5, 3 and 4.5 cubic feet and truck capacities of about 402, 764, 865, 1,016 and 1,682 cubic feet are typical published figures from truck rental firms, from general knowledge and not re-checked on 2026-12-05. Everything else is fibub's own rule of thumb, labelled as such. Check with your mover.</p>
+  <div class="mv-print" aria-hidden="true"></div>
+</div>
+
+<style is:inline>
+  .mv { display: grid; gap: 14px; margin-bottom: 32px; }
+  .mv .panel { padding: 16px; }
+  .mv h3 { font-size: 16px; margin: 0 0 10px; }
+  .mv-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; margin-bottom: 12px; }
+  .mv label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mv input:not([type="checkbox"]), .mv select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .mv input:focus, .mv select:focus { border-color: var(--accent); outline: none; }
+  .mv .mv-ck { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 15px; }
+  .mv-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; overflow-wrap: anywhere; }
+  .mv-big { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+  .mv-sizes { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 8px; list-style: none; }
+  .mv-sizes li { font-size: 14px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .mv-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .mv-scroll { overflow-x: auto; }
+  .mv-rules { border-collapse: collapse; font-size: 14px; }
+  .mv-rules th, .mv-rules td { padding: 3px 4px; text-align: left; }
+  .mv-rules input { width: 56px !important; padding: 6px 6px !important; }
+  .mv-more summary { cursor: pointer; font-size: 14px; }
+  .mv-list h4 { margin: 12px 0 4px; font-size: 15px; }
+  .mv-list label { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; padding: 6px 0; min-height: 28px; }
+  .mv-list input { width: 22px; height: 22px; flex: none; margin-top: 1px; }
+  .mv-list label.done span { text-decoration: line-through; color: var(--muted); }
+  .mv-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .mv .btn { padding: 8px 14px; min-height: 40px; }
+  .mv-cleared { font-size: 13px; color: var(--muted); }
+  .mv-print { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    .mv-print, .mv-print * { visibility: visible !important; }
+    .mv-print { display: block; position: absolute; left: 0; top: 0; width: 100%; color: #000; background: #fff; font-size: 11pt; }
+  }
+</style>
+
+<script>
+  import { ROOMS, FILL, totals, CHECKLIST, dateFor, type Room } from '../../lib/everyday/moving-box-calculator';
+  const root = document.querySelector('.mv') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const KEY = 'fibub-moving-box-v1';
+  const rooms: Room[] = ROOMS.map((r) => ({ ...r }));
+  const done = new Set<string>();
+  let summary = '';
+  const numOf = (s: string) => { const v = Number(s); return s.trim() !== '' && Number.isFinite(v) && v >= 0 ? v : 0; };
+  // inputs
+  const counts = $('.mv-counts'), rules = $('.mv-rules tbody');
+  for (const r of rooms) {
+    const l = document.createElement('label'); l.append(r.name + ' ');
+    const i = document.createElement('input'); i.setAttribute('inputmode', 'numeric'); i.dataset.room = r.id; i.value = String(r.count);
+    i.addEventListener('input', () => { r.count = numOf(i.value); calc(); }); l.append(i); counts.append(l);
+    const tr = document.createElement('tr'); const th = document.createElement('td'); th.textContent = r.name; tr.append(th);
+    for (const f of ['s', 'm', 'l', 'w', 'furn'] as const) { const td = document.createElement('td'); const inp = document.createElement('input'); inp.setAttribute('inputmode', 'decimal'); inp.dataset.rule = r.id + '-' + f; inp.value = String(r[f]); inp.addEventListener('input', () => { r[f] = numOf(inp.value); calc(); }); td.append(inp); tr.append(td); }
+    rules.append(tr);
+  }
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const calc = () => {
+    const t = totals(rooms, FILL[el('fill').value as keyof typeof FILL] ?? 1);
+    const ul = $('.mv-sizes'); ul.innerHTML = '';
+    if (t.boxes === 0) { $('.mv-total').textContent = 'Add at least one room to see how many boxes you need.'; $('.mv-supplies').textContent = ''; $('.mv-truck').textContent = ''; $('.mv-truck-note').textContent = ''; summary = ''; store(); return; }
+    $('.mv-total').textContent = `About ${n(t.boxes)} boxes`;
+    for (const [lab, v] of [['Small', t.S], ['Medium', t.M], ['Large', t.L], ['Wardrobe', t.W]] as const) { const li = document.createElement('li'); li.textContent = `${lab}: ${n(v)}`; ul.append(li); }
+    $('.mv-supplies').textContent = `Supplies (rule of thumb): about ${n(t.tape)} roll${t.tape === 1 ? '' : 's'} of packing tape (1 per 15 boxes) and ${n(t.paper)} lb (${n(t.paper * 0.4536, 1)} kg) of packing paper (0.5 lb per box).`;
+    $('.mv-truck').textContent = t.truck ? `Truck: about ${n(t.cuft)} cubic feet to move, so a ${t.truck.ft} ft truck (about ${n(t.truck.cuft)} cu ft).` : `Truck: about ${n(t.cuft)} cubic feet is more than one 26 ft truck (about 1,682 cu ft). Plan for two trips or a mover.`;
+    $('.mv-truck-note').textContent = `Estimate = boxes plus furniture, plus 15% for gaps. Furniture is a rough allowance per room. When in doubt, take the next size up.`;
+    summary = `Moving boxes: about ${t.boxes} (small ${t.S}, medium ${t.M}, large ${t.L}, wardrobe ${t.W}). Tape ${t.tape} rolls, paper ${t.paper} lb. ${t.truck ? t.truck.ft + ' ft truck' : 'more than one truck'}.`;
+    renderList(); store();
+  };
+  const renderList = () => {
+    const box = $('.mv-list'); box.innerHTML = ''; const d = el('date').value;
+    let last = -1;
+    for (const it of CHECKLIST) {
+      if (it.wk !== last) { last = it.wk; const h = document.createElement('h4'); h.textContent = (it.wk === 0 ? 'Moving day' : it.wk + (it.wk === 1 ? ' week before' : ' weeks before')) + (d ? ' · ' + dateFor(d, it.wk) : ''); box.append(h); }
+      const lab = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.item = it.id; cb.checked = done.has(it.id);
+      const sp = document.createElement('span'); sp.textContent = it.t; lab.classList.toggle('done', cb.checked);
+      cb.addEventListener('change', () => { if (cb.checked) done.add(it.id); else done.delete(it.id); lab.classList.toggle('done', cb.checked); prog(); store(); });
+      lab.append(cb, sp); box.append(lab);
+    }
+    prog();
+  };
+  const prog = () => { $('.mv-prog').textContent = `${done.size} of ${CHECKLIST.length} jobs ticked`; };
+  const remember = () => el('remember').checked;
+  function store() { try { if (remember()) localStorage.setItem(KEY, JSON.stringify({ rooms, fill: el('fill').value, date: el('date').value, done: [...done] })); } catch {} }
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) {
+      el('remember').checked = true; el('fill').value = s.fill || 'average'; el('date').value = s.date || '';
+      for (const r of s.rooms || []) { const x = rooms.find((q) => q.id === r.id); if (x) Object.assign(x, r); }
+      for (const id of s.done || []) done.add(id);
+      for (const r of rooms) { (root.querySelector(`[data-room="${r.id}"]`) as HTMLInputElement).value = String(r.count); for (const f of ['s', 'm', 'l', 'w', 'furn'] as const) (root.querySelector(`[data-rule="${r.id}-${f}"]`) as HTMLInputElement).value = String(r[f]); }
+    }
+  } catch {}
+  el('fill').addEventListener('change', calc);
+  el('date').addEventListener('input', () => { renderList(); store(); });
+  el('remember').addEventListener('change', () => { try { if (!remember()) localStorage.removeItem(KEY); else store(); } catch {} });
+  $('.mv-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} el('remember').checked = false; $('.mv-cleared').textContent = 'Cleared from this device.'; });
+  $('.mv-reset').addEventListener('click', () => { done.clear(); renderList(); store(); });
+  $('.mv-copy').addEventListener('click', async () => { const b = $('.mv-copy'); try { await navigator.clipboard.writeText(summary); b.textContent = 'Copied'; } catch { b.textContent = 'Select and copy the text'; } });
+  $('.mv-print-b').addEventListener('click', () => {
+    const p = $('.mv-print'); p.innerHTML = '';
+    const h = document.createElement('h2'); h.textContent = 'Moving plan'; p.append(h);
+    const s = document.createElement('p'); s.textContent = summary; p.append(s);
+    const d = el('date').value; let last = -1;
+    for (const it of CHECKLIST) {
+      if (it.wk !== last) { last = it.wk; const h4 = document.createElement('h4'); h4.textContent = (it.wk === 0 ? 'Moving day' : it.wk + ' week(s) before') + (d ? ' · ' + dateFor(d, it.wk) : ''); p.append(h4); }
+      const q = document.createElement('div'); q.textContent = (done.has(it.id) ? '[x] ' : '[ ] ') + it.t; p.append(q);
+    }
+    window.print();
+  });
+  calc();
+</script>

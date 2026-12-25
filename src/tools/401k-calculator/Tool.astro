@@ -1,0 +1,92 @@
+---
+// #T1185 401(k) calculator: contributions, employer match, 2026 limits and growth.
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>Your 401(k)</h2>
+    <div class="mc-grid">
+      <label>Your age <input data-k="age" inputmode="numeric" value="35" /></label>
+      <label>Retire at age <input data-k="retire" inputmode="numeric" value="65" /></label>
+      <label>Yearly salary <input data-k="salary" inputmode="decimal" value="100,000" /></label>
+      <label>You put in (% of pay) <input data-k="pct" inputmode="decimal" value="10" /></label>
+      <label>Employer match <select data-k="match"></select></label>
+      <label>Balance today <input data-k="bal" inputmode="decimal" value="25,000" /></label>
+      <label>Yearly return (%) <input data-k="ret" inputmode="decimal" value="6" /></label>
+      <label>Yearly pay rise (%) <input data-k="raise" inputmode="decimal" value="3" /></label>
+      <label>Inflation (%) <input data-k="infl" inputmode="decimal" value="2.5" /></label>
+      <label>Your tax bracket now (%) <input data-k="tax" inputmode="decimal" value="22" /></label>
+    </div>
+    <p class="mc-hint">A match like "100% of the first 3% and 50% of the next 2%" means: for every dollar you put in up to 3% of pay, your employer adds a dollar, and for the next 2% they add 50 cents. Ask your plan for its own formula. The return is a guess, not a promise.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">2026 IRS limits checked 2026-12-05 (see the guide). Limits are held flat in later years although the IRS raises them with inflation, so the growth figure is cautious. Not financial or tax advice: check the official source (irs.gov) and your plan. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt } from '../../lib/money/calcpage.ts';
+  import { MATCHES, grow, yearNow, L, catchUp } from '../../lib/money/k401.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  (root.querySelector('[data-k="match"]') as HTMLSelectElement).innerHTML = Object.entries(MATCHES).map(([k, m]) => `<option value="${k}"${k === 'full3' ? ' selected' : ''}>${m.name}</option>`).join('');
+  const $ = fmt('USD');
+  mount(root, (v) => {
+    const age = Math.floor(v.n('age')), retire = Math.floor(v.n('retire')), salary = v.n('salary');
+    if (salary <= 0) return { line: 'Type your yearly salary above to see your 401(k).' };
+    if (age < 16 || age > 100) return { line: 'Type an age between 16 and 100.' };
+    if (salary > 1e9) return { line: 'That is a very large number. Check for an extra zero.' };
+    const k = { age, retire: Math.max(retire, age), salary, pct: Math.max(0, v.n('pct')), tiers: MATCHES[v.s('match')].tiers, balance: Math.max(0, v.n('bal')), ret: v.n('ret'), raise: v.n('raise'), infl: v.n('infl'), marginal: Math.max(0, v.n('tax')) };
+    const y = yearNow(k), g = grow(k);
+    const warn = y.capped ? `${k.pct}% of your pay is ${$(y.want)}, over the ${$(y.lim)} limit for age ${age} in 2026, so only ${$(y.emp)} counts.` : retire <= age ? 'Retire age is not after your age, so no growth years are shown.' : undefined;
+    const rows = g.rows.filter((_, i) => i % 5 === 4 || i === g.rows.length - 1).map((r) => [String(r.age + 1), $(r.emp), $(r.er), $(r.bal)]);
+    const notes = [
+      `2026 limits: ${$(L.deferral)} of your own pay, plus ${$(L.catch50)} from age 50 or ${$(L.catch60)} instead at ages 60 to 63 (your limit at age ${age}: ${$(y.lim)}). All sources together are capped at ${$(y.room)}.`,
+      y.missed > 0 ? `You are leaving ${$(y.missed)} of free match unclaimed each year. Putting in enough to get the full match is usually the first step.` : 'You are getting the full match your formula offers.',
+      'Traditional contributions cut tax now and are taxed when you take them out; Roth ones are taxed now and grow tax-free. Compare them with the Roth or traditional calculator. Under a 2025 rule, higher earners must make catch-up contributions as Roth (check IRS rules).',
+    ];
+    return {
+      line: `This year you put in ${$(y.emp)} and your employer adds ${$(y.er)}: ${$(y.total)} in total. At ${retire} you could have about ${$(g.balance)} (${$(g.real)} in today's money).`,
+      warn,
+      stats: [['You put in this year', $(y.emp)], ['Employer match', $(y.er)], ['Tax saved this year (traditional)', $(y.taxSaved)], ['At retirement', $(g.balance), 'good'], ['In today\'s money', $(g.real)]],
+      work: [['Your contributions over ' + g.years + ' years', $(g.emp)], ['Employer match over the years', $(g.er)], ['Starting balance', $(k.balance)], ['Growth', $(g.growth)], ['Balance at ' + retire, $(g.balance)]],
+      table: g.rows.length ? { title: 'Balance every five years', head: ['Age', 'You (year)', 'Employer (year)', 'Balance'], rows } : undefined,
+      notes,
+      copy: `401(k): ${$(y.emp)} a year from me plus ${$(y.er)} match; about ${$(g.balance)} at ${retire} (${$(g.real)} in today's money, assuming ${k.ret}% a year).`,
+      csv: [['Age', 'Employee', 'Employer', 'Balance at end of year'], ...g.rows.map((r) => [String(r.age), String(r.emp), String(r.er), String(r.bal)])], csvName: '401k-growth.csv',
+    };
+  });
+</script>

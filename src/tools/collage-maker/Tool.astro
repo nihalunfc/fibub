@@ -1,0 +1,111 @@
+---
+// #T1138 Collage maker. Layouts and drawing in src/lib/image/collage.ts. Nothing is uploaded.
+---
+<div class="tool-ui cm">
+  <label class="cm-drop">
+    <input class="cm-input visually-hidden" type="file" accept="image/*" multiple />
+    <strong>Choose 2 to 9 photos</strong>
+    <span>They stay on this device. Add more later, up to 9.</span>
+  </label>
+  <p class="cm-say" aria-live="polite"></p>
+  <div class="cm-ed" hidden>
+    <canvas class="cm-canvas" aria-label="Collage preview. Drag one photo onto another to swap them."></canvas>
+    <p class="cm-hint">Drag a photo onto another to swap them, or tap one and then the other.</p>
+    <div class="cm-grid">
+      <label>Layout<select class="cm-layout"></select></label>
+      <label>Size<select class="cm-size"></select></label>
+      <label>Border: <b class="cm-bv">0</b><input class="cm-border" type="range" min="0" max="40" value="0" /></label>
+      <label>Corner roundness: <b class="cm-rv">0</b><input class="cm-radius" type="range" min="0" max="120" value="0" /></label>
+      <label>Border colour<input class="cm-colour" type="color" value="#ffffff" /></label>
+      <label>Save as<select class="cm-fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option></select></label>
+    </div>
+    <div class="cm-btns"><button type="button" class="btn cm-dl">Download collage</button> <button type="button" class="btn secondary cm-reset">Start again</button></div>
+    <p class="cm-info"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .cm { display: grid; gap: 12px; margin-bottom: 32px; }
+  .cm-drop { display: grid; gap: 6px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .cm-drop:focus-within, .cm-drop.over { border-color: var(--accent); }
+  .cm-drop span { font-size: 14px; color: var(--muted); }
+  .cm-ed { display: grid; gap: 12px; } .cm-ed[hidden] { display: none; }
+  .cm-canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; touch-action: pan-y; cursor: grab; background: #fff; }
+  .cm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .cm-grid { grid-template-columns: 1fr; } }
+  .cm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cm select, .cm input[type=color] { font: inherit; min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .cm input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .cm p { margin: 0; } .cm-hint, .cm-info { font-size: 14px; color: var(--muted); } .cm-say { color: #b91c1c; font-size: 14px; }
+  .cm-btns { display: flex; gap: 8px; flex-wrap: wrap; } .cm-btns .btn { min-height: 44px; }
+</style>
+
+<script>
+  import { layoutsFor, SIZES, draw, cellRect, type Layout } from '../../lib/image/collage';
+  const root = document.querySelector('.cm') as HTMLElement;
+  const $ = <T extends HTMLElement = HTMLInputElement>(s: string) => root.querySelector(s) as T;
+  const canvas = $<HTMLCanvasElement>('.cm-canvas'), cx = canvas.getContext('2d')!;
+  let bmps: ImageBitmap[] = []; let order: number[] = []; let layouts: Layout[] = []; let sel = -1;
+  const PW = 800;
+  const sizeSel = $<HTMLSelectElement>('.cm-size'), layoutSel = $<HTMLSelectElement>('.cm-layout');
+  Object.entries(SIZES).forEach(([k, v]) => sizeSel.add(new Option(v.name, k)));
+
+  async function add(files: FileList | File[]) {
+    const say = $('.cm-say'); say.textContent = '';
+    let bad = 0;
+    for (const f of [...files]) {
+      if (bmps.length >= 9) { say.textContent = 'Only 9 photos fit. The extra ones were left out.'; break; }
+      try { bmps.push(await createImageBitmap(f)); order.push(order.length); } catch { bad++; }
+    }
+    if (bad) say.textContent = `${bad} file${bad === 1 ? ' was' : 's were'} not a picture this browser can open (try JPG or PNG).`;
+    if (bmps.length < 2) { say.textContent = say.textContent || 'Choose at least 2 photos.'; $('.cm-ed').hidden = true; $('.cm-drop').hidden = false; return; }
+    $('.cm-drop').hidden = true; $('.cm-ed').hidden = false;
+    const keep = layoutSel.value;
+    layouts = layoutsFor(bmps.length);
+    layoutSel.innerHTML = ''; layouts.forEach((l) => layoutSel.add(new Option(l.name, l.id)));
+    if (layouts.some((l) => l.id === keep)) layoutSel.value = keep;
+    render();
+  }
+  const cur = () => layouts.find((l) => l.id === layoutSel.value) || layouts[0];
+  const dims = () => order.map((i) => [bmps[i].width, bmps[i].height] as [number, number]);
+  function paint(c: HTMLCanvasElement, W: number, H: number) {
+    c.width = W; c.height = H;
+    draw(c.getContext('2d')!, W, H, cur().cells, order.map((i) => bmps[i]), Number($('.cm-border').value), Number($('.cm-radius').value), $('.cm-colour').value, dims());
+  }
+  function render() {
+    const s = SIZES[sizeSel.value];
+    paint(canvas, PW, Math.round((PW * s.h) / s.w));
+    if (sel >= 0) { const r = cellRect(cur().cells[sel], canvas.width, canvas.height, Number($('.cm-border').value)); cx.strokeStyle = '#0a66ff'; cx.lineWidth = 6; cx.strokeRect(r.x + 3, r.y + 3, r.w - 6, r.h - 6); }
+    $('.cm-info').textContent = `${bmps.length} photos, saved at ${s.w} x ${s.h} pixels.`;
+  }
+  ['.cm-layout', '.cm-size', '.cm-colour', '.cm-fmt'].forEach((q) => { $(q).addEventListener('input', render); $(q).addEventListener('change', render); });
+  $('.cm-border').addEventListener('input', () => { $('.cm-bv').textContent = $('.cm-border').value; render(); });
+  $('.cm-radius').addEventListener('input', () => { $('.cm-rv').textContent = $('.cm-radius').value; render(); });
+
+  const cellAt = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width), y = ((e.clientY - r.top) / r.height);
+    return cur().cells.findIndex((c) => x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3]);
+  };
+  let from = -1;
+  canvas.addEventListener('pointerdown', (e) => { from = cellAt(e); });
+  canvas.addEventListener('pointerup', (e) => {
+    const to = cellAt(e); if (from < 0 || to < 0) { from = -1; return; }
+    if (from !== to) { [order[from], order[to]] = [order[to], order[from]]; sel = -1; }
+    else if (sel < 0) sel = to;
+    else if (sel === to) sel = -1;
+    else { [order[sel], order[to]] = [order[to], order[sel]]; sel = -1; }
+    from = -1; render();
+  });
+
+  $('.cm-input').addEventListener('change', (e) => { const t = e.target as HTMLInputElement; if (t.files) add(t.files); t.value = ''; });
+  const drop = $('.cm-drop');
+  ['dragover', 'dragenter'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files; if (f) add(f); });
+  $('.cm-reset').addEventListener('click', () => { bmps = []; order = []; sel = -1; $('.cm-ed').hidden = true; drop.hidden = false; });
+  $('.cm-dl').addEventListener('click', () => {
+    const s = SIZES[sizeSel.value], c = document.createElement('canvas'); paint(c, s.w, s.h);
+    const mime = $('.cm-fmt').value;
+    c.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `collage.${mime === 'image/png' ? 'png' : 'jpg'}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, mime, 0.92);
+  });
+</script>

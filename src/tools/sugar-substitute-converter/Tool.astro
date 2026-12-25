@@ -1,0 +1,107 @@
+---
+// #T1928 Sugar substitute
+---
+<div class="tool-ui ss">
+  <section class="panel">
+    <div class="ss-row">
+      <label>Sugar in the recipe <input data-k="amt" inputmode="decimal" value="1" /></label>
+      <label>Unit
+        <select data-k="unit">
+          <option value="cup">cups</option>
+          <option value="tbsp">tablespoons</option>
+          <option value="tsp">teaspoons</option>
+          <option value="g">grams</option>
+        </select>
+      </label>
+      <label>Use instead
+        <select data-k="sw"></select>
+      </label>
+    </div>
+    <details class="ss-more">
+      <summary>More options: oven temperature</summary>
+      <div class="ss-row">
+        <label>Oven temperature in the recipe <input data-k="oven" inputmode="decimal" placeholder="Optional" /></label>
+        <label>Scale
+          <select data-k="ou"><option value="F">°F</option><option value="C">°C</option></select>
+        </label>
+      </div>
+    </details>
+  </section>
+  <section class="panel ss-res" aria-live="polite">
+    <p class="ss-big"></p>
+    <p class="ss-line ss-g"></p>
+    <p class="ss-line ss-liq"></p>
+    <p class="ss-line ss-oven"></p>
+    <p class="ss-line ss-soda"></p>
+    <p class="ss-say"></p>
+    <button type="button" class="ss-copy">Copy result</button>
+  </section>
+  <details class="panel ss-all" open>
+    <summary>Every swap for this amount of sugar</summary>
+    <table class="ss-tbl"><thead><tr><th>Sweetener</th><th>Amount</th></tr></thead><tbody></tbody></table>
+  </details>
+  <p class="ss-fine">Ratios are common baking rules of thumb, not exact for every brand or recipe; bake a small test first. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .ss { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ss .panel { padding: 16px; }
+  .ss-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ss label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ss input, .ss select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; min-height: 44px; }
+  .ss input:focus, .ss select:focus { border-color: var(--accent); outline: none; }
+  .ss-more { margin-top: 12px; }
+  .ss-more summary, .ss-all summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .ss-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ss-big { font-size: 24px; font-weight: 700; }
+  .ss-say { color: var(--muted); font-size: 14px; }
+  .ss button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; min-height: 44px; }
+  .ss-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ss-tbl th, .ss-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .ss-tbl tr.now td { font-weight: 700; background: var(--accent-soft); }
+  .ss-fine { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { SWEETENERS, convert } from '../../lib/everyday/sugar-substitute-converter';
+  const root = document.querySelector('.ss') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  for (const s of SWEETENERS) { const o = document.createElement('option'); o.value = s.id; o.textContent = s.name; el('sw').append(o); }
+  el('sw').value = 'honey';
+  const tb = root.querySelector('.ss-tbl tbody') as HTMLElement;
+  let copy = '';
+  const calc = () => {
+    const amt = num(el('amt').value), unit = el('unit').value;
+    const oven = num(el('oven').value);
+    const r = convert(amt, unit, el('sw').value, { temp: oven, unit: el('ou').value as 'C' | 'F' });
+    for (const c of ['ss-big', 'ss-g', 'ss-liq', 'ss-oven', 'ss-soda']) out(c).textContent = '';
+    tb.innerHTML = ''; copy = '';
+    if ('error' in r) { out('ss-say').textContent = r.error; return; }
+    const label = `${n(amt, 2)} ${unit === 'g' ? 'g' : unit}`;
+    out('ss-big').textContent = `${r.text} of ${r.sweetener.name.replace(/ \(.*\)/, '').toLowerCase()}`;
+    copy = `${label} sugar = ${r.text} ${r.sweetener.name.replace(/ \(.*\)/, '').toLowerCase()}`;
+    out('ss-g').textContent = r.grams ? `About ${n(r.grams, 0)} g (brands differ).` : '';
+    if (r.cutText) { out('ss-liq').textContent = `Take out about ${r.cutText} of other liquid in the recipe (milk, water, juice).`; copy += `; take out ${r.cutText} liquid`; }
+    if (r.ovenDropF) {
+      out('ss-oven').textContent = `Bake cooler: lower the oven by about ${r.ovenDropF} °F (${r.ovenDropC} °C)` + (r.newOven ? `, so ${r.newOven}.` : '.');
+      copy += `; oven ${r.ovenDropF} °F lower`;
+    }
+    if (r.sodaTsp > 0) out('ss-soda').textContent = `Add about ${n(r.sodaTsp, 2)} tsp baking soda if the recipe has none, to balance the acid.`;
+    out('ss-say').textContent = r.sweetener.note + ' Volume figures are for the usual 200 g cup of sugar.';
+    for (const s of SWEETENERS) {
+      const x = convert(amt, unit, s.id);
+      if ('error' in x) continue;
+      const tr = document.createElement('tr'); if (s.id === r.sweetener.id) tr.className = 'now';
+      for (const c of [s.name, x.text]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+      tb.append(tr);
+    }
+  };
+  for (const k of ['amt', 'oven']) el(k).addEventListener('input', calc);
+  for (const k of ['unit', 'sw', 'ou']) el(k).addEventListener('change', calc);
+  const btn = root.querySelector('.ss-copy') as HTMLButtonElement;
+  btn.addEventListener('click', async () => { if (!copy) return; try { await navigator.clipboard.writeText(copy); btn.textContent = 'Copied'; } catch { btn.textContent = 'Press Ctrl+C to copy'; } setTimeout(() => (btn.textContent = 'Copy result'), 1500); });
+  calc();
+</script>

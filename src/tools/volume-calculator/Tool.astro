@@ -1,0 +1,121 @@
+---
+// #T1873 Volume calculator. Maths in src/lib/everyday/volume-calculator.ts (also used by the test and the blog chart).
+import { SHAPES, UNITS_LEN, UNITS_VOL } from '../../lib/everyday/volume-calculator';
+---
+<div class="tool-ui vc">
+  <section class="panel">
+    <h3>Shape and sizes</h3>
+    <div class="vc-row">
+      <label>Shape
+        <select data-k="shape">{SHAPES.map((s) => <option value={s.id}>{s.name}</option>)}</select>
+      </label>
+      <label>Measured in
+        <select data-k="unit">{Object.entries(UNITS_LEN).map(([id, u]) => <option value={id} selected={id === 'm'}>{u.name}</option>)}</select>
+      </label>
+    </div>
+    <div class="vc-row vc-dims">
+      <label class="vc-da"><span class="vc-al">Length</span> <input data-k="a" inputmode="decimal" value="2" /></label>
+      <label class="vc-db"><span class="vc-bl">Width</span> <input data-k="b" inputmode="decimal" value="3" /></label>
+      <label class="vc-dc"><span class="vc-cl">Height</span> <input data-k="c" inputmode="decimal" value="4" /></label>
+    </div>
+    <label class="vc-pctrow" hidden>Or type how full the tank is (%)
+      <input data-k="pct" inputmode="decimal" placeholder="e.g. 25" />
+    </label>
+    <p class="vc-small vc-note"></p>
+  </section>
+  <section class="panel vc-res" aria-live="polite">
+    <p class="vc-big vc-main"></p>
+    <p class="vc-sub vc-fill"></p>
+    <ul class="vc-list"></ul>
+    <p class="vc-work vc-steps"></p>
+    <p class="vc-say"></p>
+  </section>
+  <div class="vc-btns"><button type="button" class="vc-copy">Copy result</button> <button type="button" class="vc-reset">Reset</button></div>
+  <p class="vc-fine">Standard geometry, no outside rates. Sizes are taken as exact inside measurements: a tank with domed ends, or a pipe wall, holds a little different. Gallons: 1 US gallon is 3.785 litres, 1 imperial gallon is 4.546 litres. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .vc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vc .panel { padding: 16px; }
+  .vc h3 { font-size: 16px; margin: 0 0 10px; }
+  .vc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .vc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .vc input, .vc select { font: inherit; font-size: 16px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .vc input:focus, .vc select:focus { border-color: var(--accent); outline: none; }
+  .vc [hidden] { display: none; }
+  .vc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .vc-big { font-size: 24px; font-weight: 700; }
+  .vc-sub { font-size: 18px; font-weight: 600; }
+  .vc-list { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 6px 14px; }
+  .vc-list li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 15px; }
+  .vc-list li b { font-variant-numeric: tabular-nums; }
+  .vc-work, .vc-say, .vc-small, .vc-fine { color: var(--muted); font-size: 13px; }
+  .vc-fine { margin: 0; }
+  .vc-small { margin: 4px 0 0; }
+  .vc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { SHAPES, UNITS_LEN, UNITS_VOL, volume, depthForFraction, type Shape } from '../../lib/everyday/volume-calculator';
+  const root = document.querySelector('.vc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s.replace(/,/g, '')));
+  const n = (v: number) => {
+    if (v === 0) return '0';
+    const d = Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 10 ? 1 : Math.abs(v) >= 1 ? 2 : 4;
+    return v.toLocaleString('en-US', { maximumFractionDigits: d, maximumSignificantDigits: Math.abs(v) < 1 ? 4 : undefined });
+  };
+  let last = '';
+  const shapeInfo = () => SHAPES.find((s) => s.id === el('shape').value)!;
+  const labels = () => {
+    const s = shapeInfo(), has = (k: string) => s.dims.find((d) => d.k === k);
+    for (const k of ['a', 'b', 'c']) {
+      const d = has(k), lab = root.querySelector('.vc-d' + k) as HTMLElement;
+      lab.hidden = !d; if (d) out('vc-' + k + 'l').textContent = d.label + ' (' + el('unit').value + ')';
+    }
+    (root.querySelector('.vc-pctrow') as HTMLElement).hidden = s.id !== 'tank';
+    out('vc-note').textContent = s.id === 'tank' ? 'Liquid depth is measured from the bottom of the tank up to the surface. Flat ends are assumed.' : '';
+  };
+  const clear = (m: string) => { for (const c of ['vc-main', 'vc-fill', 'vc-steps']) out(c).textContent = ''; out('vc-list').innerHTML = ''; out('vc-say').textContent = m; last = ''; };
+  const calc = () => {
+    const s = shapeInfo(), u = el('unit').value, k = UNITS_LEN[u].m;
+    const a = num(el('a').value) * k, b = s.dims.some((d) => d.k === 'b') ? num(el('b').value) * k : 1, c = s.dims.some((d) => d.k === 'c') ? num(el('c').value) * k : 1;
+    const bad = s.dims.find((d) => { const v = num(el(d.k).value); return s.id === 'tank' && d.k === 'c' ? !(v >= 0) : !(v > 0); });
+    if (bad) return clear(`Type ${bad.label.toLowerCase()} as a number ${s.id === 'tank' && bad.k === 'c' ? 'of 0 or more' : 'more than 0'}.`);
+    if (Math.max(a, b, c) > 1e6) return clear('That is a very large size; check the units.');
+    const v = volume(s.id as Shape, a, b, c);
+    if (!v) return clear('Check the sizes: they must be numbers more than 0.');
+    const show = v.filled ?? v.total;
+    const rows = UNITS_VOL.map((x) => [x.name, n(show / x.m3)]);
+    out('vc-list').innerHTML = rows.map(([nm, val]) => `<li><span>${nm}</span><b>${val}</b></li>`).join('');
+    const main = `${n(show * 1000)} litres (${n(show)} m³)`;
+    if (s.id === 'tank') {
+      const depthOver = num(el('c').value) * k > a;
+      out('vc-main').textContent = `Liquid: ${main}`;
+      out('vc-fill').textContent = `The tank is ${n(v.pct!)}% full; when full it holds ${n(v.total * 1000)} litres (${n(v.total / UNITS_VOL[3].m3)} US gallons).`;
+      out('vc-say').textContent = depthOver ? 'The depth is more than the tank is tall, so it is counted as full.' : '';
+    } else { out('vc-main').textContent = `Volume: ${main}`; out('vc-fill').textContent = ''; out('vc-say').textContent = ''; }
+    out('vc-steps').textContent = `Working: ${s.formula}${s.id === 'tank' ? ' (circle segment)' : ''}. In ${u}: ${s.dims.map((d) => d.label.toLowerCase() + ' ' + n(num(el(d.k).value))).join(', ')}.`;
+    last = `${s.name}: ${n(show * 1000)} litres = ${n(show)} m³ = ${n(show / UNITS_VOL[2].m3)} ft³ = ${n(show / UNITS_VOL[3].m3)} US gal` + (s.id === 'tank' ? ` (${n(v.pct!)}% full)` : '') + '.';
+  };
+  el('shape').addEventListener('change', () => {
+    const d: Record<string, [string, string, string]> = { box: ['2', '3', '4'], cylinder: ['1', '', '2'], cone: ['1', '', '3'], sphere: ['1', '', ''], pyramid: ['3', '4', '5'], tank: ['2', '5', '1'] };
+    [el('a').value, el('b').value, el('c').value] = d[el('shape').value]; el('pct').value = '';
+    labels(); calc();
+  });
+  el('unit').addEventListener('change', () => { labels(); calc(); });
+  el('pct').addEventListener('input', () => {
+    const p = num(el('pct').value), a = num(el('a').value);
+    if (p >= 0 && p <= 100 && a > 0) { el('c').value = String(+(depthForFraction(a, p / 100)).toPrecision(5)); calc(); }
+  });
+  root.addEventListener('input', (e) => { if ((e.target as HTMLElement).dataset.k !== 'pct') { if ((e.target as HTMLElement).dataset.k) el('pct').value = (e.target as HTMLElement).dataset.k === 'c' ? '' : el('pct').value; calc(); } });
+  (root.querySelector('.vc-reset') as HTMLElement).addEventListener('click', () => { el('shape').value = 'box'; el('unit').value = 'm'; el('shape').dispatchEvent(new Event('change')); });
+  const copyBtn = root.querySelector('.vc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  labels(); calc();
+</script>

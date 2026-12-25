@@ -51,6 +51,8 @@ For an ionic redox reaction, permanganate oxidising iron(II) in acid balances to
 
 ## Questions
 
+**Two reactants are in exactly the balanced ratio, and one is labelled limiting.** When neither reactant runs out first the tool breaks the tie by naming the first one, so the yield is right but the label reads as though the other were in excess. Nothing is wrong; there simply is no limiting reactant in that case.
+
 **It says the reaction can be balanced in more than one way.** That happens when the list holds two separate reactions, such as hydrogen burning to both water and hydrogen peroxide. Any mix of the two balances, so the tool shows the one with the smallest numbers and says so. The real proportions depend on the conditions.
 
 **It says an element appears on only one side.** A product is missing or a formula is mistyped. Water, carbon dioxide and hydrogen ions are the usual missing ones.

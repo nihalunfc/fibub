@@ -12,7 +12,7 @@ order: 16
 icon: scissors
 works: offline
 updated: 2026-11-09
-related: [sequence-tools, ligation-calculator, primer-checker, nucleic-acid-concentration]
+related: [sequence-tools, ligation-calculator, primer-checker, nucleic-acid-concentration, cloning-designer]
 sources:
   - "Recognition sites of the 12 built-in enzymes (EcoRI, BamHI, HindIII, XhoI, SalI, XbaI, PstI, KpnI, SmaI, EcoRV, NcoI, NotI) are textbook facts. No enzyme database or supplier catalogue is copied; other enzymes are typed in by the user."
   - "Site search on both strands with IUPAC letters, cut positions, fragments for linear and circular DNA, and the log-linear gel model written by fibub. Cut positions checked in the tests against Biopython 1.88 Restriction."
@@ -30,6 +30,7 @@ Before you cut a plasmid, it helps to know which enzymes cut once, what sizes yo
 
 - **Sites on both strands.** Every recognition site, read on the strand you pasted and on its complement, including sites that cross the origin of a circular plasmid. IUPAC letters such as N, R and Y work.
 - **Fragments.** Sizes, start and end, and which enzyme made each end, for a linear or circular molecule.
+- **Your own enzymes, including wobbly and blunt ones.** Type the site with `^` where the cut falls, as in `EcoRI G^AATTC`. The IUPAC ambiguity letters work (N for any base, R for A or G, Y for C or T, W, S, K, M, B, D, H, V), so a site like `BsaBI GATNN^NNATC` is read correctly: ten bases long, blunt, cutting halfway through, and specifying only six of the ten. That matters for genotyping, because a change at one of the N positions does not stop the enzyme cutting. A site can also be its own reverse complement, as that one is.
 - **Single cutters.** Enzymes that cut exactly once, the usual choice for opening a vector.
 - **Map.** A circular or linear map with every cut labelled.
 - **Virtual gel.** A ladder lane, a lane for each enzyme on its own and one for all together, with brighter bands where more DNA runs.

@@ -1,0 +1,95 @@
+---
+// #T1143 Screenshot framer
+---
+<div class="tool-ui sf">
+  <label class="sf-drop">Choose a screenshot <input class="sf-file" type="file" accept="image/*" /></label>
+  <p class="sf-msg" role="status" aria-live="polite">Add padding, a background, rounded corners and a shadow to a screenshot. Nothing is uploaded.</p>
+  <div class="sf-work" hidden>
+    <div class="sf-form">
+      <label>Padding (px) <input class="sf-pad" type="number" min="0" max="600" value="64" inputmode="numeric" /></label>
+      <label>Background colour <input class="sf-bg" type="color" value="#e8eefc" /></label>
+      <label>Frame <select class="sf-frame"><option value="none">None</option><option value="browser">Browser window</option><option value="phone">Phone</option></select></label>
+      <label>Corner radius (px) <input class="sf-rad" type="number" min="0" max="200" value="14" inputmode="numeric" /></label>
+      <label>Border (px) <input class="sf-bw" type="number" min="0" max="40" value="0" inputmode="numeric" /></label>
+      <label>Border colour <input class="sf-bc" type="color" value="#cccccc" /></label>
+      <label>Shadow <select class="sf-sh"><option value="0">None</option><option value="1" selected>Subtle</option><option value="2">Stronger</option></select></label>
+      <label>Caption (optional) <input class="sf-cap" type="text" maxlength="120" placeholder="Shown under the screenshot" /></label>
+      <label>Caption size (px) <input class="sf-cs" type="number" min="10" max="120" value="28" inputmode="numeric" /></label>
+      <label>Caption colour <input class="sf-cc" type="color" value="#222222" /></label>
+      <label>Output size <select class="sf-size"></select></label>
+    </div>
+    <div class="sf-sw" aria-label="Background colour choices"></div>
+    <canvas class="sf-cv" aria-label="Preview"></canvas>
+    <p class="sf-stat" aria-live="polite"></p>
+    <div class="sf-row">
+      <button class="btn sf-dl" type="button">Download PNG</button>
+      <button class="btn secondary sf-copy" type="button">Copy picture</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .sf { display: grid; gap: .75rem; }
+  .sf-drop { display: grid; gap: .4rem; padding: 1rem; border: 2px dashed var(--line); border-radius: var(--radius); font-weight: 600; }
+  .sf-work { display: grid; gap: .75rem; } .sf-work[hidden] { display: none; }
+  .sf-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .6rem; }
+  .sf label { display: grid; gap: .25rem; font-weight: 600; }
+  .sf select, .sf input[type=number], .sf input[type=text] { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .sf input[type=color] { width: 100%; height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--surface); }
+  .sf-sw { display: flex; flex-wrap: wrap; gap: .5rem; } .sf-sw button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+  .sf-cv { max-width: 100%; height: auto; border: 1px solid var(--line); justify-self: start; max-height: 70vh; width: auto; }
+  .sf-msg, .sf-stat { margin: 0; } .sf-msg.err { color: var(--warn); } .sf-stat { font-size: 14px; }
+  .sf-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+</style>
+
+<script>
+  import { frameLayout, PRESETS, SHADOWS } from '../../lib/image/frame';
+  import { download } from '../../lib/docs/pdfpages';
+  const root = document.querySelector('.sf') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const v = (s: string) => $<HTMLInputElement>(s).value, msg = $<HTMLElement>('.sf-msg'), cv = $<HTMLCanvasElement>('.sf-cv');
+  PRESETS.forEach((p) => $<HTMLSelectElement>('.sf-size').add(new Option(p.name, p.id)));
+  let bmp: ImageBitmap | null = null, name = 'screenshot';
+  const say = (t: string, err = false) => { msg.textContent = t; msg.classList.toggle('err', err); };
+  const nz = (s: string, d: number, lo: number, hi: number) => { const n = parseFloat(v(s)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+  const rr = (x: CanvasRenderingContext2D, X: number, Y: number, W: number, H: number, r: number) => { x.beginPath(); x.roundRect(X, Y, W, H, Math.max(0, Math.min(r, W / 2, H / 2))); };
+  function render(c: HTMLCanvasElement) {
+    if (!bmp) return;
+    const caption = v('.sf-cap').trim(), cs = nz('.sf-cs', 28, 10, 120);
+    const L = frameLayout({ iw: bmp.width, ih: bmp.height, pad: nz('.sf-pad', 64, 0, 600), frame: v('.sf-frame') as 'none', caption: !!caption, captionSize: cs, preset: v('.sf-size') });
+    c.width = L.W; c.height = L.H; const x = c.getContext('2d')!;
+    x.fillStyle = v('.sf-bg'); x.fillRect(0, 0, L.W, L.H);
+    x.save(); x.translate(L.ox, L.oy); x.scale(L.scale, L.scale);
+    const frame = v('.sf-frame'), rad = nz('.sf-rad', 14, 0, 200), bw = nz('.sf-bw', 0, 0, 40), sh = SHADOWS[Number(v('.sf-sh'))];
+    // shadow under the framed shape: soft black, pushed down, never a glow
+    x.save(); if (sh.a) { x.shadowColor = `rgba(0,0,0,${sh.a})`; x.shadowBlur = sh.blur * L.scale; x.shadowOffsetY = sh.dy * L.scale; }
+    x.fillStyle = frame === 'phone' ? '#111' : '#fff'; rr(x, 0, 0, L.shapeW, L.shapeH, frame === 'phone' ? Math.max(rad, 28) : rad);
+    x.fill(); x.restore();
+    x.save(); rr(x, 0, 0, L.shapeW, L.shapeH, frame === 'phone' ? Math.max(rad, 28) : rad); x.clip();
+    if (frame === 'browser') {
+      x.fillStyle = '#f1f1f1'; x.fillRect(0, 0, L.shapeW, 36); x.fillStyle = '#d9d9d9'; x.fillRect(0, 35, L.shapeW, 1);
+      ['#e0675d', '#e3b34a', '#6bbb5f'].forEach((col, i) => { x.fillStyle = col; x.beginPath(); x.arc(18 + i * 18, 18, 5.5, 0, 7); x.fill(); });
+      x.fillStyle = '#fff'; rr(x, 84, 8, Math.max(40, L.shapeW - 84 - 16), 20, 10); x.fill();
+    }
+    if (frame === 'phone') { x.fillStyle = '#111'; x.fillRect(0, 0, L.shapeW, L.shapeH); }
+    x.save(); if (frame === 'phone') { rr(x, L.imgX, L.imgY, bmp.width, bmp.height, Math.max(rad - 8, 12)); x.clip(); }
+    x.drawImage(bmp, L.imgX, L.imgY, bmp.width, bmp.height); x.restore();
+    if (frame === 'phone') { x.fillStyle = '#111'; rr(x, L.shapeW / 2 - 28, 6, 56, 6, 3); x.fill(); }
+    x.restore();
+    if (bw > 0) { x.strokeStyle = v('.sf-bc'); x.lineWidth = bw; rr(x, bw / 2, bw / 2, L.shapeW - bw, L.shapeH - bw, rad); x.stroke(); }
+    if (caption) { x.fillStyle = v('.sf-cc'); x.font = `${cs}px system-ui, -apple-system, "Segoe UI", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(caption, L.shapeW / 2, L.shapeH + L.capH / 2 + 4, L.shapeW); }
+    x.restore();
+    $('.sf-stat').textContent = `Output: ${L.W} x ${L.H} px${L.scale !== 1 ? `, picture shown at ${Math.round(L.scale * 100)}%` : ''}.`;
+  }
+  const draw = () => render(cv);
+  root.addEventListener('input', draw);
+  ['#ffffff', '#f3f3f3', '#e8eefc', '#fde8e8', '#e6f4ea', '#fff4d6', '#222222', '#000000'].forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'Background ' + c); b.addEventListener('click', () => { $<HTMLInputElement>('.sf-bg').value = c; draw(); }); $('.sf-sw').append(b); });
+  $('.sf-file').addEventListener('change', async (e) => {
+    const i = e.target as HTMLInputElement, f = i.files?.[0]; i.value = ''; if (!f) return;
+    try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch { say('That file could not be read as a picture. Choose a PNG, JPG or WebP.', true); return; }
+    name = f.name.replace(/\.[^.]+$/, '') || 'screenshot'; ($('.sf-work') as HTMLElement).hidden = false; say(`${f.name}, ${bmp.width} x ${bmp.height} px.`); draw();
+  });
+  const blob = () => new Promise<Blob>((r) => { const c = document.createElement('canvas'); render(c); c.toBlob((b) => r(b!), 'image/png'); });
+  $('.sf-dl').addEventListener('click', async () => { if (bmp) { download(await blob(), `${name}-framed.png`, 'image/png'); say('Saved the PNG.'); } });
+  $('.sf-copy').addEventListener('click', async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await blob() })]); say('Copied. Paste it into your document or chat.'); } catch { say('Copying pictures was blocked here. Use Download PNG.', true); } });
+</script>

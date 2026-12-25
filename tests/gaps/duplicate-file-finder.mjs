@@ -1,0 +1,14 @@
+import { eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/duplicate-file-finder.ts';
+const f = [{ path: 'a/1.txt', size: 10, hash: 'h1' }, { path: 'b/1.txt', size: 10, hash: 'h1' }, { path: 'c/2.txt', size: 10, hash: 'h2' }, { path: 'd/e.bin', size: 99 }, { path: 'e/z', size: 0 }, { path: 'f/z', size: 0 }, { path: 'g/1.txt', size: 10, hash: 'h1' }];
+eq(L.sizeCandidates(f).map((x) => x.path), ['a/1.txt', 'b/1.txt', 'c/2.txt', 'g/1.txt'], 'only same-size non-empty files are hashed');
+const g = L.groupByHash(f);
+eq(g.length, 1, 'one duplicate group');
+eq(g[0].wasted, 20, 'wasted = size x (copies - 1)');
+eq(L.totalWasted(g), 20, 'total wasted');
+eq(L.toCsv(g).split('\n')[1], '1,"a/1.txt",10,h1,20', 'CSV row');
+const grey = Array.from({ length: 64 }, (_, i) => (i < 32 ? 0 : 255));
+eq(L.averageHash(grey), '00000000ffffffff', 'average hash of half dark half light');
+eq(L.hamming('00000000ffffffff', '00000000fffffff0'), 4, 'Hamming distance');
+eq(L.similarGroups([{ path: 'a', hash: '00000000ffffffff' }, { path: 'b', hash: '00000000fffffff0' }, { path: 'c', hash: 'ffffffff00000000' }], 5), [['a', 'b']], 'similar photo group');
+ok(L.toHex(new Uint8Array([1, 255]).buffer) === '01ff', 'hex');

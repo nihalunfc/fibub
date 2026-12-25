@@ -12,7 +12,7 @@ order: 3085
 icon: chart
 works: offline
 updated: 2026-11-22
-related: [electricity-cost, break-even, budget-calculator]
+related: [electricity-cost, break-even, budget-calculator, insulation-calculator]
 sources:
   - "Ontario Global Adjustment and the Industrial Conservation Initiative (Class A and Class B): published by the IESO (ieso.ca) and the Ontario Energy Board (oeb.ca). The starting rates and thresholds were entered on 2026-11-22 from earlier published rules and not checked live. They change each year: check the official source."
   - "The example building and equipment are made up. An estimate, not a quote."

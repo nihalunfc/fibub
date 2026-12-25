@@ -1,0 +1,137 @@
+---
+// #T1622 Fabric calculator
+---
+<div class="tool-ui fc">
+  <section class="panel">
+    <h3>Your pieces</h3>
+    <label class="fc-u">Measure in
+      <select data-k="units"><option value="cm">Centimetres</option><option value="in">Inches</option></select>
+    </label>
+    <div class="fc-head" aria-hidden="true"><span>Across the fabric</span><span>Along the fabric</span><span>How many</span><span></span></div>
+    <div class="fc-pieces"></div>
+    <button type="button" class="fc-add">Add another piece</button>
+    <p class="fc-small">Type each piece as it is cut, without seam allowance. "Across" is the side that lies from selvage to selvage, "along" is the side that runs down the fabric.</p>
+  </section>
+  <section class="panel">
+    <h3>Fabric</h3>
+    <div class="fc-row">
+      <label><span class="fc-wl">Fabric width (cm)</span> <input data-k="width" inputmode="decimal" value="112" /></label>
+      <label><span class="fc-sl">Seam allowance on each edge (cm)</span> <input data-k="seam" inputmode="decimal" value="0" /></label>
+      <label><span class="fc-rl">Pattern repeat (cm, 0 for none)</span> <input data-k="repeat" inputmode="decimal" value="0" /></label>
+      <label>Shrinkage in the wash (%) <input data-k="shrink" inputmode="decimal" value="0" /></label>
+      <label>Spare for mistakes (%) <input data-k="extra" inputmode="decimal" value="0" /></label>
+      <label class="fc-ck"><input type="checkbox" data-k="turn" /> Pieces may be turned (fabric has no direction)</label>
+    </div>
+  </section>
+  <section class="panel fc-res" aria-live="polite">
+    <p class="fc-big fc-main"></p>
+    <p class="fc-alt"></p>
+    <p class="fc-say"></p>
+    <div class="fc-fig" role="img" aria-label="Layout of the pieces across the fabric width"></div>
+    <div class="fc-btns"><button type="button" class="fc-copy">Copy result</button><button type="button" class="fc-reset">Reset</button></div>
+  </section>
+  <p class="fc-fine">The layout is a simple row-by-row packing (tallest pieces first), so a skilled cutter may fit pieces a little tighter. Metres are rounded up to 0.1 m and yards up to 1/8 yd, the way shops cut. Check your pattern's own fabric chart, and nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .fc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .fc .panel { padding: 16px; }
+  .fc h3 { font-size: 16px; margin: 0 0 10px; }
+  .fc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .fc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .fc .fc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .fc input, .fc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .fc input[type="checkbox"] { width: auto; }
+  .fc input:focus, .fc select:focus { border-color: var(--accent); outline: none; }
+  .fc .fc-u { max-width: 240px; margin-bottom: 10px; }
+  .fc-head, .fc-pr { display: grid; grid-template-columns: 1fr 1fr 70px 44px; gap: 8px; align-items: center; }
+  .fc-head { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .fc-pr { margin-bottom: 8px; }
+  .fc button { font: inherit; min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .fc .fc-add, .fc .fc-copy { border-color: var(--accent); color: var(--accent); }
+  .fc .fc-pr button { padding: 0; }
+  .fc-small, .fc-fine, .fc-alt, .fc-say { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+  .fc-big { font-size: 24px; font-weight: 700; margin: 0; }
+  .fc-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .fc-fig svg { width: 100%; height: auto; max-height: 360px; margin-top: 12px; }
+</style>
+
+<script>
+  import { fabricLength, metresRounded, yardsRounded, eighths, CM_PER_IN, CM_PER_YD } from '../../lib/everyday/fabric-calculator';
+  const root = document.querySelector('.fc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 2) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const list = q('fc-pieces');
+  let copyText = '';
+
+  const addRow = (w: string, l: string, c: string) => {
+    const r = document.createElement('div'); r.className = 'fc-pr';
+    for (const [k, v, label] of [['w', w, 'Across the fabric'], ['l', l, 'Along the fabric'], ['c', c, 'How many']]) {
+      const i = document.createElement('input'); i.dataset.p = k; i.value = v; i.inputMode = 'decimal'; i.setAttribute('aria-label', label); i.addEventListener('input', calc); r.append(i);
+    }
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove this piece');
+    x.addEventListener('click', () => { r.remove(); calc(); }); r.append(x);
+    list.append(r);
+  };
+  const rows = () => [...list.querySelectorAll('.fc-pr')].map((r) => {
+    const g = (k: string) => num((r.querySelector(`[data-p="${k}"]`) as HTMLInputElement).value);
+    return { w: g('w'), l: g('l'), qty: g('c') };
+  });
+
+  const svg = (res: ReturnType<typeof fabricLength>, width: number) => {
+    const W = 320, s = W / width, H = Math.max(40, res.rowHeights.reduce((a, b) => a + b, 0) * s);
+    let o = `<svg viewBox="0 0 ${W} ${H + 2}" xmlns="http://www.w3.org/2000/svg"><rect x="0.5" y="0.5" width="${W - 1}" height="${H}" fill="none" stroke="currentColor"/>`;
+    let y = 0;
+    res.rows.forEach((row, i) => {
+      let x = 0;
+      for (const p of row) { o += `<rect x="${(x * s + 1).toFixed(1)}" y="${(y * s + 1).toFixed(1)}" width="${(p.w * s - 1).toFixed(1)}" height="${(p.l * s - 1).toFixed(1)}" fill="currentColor" fill-opacity="0.12" stroke="currentColor" stroke-width="0.8"/>`; x += p.w; }
+      y += res.rowHeights[i];
+    });
+    return o + '</svg>';
+  };
+
+  const calc = () => {
+    const inch = el('units').value === 'in', cm = (v: number) => (inch ? v * CM_PER_IN : v);
+    const main = q('fc-main'), alt = q('fc-alt'), say = q('fc-say'), fig = q('fc-fig');
+    const stop = (m: string) => { main.textContent = ''; alt.textContent = ''; fig.innerHTML = ''; say.textContent = m; copyText = ''; };
+    const pcs = rows().filter((p) => p.w > 0 || p.l > 0 || p.qty > 0);
+    if (pcs.some((p) => !(p.w > 0) || !(p.l > 0) || !(p.qty >= 1))) return stop('Each piece needs an across size, an along size (both more than 0) and a count of 1 or more.');
+    const width = num(el('width').value), seam = num(el('seam').value) || 0, repeat = num(el('repeat').value) || 0, shrink = num(el('shrink').value) || 0, extra = num(el('extra').value) || 0;
+    if (seam < 0 || repeat < 0 || shrink < 0 || extra < 0) return stop('Seam allowance, repeat, shrinkage and spare cannot be negative.');
+    if (shrink > 30) return stop('Shrinkage above 30% looks like a typing slip. Check the figure.');
+    const res = fabricLength(pcs.map((p) => ({ w: cm(p.w), l: cm(p.l), qty: p.qty })), { width: cm(width), seam: cm(seam), repeat: cm(repeat), shrink, extra, turn: el('turn').checked });
+    if (!res.ok) return stop(res.msg);
+    const m = metresRounded(res.total), yd = yardsRounded(res.total);
+    main.textContent = `Buy ${n(m, 1)} m (${eighths(yd)} yd)`;
+    alt.textContent = `Exact: ${n(res.total / 100, 3)} m or ${n(res.total / CM_PER_YD, 3)} yd. ${n(res.total / CM_PER_IN, 1)} in of fabric ${n(cm(width) / CM_PER_IN, 1)} in wide.`;
+    const parts = [`${res.rows.length} ${res.rows.length === 1 ? 'row' : 'rows'} across ${n(res.usableWidth / (inch ? CM_PER_IN : 1), 1)} ${inch ? 'in' : 'cm'} of usable width use ${n(res.laidLength / (inch ? CM_PER_IN : 1), 1)} ${inch ? 'in' : 'cm'}`];
+    if (repeat > 0) parts.push('each row starts on a pattern repeat so motifs line up');
+    if (shrink > 0) parts.push(`divided by ${n(1 - shrink / 100, 3)} for ${n(shrink, 1)}% shrinkage`);
+    if (extra > 0) parts.push(`plus ${n(extra, 1)}% spare`);
+    say.textContent = parts.join('; ') + `. About ${n(res.waste, 0)}% of what you buy is left over.`;
+    fig.innerHTML = svg(res, res.usableWidth);
+    copyText = `Fabric needed: ${n(m, 1)} m (${eighths(yd)} yd), fabric ${n(cm(width), 1)} cm wide.`;
+  };
+  const labels = () => {
+    const u = el('units').value;
+    (q('fc-wl')).textContent = `Fabric width (${u})`; q('fc-sl').textContent = `Seam allowance on each edge (${u})`; q('fc-rl').textContent = `Pattern repeat (${u}, 0 for none)`;
+  };
+  el('units').addEventListener('change', () => {
+    const toIn = el('units').value === 'in', f = (v: string) => { const x = num(v); return Number.isFinite(x) ? String(+(toIn ? x / CM_PER_IN : x * CM_PER_IN).toFixed(2)) : v; };
+    for (const k of ['width', 'seam', 'repeat']) el(k).value = f(el(k).value);
+    list.querySelectorAll('.fc-pr').forEach((r) => ['w', 'l'].forEach((k) => { const i = r.querySelector(`[data-p="${k}"]`) as HTMLInputElement; i.value = f(i.value); }));
+    labels(); calc();
+  });
+  for (const k of ['width', 'seam', 'repeat', 'shrink', 'extra']) el(k).addEventListener('input', calc);
+  el('turn').addEventListener('change', calc);
+  q('fc-add').addEventListener('click', () => { addRow('', '', '1'); calc(); });
+  q('fc-copy').addEventListener('click', async () => { if (copyText) { try { await navigator.clipboard.writeText(copyText); (q('fc-copy')).textContent = 'Copied'; setTimeout(() => (q('fc-copy').textContent = 'Copy result'), 1500); } catch { /* clipboard blocked */ } } });
+  const reset = () => {
+    el('units').value = 'cm'; el('width').value = '112'; el('seam').value = '0'; el('repeat').value = '0'; el('shrink').value = '0'; el('extra').value = '0'; el('turn').checked = false;
+    list.innerHTML = ''; addRow('50', '60', '4'); labels(); calc();
+  };
+  q('fc-reset').addEventListener('click', reset);
+  reset();
+</script>

@@ -1,0 +1,242 @@
+---
+// #T1825 SPH simulator: 2D dam break, 1D Sod tube and a self-gravitating Lane-Emden star by smoothed-particle hydrodynamics.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax sp">
+  <div class="ax-card">
+    <h2>Problem</h2>
+    <div class="ax-seg sp-mode" role="group" aria-label="Problem"><button type="button" data-m="dam" aria-pressed="true">Dam break (2D water)</button><button type="button" data-m="sod" aria-pressed="false">Sod tube (1D gas)</button><button type="button" data-m="star" aria-pressed="false">Polytrope star (3D gravity)</button></div>
+    <div class="ax-grid" style="margin-top:10px">
+      <div class="sp-dam sp-set"><div class="ax-grid">
+        <label>Particles across the column <input class="sp-dnw" inputmode="numeric" /></label>
+        <label>Column height / width <input class="sp-dh" inputmode="decimal" /></label>
+        <label>Tank length / column width <input class="sp-dl" inputmode="decimal" /></label>
+        <label>Artificial viscosity α <input class="sp-dal" inputmode="decimal" /></label>
+        <label>Run to T = t√(g/a) <input class="sp-dt" inputmode="decimal" /></label>
+        <label>Colour by <select class="sp-dcol"><option value="speed">speed</option><option value="p">pressure</option></select></label>
+      </div></div>
+      <div class="sp-sod sp-set" hidden><div class="ax-grid">
+        <label>Particles on the left half <input class="sp-snl" inputmode="numeric" /></label>
+        <label>γ <input class="sp-sg" inputmode="decimal" /></label>
+        <label>Viscosity α (β = 2α) <input class="sp-sal" inputmode="decimal" /></label>
+        <label>Artificial conduction αᵤ <input class="sp-sau" inputmode="decimal" /></label>
+        <label>Smoothing factor η <input class="sp-seta" inputmode="decimal" /></label>
+        <label>Run to time <input class="sp-st" inputmode="decimal" /></label>
+      </div></div>
+      <div class="sp-star sp-set" hidden><div class="ax-grid">
+        <label>Polytropic index n <input class="sp-pn" inputmode="decimal" /></label>
+        <label>Particles (about) <input class="sp-pN" inputmode="numeric" /></label>
+        <label>Damping rate <input class="sp-pd" inputmode="decimal" /></label>
+        <label>Smoothing factor η <input class="sp-peta" inputmode="decimal" /></label>
+        <label>Run to time (G = M = R = 1) <input class="sp-pt" inputmode="decimal" /></label>
+        <label>Start from <select class="sp-pst"><option value="1">a rough Lane-Emden shape</option><option value="0">a uniform ball</option></select></label>
+      </div></div>
+      <label class="sp-kernrow">Kernel <select class="sp-kern"></select></label>
+    </div>
+    <p class="ax-help sp-help"></p>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small sp-run">Run again</button><button type="button" class="btn secondary small sp-stop" hidden>Stop</button><span class="ax-help sp-prog" aria-live="polite"></span></div>
+    <p class="ax-err sp-err" hidden></p>
+  </div>
+
+  <div class="ax-card sp-res">
+    <h2>Result</h2>
+    <p class="ax-big sp-big"></p>
+    <dl class="ax-facts sp-facts"></dl>
+    <p class="ax-help sp-note"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="sp-t1">Particles</h2>
+    <canvas class="ax-fig sp-fa"></canvas>
+    <p class="ax-help sp-ha"></p>
+    <div class="sp-more">
+      <canvas class="ax-fig sp-fb" style="margin-top:10px"></canvas><canvas class="ax-fig sp-fc" style="margin-top:10px"></canvas><canvas class="ax-fig sp-fd" style="margin-top:10px"></canvas>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn secondary small sp-copy">Copy result</button><button type="button" class="btn secondary small sp-csv">Download data (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as S from '../../lib/sci/sph-simulator';
+  import * as ST from '../../lib/sci/shock-tube';
+  import { chartFigure, OKABE_ITO } from '../../lib/sci/plot';
+  import { sig, num, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sp')!;
+  const q = <E extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as E;
+  const inp = (c: string) => q<HTMLInputElement>(c);
+  const sel = (c: string) => q<HTMLSelectElement>(c);
+  type Mode = 'dam' | 'sod' | 'star';
+  let mode: Mode = 'dam', job = 0, raf = 0;
+  const kernels = Object.values(S.KERNELS);
+  sel('.sp-kern').replaceChildren(...kernels.map((k) => { const o = document.createElement('option'); o.value = k.id; o.textContent = k.name; return o; }));
+  const fmt = (x: number, n = 4) => (Number.isFinite(x) ? sig(x, n) : 'n/a');
+  const err = (m: string) => { q('.sp-err').textContent = m; q('.sp-err').hidden = !m; return !!m; };
+  const fact = (k: string, v: string, sm = '') => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; };
+  const CW = () => Math.max(300, Math.min(900, root.clientWidth - 40));
+  const half = () => (root.clientWidth > 760 ? Math.floor((CW() - 12) / 2) : CW());
+  let figs: (Figure | undefined)[] = [], report: Section[] = [], copyText = '', csvText = '';
+  const show = (id: string, f: Figure | undefined, i: number) => { figs[i] = f; if (f) paint(q<HTMLCanvasElement>(id), f); };
+
+  const HELP: Record<Mode, string> = {
+    dam: 'A column of water collapses in a tank (the classic Martin and Moyce experiment). Water is a weakly compressible fluid with a Tait equation of state, the walls are fixed particles that push back, and Monaghan artificial viscosity keeps the flow stable. Colours show the speed (dark is fast).',
+    sod: 'The Sod shock tube with equal-mass particles: dense gas on the left, thin gas on the right. Particles are closer where the gas is dense. The exact solution from the Riemann problem is drawn as a line. Viscosity captures the shock, conduction smooths the contact.',
+    star: 'A ball of gas held together by its own gravity, with pressure P = Kρ^(1+1/n). A damping force lets it settle into equilibrium, which is the Lane-Emden polytrope drawn as a line. Gravity is a direct sum over all pairs with spline softening, so more than about 1500 particles gets slow.',
+  };
+
+  // ---- animation of a stepping simulation in time-boxed chunks
+  function loop(step: () => boolean, draw: (final: boolean) => void, label: () => string) {
+    const id = ++job; cancelAnimationFrame(raf); q('.sp-run').hidden = true; q('.sp-stop').hidden = false;
+    let last = 0;
+    const tick = (ts: number) => {
+      if (id !== job) return;
+      const t0 = performance.now(); let done = false;
+      while (!done && performance.now() - t0 < 24) done = step();
+      q('.sp-prog').textContent = done ? '' : label();
+      if (done || ts - last > 140) { last = ts; draw(done); }
+      if (!done) raf = requestAnimationFrame(tick); else { q('.sp-run').hidden = false; q('.sp-stop').hidden = true; }
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  q('.sp-stop').addEventListener('click', () => { job++; cancelAnimationFrame(raf); q('.sp-run').hidden = false; q('.sp-stop').hidden = true; q('.sp-prog').textContent = 'Stopped.'; });
+
+  // ---- dam break
+  const COLS = ['#d7e8f6', '#9ecae1', '#5aa0cf', '#2a71b0', '#0b3d7a'];
+  const colour = (t: number) => { const x = Math.max(0, Math.min(1, t)) * (COLS.length - 1), i = Math.min(COLS.length - 2, Math.floor(x)); const a = COLS[i], b = COLS[i + 1], f = x - i; const c = (s: string, k: number) => parseInt(s.slice(1 + 2 * k, 3 + 2 * k), 16); return `rgb(${[0, 1, 2].map((k) => Math.round(c(a, k) + f * (c(b, k) - c(a, k)))).join(',')})`; };
+  function particleFigure(db: S.DamBreak, by: string): Figure {
+    const snap = db.snapshot(), w = CW(), padB = 22, scale = (w - 20) / (db.L + 6 * db.dp), h = Math.round((db.Ht + 4 * db.dp) * scale + padB + 10);
+    const vmax = Math.sqrt(2 * db.g * db.H), pmax = db.rho0 * db.g * db.H;
+    return { w, h, alt: `Dam break particles at T = ${db.T.toFixed(2)}`, draw(ctx, W, Hh, pal) {
+      ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, Hh);
+      const X = (x: number) => 10 + (x + 3 * db.dp) * scale, Y = (y: number) => Hh - padB - (y + 2 * db.dp) * scale, r = Math.max(1.2, 0.5 * db.dp * scale * 1.05);
+      for (let i = 0; i < snap.n; i++) { ctx.fillStyle = snap.wall[i] ? pal.muted : colour(by === 'p' ? snap.p[i] / (1.5 * pmax) : snap.speed[i] / vmax); ctx.beginPath(); ctx.arc(X(snap.x[i]), Y(snap.y[i]), r, 0, 6.2832); ctx.fill(); }
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`T = ${db.T.toFixed(2)}   ${by === 'p' ? 'pressure 0 to 1.5 ρgH' : 'speed 0 to ' + vmax.toFixed(1) + ' m/s'} (light to dark)`, 10, Hh - 6);
+    } };
+  }
+  let dam: S.DamBreak | null = null;
+  function runDam() {
+    const nw = Math.round(num(inp('.sp-dnw').value)), hr = num(inp('.sp-dh').value), tr = num(inp('.sp-dl').value), al = num(inp('.sp-dal').value), T = num(inp('.sp-dt').value);
+    if (!(nw >= 4 && nw <= 30)) return err('Particles across the column: a whole number from 4 to 30.');
+    if (!(hr >= 0.5 && hr <= 4)) return err('Column height / width: from 0.5 to 4.');
+    if (!(tr >= 1.5 && tr <= 8)) return err('Tank length / column width: from 1.5 to 8.');
+    if (!(al >= 0 && al <= 1)) return err('Viscosity α: from 0 to 1 (0.1 is typical).');
+    if (!(T > 0 && T <= 10)) return err('Run to T: above 0 and at most 10.');
+    err('');
+    const db = (dam = new S.DamBreak({ nw, heightRatio: hr, tankRatio: tr, alpha: al, kernel: sel('.sp-kern').value as S.KernelId }));
+    const by = sel('.sp-dcol').value;
+    const render = (final: boolean) => {
+      show('.sp-fa', particleFigure(db, by), 0);
+      const e = db.energies(), z = db.frontPos() / db.a;
+      q('.sp-big').textContent = `Front at Z/a = ${fmt(z, 3)} at T = ${fmt(db.T, 3)}`;
+      q('.sp-facts').replaceChildren(fact('Particles', String(db.n), `${db.nFluid} water, ${db.n - db.nFluid} wall`), fact('Time', `${fmt(db.t, 4)} s`, 'real time for a = 1 m column'), fact('Kinetic energy', `${fmt(e.ek, 4)} J/m`, 'per metre of tank width'), fact('Potential energy', `${fmt(e.ep, 4)} J/m`, 'relative to the floor'), fact('Sound speed used', `${fmt(db.c0, 3)} m/s`, '10 × 2√(gH): keeps density changes to a few percent'), fact('Time steps', String(db.steps), `dt = ${fmt(db.dt(), 3)} s`));
+      const ritter = (T0: number) => 1 + 2 * Math.sqrt(db.H / db.a) * T0;
+      const pts = db.front.map((f) => ({ T: f.t * Math.sqrt(db.g / db.a), z: f.z / db.a }));
+      const Tm = Math.max(0.5, db.T);
+      const f2 = chartFigure({ w: half(), h: 250, xLabel: 'T = t √(g/a)', yLabel: 'front Z / a', xMin: 0, yMin: 0, series: [{ name: 'SPH front', x: pts.map((p) => p.T), y: pts.map((p) => p.z), mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'dry-bed (Ritter) limit', x: [0, Tm], y: [1, ritter(Tm)], mode: 'line', color: '#555555', dash: [5, 3], width: 1.4 }, { name: 'tank end', x: [0, Tm], y: [tr, tr], mode: 'line', color: OKABE_ITO[1], dash: [2, 3], width: 1.2 }], legend: 'below', yMax: tr * 1.15 }, 'Position of the leading edge of the water against dimensionless time');
+      show('.sp-fb', f2, 1);
+      const en = db.energy, f3 = chartFigure({ w: half(), h: 250, xLabel: 'T = t √(g/a)', yLabel: 'energy (J per m)', xMin: 0, series: [{ name: 'kinetic', x: en.map((e) => e.t * Math.sqrt(db.g / db.a)), y: en.map((e) => e.ek), mode: 'line', color: OKABE_ITO[1], width: 2 }, { name: 'potential', x: en.map((e) => e.t * Math.sqrt(db.g / db.a)), y: en.map((e) => e.ep), mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'total', x: en.map((e) => e.t * Math.sqrt(db.g / db.a)), y: en.map((e) => e.ek + e.ep), mode: 'line', color: '#000000', width: 1.4 }], legend: 'below' }, 'Kinetic, potential and total energy of the water');
+      show('.sp-fc', f3, 2);
+      if (final || true) {
+        q('.sp-note').textContent = db.contained() ? 'The front runs out at a speed below the dry-bed limit 2√(gH) because the column is finite and the water is also pulled down. It then hits the far wall. The total energy only falls (viscosity and wall impacts).' : 'Some water left the tank: the run is not reliable. Use more particles or a smaller viscosity.';
+        copyText = `SPH dam break: ${nw} particles across a column of width a, height ${hr}a, tank ${tr}a long, alpha ${al}, ${S.KERNELS[sel('.sp-kern').value as S.KernelId].name}\nT = ${fmt(db.T, 4)}, front Z/a = ${fmt(z, 4)}, ${db.n} particles, ${db.steps} steps\nKinetic ${fmt(e.ek, 4)} J/m, potential ${fmt(e.ep, 4)} J/m`;
+        const s = db.snapshot(); csvText = csv([['x_m', 'y_m', 'speed_m_s', 'pressure_Pa', 'wall'], ...Array.from({ length: s.n }, (_, i) => [s.x[i], s.y[i], s.speed[i], s.p[i], s.wall[i]])]);
+        report = [{ title: 'Setup', facts: [['Particles', `${db.n} (${db.nFluid} water)`], ['Column', `${db.a} m wide, ${db.H} m high`], ['Tank length', `${db.L} m`], ['α, kernel', `${al}, ${S.KERNELS[sel('.sp-kern').value as S.KernelId].name}`], ['Time', `T = ${fmt(db.T, 4)}`]] }, { title: 'Particles', figure: figs[0]! }, { title: 'Front position', figure: f2 }, { title: 'Energy', figure: f3 }];
+      }
+    };
+    loop(() => { db.step(); return db.T >= T || !db.contained(); }, render, () => `Running: T = ${db.T.toFixed(2)} of ${T}`);
+  }
+
+  // ---- Sod tube
+  function runSod() {
+    const nl = Math.round(num(inp('.sp-snl').value)), g = num(inp('.sp-sg').value), al = num(inp('.sp-sal').value), au = num(inp('.sp-sau').value), eta = num(inp('.sp-seta').value), tEnd = num(inp('.sp-st').value);
+    if (!(nl >= 40 && nl <= 1200)) return err('Particles on the left half: from 40 to 1200.');
+    if (!(g > 1 && g <= 3)) return err('γ: above 1 and at most 3 (1.4 for air).');
+    if (!(al >= 0 && al <= 3)) return err('Viscosity α: from 0 to 3 (1 is the classic value; 0 lets the shock oscillate).');
+    if (!(au >= 0 && au <= 3)) return err('Conduction αᵤ: from 0 to 3.');
+    if (!(eta >= 1 && eta <= 2)) return err('Smoothing factor η: from 1 to 2 (1.2 is typical).');
+    if (!(tEnd > 0 && tEnd <= 0.5)) return err('Run to time: above 0 and at most 0.5 (a wave reaches the ends of the 0 to 1 tube soon after 0.25).');
+    err('');
+    const kid = sel('.sp-kern').value as S.KernelId, sim = new S.SodSph({ nLeft: nl, gamma: g, alpha: al, conduction: au, eta, kernel: kid, tEnd });
+    const ex = ST.exactRiemann({ rho: 1, u: 0, p: 1 }, { rho: 0.125, u: 0, p: 0.1 }, g);
+    const render = (final: boolean) => {
+      const pr = sim.profile(), t = sim.t, xf = Array.from({ length: 501 }, (_, i) => i / 500), pe = ST.exactProfile(ex, xf, 0.5, t), pe2 = ST.exactProfile(ex, pr.x, 0.5, t);
+      const e1 = t > 0 ? ST.l1Error(pr.rho, pe2.map((s) => s.rho)) : 0, e2 = t > 0 ? ST.l1Error(pr.v, pe2.map((s) => s.u)) : 0;
+      q('.sp-big').textContent = `Mean density error ${fmt(e1, 3)} against the exact solution`;
+      q('.sp-facts').replaceChildren(fact('Particles', String(sim.n), `${sim.n - sim.fixed.reduce((a, b) => a + b, 0)} free, the rest frozen padding`), fact('Time', fmt(t, 4), `${sim.steps} steps`), fact('Mean velocity error', fmt(e2, 3), 'against the exact solution'), fact('Highest density', fmt(Math.max(...pr.rho), 4), 'exact peak is 1; overshoot means ringing'));
+      const labs = ['density ρ', 'velocity u', 'pressure p', 'internal energy e'], ks = ['rho', 'v', 'p', 'u'] as const, ek = ['rho', 'u', 'p', 'e'] as const;
+      ks.forEach((k, i) => {
+        const exv = pe.map((s, j) => (ek[i] === 'e' ? ST.exactEnergy(ex, t > 0 ? (xf[j] - 0.5) / t : 0, s) : (s as any)[ek[i]]));
+        show(['.sp-fa', '.sp-fb', '.sp-fc', '.sp-fd'][i], chartFigure({ w: half(), h: 250, xLabel: 'position x', yLabel: labs[i], series: [{ name: 'SPH particles', x: pr.x, y: (pr as any)[k], mode: 'points', marker: 'circle', size: 2.2, color: OKABE_ITO[0] }, { name: 'exact', x: xf, y: exv, mode: 'line', color: '#000000', width: 1.3 }], legend: i === 0 ? 'inside' : 'none' }, `${labs[i]} at t = ${fmt(t, 3)}`), i);
+      });
+      q('.sp-note').textContent = 'The exact curve is the Riemann solution (shock-tube tool). Ripples at the contact and at the head of the rarefaction are the usual SPH signature: the density is a smoothed sum, so a sharp jump is spread over a few smoothing lengths.';
+      copyText = `SPH Sod tube: ${nl} particles on the left half, gamma ${g}, alpha ${al}, conduction ${au}, eta ${eta}, ${S.KERNELS[kid].name}\nt = ${fmt(t, 4)}: mean density error ${fmt(e1, 3)}, velocity error ${fmt(e2, 3)}`;
+      csvText = csv([['x', 'rho', 'v', 'p', 'e', 'rho_exact', 'v_exact', 'p_exact'], ...pr.x.map((x, i) => [x, pr.rho[i], pr.v[i], pr.p[i], pr.u[i], pe2[i].rho, pe2[i].u, pe2[i].p])]);
+      report = [{ title: 'Setup', facts: [['Particles', `${sim.n}`], ['γ, α, αᵤ, η', `${g}, ${al}, ${au}, ${eta}`], ['Kernel', S.KERNELS[kid].name], ['Time', fmt(t, 4)], ['Mean density error', fmt(e1, 3)]] }, ...labs.map((l, i) => ({ title: l, figure: figs[i]! }))];
+    };
+    loop(() => { sim.step(); return sim.done; }, render, () => `Running: t = ${sim.t.toFixed(3)} of ${tEnd}`);
+  }
+
+  // ---- polytrope star
+  function runStar() {
+    const n = num(inp('.sp-pn').value), N = Math.round(num(inp('.sp-pN').value)), damp = num(inp('.sp-pd').value), eta = num(inp('.sp-peta').value), tEnd = num(inp('.sp-pt').value);
+    if (!(n >= 0.5 && n <= 4)) return err('Polytropic index n: from 0.5 to 4 (1 is a simple star, 1.5 a convective one, 3 a Sun-like one).');
+    if (!(N >= 100 && N <= 2000)) return err('Particles: from 100 to 2000.');
+    if (!(damp >= 0 && damp <= 20)) return err('Damping rate: from 0 (no damping, the star rings) to 20.');
+    if (!(eta >= 1 && eta <= 2)) return err('Smoothing factor η: from 1 to 2.');
+    if (!(tEnd > 0 && tEnd <= 50)) return err('Run to time: above 0 and at most 50 (one free-fall time is about 1).');
+    err('');
+    const sim = new S.PolytropeStar({ n, N, eta, damping: damp, tEnd, relaxedStart: sel('.sp-pst').value === '1' });
+    const render = (final: boolean) => {
+      const d = sim.diagnostics(), rad = sim.radial(), sc = sim.sc, le = sim.le;
+      q('.sp-big').textContent = `Central density is ${fmt(d.rhocRatio * 100, 4)} % of the Lane-Emden value`;
+      q('.sp-facts').replaceChildren(fact('Particles', String(sim.N)), fact('Time', fmt(sim.t, 4), `${sim.steps} steps`), fact('Virial ratio −nW/(3U)', fmt(d.virial, 4), 'equals 1 for a star in equilibrium'), fact('Gravitational energy W', fmt(d.w, 4), `Lane-Emden: ${fmt(sc.W, 4)}`), fact('Kinetic energy', fmt(d.ek, 3), 'should fall to 0 as it settles'), fact('Radius with 95 % of mass', fmt(sim.radius95(), 4), `Lane-Emden: ${fmt(sc.radiusOfMassFraction(0.95), 4)}`), fact('ρ_c / mean density', fmt(le.rhoRatio, 5), 'Lane-Emden value for this n'));
+      const rr = Array.from({ length: 121 }, (_, i) => i / 120);
+      show('.sp-fa', chartFigure({ w: half(), h: 270, xLabel: 'radius r / R', yLabel: 'density ρ', xMin: 0, xMax: 1.3, yMin: 0, series: [{ name: 'SPH particles', x: Array.from(rad.r), y: Array.from(rad.rho), mode: 'points', marker: 'circle', size: 2, color: OKABE_ITO[0] }, { name: 'Lane-Emden', x: rr, y: rr.map((r) => sc.rho(r)), mode: 'line', color: '#000000', width: 1.5 }], legend: 'inside' }, 'Density against radius for the SPH star and the Lane-Emden polytrope'), 0);
+      const h = sim.hist;
+      show('.sp-fb', chartFigure({ w: half(), h: 270, xLabel: 'time', yLabel: 'ratio', yMin: 0, series: [{ name: 'virial ratio', x: h.map((p) => p.t), y: h.map((p) => p.virial), mode: 'line', color: OKABE_ITO[0], width: 2 }, { name: 'ρ_c / Lane-Emden', x: h.map((p) => p.t), y: h.map((p) => p.rhoc), mode: 'line', color: OKABE_ITO[1], width: 2 }, { name: 'target', x: [0, Math.max(sim.t, 1e-3)], y: [1, 1], mode: 'line', color: '#555555', dash: [4, 3], width: 1.2 }], legend: 'below' }, 'Virial ratio and central density against time'), 1);
+      show('.sp-fc', chartFigure({ w: half(), h: 270, xLabel: 'time', yLabel: 'energy', series: [{ name: 'kinetic', x: h.map((p) => p.t), y: h.map((p) => p.ek), mode: 'line', color: OKABE_ITO[1], width: 2 }, { name: 'thermal', x: h.map((p) => p.t), y: h.map((p) => p.u), mode: 'line', color: OKABE_ITO[2], width: 2 }, { name: 'gravitational', x: h.map((p) => p.t), y: h.map((p) => p.w), mode: 'line', color: OKABE_ITO[0], width: 2 }], legend: 'below' }, 'Kinetic, thermal and gravitational energy against time'), 2);
+      const sl = (() => { const x: number[] = [], y: number[] = []; for (let i = 0; i < sim.N; i++) if (Math.abs(sim.pos[i * 3 + 2]) < 0.15) { x.push(sim.pos[i * 3]); y.push(sim.pos[i * 3 + 1]); } return { x, y }; })();
+      show('.sp-fd', chartFigure({ w: half(), h: 270, xLabel: 'x / R', yLabel: 'y / R', xMin: -1.3, xMax: 1.3, yMin: -1.3, yMax: 1.3, series: [{ name: 'slice |z| < 0.15 R', x: sl.x, y: sl.y, mode: 'points', marker: 'circle', size: 2.4, color: OKABE_ITO[2] }], legend: 'below' }, 'Slice through the star'), 3);
+      q('.sp-note').textContent = 'Mass and radius are 1 and G = 1, so the free-fall time is about 1. A good SPH star has a virial ratio near 1 and a central density within a few percent of the polytrope; the surface is always a little ragged because the density sum is cut off there. Gravity is softened with the same spline kernel, which keeps close pairs from flinging each other apart.';
+      copyText = `SPH polytrope: n = ${n}, ${sim.N} particles, eta ${eta}, damping ${damp}, t = ${fmt(sim.t, 4)}\nVirial ratio ${fmt(d.virial, 4)}, W = ${fmt(d.w, 4)} (Lane-Emden ${fmt(sc.W, 4)}), central density ${fmt(d.rhocRatio * 100, 4)} % of the polytrope`;
+      csvText = csv([['r', 'rho', 'rho_LaneEmden'], ...Array.from(rad.r).map((r, i) => [r, rad.rho[i], sc.rho(r)])]);
+      report = [{ title: 'Setup', facts: [['n, particles', `${n}, ${sim.N}`], ['η, damping', `${eta}, ${damp}`], ['Time', fmt(sim.t, 4)], ['Virial ratio', fmt(d.virial, 4)], ['Central density vs Lane-Emden', `${fmt(d.rhocRatio * 100, 4)} %`]] }, { title: 'Density profile', figure: figs[0]! }, { title: 'Virial ratio', figure: figs[1]! }, { title: 'Energies', figure: figs[2]! }, { title: 'Slice', figure: figs[3]! }];
+      void final;
+    };
+    loop(() => { sim.step(); return sim.done; }, render, () => `Running: t = ${sim.t.toFixed(2)} of ${tEnd}`);
+  }
+
+  const compute = () => { try { mode === 'dam' ? runDam() : mode === 'sod' ? runSod() : runStar(); } catch (e) { err('Something went wrong with these numbers. Try the defaults again.'); q('.sp-run').hidden = false; q('.sp-stop').hidden = true; } };
+  const DEF: Record<string, string> = { '.sp-dnw': '12', '.sp-dh': '2', '.sp-dl': '4', '.sp-dal': '0.1', '.sp-dt': '3', '.sp-snl': '200', '.sp-sg': '1.4', '.sp-sal': '1', '.sp-sau': '1', '.sp-seta': '1.2', '.sp-st': '0.2', '.sp-pn': '1', '.sp-pN': '600', '.sp-pd': '2', '.sp-peta': '1.2', '.sp-pt': '5' };
+  Object.entries(DEF).forEach(([c, v]) => { inp(c).value = v; });
+  const setMode = (m: Mode) => {
+    mode = m; root.querySelectorAll<HTMLButtonElement>('.sp-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    (['dam', 'sod', 'star'] as Mode[]).forEach((k) => { q('.sp-' + k).hidden = k !== m; });
+    q('.sp-kernrow').hidden = m === 'star'; q('.sp-help').textContent = HELP[m]; job++; cancelAnimationFrame(raf);
+    q('.sp-t1').textContent = m === 'dam' ? 'Water particles' : m === 'sod' ? 'Profiles at the final time' : 'Density profile';
+    q('.sp-more').hidden = false; q('.sp-fd').hidden = m === 'dam'; q('.sp-ha').textContent = m === 'dam' ? 'Each dot is a particle; grey dots are the fixed wall particles. Below: how far the front has run, and the energy balance.' : m === 'sod' ? 'Dots are SPH particles, lines are the exact solution.' : 'Dots are SPH particles (all of them), the line is the Lane-Emden polytrope.';
+    figs = []; compute();
+  };
+  root.querySelectorAll<HTMLButtonElement>('.sp-mode button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m as Mode)));
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(compute, 600); };
+  root.querySelectorAll('.sp-set input, .sp-set select, .sp-kern').forEach((el) => el.addEventListener('input', later));
+  q('.sp-run').addEventListener('click', compute);
+  q('.sp-csv').addEventListener('click', () => save(new Blob([csvText], { type: 'text/csv' }), 'sph-simulator.csv', 'text/csv'));
+  q('.sp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.sp-copy').textContent = 'Copied'; } catch { q('.sp-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.sp-copy').textContent = 'Copy result'; }, 1500); });
+  document.addEventListener('fibub:theme', () => { ['.sp-fa', '.sp-fb', '.sp-fc', '.sp-fd'].forEach((c, i) => figs[i] && paint(q<HTMLCanvasElement>(c), figs[i]!)); });
+  wireDownloads(q('.dl'), () => ({ title: 'SPH simulator', subtitle: copyText.split('\n')[0] ?? '', file: 'sph-simulator', sections: report }));
+  setMode('dam');
+</script>
+
+<style is:inline>
+  .sp .sp-big { margin: 0 0 12px; }
+  .sp .sp-facts { margin-bottom: 12px; }
+  .sp .sp-set { grid-column: 1 / -1; }
+  .sp .sp-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 761px) { .sp .sp-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp .sp-more canvas { margin-top: 0 !important; } }
+  .sp [hidden] { display: none !important; }
+</style>

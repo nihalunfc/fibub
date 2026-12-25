@@ -46,6 +46,27 @@ export default async (check) => {
   const hp = henon(1.4, 0.3, 0, 0, 2000);
   check('chaos: Hénon attractor in its known box', !hp.escaped && hp.x.every((x) => x > -1.3 && x < 1.3) && hp.y.every((y) => Math.abs(y) < 0.4));
   check('chaos: Hénon with a = 2 escapes', henon(2, 0.3, 0, 0, 1000).escaped);
+  // New with the article on the hybrid logistic-tent map (ETASR 16(5) 39249, doi:10.48084/etasr.20165, CC BY 4.0).
+  // The paper reports 0.9932 bits/iteration for the logistic map at r = 4 and 1.9524 for its hybrid map at
+  // r = 4, mu = 2, averaged over five starting values. In bits, the logistic value is exactly 1 (ln 2 nats).
+  const BITS = (nats) => nats / Math.LN2;
+  const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute, unlike this file's relative near()
+  const SEEDS = [0.2, 0.31, 0.4567, 0.618, 0.77];
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  check('chaos: logistic λ(4) is 1 bit per iteration from 200,000 steps', abs(BITS(lyapunov1(logistic, 4, 0.2, 200000, 1000)), 1, 5e-4));
+  const HYB = 'mod(4*x*(1-x) + 2*min(x, 1-x), 1)';
+  const hyb = parseMap(HYB), dHyb = (x) => 4 * (1 - 2 * x) + (x < 0.5 ? 2 : -2);
+  const lamHyb = mean(SEEDS.map((x0) => BITS(lyapunov1(hyb, 0, x0, 200000, 1000, dHyb))));
+  check(`chaos: hybrid logistic-tent map λ is 1.952 bits per iteration (${lamHyb.toFixed(4)}), the paper's 1.9524`, abs(lamHyb, 1.9524, 4e-3));
+  check('chaos: hybrid map λ stays under log2 of its largest derivative, 6', lamHyb < Math.log2(6));
+  // The four rejected readings of the paper's equation must each stay far from 1.9524, so the identification is unambiguous.
+  const REJECTED = ['mod(0.5*4*x*(1-x) + 0.5*2*min(x, 1-x), 1)', 'mod(4*x*(1-x)/4 + 2*min(x, 1-x)/2, 1)', 'mod(4*x*(1-x) + 2*x, 1)', 'mod(4*x*(1-x) * 2*min(x, 1-x), 1)'];
+  for (const src of REJECTED) {
+    const l = mean(SEEDS.map((x0) => BITS(lyapunov1(parseMap(src), 0, x0, 50000, 1000))));
+    check(`chaos: rejected candidate ${src} is more than 0.4 bits from 1.9524 (λ = ${l.toFixed(3)})`, !(Math.abs(l - 1.9524) < 0.4));
+  }
+  // The formula reader's new modulo and floor follow the mathematical convention, not JavaScript's truncating %.
+  check('chaos: mod(-0.2, 1) is 0.8 and floor(-0.5) is -1 in a typed map', abs(parseMap('mod(x, 1)')(-0.2, 0), 0.8, 1e-12) && parseMap('floor(x)')(-0.5, 0) === -1);
   const p = project([1, 2, 3], Math.PI / 2, 0);
   check('chaos: 3D view rotation', near(p[0], -2, 1e-12) && near(p[1], 3, 1e-12) && near(p[2], 1, 1e-12));
 };

@@ -1,0 +1,85 @@
+---
+// #T1979 Word frequency counter
+---
+<div class="tool-ui wfc">
+  <section class="panel">
+    <label>Paste your text <textarea class="wfc-in" rows="9" spellcheck="false" placeholder="Paste or type your text here"></textarea></label>
+    <div class="wfc-opts">
+      <label>Count <select data-k="n"><option value="1">single words</option><option value="2">2-word phrases</option><option value="3">3-word phrases</option></select></label>
+      <label>Sort by <select data-k="sort"><option value="count">Most used first</option><option value="alpha">A to Z</option><option value="length">Longest first</option></select></label>
+      <label>Shortest word <select data-k="minLen"><option value="1">any length</option><option value="2">2 letters</option><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option></select></label>
+      <label>Seen at least <select data-k="minCount"><option value="1">1 time</option><option value="2">2 times</option><option value="3">3 times</option><option value="5">5 times</option></select></label>
+      <label>Rows to show <select data-k="top"><option value="10">10</option><option value="25" selected>25</option><option value="100">100</option><option value="100000">All</option></select></label>
+    </div>
+    <div class="wfc-ck">
+      <label><input type="checkbox" data-k="stop" /> Leave out common words (the, and, of ...)</label>
+      <label><input type="checkbox" data-k="numbers" checked /> Count numbers</label>
+      <label><input type="checkbox" data-k="matchCase" /> Treat Apple and apple as different</label>
+    </div>
+  </section>
+  <section class="panel wfc-sum" aria-live="polite"></section>
+  <section class="panel">
+    <div class="wfc-wrap"><table class="wfc-tbl"><thead><tr><th>#</th><th>Word or phrase</th><th>Count</th><th>% of words</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p class="wfc-empty"></p>
+    <div class="wfc-btns"><button type="button" class="wfc-csv">Download CSV</button> <button type="button" class="wfc-copy">Copy table</button></div>
+  </section>
+  <p class="wfc-small">Percent is the count divided by all the words in your text. Phrases never run across a full stop or a new line. Your text stays in this page.</p>
+</div>
+
+<style is:inline>
+  .wfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wfc .panel { padding: 16px; }
+  .wfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wfc textarea, .wfc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; box-sizing: border-box; }
+  .wfc textarea { width: 100%; }
+  .wfc textarea:focus, .wfc select:focus { border-color: var(--accent); outline: none; }
+  .wfc-opts { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+  .wfc-ck { display: grid; gap: 4px; }
+  .wfc .wfc-ck label { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 40px; }
+  .wfc input[type="checkbox"] { width: 22px; height: 22px; }
+  .wfc-sum p { margin: 4px 0; overflow-wrap: anywhere; }
+  .wfc-big { font-size: 18px; font-weight: 700; }
+  .wfc-wrap { overflow-x: auto; }
+  .wfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .wfc-tbl th, .wfc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .wfc-bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 4px; vertical-align: middle; }
+  .wfc button { font: inherit; font-size: 15px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .wfc-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .wfc-empty, .wfc-small { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+</style>
+
+<script>
+  import { count, sortRows, toCsv, type Options, type Sort, type Row } from '../../lib/everyday/word-frequency-counter';
+  const root = document.querySelector('.wfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const inp = root.querySelector('.wfc-in') as HTMLTextAreaElement;
+  inp.value = 'The cat sat on the mat. The dog sat on the log. A cat and a dog sat together, and the mat was warm.';
+  let all: Row[] = [], shown: Row[] = [];
+  const opts = (): Options => ({ n: Number(el('n').value) as 1 | 2 | 3, stop: el('stop').checked, minLen: Number(el('minLen').value), numbers: el('numbers').checked, matchCase: el('matchCase').checked, minCount: Number(el('minCount').value) });
+  const render = () => {
+    const c = count(inp.value, opts());
+    all = sortRows(c.rows, el('sort').value as Sort); shown = all.slice(0, Number(el('top').value));
+    const sum = root.querySelector('.wfc-sum') as HTMLElement; sum.innerHTML = '';
+    const p = (t: string, cls = '') => { const e = document.createElement('p'); if (cls) e.className = cls; e.textContent = t; sum.append(e); };
+    p(`${c.total.toLocaleString('en')} word${c.total === 1 ? '' : 's'} · ${c.uniqueWords.toLocaleString('en')} different`, 'wfc-big');
+    if (c.total) p(`${all.length.toLocaleString('en')} row${all.length === 1 ? '' : 's'} after your filters${shown.length < all.length ? `, showing ${shown.length}` : ''}.`);
+    else p('Paste some text above to count its words.');
+    const tb = root.querySelector('.wfc-tbl tbody') as HTMLElement; tb.innerHTML = '';
+    const max = shown.length ? Math.max(...shown.map((r) => r.count)) : 1;
+    shown.forEach((r, i) => {
+      const tr = document.createElement('tr');
+      for (const t of [String(i + 1), r.phrase, String(r.count), r.pct.toFixed(2) + '%']) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
+      const td = document.createElement('td'); const b = document.createElement('span'); b.className = 'wfc-bar'; b.style.width = Math.max(4, Math.round((r.count / max) * 80)) + 'px'; td.append(b); tr.append(td); tb.append(tr);
+    });
+    (root.querySelector('.wfc-empty') as HTMLElement).textContent = c.total && !shown.length ? 'Nothing matches your filters. Try "1 time" or a shorter minimum length.' : '';
+  };
+  inp.addEventListener('input', render);
+  root.querySelectorAll('select, input[type=checkbox]').forEach((e) => e.addEventListener('change', render));
+  root.querySelector('.wfc-csv')!.addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([toCsv(all)], { type: 'text/csv' })); a.download = 'word-frequency.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+  root.querySelector('.wfc-copy')!.addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    try { await navigator.clipboard.writeText(shown.map((r) => `${r.phrase}\t${r.count}\t${r.pct}%`).join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy table'), 1500);
+  });
+  render();
+</script>

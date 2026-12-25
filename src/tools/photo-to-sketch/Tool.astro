@@ -1,0 +1,114 @@
+---
+// #T1591 Photo to sketch
+import { EFFECTS } from '../../lib/gaps/photo-to-sketch';
+---
+<div class="tool-ui pts">
+  <label class="pts-drop">Choose a photo <input class="pts-file" type="file" accept="image/*" /></label>
+  <p class="pts-msg" role="status" aria-live="polite">Your photo stays on your device. Nothing is uploaded.</p>
+  <div class="pts-work" hidden>
+    <div class="pts-stage">
+      <canvas class="pts-cv" aria-label="Sketch preview"></canvas>
+      <p class="pts-dims pts-out"></p>
+    </div>
+    <div class="pts-side">
+      <section class="panel">
+        <h3>Effect</h3>
+        <div class="pts-effects">{EFFECTS.map((e, i) => <button type="button" data-fx={e.id} class={i === 0 ? 'on' : ''} aria-pressed={i === 0 ? 'true' : 'false'}>{e.label}</button>)}</div>
+        <p class="pts-help pts-fxhelp">{EFFECTS[0].help}</p>
+      </section>
+      <section class="panel">
+        <h3>Adjust</h3>
+        <label class="pts-sl">Strength <output data-o="strength">50</output><input type="range" data-p="strength" min="10" max="100" value="50" /></label>
+        <p class="pts-help">How dark the pencil or charcoal lines are. For cartoon, more colour steps.</p>
+        <label class="pts-sl">Blur <output data-o="blur">8</output><input type="range" data-p="blur" min="1" max="30" value="8" /></label>
+        <p class="pts-help">Bigger blur gives broader, softer shading.</p>
+        <label class="pts-sl">Edge threshold <output data-o="threshold">30</output><input type="range" data-p="threshold" min="5" max="120" value="30" /></label>
+        <p class="pts-help">Higher keeps only the strongest edges. Used by line art, charcoal and cartoon.</p>
+        <label class="pts-chk"><input type="checkbox" class="pts-orig" /> Show the original photo</label>
+      </section>
+      <section class="panel">
+        <h3>Save</h3>
+        <label class="pts-f">Format
+          <select class="pts-fmt"><option value="image/png">PNG (no loss)</option><option value="image/jpeg">JPG (small file)</option></select>
+        </label>
+        <button type="button" class="pts-dl">Download sketch</button>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .pts { margin-bottom: 32px; display: grid; gap: 10px; }
+  .pts-drop { display: grid; gap: 6px; padding: 14px; border: 2px dashed var(--line); border-radius: 12px; font-size: 15px; color: var(--ink); }
+  .pts-msg, .pts-help, .pts-dims { font-size: 13px; color: var(--muted); margin: 4px 0; }
+  .pts-work { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 900px) { .pts-work { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } .pts-stage { position: sticky; top: 8px; } }
+  .pts-cv { width: 100%; max-height: 70vh; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  .pts-side { display: grid; gap: 10px; min-width: 0; }
+  .pts .panel { padding: 12px; min-width: 0; }
+  .pts h3 { font-size: 15px; margin: 0 0 6px; }
+  .pts-effects { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pts button { font: inherit; font-size: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pts button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .pts-sl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; color: var(--ink); margin: 6px 0 0; align-items: center; }
+  .pts-sl input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); min-height: 28px; }
+  .pts-sl output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pts-chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; min-height: 44px; }
+  .pts-f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin: 8px 0; }
+  .pts-f select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; box-sizing: border-box; }
+</style>
+
+<script>
+  import { applyEffect, fitSize, EFFECTS, DEFAULT_OPTS } from '../../lib/gaps/photo-to-sketch';
+  import type { Effect, Opts } from '../../lib/gaps/photo-to-sketch';
+  const root = document.querySelector('.pts') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const fileIn = $<HTMLInputElement>('.pts-file'), work = $<HTMLElement>('.pts-work'), msg = $<HTMLElement>('.pts-msg'), cv = $<HTMLCanvasElement>('.pts-cv'), dims = $<HTMLElement>('.pts-dims');
+  const orig = $<HTMLInputElement>('.pts-orig'), fmt = $<HTMLSelectElement>('.pts-fmt'), fxHelp = $<HTMLElement>('.pts-fxhelp');
+  const sliders = [...root.querySelectorAll<HTMLInputElement>('[data-p]')];
+  let effect: Effect = 'pencil', name = 'photo', src: ImageData | null = null, raf = 0;
+  const opts = (): Opts => { const o: Opts = { ...DEFAULT_OPTS }; sliders.forEach((s) => { (o as any)[s.dataset.p!] = +s.value; }); return o; };
+  function draw() {
+    raf = 0; if (!src) return;
+    cv.width = src.width; cv.height = src.height;
+    const ctx = cv.getContext('2d')!;
+    if (orig.checked) { ctx.putImageData(src, 0, 0); return; }
+    const out = applyEffect(effect, src.data, src.width, src.height, opts());
+    ctx.putImageData(new ImageData(out, src.width, src.height), 0, 0);
+  }
+  const later = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  fileIn.addEventListener('change', async () => {
+    const f = fileIn.files?.[0]; if (!f) return;
+    name = f.name.replace(/\.[^.]+$/, '') || 'photo';
+    try {
+      const bmp = await createImageBitmap(f);
+      const { w, h } = fitSize(bmp.width, bmp.height, 2000);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true })!;
+      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bmp, 0, 0, w, h);
+      src = x.getImageData(0, 0, w, h);
+      work.hidden = false; msg.textContent = 'Your photo stays on your device. Nothing is uploaded.';
+      dims.textContent = `${w} x ${h} pixels` + (bmp.width > w ? ' (made smaller so it stays quick)' : '');
+      draw();
+    } catch { msg.textContent = 'Sorry, that file could not be opened as a picture. Try a JPG, PNG or WebP.'; }
+  });
+  root.querySelectorAll<HTMLButtonElement>('[data-fx]').forEach((b) => b.addEventListener('click', () => {
+    effect = b.dataset.fx as Effect;
+    root.querySelectorAll('[data-fx]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+    fxHelp.textContent = EFFECTS.find((e) => e.id === effect)!.help;
+    orig.checked = false; later();
+  }));
+  sliders.forEach((s) => s.addEventListener('input', () => { $<HTMLOutputElement>(`[data-o="${s.dataset.p}"]`).textContent = s.value; orig.checked = false; later(); }));
+  orig.addEventListener('change', later);
+  $<HTMLButtonElement>('.pts-dl').addEventListener('click', () => {
+    if (!src) return;
+    const wasOrig = orig.checked; orig.checked = false; draw();
+    const type = fmt.value, ext = type === 'image/png' ? 'png' : 'jpg';
+    cv.toBlob((b) => {
+      if (!b) return;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name}-sketch.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      orig.checked = wasOrig; if (wasOrig) draw();
+    }, type, 0.92);
+  });
+</script>

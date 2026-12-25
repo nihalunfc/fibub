@@ -1,0 +1,28 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/expense-tracker.ts';
+
+const e = (id, date, amount, category, note = '', method = 'Cash') => ({ id, date, amount, category, note, method });
+const list = [e(1, '2026-12-01', 12.5, 'Food', 'lunch'), e(2, '2026-12-03', 0.1, 'Food', 'sweet'), e(3, '2026-12-03', 0.2, 'Food'), e(4, '2026-12-05', 40, 'Transport', 'bus pass', 'Card'), e(5, '2026-11-30', 99, 'Bills')];
+eq(L.parseAmount('1,234.50'), 1234.5, 'parse 1,234.50');
+eq(L.parseAmount('12,5'), 12.5, 'parse decimal comma');
+eq(L.parseAmount('-3'), null, 'negative is not an amount');
+eq(L.parseAmount('1.234'), null, 'three decimals is not an amount');
+ok(L.validDate('2026-02-28') && !L.validDate('2026-02-30') && !L.validDate('26-1-1'), 'dates are checked');
+const dec = L.filterExpenses(list, { month: '2026-12' });
+eq(dec.length, 4, 'month filter keeps December');
+eq(L.totalCents(dec), 5280, '12.50 + 0.10 + 0.20 + 40 = 52.80 with no drift');
+const cats = L.byCategory(dec);
+eq(cats.map((c) => [c.category, c.cents, c.count]), [['Transport', 4000, 1], ['Food', 1280, 3]], 'totals per category, biggest first');
+eq(L.filterExpenses(list, { q: 'BUS' }).map((x) => x.id), [4], 'search is case-insensitive');
+eq(L.filterExpenses(list, { category: 'Food' })[0].id, 3, 'newest first, later id first on a tie');
+const bs = L.budgetStatus(cats, { Food: 10, Transport: 50, Fun: 20 });
+eq(bs.find((b) => b.category === 'Food').over, true, 'Food 12.80 against 10 is over');
+eq(bs.find((b) => b.category === 'Transport').near, true, 'Transport 40 of 50 is 80 percent: near');
+eq(bs.find((b) => b.category === 'Fun').spent, 0, 'a budget with no spending shows 0 spent');
+const csv = L.toCsv([e(1, '2026-12-01', 5, 'Food', 'tea, "chai"'), e(2, '2026-12-02', 3, 'Other', '=SUM(A1)')]);
+ok(csv.includes('"tea, ""chai"""') && csv.includes("'=SUM(A1)"), 'CSV quotes commas and quotes, and guards formulas');
+const back = L.parseCsv(csv);
+eq(back.rows.map((r) => [r.date, r.amount, r.note]), [['2026-12-01', 5, 'tea, "chai"'], ['2026-12-02', 3, '=SUM(A1)']], 'CSV round trip');
+const bad = L.parseCsv('Date,Amount\n2026-13-01,5\n2026-12-01,abc\n2026-12-02,7');
+eq([bad.rows.length, bad.errors.length], [1, 2], 'bad rows are listed, good rows kept');
+eq(L.monthsIn(list), ['2026-12', '2026-11'], 'months newest first');

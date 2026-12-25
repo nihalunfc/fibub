@@ -30,4 +30,9 @@ export default async (check) => {
   check('temporal: too little change gives infinite Ne', neTemporal(loci, 20, 20, 5).Ne === Infinity);
   // Missing third allele is filled in: 0.5 + 0.3 → adds 0.2.
   check('temporal: remainder allele', lociFromRows([{ locus: 'X', x: 0.5, y: 0.4 }, { locus: 'X', x: 0.3, y: 0.3 }])[0].x.length === 3);
+  // New with the mhorr gazelle article (Dominguez et al. 2026): 25 males and 62 females; Ne 13.2 from inbreeding.
+  rel('mhorr 25 males 62 females', neSexRatio(25, 62), 71.26436781609195);
+  rel('mhorr 1 male 4 females', neSexRatio(1, 4), 3.2);
+  rel('mhorr family size back to Ne 13.2', neFamily(87, (4 * 87 - 2) / 13.2 - 2), 13.2);
+  rel('mhorr F after 8.72 generations at Ne 13.2', 1 - (1 - 1 / (2 * 13.2)) ** 8.72, 0.28589221670115994, 1e-9);
 };

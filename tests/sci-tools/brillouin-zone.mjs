@@ -1,7 +1,7 @@
 // #963 Brillouin zone viewer. Reference values from SciPy's Voronoi and ConvexHull (Qhull) applied to the
 // reciprocal lattice points, an independent construction of the Wigner-Seitz cell.
 import * as Z from '../../src/lib/sci/phbz.ts';
-export default async (check) => {
+export default async (check, h) => {
   const near = (a, b, tol) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(b));
   const cell3 = (k, p) => { const A = Z.primitive(k, p), r = Z.reciprocal(A); return { ...Z.wsCell3(r.B), B: r.B, vol: r.vol }; };
   // Vertex and face counts and volume against Qhull: sc cube, fcc truncated octahedron, bcc rhombic dodecahedron,
@@ -31,4 +31,22 @@ export default async (check) => {
   { const A = Z.primitive('oblique', { a: 3, b: 4, gamma: 105 }), { B } = Z.reciprocal(A); check('bz: oblique lattice has 6 Voronoi-relevant vectors', Z.relevant([B[0], B[1]], 4).length === 6); }
   check('bz: fcc reciprocal has 14 relevant vectors, sc 6', Z.relevant(Z.reciprocal(Z.primitive('fcc', { a: 4 })).B, 3).length === 14 && Z.relevant(Z.reciprocal(Z.primitive('sc', { a: 4 })).B, 3).length === 6);
   check('bz: impossible triclinic angles are caught', !Z.tricValid(30, 30, 90) && Z.tricValid(80, 95, 105));
+  // Rutile RuO2 cell used in /blog/discoveries/ruo2-quantum-oscillation-areas-brillouin-zone-ceiling/
+  // (a = 4.4968 Å, c = 3.1049 Å from Phys. Rev. X, doi:10.1103/5js8-2hj8, Appendix C). The (001) section area sets
+  // the 20.45 kT ceiling on any closed single-zone orbit for the field along c.
+  {
+    const A = Z.primitive('tet', { a: 4.4968, c: 3.1049 }), { B, vol } = Z.reciprocal(A), C = Z.wsCell3(B);
+    h.rel('bz: rutile RuO2 cell volume 62.7848 Å³', vol, 62.7848, 1e-6);
+    h.rel('bz: rutile RuO2 zone volume 3.95080 Å⁻³', C.volume, 3.9508, 1e-5);
+    check('bz: rutile RuO2 zone is a box (6 faces, 8 corners, 12 edges)', C.faces.length === 6 && C.vertices.length === 8 && C.edges.length === 12);
+    const hs = Object.fromEntries(Z.highSym('tet').map(([n, f]) => [n, Z.norm(Z.toCart(B, f))]));
+    h.near('bz: rutile RuO2 Γ-X 0.69863 Å⁻¹', hs.X, 0.69863, 5e-6);
+    h.near('bz: rutile RuO2 Γ-M 0.98801 Å⁻¹', hs.M, 0.98801, 5e-6);
+    h.near('bz: rutile RuO2 Γ-Z 1.01182 Å⁻¹', hs.Z, 1.01182, 5e-6);
+    const S = Z.wsCell2(Z.reciprocal(Z.primitive('square', { a: 4.4968 })).B[0], Z.reciprocal(Z.primitive('square', { a: 4.4968 })).B[1]);
+    h.near('bz: rutile (001) zone section area 1.952327 Å⁻²', S.area, 1.952327, 2e-6);
+    const K = ((2 * Math.PI * 1.602176634e-19) / 1.054571817e-34) * 1e-20; // Å⁻² per tesla
+    h.rel('bz: Onsager ceiling for H‖[001] is 20452 T', S.area / K, 20452, 5e-5);
+    h.rel('bz: 8950 T encloses 0.8544 Å⁻², 43.8 % of the section', (K * 8950) / S.area, 0.4376, 2e-4);
+  }
 };

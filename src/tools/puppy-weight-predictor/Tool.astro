@@ -1,0 +1,92 @@
+---
+// #T1848 Puppy weight predictor
+import { CLASSES } from '../../lib/everyday/puppy-weight-predictor';
+---
+<div class="tool-ui pwp">
+  <section class="panel">
+    <div class="pwp-row">
+      <label>Weight unit
+        <select data-k="u"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select>
+      </label>
+      <label>Puppy's weight now <input data-k="w" inputmode="decimal" value="15" /></label>
+      <label>Age in weeks <input data-k="wk" inputmode="numeric" value="12" /></label>
+      <label>Expected adult size
+        <select data-k="c">{CLASSES.map((c) => <option value={c.id} selected={c.id === 'medium'}>{c.name}</option>)}</select>
+      </label>
+    </div>
+    <p class="pwp-small">Not sure of the size? Look up the breed, or the parents' weights, and pick the nearest class. Mixed breed: use the DNA test result or your vet's guess.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="pwp-big pwp-adult"></p>
+    <p class="pwp-range"></p>
+    <p class="pwp-work"></p>
+    <p class="pwp-sizeword"></p>
+    <svg class="pwp-svg" viewBox="0 0 320 170" role="img" aria-label="Growth curve of the puppy's weight with today's point"></svg>
+    <p class="pwp-small">The line is the typical growth curve for the class you picked, scaled to the estimate. The dot is your puppy now.</p>
+    <ul class="pwp-future"></ul>
+    <button type="button" class="pwp-copy">Copy result</button>
+  </section>
+  <p class="pwp-fine">An estimate, not veterinary advice: growth varies by breed, litter and food. Ask your vet to check your puppy's weight and body condition. The growth bands are fibub's rule-of-thumb version of commonly published puppy growth guides, not re-checked against an official table. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pwp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pwp .panel { padding: 16px; }
+  .pwp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pwp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .pwp input, .pwp select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pwp input:focus, .pwp select:focus { border-color: var(--accent); outline: none; }
+  .pwp p { margin: 4px 0; overflow-wrap: anywhere; }
+  .pwp-big { font-size: 26px; font-weight: 700; }
+  .pwp-small, .pwp-work, .pwp-fine, .pwp-range { color: var(--muted); font-size: 14px; }
+  .pwp-svg { width: 100%; height: auto; font: 11px system-ui, sans-serif; }
+  .pwp-future { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+  .pwp button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-top: 8px; }
+</style>
+
+<script>
+  import { predict, fractionAt, classForKg, cls, WEEKS } from '../../lib/everyday/puppy-weight-predictor';
+  const root = document.querySelector('.pwp') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const svg = q('pwp-svg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (tag: string, a: Record<string, string>, text?: string) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text) e.textContent = text; svg.append(e); };
+  let summary = '';
+  const draw = (id: string, adult: number, weeks: number, w: number, u: string) => {
+    svg.innerHTML = '';
+    const L = 36, R = 310, T = 10, B = 140, maxW = 104, top = adult * 1.1;
+    const X = (x: number) => L + (x / maxW) * (R - L), Y = (y: number) => B - (y / top) * (B - T);
+    add('line', { x1: String(L), x2: String(R), y1: String(B), y2: String(B), stroke: 'currentColor', 'stroke-opacity': '.4' });
+    add('line', { x1: String(L), x2: String(L), y1: String(T), y2: String(B), stroke: 'currentColor', 'stroke-opacity': '.4' });
+    let d = ''; for (let x = 8; x <= maxW; x += 2) d += `${d ? 'L' : 'M'}${X(x).toFixed(1)} ${Y(adult * fractionAt(id, x)).toFixed(1)}`;
+    add('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': '2' });
+    add('circle', { cx: String(X(Math.min(weeks, maxW))), cy: String(Y(w)), r: '5', fill: 'var(--ink)' });
+    for (const x of [8, 26, 52, 78, 104]) add('text', { x: String(X(x)), y: '156', 'text-anchor': 'middle', fill: 'currentColor' }, String(x));
+    add('text', { x: String((L + R) / 2), y: '168', 'text-anchor': 'middle', fill: 'currentColor' }, 'Age in weeks');
+    add('text', { x: String(L - 4), y: String(Y(adult) + 4), 'text-anchor': 'end', fill: 'currentColor' }, n(adult, 0) + ' ' + u);
+  };
+  const calc = () => {
+    const u = el('u').value, w = num(el('w').value), wk = num(el('wk').value), id = el('c').value;
+    const clear = (m: string) => { for (const c of ['pwp-adult', 'pwp-range', 'pwp-work', 'pwp-sizeword']) q(c).textContent = ''; q('pwp-future').innerHTML = ''; svg.innerHTML = ''; q('pwp-range').textContent = m; summary = ''; };
+    if (!Number.isFinite(w) || w <= 0) return clear('Type the puppy\'s weight (a number more than 0).');
+    if (!Number.isFinite(wk) || wk < 8) return clear('This works from 8 weeks old. Type the age in weeks (8 or more). Younger puppies grow too fast and unevenly to predict.');
+    if (wk > 104) return clear('Over 2 years old, a dog is usually fully grown. Its weight now is about its adult weight.');
+    const p = predict(id, wk, w)!;
+    q('pwp-adult').textContent = `Adult weight about ${n(p.adult, 0)} ${u}`;
+    q('pwp-range').textContent = `Likely range ${n(p.low, 0)} to ${n(p.high, 0)} ${u} (plus or minus 15%)`;
+    q('pwp-work').textContent = `Working: at ${n(wk, 0)} weeks a ${cls(id).id} puppy has reached about ${n(p.fraction * 100, 0)}% of its adult weight, so ${n(w, 1)} / ${n(p.fraction, 2)} = ${n(p.adult, 1)} ${u}.`;
+    const kg = u === 'lb' ? p.adult * 0.45359237 : p.adult, real = classForKg(kg);
+    q('pwp-sizeword').textContent = real === id ? '' : `Note: that estimate falls in the ${real} class, not ${id}. Try the ${real} class for a better guess.`;
+    const fut = q('pwp-future'); fut.innerHTML = '';
+    for (const x of [26, 52]) if (x > wk) { const li = document.createElement('li'); li.textContent = `At ${x} weeks (${x === 26 ? '6 months' : '1 year'}): about ${n(p.adult * fractionAt(id, x), 0)} ${u}`; fut.append(li); }
+    draw(id, p.adult, wk, w, u);
+    summary = `Puppy now ${n(w, 1)} ${u} at ${n(wk, 0)} weeks: adult weight about ${n(p.adult, 0)} ${u} (range ${n(p.low, 0)} to ${n(p.high, 0)}). An estimate, not vet advice.`;
+  };
+  root.addEventListener('input', calc);
+  q('pwp-copy').addEventListener('click', () => { if (summary) navigator.clipboard?.writeText(summary); });
+  void WEEKS;
+  calc();
+</script>

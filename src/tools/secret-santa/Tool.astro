@@ -1,0 +1,147 @@
+---
+// #T1454 Secret Santa. Logic in src/lib/gaps/secret-santa.ts.
+---
+<div class="tool-ui st">
+  <section class="panel st-recv" hidden aria-live="polite">
+    <h3 class="st-rh"></h3>
+    <p class="st-big"></p>
+    <p class="st-rn"></p>
+  </section>
+  <div class="st-main">
+    <section class="panel">
+      <label>Names (one per line, or separated by commas)
+        <textarea class="st-names" rows="6" spellcheck="false">Asha
+Ben
+Cleo
+Dan
+Eli</textarea>
+      </label>
+      <label>People who should not get each other (one pair per line, like Asha + Ben)
+        <textarea class="st-ex" rows="3" spellcheck="false" placeholder="Asha + Ben"></textarea>
+      </label>
+      <p class="st-hint">Couples or housemates usually buy for each other anyway. Each pair is blocked both ways.</p>
+      <div class="st-row">
+        <label>Budget <input class="st-bud" placeholder="for example $20" /></label>
+        <label>Date or note <input class="st-note" placeholder="for example Party on Dec 20" /></label>
+      </div>
+      <div class="st-btns"><button type="button" class="st-go">Draw names</button></div>
+      <p class="st-err" aria-live="polite"></p>
+    </section>
+    <section class="panel st-out" hidden>
+      <h3>The draw is done</h3>
+      <p class="st-hint">Nobody gets themselves. Nothing is saved or sent anywhere. Pick how to share the results. If you want to stay surprised, do not open the organiser view.</p>
+      <div class="st-tabs" role="tablist">
+        <button type="button" role="tab" data-t="pass" aria-selected="true">Pass the screen round</button>
+        <button type="button" role="tab" data-t="links" aria-selected="false">Private links</button>
+        <button type="button" role="tab" data-t="org" aria-selected="false">Organiser list</button>
+      </div>
+      <div class="st-pane" data-p="pass">
+        <p class="st-pass-who"></p>
+        <p class="st-big st-pass-res" hidden></p>
+        <div class="st-btns"><button type="button" class="st-show">Show me who I give to</button><button type="button" class="st-next" hidden>Hide and pass on</button></div>
+      </div>
+      <div class="st-pane" data-p="links" hidden>
+        <p class="st-hint">Send each person only their own link. The answer is mixed into the part of the link after the # sign, which never goes to a server, and you will not see it unless you open a link. This hides the answer from a quick glance. It is not strong secrecy, so do not use it for anything serious.</p>
+        <ul class="st-links"></ul>
+      </div>
+      <div class="st-pane st-org" data-p="org" hidden>
+        <p class="st-orgnote"></p>
+        <table class="st-tbl"><thead><tr><th>Gives a gift</th><th>to</th></tr></thead><tbody></tbody></table>
+        <div class="st-btns st-noprint"><button type="button" class="st-print">Print</button><button type="button" class="st-copy">Copy list</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<style is:inline>
+  .st { display: grid; gap: 14px; margin-bottom: 32px; }
+  .st .panel { padding: 16px; display: grid; gap: 12px; }
+  .st h3 { font-size: 16px; margin: 0; }
+  .st label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .st textarea, .st input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .st-main { display: grid; gap: 14px; }
+  .st-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .st-hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .st-err { color: #b3261e; margin: 0; font-size: 14px; }
+  .st button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .st-btns, .st-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .st-tabs button[aria-selected=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .st-big { font-size: 24px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .st-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .st-links li { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+  .st-tbl { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .st-tbl th, .st-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .st-pane { display: grid; gap: 12px; }
+  .st-main[hidden], .st-pane[hidden], .st-out[hidden], .st-recv[hidden], .st-big[hidden], .st-next[hidden] { display: none; }
+  @media print { body * { visibility: hidden; } .st-org, .st-org * { visibility: visible; } .st-org { position: absolute; left: 0; top: 0; width: 100%; } .st-noprint { display: none; } }
+</style>
+
+<script>
+  import { parseNames, duplicateNames, parseExclusions, draw, encodeNote, decodeNote } from '../../lib/gaps/secret-santa';
+  const root = document.querySelector('.st') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const val = (c: string) => (q(c) as HTMLInputElement).value;
+  let names: string[] = []; let result: number[] = []; let who = 0;
+  const budgetNote = () => [val('st-bud').trim() && 'Budget: ' + val('st-bud').trim(), val('st-note').trim()].filter(Boolean).join('. ');
+
+  // Opened from a private link: show only that person's answer.
+  const note = decodeNote(location.hash);
+  if (note) {
+    q('st-main').hidden = true;
+    const r = q('st-recv'); r.hidden = false;
+    q('st-rh').textContent = 'Hi ' + note.giver + ', you are the Secret Santa for';
+    q('st-big').textContent = note.receiver;
+    q('st-rn').textContent = [note.budget && 'Budget: ' + note.budget, note.note].filter(Boolean).join('. ');
+  }
+
+  const showTab = (t: string) => {
+    root.querySelectorAll('.st-tabs button').forEach((b) => b.setAttribute('aria-selected', String((b as HTMLElement).dataset.t === t)));
+    root.querySelectorAll('.st-pane').forEach((p) => ((p as HTMLElement).hidden = (p as HTMLElement).dataset.p !== t));
+  };
+  const showWho = () => {
+    q('st-pass-who').textContent = who < names.length ? 'Pass the screen to ' + names[who] + ', then tap the button. Others, look away.' : 'Everyone has seen their person. Happy gifting!';
+    q('st-pass-res').hidden = true; q('st-next').hidden = true; q('st-show').hidden = who >= names.length;
+  };
+  const build = () => {
+    const err = q('st-err'); err.textContent = '';
+    const text = val('st-names');
+    const dups = duplicateNames(text);
+    names = parseNames(text);
+    if (dups.length) { err.textContent = 'Each name must be different. Repeated: ' + dups.join(', ') + '.'; return; }
+    if (names.length < 3) { err.textContent = 'Add at least 3 names.'; return; }
+    const ex = parseExclusions(val('st-ex'), names);
+    if (ex.unknown.length) { err.textContent = 'Not in the names list: ' + ex.unknown.join(', ') + '.'; return; }
+    const r = draw(names.length, ex.pairs);
+    if (!r) { err.textContent = 'No fair draw is possible with those exclusions. Remove a pair and try again.'; return; }
+    result = r; who = 0;
+    q('st-out').hidden = false;
+    // links
+    const base = location.origin + location.pathname;
+    const ul = q('st-links'); ul.textContent = '';
+    names.forEach((n, i) => {
+      const url = base + '#' + encodeNote({ giver: n, receiver: names[result[i]], budget: val('st-bud').trim(), note: val('st-note').trim() });
+      const li = document.createElement('li');
+      const s = document.createElement('span'); s.textContent = n; li.appendChild(s);
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Copy link for ' + n; b.dataset.url = url; b.className = 'st-cl'; li.appendChild(b);
+      ul.appendChild(li);
+    });
+    // organiser
+    q('st-orgnote').textContent = budgetNote();
+    const tb = q("st-tbl").querySelector('tbody')!; tb.textContent = '';
+    names.forEach((n, i) => { const tr = document.createElement('tr'); const a = document.createElement('td'); a.textContent = n; const b = document.createElement('td'); b.textContent = names[result[i]]; tr.append(a, b); tb.appendChild(tr); });
+    showTab('pass'); showWho();
+  };
+  root.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const tab = t.closest('.st-tabs button') as HTMLElement | null;
+    if (t.closest('.st-go')) build();
+    else if (tab) showTab(tab.dataset.t!);
+    else if (t.closest('.st-show')) {
+      const r = q('st-pass-res'); r.textContent = names[result[who]] + (budgetNote() ? ' (' + budgetNote() + ')' : ''); r.hidden = false;
+      q('st-show').hidden = true; q('st-next').hidden = false;
+    } else if (t.closest('.st-next')) { who++; showWho(); }
+    else if (t.closest('.st-cl')) { navigator.clipboard?.writeText((t.closest('.st-cl') as HTMLElement).dataset.url!); t.textContent = 'Copied'; }
+    else if (t.closest('.st-print')) window.print();
+    else if (t.closest('.st-copy')) navigator.clipboard?.writeText(names.map((n, i) => n + ' -> ' + names[result[i]]).join('\n'));
+  });
+</script>

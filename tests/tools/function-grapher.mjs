@@ -90,6 +90,21 @@ export default async ({ page, check, BASE, OUT, readFileSync }) => {
   check((await txt('.fg-err')).includes('must be larger'), 'grapher: surface range message');
   await page.click(R + '.fg-mode button[data-m="2d"]'); await page.waitForTimeout(300);
   check(await page.isVisible(R + '.fg-kp') && await page.isHidden(R + '.fg-3d'), 'grapher: back to curves');
+  // ?eq= prefill and Copy link.
+  { await page.goto(`${BASE}/science/function-grapher/?eq=y%3Dx%5E2&eq=y%3D2x%2B3%3Br%3D2`); await page.waitForTimeout(900);
+    const ins = await page.$$eval(R + '.fg-in', (e) => e.map((x) => x.value));
+    check(ins.join('|') === 'y=x^2|y=2x+3|r=2', `grapher: ?eq= with repeats and ; fills three rows (${ins})`);
+    check((await txt('.fg-kt')).includes('Crossing'), 'grapher: prefilled curves are drawn (key points found)');
+    await page.goto(`${BASE}/science/function-grapher/?eq=z%3Dsin(x)*cos(y)`); await page.waitForTimeout(900);
+    check((await page.inputValue(R + '.fg-z')) === 'sin(x)*cos(y)' && (await page.isVisible(R + '.fg-3d')), 'grapher: ?eq=z=... opens the 3D surface');
+    await page.goto(`${BASE}/science/function-grapher/?eq=${'x%2B'.repeat(400)}1`); await page.waitForTimeout(600);
+    check((await page.inputValue(R + '.fg-in')).length === 500, 'grapher: a long ?eq= is cut at 500 characters');
+    await page.goto(`${BASE}/science/function-grapher/?eq=alert(1)`); await page.waitForTimeout(500);
+    check((await page.inputValue(R + '.fg-in')) === 'alert(1)' && !(await page.evaluate(() => !!window.__x)), 'grapher: ?eq= is only text in the box');
+    await page.goto(`${BASE}/science/function-grapher/`); await page.waitForTimeout(600);
+    await page.click(R + '.fg-link'); await page.waitForTimeout(200);
+    check(/eq=y\+%3D\+x%5E3[^&]*&eq=x%5E2%2By%5E2%3D\+?16/.test(page.url()) || page.url().includes('eq='), `grapher: Copy link writes ?eq= (${page.url()})`);
+    check((await txt('.fg-linkmsg')).length > 5, 'grapher: Copy link says what happened'); }
   // Phone screenshot.
   await page.setViewportSize({ width: 375, height: 800 }); await page.selectOption(R + '.fg-ex', 'cubic'); await page.waitForTimeout(500);
   await page.locator(R + '.fg-cv').scrollIntoViewIfNeeded(); await page.screenshot({ path: OUT + 'function-grapher-375.png' });

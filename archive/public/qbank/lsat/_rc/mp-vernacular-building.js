@@ -1,0 +1,33 @@
+// LSAT RC passage (humanities, main point): vernacular architecture. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2805');
+export default {
+  group: 'p2805',
+  passage: { title: 'Passage: buildings without architects', passage: `<p>For most of history, most people lived in houses designed by no one in particular. Farmers, fishers and herders built from what the land supplied, following methods learnt from neighbours, and the results are called vernacular architecture. The term was once used with a hint of condescension, as if such buildings were merely what remained when no real architect was available. Scholars of the past half-century have argued almost the opposite: that these buildings embody a kind of knowledge which trained designers have often lacked, and which they would be wise to study.</p>
+<p>Consider the houses of dry regions, where thick walls of earth absorb the heat of the day and release it slowly at night, so that the interior stays tolerable through great swings of temperature. Builders in such places often placed a courtyard at the centre and a tower that catches the breeze, with no knowledge of thermodynamics beyond the habits of generations. Their rules are not arbitrary. Each reflects a long series of trials in which a house that failed to stay cool, or collapsed in the first heavy rain, was not copied. In this sense a vernacular tradition is the outcome of an immense, unplanned experiment, with results kept in the hands of those who build. The stilted houses of flooded river plains and the turf-roofed huts of cold northern islands tell a similar story, each shaped by hard lessons about water or wind.</p>
+<p>It would be a mistake, however, to treat these buildings as perfect. Many were cramped, many offered poor protection against fire, and traditions sometimes persisted after the conditions that justified them had changed. A steep roof made sense under heavy snow and makes less sense where the climate has warmed. The merit of the vernacular lies not in being flawless but in the process by which it was tested against a particular place, using materials near at hand, and in being understood by those who live there well enough to be repaired without outside help.</p>
+<p>That is why modern architects who borrow from this tradition do best when they borrow the logic and not the look. A glass tower with a decorative clay finish copies the surface and ignores the reasoning, whereas a school that uses thick walls, shaded courtyards and local timber because the site demands them is learning what the older builders knew. The lesson of the vernacular, then, is a method of fitting a building to its place, and the shape of the old houses matters less than the reasons that gave them that shape.</p>` },
+  items: [
+    it('lsat-rcm-26008', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['The value of vernacular architecture lies in the tested, place-based method behind it, which modern designers should borrow rather than its appearance.', 'Vernacular buildings are perfect.', 'Architects should stop designing buildings.', 'Glass towers are always better than earth houses.', 'Roofs should always be steep.'],
+      '<p>The passage defends vernacular building as embodied knowledge, admits its faults, and ends by urging architects to borrow the logic and not the look. {A}. The author denies that these buildings are perfect.</p>'),
+    it('lsat-rcm-26009', 2, 'detail', 'According to the passage, thick earth walls in dry regions help because they',
+      ['absorb the heat of the day and release it slowly at night', 'keep out all sound', 'prevent any rain from falling', 'are cheap to paint', 'carry the breeze to the tower'],
+      '<p>The second paragraph says thick walls "absorb the heat of the day and release it slowly at night". {A}.</p>'),
+    it('lsat-rcm-26010', 3, 'function', 'The author mentions the steep roof primarily to',
+      ['give an example of a tradition that may outlast the conditions that justified it', 'argue that snow should be removed', 'show that all roofs are steep', 'support the claim that vernacular buildings are flawless', 'explain how earth walls store heat'],
+      '<p>The roof "made sense under heavy snow and makes less sense where the climate has warmed" is offered as a case of persistence beyond its reason. {A}.</p>'),
+    it('lsat-rcm-26011', 3, 'attitude', 'The author’s attitude toward vernacular architecture is best described as',
+      ['respectful admiration tempered by recognition of its limits', 'complete dismissal', 'uncritical praise', 'mild boredom', 'suspicion of those who build it'],
+      '<p>The author praises its tested knowledge but says "it would be a mistake to treat these buildings as perfect". {A}.</p>'),
+    it('lsat-rcm-26012', 4, 'inference', 'The passage most strongly supports which one of the following?',
+      ['A building that copies the appearance of a vernacular house without its reasoning may fail to suit its site.', 'No vernacular house was ever repaired.', 'Architects have never learnt from older builders.', 'Courtyards are useful only in cold climates.', 'Local timber should never be used.'],
+      '<p>The last paragraph criticises a glass tower with a clay finish for copying "the surface" and ignoring "the reasoning". {A}.</p>'),
+    it('lsat-rcm-26013', 4, 'organisation', 'Which one of the following best describes the organisation of the passage?',
+      ['A view is introduced and revised, evidence for it is given, a qualification is added, and a lesson for modern builders is drawn.', 'Two buildings are compared in detail.', 'A series of objections is answered one after another.', 'A history of architecture is given in date order.', 'A problem is stated and a solution rejected.'],
+      '<p>Paragraph 1 revises the old low view, paragraph 2 gives the evidence of experiment, paragraph 3 qualifies it, and paragraph 4 draws the lesson. {A}.</p>'),
+    it('lsat-rcm-26014', 5, 'application', 'Which one of the following would the author most likely regard as the best use of the lesson of the vernacular?',
+      ['Designing a clinic with deep eaves, thick walls and local stone because the site is hot, dry and short of other materials.', 'Painting mud-brown colours on a steel building in a cold city.', 'Building tall glass towers in the desert.', 'Copying the shape of a roof in a place that has never had snow.', 'Refusing any new material at all.'],
+      '<p>The author praises borrowing logic: choices made "because the site demands them". {A} does that. The others copy surface or ignore the site.</p>')
+  ],
+};

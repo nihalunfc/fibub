@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/oee-calculator.ts';
+const r = L.oee({ planned: 480, downtime: 60, cycleSec: 30, total: 700, good: 665 });
+near(r.availability, 0.875, 1e-9, 'availability');
+near(r.performance, 5 / 6, 1e-9, 'performance');
+near(r.quality, 0.95, 1e-9, 'quality');
+near(r.oee, 0.875 * (5 / 6) * 0.95, 1e-9, 'OEE');
+near(r.productiveMin + r.downtimeMin + r.speedLossMin + r.qualityLossMin, 480, 1e-9, 'time adds up to planned');
+near(r.speedLossMin, 70, 1e-9, 'speed loss');
+ok(L.biggestLoss(r).startsWith('Performance'), 'biggest loss');
+eq(L.oee({ planned: 0, downtime: 0, cycleSec: 1, total: 1, good: 1 }), null, 'bad input');
+ok(L.oee({ planned: 480, downtime: 480, cycleSec: 30, total: 0, good: 0 }).oee === 0, 'all down');
+const m = L.reliability(720, 4, 20);
+near(m.mtbf, 180, 1e-9, 'MTBF'); near(m.mttr, 5, 1e-9, 'MTTR'); near(m.availability, 180 / 185, 1e-9, 'avail');
+eq(L.reliability(10, 0, 0), null, 'no failures');
+ok(L.verdict(0.9).includes('85%'), 'verdict');

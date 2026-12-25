@@ -1,0 +1,115 @@
+---
+// #T2204 Laundry cost calculator
+import { DRYERS, DEFAULTS as D } from '../../lib/everyday/laundry-cost-calculator';
+---
+<div class="tool-ui lcc">
+  <section class="panel">
+    <h3>Your laundry</h3>
+    <div class="lcc-grid">
+      <label>Loads a week <input data-k="loads" inputmode="decimal" value={D.loads} /></label>
+      <label>Wash temperature
+        <select data-k="temp"><option value="cold">Cold</option><option value="warm" selected>Warm (half the water heated)</option><option value="hot">Hot (all the water heated)</option></select>
+      </label>
+      <label>Water per load (litres) <input data-k="waterL" inputmode="decimal" value={D.waterL} /></label>
+      <label>Washer motor (kWh a load) <input data-k="washKwh" inputmode="decimal" value={D.washKwh} /></label>
+      <label>Water heated by
+        <select data-k="heater"><option value="electric" selected>Electricity</option><option value="gas">Gas</option></select>
+      </label>
+      <label>Heater efficiency (%) <input data-k="eff" inputmode="decimal" value="100" /></label>
+      <label>Drying
+        <select data-k="dryer">{Object.entries(DRYERS).map(([k, v]) => <option value={k} selected={k === 'electric'}>{v.name}</option>)}</select>
+      </label>
+      <label>Dryer energy (kWh a load) <input data-k="dryKwh" inputmode="decimal" value={D.dryKwh} /></label>
+      <label>Loads that use the dryer (%) <input data-k="share" inputmode="decimal" value="100" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Your prices (edit them to match your bills)</h3>
+    <div class="lcc-grid">
+      <label>Money sign <input data-k="cur" value="$" maxlength="4" /></label>
+      <label>Electricity (per kWh) <input data-k="elec" inputmode="decimal" value={D.elec} /></label>
+      <label>Gas (per kWh) <input data-k="gas" inputmode="decimal" value={D.gas} /></label>
+      <label>Water (per 1,000 litres) <input data-k="water" inputmode="decimal" value={D.water} /></label>
+      <label>Detergent and softener (a load) <input data-k="soap" inputmode="decimal" value={D.soap} /></label>
+      <label>Laundromat wash (a load) <input data-k="lmWash" inputmode="decimal" value={D.lmWash} /></label>
+      <label>Laundromat dry (a load) <input data-k="lmDry" inputmode="decimal" value={D.lmDry} /></label>
+    </div>
+  </section>
+  <section class="panel lcc-res" aria-live="polite">
+    <p class="lcc-big"></p>
+    <p class="lcc-sub"></p>
+    <p class="lcc-save"></p>
+    <p class="lcc-lm"></p>
+    <details><summary>Show the working</summary><ol class="lcc-work"></ol></details>
+  </section>
+  <div class="lcc-btns"><button type="button" class="lcc-copy">Copy result</button> <button type="button" class="lcc-reset">Reset</button></div>
+  <p class="lcc-fine">The starting numbers (0.3 kWh for the washer motor, 50 litres a load, 2.5 kWh for a vented electric dryer, 1 kWh for a heat pump dryer, prices) are typical round estimates, not figures from one machine or one country. Check your machine's label or the official source, such as the ENERGY STAR or EU energy label, and your own bills. Water is heated by 35 degrees (15 to 50 C) using 4.186 kJ per kg per degree. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .lcc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .lcc .panel { padding: 16px; }
+  .lcc h3 { font-size: 16px; margin: 0 0 10px; }
+  .lcc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .lcc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .lcc input, .lcc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .lcc input:focus, .lcc select:focus { border-color: var(--accent); outline: none; }
+  .lcc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .lcc-big { font-size: 24px; font-weight: 700; }
+  .lcc-save, .lcc-fine { color: var(--muted); font-size: 13px; }
+  .lcc-save, .lcc-lm { font-size: 15px !important; color: var(--ink) !important; }
+  .lcc-fine { margin: 0; }
+  .lcc-work { font-size: 14px; padding-left: 20px; }
+  .lcc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { DRYERS, DEFAULTS, calc } from '../../lib/everyday/laundry-cost-calculator';
+  import type { DryerId, Temp, In } from '../../lib/everyday/laundry-cost-calculator';
+  const root = document.querySelector('.lcc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const run = () => {
+    const cur = el('cur').value;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const clear = (msg: string) => { q('lcc-big').textContent = ''; q('lcc-sub').textContent = ''; q('lcc-save').textContent = ''; q('lcc-lm').textContent = msg; q('lcc-work').innerHTML = ''; last = ''; };
+    const v = (k: string) => num(el(k).value);
+    const names: [string, string, boolean][] = [['loads', 'Loads a week', false], ['waterL', 'Water per load', true], ['washKwh', 'Washer motor', true], ['eff', 'Heater efficiency', false], ['dryKwh', 'Dryer energy', true], ['share', 'Loads that use the dryer', true], ['elec', 'Electricity price', true], ['gas', 'Gas price', true], ['water', 'Water price', true], ['soap', 'Detergent', true], ['lmWash', 'Laundromat wash', true], ['lmDry', 'Laundromat dry', true]];
+    for (const [k, n, zeroOk] of names) { const x = v(k); if (!Number.isFinite(x) || x < 0 || (!zeroOk && x === 0)) return clear(`${n}: type a number${zeroOk ? ' (0 or more)' : ' more than 0'}.`); }
+    if (v('loads') > 100) return clear('Loads a week: that is more than 100, check the number.');
+    if (v('eff') > 100 || v('share') > 100) return clear('Efficiency and the dryer share are percentages from 0 to 100.');
+    const i: In = { ...DEFAULTS, loads: v('loads'), washKwh: v('washKwh'), waterL: v('waterL'), temp: el('temp').value as Temp, heater: el('heater').value as 'electric' | 'gas', heaterEff: v('eff') / 100, dryer: el('dryer').value as DryerId, dryKwh: v('dryKwh'), dryShare: v('share') / 100, elec: v('elec'), gas: v('gas'), water: v('water'), soap: v('soap'), lmWash: v('lmWash'), lmDry: v('lmDry') };
+    const r = calc(i), L = r.load;
+    q('lcc-big').textContent = `${m(L.total)} a load`;
+    q('lcc-sub').textContent = `${m(r.week)} a week, ${m(r.month)} a month, ${m(r.year)} a year at ${i.loads} loads a week.`;
+    q('lcc-save').textContent = `Wash cold: save ${m(r.coldSave)} a year. Line-dry instead of the dryer: save ${m(r.lineSave)} a year. Both: ${m(r.bothSave)} a year.`;
+    q('lcc-lm').textContent = `At a laundromat the same laundry costs ${m(r.laundromatLoad)} a load, ${m(r.laundromatYear)} a year. ${r.homeVsLaundromat >= 0 ? `Washing at home is ${m(r.homeVsLaundromat)} a year cheaper (before buying or fixing machines).` : `The laundromat would be ${m(-r.homeVsLaundromat)} a year cheaper.`}`;
+    const w = q('lcc-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    add(`Washer motor: ${i.washKwh} kWh × ${i.elec} = ${m(L.motor)}.`);
+    add(`Water heating: ${L.heatKwh.toFixed(2)} kWh of ${i.heater} for ${i.waterL} litres (${el('temp').value}) = ${m(L.heating)}.`);
+    add(`Water: ${i.waterL} litres ÷ 1,000 × ${i.water} = ${m(L.water)}.`);
+    add(`Detergent: ${m(L.soap)}. Dryer: ${m(L.dryer)}.`);
+    add(`Total ${m(L.total)} a load × ${i.loads} loads × 52 weeks = ${m(r.year)} a year.`);
+    last = `Laundry cost: ${m(L.total)} a load, ${m(r.week)} a week, ${m(r.year)} a year. Cold wash saves ${m(r.coldSave)}, line-drying saves ${m(r.lineSave)} a year.`;
+  };
+  el('dryer').addEventListener('change', () => { el('dryKwh').value = String(DRYERS[el('dryer').value as DryerId].kwh); });
+  el('heater').addEventListener('change', () => { el('eff').value = el('heater').value === 'gas' ? '80' : '100'; });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('lcc-reset').addEventListener('click', () => {
+    const d = DEFAULTS;
+    const set: Record<string, string> = { loads: d.loads, temp: d.temp, waterL: d.waterL, washKwh: d.washKwh, heater: d.heater, eff: '100', dryer: d.dryer, dryKwh: d.dryKwh, share: '100', cur: '$', elec: d.elec, gas: d.gas, water: d.water, soap: d.soap, lmWash: d.lmWash, lmDry: d.lmDry } as any;
+    for (const k in set) el(k).value = String(set[k]);
+    run();
+  });
+  const copyBtn = q('lcc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  run();
+</script>

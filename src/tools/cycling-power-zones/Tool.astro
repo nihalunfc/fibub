@@ -1,0 +1,86 @@
+---
+// #T1203 Cycling zones
+---
+<div class="tool-ui cz">
+  <section class="panel">
+    <div class="cz-row">
+      <label>How do you get FTP?
+        <select data-k="how"><option value="20">20-minute test (average power × 0.95)</option><option value="ramp">Ramp test (best 1-minute power × 0.75)</option><option value="ftp">I already know my FTP</option></select>
+      </label>
+      <label><span class="cz-wl">20-minute average power (watts)</span> <input data-k="w" inputmode="decimal" value="240" /></label>
+      <label>Body weight <span class="cz-two"><input data-k="kg" inputmode="decimal" placeholder="Optional" value="70" /><select data-k="wu"><option value="kg">kg</option><option value="lb">lb</option></select></span></label>
+      <label>Threshold heart rate (bpm, optional) <input data-k="hr" inputmode="numeric" placeholder="e.g. 165" /></label>
+    </div>
+    <p class="cz-big" aria-live="polite"></p>
+    <p class="cz-say" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <div class="cz-scroll"><table class="cz-tbl"><thead><tr><th>Zone</th><th>% of FTP</th><th>Watts</th><th class="cz-hrh">Heart rate</th></tr></thead><tbody></tbody></table></div>
+    <div class="cz-btns"><button type="button" class="cz-copy">Copy result</button><button type="button" class="cz-csv">Download CSV</button></div>
+  </section>
+  <details class="panel"><summary>Show the working</summary><p class="cz-work"></p></details>
+  <p class="cz-fine">Zones: Allen H, Coggan A, Training and Racing with a Power Meter (VeloPress), as widely published; checked 2026-12-05. Test factors are rules of thumb. An estimate, not medical advice; see a doctor before hard testing if you have a health condition. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .cz { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cz .panel { padding: 16px; }
+  .cz-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .cz label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cz input, .cz select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .cz input:focus, .cz select:focus { border-color: var(--accent); outline: none; }
+  .cz-two { display: grid; grid-template-columns: 1fr 80px; gap: 6px; }
+  .cz-big { font-size: 24px; font-weight: 700; margin: 14px 0 4px; overflow-wrap: anywhere; }
+  .cz-say, .cz-work, .cz-fine { color: var(--muted); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; }
+  .cz-fine { font-size: 13px; }
+  .cz-scroll { overflow-x: auto; }
+  .cz-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .cz-tbl th, .cz-tbl td { text-align: left; padding: 6px 5px; border-bottom: 1px solid var(--line); }
+  .cz-tbl td:first-child { min-width: 130px; }
+  .cz-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .cz button { font: inherit; font-size: 14px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .cz summary { cursor: pointer; font-size: 14px; }
+</style>
+
+<script>
+  import { zones, ftpFrom20, ftpFromRamp, wPerKg, category } from '../../lib/everyday/cyclezones';
+  const root = document.querySelector('.cz') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let rows: string[][] = [];
+  const calc = () => {
+    const how = el('how').value;
+    q('cz-wl').textContent = how === '20' ? '20-minute average power (watts)' : how === 'ramp' ? 'Best 1-minute power in the ramp test (watts)' : 'Your FTP (watts)';
+    const w = Number(el('w').value);
+    const tb = root.querySelector('tbody') as HTMLElement; tb.innerHTML = ''; rows = [];
+    const big = q('cz-big'), say = q('cz-say'), work = q('cz-work');
+    say.textContent = ''; work.textContent = '';
+    if (!(w > 0) || w > 2500) { big.textContent = 'Type a power in watts (more than 0, up to 2500).'; return; }
+    const ftp = how === '20' ? ftpFrom20(w) : how === 'ramp' ? ftpFromRamp(w) : w;
+    work.textContent = how === '20' ? `FTP = ${n(w, 1)} W × 0.95 = ${n(ftp, 1)} W.` : how === 'ramp' ? `FTP = ${n(w, 1)} W × 0.75 = ${n(ftp, 1)} W.` : `FTP = ${n(w)} W as typed.`;
+    big.textContent = `FTP about ${n(ftp)} W`;
+    const kgRaw = Number(el('kg').value), kg = el('wu').value === 'lb' ? kgRaw / 2.2046226 : kgRaw;
+    if (el('kg').value.trim() !== '') {
+      if (!(kg > 20 && kg < 300)) say.textContent = 'Type a body weight between 20 and 300 kg to see watts per kg.';
+      else { const r = wPerKg(ftp, kg); say.textContent = `${n(r, 2)} W/kg: ${category(r)} (rough guide; women's values run about 10% lower).`; work.textContent += ` W/kg = ${n(ftp)} ÷ ${n(kg, 1)} kg = ${n(r, 2)}.`; }
+    }
+    const hrv = Number(el('hr').value), hr = el('hr').value.trim() !== '' && hrv >= 80 && hrv <= 230 ? hrv : null;
+    if (el('hr').value.trim() !== '' && !hr) say.textContent += ' Heart rate zones need a threshold heart rate between 80 and 230.';
+    (root.querySelector('.cz-hrh') as HTMLElement).style.display = hr ? '' : 'none';
+    for (const z of zones(ftp, hr)) {
+      const pct = z.n === 1 ? 'up to 55%' : z.hi == null ? 'over 150%' : `${z.pLo}–${z.pHi}%`;
+      const watts = z.n === 1 ? `up to ${n(z.hi!)} W` : z.hi == null ? `over ${n(z.lo - 1)} W` : `${n(z.lo)}–${n(z.hi)} W`;
+      const hrt = !hr ? '' : z.hrLo == null ? 'n/a' : z.hrHi == null ? `over ${z.hrLo - 1} bpm` : z.n === 1 ? `up to ${z.hrHi} bpm` : `${z.hrLo}–${z.hrHi} bpm`;
+      const cells = [`${z.n}. ${z.name}`, pct, watts, hrt];
+      rows.push(cells);
+      const tr = document.createElement('tr');
+      cells.forEach((c, i) => { if (i === 3 && !hr) return; const td = document.createElement('td'); td.textContent = c; tr.append(td); });
+      tb.append(tr);
+    }
+  };
+  root.addEventListener('input', calc);
+  q('cz-copy').addEventListener('click', () => navigator.clipboard?.writeText(`${q('cz-big').textContent}\n` + rows.map((r) => r.filter(Boolean).join(', ')).join('\n')));
+  q('cz-csv').addEventListener('click', () => { const csv = ['Zone,Percent of FTP,Watts,Heart rate', ...rows.map((r) => r.join(','))].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'power-zones.csv'; a.click(); });
+  calc();
+</script>

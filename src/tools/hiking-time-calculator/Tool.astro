@@ -1,0 +1,124 @@
+---
+// #T1420 Hiking Time. Maths in src/lib/gaps/hiking-time-calculator.ts.
+---
+<div class="tool-ui hk">
+  <section class="panel">
+    <div class="hk-row">
+      <label>Method
+        <select data-k="method"><option value="naismith">Naismith's rule</option><option value="tobler">Tobler's hiking function</option></select>
+      </label>
+      <label>Fitness
+        <select data-k="fit"><option value="vfit">Very fit</option><option value="fit" selected>Fit (rule as written)</option><option value="avg">Average</option><option value="low">Not very fit or heavy pack</option></select>
+      </label>
+      <label>Units
+        <select data-k="units"><option value="metric">km and metres</option><option value="imperial">miles and feet</option></select>
+      </label>
+      <label class="hk-ck"><input type="checkbox" data-k="lang" checked /> Langmuir descent corrections</label>
+    </div>
+    <p class="hk-small">Naismith: 5 km/h plus 1 hour for every 600 m climbed. Tobler: speed depends on the steepness of each stretch. Fitness scales the time (0.85 very fit, 1 fit, 1.25 average, 1.5 not very fit). Langmuir takes off 10 minutes per 300 m of gentle descent (5 to 12 degrees) and adds 10 minutes per 300 m of steep descent (over 12 degrees). It only applies to Naismith.</p>
+    <div class="hk-scroll">
+      <table class="hk-legs"><thead><tr><th>Leg</th><th class="hk-ud">Distance</th><th class="hk-uh">Climb</th><th class="hk-uh">Descent</th><th>Time</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="hk-btns"><button type="button" class="hk-add">Add a leg</button></div>
+  </section>
+  <section class="panel">
+    <h3>Start and finish</h3>
+    <div class="hk-row">
+      <label>Sunset time (24 hour) <input data-k="sunset" value="18:30" inputmode="numeric" placeholder="18:30" /></label>
+      <label>Safety margin before sunset (minutes) <input data-k="margin" inputmode="numeric" value="60" /></label>
+      <label>Rests and stops, total (minutes) <input data-k="rest" inputmode="numeric" value="30" /></label>
+      <label>My planned start (optional) <input data-k="start" value="" inputmode="numeric" placeholder="09:00" /></label>
+    </div>
+    <p class="hk-small">Sunset changes with place and date. Look it up, or use the sun position tool.</p>
+  </section>
+  <section class="panel hk-res" aria-live="polite">
+    <p class="hk-big hk-main"></p>
+    <p class="hk-line hk-start"></p>
+    <p class="hk-line hk-fin"></p>
+    <p class="hk-say"></p>
+    <div class="hk-btns"><button type="button" class="hk-copy">Copy plan</button></div>
+  </section>
+  <p class="hk-fine">These are estimates for a walker on an ordinary path in fair weather. Add time for rough ground, snow, heat, photos and a group's slowest member. Always check the weather and carry a light. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .hk { display: grid; gap: 14px; margin-bottom: 32px; }
+  .hk .panel { padding: 16px; }
+  .hk h3 { font-size: 16px; margin: 0 0 10px; }
+  .hk-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .hk label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .hk label.hk-ck { display: flex; align-items: center; gap: 8px; align-self: end; min-height: 44px; }
+  .hk label.hk-ck input { width: auto; }
+  .hk input, .hk select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .hk input:focus, .hk select:focus { border-color: var(--accent); outline: none; }
+  .hk-small, .hk-fine, .hk-say { color: var(--muted); font-size: 13px; margin: 10px 0; }
+  .hk-fine { margin: 0; }
+  .hk-scroll { overflow-x: auto; }
+  .hk-legs { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 420px; }
+  .hk-legs th { text-align: left; font-weight: 600; padding: 4px 4px; font-size: 13px; color: var(--muted); }
+  .hk-legs td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  .hk-legs td input { padding: 7px 8px; min-width: 64px; }
+  .hk-big { font-size: 22px; font-weight: 700; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .hk-line { margin: 4px 0; overflow-wrap: anywhere; }
+  .hk button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .hk-btns { margin-top: 10px; display: flex; gap: 8px; }
+</style>
+
+<script>
+  import * as H from '../../lib/gaps/hiking-time-calculator';
+  const root = document.querySelector('.hk') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const body = root.querySelector('.hk-legs tbody') as HTMLElement;
+  const KM_MI = 1.609344, FT = 0.3048;
+  let text = '';
+  const addRow = (km: string, up: string, down: string) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="hk-n"></td><td><input inputmode="decimal" data-c="km" aria-label="Distance" value="${km}" /></td><td><input inputmode="decimal" data-c="up" aria-label="Climb" value="${up}" /></td><td><input inputmode="decimal" data-c="down" aria-label="Descent" value="${down}" /></td><td class="hk-t"></td><td><button type="button" class="hk-del" aria-label="Remove leg">x</button></td>`;
+    body.appendChild(tr);
+  };
+  const fmtH = (h: number) => H.fmtDur(h);
+  const calc = () => {
+    const imp = el('units').value === 'imperial';
+    root.querySelectorAll('.hk-ud').forEach((e) => (e.textContent = imp ? 'Distance (mi)' : 'Distance (km)'));
+    root.querySelectorAll('.hk-uh').forEach((e, i) => (e.textContent = (i ? 'Descent' : 'Climb') + (imp ? ' (ft)' : ' (m)')));
+    const rows = [...body.querySelectorAll('tr')];
+    const legs: H.Leg[] = []; let bad = false;
+    rows.forEach((tr, i) => {
+      (tr.querySelector('.hk-n') as HTMLElement).textContent = String(i + 1);
+      const g = (c: string) => { const s = (tr.querySelector(`[data-c="${c}"]`) as HTMLInputElement).value.trim().replace(',', '.'); return s === '' ? 0 : Number(s); };
+      const km = g('km'), up = g('up'), down = g('down');
+      if (![km, up, down].every((x) => Number.isFinite(x) && x >= 0)) { bad = true; return; }
+      legs.push({ km: imp ? km * KM_MI : km, up: imp ? up * FT : up, down: imp ? down * FT : down });
+    });
+    if (bad || !legs.length || legs.every((l) => l.km <= 0)) { q('hk-main').textContent = 'Fill in the legs with numbers (0 or more).'; ['hk-start', 'hk-fin', 'hk-say'].forEach((c) => (q(c).textContent = '')); text = ''; return; }
+    const method = el('method').value as H.Method, p = H.plan(legs, method, el('fit').value, el('lang').checked);
+    rows.forEach((tr, i) => ((tr.querySelector('.hk-t') as HTMLElement).textContent = p.rows[i] ? fmtH(p.rows[i].h) : ''));
+    const rest = Math.max(0, Number(el('rest').value) || 0), margin = Math.max(0, Number(el('margin').value) || 0);
+    const kmTxt = imp ? `${(p.km / KM_MI).toFixed(1)} mi` : `${p.km.toFixed(1)} km`;
+    q('hk-main').textContent = `Walking time ${fmtH(p.walkH)} (${kmTxt}, ${Math.round(p.up)} m up, ${Math.round(p.down)} m down)`;
+    const totalH = p.walkH + rest / 60;
+    let lines = [q('hk-main').textContent!, `With ${rest} min of rests: ${fmtH(totalH)}`];
+    const sun = H.parseClock(el('sunset').value);
+    q('hk-start').textContent = ''; q('hk-fin').textContent = ''; q('hk-say').textContent = '';
+    if (Number.isFinite(sun)) {
+      const ls = H.latestStart(sun, margin, p.walkH, rest);
+      q('hk-start').textContent = ls.previousDay ? 'This is too long to finish before sunset in one day. Split it, or start the day before light.' : `Latest start to finish ${margin} min before sunset: ${H.fmtClock(ls.startMin)}`;
+      lines.push(q('hk-start').textContent);
+    } else if (el('sunset').value.trim()) q('hk-say').textContent = 'Type the sunset time as 18:30.';
+    const st = H.parseClock(el('start').value);
+    if (Number.isFinite(st)) {
+      const fin = st + totalH * 60;
+      q('hk-fin').textContent = `Starting at ${H.fmtClock(st)} you finish about ${H.fmtClock(fin)}${fin >= 1440 ? ' the next day' : ''}.` + (Number.isFinite(sun) ? (fin <= sun - margin ? ' That is before your safety time.' : fin <= sun ? ' That is inside your safety margin.' : ' That is after sunset: carry a head torch or start earlier.') : '');
+      lines.push(q('hk-fin').textContent);
+    }
+    text = lines.join('\n');
+  };
+  addRow('10', '600', '0'); addRow('5', '0', '0');
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  root.addEventListener('click', (ev) => { const t = ev.target as HTMLElement; if (t.classList.contains('hk-del')) { if (body.children.length > 1) t.closest('tr')!.remove(); calc(); } });
+  q('hk-add').addEventListener('click', () => { addRow('', '', ''); calc(); });
+  q('hk-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy plan'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  calc();
+</script>

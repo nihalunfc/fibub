@@ -1,0 +1,34 @@
+// LSAT RC passage (law): trademarks that become generic. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p58');
+export default {
+  group: 'p58',
+  passage: { title: 'Passage: when a brand becomes the word for the thing', passage: `<p>A trademark is a word or symbol that tells buyers who made a product. Its value depends on one condition: that the public continues to read it as a signal of origin. If a brand name comes to mean the product itself, the owner can lose the mark altogether, a fate lawyers call genericide. Escalator, aspirin and thermos were all once protected brands in some countries and are now ordinary words that any competitor may use. The law’s reasoning is that nobody should be able to monopolise the only common word for a thing, since a rival who could not use it would be unable to describe what it sells.</p>
+<p>Many people assume that the danger comes from public use. When people say they will “google” something or ask for a “kleenex”, the owners of those names are said to be at risk, and some companies run advertising campaigns urging people to use the name only as an adjective, as in “Kleenex tissues”. But courts have not generally treated casual speech as decisive. The question they ask is what the relevant buyers understand the term to mean when they buy, and a name can be used as a verb in conversation while still signalling a single source on the shelf. Surveys that ask buyers whether a word names a brand or a kind of product are therefore the most common evidence in these cases.</p>
+<p>What owners can control, and what courts weigh heavily, is their own conduct. A company that uses its brand as a noun for the whole category, or that fails to object when dictionaries or competitors use it generically, supplies evidence that it has abandoned the signal. Several mark owners have lost protection after advertisements declared that “everyone calls it” by the brand, which was read as an admission. A policing programme that is consistent and proportionate, by contrast, suggests that the owner still treats the term as a mark, and can preserve rights even where the public speaks loosely.</p>
+<p>The result is a doctrine whose operation looks odd from outside. A mark’s greatest commercial triumph, becoming so familiar that people use it for the whole category, is also its greatest legal risk. Owners respond by coining a separate generic name for the product from the start, so that the public has a word other than the brand. Where they fail to do so, as with early makers of products that lacked any common name, the brand fills the vacancy and may be lost.</p>
+<p>Critics of the doctrine argue that it punishes success, and that a name that people love should not be taken from its maker. Defenders reply that the aim of trademark law is to protect the buyer, not to reward the seller, and that a word that no longer identifies a source protects no one. On either view, the outcome in any case depends less on popular speech than on the evidence of how buyers use the term when they are choosing what to buy.</p>` },
+  items: [
+    it('lsat-rcm-951', 2, 'main point', 'Which one of the following most accurately expresses the main point of the passage?',
+      ['A trademark can be lost when buyers come to read it as the name of the product, and the question in such cases turns mostly on buyers’ understanding and the owner’s conduct.', 'Trademarks can never be lost.', 'Casual speech always ends a trademark.', 'Dictionaries decide trademark disputes.', 'Brand owners should stop advertising.'],
+      '<p>The passage defines genericide, rejects the idea that casual speech decides it, and points to buyers’ understanding and owner conduct. {A}. {C} is the view the passage disputes.</p>'),
+    it('lsat-rcm-952', 3, 'detail', 'According to the passage, the most common evidence in genericide cases is',
+      ['surveys of what buyers understand a term to mean', 'newspaper headlines', 'the owner’s sales figures', 'the age of the trademark', 'the number of competitors'],
+      '<p>Paragraph 2: surveys “are therefore the most common evidence”. {A}.</p>'),
+    it('lsat-rcm-953', 3, 'function', 'The author mentions people who “google” something in order to',
+      ['illustrate casual usage that courts do not treat as decisive', 'show that search engines cannot be trademarks', 'prove that the brand has been lost', 'describe the survey method', 'criticise advertising'],
+      '<p>It is an example of public usage that courts “have not generally treated ... as decisive”. {A}.</p>'),
+    it('lsat-rcm-954', 4, 'inference', 'The passage suggests that a company that always uses its name as an adjective and promptly objects to generic use by others would',
+      ['improve its chance of keeping the mark even where the public speaks loosely', 'inevitably lose the mark', 'be unable to advertise', 'become a generic term', 'be protected regardless of what buyers understand'],
+      '<p>Paragraph 3: consistent policing “can preserve rights even where the public speaks loosely”. {A}. {E} overstates: buyers’ understanding still matters.</p>'),
+    it('lsat-rcm-955', 4, 'author’s view', 'Which one of the following best describes the author’s view of the criticism that genericide punishes success?',
+      ['The author reports it and the reply to it, and ends by noting that outcomes turn on evidence about buyers.', 'The author endorses it fully.', 'The author rejects it as absurd.', 'The author ignores it.', 'The author argues that success is irrelevant.'],
+      '<p>The final paragraph presents both sides without choosing, then states the common point. {A}.</p>'),
+    it('lsat-rcm-956', 5, 'application', 'Which one of the following scenarios would most likely put a mark at risk, according to the passage?',
+      ['The owner’s advertising says that people all use its brand as the name for the whole product class, and it never objects when others do.', 'A song uses the brand name as a verb.', 'The owner uses the brand next to a generic noun in all packaging.', 'The owner coins a separate generic name for its product.', 'A survey shows most buyers think the term identifies one maker.'],
+      '<p>Paragraph 3 describes exactly this conduct as evidence of abandonment. {A}. The others each point toward the mark remaining a signal.</p>'),
+    it('lsat-rcm-957', 5, 'role', 'The statement that a mark’s “greatest commercial triumph ... is also its greatest legal risk” primarily serves to',
+      ['highlight a paradox in how the doctrine operates', 'argue that fame should be discouraged', 'show that surveys are unreliable', 'explain the meaning of a monopoly', 'describe the history of aspirin'],
+      '<p>It names the paradox of the fourth paragraph: familiarity both builds and endangers value. {A}.</p>'),
+  ],
+};

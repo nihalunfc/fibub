@@ -12,7 +12,7 @@ order: 2
 icon: chart
 works: offline
 updated: 2026-11-08
-related: [manning-weir-calculator, trend-analyser, koppen-climate, darcy-flow-calculator]
+related: [manning-weir-calculator, trend-analyser, koppen-climate, darcy-flow-calculator, gutter-size-calculator,asphalt-calculator]
 sources:
   - "Rational method (Q = CiA), Kirpich (1940) time of concentration and intensity-duration curves of the form i = a/(t + b)^c: standard hydrology, for example Chow, V. T., Maidment, D. R. and Mays, L. W. (1988), Applied Hydrology (equations only)."
   - "SCS curve number method, the dry and wet condition conversions and the triangular unit hydrograph: USDA Natural Resources Conservation Service, National Engineering Handbook Part 630 Hydrology and Technical Release 55 (public domain), and Chow, Maidment and Mays (1988). The 0.05 initial abstraction option uses the S conversion factor 1.42 from Hawkins and others (2002)."

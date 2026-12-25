@@ -1,0 +1,121 @@
+---
+// #T1562 Racket scorer
+---
+<div class="tool-ui rs">
+  <section class="panel rs-opts">
+    <label>Sport <select class="rs-sport"><option value="tennis">Tennis</option><option value="badminton">Badminton</option><option value="tabletennis">Table tennis</option><option value="pickleball">Pickleball</option><option value="squash">Squash</option></select></label>
+    <label>Match is <select class="rs-best"><option value="1">1 set or game</option><option value="3" selected>Best of 3</option><option value="5">Best of 5</option></select></label>
+    <label>Player or team A <input class="rs-na" value="A" maxlength="20" autocomplete="off" /></label>
+    <label>Player or team B <input class="rs-nb" value="B" maxlength="20" autocomplete="off" /></label>
+    <label class="rs-ck rs-pk"><input type="checkbox" class="rs-dbl" checked /> Doubles (server number 1 and 2)</label>
+    <label class="rs-pk">Scoring <select class="rs-mode"><option value="side" selected>Side-out (only the server scores)</option><option value="rally">Rally (every rally scores)</option></select></label>
+    <label class="rs-pk">Game to <select class="rs-tgt"><option value="11" selected>11</option><option value="15">15</option><option value="21">21</option></select></label>
+    <label class="rs-ck rs-tn"><input type="checkbox" class="rs-ftb" checked /> Tie-break at 6-6 in the last set too</label>
+  </section>
+  <p class="rs-rule"></p>
+  <section class="panel rs-board" aria-live="polite">
+    <div class="rs-side" data-s="0"><h3 class="rs-hn"></h3><div class="rs-big"></div><p class="rs-sub"></p></div>
+    <div class="rs-side" data-s="1"><h3 class="rs-hn"></h3><div class="rs-big"></div><p class="rs-sub"></p></div>
+  </section>
+  <p class="rs-say" aria-live="polite"></p>
+  <div class="rs-btns">
+    <button type="button" class="rs-pa"></button>
+    <button type="button" class="rs-pb"></button>
+  </div>
+  <div class="rs-btns2"><button type="button" class="rs-undo">Undo last point</button> <button type="button" class="rs-new">New match</button> <button type="button" class="rs-copy">Copy score</button></div>
+  <p class="rs-src">Rules: ITF Rules of Tennis (itftennis.com), BWF Laws of Badminton (bwfbadminton.com), ITTF Laws of Table Tennis (ittf.com), USA Pickleball Official Rulebook (usapickleball.org), World Squash Rules of Singles Squash (worldsquash.com). Rules change, so check the official source. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .rs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rs .panel { padding: 16px; }
+  .rs-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; align-items: end; }
+  .rs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rs .rs-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); min-height: 44px; }
+  .rs input, .rs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .rs input[type="checkbox"] { width: 22px; height: 22px; }
+  .rs input:focus, .rs select:focus { border-color: var(--accent); outline: none; }
+  .rs [hidden] { display: none !important; }
+  .rs-rule { color: var(--muted); font-size: 14px; margin: 0; }
+  .rs-board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rs-side { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; min-width: 0; }
+  .rs-side.srv { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .rs-side h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+  .rs-big { font-size: 56px; font-weight: 700; line-height: 1.1; }
+  .rs-sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .rs-say { font-size: 17px; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  .rs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rs button { font: inherit; font-size: 15px; min-height: 48px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+  .rs-btns button { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; min-height: 64px; font-size: 17px; }
+  .rs-btns2 { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rs-src { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+
+<script>
+  import { newMatch, point, gameScoreText, deuceText, pickleCall, raceRule, SPORTS, type State, type Sport } from '../../lib/everyday/racket-scorer';
+  const root = document.querySelector('.rs') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLInputElement;
+  const qa = (c: string) => Array.from(root.querySelectorAll('.' + c)) as HTMLElement[];
+  let hist: State[] = [];
+  let st: State;
+  const nm = (i: 0 | 1) => (q(i === 0 ? 'rs-na' : 'rs-nb').value.trim() || (i === 0 ? 'A' : 'B'));
+  const opts = () => {
+    const sport = q('rs-sport').value as Sport;
+    return { sport, bestOf: Number(q('rs-best').value), doubles: q('rs-dbl').checked, rally: q('rs-mode').value === 'rally', target: Number(q('rs-tgt').value), finalSetTiebreak: q('rs-ftb').checked };
+  };
+  const reset = () => { hist = []; st = newMatch(opts(), 0); showOpts(); render(); };
+  const showOpts = () => {
+    const sp = q('rs-sport').value;
+    qa('rs-pk').forEach((e) => (e.hidden = sp !== 'pickleball'));
+    qa('rs-tn').forEach((e) => (e.hidden = sp !== 'tennis'));
+    const o = opts();
+    const rr = raceRule(o);
+    const unit = SPORTS[o.sport].unit;
+    const lead = o.sport === 'tennis' ? SPORTS.tennis.blurb : `${SPORTS[o.sport].blurb}${o.sport === 'pickleball' ? ` Playing to ${rr.target}.` : ''}`;
+    q('rs-rule').textContent = `${lead} First to ${Math.ceil(o.bestOf / 2)} ${unit}${Math.ceil(o.bestOf / 2) > 1 ? 's' : ''} wins the match.`;
+  };
+  const render = () => {
+    const o = st.opts, sides = qa('rs-side');
+    const [ta, tb] = gameScoreText(st);
+    for (const i of [0, 1] as const) {
+      const el = sides[i];
+      el.querySelector('.rs-hn')!.textContent = nm(i);
+      el.querySelector('.rs-big')!.textContent = i === 0 ? ta : tb;
+      const unit = o.sport === 'tennis' ? 'Sets' : 'Games';
+      const g = o.sport === 'tennis' ? ` · games ${st.games[i]}` : '';
+      el.querySelector('.rs-sub')!.textContent = `${unit} ${st.won[i]}${g}${st.server === i && st.winner < 0 ? ' · serving' : ''}`;
+      el.classList.toggle('srv', st.server === i && st.winner < 0);
+    }
+    let say = '';
+    if (st.winner >= 0) say = `${nm(st.winner)} wins the match${st.done.length ? ' (' + st.done.join(', ') + ')' : ''}.`;
+    else {
+      const bits: string[] = [];
+      if (o.sport === 'tennis') { const d = deuceText(st); if (d) bits.push(d.replace('player A', nm(0)).replace('player B', nm(1))); if (st.tb) bits.push('Tie-break'); }
+      if (o.sport === 'pickleball' && !o.rally) bits.push(`Call: ${pickleCall(st)}${st.fresh && o.doubles ? ' (start of game)' : ''}`);
+      bits.push(`${nm(st.server)} serves`);
+      if (st.done.length) bits.push(`${o.sport === 'tennis' ? 'Sets' : 'Games'}: ${st.done.join(', ')}`);
+      say = bits.join(' · ');
+    }
+    q('rs-say').textContent = say;
+    const over = st.winner >= 0;
+    q('rs-pa').textContent = `Point to ${nm(0)}`; q('rs-pb').textContent = `Point to ${nm(1)}`;
+    (q('rs-pa') as HTMLButtonElement).disabled = over; (q('rs-pb') as HTMLButtonElement).disabled = over;
+    if (o.sport === 'pickleball' && !o.rally) {
+      q('rs-pa').textContent = `Rally won by ${nm(0)}`; q('rs-pb').textContent = `Rally won by ${nm(1)}`;
+    }
+  };
+  const add = (w: 0 | 1) => { hist.push(st); st = point(st, w); render(); };
+  q('rs-pa').addEventListener('click', () => add(0));
+  q('rs-pb').addEventListener('click', () => add(1));
+  q('rs-undo').addEventListener('click', () => { const p = hist.pop(); if (p) { st = p; render(); } });
+  q('rs-new').addEventListener('click', reset);
+  for (const k of ['rs-sport', 'rs-best', 'rs-dbl', 'rs-mode', 'rs-tgt', 'rs-ftb']) q(k).addEventListener('change', reset);
+  for (const k of ['rs-na', 'rs-nb']) q(k).addEventListener('input', render);
+  q('rs-copy').addEventListener('click', async (e) => {
+    const b = e.target as HTMLElement;
+    const t = `${SPORTS[st.opts.sport].name}: ${nm(0)} ${gameScoreText(st)[0]} - ${gameScoreText(st)[1]} ${nm(1)}; ${st.opts.sport === 'tennis' ? 'sets' : 'games'} ${st.won[0]}-${st.won[1]}${st.done.length ? ' (' + st.done.join(', ') + ')' : ''}`;
+    try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => (b.textContent = 'Copy score'), 1500);
+  });
+  reset();
+</script>

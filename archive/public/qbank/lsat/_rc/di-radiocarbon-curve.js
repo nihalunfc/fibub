@@ -1,0 +1,33 @@
+// LSAT RC passage (natural science, detail and inference): why radiocarbon ages need calibration. Original, written for fibub.
+import { rc } from './h.js';
+const it = rc('p2410');
+export default {
+  group: 'p2410',
+  passage: { title: 'Passage: why a radiocarbon age is not yet a date', passage: `<p>Radiocarbon dating rests on a simple idea. Living things take in carbon from the air or from food, and a tiny fraction of that carbon is the radioactive isotope carbon-14. When the organism dies, it stops taking in carbon, and the carbon-14 already in its tissues slowly decays at a known rate, with a half-life of a little under six thousand years. A laboratory that measures how much remains in a sample of wood, bone or charcoal can therefore work out how long ago the organism died. The method has been used on everything from the remains of campfires to the linen of old manuscripts, and its inventor was honoured with a Nobel Prize.</p>
+<p>The calculation, however, makes an assumption that is not quite true: that the proportion of carbon-14 in the atmosphere has always been the same. In fact the proportion has varied. Carbon-14 is made high in the air when cosmic rays strike nitrogen, and the supply changes with the strength of the Sun’s magnetic field and the Earth’s own, with the movement of carbon between the oceans and the air, and with human activity. A sample that died in a year of high atmospheric carbon-14 starts with more than the simple model assumes, and so looks younger than it is; one that died in a year of low carbon-14 looks older.</p>
+<p>The remedy is calibration. Researchers need objects whose age can be found by a method independent of radiocarbon. The most important of these are tree rings: a living tree adds one ring a year, and by matching patterns in overlapping logs, from living trees back through timbers in old buildings and wood preserved in bogs, scientists have built a continuous ring record that reaches back more than twelve thousand years. Each ring can be measured for carbon-14 and compared with its known calendar year. Beyond the reach of the rings, researchers use layered lake sediments, corals dated by other means and stalagmites from caves, though these are less precise.</p>
+<p>The result is a calibration curve against which a laboratory’s measured age is converted to a range of calendar years. Because the curve wiggles, the conversion is not always neat: where it is nearly flat, a single measurement may correspond to a span of several centuries, and the dates that archaeologists publish are given as ranges with a stated probability, not as a single year. The curve is revised as new records are added, so a published date from one decade can shift slightly in the next. This is not a weakness of the method but a sign that its users are checking it.</p>` },
+  items: [
+    it('lsat-rcd-22015', 2, 'detail', 'According to the passage, carbon-14 in the atmosphere is produced when',
+      ['cosmic rays strike nitrogen high in the air', 'organisms die', 'tree rings form', 'the oceans freeze', 'lakes deposit sediment'],
+      '<p>The second paragraph says "Carbon-14 is made high in the air when cosmic rays strike nitrogen". {A}.</p>'),
+    it('lsat-rcd-22016', 2, 'detail', 'According to the passage, a living tree',
+      ['adds one ring each year', 'takes in no carbon', 'adds a ring each decade', 'stops growing in winter and loses its rings', 'contains no carbon-14'],
+      '<p>The third paragraph says "a living tree adds one ring a year". {A}.</p>'),
+    it('lsat-rcd-22017', 3, 'inference', 'According to the passage, a sample that died in a year when the atmosphere held a high proportion of carbon-14 would, without calibration, appear',
+      ['younger than it really is', 'older than it really is', 'exactly the right age', 'impossible to date', 'to have no carbon-14'],
+      '<p>The second paragraph says such a sample "starts with more than the simple model assumes, and so looks younger than it is". {A}.</p>'),
+    it('lsat-rcd-22018', 3, 'inference', 'The passage suggests that tree rings are the most important calibration record primarily because',
+      ['their calendar ages can be found by counting, independently of radiocarbon, and they form a long continuous record', 'they are the only objects that contain carbon', 'they never contain carbon-14', 'they are found only in bogs', 'they were used by the inventor of the method'],
+      '<p>The passage says calibration needs objects dated independently, and describes a continuous ring record reaching back more than twelve thousand years; other records are "less precise". {A}.</p>'),
+    it('lsat-rcd-22019', 4, 'inference', 'Which one of the following is most strongly supported by the fourth paragraph?',
+      ['Where the calibration curve is nearly flat, a single measured age may correspond to a wide range of calendar years.', 'Every radiocarbon date is given as a single year.', 'The calibration curve never changes.', 'Archaeologists never publish ranges.', 'The curve is exactly straight.'],
+      '<p>The paragraph says that where the curve "is nearly flat, a single measurement may correspond to a span of several centuries". {A}. {B}, {C} and {D} contradict the paragraph.</p>'),
+    it('lsat-rcd-22020', 4, 'author’s reasoning', 'The author’s statement that revisions of the curve are “not a weakness of the method but a sign that its users are checking it” serves primarily to',
+      ['respond to a possible concern that changing dates make the method unreliable', 'argue that the curve is wrong', 'show that dates never change', 'claim that no checking is done', 'criticise tree-ring researchers'],
+      '<p>The author anticipates the worry that dates shift between decades and answers that revision shows checking. {A}.</p>'),
+    it('lsat-rcd-22021', 5, 'application', 'A laboratory measures a charcoal sample from a hearth and, without calibration, reports an age. Which one of the following is most strongly supported by the passage?',
+      ['The reported age must be converted using the calibration curve to give a range of calendar years, and the converted range may be revised as the curve is.', 'The reported age is already the exact calendar year.', 'The sample cannot be dated because charcoal has no carbon.', 'The result is the same whatever the atmospheric carbon-14 was in the sample’s lifetime.', 'The curve applies only to tree timbers.'],
+      '<p>The passage says the measured age is converted using the curve to a range of years, and that the curve is revised. {A}. {B} and {D} ignore the variation in atmospheric carbon-14, and {C} is false because wood and charcoal are named as datable.</p>'),
+  ],
+};

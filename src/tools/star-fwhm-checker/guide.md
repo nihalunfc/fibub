@@ -12,7 +12,7 @@ order: 21
 icon: target
 works: offline
 updated: 2026-11-08
-related: [fits-viewer, backfocus-calculator, telescope-calculator, sub-exposure-calculator, polar-alignment]
+related: [fits-viewer, backfocus-calculator, telescope-calculator, sub-exposure-calculator, polar-alignment, aperture-photometry]
 flow:
   - { icon: image, label: "Star image" }
   - { icon: target, label: "Measure" }

@@ -24,6 +24,13 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check((await t('.as-status')).includes('mono') && await page.isVisible(R + '.as-spec') && await page.isVisible(R + '.as-sg'), 'spectrum: status, spectrum and spectrogram');
   await page.selectOption(R + '.as-n', '16384'); await page.waitForTimeout(500);
   check((await t('.as-facts')).includes('2.69 Hz') && Math.abs(Number((await t('.as-big')).match(/Peak ([\d.]+) Hz/)[1]) - 1000) < 0.1, 'spectrum: 16384-point FFT, finer peak');
+  // The window length and the closest pair the settings can separate, which is five bins rather than one.
+  { const f = await t('.as-facts'); check(f.includes('window of 0.372 s') && f.includes('13.5 Hz'), `spectrum: 16384 points is a 0.372 s window that separates 13.5 Hz (${f.match(/window of [\d.]+ s/)?.[0]})`); }
+  await page.selectOption(R + '.as-n', '65536'); await page.waitForTimeout(900);
+  { const f = await t('.as-facts'); check(f.includes('0.673 Hz') && f.includes('window of 1.49 s') && f.includes('3.36 Hz'), `spectrum: 65536 points on a file: 0.673 Hz bins, a 1.49 s window, 3.36 Hz apart separable (${f.match(/Resolution[\d.]+ Hz/)?.[0]})`); }
+  { const b = await t('.as-big'); const m = b.match(/Peak ([\d.]+) (k?)Hz/); check(m && Math.abs(Number(m[1]) * (m[2] ? 1000 : 1) - 1000) < 0.1, `spectrum: the 1 kHz tone is still found at the largest FFT size (${b})`); }
+  check((await t('.as-facts')).includes('1 frame averaged'), 'spectrum: a single frame is written "1 frame", not "1 frames"');
+  await page.selectOption(R + '.as-n', '16384'); await page.waitForTimeout(600);
   await page.selectOption(R + '.as-w', 'blackman'); await page.selectOption(R + '.as-ax', 'lin'); await page.selectOption(R + '.as-floor', '-60'); await page.waitForTimeout(500);
   check((await t('.as-facts')).includes('Blackman window') && (await t('.as-big')).startsWith('Peak 1000'), 'spectrum: Blackman window, linear axis, −60 floor');
   await page.fill(R + '.as-a4', '432'); await page.waitForTimeout(300);

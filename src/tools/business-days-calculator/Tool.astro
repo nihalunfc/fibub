@@ -1,0 +1,137 @@
+---
+// #T1234 Business days calculator
+---
+<div class="tool-ui bdc">
+  <section class="panel">
+    <div class="bdc-tabs" role="tablist">
+      <button type="button" class="btn" data-mode="between" aria-pressed="true">Days between two dates</button>
+      <button type="button" class="btn secondary" data-mode="add" aria-pressed="false">Add working days</button>
+    </div>
+    <div class="bdc-row">
+      <label>Start date <input data-k="a" type="date" value="2026-12-01" /></label>
+      <label class="bdc-between">End date <input data-k="b" type="date" value="2026-12-31" /></label>
+      <label class="bdc-add">Working days to add (negative to go back) <input data-k="n" inputmode="numeric" value="10" /></label>
+      <label>Weekend
+        <select data-k="we">
+          <option value="sat-sun">Saturday and Sunday</option>
+          <option value="fri-sat">Friday and Saturday (Saudi Arabia, Qatar, Kuwait, Oman)</option>
+          <option value="sun">Sunday only</option>
+          <option value="none">No weekend (7-day week)</option>
+        </select>
+      </label>
+      <label>Public holidays
+        <select data-k="reg">
+          <option value="none">None</option>
+          <option value="ca-fed">Canada (federal)</option>
+          <option value="ca-on">Canada (Ontario)</option>
+          <option value="us">USA (federal)</option>
+          <option value="uk">UK (England and Wales)</option>
+          <option value="in">India (national gazetted)</option>
+        </select>
+      </label>
+      <label class="bdc-between bdc-ck"><input type="checkbox" data-k="inc" checked /> Count the start day too (like NETWORKDAYS)</label>
+    </div>
+    <label class="bdc-wide">Your own days off (one per line, YYYY-MM-DD, a name after it if you like)
+      <textarea data-k="cu" rows="3" placeholder="2026-12-24 Company shutdown"></textarea>
+    </label>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="bdc-say"></p>
+    <p class="bdc-big"></p>
+    <p class="bdc-sub"></p>
+    <p class="bdc-warn"></p>
+  </section>
+  <div class="bdc-btns"><button type="button" class="btn" data-a="copy">Copy result</button></div>
+  <p class="bdc-msg" aria-live="polite"></p>
+  <details class="panel bdc-list"><summary>Public holidays used (2026 and 2027)</summary><p class="bdc-src"></p><table class="bdc-tbl"><tbody></tbody></table></details>
+  <p class="bdc-fine">Holiday lists cover 2026 and 2027 and are entered by hand from the official pages named above; check the official source, as dates can change and some places have extra local holidays. Days that fall on a weekend are not counted twice and no substitute day is added unless the official list gives one. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bdc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bdc .panel { padding: 16px; }
+  .bdc-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .bdc .btn { min-height: 44px; }
+  .bdc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .bdc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bdc .bdc-wide { margin-top: 12px; }
+  .bdc .bdc-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .bdc input, .bdc select, .bdc textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .bdc input[type="checkbox"] { width: auto; }
+  .bdc input:focus, .bdc select:focus, .bdc textarea:focus { border-color: var(--accent); outline: none; }
+  .bdc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bdc-big { font-size: 24px; font-weight: 700; }
+  .bdc-say, .bdc-msg, .bdc-fine, .bdc-src { color: var(--muted); font-size: 13px; }
+  .bdc-warn { color: var(--warn, #8a5300); font-size: 14px; }
+  .bdc-list summary { cursor: pointer; font-size: 14px; }
+  .bdc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .bdc-tbl td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .bdc.is-add .bdc-between { display: none; }
+  .bdc:not(.is-add) .bdc-add { display: none; }
+</style>
+
+<script>
+  import { WEEKENDS, REGIONS, HOLIDAYS, parseIso, parseHolidays, holidaySet, countBetween, addWorking, label, iso, isWorking, type Region } from '../../lib/everyday/business-days-calculator';
+  const root = document.querySelector('.bdc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number) => v.toLocaleString('en-US');
+  let result = '';
+  const run = () => {
+    const add = root.classList.contains('is-add');
+    const region = el('reg').value as Region;
+    for (const c of ['bdc-big', 'bdc-sub', 'bdc-warn']) q(c).textContent = '';
+    result = '';
+    const { set, bad } = parseHolidays(el('cu').value);
+    const rules = { weekend: WEEKENDS[el('we').value].days, holidays: holidaySet(region, set) };
+    const a = parseIso(el('a').value), b = parseIso(el('b').value);
+    const warn: string[] = [];
+    if (bad.length) warn.push(`Could not read: ${bad.join(', ')}. Use YYYY-MM-DD.`);
+    const yrs = REGIONS[region].years;
+    q('bdc-say').textContent = '';
+    if (Number.isNaN(a)) { q('bdc-say').textContent = 'Pick a start date.'; return; }
+    const outOfRange = (ms: number) => region !== 'none' && !yrs.includes(new Date(ms).getUTCFullYear());
+    if (add) {
+      const k = Number(el('n').value);
+      if (el('n').value.trim() === '' || !Number.isInteger(k)) { q('bdc-say').textContent = 'Type a whole number of working days (for example 10 or -5).'; return; }
+      if (Math.abs(k) > 5000) { q('bdc-say').textContent = 'Try 5,000 working days or fewer.'; return; }
+      const r = addWorking(a, k, rules);
+      if (Number.isNaN(r)) { q('bdc-say').textContent = 'With no working days in the week there is no answer. Change the weekend.'; return; }
+      q('bdc-big').textContent = label(r);
+      q('bdc-sub').textContent = `${Math.abs(k)} working days ${k < 0 ? 'before' : 'after'} ${label(a)}. The start day is not counted.${isWorking(a, rules) ? '' : ' (The start day is itself not a working day.)'}`;
+      if (outOfRange(a) || outOfRange(r)) warn.push(`Holidays for ${REGIONS[region].name} are only listed for ${yrs.join(' and ')}; days outside that are counted as ordinary days. Add them as your own days off.`);
+      result = `${label(r)} is ${Math.abs(k)} working days ${k < 0 ? 'before' : 'after'} ${iso(a)}.`;
+    } else {
+      if (Number.isNaN(b)) { q('bdc-say').textContent = 'Pick an end date.'; return; }
+      const inc = el('inc').checked;
+      const c = countBetween(a, b, rules, inc);
+      if (c.total > 366 * 200) { q('bdc-say').textContent = 'That is more than 200 years: pick closer dates.'; return; }
+      q('bdc-big').textContent = `${n(c.days)} working day${c.days === 1 ? '' : 's'}`;
+      q('bdc-sub').textContent = `From ${iso(Math.min(a, b))} to ${iso(Math.max(a, b))}: ${n(c.total)} calendar days${inc ? '' : ' (start day not counted)'}, minus ${n(c.weekendDays)} weekend days and ${n(c.holidayDays)} holidays.${b < a ? ' (End date is before the start date, so the dates were swapped.)' : ''}`;
+      if (outOfRange(a) || outOfRange(b)) warn.push(`Holidays for ${REGIONS[region].name} are only listed for ${yrs.join(' and ')}; days outside that count as ordinary days. Add them as your own days off.`);
+      result = `${c.days} working days from ${iso(Math.min(a, b))} to ${iso(Math.max(a, b))} (${c.total} calendar days, ${c.weekendDays} weekend days, ${c.holidayDays} holidays).`;
+    }
+    q('bdc-warn').textContent = warn.join(' ');
+  };
+  const list = () => {
+    const region = el('reg').value as Region, tb = root.querySelector('.bdc-tbl tbody') as HTMLElement, r = REGIONS[region];
+    tb.innerHTML = '';
+    q('bdc-src').textContent = region === 'none' ? 'Pick a region to see its list.' : `Source: ${r.source}. Status: ${r.checked}. Check the official source.`;
+    for (const h of HOLIDAYS[region]) { const tr = document.createElement('tr'); const d = document.createElement('td'); d.textContent = label(parseIso(h.date)); const nm = document.createElement('td'); nm.textContent = h.name; tr.append(d, nm); tb.append(tr); }
+  };
+  root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+    const add = (b as HTMLElement).dataset.mode === 'add';
+    root.classList.toggle('is-add', add);
+    root.querySelectorAll('[data-mode]').forEach((x) => { const on = x === b; x.setAttribute('aria-pressed', String(on)); x.classList.toggle('secondary', !on); });
+    run();
+  }));
+  el('reg').addEventListener('change', list);
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  root.querySelector('[data-a="copy"]')!.addEventListener('click', async () => {
+    const m = q('bdc-msg');
+    if (!result) { m.textContent = 'Fix the dates above first.'; return; }
+    try { await navigator.clipboard.writeText(result); m.textContent = 'Copied.'; } catch { m.textContent = 'Could not copy here: select the text instead.'; }
+  });
+  list(); run();
+</script>

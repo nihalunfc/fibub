@@ -12,7 +12,7 @@ order: 15
 icon: check
 works: offline
 updated: 2026-11-09
-related: [pcr-master-mix, sequence-tools, ligation-calculator, qpcr-analyser]
+related: [pcr-master-mix, sequence-tools, ligation-calculator, qpcr-analyser, primer-design]
 sources:
   - "Molecular weight: nucleotide residue formulas with IUPAC/CIAAW standard atomic weights (abridged values); resuspension volume is plain arithmetic (nmol × 1000 ÷ µM)."
   - "Tm by the Wallace rule (2 °C per A/T, 4 °C per G/C), the basic formula 64.9 + 41 × (G+C − 16.4) ÷ N and the sodium-adjusted formula 81.5 + 16.6 log₁₀[Na⁺] + 0.41 × %GC − 675 ÷ N: textbook formulas, checked against Biopython 1.88 MeltingTemp. No nearest-neighbour parameter tables are used."

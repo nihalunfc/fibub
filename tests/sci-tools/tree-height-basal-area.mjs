@@ -1,5 +1,5 @@
 // #334 tree height (clinometer) and basal area. Reference values from an independent NumPy calculation.
-import { tangentHeight, sineHeight, basalArea, plot, prism, limitDistance, horizontal } from '../../src/lib/sci/treeheight.ts';
+import { tangentHeight, sineHeight, basalArea, plot, prism, limitDistance, horizontal, diameterFromBA } from '../../src/lib/sci/treeheight.ts';
 export default async (check) => {
   const near = (a, b, t = 1e-6) => Math.abs(a - b) <= t * Math.max(1, Math.abs(b));
   const deg = (v) => ({ value: v, unit: 'deg' }), pct = (v) => ({ value: v, unit: 'pct' });
@@ -23,4 +23,19 @@ export default async (check) => {
   const ab = 15.07, al = (5.71 * Math.PI) / 180, be = (41.99 * Math.PI) / 180;
   check('tree height: slant distance to the base = AB sin α + AB cos α tan β (14.9964 m)', near(tangentHeight({ dist: ab, slope: deg(-5.71), top: deg(41.99), base: deg(-5.71) }).H, ab * Math.sin(al) + ab * Math.cos(al) * Math.tan(be)) && near(tangentHeight({ dist: ab, slope: deg(-5.71), top: deg(41.99), base: deg(-5.71) }).H, 14.996389708716114));
   check('tree height: one degree high on the top reading adds 0.76 m at 5 m but 0.48 m at 15 m', Math.abs(tangentHeight({ dist: 5.22, slope: deg(-16.7), top: deg(70.68), base: deg(-16.7) }).H - 15.7613) < 1e-3 && Math.abs(tangentHeight({ dist: ab, slope: deg(-5.71), top: deg(42.99), base: deg(-5.71) }).H - 15.4777) < 1e-3);
+  // New with the article on Orou et al. (2026), Front. For. Glob. Change 9: 1800379: a stand table that prints
+  // density, mean DBH and basal area over-determines itself, because BA = N x (pi/4) x (mean^2 + variance).
+  { const abs = (a, b, t) => Math.abs(a - b) <= t;
+    const STAGES = [{ N: 442.50, d: 13.80, sd: 3.76, BA: 7.10, need: 3.7221 }, { N: 255.00, d: 24.89, sd: 6.91, BA: 13.36, need: 6.8968 }];
+    check('basal area: the Isoberlinia stand table closes to better than 0.2 %',
+      STAGES.every((s) => Math.abs(s.N * basalArea(Math.sqrt(s.d ** 2 + s.sd ** 2), 'metric') / s.BA - 1) < 0.002));
+    check('basal area: the diameter SD recovered from the printed basal area is 3.7221 and 6.8968 cm',
+      STAGES.every((s) => abs(Math.sqrt(diameterFromBA(s.BA / s.N, 'metric') ** 2 - s.d ** 2), s.need, 5e-5)));
+    check('basal area: the mean diameter alone understates both stages by 6.8 and 7.1 %',
+      abs(100 * (1 - STAGES[0].N * basalArea(STAGES[0].d, 'metric') / STAGES[0].BA), 6.78, 0.01)
+      && abs(100 * (1 - STAGES[1].N * basalArea(STAGES[1].d, 'metric') / STAGES[1].BA), 7.13, 0.01));
+    const LIST = [6.2, 8.2, 9.3, 10.2, 10.9, 11.5, 12.0, 12.6, 13.1, 13.6, 14.0, 14.5, 15.0, 15.6, 16.1, 16.7, 17.4, 18.3, 19.4, 21.4];
+    const pl = plot(LIST, 400, 'metric');
+    check('basal area: a 20-tree plot with mean 13.80 and SD 3.7582 cm gives QMD 14.3026 cm and 8.0332 m2/ha',
+      pl.stems === 500 && abs(pl.qmd, 14.3026, 5e-5) && abs(pl.baPer, 8.0332, 5e-5)); }
 };

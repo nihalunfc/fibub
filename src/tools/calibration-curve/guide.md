@@ -12,7 +12,7 @@ order: 10
 icon: flask
 works: offline
 updated: 2026-11-08
-related: [dose-response, uncertainty-calculator, plot-maker, graph-digitizer]
+related: [dose-response, uncertainty-calculator, plot-maker, graph-digitizer, plate-reader-analyser]
 sources:
   - "Formulas: Miller and Miller, Statistics and Chemometrics for Analytical Chemistry; detection limits as in ICH Q2(R2)."
 flow:

@@ -12,7 +12,7 @@ order: 831
 icon: orbit
 works: offline
 updated: 2026-11-09
-related: [satellite-tracker, orbit-transfer-calculator, porkchop-plot, rocket-equation, link-budget-calculator, two-body-orbit, cubesat-power-budget]
+related: [satellite-tracker, orbit-transfer-calculator, porkchop-plot, rocket-equation, link-budget-calculator, two-body-orbit, cubesat-power-budget, orbit-determination]
 sources:
   - "Two-body orbital mechanics (conic sections, the anomalies, Kepler's and Barker's equations, the conversions between elements and state vectors) is standard textbook material; the code is written by fibub and checked against an independent NumPy implementation, SciPy's solve_ivp integrating the two-body equations, SciPy brentq, the sgp4 package's TLE reader and Vallado's RV2COE worked example."
   - "Gravitational parameters and radii of the preset bodies are general physical constants. The ISS example is a public NORAD two-line element set from 2008 (a common test case); the other examples are made up."

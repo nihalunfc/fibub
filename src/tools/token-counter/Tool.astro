@@ -1,0 +1,139 @@
+---
+// #T1587 Token counter. Maths in src/lib/gaps/token-counter.ts; tokenizer: gpt-tokenizer (MIT), loaded with import().
+---
+<div class="tool-ui tkc">
+  <section class="panel">
+    <label>Your text
+      <textarea class="tkc-in" rows="8" placeholder="Paste or type your prompt or text here" spellcheck="false"></textarea>
+    </label>
+    <div class="tkc-row">
+      <label>Tokenizer
+        <select class="tkc-enc">
+          <option value="o200k_base">o200k_base (GPT-4o, GPT-4.1, GPT-5, o-series)</option>
+          <option value="cl100k_base">cl100k_base (GPT-4, GPT-3.5)</option>
+        </select>
+      </label>
+      <button type="button" class="tkc-clear">Clear</button>
+    </div>
+    <p class="tkc-small">The tokenizer is the rule that cuts text into tokens. Claude, Gemini and Llama use their own tokenizers, so for them these counts are only an estimate (often within about 10 to 20 percent for English). Your text never leaves this page.</p>
+  </section>
+  <section class="panel">
+    <h3>Counts</h3>
+    <dl class="tkc-stats">
+      <div><dt>Tokens</dt><dd class="tkc-tokens">0</dd></div>
+      <div><dt>Words</dt><dd class="tkc-words">0</dd></div>
+      <div><dt>Characters</dt><dd class="tkc-chars">0</dd></div>
+      <div><dt>Tokens per word</dt><dd class="tkc-tpw">0</dd></div>
+    </dl>
+    <p class="tkc-status" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Context window fit</h3>
+    <p class="tkc-small">How much of a model's context window (its memory for one chat) your text fills. Windows differ by model, so pick yours or type a size.</p>
+    <div class="tkc-fits"></div>
+    <label class="tkc-cust">Your own window size (tokens) <input class="tkc-win" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 16000" /></label>
+  </section>
+  <section class="panel">
+    <h3>Estimated cost</h3>
+    <label>Price per 1 million tokens <input class="tkc-price" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 2.50" /></label>
+    <p class="tkc-small">Prices change often, so none are built in. Type the price from your provider's pricing page, in any currency. Input and output tokens usually cost different amounts.</p>
+    <p class="tkc-cost" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h3>Token boundaries</h3>
+    <p class="tkc-small">Each coloured block is one token (a block can be a whole word, part of a word, a space or punctuation). Shows the first 2000 tokens.</p>
+    <div class="tkc-view" aria-label="Text coloured by token"></div>
+  </section>
+</div>
+
+<style is:inline>
+  .tkc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tkc .panel { padding: 16px; }
+  .tkc h3 { font-size: 16px; margin: 0 0 10px; }
+  .tkc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tkc textarea, .tkc select, .tkc input { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tkc textarea { resize: vertical; font-size: 15px; }
+  .tkc textarea:focus, .tkc select:focus, .tkc input:focus { border-color: var(--accent); outline: none; }
+  .tkc-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 10px; }
+  .tkc-row label { flex: 1 1 240px; }
+  .tkc button { font: inherit; font-size: 14px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .tkc-small { color: var(--muted); font-size: 13px; margin: 8px 0; }
+  .tkc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; }
+  .tkc-stats div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .tkc-stats dt { font-size: 13px; color: var(--muted); }
+  .tkc-stats dd { margin: 0; font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+  .tkc-status, .tkc-cost { margin: 8px 0 0; font-size: 15px; }
+  .tkc-fit { margin: 8px 0; font-size: 14px; }
+  .tkc-fit-top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tkc-bar { height: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--bg); margin-top: 3px; }
+  .tkc-bar i { display: block; height: 100%; background: var(--accent); }
+  .tkc-bar i.over { background: #b00020; }
+  .tkc-cust { margin-top: 10px; max-width: 280px; }
+  .tkc-view { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; font-size: 15px; max-height: 360px; overflow-y: auto; }
+  .tkc-view span { border-radius: 3px; padding: 1px 0; }
+  .tkc-view .c0 { background: rgba(80, 140, 255, .28); }
+  .tkc-view .c1 { background: rgba(60, 180, 120, .30); }
+  .tkc-view .c2 { background: rgba(240, 170, 40, .32); }
+  .tkc-view .c3 { background: rgba(220, 90, 140, .26); }
+</style>
+
+<script>
+  import { stats, cost, formatMoney, fit, WINDOWS, pieces } from '../../lib/gaps/token-counter';
+  const root = document.querySelector('.tkc') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = q('tkc-in') as HTMLTextAreaElement, encSel = q('tkc-enc') as HTMLSelectElement;
+  const win = q('tkc-win') as HTMLInputElement, price = q('tkc-price') as HTMLInputElement;
+  type Enc = { encode: (s: string) => number[]; decode: (ids: number[]) => string };
+  const cache: Record<string, Enc> = {};
+  const load = async (name: string): Promise<Enc> => {
+    if (cache[name]) return cache[name];
+    const m: Enc = name === 'cl100k_base' ? await import('gpt-tokenizer/encoding/cl100k_base') : await import('gpt-tokenizer/encoding/o200k_base');
+    return (cache[name] = m);
+  };
+  const fmt = (n: number) => n.toLocaleString('en-US');
+  const label = (n: number) => (n >= 1e6 ? n / 1e6 + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n));
+  let tokens = 0, timer = 0, seq = 0;
+  const renderFits = () => {
+    const box = q('tkc-fits'); box.innerHTML = '';
+    const sizes = WINDOWS.slice(); const c = Math.floor(Number(win.value));
+    if (c > 0 && !sizes.includes(c)) sizes.push(c);
+    for (const w of sizes) {
+      const f = fit(tokens, w);
+      const d = document.createElement('div'); d.className = 'tkc-fit';
+      const top = document.createElement('div'); top.className = 'tkc-fit-top';
+      const a = document.createElement('span'); a.textContent = fmt(w) + ' tokens (' + label(w) + ')';
+      const b = document.createElement('span'); b.textContent = f.fits ? `${f.pct < 0.1 && tokens ? '<0.1' : f.pct.toFixed(1)}% used, ${fmt(f.remaining)} left` : `Too long by ${fmt(f.over)} token${f.over === 1 ? "" : "s"}`;
+      top.append(a, b);
+      const bar = document.createElement('div'); bar.className = 'tkc-bar';
+      const i = document.createElement('i'); i.style.width = f.shownPct + '%'; if (!f.fits) i.className = 'over';
+      bar.append(i); d.append(top, bar); box.append(d);
+    }
+  };
+  const renderCost = () => {
+    const p = Number(price.value);
+    q('tkc-cost').textContent = price.value.trim() && p >= 0 ? `About ${formatMoney(cost(tokens, p))} for ${fmt(tokens)} tokens at ${price.value.trim()} per million tokens.` : 'Type a price to see the estimated cost.';
+  };
+  const run = async () => {
+    const my = ++seq, text = inp.value;
+    q('tkc-status').textContent = '';
+    try {
+      const e = await load(encSel.value);
+      const ids = e.encode(text);
+      if (my !== seq) return;
+      tokens = ids.length;
+      const s = stats(text, tokens);
+      q('tkc-tokens').textContent = fmt(s.tokens); q('tkc-words').textContent = fmt(s.words); q('tkc-chars').textContent = fmt(s.chars);
+      q('tkc-tpw').textContent = s.words ? s.tokensPerWord.toFixed(2) : '0';
+      const view = q('tkc-view'); view.innerHTML = '';
+      pieces(ids, e.decode, 2000).forEach((p, i) => { const sp = document.createElement('span'); sp.className = 'c' + (i % 4); sp.textContent = p.text; view.append(sp); });
+      if (ids.length > 2000) q('tkc-status').textContent = 'Colours show the first 2000 of ' + fmt(ids.length) + ' tokens. The counts cover all of it.';
+      renderFits(); renderCost();
+    } catch { q('tkc-status').textContent = 'The tokenizer could not load. Reload the page and try again.'; }
+  };
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(run, 150); };
+  inp.addEventListener('input', later); encSel.addEventListener('change', run);
+  win.addEventListener('input', renderFits); price.addEventListener('input', renderCost);
+  q('tkc-clear').addEventListener('click', () => { inp.value = ''; run(); });
+  renderFits(); renderCost();
+  run();
+</script>

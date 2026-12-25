@@ -1,0 +1,17 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/noise-generator.ts';
+const N = 44100;
+const w = L.white(N, L.rng(1)), p = L.pink(N, L.rng(1)), b = L.brown(N, L.rng(1));
+near(L.lag1(w), 0, 0.03, 'white noise lag-1 correlation near 0');
+const lp = L.lag1(L.normalise(p)); ok(lp > 0.4 && lp < 0.95, 'pink lag-1 between white and brown ' + lp);
+ok(L.lag1(b) > 0.95, 'brown lag-1 near 1');
+ok(L.lag1(w) < lp && lp < L.lag1(b), 'ordering white < pink < brown');
+near(L.rms(w), Math.sqrt(1 / 3), 0.02, 'white rms of uniform -1..1 is 0.577');
+const n = L.normalise(L.brown(N, L.rng(2))); near(Math.max(...n.map(Math.abs)), 0.9, 1e-6, 'normalise peak 0.9');
+const loop = L.makeLoop('pink', 2, 8000, 3); eq(loop.length, 16000, 'loop length is seconds * rate');
+ok(Math.abs(loop[0] - loop[loop.length - 1]) < 0.5, 'loop ends meet the start');
+eq(L.rng(5)(), L.rng(5)(), 'seeded random repeats');
+eq(L.timerGain(0, 600, 30), 1, 'full volume at start'); eq(L.timerGain(570, 600, 30), 1, 'fade begins at 570 s');
+near(L.timerGain(585, 600, 30), 0.5, 1e-9, 'halfway through fade'); eq(L.timerGain(600, 600, 30), 0, 'silent at end');
+near(L.volumeGain(0.5), 0.25, 1e-9, 'volume curve squared'); eq(L.clock(125), '2:05', 'clock format');
+ok(L.PRESETS.rain.cutoff > L.PRESETS.fan.cutoff, 'fan is duller than rain');

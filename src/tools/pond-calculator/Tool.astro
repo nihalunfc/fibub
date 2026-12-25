@@ -1,0 +1,100 @@
+---
+// #T1865 Pond calculator
+---
+<div class="tool-ui pnd">
+  <section class="panel">
+    <h3>Pond</h3>
+    <div class="pnd-row">
+      <label>Units<select data-k="units"><option value="us">US (feet, gallons)</option><option value="m">Metric (metres, litres)</option></select></label>
+      <label>Shape<select data-k="shape"><option value="rect">Rectangle</option><option value="oval">Oval</option><option value="round">Round</option><option value="free">Irregular (kidney or free-form)</option></select></label>
+      <label><span class="pnd-l1">Length (ft)</span><input data-k="len" inputmode="decimal" value="10" /></label>
+      <label class="pnd-w"><span class="pnd-l2">Width (ft)</span><input data-k="wid" inputmode="decimal" value="6" /></label>
+      <label><span class="pnd-l3">Average depth (ft)</span><input data-k="dep" inputmode="decimal" value="2" /></label>
+      <label><span class="pnd-l4">Liner overlap on each side (ft)</span><input data-k="ovl" inputmode="decimal" value="1" /></label>
+    </div>
+    <p class="pnd-small">For an irregular pond, measure the longest length and widest width; the tool takes 70 percent of that box. Average depth is the mean of the shallow shelf and the deep end, not the deepest point.</p>
+  </section>
+  <section class="panel pnd-res" aria-live="polite">
+    <p class="pnd-big pnd-main"></p>
+    <p class="pnd-line pnd-vol"></p>
+    <p class="pnd-line pnd-lin"></p>
+    <p class="pnd-line pnd-warn"></p>
+  </section>
+  <section class="panel">
+    <h3>Pump and fish</h3>
+    <div class="pnd-row">
+      <label>Water turned over<select data-k="turn"><option value="1">Once an hour (a good all-round rule)</option><option value="0.5">Every 2 hours (plants, a few fish)</option><option value="2">Twice an hour (koi, heavy stocking)</option></select></label>
+      <label>Fish<select data-k="fish"><option value="10">Goldfish and small fish: 1 inch per 10 US gallons</option><option value="25">Koi: 1 inch per 25 US gallons</option></select></label>
+    </div>
+    <p class="pnd-out pnd-pump"></p>
+    <p class="pnd-out pnd-fishl"></p>
+    <p class="pnd-small">Pump flow is the flow you need at your lift height, not the number on the box, which is for zero lift: check the pump's curve. Stocking is by adult length, not young fish, and pond owners disagree on the rule: more filtration, shade and plants allow more fish, a hot climate fewer. Fish ponds usually need a deep part of about 2 ft (60 cm) or more where winters freeze.</p>
+  </section>
+  <div class="pnd-btns"><button type="button" class="pnd-copy">Copy result</button><button type="button" class="pnd-reset">Reset</button></div>
+  <p class="pnd-fine">Volumes are geometry (7.48 US gallons per cubic foot; the irregular 70 percent factor is a common rule of thumb), the liner is length plus twice the depth plus the overlaps, and the stocking and turnover rules are common hobby guidance, not standards (not re-checked on 2026-12-08; check the official source and local rules on pond depth, fencing and fish). Water weighs about 8.34 lb per US gallon. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .pnd { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pnd .panel { padding: 16px; }
+  .pnd h3 { font-size: 16px; margin: 0 0 10px; }
+  .pnd-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .pnd label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); align-content: start; }
+  .pnd input, .pnd select { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .pnd input:focus, .pnd select:focus { border-color: var(--accent); outline: none; }
+  .pnd button { font: inherit; font-size: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .pnd button.pnd-copy { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pnd-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pnd-res p { margin: 5px 0; overflow-wrap: anywhere; }
+  .pnd-big { font-size: 22px; font-weight: 700; }
+  .pnd-out { margin: 12px 0 0; overflow-wrap: anywhere; font-weight: 600; }
+  .pnd-small, .pnd-fine { color: var(--muted); font-size: 13px; }
+  .pnd-small { margin: 10px 0 0; }
+  .pnd-fine { margin: 0; }
+  .pnd [hidden] { display: none; }
+</style>
+
+<script>
+  import { pondCuFt, surfaceSqFt, liner, pumpGph, fishInches, GAL_PER_CUFT, L_PER_CUFT, LB_PER_GAL } from '../../lib/everyday/pond-calculator';
+  import type { PondShape } from '../../lib/everyday/pond-calculator';
+  const root = document.querySelector('.pnd') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const n = (v: number, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const set = (c: string, t: string) => { out(c).textContent = t; };
+  const FT = 3.280839895;
+  const ftIn = (ft: number) => { const i = Math.round(ft * 12), f = Math.floor(i / 12); return i % 12 ? `${f} ft ${i % 12} in` : `${f} ft`; };
+  let last = '';
+  const calc = () => {
+    const m = el('units').value === 'm', K = m ? FT : 1, s = el('shape').value as PondShape, v = (k: string) => num(el(k).value);
+    for (const c of ['pnd-vol', 'pnd-lin', 'pnd-warn', 'pnd-pump', 'pnd-fishl']) set(c, '');
+    const clr = (t: string) => set('pnd-main', t);
+    const L = v('len') * K, W = (s === 'round' ? v('len') : v('wid')) * K, d = v('dep') * K, o = v('ovl') * K;
+    if (![L, W, d, o].every(Number.isFinite) || !(L > 0 && W > 0 && d > 0) || o < 0) return clr('Type the length, width and average depth (above 0); the overlap can be 0 or more.');
+    if (L > 500 || W > 500 || d > 30) return clr('That is far bigger than a garden pond: check the sizes and units.');
+    if (W > L * 1.0001 && s !== 'free' && s !== 'rect') return clr('Put the longer side in the length box.');
+    const cu = pondCuFt(s, L, W, d), gal = cu * GAL_PER_CUFT, lit = cu * L_PER_CUFT, sur = surfaceSqFt(s, L, W);
+    set('pnd-main', m ? `Volume: about ${n(lit)} litres (${n(gal)} US gallons)` : `Volume: about ${n(gal)} US gallons (${n(lit)} litres)`);
+    set('pnd-vol', `${n(cu, 1)} cubic feet. Water surface about ${n(sur, 1)} sq ft (${n(sur / (FT * FT), 1)} m2). The water weighs about ${m ? n((gal * LB_PER_GAL) / 2.2046226, 0) + ' kg' : n(gal * LB_PER_GAL, 0) + ' lb'}.`);
+    const ln = liner(L, W, d, o);
+    set('pnd-lin', `Liner: at least ${m ? `${n(ln.len / FT, 2)} m x ${n(ln.wid / FT, 2)} m` : `${ftIn(ln.len)} x ${ftIn(ln.wid)}`} (length + 2 x depth + 2 x overlap${s === 'free' ? '; for an irregular pond use the box around it and expect folds' : ''}). Underlay goes under it, and the next standard size up is cheaper than a short liner.`);
+    if (d < 1.5) set('pnd-warn', 'Heads-up: under 1.5 ft (45 cm) average depth the water heats and freezes fast, which is hard on fish.');
+    const turn = v('turn'), gph = pumpGph(gal, turn), galInch = v('fish');
+    set('pnd-pump', `Pump: about ${n(gph)} US gallons an hour (${n((gph * 3.785411784))} L/h) at your lift height.`);
+    const inch = fishInches(gal, galInch);
+    set('pnd-fishl', `Fish: roughly ${n(inch, 0)} inches (${n(inch * 2.54, 0)} cm) of adult fish in all. Start with fewer and add slowly.`);
+    last = ['pnd-main', 'pnd-vol', 'pnd-lin', 'pnd-warn', 'pnd-pump', 'pnd-fishl'].map((c) => out(c).textContent).filter(Boolean).join('\n');
+  };
+  const labels = () => {
+    const m = el('units').value === 'm', u = m ? 'm' : 'ft', s = el('shape').value;
+    out('pnd-l1').textContent = `${s === 'round' ? 'Diameter' : 'Length'} (${u})`; out('pnd-l2').textContent = `Width (${u})`; out('pnd-l3').textContent = `Average depth (${u})`; out('pnd-l4').textContent = `Liner overlap on each side (${u})`;
+    (out('pnd-w') as HTMLElement).hidden = s === 'round';
+  };
+  el('units').addEventListener('change', () => { const m = el('units').value === 'm'; for (const k of ['len', 'wid', 'dep', 'ovl']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(+(m ? x / FT : x * FT).toFixed(2)); } labels(); calc(); });
+  el('shape').addEventListener('change', () => { labels(); calc(); });
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  (root.querySelector('.pnd-reset') as HTMLElement).addEventListener('click', () => { for (const [k, x] of Object.entries({ units: 'us', shape: 'rect', len: '10', wid: '6', dep: '2', ovl: '1', turn: '1', fish: '10' })) el(k).value = x; labels(); calc(); });
+  (root.querySelector('.pnd-copy') as HTMLElement).addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(last); (e.target as HTMLElement).textContent = 'Copied'; setTimeout(() => ((e.target as HTMLElement).textContent = 'Copy result'), 1500); } catch { /* blocked */ } });
+  labels(); calc();
+</script>

@@ -1,0 +1,87 @@
+---
+// #T1407 SaaS Metrics. Maths in src/lib/gaps/saas-metrics.ts.
+---
+<div class="tool-ui sm">
+  <section class="panel">
+    <h3>Customers this month</h3>
+    <div class="sm-row">
+      <label>Customers at the start <input data-k="custStart" inputmode="decimal" value="100" /></label>
+      <label>New customers <input data-k="custNew" inputmode="decimal" value="10" /></label>
+      <label>Customers lost (cancelled) <input data-k="custLost" inputmode="decimal" value="5" /></label>
+    </div>
+    <h3 class="sm-h2">Monthly recurring revenue (MRR)</h3>
+    <div class="sm-row">
+      <label>MRR at the start <input data-k="mrrStart" inputmode="decimal" value="10000" /></label>
+      <label>New MRR (new customers) <input data-k="mrrNew" inputmode="decimal" value="1000" /></label>
+      <label>Expansion MRR (upgrades, extra seats) <input data-k="mrrExpansion" inputmode="decimal" value="500" /></label>
+      <label>Contraction MRR (downgrades) <input data-k="mrrContraction" inputmode="decimal" value="200" /></label>
+      <label>Churned MRR (cancelled customers) <input data-k="mrrChurned" inputmode="decimal" value="500" /></label>
+    </div>
+    <h3 class="sm-h2">Costs</h3>
+    <div class="sm-row">
+      <label>Sales and marketing spend this month <input data-k="spend" inputmode="decimal" value="5000" /></label>
+      <label>Gross margin % (revenue left after hosting and support) <input data-k="gm" inputmode="decimal" value="80" /></label>
+    </div>
+    <p class="sm-help">Use one month of your own numbers, all in the same currency. Subscriptions billed yearly: divide by 12 to get monthly figures.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="sm-big sm-main"></p>
+    <div class="sm-scroll"><table><thead><tr><th>Metric</th><th class="num">Value</th><th>What it means</th></tr></thead><tbody class="sm-rows"></tbody></table></div>
+    <div class="sm-btns"><button type="button" class="sm-copy">Copy result</button></div>
+  </section>
+  <p class="sm-fine">Rules of thumb often quoted: LTV:CAC of 3 or more and payback under 12 months look healthy for many subscription businesses, but they vary by market. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .sm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sm .panel { padding: 16px; }
+  .sm h3 { font-size: 16px; margin: 0 0 10px; }
+  .sm-h2 { margin-top: 16px; }
+  .sm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .sm label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sm input, .sm select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .sm input:focus, .sm select:focus { border-color: var(--accent); outline: none; }
+  .sm-help, .sm-fine { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .sm-big { font-size: 24px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .sm button { font: inherit; font-size: 14px; padding: 9px 13px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .sm-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .sm-scroll { overflow-x: auto; }
+  .sm table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .sm th, .sm td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .sm td.num, .sm th.num { text-align: right; white-space: nowrap; }
+  .sm-bad { color: var(--bad, #b00020); }
+  .sm-good { color: var(--good, #0a7a3b); }
+</style>
+
+<script>
+  import { compute } from '../../lib/gaps/saas-metrics';
+  const root = document.querySelector('.sm') as HTMLElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (k: string) => { const s = (root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value.trim().replace(/,/g, ''); return s === '' ? NaN : Number(s); };
+  const f = (v: number, d = 2) => (Number.isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '-');
+  const p = (v: number) => (Number.isFinite(v) ? f(v * 100, 1) + '%' : '-');
+  let text = '';
+  const run = () => {
+    const r = compute({ custStart: num('custStart'), custNew: num('custNew') || 0, custLost: num('custLost') || 0, mrrStart: num('mrrStart'), mrrNew: num('mrrNew') || 0, mrrExpansion: num('mrrExpansion') || 0, mrrContraction: num('mrrContraction') || 0, mrrChurned: num('mrrChurned') || 0, spend: num('spend'), grossMarginPct: Number.isFinite(num('gm')) ? num('gm') : 100 });
+    const data: [string, string, string][] = [
+      ['MRR (end of month)', f(r.mrrEnd), 'Start + new + expansion - contraction - churned.'],
+      ['ARR', f(r.arr), 'MRR x 12: yearly run rate, not money already collected.'],
+      ['Customers (end)', f(r.custEnd, 0), 'Start + new - lost.'],
+      ['ARPU', f(r.arpu), 'Average monthly revenue per customer: MRR / customers.'],
+      ['Customer churn', p(r.customerChurn), 'Share of the starting customers who left this month.'],
+      ['Revenue churn (gross)', p(r.grossRevenueChurn), 'Share of starting MRR lost to cancellations and downgrades.'],
+      ['Net revenue retention', p(r.nrr), 'Starting MRR kept after churn, downgrades and upgrades. Above 100% means existing customers grow on their own.'],
+      ['Customer lifetime', Number.isFinite(r.lifetimeMonths) ? `${f(r.lifetimeMonths, 1)} months` : '-', 'How long an average customer stays: 1 / customer churn.'],
+      ['LTV', f(r.ltv), 'Lifetime value: ARPU x gross margin / customer churn.'],
+      ['CAC', f(r.cac), 'Cost to win one customer: spend / new customers.'],
+      ['LTV:CAC', Number.isFinite(r.ltvCac) ? `${f(r.ltvCac, 2)} : 1` : '-', 'What a customer is worth for each 1 spent to win them.'],
+      ['CAC payback', Number.isFinite(r.paybackMonths) ? `${f(r.paybackMonths, 1)} months` : '-', 'Months of gross profit from a customer needed to earn back CAC.'],
+    ];
+    q('sm-main').textContent = Number.isFinite(r.mrrEnd) ? `MRR ${f(r.mrrEnd)} · ARR ${f(r.arr)}` : 'Fill in the boxes to see your numbers.';
+    q('sm-rows').innerHTML = data.map(([a, b, c]) => `<tr><td>${a}</td><td class="num"><strong>${b}</strong></td><td>${c}</td></tr>`).join('');
+    text = data.map(([a, b]) => `${a}: ${b}`).join('\n');
+  };
+  root.querySelectorAll('input').forEach((e) => e.addEventListener('input', run));
+  q('sm-copy').addEventListener('click', async (ev) => { const b = ev.target as HTMLElement; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy result'), 1500); } catch { b.textContent = 'Copy failed'; } });
+  run();
+</script>

@@ -1,6 +1,6 @@
 // #961 PIV lite: correlation matches an independent NumPy FFT implementation window by window; known made-up shifts recovered.
 import { synthPair, piv, medianTest, fieldAt, xcorr } from '../../src/lib/sci/phpiv.ts';
-export default async (check) => {
+export default async (check, h) => {
   { const n = 8, a = new Float64Array(n * n), b = new Float64Array(n * n); a[2 * n + 3] = 1; b[4 * n + 6] = 1; const R = xcorr(a, b, n); let p = 0; for (let k = 1; k < n * n; k++) if (R[k] > R[p]) p = k;
     check('piv: cross-correlation peak of a single moved dot is at (+3, +2)', p === 2 * n + 3 && Math.abs(R[p] - 1) < 1e-12); }
   const { A, B } = synthPair(256, 192, 'shift', 3.3);
@@ -19,4 +19,27 @@ export default async (check) => {
     check('piv: median test catches a planted outlier and replaces it', c >= 1 && !r.vecs[60].valid && r.vecs[60].replaced && Math.abs(r.vecs[60].u - 3.3) < 0.3); }
   let t = ''; try { piv({ w: 10, h: 10, d: new Float32Array(100) }, { w: 12, h: 10, d: new Float32Array(120) }, 8, 4); } catch (e) { t = e.message; }
   check('piv: images of different sizes are refused', t.includes('same size'));
+
+  // --- Pinned by the article "Sub-pixel PIV vectors read 3 to 21 per cent low, by particle image size"
+  // (src/blog/discoveries/piv-sub-pixel-vectors-read-three-to-twenty-one-per-cent-low.md), each to an exact identity.
+  // 1. The FFT correlation is circular, so a shift beyond half the window folds: a dot moved by exactly D px in an
+  //    N px window reports D - N. With D = 20 and N = 32 that is exactly -12, and the peak height is exactly 1.
+  { const N = 32, D = 20, a = new Float64Array(N * N), b = new Float64Array(N * N);
+    a[5 * N + 3] = 1; b[5 * N + 3 + D] = 1;
+    const R = xcorr(a, b, N); let p = 0; for (let k = 1; k < N * N; k++) if (R[k] > R[p]) p = k;
+    const px = p % N, folded = px > N / 2 ? px - N : px;
+    check(`piv: a ${D} px shift in a ${N} px window folds to exactly ${D} - ${N} = ${D - N} px`, px === D && folded === D - N && (p / N | 0) === 0);
+    h.near('piv: the folded correlation peak still has height 1', R[p], 1, 1e-12); }
+  // 2. The second pass offsets frame B by the ROUNDED first estimate, so below half a pixel it offsets by zero and
+  //    one pass and two passes must agree bit for bit. Nothing can repair the sub-pixel gain down there.
+  { const p = synthPair(320, 256, 'shift', 0.26, 0.02, 2.5, 7);
+    const one = piv(p.A, p.B, 32, 24, 1), two = piv(p.A, p.B, 32, 24, 2);
+    let worst = 0;
+    for (let k = 0; k < one.vecs.length; k++) worst = Math.max(worst, Math.abs(one.vecs[k].u - two.vecs[k].u), Math.abs(one.vecs[k].v - two.vecs[k].v));
+    check('piv: below half a pixel the window-shifted second pass is identical to the first', one.vecs.length === two.vecs.length && worst === 0); }
+  // 3. The vector grid is pure arithmetic: floor((W - n)/step) + 1 by floor((H - n)/step) + 1. Checked at the
+  //    32 px / 25 % overlap setting of the paper (step 24) on the tool's own 320 x 240 example frame.
+  { const p = synthPair(320, 240, 'shift', 2.587, 0.02, 2.5, 7), r = piv(p.A, p.B, 32, 24, 1);
+    const nx = Math.floor((320 - 32) / 24) + 1, ny = Math.floor((240 - 32) / 24) + 1;
+    check(`piv: 32 px windows every 24 px on 320 x 240 give ${nx} x ${ny} = ${nx * ny} vectors`, r.nx === nx && r.ny === ny && r.vecs.length === nx * ny && nx === 13 && ny === 9); }
 };

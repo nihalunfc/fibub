@@ -1,0 +1,16 @@
+import { near, eq, ok } from './_h.mjs';
+import * as L from '../../src/lib/gaps/hiking-time-calculator.ts';
+near(L.naismithH({ km: 10, up: 600, down: 0 }), 3, 1e-9, 'Naismith 10 km + 600 m = 3 h');
+near(L.naismithH({ km: 15, up: 900, down: 0 }), 4.5, 1e-9, 'Naismith 15 km + 900 m');
+near(L.toblerKmh(-0.05), 6, 1e-9, 'Tobler peak 6 km/h at -5% slope');
+near(L.toblerKmh(0), 5.036, 0.001, 'Tobler flat');
+near(L.langmuirH({ km: 3, up: 0, down: 300 }), -1 / 6, 1e-9, 'Langmuir 5.7 degrees saves 10 min');
+near(L.langmuirH({ km: 1, up: 0, down: 300 }), 1 / 6, 1e-9, 'Langmuir steep (16.7 deg) adds 10 min');
+eq(L.langmuirH({ km: 10, up: 0, down: 300 }), 0, 'gentle descent no change');
+const p = L.plan([{ km: 10, up: 600, down: 0 }, { km: 5, up: 0, down: 0 }], 'naismith', 'fit', true);
+near(p.walkH, 4, 1e-9, 'plan total 4 h');
+near(L.plan([{ km: 10, up: 600, down: 0 }], 'naismith', 'avg', false).walkH, 3.75, 1e-9, 'fitness factor');
+eq(L.fmtClock(L.latestStart(L.parseClock('18:30'), 60, 4, 30).startMin), '13:00', 'start 13:00 for 18:30 sunset');
+ok(L.latestStart(60, 60, 4, 0).previousDay, 'previous day flag');
+ok(L.plan([{ km: 6, up: 300, down: 300 }], 'tobler', 'fit', false).walkH > 1.3, 'tobler runs');
+eq(L.parseClock('7:05'), 425, 'parse clock');

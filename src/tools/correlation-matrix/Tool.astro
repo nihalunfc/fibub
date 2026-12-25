@@ -1,0 +1,276 @@
+---
+// #T1295 Correlation matrix: Pearson, Spearman or Kendall for every pair of columns, with p-values, a heatmap and a scatter plot.
+import '../../styles/astro.css';
+const example = "Height (cm)\tWeight (kg)\tAge (years)\tSystolic BP\tCholesterol\tSleep (h)\n178\t77\t35\t111\t194\t6.6\n171\t67\t29\t104\t169\t6.5\n177\t85\t31\t108\t175\t7.0\n169\t72\t33\t105\t197\t7.9\n173\t71\t63\t102\t210\t5.9\n162\t64\t55\t108\t209\t6.1\n176\t62\t42\t102\t\t7.3\n181\t73\t25\t101\t194\t7.8\n166\t70\t54\t118\t163\t6.9\n166\t62\t49\t106\t194\t6.5\n177\t76\t59\t104\t213\t5.9\n173\t65\t62\t113\t194\t6.5\n177\t76\t45\t103\t192\t6.5\n161\t64\t46\t\t147\t6.1\n161\t72\t48\t118\t193\t7.6\n166\t82\t48\t109\t214\t6.7\n157\t46\t43\t108\t192\t6.9\n167\t70\t29\t97\t182\t7.2\n175\t75\t30\t93\t209\t7.6\n160\t49\t34\t104\t157\t7.1\n169\t72\t32\t96\t156\t6.4\n168\t47\t34\t91\t171\t\n167\t74\t45\t118\t187\t6.4\n170\t60\t51\t103\t181\t6.7\n176\t73\t53\t100\t198\t7.3\n164\t87\t59\t125\t256\t7.2\n164\t81\t47\t98\t176\t6.1\n173\t69\t28\t99\t195\t6.8\n175\t67\t25\t93\t187\t6.5\n165\t51\t57\t97\t174\t6.0";
+---
+<div class="tool-ui ax cm">
+  <div class="ax-card">
+    <h2>Data</h2>
+    <label>Columns from a spreadsheet, with a header row. Paste or type them here; blanks are fine.
+      <textarea class="cm-data" rows="8" spellcheck="false" wrap="off">{example}</textarea></label>
+    <div class="ax-row" style="margin-top:8px">
+      <button type="button" class="btn secondary small cm-open">Open a file</button>
+      <input type="file" class="cm-in" hidden />
+      <span class="ax-help cm-limit" style="margin:0"></span>
+    </div>
+    <p class="ax-help cm-file-note" hidden></p>
+    <div class="ax-grid" style="margin-top:12px">
+      <label>Correlation
+        <select class="cm-method">
+          <option value="pearson">Pearson r (straight-line)</option>
+          <option value="spearman">Spearman rho (ranks)</option>
+          <option value="kendall">Kendall tau-b (pairs)</option>
+        </select></label>
+      <label>p-value adjustment
+        <select class="cm-adj">
+          <option value="none">None</option>
+          <option value="holm">Holm (strict)</option>
+          <option value="bh">Benjamini-Hochberg (false discovery rate)</option>
+        </select></label>
+      <label>Show in each cell
+        <select class="cm-show">
+          <option value="rstar">r and stars</option>
+          <option value="r">r only</option>
+          <option value="star">Stars only</option>
+          <option value="p">p-value</option>
+          <option value="none">Colour only</option>
+        </select></label>
+    </div>
+    <p class="ax-help cm-explain"></p>
+    <p class="ax-err cm-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card cm-out">
+    <h2>Heatmap</h2>
+    <p class="ax-big cm-big" aria-live="polite"></p>
+    <p class="ax-help cm-sub"></p>
+    <div class="cm-paper"><canvas class="cm-fig" role="img" aria-label="Correlation heatmap"></canvas></div>
+    <p class="ax-help cm-legend">Blue means the two columns fall together (negative), red means they rise together (positive). Each number is printed in black or white, whichever is easier to read on its colour. Stars: * p &lt; 0.05, ** p &lt; 0.01, *** p &lt; 0.001<span class="cm-adjnote"></span>.</p>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="svg">Heatmap SVG</button>
+      <button type="button" class="btn secondary" data-f="png">Heatmap PNG 300 dpi</button>
+      <button type="button" class="btn secondary" data-f="mcsv">Matrix CSV</button>
+      <button type="button" class="btn secondary" data-f="pcsv">Pairs CSV</button>
+      <button type="button" class="btn secondary" data-f="copy">Copy pairs</button>
+    </div>
+  </div>
+
+  <div class="ax-card cm-out">
+    <h2>Scatter plot of one pair</h2>
+    <div class="ax-grid">
+      <label>x <select class="cm-sx"></select></label>
+      <label>y <select class="cm-sy"></select></label>
+    </div>
+    <p class="cm-pairline" aria-live="polite"></p>
+    <div class="cm-paper"><canvas class="cm-sc" role="img" aria-label="Scatter plot of the chosen pair"></canvas></div>
+    <div class="dl"><span class="dl-l">Download</span>
+      <button type="button" class="btn secondary" data-f="ssvg">Scatter SVG</button>
+      <button type="button" class="btn secondary" data-f="spng">Scatter PNG 300 dpi</button></div>
+  </div>
+
+  <div class="ax-card cm-out">
+    <h2>All pairs, strongest first</h2>
+    <div class="ax-scroll"><table class="cm-tab"><thead><tr><th>Pair</th><th class="r">r</th><th class="r">p</th><th class="r">p adjusted</th><th class="r">n</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Rows with a blank in either column are left out of that pair only (pairwise deletion), so n can differ between pairs. A correlation does not show that one thing causes the other.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .cm .cm-paper { background: #fff; border: 1px solid var(--line, #ccc); max-width: 100%; overflow: hidden; }
+  .cm .cm-paper canvas { display: block; width: 100%; height: auto; }
+  html.red-mode .cm .cm-paper { background: #000; }
+  .cm .cm-tab td:first-child { font-weight: 600; }
+  .cm .cm-pairline { margin: 8px 0; font-size: 15px; }
+  .cm .dl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  .cm .dl-l { font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { numericColumns, csv, sig } from '../../lib/sci/num';
+  import { corrMatrix, corrPair, stars, fmtP, divergingColor, inkOn, type Method, type Adjust } from '../../lib/sci/correlation-matrix';
+  import { layoutHeat, drawHeat, type HeatSpec } from '../../lib/sci/cluster-heatmap-draw';
+  import { drawChart, canvasPainter, svgPainter, pngWithDpi, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { save } from '../../lib/report';
+  import { readDataFile, limitText, ACCEPT } from '../../lib/datafile';
+
+  const root = document.querySelector<HTMLElement>('.cm')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const FAMILY = 'Helvetica, Arial, sans-serif';
+  const err = q('.cm-err'), fig = q<HTMLCanvasElement>('.cm-fig'), sc = q<HTMLCanvasElement>('.cm-sc');
+  const sel = (c: string) => q<HTMLSelectElement>(c).value;
+  let M: ReturnType<typeof corrMatrix> | null = null, cols: number[][] = [], names: string[] = [];
+  let spec: HeatSpec | null = null, scChart: Chart | null = null;
+  const redOn = () => document.documentElement.classList.contains('red-mode');
+
+  const METHOD_NAME: Record<string, string> = { pearson: 'Pearson r', spearman: 'Spearman rho', kendall: 'Kendall tau-b' };
+  const EXPLAIN: Record<string, string> = {
+    pearson: 'Pearson r measures how close the points lie to a straight line (-1 to 1). One outlier can move it a lot.',
+    spearman: 'Spearman rho is Pearson r on the ranks: it finds any steadily rising or falling pattern, and shrugs off outliers.',
+    kendall: 'Kendall tau-b counts pairs of rows that agree or disagree in order, with a correction for ties. It is usually smaller than rho and works well with small samples.',
+  };
+
+  function compute() {
+    err.hidden = true;
+    const t = numericColumns(q<HTMLTextAreaElement>('.cm-data').value);
+    const keep: number[] = [], dropped: string[] = [];
+    t.cols.forEach((c, i) => (c.filter(Number.isFinite).length >= 3 ? keep.push(i) : dropped.push(t.headers[i])));
+    if (keep.length < 2) throw new Error(t.rows < 3 ? 'Paste at least 3 rows of numbers in 2 or more columns, with a header row.' : 'Need at least 2 columns with 3 or more numbers each. Text columns are skipped.');
+    if (keep.length > 40) throw new Error(`That is ${keep.length} numeric columns; this page takes up to 40 so the table stays readable. Remove some columns.`);
+    const method = sel('.cm-method') as Method;
+    if (method === 'kendall' && t.rows > 5000) throw new Error('Kendall tau compares every pair of rows, so this page limits it to 5,000 rows. Use Spearman for more.');
+    if (t.rows > 100000) throw new Error('That is more than 100,000 rows; use fewer.');
+    cols = keep.map((i) => t.cols[i]); names = keep.map((i) => t.headers[i]);
+    M = corrMatrix(names, cols, method, sel('.cm-adj') as Adjust);
+    q('.cm-sub').textContent = `${t.rows.toLocaleString('en')} rows, ${keep.length} numeric columns, ${M.pairs} pairs.${dropped.length ? ` Skipped (not numbers): ${dropped.join(', ')}.` : ''}`;
+  }
+
+  const pUse = (i: number, j: number) => (M!.padj[i][j]);
+
+  function pairs() {
+    const out: { i: number; j: number }[] = [];
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) out.push({ i, j });
+    return out.sort((a, b) => (Math.abs(M!.r[b.i][b.j]) || 0) - (Math.abs(M!.r[a.i][a.j]) || 0));
+  }
+
+  function heat() {
+    const m = M!, show = sel('.cm-show'), n = names.length;
+    const red = redOn();
+    const fill = (v: number) => (red ? (Number.isFinite(v) ? `#${Math.round(20 + Math.abs(v) * 140).toString(16).padStart(2, '0')}0000` : '#1a0000') : divergingColor(v));
+    spec = {
+      rows: names, cols: names, values: m.r, fill: (v) => fill(v), squareCells: true, width: 760, font: 12,
+      ink: (f) => (red ? '#ff6666' : inkOn(f)),
+      text: (i, j) => {
+        const r = m.r[i][j]; if (!Number.isFinite(r)) return 'n/a';
+        if (i === j) return show === 'none' ? '' : '1';
+        const st = stars(pUse(i, j));
+        if (show === 'none') return '';
+        if (show === 'star') return st;
+        if (show === 'p') return fmtP(pUse(i, j));
+        return show === 'r' ? r.toFixed(2) : r.toFixed(2) + st;
+      },
+      legend: { lo: -1, hi: 1, label: METHOD_NAME[sel('.cm-method')], color: (v) => fill(v), ticks: [-1, -0.5, 0, 0.5, 1] },
+      ink0: red ? '#a30000' : '#000000', muted: red ? '#6e0000' : '#555555', bg: red ? '#000000' : '#ffffff',
+    };
+    void n;
+  }
+
+  function drawHeatCanvas() {
+    if (!spec) return;
+    const meas = svgPainter(1, 1, FAMILY).measure;
+    const dims = layoutHeat(spec, meas);
+    const cssW = fig.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / dims.w;
+    fig.width = Math.round(cssW * dpr); fig.height = Math.round(dims.h * s * dpr);
+    const ctx = fig.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    drawHeat(canvasPainter(ctx, FAMILY), spec, dims);
+  }
+
+  function table() {
+    const body = q('.cm-tab tbody'), m = M!;
+    body.replaceChildren(...pairs().map(({ i, j }) => {
+      const tr = document.createElement('tr');
+      const cells = [`${names[i]} and ${names[j]}`, Number.isFinite(m.r[i][j]) ? m.r[i][j].toFixed(3) : 'n/a', fmtP(m.p[i][j]) || 'n/a', fmtP(m.padj[i][j]) + stars(m.padj[i][j]) || 'n/a', String(m.n[i][j])];
+      cells.forEach((c, k) => { const td = document.createElement('td'); td.textContent = c; if (k) td.className = 'r'; tr.append(td); });
+      return tr;
+    }));
+  }
+
+  function headline() {
+    const m = M!, p = pairs().filter(({ i, j }) => Number.isFinite(m.r[i][j]));
+    if (!p.length) { q('.cm-big').textContent = 'No pair had enough varying numbers to correlate.'; return; }
+    const { i, j } = p[0];
+    const adjNote = sel('.cm-adj') === 'none' ? '' : ' (adjusted)';
+    q('.cm-big').textContent = `Strongest: ${names[i]} and ${names[j]}, ${sel('.cm-method') === 'pearson' ? 'r' : sel('.cm-method') === 'spearman' ? 'rho' : 'tau'} = ${m.r[i][j].toFixed(2)}, p ${m.padj[i][j] < 0.001 ? '< 0.001' : '= ' + m.padj[i][j].toFixed(3)}${adjNote}`;
+    q('.cm-adjnote').textContent = sel('.cm-adj') === 'none' ? '' : `; stars use the ${sel('.cm-adj') === 'holm' ? 'Holm' : 'Benjamini-Hochberg'} adjusted p`;
+    q('.cm-explain').textContent = EXPLAIN[sel('.cm-method')];
+  }
+
+  function fillPickers() {
+    const x = q<HTMLSelectElement>('.cm-sx'), y = q<HTMLSelectElement>('.cm-sy'), keepX = x.value, keepY = y.value;
+    for (const s of [x, y]) s.replaceChildren(...names.map((n, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = n; return o; }));
+    const p = pairs().find(({ i, j }) => Number.isFinite(M!.r[i][j]));
+    x.value = keepX && Number(keepX) < names.length ? keepX : String(p?.i ?? 0);
+    y.value = keepY && Number(keepY) < names.length && keepY !== x.value ? keepY : String(p?.j ?? 1);
+    if (x.value === y.value) y.value = String((Number(x.value) + 1) % names.length);
+  }
+
+  function scatter() {
+    const i = Number(sel('.cm-sx')), j = Number(sel('.cm-sy')), method = sel('.cm-method') as Method;
+    const xs: number[] = [], ys: number[] = [];
+    cols[i].forEach((v, k) => { if (Number.isFinite(v) && Number.isFinite(cols[j][k])) { xs.push(v); ys.push(cols[j][k]); } });
+    const c = corrPair(cols[i], cols[j], method);
+    q('.cm-pairline').textContent = `${names[i]} and ${names[j]}: ${METHOD_NAME[method]} = ${Number.isFinite(c.r) ? c.r.toFixed(3) : 'n/a'}, p = ${fmtP(c.p) || 'n/a'}, n = ${c.n}. ${Number.isFinite(c.r) ? '' : 'One of the columns has no spread, so there is nothing to correlate.'}`;
+    const series: Chart['series'] = [{ name: 'rows', x: xs, y: ys, mode: 'points', marker: 'circle', color: OKABE_ITO[0] }];
+    if (xs.length > 2) {
+      const n = xs.length, mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+      let sxy = 0, sxx = 0; xs.forEach((v, k) => { sxy += (v - mx) * (ys[k] - my); sxx += (v - mx) ** 2; });
+      if (sxx > 0) { const b = sxy / sxx, a = my - b * mx, lo = xs.reduce((a, b) => Math.min(a, b), Infinity), hi = xs.reduce((a, b) => Math.max(a, b), -Infinity); series.push({ name: 'straight-line fit', x: [lo, hi], y: [a + b * lo, a + b * hi], mode: 'line', color: OKABE_ITO[1] }); }
+    }
+    const red = redOn();
+    scChart = { w: 640, h: 400, xLabel: names[i], yLabel: names[j], series, legend: 'none', grid: true, font: 13, colors: OKABE_ITO, ink: '#000000', muted: '#555555', gridColor: '#dddddd', bg: '#ffffff' };
+    const cssW = sc.parentElement!.clientWidth || 600, dpr = Math.min(3, window.devicePixelRatio || 1), s = cssW / scChart.w;
+    sc.width = Math.round(cssW * dpr); sc.height = Math.round(scChart.h * s * dpr);
+    const ctx = sc.getContext('2d')!; ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    drawChart(canvasPainter(ctx, FAMILY), red ? { ...scChart, ink: '#a30000', muted: '#6e0000', gridColor: '#2a0000', bg: '#000000', series: series.map((x) => ({ ...x, color: '#c00000' })) } : scChart);
+  }
+
+  function run(rebuildPickers = true) {
+    try {
+      compute();
+    } catch (e) {
+      M = null; spec = null; err.textContent = (e as Error).message; err.hidden = false;
+      root.querySelectorAll('.cm-out').forEach((el) => ((el as HTMLElement).hidden = true));
+      return;
+    }
+    root.querySelectorAll('.cm-out').forEach((el) => ((el as HTMLElement).hidden = false));
+    headline(); heat(); drawHeatCanvas(); table();
+    if (rebuildPickers) fillPickers();
+    scatter();
+  }
+
+  const pairsCsv = () => csv([['x', 'y', 'method', 'r', 'p', 'p_adjusted', 'n'], ...pairs().map(({ i, j }) => [names[i], names[j], sel('.cm-method'), M!.r[i][j], M!.p[i][j], M!.padj[i][j], M!.n[i][j]])]);
+  async function pngOf(painterDraw: (ctx: CanvasRenderingContext2D, scale: number) => void, w: number, h: number, name: string) {
+    const k = 300 / 96, cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    const ctx = cv.getContext('2d')!; painterDraw(ctx, k);
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, 'image/png'));
+    if (!blob) { err.textContent = 'This browser could not make an image that large. Use the SVG.'; err.hidden = false; return; }
+    save(pngWithDpi(new Uint8Array(await blob.arrayBuffer()), 300), name, 'image/png');
+  }
+  async function download(f: string) {
+    if (!M) return;
+    const light = (s: HeatSpec): HeatSpec => ({ ...s, ink0: '#000000', muted: '#555555', bg: '#ffffff', fill: (v) => divergingColor(v), ink: inkOn, legend: s.legend && { ...s.legend, color: divergingColor } });
+    if (f === 'svg' || f === 'png') {
+      const s = light(spec!), dims = layoutHeat(s, svgPainter(1, 1, FAMILY).measure);
+      if (f === 'svg') { const P = svgPainter(dims.w, dims.h, FAMILY); drawHeat(P, s, dims); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'correlation-matrix.svg', 'image/svg+xml'); }
+      else await pngOf((ctx, k) => { ctx.setTransform(k, 0, 0, k, 0, 0); drawHeat(canvasPainter(ctx, FAMILY), s, dims); }, dims.w, dims.h, 'correlation-matrix-300dpi.png');
+    } else if (f === 'ssvg' && scChart) { const P = svgPainter(scChart.w, scChart.h, FAMILY); drawChart(P, scChart); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'scatter.svg', 'image/svg+xml'); }
+    else if (f === 'spng' && scChart) { const c = scChart; await pngOf((ctx, k) => { ctx.setTransform(k, 0, 0, k, 0, 0); drawChart(canvasPainter(ctx, FAMILY), c); }, c.w, c.h, 'scatter-300dpi.png'); }
+    else if (f === 'mcsv') save(new Blob([csv([['', ...names], ...names.map((n, i) => [n, ...M!.r[i].map((v) => (Number.isFinite(v) ? +v.toFixed(6) : ''))])])], { type: 'text/csv' }), 'correlation-matrix.csv', 'text/csv');
+    else if (f === 'pcsv') save(new Blob([pairsCsv()], { type: 'text/csv' }), 'correlation-pairs.csv', 'text/csv');
+    else if (f === 'copy') { try { await navigator.clipboard.writeText(pairsCsv().replace(/,/g, '\t')); q('.cm-sub').textContent = 'Copied the pairs table. Paste it into a spreadsheet.'; } catch { q('.cm-sub').textContent = 'Your browser blocked copying. Use Pairs CSV instead.'; } }
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(() => run(true), 250); };
+  q('.cm-data').addEventListener('input', later);
+  ['.cm-method', '.cm-adj', '.cm-show'].forEach((c) => q(c).addEventListener('change', () => run(false)));
+  ['.cm-sx', '.cm-sy'].forEach((c) => q(c).addEventListener('change', () => M && scatter()));
+  root.querySelectorAll<HTMLButtonElement>('.dl button').forEach((b) => b.addEventListener('click', () => download(b.dataset.f!)));
+  const LIMITS = { maxBytes: 10e6, maxCols: 40, maxRows: 50000 };
+  q('.cm-limit').textContent = limitText(LIMITS);
+  const fileIn = q<HTMLInputElement>('.cm-in'); fileIn.accept = ACCEPT;
+  async function openFile(f: File) {
+    const note = q('.cm-file-note');
+    try { const r = await readDataFile(f, LIMITS); q<HTMLTextAreaElement>('.cm-data').value = r.text; note.textContent = `Opened ${f.name}: ${r.rows.toLocaleString('en')} rows and ${r.cols} columns. ${r.notes.join(' ')}`.trim(); note.hidden = false; run(true); }
+    catch (e) { err.textContent = (e as Error).message; err.hidden = false; note.hidden = true; }
+  }
+  q('.cm-open').addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => { const f = fileIn.files?.[0]; fileIn.value = ''; if (f) openFile(f); });
+  const box = q('.cm-data');
+  box.addEventListener('dragover', (e) => { if ((e as DragEvent).dataTransfer?.types.includes('Files')) e.preventDefault(); });
+  box.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) { e.preventDefault(); openFile(f); } });
+  let rw = 0;
+  new ResizeObserver(() => { const w = fig.parentElement!.clientWidth; if (w !== rw) { rw = w; if (M) { drawHeatCanvas(); scatter(); } } }).observe(fig.parentElement!);
+  new MutationObserver(() => { if (M) { heat(); drawHeatCanvas(); scatter(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  void sig;
+  run(true);
+</script>

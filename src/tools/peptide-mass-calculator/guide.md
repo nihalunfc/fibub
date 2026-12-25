@@ -12,7 +12,7 @@ order: 2
 icon: target
 works: offline
 updated: 2026-11-09
-related: [protein-calculator, isotope-pattern-calculator, molar-mass-calculator, sequence-tools]
+related: [protein-calculator, isotope-pattern-calculator, molar-mass-calculator, sequence-tools, charge-deconvolution]
 sources:
   - "Residue and modification masses worked out by fibub from chemical formulas with exact isotope masses (general chemistry facts); proton mass from CODATA. Cleavage rules are the common textbook descriptions of each enzyme."
   - "Checked against pyteomics on the example and four random proteins: the trypsin, chymotrypsin and Asp-N peptide lists, all 369 monoisotopic masses (to 1 part in a billion), average masses, and the a, b and y ions."

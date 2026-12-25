@@ -35,4 +35,31 @@ export default async (check) => {
   check('decline: dates parse to days', D.parseTime('2024-03-01', Number).v - D.parseTime('2024-02-01', Number).v === 29 && D.parseTime('2024-03', Number).date);
   let threw = false; try { D.fitArps([0, 1, 2], [1, -1, 2], 'exponential'); } catch { threw = true; }
   check('decline: negative rates are refused', threw);
+  // New with /blog/discoveries/jimusar-shale-oil-arps-b-exponent-above-two/: the ten Jimusar wells of Luo and Su
+  // (2022, Front. Energy Res. 10: 845651, CC BY 4.0), whose fitted b runs from 1.25 to 5.06 and whose Di carries
+  // no stated time unit. `near` above is a RELATIVE tolerance, which is what these checks want.
+  {
+    const YR = 365.25, w36 = { qi: 80, Di: 0.012, b: 1.25 };
+    check('decline: JHW036 (b = 1.25) gives 47,405.69 t at 30 years and 67,492.68 t at 100 years, so there is no EUR',
+      near(D.cumulative(w36, 30 * YR), 47405.6858886, 1e-9) && near(D.cumulative(w36, 100 * YR), 67492.6769303, 1e-9));
+    const floor = { dMin: -Math.log(0.95) / YR };
+    check('decline: a 5 %/yr decline floor switches JHW036 at 5,629.98 d and caps it at 54,470.70 t',
+      near(D.switchTime(w36, floor), 5629.9843964, 1e-9) && near(D.cumulative(w36, 1e7, floor), 54470.7023009, 1e-9) && near(D.rate(w36, D.switchTime(w36, floor)), 2.2788790978, 1e-9));
+    // Reading Di as per day is the only reading that reproduces the measured cumulative oil.
+    const ten = [[2.56, 0.224, 69.5, 2391, 23274.3], [5.06, 0.370, 17.9, 1775, 8399.7], [2.20, 0.025, 31.0, 1328, 10252.9], [3.60, 0.105, 36.2, 1823, 17135.5],
+      [2.17, 0.046, 39.7, 422, 5575.3], [1.37, 0.019, 52.1, 511, 9086.9], [2.88, 0.011, 68.9, 608, 15789.0], [1.25, 0.012, 80.0, 656, 21297.0],
+      [2.77, 0.103, 31.6, 390, 3178.7], [2.65, 0.051, 74.0, 253, 7590.4]];
+    const err = (f) => ten.reduce((s, [b, Di, qi, T, Np]) => s + Math.abs(D.cumulative({ qi, Di: Di / f, b }, T) / Np - 1), 0) / ten.length;
+    check('decline: per day gives 14.55 % mean error on the ten wells, per month 137.1 % and per year 218.5 %',
+      near(100 * err(1), 14.5546744, 1e-6) && near(100 * err(30.4375), 137.1055197, 1e-6) && near(100 * err(YR), 218.4623914, 1e-6));
+    check('decline: every one of the ten fitted b values is above the Arps range of 0 to 1', ten.every(([b]) => b > 1) && ten.filter(([b]) => b > 2).length === 8);
+    // Refitting JI36_H's own curve: b free to 6 recovers the published triple, b capped at 2 does not.
+    const p0 = { qi: 31.0, Di: 0.025, b: 2.20 }, tt = [], qq = [];
+    for (let m = 1; m <= 44; m++) { tt.push(m * 30.4375); qq.push(+D.rate(p0, m * 30.4375).toFixed(2)); }
+    const free = D.fitArps(tt, qq, 'hyperbolic', 'rate', 6), cap = D.fitArps(tt, qq, 'hyperbolic', 'rate', 2);
+    check('decline: a free fit recovers JI36_H (qi 30.9986, Di 0.0250157, b 2.2007)',
+      near(free.p.qi, 30.9985859, 1e-6) && near(free.p.Di, 0.0250157, 1e-5) && near(free.p.b, 2.2007046, 1e-6));
+    check('decline: capping b at 2 moves qi by 13 % and Di by 41 %, but the cumulative by only 0.8 %',
+      cap.p.b === 2 && near(cap.p.qi, 26.8375830, 1e-6) && near(D.cumulative(cap.p, 1328) / D.cumulative(p0, 1328), 0.9922928246, 1e-8));
+  }
 };

@@ -1,0 +1,436 @@
+---
+// #T1286 Inequality plotter: shade the region where inequalities in x and y hold, find corner points, slide an LP objective line, and solve inequalities in x on a number line.
+import '../../styles/astro.css';
+---
+<div class="ax iq">
+  <div class="ax-card">
+    <div class="ax-row iq-top">
+      <label class="iq-exl">Example <select class="iq-ex"></select></label>
+    </div>
+    <label class="iq-tal">Inequalities, one per line <textarea class="iq-in" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></label>
+    <p class="ax-help">Use &lt;, &lt;=, &gt;, &gt;= (or ≤ ≥). Write x^2 + y^2 &lt; 9, y &gt; sin(x), abs(x) + abs(y) &lt;= 2, or a chain like 1 &lt; x &lt;= 3. Any other letter (a, b, k) gets a slider.</p>
+    <p class="ax-err iq-err" hidden></p>
+    <div class="ax-row iq-modes">
+      <div class="ax-seg" role="group" aria-label="Where to draw"><button type="button" class="iq-mode" data-m="plane" aria-pressed="true">Plane (x, y)</button><button type="button" class="iq-mode" data-m="line" aria-pressed="false">Number line (x only)</button></div>
+      <div class="ax-seg" role="group" aria-label="How to combine"><button type="button" class="iq-comb" data-c="all" aria-pressed="true">All hold</button><button type="button" class="iq-comb" data-c="any" aria-pressed="false">Any holds</button><button type="button" class="iq-comb" data-c="each" aria-pressed="false">Each one</button></div>
+    </div>
+    <div class="iq-params"></div>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="iq-cv" role="img" aria-label="Shaded region"></canvas>
+    <div class="ax-row iq-nav">
+      <div class="ax-seg iq-zoom"><button type="button" class="iq-zin" aria-label="Zoom in">+</button><button type="button" class="iq-zout" aria-label="Zoom out">−</button></div>
+      <button type="button" class="btn secondary small iq-fit iq-zoom">Fit the view</button>
+    </div>
+    <p class="ax-help iq-hint">Drag to move. Pinch, scroll or use + and − to zoom. Tap a point to test it.</p>
+    <p class="iq-test" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary iq-png">PNG</button><button type="button" class="btn secondary iq-svg">SVG</button></div>
+  </div>
+
+  <div class="ax-card iq-res">
+    <h2>Answer</h2>
+    <p class="iq-answer"></p>
+    <div class="iq-facts"></div>
+    <div class="ax-scroll"><table class="iq-corners" hidden></table></div>
+  </div>
+
+  <div class="ax-card iq-lp" hidden>
+    <h2>Linear programming</h2>
+    <p class="ax-help" style="margin:0 0 8px">All the inequalities are linear, so the region has straight sides. Slide the dashed objective line and see which corner it touches last. For bigger problems use the <a href="/science/lp-solver/">LP solver</a>.</p>
+    <div class="ax-row">
+      <label>Objective <input class="iq-obj" value="3x + 2y" spellcheck="false" autocapitalize="off" /></label>
+      <div class="ax-seg"><button type="button" class="iq-opt" data-o="max" aria-pressed="true">Maximise</button><button type="button" class="iq-opt" data-o="min" aria-pressed="false">Minimise</button></div>
+    </div>
+    <label style="margin-top:10px">Objective line value: <b class="iq-kv"></b> <input type="range" class="iq-k" min="0" max="10" step="0.01" value="5" /></label>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small iq-jump">Jump to the best corner</button></div>
+    <p class="ax-err iq-oerr" hidden></p>
+    <p class="iq-opt-out"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .iq-exl { flex: 1 1 260px; }
+  .iq-tal textarea { font-family: ui-monospace, Menlo, Consolas, monospace !important; margin-top: 4px; }
+  .iq-modes { margin-top: 10px; gap: 10px; }
+  .iq-params { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 8px 14px; margin-top: 10px; }
+  .iq-params:empty { display: none; }
+  .iq-params input[type=range], .iq-lp input[type=range] { width: 100%; accent-color: var(--accent); }
+  .iq-cv { display: block; width: 100%; max-width: 760px; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; touch-action: none; cursor: crosshair; background: var(--bg); }
+  .iq-nav { margin-top: 10px; }
+  .iq-nav .ax-seg button { min-width: 44px; font-size: 18px; padding: 4px 12px; }
+  .iq-test { margin: 6px 0 0; min-height: 1.4em; font-size: 15px; overflow-wrap: anywhere; }
+  .iq-test ul { margin: 4px 0 0; padding-left: 18px; }
+  .iq-answer { margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .iq-facts { display: grid; gap: 8px; margin-top: 10px; }
+  .iq-facts p { margin: 0; font-size: 15px; }
+  .iq-corners { margin-top: 10px; }
+  .iq-lp input:not([type=range]) { font-family: ui-monospace, Menlo, Consolas, monospace !important; }
+  .iq-opt-out { margin: 10px 0 0; font-size: 15px; }
+  .iq-lp label { min-width: 0; }
+</style>
+
+<script>
+  import { parseSystem, IneqError, linearSystem, linearForm, feasible, optimise, solve1D, intervalText, pretty, itemHolds, type System, type Lin, type Feasible, type Interval } from '../../lib/sci/inequality-plotter';
+  import { parse, variables, compile, ExprError } from '../../lib/sci/expr';
+  import { contour } from '../../lib/sci/grapher';
+  import { niceTicks, tickLabel } from '../../lib/sci/plot';
+  import { sig } from '../../lib/sci/num';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.iq') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = $<HTMLCanvasElement>('.iq-cv');
+
+  type Ex = { label: string; text: string; mode?: 'plane' | 'line'; comb?: 'all' | 'any' | 'each'; params?: Record<string, number>; obj?: string; max?: boolean };
+  const EXS: Ex[] = [
+    { label: 'Disc: x² + y² < 9', text: 'x^2 + y^2 < 9' },
+    { label: 'Above a sine wave: y > sin x', text: 'y > sin(x)' },
+    { label: 'Diamond: |x| + |y| ≤ 2', text: 'abs(x) + abs(y) <= 2' },
+    { label: 'Ring: 4 < x² + y² ≤ 9', text: '4 < x^2 + y^2 <= 9' },
+    { label: 'Linear programming: a small factory', text: 'x + y <= 4\nx >= 0\ny >= 0\n2x + y <= 6', obj: '3x + 2y', max: true },
+    { label: 'Bowl: x² < y < 4', text: 'x^2 < y\ny < 4' },
+    { label: 'With sliders: y > a x² − b and y < c', text: 'y > a*x^2 - b\ny < c', params: { a: 1, b: 2, c: 3 } },
+    { label: 'Union: inside the circle OR right of x = 2', text: 'x^2 + y^2 < 1\nx > 2', comb: 'any' },
+    { label: 'Each one separately: three half-planes', text: 'y > x\ny < 2 - x\nx > -1', comb: 'each' },
+    { label: 'Broken: no region (x + y < 0 and x + y > 1)', text: 'x + y < 0\nx + y > 1' },
+    { label: 'Broken: unbounded region, no maximum', text: 'x >= 0\ny >= x', obj: 'x + y', max: true },
+    { label: 'Broken: the supremum that is never reached', text: 'x + y < 1\nx > 0\ny > 0', obj: 'x + y', max: true },
+    { label: 'Broken: a circle that does not exist', text: 'x^2 + y^2 < -1' },
+    { label: 'Number line: x² − 3x + 2 < 0', text: 'x^2 - 3x + 2 < 0', mode: 'line' },
+    { label: 'Number line: (x − 1)/(x + 2) ≥ 0 (sign chart)', text: '(x - 1)/(x + 2) >= 0', mode: 'line' },
+    { label: 'Number line: |x − 3| < 2', text: 'abs(x - 3) < 2', mode: 'line' },
+    { label: 'Number line: 1 < x ≤ 5 and x² > 9', text: '1 < x <= 5\nx^2 > 9', mode: 'line' },
+    { label: 'Broken: x² ≤ 0 has exactly one solution', text: 'x^2 <= 0', mode: 'line' },
+    { label: 'Broken: x² + 1 < 0 has none', text: 'x^2 + 1 < 0', mode: 'line' },
+  ];
+  const COL = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9'];
+  const COLD = ['#56B4E9', '#E69F00', '#5fd3a8', '#e59ac4', '#f0e442', '#9ecae1'];
+  const ASPECT = 0.8;
+
+  let sys: System | null = null, text = '', mode: 'plane' | 'line' = 'plane', comb: 'all' | 'any' | 'each' = 'all', manualMode = false;
+  let params: Record<string, number> = {}, view = { xa: -6, xb: 6, ya: -4.8, yb: 4.8 }, test: { x: number; y: number } | null = null;
+  let obj = '3x + 2y', maximise = true, kval = 5, lin: Lin[] | null = null, feas: Feasible | null = null, objC: [number, number] | null = null;
+  let lastScene: Scene | null = null;
+
+  // ----- scene (drawn to canvas and exported to SVG) -----
+  type Prim = { t: 'path'; pts: [number, number][]; color: string; w: number; dash?: number[]; fill?: string } | { t: 'circle'; x: number; y: number; r: number; fill: string; stroke: string } | { t: 'text'; x: number; y: number; s: string; color: string; anchor: 'start' | 'middle' | 'end'; size?: number } | { t: 'rect'; x: number; y: number; w: number; h: number; fill: string };
+  type Scene = { w: number; h: number; bg: string; layer: HTMLCanvasElement | null; prims: Prim[] };
+  function paintScene(g: CanvasRenderingContext2D, s: Scene) {
+    g.fillStyle = s.bg; g.fillRect(0, 0, s.w, s.h);
+    if (s.layer) { g.imageSmoothingEnabled = false; g.drawImage(s.layer, 0, 0, s.w, s.h); }
+    for (const p of s.prims) {
+      if (p.t === 'rect') { g.fillStyle = p.fill; g.fillRect(p.x, p.y, p.w, p.h); }
+      else if (p.t === 'path') { g.strokeStyle = p.color; g.lineWidth = p.w; g.setLineDash(p.dash || []); g.beginPath(); p.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (p.fill) { g.fillStyle = p.fill; g.fill(); } g.stroke(); g.setLineDash([]); }
+      else if (p.t === 'circle') { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fillStyle = p.fill; g.fill(); g.strokeStyle = p.stroke; g.lineWidth = 2; g.stroke(); }
+      else { g.fillStyle = p.color; g.font = `${p.size || 12}px system-ui, sans-serif`; g.textAlign = p.anchor === 'middle' ? 'center' : p.anchor === 'end' ? 'right' : 'left'; g.textBaseline = 'middle'; g.fillText(p.s, p.x, p.y); }
+    }
+  }
+  const esc = (s: string) => s.replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]!));
+  function sceneSvg(s: Scene): string {
+    const f = (n: number) => +n.toFixed(2);
+    let o = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${s.w}" height="${s.h}" viewBox="0 0 ${s.w} ${s.h}" font-family="Helvetica, Arial, sans-serif">\n<rect width="${s.w}" height="${s.h}" fill="${s.bg}"/>\n`;
+    if (s.layer) o += `<image x="0" y="0" width="${s.w}" height="${s.h}" xlink:href="${s.layer.toDataURL('image/png')}" preserveAspectRatio="none" style="image-rendering:pixelated"/>\n`;
+    for (const p of s.prims) {
+      if (p.t === 'rect') o += `<rect x="${f(p.x)}" y="${f(p.y)}" width="${f(p.w)}" height="${f(p.h)}" fill="${p.fill}"/>\n`;
+      else if (p.t === 'path') o += `<polyline points="${p.pts.map(([x, y]) => `${f(x)},${f(y)}`).join(' ')}" fill="${p.fill || 'none'}" stroke="${p.color}" stroke-width="${p.w}"${p.dash && p.dash.length ? ` stroke-dasharray="${p.dash.join(' ')}"` : ''}/>\n`;
+      else if (p.t === 'circle') o += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${p.r}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="2"/>\n`;
+      else o += `<text x="${f(p.x)}" y="${f(p.y)}" fill="${p.color}" font-size="${p.size || 12}" text-anchor="${p.anchor}" dominant-baseline="middle">${esc(p.s)}</text>\n`;
+    }
+    return o + '</svg>\n';
+  }
+
+  // ----- reading the text -----
+  function setErr(m: string) { const e = $<HTMLElement>('.iq-err'); e.textContent = m; e.hidden = !m; }
+  function readText(): boolean {
+    try {
+      sys = parseSystem(text); setErr('');
+      const keep = params; params = {}; for (const n of sys.params) params[n] = keep[n] ?? 1;
+      buildParams(); return true;
+    } catch (e) { sys = null; setErr(e instanceof IneqError ? e.message : 'That could not be read.'); return false; }
+  }
+  function buildParams() {
+    const box = $<HTMLElement>('.iq-params'); box.innerHTML = '';
+    for (const n of sys!.params) {
+      const lab = document.createElement('label'); const out = document.createElement('b'); out.textContent = String(params[n]); lab.append(n + ' = ', out);
+      const r = document.createElement('input'); r.type = 'range'; r.min = '-6'; r.max = '6'; r.step = '0.1'; r.value = String(params[n]);
+      r.addEventListener('input', () => { params[n] = +r.value; out.textContent = r.value; update(); }); lab.append(r); box.append(lab);
+    }
+  }
+  const pv = () => sys!.params.map((n) => params[n]);
+  const usesY = () => sys!.items.some((it) => it.parts.some((p) => p.usesY));
+
+  // ----- main update -----
+  function update() {
+    if (!sys) { drawEmpty(); return; }
+    if (mode === 'line' && usesY()) { setErr('This one uses y, so it needs the plane. Switch to "Plane (x, y)".'); drawEmpty(); return; }
+    setErr('');
+    $<HTMLElement>('.iq-lp').hidden = true; $<HTMLElement>('.iq-corners').hidden = true;
+    for (const b of root.querySelectorAll<HTMLElement>('.iq-zoom')) b.hidden = mode === 'line';
+    $<HTMLElement>('.iq-hint').textContent = mode === 'line' ? 'Tap the number line to test a value of x.' : 'Drag to move. Pinch, scroll or use + and − to zoom. Tap a point to test it.';
+    if (mode === 'line') lineMode(); else planeMode();
+  }
+  function drawEmpty() {
+    const { g, w, h, pal } = fitCanvas(0.5); g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    $<HTMLElement>('.iq-answer').textContent = ''; $<HTMLElement>('.iq-facts').innerHTML = ''; $<HTMLElement>('.iq-test').textContent = '';
+    $<HTMLElement>('.iq-lp').hidden = true; $<HTMLElement>('.iq-corners').hidden = true; lastScene = null;
+  }
+  function fitCanvas(aspect: number) {
+    const pal = pagePalette(); const w = Math.max(260, Math.min(760, Math.round(cv.getBoundingClientRect().width || 320))), h = Math.round(w * aspect), dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cv.style.aspectRatio = `${w} / ${h}`; const g = cv.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h, pal };
+  }
+  const colors = (pal: Palette) => (pal.red ? ['#a30000', '#c00000', '#7a0000', '#e02020'] : pal.bg === '#ffffff' ? COL : COLD);
+
+  // ----- plane -----
+  const layer = document.createElement('canvas');
+  function planeMode() {
+    const S = sys!, P = pv(), { g, w, h, pal } = fitCanvas(ASPECT); const v = view; const col = colors(pal);
+    // keep the view in the canvas ratio
+    const cy = (v.ya + v.yb) / 2, hy = ((v.xb - v.xa) * ASPECT) / 2; v.ya = cy - hy; v.yb = cy + hy;
+    const X = (x: number) => ((x - v.xa) / (v.xb - v.xa)) * w, Y = (y: number) => (1 - (y - v.ya) / (v.yb - v.ya)) * h;
+    const prims: Prim[] = [];
+    // grid and axes
+    const xt = niceTicks(v.xa, v.xb, Math.max(3, Math.floor(w / 80))), yt = niceTicks(v.ya, v.yb, Math.max(3, Math.floor(h / 60)));
+    const xs = xt.length > 1 ? xt[1] - xt[0] : 1, ys = yt.length > 1 ? yt[1] - yt[0] : 1;
+    for (const t of xt) prims.push({ t: 'path', pts: [[X(t), 0], [X(t), h]], color: t === 0 ? pal.muted : pal.grid, w: 1 });
+    for (const t of yt) prims.push({ t: 'path', pts: [[0, Y(t)], [w, Y(t)]], color: t === 0 ? pal.muted : pal.grid, w: 1 });
+    // region layer: cells of 2 css pixels
+    const gw = Math.ceil(w / 2), gh = Math.ceil(h / 2); layer.width = gw; layer.height = gh; const lc = layer.getContext('2d')!; const img = lc.createImageData(gw, gh);
+    const nI = S.items.length; const rgb = col.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+    const base = rgb[0]; const vec = [0, 0, ...P]; let count = 0, onEdge = false;
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+      vec[0] = v.xa + ((i + 0.5) / gw) * (v.xb - v.xa); vec[1] = v.yb - ((j + 0.5) / gh) * (v.yb - v.ya);
+      const hit: boolean[] = new Array(nI); let all = true, any = false;
+      for (let k = 0; k < nI; k++) { const hk = itemHolds(S.items[k], vec); hit[k] = hk; if (hk) any = true; else all = false; }
+      const o = (j * gw + i) * 4;
+      if (comb === 'each') {
+        let n = 0, r = 0, gg = 0, b = 0; for (let k = 0; k < nI; k++) if (hit[k]) { n++; r += rgb[k % rgb.length][0]; gg += rgb[k % rgb.length][1]; b += rgb[k % rgb.length][2]; }
+        if (n) { img.data[o] = r / n; img.data[o + 1] = gg / n; img.data[o + 2] = b / n; img.data[o + 3] = Math.min(255, 70 + 55 * n); }
+        if (all && nI > 0) count++;
+      } else {
+        const on = comb === 'all' ? all : any;
+        if (on) { img.data[o] = base[0]; img.data[o + 1] = base[1]; img.data[o + 2] = base[2]; img.data[o + 3] = 110; count++; if (i === 0 || j === 0 || i === gw - 1 || j === gh - 1) onEdge = true; }
+      }
+      if (comb === 'each' && all && (i === 0 || j === 0 || i === gw - 1 || j === gh - 1)) onEdge = true;
+    }
+    lc.putImageData(img, 0, 0);
+    // boundaries
+    const nx = Math.min(260, Math.ceil(w / 2.5)), ny = Math.min(260, Math.ceil(h / 2.5));
+    S.items.forEach((it, k) => it.parts.forEach((p) => {
+      const F = (x: number, y: number) => p.h([x, y, ...P]);
+      let pieces: [number, number][][] = []; try { pieces = contour(F, v.xa, v.xb, v.ya, v.yb, nx, ny) as [number, number][][]; } catch { pieces = []; }
+      for (const pc of pieces) if (pc.length > 1) prims.push({ t: 'path', pts: pc.map(([x, y]) => [X(x), Y(y)] as [number, number]), color: col[k % col.length], w: 2.2, dash: p.strict ? [6, 5] : [] });
+    }));
+    // answer details
+    const fact: string[] = []; const ans = $<HTMLElement>('.iq-answer');
+    lin = linearSystem(S, P); feas = lin ? feasible(lin) : null;
+    const pct = Math.round((count / (gw * gh)) * 100);
+    if (feas && lin) {
+      if (feas.empty) { ans.textContent = comb === 'any' ? 'Union of half-planes (see the picture)' : 'No solution: the region is empty'; }
+      if (comb === 'any') ans.textContent = 'The shaded part is where at least one inequality holds.';
+      else if (feas.empty) { ans.textContent = 'Empty: no point satisfies all of them'; fact.push('Two of the conditions contradict each other (or squeeze the region to nothing, as with strict inequalities), so there is nowhere to shade. This is a real answer, not a drawing mistake.'); }
+      else if (!feas.bounded) { ans.textContent = 'Unbounded region'; fact.push('The region goes on forever in some direction, so no area can be given, and an objective that keeps improving that way has no best value.'); }
+      else if (feas.flat) { ans.textContent = 'A single point or a line segment (no area)'; }
+      else ans.textContent = `Bounded region, area ${pretty(feas.area)}${/\d\.\d|√/.test(pretty(feas.area)) ? ` (≈ ${sig(feas.area, 5)})` : ''}`;
+      if (!feas.empty && comb !== 'any') {
+        const tb = $<HTMLElement>('.iq-corners'); tb.hidden = false;
+        tb.innerHTML = `<thead><tr><th>Corner</th><th>Point</th><th>Where the lines meet</th></tr></thead><tbody>${feas.vertices.map((p, i) => { const act = lin!.map((l, k) => (Math.abs(l.A * p[0] + l.B * p[1] + l.C) < 1e-7 * (1 + Math.abs(l.A) + Math.abs(l.B) + Math.abs(l.C)) ? l.text : '')).filter(Boolean); return `<tr><td>${i + 1}</td><td>(${pretty(p[0])}, ${pretty(p[1])})</td><td>${esc(act.join('  and  '))}</td></tr>`; }).join('')}</tbody>`;
+        fact.push(`${feas.vertices.length} corner point${feas.vertices.length === 1 ? '' : 's'}, found exactly from the lines (fractions are shown as fractions).`);
+        if (lin.some((l) => l.strict)) fact.push('A dashed side is a strict inequality: the points on it are not included. A corner on a dashed side is not in the region either.');
+        feas.vertices.forEach((p, i) => { prims.push({ t: 'circle', x: X(p[0]), y: Y(p[1]), r: 4.5, fill: pal.bg, stroke: pal.ink }); prims.push({ t: 'text', x: X(p[0]) + 7, y: Y(p[1]) - 9, s: `(${pretty(p[0])}, ${pretty(p[1])})`, color: pal.ink, anchor: 'start', size: 12 }); });
+      }
+      lpSection(prims, X, Y, pal, v);
+    } else {
+      // curved boundaries: sample a big window
+      const L = Math.max(30, 4 * Math.max(Math.abs(v.xa), Math.abs(v.xb), Math.abs(v.ya), Math.abs(v.yb))), n = 160; let found = 0, edgeFar = false; const vec2 = [0, 0, ...P];
+      const holdsAt = (x: number, y: number) => { vec2[0] = x; vec2[1] = y; const t = S.items.map((it) => itemHolds(it, vec2)); return comb === 'any' ? t.some(Boolean) : t.every(Boolean); };
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) if (holdsAt(-L + (2 * L * i) / n, -L + (2 * L * j) / n)) { found++; if (i === 0 || j === 0 || i === n || j === n) edgeFar = true; }
+      const holdsC = comb === 'each' ? true : false; void holdsC;
+      if (comb === 'any' || comb === 'all' || comb === 'each') {
+        if (!found && !count) { ans.textContent = 'No point found: the region looks empty'; fact.push(`No point of the window from −${L} to ${L} (in both x and y) satisfies ${comb === 'any' ? 'any of' : 'all of'} them, so the region is empty, or too small or too narrow for this search to find. If it is empty it is a real answer.`); }
+        else if (!count) { ans.textContent = 'The region is outside this window'; fact.push('Some points satisfy the inequalities, but none inside the view. Press "Fit the view" or zoom out.'); }
+        else { ans.textContent = `The region covers about ${pct} % of this window`; if (edgeFar) fact.push('It reaches the edge of even a very large window, so it is unbounded: it goes on forever.'); else if (onEdge) fact.push('It reaches the edge of this window, so it may be bigger than what you see. Zoom out to check.'); else fact.push('It is entirely inside this window, so it is bounded.'); }
+      }
+      if (found && !count && false) fact.push('');
+    }
+    // test point
+    if (test) { prims.push({ t: 'circle', x: X(test.x), y: Y(test.y), r: 5, fill: pal.warn, stroke: pal.ink }); showTest(); } else $<HTMLElement>('.iq-test').textContent = '';
+    // tick labels last, on top
+    for (const t of xt) if (Math.abs(t) > xs * 1e-6) prims.push({ t: 'text', x: Math.max(14, Math.min(w - 14, X(t))), y: h - 8, s: tickLabel(t, xs), color: pal.muted, anchor: 'middle', size: 11 });
+    for (const t of yt) if (Math.abs(t) > ys * 1e-6) prims.push({ t: 'text', x: 4, y: Math.max(8, Math.min(h - 8, Y(t) - 8)), s: tickLabel(t, ys), color: pal.muted, anchor: 'start', size: 11 });
+    $<HTMLElement>('.iq-facts').innerHTML = fact.map((f) => `<p>${esc(f)}</p>`).join('');
+    const sc: Scene = { w, h, bg: pal.bg, layer, prims: [...prims.filter((p) => !(p.t === 'path' && p.w === 1)), ...[]] };
+    // grid first (under the layer): draw it before the layer by putting it in a separate pass
+    const grid = prims.filter((p) => p.t === 'path' && p.w === 1), rest = prims.filter((p) => !(p.t === 'path' && p.w === 1));
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    paintScene(g, { w, h, bg: pal.bg, layer: null, prims: grid });
+    g.imageSmoothingEnabled = false; g.drawImage(layer, 0, 0, w, h);
+    paintScene(g, { w, h, bg: 'rgba(0,0,0,0)', layer: null, prims: rest.length ? rest : [] });
+    g.strokeStyle = pal.line; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+    lastScene = { w, h, bg: pal.bg, layer, prims: [...grid.map((p) => p), ...[]], } as Scene; (lastScene as any).after = rest; void sc;
+  }
+
+  // ----- linear programming -----
+  function lpSection(prims: Prim[], X: (x: number) => number, Y: (y: number) => number, pal: Palette, v: typeof view) {
+    const box = $<HTMLElement>('.iq-lp'); box.hidden = false; const err = $<HTMLElement>('.iq-oerr'); const out = $<HTMLElement>('.iq-opt-out');
+    objC = null; err.hidden = true; out.textContent = '';
+    if (!feas || !lin || feas.empty) { out.textContent = feas?.empty ? 'The region is empty, so there is no best corner: no point is allowed.' : ''; return; }
+    // objective
+    try {
+      const node = parse(obj); const vs = variables(node); const bad = vs.find((n) => n !== 'x' && n !== 'y');
+      if (bad) throw new ExprError(`"${bad}" is not allowed in the objective: use x, y and numbers.`, 0);
+      const fn = compile(node, ['x', 'y']); const l = linearForm((a) => fn([a[0], a[1]]), []);
+      if (!l || (l.A === 0 && l.B === 0)) throw new ExprError('The objective must be a straight-line expression in x and y, such as 3x + 2y.', 0);
+      objC = [l.A, l.B];
+    } catch (e) { err.textContent = e instanceof ExprError ? e.message : 'The objective could not be read.'; err.hidden = false; return; }
+    const [c1, c2] = objC; const opt = optimise(lin, feas, c1, c2, maximise);
+    const vals = feas.vertices.map((p) => c1 * p[0] + c2 * p[1]); const lo = Math.min(...vals), hi = Math.max(...vals), span = Math.max(hi - lo, 1);
+    const ks = $<HTMLInputElement>('.iq-k'); const kmin = lo - span * 0.4, kmax = hi + span * 0.4;
+    if (+ks.min !== kmin || +ks.max !== kmax) { ks.min = String(kmin); ks.max = String(kmax); ks.step = String(span / 400); if (!(kval >= kmin && kval <= kmax)) kval = (lo + hi) / 2; ks.value = String(kval); }
+    $<HTMLElement>('.iq-kv').textContent = `${c1}x + ${c2}y = ${sig(kval, 4)}`.replace(/\+ -/g, '− ');
+    // dashed objective line c1 x + c2 y = k
+    const seg: [number, number][] = []; const R = 1e3;
+    if (Math.abs(c2) > 1e-12) { for (const x of [v.xa - R, v.xb + R]) seg.push([X(x), Y((kval - c1 * x) / c2)]); } else { const x = kval / c1; seg.push([X(x), Y(v.ya - R)], [X(x), Y(v.yb + R)]); }
+    prims.push({ t: 'path', pts: seg, color: pal.ink, w: 2, dash: [8, 4] });
+    if (opt.kind === 'point' || opt.kind === 'edge') {
+      const p = opt.point!; prims.push({ t: 'circle', x: X(p[0]), y: Y(p[1]), r: 8, fill: 'rgba(0,0,0,0)', stroke: pal.good });
+      const word = maximise ? 'largest' : 'smallest';
+      out.innerHTML = `<b>${maximise ? 'Maximum' : 'Minimum'}: ${pretty(opt.value!)} at (${pretty(p[0])}, ${pretty(p[1])})</b>${opt.kind === 'edge' ? '. Several corners tie: the whole edge between them is best.' : '.'} Try sliding the line past it: nothing in the region is on the ${maximise ? 'higher' : 'lower'} side.` + (opt.sup ? ` <span class="ax-pill warn">Not reached</span> The best corner lies on a dashed (strict) side, so it is not in the region. The ${word} value ${pretty(opt.value!)} is only a ${maximise ? 'supremum' : 'infimum'}: points can get as close as you like, but no allowed point reaches it, so there is no ${maximise ? 'maximum' : 'minimum'}.` : '');
+      if (kval !== undefined) { /* nothing */ }
+    } else if (opt.kind === 'unbounded') out.innerHTML = `<span class="ax-pill bad">Unbounded</span> The region goes on forever in the direction where the objective keeps ${maximise ? 'growing' : 'falling'}, so there is no ${maximise ? 'maximum' : 'minimum'}. Slide the line far out: it never stops touching the region.`;
+    else out.textContent = '';
+  }
+
+  // ----- number line -----
+  function lineMode() {
+    const S = sys!, P = pv(); const { g, w, h0, pal, rows } = (() => { const pal0 = pagePalette(); const rws = S.items.length + 1; const aspect = Math.min(1.1, 0.17 * rws + 0.3); const f = fitCanvas(aspect); return { g: f.g, w: f.w, h0: f.h, pal: pal0, rows: rws }; })();
+    const col = colors(pal); const h = h0;
+    const items = S.items.map((it) => it.parts.map((p) => ({ h: (x: number) => p.h([x, 0, ...P]), strict: p.strict })));
+    const sol = comb === 'each' ? null : solve1D(items, comb === 'any' ? 'any' : 'all');
+    const per = items.map((it) => solve1D([it], 'all'));
+    const crit = (sol ?? solve1D(items, 'all')).crit.filter((c) => Math.abs(c.x) < 1e6);
+    const xs = crit.map((c) => c.x); let a = xs.length ? Math.min(...xs) : -5, b = xs.length ? Math.max(...xs) : 5; const pad = Math.max(1, (b - a) * 0.35); a -= pad; b += pad;
+    if (view.xa === -6 && view.xb === 6 && false) { a = -6; b = 6; }
+    const X = (x: number) => 30 + ((x - a) / (b - a)) * (w - 60); const prims: Prim[] = [];
+    const rowH = (h - 34) / rows; const rowY = (r: number) => 18 + rowH * (r + 0.5);
+    const tk = niceTicks(a, b, Math.max(3, Math.floor(w / 70))), ts = tk.length > 1 ? tk[1] - tk[0] : 1;
+    prims.push({ t: 'path', pts: [[10, h - 14], [w - 10, h - 14]], color: pal.muted, w: 1 });
+    for (const t of tk) { prims.push({ t: 'path', pts: [[X(t), 18], [X(t), h - 14]], color: pal.grid, w: 1 }); prims.push({ t: 'path', pts: [[X(t), h - 17], [X(t), h - 11]], color: pal.muted, w: 1 }); prims.push({ t: 'text', x: X(t), y: h - 4, s: tickLabel(t, ts), color: pal.muted, anchor: 'middle', size: 11 }); }
+    const bar = (r: number, ivs: Interval[], colr: string, thick = 8) => {
+      const y = rowY(r); prims.push({ t: 'path', pts: [[10, y], [w - 10, y]], color: pal.line, w: 1 });
+      for (const iv of ivs) {
+        const x0 = Number.isFinite(iv.lo) ? Math.max(10, X(iv.lo)) : 10, x1 = Number.isFinite(iv.hi) ? Math.min(w - 10, X(iv.hi)) : w - 10;
+        prims.push({ t: 'rect', x: x0, y: y - thick / 2, w: Math.max(2, x1 - x0), h: thick, fill: colr });
+        const end = (x: number, closed: boolean, finite: boolean, dir: number) => { if (!finite) prims.push({ t: 'path', pts: [[dir > 0 ? w - 18 : 18, y - 7], [dir > 0 ? w - 8 : 8, y], [dir > 0 ? w - 18 : 18, y + 7]], color: colr, w: 2.5 }); else prims.push({ t: 'circle', x, y, r: 6, fill: closed ? colr : pal.bg, stroke: colr }); };
+        end(x0, iv.loClosed, Number.isFinite(iv.lo), -1); if (iv.lo !== iv.hi) end(x1, iv.hiClosed, Number.isFinite(iv.hi), 1);
+      }
+    };
+    S.items.forEach((it, k) => { bar(k, per[k].intervals, col[k % col.length], 6); const lab = it.parts.map((p) => p.text).join(' , '); prims.push({ t: 'text', x: 12, y: rowY(k) - 13, s: lab.length > 40 ? lab.slice(0, 38) + '…' : lab, color: col[k % col.length], anchor: 'start', size: 11 }); });
+    // signs of each inequality's function between the critical points, and the points themselves
+    S.items.forEach((it, k) => {
+      const c = per[k].crit; const sx = [...c.map((q) => q.x)]; const tests = per[k].tests;
+      it.parts.forEach((p, pi) => { if (pi > 0) return; tests.forEach((tx) => { const vv = p.h([tx, 0, ...P]); const px = X(tx); if (px < 14 || px > w - 14) return; prims.push({ t: 'text', x: px, y: rowY(k) + 12, s: Number.isFinite(vv) ? (vv > 0 ? '+' : '−') : '×', color: pal.muted, anchor: 'middle', size: 13 }); }); });
+      void sx;
+    });
+    const sr = S.items.length; if (sol) { bar(sr, sol.intervals, pal.ink, 10); prims.push({ t: 'text', x: 12, y: rowY(sr) - 15, s: comb === 'any' ? 'Union: any holds' : 'Solution: all hold', color: pal.ink, anchor: 'start', size: 11 }); }
+    else prims.push({ t: 'text', x: 12, y: rowY(sr), s: 'Each one is solved on its own row above.', color: pal.muted, anchor: 'start', size: 11 });
+    for (const c of crit) { const px = X(c.x); if (px < 10 || px > w - 10) continue; prims.push({ t: 'path', pts: [[px, 18], [px, h - 14]], color: c.kind === 'pole' ? pal.bad : pal.line, w: 1, dash: c.kind === 'pole' ? [4, 3] : [] }); if (c.kind === 'pole') prims.push({ t: 'text', x: px, y: 9, s: 'pole', color: pal.bad, anchor: 'middle', size: 10 }); }
+    if (test) { const px = X(test.x); if (px > 8 && px < w - 8) { prims.push({ t: 'path', pts: [[px, 18], [px, h - 14]], color: pal.warn, w: 2 }); } showTest(); } else $<HTMLElement>('.iq-test').textContent = '';
+    const ans = $<HTMLElement>('.iq-answer');
+    const facts: string[] = [];
+    if (sol) {
+      ans.textContent = `x ∈ ${intervalText(sol.intervals)}`;
+      if (!sol.intervals.length) facts.push('Empty: no real number satisfies this. (A square can never be negative, for example.) It is a real answer, not a mistake.');
+      else if (sol.intervals.length === 1 && sol.intervals[0].lo === sol.intervals[0].hi) facts.push('Exactly one number works. The "interval" is just a single point, shown as a dot.');
+      else if (sol.intervals.length === 1 && !Number.isFinite(sol.intervals[0].lo) && !Number.isFinite(sol.intervals[0].hi)) facts.push('Every real number works.');
+      const poles = sol.crit.filter((c) => c.kind === 'pole'); if (poles.length) facts.push(`The function is undefined at ${poles.map((c) => 'x = ' + pretty(c.x)).join(', ')} (a division by zero, drawn as a dashed line), so those values are never included.`);
+      facts.push('Round bracket ( ) = the end value is not included. Square bracket [ ] = it is included. ∞ always gets a round bracket. The + and − under each row are the sign of the left side minus the right side between the marked points.');
+    } else { ans.innerHTML = S.items.map((it, k) => `<span style="color:${col[k % col.length]}">${esc(it.src)}</span>: x ∈ ${esc(intervalText(per[k].intervals))}`).join('<br>'); }
+    $<HTMLElement>('.iq-facts').innerHTML = facts.map((f) => `<p>${esc(f)}</p>`).join('');
+    g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
+    paintScene(g, { w, h, bg: pal.bg, layer: null, prims }); g.strokeStyle = pal.line; g.lineWidth = 1; g.strokeRect(0.5, 0.5, w - 1, h - 1);
+    lastScene = { w, h, bg: pal.bg, layer: null, prims };
+    lineX = { a, b, w };
+  }
+  let lineX: { a: number; b: number; w: number } | null = null;
+
+  // ----- testing a point -----
+  function showTest() {
+    if (!sys || !test) return; const el = $<HTMLElement>('.iq-test'); const P = pv(); const vec = [test.x, mode === 'line' ? 0 : test.y, ...P];
+    const rowsT = sys.items.map((it) => it.parts.map((p) => { const hv = p.h(vec); const ok = Number.isFinite(hv) && (p.strict ? hv > 0 : hv >= 0); return `<li>${ok ? '✓ holds' : '✗ fails'}: ${esc(p.text)} <span style="color:var(--muted)">(${Number.isFinite(hv) ? 'margin ' + sig(hv, 3) : 'undefined here'})</span></li>`; }).join('')).join('');
+    const all = sys.items.every((it) => itemHolds(it, vec)), any = sys.items.some((it) => itemHolds(it, vec));
+    el.innerHTML = `${mode === 'line' ? `x = ${sig(test.x, 4)}` : `(${sig(test.x, 4)}, ${sig(test.y, 4)})`}: ${all ? '<b>meets all of them</b>' : any ? '<b>meets some, not all</b>' : '<b>meets none</b>'}<ul>${rowsT}</ul>`;
+  }
+
+  // ----- pointer -----
+  const ptrs = new Map<number, { x: number; y: number }>(); let lastDist = 0, moved = false, startPt = { x: 0, y: 0 };
+  const units = (e: { clientX: number; clientY: number }) => { const r = cv.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height; return { x: view.xa + px * (view.xb - view.xa), y: view.yb - py * (view.yb - view.ya), px, py }; };
+  function zoomAt(k: number, ux: number, uy: number) { view = { xa: ux + (view.xa - ux) * k, xb: ux + (view.xb - ux) * k, ya: uy + (view.ya - uy) * k, yb: uy + (view.yb - uy) * k }; update(); }
+  cv.addEventListener('wheel', (e) => { if (mode === 'line') return; e.preventDefault(); const u = units(e); zoomAt(e.deltaY < 0 ? 0.8 : 1.25, u.x, u.y); }, { passive: false });
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; startPt = { x: e.clientX, y: e.clientY }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; lastDist = Math.hypot(a.x - b.x, a.y - b.y); } });
+  cv.addEventListener('pointermove', (e) => {
+    const p = ptrs.get(e.pointerId); if (!p || mode === 'line') return; const r = cv.getBoundingClientRect();
+    if (ptrs.size === 1) { const dx = e.clientX - p.x, dy = e.clientY - p.y; if (Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 4) moved = true; if (moved) { const ux = (dx / r.width) * (view.xb - view.xa), uy = (dy / r.height) * (view.yb - view.ya); view = { xa: view.xa - ux, xb: view.xb - ux, ya: view.ya + uy, yb: view.yb + uy }; update(); } p.x = e.clientX; p.y = e.clientY; }
+    else if (ptrs.size === 2) { p.x = e.clientX; p.y = e.clientY; const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (lastDist > 0 && d > 0) { const u = units({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }); zoomAt(lastDist / d, u.x, u.y); } lastDist = d; moved = true; }
+  });
+  cv.addEventListener('pointerup', (e) => {
+    const tap = !moved && ptrs.size === 1; ptrs.delete(e.pointerId); if (ptrs.size < 2) lastDist = 0;
+    if (!tap || !sys) return;
+    if (mode === 'line' && lineX) { const r = cv.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * lineX.w; test = { x: lineX.a + ((px - 30) / (lineX.w - 60)) * (lineX.b - lineX.a), y: 0 }; }
+    else { const u = units(e); test = { x: u.x, y: u.y }; }
+    update();
+  });
+  cv.addEventListener('pointercancel', (e) => ptrs.delete(e.pointerId));
+
+  // ----- fit -----
+  function fit() {
+    test = null;
+    if (sys && mode === 'plane') { const P = pv(); const l = linearSystem(sys, P); const f = l ? feasible(l) : null; if (f && !f.empty && f.vertices.length) { const xs = f.vertices.map((p) => p[0]), ys = f.vertices.map((p) => p[1]); const xa = Math.min(...xs, 0), xb = Math.max(...xs, 0), ya = Math.min(...ys, 0), yb = Math.max(...ys, 0); const sp = Math.max(xb - xa, (yb - ya) / ASPECT, 2) * 1.35, cx = (xa + xb) / 2, cy = (ya + yb) / 2; view = { xa: cx - sp / 2, xb: cx + sp / 2, ya: cy - (sp * ASPECT) / 2, yb: cy + (sp * ASPECT) / 2 }; update(); return; } }
+    view = { xa: -6, xb: 6, ya: -4.8, yb: 4.8 }; update();
+  }
+
+  // ----- wiring -----
+  const exSel = $<HTMLSelectElement>('.iq-ex'); exSel.innerHTML = '<option value="">Choose an example…</option>' + EXS.map((e, i) => `<option value="${i}">${e.label}</option>`).join('');
+  const ta = $<HTMLTextAreaElement>('.iq-in');
+  function setMode(m: 'plane' | 'line') { mode = m; for (const b of root.querySelectorAll<HTMLElement>('.iq-mode')) b.setAttribute('aria-pressed', String(b.dataset.m === m)); }
+  function setComb(c: 'all' | 'any' | 'each') { comb = c; for (const b of root.querySelectorAll<HTMLElement>('.iq-comb')) b.setAttribute('aria-pressed', String(b.dataset.c === c)); }
+  function loadExample(i: number) {
+    const e = EXS[i]; text = e.text; ta.value = text; params = { ...(e.params || {}) }; manualMode = false; setMode(e.mode || 'plane'); setComb(e.comb || 'all'); test = null;
+    if (e.obj) { obj = e.obj; $<HTMLInputElement>('.iq-obj').value = obj; } maximise = e.max !== false; setOpt();
+    kval = 0; const ks = $<HTMLInputElement>('.iq-k'); ks.min = '0'; ks.max = '0';
+    if (readText()) { for (const [k, v] of Object.entries(e.params || {})) params[k] = v; buildParams(); fit(); } else drawEmpty();
+  }
+  function setOpt() { for (const b of root.querySelectorAll<HTMLElement>('.iq-opt')) b.setAttribute('aria-pressed', String((b.dataset.o === 'max') === maximise)); }
+  exSel.addEventListener('change', () => { if (exSel.value !== '') loadExample(+exSel.value); });
+  let tmr = 0;
+  ta.addEventListener('input', () => { text = ta.value; clearTimeout(tmr); tmr = window.setTimeout(() => { test = null; if (readText()) { if (!manualMode) setMode(usesY() ? 'plane' : 'line'); update(); } else drawEmpty(); }, 200); });
+  root.querySelectorAll<HTMLElement>('.iq-mode').forEach((b) => b.addEventListener('click', () => { manualMode = true; setMode(b.dataset.m as any); test = null; update(); }));
+  root.querySelectorAll<HTMLElement>('.iq-comb').forEach((b) => b.addEventListener('click', () => { setComb(b.dataset.c as any); update(); }));
+  root.querySelectorAll<HTMLElement>('.iq-opt').forEach((b) => b.addEventListener('click', () => { maximise = b.dataset.o === 'max'; setOpt(); update(); }));
+  $<HTMLInputElement>('.iq-obj').addEventListener('input', (e) => { obj = (e.target as HTMLInputElement).value; update(); });
+  $<HTMLInputElement>('.iq-k').addEventListener('input', (e) => { kval = +(e.target as HTMLInputElement).value; update(); });
+  $<HTMLElement>('.iq-jump').addEventListener('click', () => { if (lin && feas && objC) { const o = optimise(lin, feas, objC[0], objC[1], maximise); if (o.value !== undefined) { kval = o.value; $<HTMLInputElement>('.iq-k').value = String(kval); update(); } } });
+  $<HTMLElement>('.iq-zin').addEventListener('click', () => zoomAt(0.5, (view.xa + view.xb) / 2, (view.ya + view.yb) / 2));
+  $<HTMLElement>('.iq-zout').addEventListener('click', () => zoomAt(2, (view.xa + view.xb) / 2, (view.ya + view.yb) / 2));
+  $<HTMLElement>('.iq-fit').addEventListener('click', fit);
+  $<HTMLElement>('.iq-png').addEventListener('click', () => cv.toBlob((b) => b && save(b, 'inequality-plot.png', 'image/png')));
+  $<HTMLElement>('.iq-svg').addEventListener('click', () => {
+    if (!lastScene) return; const s = lastScene as Scene & { after?: Prim[] };
+    const scene: Scene = { ...s, prims: [...s.prims, ...(s.after || [])] };
+    // grid below the shaded layer, then the rest
+    const svg = s.after ? sceneSvgLayered(s) : sceneSvg(scene); save(new Blob([svg], { type: 'image/svg+xml' }), 'inequality-plot.svg', 'image/svg+xml');
+  });
+  function sceneSvgLayered(s: Scene & { after?: Prim[] }): string {
+    const top = sceneSvg({ ...s, layer: s.layer, prims: [] }); const rest = sceneSvg({ ...s, layer: null, prims: s.after || [] });
+    const grid = sceneSvg({ ...s, layer: null, prims: s.prims });
+    // assemble: background and grid, then the layer image, then the rest
+    const body = (x: string) => x.slice(x.indexOf('\n') + 1, x.lastIndexOf('</svg>'));
+    const bgGrid = body(grid), img = body(top).replace(/^<rect[^>]*\/>\n/, ''), over = body(rest).replace(/^<rect[^>]*\/>\n/, '');
+    return grid.slice(0, grid.indexOf('\n') + 1) + bgGrid + img + over + '</svg>\n';
+  }
+  window.addEventListener('resize', update);
+  new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__iq = { load: loadExample, get sys() { return sys; }, get feas() { return feas; }, get mode() { return mode; } };
+  loadExample(4);
+</script>

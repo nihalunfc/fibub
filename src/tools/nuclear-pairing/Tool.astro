@@ -1,0 +1,241 @@
+---
+// #T2113 Nuclear pairing: the pairing Hamiltonian solved exactly, BCS, projected BCS, seniority scheme and odd-even mass staggering.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="tool-ui ax npr">
+  <div class="ax-card">
+    <h2>Levels and pairing strength</h2>
+    <div class="ax-grid">
+      <label>Example <select class="np-pre"></select></label>
+      <label>Levels <select class="np-mode"><option value="eq">Equally spaced</option><option value="own">My own list</option></select></label>
+      <label class="np-eq">Number of levels <input class="np-n" inputmode="numeric" value="10" /></label>
+      <label class="np-eq" title="Energy step between neighbouring levels">Spacing d <input class="np-d" inputmode="decimal" value="1" /></label>
+      <label class="np-eq" title="Pair degeneracy Omega = (2j+1)/2 of every level. 1 means a doubly degenerate level (Richardson's model).">Omega per level <input class="np-om" inputmode="numeric" value="1" /></label>
+      <label title="Number of particles. Even numbers are all paired; odd numbers have one unpaired particle (blocked level).">Particles N <input class="np-N" inputmode="numeric" value="10" /></label>
+      <label title="Pairing strength G in the same energy unit as the levels">Coupling G <input class="np-G" inputmode="decimal" value="0.5" /></label>
+    </div>
+    <label class="np-own" hidden style="display:block;margin-top:10px">One level per line: energy, then Omega (optional, default 1). Comments after #.
+      <textarea class="np-lv" rows="5" spellcheck="false"></textarea></label>
+    <div class="ax-row" style="margin-top:10px"><label class="ax-check"><input type="checkbox" class="np-se" checked /> Include the diagonal (self-energy) terms in BCS</label></div>
+    <p class="ax-help">H = sum e_k n_k - G sum S+_k S-_k', where S+_k creates a pair on level k and every level holds Omega_k pairs (Omega = (2j+1)/2). The exact answer comes from diagonalising H in the space of paired states, which is what Richardson's equations solve. Energies are in your own unit (MeV if you like).</p>
+    <p class="ax-err np-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small np-run">Solve</button><span class="ax-help np-prog" style="margin:0"></span></div>
+  </div>
+
+  <div class="ax-card np-out" hidden>
+    <h2>Ground state</h2>
+    <p class="ax-big np-big"></p>
+    <p class="ax-help np-note"></p>
+    <dl class="ax-facts np-facts"></dl>
+    <h3>How full is each level?</h3>
+    <canvas class="ax-fig np-f1"></canvas>
+    <p class="ax-help">Filling = occupied states / 2 Omega. Without pairing the filling is a sharp step; pairing smears it around the Fermi level, in BCS (average over particle number) and in the exact state.</p>
+    <div class="ax-scroll"><table class="np-tab"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small np-csv">Download the levels (CSV)</button><button type="button" class="btn secondary small np-copy">Copy the results</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sweep the coupling</h2>
+    <div class="ax-grid"><label>G from <input class="sc-a" inputmode="decimal" value="0" /></label><label>to <input class="sc-b" inputmode="decimal" value="1" /></label><label>Points <input class="sc-n" inputmode="numeric" value="21" /></label></div>
+    <p class="ax-help">Uses the levels and N above. The exact pairing gap is the odd-even difference (E(N+1) + E(N-1) - 2E(N))/2. BCS predicts a sharp collapse of its gap below a critical coupling; the exact gap never collapses in a finite system.</p>
+    <p class="ax-err sc-err" hidden></p>
+    <div class="ax-row"><button type="button" class="btn small sc-run">Run the sweep</button><button type="button" class="btn secondary small sc-stop" hidden>Stop</button><span class="ax-help sc-prog" style="margin:0"></span></div>
+    <div class="sc-out" hidden>
+      <canvas class="ax-fig sc-f1"></canvas><canvas class="ax-fig sc-f2" style="margin-top:10px"></canvas>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sc-csv">Download the sweep (CSV)</button></div>
+    </div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Seniority scheme: identical particles in one j shell</h2>
+    <div class="ax-grid"><label>j <select class="sn-j"></select></label><label>Particles n <input class="sn-n" inputmode="numeric" value="4" /></label><label>G <input class="sn-G" inputmode="decimal" value="1" /></label></div>
+    <p class="ax-help">With a pure pairing force in one j shell the energy depends only on the seniority v (the number of unpaired particles): E = -(G/4)(n - v)(2j + 3 - n - v). Each seniority holds the angular momenta J shown. The lines are levels; the labels are J.</p>
+    <p class="ax-err sn-err" hidden></p>
+    <canvas class="ax-fig sn-f1"></canvas>
+    <div class="ax-scroll"><table class="sn-tab"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Odd-even mass staggering from your masses</h2>
+    <label>Paste lines of Z, N, value (spaces, tabs or commas; # for comments)<textarea class="ms-in" rows="6" spellcheck="false"></textarea></label>
+    <div class="ax-grid" style="margin-top:8px">
+      <label>The value is <select class="ms-kind"><option value="excess">mass excess</option><option value="binding">binding energy (positive)</option><option value="mass">total or atomic mass</option></select></label>
+      <label>Unit <select class="ms-unit"><option value="keV">keV</option><option value="MeV">MeV</option><option value="u">u (atomic mass unit)</option></select></label>
+      <label>Chain along <select class="ms-along"><option value="N">neutrons (fixed Z)</option><option value="Z">protons (fixed N)</option></select></label>
+    </div>
+    <p class="ax-help">Delta3 = (-1)^N /2 [M(N+1) - 2M(N) + M(N-1)] and Delta5 = -(-1)^N /8 [M(N+2) - 4M(N+1) + 6M(N) - 4M(N-1) + M(N-2)], with M the mass (binding energies are turned into masses by M = -B). Delta5 removes the smooth curvature that Delta3 picks up. Stay inside one table (such as the Atomic Mass Evaluation 2020 mass excesses) and paste only what you are allowed to use. Nothing leaves your device.</p>
+    <p class="ax-err ms-err" hidden></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small ms-run">Compute</button><button type="button" class="btn secondary small ms-sample">Fill with a sample chain</button></div>
+    <div class="ms-out" hidden>
+      <canvas class="ax-fig ms-f1"></canvas>
+      <div class="ax-scroll"><table class="ms-tab"></table></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small ms-csv">Download (CSV)</button></div>
+    </div>
+  </div>
+  <Downloads />
+</div>
+
+<style is:inline>
+  .npr h3 { margin: 18px 0 8px; font-size: 15px; }
+  .npr canvas.ax-fig { width: 100%; max-width: 760px; }
+  .npr textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; box-sizing: border-box; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/nuclear-pairing';
+  import { sig, csv } from '../../lib/sci/num';
+  import { chartFigure, type Series } from '../../lib/sci/plot';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.npr')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const num = (s: string) => Number(s.trim().replace(',', '.'));
+  const fmt = (v: number | null | undefined, n = 6) => (v === null || v === undefined || !Number.isFinite(v) ? '–' : sig(v, n));
+  const showErr = (c: string, m: string) => { const e = q(c); e.textContent = m; e.hidden = !m; };
+  const setFacts = (el: HTMLElement, list: [string, string, string?][]) => el.replaceChildren(...list.map(([k, v, s]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.textContent = v; if (s) { const e = document.createElement('small'); e.textContent = s; dd.append(e); } return d; }));
+  const setTable = (t: HTMLElement, head: string[], rows: string[][]) => { t.innerHTML = '<thead><tr>' + head.map((h, i) => `<th class="${i ? 'r' : ''}">${h}</th>`).join('') + '</tr></thead><tbody>' + rows.map((r) => '<tr>' + r.map((c, i) => `<td class="${i ? 'r' : ''}">${c}</td>`).join('') + '</tr>').join('') + '</tbody>'; };
+  const line = (name: string, x: number[], y: number[], mode: Series['mode'] = 'both', extra: Partial<Series> = {}): Series => ({ name, x, y, mode, ...extra });
+  const figs: Record<string, Figure> = {};
+  function draw(sel2: string, id: string, c: Parameters<typeof chartFigure>[0], alt: string) { figs[id] = chartFigure(c, alt); paint(q<HTMLCanvasElement>(sel2), figs[id]); }
+
+  type Pre = { name: string; mode: 'eq' | 'own'; n?: number; d?: number; om?: number; own?: string; N: number; G: number; note: string };
+  const PRE: Pre[] = [
+    { name: 'Equally spaced levels, half filled (Richardson model)', mode: 'eq', n: 10, d: 1, om: 1, N: 10, G: 0.5, note: 'Ten doubly degenerate levels with spacing 1 and ten particles: the standard test bed for pairing, with 252 paired states.' },
+    { name: 'Weak pairing: no BCS gap yet', mode: 'eq', n: 10, d: 1, om: 1, N: 10, G: 0.2, note: 'Below the critical coupling BCS has no gap (a normal Fermi gas) while the exact state is already correlated.' },
+    { name: 'One j = 9/2 shell, 4 particles', mode: 'own', own: '0, 5', N: 4, G: 1, note: 'A single level with Omega = 5: the exact energy is the seniority value -8 G (4 particles, v = 0).' },
+    { name: 'Three levels, Omega = 2, 1 and 2 (schematic)', mode: 'own', own: '0, 2\n1.3, 1\n2.1, 2', N: 6, G: 0.4, note: 'A made-up three-level shell with uneven degeneracies, to show the exact solver on a non-uniform spectrum.' },
+    { name: 'Odd particle number (blocking)', mode: 'eq', n: 8, d: 1, om: 1, N: 7, G: 0.5, note: 'An odd number of particles leaves one unpaired; the solver tries every blocked level and keeps the lowest.' },
+  ];
+  sel('.np-pre').replaceChildren(...PRE.map((p, i) => new Option(p.name, String(i))), new Option('My own setup', 'own'));
+  function loadPre(i: number) {
+    const p = PRE[i]; sel('.np-mode').value = p.mode; inp('.np-n').value = String(p.n ?? 10); inp('.np-d').value = String(p.d ?? 1); inp('.np-om').value = String(p.om ?? 1);
+    inp('.np-lv').value = p.own ?? ''; inp('.np-N').value = String(p.N); inp('.np-G').value = String(p.G); q('.np-note').textContent = p.note; modeUi();
+  }
+  function modeUi() { const own = sel('.np-mode').value === 'own'; root.querySelectorAll<HTMLElement>('.np-eq').forEach((e) => (e.hidden = own)); q('.np-own').hidden = !own; q('.np-own').style.display = own ? 'block' : 'none'; if (own && !inp('.np-lv').value.trim()) inp('.np-lv').value = P.equalLevels(6, 1).map((l) => l.e).join('\n'); }
+  function readLevels(): P.Level[] {
+    if (sel('.np-mode').value === 'own') return P.parseLevels(inp('.np-lv').value);
+    const n = Math.round(num(inp('.np-n').value)), d = num(inp('.np-d').value), om = Math.round(num(inp('.np-om').value));
+    if (!(n >= 1 && n <= 40)) throw new Error('Use 1 to 40 levels.'); if (!Number.isFinite(d) || d <= 0) throw new Error('The spacing must be a number above 0.'); if (!(om >= 1 && om <= 20)) throw new Error('Omega is a whole number from 1 to 20.');
+    return P.equalLevels(n, d, om);
+  }
+  function readAll() {
+    const lv = readLevels(), N = num(inp('.np-N').value), G = num(inp('.np-G').value);
+    if (!Number.isInteger(N) || N < 1) throw new Error('Particles N is a whole number, 1 or more.'); if (!Number.isFinite(G) || G < 0) throw new Error('Type a coupling G of 0 or more.');
+    return { lv, N, G, se: inp('.np-se').checked };
+  }
+
+  let worker: Worker | null = null;
+  function call(msg: object, onProg?: (d: number, t: number) => void): Promise<any> {
+    return new Promise((resolve, reject) => {
+      worker?.terminate(); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      worker.onmessage = (e) => { const d = e.data; if (d.kind === 'progress') onProg?.(d.done, d.total); else if (d.kind === 'error') reject(new Error(d.message)); else resolve(d.result); };
+      worker.onerror = (e) => reject(new Error(e.message || 'The calculation failed.'));
+      worker.postMessage(msg);
+    });
+  }
+
+  let report: Section[] = [], summary = '', rowsCsv: (string | number)[][] = [], sweep: any[] = [], msRows: P.Stagger[] = [];
+  async function run() {
+    showErr('.np-err', ''); let a;
+    try { a = readAll(); } catch (e) { showErr('.np-err', (e as Error).message); return; }
+    q('.np-run').setAttribute('disabled', ''); q('.np-prog').textContent = 'Working…';
+    try {
+      const r = await call({ kind: 'solve', ...a }); show(r, a);
+    } catch (e) { showErr('.np-err', (e as Error).message); }
+    q('.np-run').removeAttribute('disabled'); q('.np-prog').textContent = '';
+  }
+  function show(r: any, a: { lv: P.Level[]; N: number; G: number }) {
+    const { ex, b, pb, Gc } = r as { ex: P.Exact; b: P.BCS; pb: { E: number; Ebcsx: number; dim: number } | null; Gc: number | null };
+    q('.np-out').hidden = false;
+    const odd = a.N % 2 === 1;
+    q('.np-big').textContent = `Exact ground-state energy E = ${fmt(ex.E, 8)}   (${ex.dim.toLocaleString('en')} paired states${ex.blocked !== null ? `, level ${ex.blocked + 1} blocked` : ''})`;
+    const f: [string, string, string?][] = [
+      ['Exact energy', fmt(ex.E, 8), 'lowest eigenvalue of H in the paired space'],
+      ['BCS gap Delta', b.delta > 0 ? fmt(b.delta, 5) : '0 (normal state)', Gc !== null ? `BCS gap turns on at G = ${fmt(Gc, 4)}` : 'no BCS gap at any coupling tried'],
+      ['BCS energy', fmt(b.E, 8), `${fmt(b.E - ex.E, 4)} above exact (BCS state, full H)`],
+    ];
+    if (pb) f.push(['Projected BCS energy', fmt(pb.E, 8), `${fmt(pb.E - ex.E, 4)} above exact; number-projected and optimised (${pb.dim.toLocaleString('en')} states)`]);
+    else f.push(['Projected BCS', 'even N only', 'the projected state here has all particles paired']);
+    f.push(['Chemical potential lambda', fmt(b.lambda, 5), 'where BCS puts the Fermi level']);
+    if (odd) f.push(['Blocked level', `level ${ex.blocked! + 1}`, 'the level holding the unpaired particle in the lowest state']);
+    setFacts(q('.np-facts'), f);
+    const x = a.lv.map((l) => l.e), hf = P.bcs(a.lv, a.N, 0).v2;
+    const exactFill = ex.occ;
+    draw('.np-f1', 'f1', { series: [line('HF step (G = 0)', x, hf, 'both', { dash: [4, 4], marker: 'open-square' }), line('BCS v²', x, b.v2, 'both', { marker: 'circle' }), line('exact', x, exactFill, 'both', { marker: 'diamond' })], xLabel: 'level energy', yLabel: 'filling of the level', yMin: 0, yMax: 1.05, w: 640, h: 320 }, 'Filling of each level');
+    setTable(q('.np-tab'), ['Level', 'Energy', 'Omega', 'Filling exact', 'BCS v²', 'Quasiparticle E_k'], a.lv.map((l, i) => [String(i + 1), fmt(l.e, 5), String(l.om), fmt(exactFill[i], 5), fmt(b.v2[i], 5), fmt(b.Ek[i], 5)]));
+    rowsCsv = [['level', 'energy', 'Omega', 'filling_exact', 'BCS_v2', 'quasiparticle_energy'], ...a.lv.map((l, i) => [i + 1, l.e, l.om, exactFill[i], b.v2[i], b.Ek[i]])];
+    summary = [q('.np-big').textContent, ...f.map(([k, v, s]) => `${k}: ${v}${s ? ' (' + s + ')' : ''}`)].join('\n');
+    report = [{ title: 'Pairing problem', text: [`${a.lv.length} levels, N = ${a.N}, G = ${a.G}`], facts: f.map(([k, v]) => [k, v] as [string, string]) }, { title: 'Level filling', figure: figs.f1 }, { title: 'Levels', table: { head: ['Level', 'Energy', 'Omega', 'Filling exact', 'BCS v2', 'Quasiparticle E'], rows: a.lv.map((l, i) => [String(i + 1), fmt(l.e, 5), String(l.om), fmt(exactFill[i], 5), fmt(b.v2[i], 5), fmt(b.Ek[i], 5)]) } }];
+  }
+
+  // ---- sweep
+  q('.sc-run').addEventListener('click', async () => {
+    showErr('.sc-err', ''); let a, g0, g1, n;
+    try { a = readAll(); g0 = num(inp('.sc-a').value); g1 = num(inp('.sc-b').value); n = Math.round(num(inp('.sc-n').value)); if (!Number.isFinite(g0) || !Number.isFinite(g1) || g0 < 0 || g1 <= g0) throw new Error('Type G from a number of 0 or more up to a larger number.'); if (!(n >= 3 && n <= 60)) throw new Error('Use 3 to 60 points.'); if (a.N >= a.lv.reduce((s, l) => s + 2 * l.om, 0)) throw new Error('The sweep needs room for one more particle: use fewer particles or more levels.'); } catch (e) { showErr('.sc-err', (e as Error).message); return; }
+    const Gs = Array.from({ length: n }, (_, i) => g0 + ((g1 - g0) * i) / (n - 1));
+    q('.sc-run').setAttribute('disabled', ''); q('.sc-stop').hidden = false;
+    try {
+      sweep = await call({ kind: 'scan', lv: a.lv, N: a.N, Gs, se: a.se }, (d, t) => { q('.sc-prog').textContent = `Point ${d} of ${t}`; });
+      q('.sc-out').hidden = false; q('.sc-prog').textContent = '';
+      draw('.sc-f1', 's1', { series: [line('BCS gap', Gs, sweep.map((r) => r.bcsGap)), line('exact odd-even gap', Gs, sweep.map((r) => r.gap), 'both', { marker: 'diamond' })], xLabel: 'coupling G', yLabel: 'pairing gap', w: 640, h: 300 }, 'Pairing gap against coupling');
+      const ser = [line('BCS', Gs, sweep.map((r) => r.bcsE - r.E))]; if (a.N % 2 === 0) ser.push(line('projected BCS', Gs, sweep.map((r) => r.pbcsE - r.E), 'both', { marker: 'diamond' }));
+      draw('.sc-f2', 's2', { series: ser, xLabel: 'coupling G', yLabel: 'energy above exact', w: 640, h: 300 }, 'Energy error of BCS and projected BCS');
+    } catch (e) { if (q('.sc-stop').hidden === false) showErr('.sc-err', (e as Error).message); }
+    q('.sc-run').removeAttribute('disabled'); q('.sc-stop').hidden = true;
+  });
+  q('.sc-stop').addEventListener('click', () => { worker?.terminate(); q('.sc-stop').hidden = true; q('.sc-run').removeAttribute('disabled'); q('.sc-prog').textContent = 'Stopped.'; });
+  q('.sc-csv').addEventListener('click', () => { if (sweep.length) save(new Blob([csv([['G', 'exact_E', 'exact_gap', 'BCS_E', 'BCS_gap', 'PBCS_E'], ...sweep.map((r) => [r.G, r.E, r.gap, r.bcsE, r.bcsGap, Number.isFinite(r.pbcsE) ? r.pbcsE : ''])])], { type: 'text/csv' }), 'nuclear-pairing-sweep.csv', 'text/csv'); });
+
+  // ---- seniority
+  const snj = sel('.sn-j'); snj.replaceChildren(...[1, 3, 5, 7, 9, 11, 13, 15].map((j2) => new Option(`${j2}/2`, String(j2)))); snj.value = '9';
+  function seniority() {
+    showErr('.sn-err', '');
+    try {
+      const j2 = Number(snj.value), n = Math.round(num(inp('.sn-n').value)), G = num(inp('.sn-G').value);
+      if (!Number.isFinite(G)) throw new Error('Type a number for G.');
+      const lv = P.seniority(j2, n, G); const rows = lv.map((l) => [String(l.v), fmt(l.E, 6), String(l.count), l.J2.map(P.jLabel).join(', ') || '–']);
+      setTable(q('.sn-tab'), ['Seniority v', 'Energy', 'Multiplets', 'J values'], rows);
+      const xs: number[] = [], ys: number[] = [], labs: string[] = [];
+      for (const l of lv) l.J2.forEach((J2, i) => { xs.push(i - (l.J2.length - 1) / 2 + l.v * 0); ys.push(l.E); labs.push(P.jLabel(J2)); });
+      const cols = lv.map((l) => ({ name: `v = ${l.v}`, x: l.J2.map((_, i) => l.v * 0 + i), y: l.J2.map(() => l.E), mode: 'points' as const, marker: 'cross' as const, size: 7, labels: l.J2.map(P.jLabel) }));
+      draw('.sn-f1', 'sn', { series: cols.map((c, i) => ({ ...c, x: c.x.map((x) => x + i * 0.0) })), xLabel: 'multiplets of each seniority (label = J)', yLabel: 'energy', w: 640, h: 320 }, 'Seniority levels');
+    } catch (e) { showErr('.sn-err', (e as Error).message); }
+  }
+  for (const c of ['.sn-j', '.sn-n', '.sn-G']) q(c).addEventListener('input', seniority);
+
+  // ---- mass staggering
+  function mass() {
+    showErr('.ms-err', '');
+    try {
+      const { rows, skipped } = P.parseMasses(inp('.ms-in').value, sel('.ms-kind').value as 'excess', sel('.ms-unit').value as P.MassUnit);
+      if (rows.length < 3) throw new Error('Paste at least 3 lines of Z, N and a value (for example 50 70 -86000).');
+      msRows = P.stagger(rows, sel('.ms-along').value as 'N');
+      if (!msRows.length) throw new Error('No nucleus has both neighbours in the table. Paste a run of consecutive N (or Z) for the same Z (or N).');
+      q('.ms-out').hidden = false;
+      const along = sel('.ms-along').value, zs = [...new Set(msRows.map((r) => (along === 'N' ? r.Z : r.N)))].slice(0, 6), ser: Series[] = [];
+      zs.forEach((z, i) => { const rr = msRows.filter((r) => (along === 'N' ? r.Z : r.N) === z), xk = rr.map((r) => (along === 'N' ? r.N : r.Z)); ser.push(line(`Delta3, ${along === 'N' ? 'Z' : 'N'} = ${z}`, xk, rr.map((r) => r.d3!), 'both', { marker: 'circle' })); const r5 = rr.filter((r) => r.d5 !== null); if (r5.length) ser.push(line(`Delta5, ${along === 'N' ? 'Z' : 'N'} = ${z}`, r5.map((r) => (along === 'N' ? r.N : r.Z)), r5.map((r) => r.d5!), 'both', { marker: 'open-square', dash: [4, 3] })); });
+      const first = msRows[0]; ser.push(line('12/√A rule of thumb', msRows.filter((r) => (along === 'N' ? r.Z : r.N) === zs[0]).map((r) => (along === 'N' ? r.N : r.Z)), msRows.filter((r) => (along === 'N' ? r.Z : r.N) === zs[0]).map((r) => r.rule), 'line', { dash: [2, 3], color: '#888' })); void first;
+      draw('.ms-f1', 'ms', { series: ser, xLabel: along === 'N' ? 'neutron number N' : 'proton number Z', yLabel: 'gap (MeV)', w: 640, h: 340 }, 'Odd-even staggering');
+      setTable(q('.ms-tab'), ['Z', 'N', 'A', 'Delta3 (MeV)', 'Delta5 (MeV)', '12/√A (MeV)'], msRows.map((r) => [String(r.Z), String(r.N), String(r.A), fmt(r.d3, 5), fmt(r.d5, 5), fmt(r.rule, 4)]));
+      if (skipped) showErr('.ms-err', `${skipped} line(s) were skipped (not Z, N, value).`);
+    } catch (e) { showErr('.ms-err', (e as Error).message); }
+  }
+  q('.ms-run').addEventListener('click', mass);
+  q('.ms-sample').addEventListener('click', () => { inp('.ms-in').value = P.sampleMasses(50, 62, 82); sel('.ms-kind').value = 'binding'; sel('.ms-unit').value = 'MeV'; sel('.ms-along').value = 'N'; mass(); });
+  q('.ms-csv').addEventListener('click', () => { if (msRows.length) save(new Blob([csv([['Z', 'N', 'A', 'Delta3_MeV', 'Delta5_MeV', 'rule_12_over_sqrtA'], ...msRows.map((r) => [r.Z, r.N, r.A, r.d3 ?? '', r.d5 ?? '', r.rule])])], { type: 'text/csv' }), 'nuclear-pairing-staggering.csv', 'text/csv'); });
+
+  q('.np-csv').addEventListener('click', () => { if (rowsCsv.length) save(new Blob([csv(rowsCsv)], { type: 'text/csv' }), 'nuclear-pairing.csv', 'text/csv'); });
+  q('.np-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(summary); const b = q('.np-copy'), o = b.textContent; b.textContent = 'Copied'; setTimeout(() => { b.textContent = o; }, 1200); } catch { /* ignore */ } });
+  wireDownloads(q('.dl'), () => ({ title: 'Nuclear pairing', subtitle: q('.np-big').textContent ?? '', file: 'nuclear-pairing', sections: report }));
+  const redraw = () => { for (const [id, s] of [['f1', '.np-f1'], ['s1', '.sc-f1'], ['s2', '.sc-f2'], ['sn', '.sn-f1'], ['ms', '.ms-f1']] as const) if (figs[id]) paint(q<HTMLCanvasElement>(s), figs[id]); };
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', redraw);
+  sel('.np-pre').addEventListener('change', () => { if (sel('.np-pre').value !== 'own') { loadPre(Number(sel('.np-pre').value)); void run(); } });
+  sel('.np-mode').addEventListener('change', modeUi);
+  for (const el of root.querySelectorAll<HTMLElement>('.ax-card:first-child input, .ax-card:first-child select, .ax-card:first-child textarea')) if (el !== sel('.np-pre')) el.addEventListener('input', () => { sel('.np-pre').value = 'own'; });
+  q('.np-run').addEventListener('click', run);
+  let timer = 0; for (const c of ['.np-N', '.np-G', '.np-n', '.np-d', '.np-om']) q(c).addEventListener('input', () => { clearTimeout(timer); timer = window.setTimeout(run, 600); });
+  loadPre(0); seniority(); void run();
+</script>

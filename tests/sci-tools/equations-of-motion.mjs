@@ -29,4 +29,7 @@ export default async (check) => {
   check('equations-of-motion: double speed, four times the braking distance', near(stopping(108, 1, 7).brake / stopping(54, 1, 7).brake, 4));
   let okQ = true; for (let i = 0; i < 300; i++) for (const lv of [9, 11]) { const qs = questions(lv, r); if (qs.length !== 4 || qs.some((x) => !Number.isFinite(x.ans) || x.ans <= 0)) okQ = false; }
   check('equations-of-motion: questions have positive finite answers', okQ);
+  // Pinned by the article on composite metal foam crash rails (doi:10.3390/jcs10090474): steady stops from 15.56 m/s.
+  { const a = solve({ u: 15.56, v: 0, a: -20 * 9.80665 }), b = solve({ u: 15.56, v: 0, s: 0.6 });
+    check('equations-of-motion: a steady 20 g stop from 15.56 m/s takes 0.617 m; stopping in 0.6 m is 201.8 m/s² for 77.1 ms', a.ok && near(a.sols[0].s, 0.617218, 1e-5) && b.ok && near(b.sols[0].a, -201.761333, 1e-6) && near(b.sols[0].t, 0.077121, 1e-4)); }
 };

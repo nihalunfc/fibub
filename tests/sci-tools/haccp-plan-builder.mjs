@@ -1,7 +1,7 @@
 // #396 HACCP plan builder: decision questions, CCP numbering, tables and saved-plan reading. The decision tree is
 // checked on all 243 answer combinations against an independent Python reading of the Codex tree (scratch hc.py).
-import { decide, analysePlan, problems, fromJSON, readSteps, planTables, planCsvRows, examplePlan, emptyPlan, emptyHazard } from '../../src/lib/sci/haccp.ts';
-export default async (check) => {
+import { decide, analysePlan, problems, fromJSON, readSteps, planTables, planCsvRows, examplePlan, emptyPlan, emptyHazard, CCP_FIELDS } from '../../src/lib/sci/haccp.ts';
+export default async (check, h) => {
   const A = ['', 'yes', 'no'];
   let s = '';
   for (const a of A) for (const b of A) for (const c of A) for (const d of A) for (const e of A) s += decide({ q1: a, q1b: b, q2: c, q3: d, q4: e }).result[0];
@@ -26,4 +26,21 @@ export default async (check) => {
   check('haccp: hazard on a missing step flagged', ep.some((x) => x.includes('not in the flow (Gone)')) && ep.some((x) => x.includes('no description')));
   const m = emptyPlan(); m.steps = ['S']; m.hazards.push({ ...emptyHazard('S'), hazard: 'X', q1: 'no', q1b: 'yes' });
   check('haccp: modify step flagged', problems(m)[0].includes('needs a control measure'));
+
+  // Published case: Amrinola W and Syaugi J (2025), BIO Web of Conferences 207: 04004,
+  // doi:10.1051/bioconf/202520704004 (CC BY 4.0). Its Table 6 prints four rows, all CCPs, numbered 4, 1, 2, 3;
+  // walking the tree over the same answers in flow order numbers them 1 to 4. See
+  // src/blog/discoveries/chicken-carcass-ccp-decision-tree-rerun.md.
+  const carcass = emptyPlan();
+  carcass.steps = ['Live chickens', 'Washing', 'Freezing', 'Storage'];
+  carcass.hazards = carcass.steps.map((s) => ({ ...emptyHazard(s), hazard: 'h ' + s, q1: 'yes', q2: 'yes' }));
+  const ca = analysePlan(carcass);
+  check('haccp: chicken carcass plant, four CCPs numbered along the flow', ca.map((x) => `${x.ccp}:${x.h.step}`).join('|') === '1:Live chickens|2:Washing|3:Freezing|4:Storage' && ca.every((x) => x.d.result === 'ccp' && x.d.asked.join() === 'q1,q2'));
+  check('haccp: the live-chickens row read with Q2 No and Q4 blank gives no determination', decide({ q1: 'yes', q2: 'no', q3: 'yes', q4: '' }).result === 'pending');
+  check('haccp: the same row read with Q4 Yes is not a CCP', decide({ q1: 'yes', q2: 'no', q3: 'yes', q4: 'yes' }).result === 'not');
+  carcass.hazards[1].limit = 'a limit'; carcass.hazards[2].limit = 'a limit'; carcass.hazards[3].limit = 'a limit';
+  const cp = problems(carcass);
+  check('haccp: three printed limits leave four incomplete records, the first with none', cp.length === 4 && cp[0].includes('no critical limit, monitoring') && !cp[1].includes('critical limit'));
+  const cells = ca.length * CCP_FIELDS.length;
+  h.near('haccp: 3 of 20 record cells filled', carcass.hazards.filter((x) => x.limit).length / cells, 0.15, 1e-12);
 };

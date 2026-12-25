@@ -60,6 +60,8 @@ Each person is linked to their parents, children, spouses and full siblings (peo
 
 ## FAQ
 
+**Ego married a cousin, and the tool calls her "wife" instead of a cousin. Why?** Because the codes follow the shortest chain, and a marriage is one step while a first cousin is three. Once the marriage line is there, "W" really is the shortest true answer. To see the cousin code as well, either leave that marriage line out while you read the codes, or read it from one of Ego's siblings, who reaches her by the blood chain only. This comes up constantly in the places cousin marriage is studied, and it is the tool working correctly rather than missing the relationship.
+
 **Can I draw polygamous marriages or remarriage?** Yes: add each marriage. A person with several spouses is drawn between them.
 
 **Why is someone shown as "–"?** They are not linked to Ego by any chain of parents, children, siblings or marriages. Add the missing link.

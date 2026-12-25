@@ -1,0 +1,101 @@
+---
+// #T1166 Rule of 72
+---
+<div class="tool-ui r7">
+  <section class="panel">
+    <h3>How fast does money double?</h3>
+    <div class="q-row">
+      <label>Yearly growth rate (%) <input data-k="rate" inputmode="decimal" value="8" /></label>
+      <label>Years you have (for the rate needed) <input data-k="yrs" inputmode="decimal" value="10" /></label>
+    </div>
+    <p class="q-small">Rates compound once a year. The rule of 72 is a shortcut for a calculation you can also do exactly; both are shown.</p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <p class="q-big r7-main"></p>
+    <p class="q-say r7-say"></p>
+    <div class="q-wrap"><table class="r7-m"><caption class="q-small" style="text-align:left">Years to double at the rate above</caption><thead><tr><th>Method</th><th>Years</th><th>Off by</th></tr></thead><tbody></tbody></table></div>
+    <p class="r7-triple"></p>
+  </section>
+  <section class="panel" aria-live="polite">
+    <h3>Rate needed</h3>
+    <p class="r7-need2"></p>
+    <p class="r7-need3"></p>
+  </section>
+  <details class="panel">
+    <summary>Table: the rules against the exact answer for common rates</summary>
+    <div class="q-wrap"><table class="r7-t"><thead><tr><th>Rate</th><th>72</th><th>70</th><th>Exact</th><th>72 is off by</th></tr></thead><tbody></tbody></table></div>
+  </details>
+  <div class="q-btns"><button type="button" class="q-main r7-copy">Copy result</button><button type="button" class="r7-csv">Download table (CSV)</button><button type="button" class="r7-reset">Reset</button></div>
+  <p class="q-fine">The rules of 72, 70 and 69.3 and the exact formula years = ln 2 ÷ ln(1 + rate) are standard compound-interest maths. Real returns vary and are not guaranteed. This only estimates; nothing you type leaves this page.</p>
+</div>
+
+
+<style is:inline>
+  .r7 { display: grid; gap: 14px; margin-bottom: 32px; }
+  .r7 .panel { padding: 16px; }
+  .r7 h3 { font-size: 16px; margin: 0 0 10px; }
+  .r7 .q-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .r7 label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .r7 input, .r7 select, .r7 textarea { font: inherit; color: var(--ink); padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .r7 input:focus, .r7 select:focus, .r7 textarea:focus { border-color: var(--accent); outline: none; }
+  .r7 .q-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .r7 button, .r7 .q-file { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .r7 button.q-main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .r7 .q-big { font-size: 24px; font-weight: 700; margin: 4px 0; overflow-wrap: anywhere; }
+  .r7 .q-say, .r7 .q-small { color: var(--muted); font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .r7 .q-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .r7 p { margin: 4px 0; overflow-wrap: anywhere; }
+  .r7 .q-wrap { overflow-x: auto; }
+  .r7 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .r7 th, .r7 td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .r7 tr.q-best td { font-weight: 700; background: var(--accent-soft); }
+  .r7 details summary { cursor: pointer; font-size: 14px; margin-bottom: 8px; }
+  .r7 .q-ck { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .r7 .q-ck input { width: auto; }
+.r7 .r7-m caption { padding: 0 0 6px; }
+</style>
+
+<script>
+  import { fmtN, num, copyText, downloadCsv } from '../../lib/money/quick';
+  const root = document.querySelector('.r7') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const exact = (r: number, f: number) => Math.log(f) / Math.log(1 + r / 100);
+  const pct = (a: number, b: number) => { const e = ((a - b) / b) * 100; return (e > 0 ? '+' : '') + e.toFixed(1) + '%'; };
+  let copy = '';
+  const tableRows = () => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20, 25].map((r) => [r, 72 / r, 70 / r, exact(r, 2)]);
+  const build = () => {
+    const tb = root.querySelector('.r7-t tbody') as HTMLElement; tb.innerHTML = '';
+    for (const [r, a, b, e] of tableRows()) { const tr = document.createElement('tr'); for (const c of [r + '%', fmtN(a, 2), fmtN(b, 2), fmtN(e, 2), pct(a, e)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr); }
+  };
+  const calc = () => {
+    const r = num(el('rate').value), y = num(el('yrs').value);
+    const bad = (m: string) => { q('r7-main').textContent = ''; q('r7-say').textContent = m; (q('r7-m').querySelector('tbody') as HTMLElement).innerHTML = ''; q('r7-triple').textContent = ''; q('r7-need2').textContent = ''; q('r7-need3').textContent = ''; copy = ''; };
+    if (!Number.isFinite(r) || r <= 0) return bad('Type a yearly growth rate more than 0 (for example 8).');
+    if (r > 1000) return bad('That rate is very large. Try 1,000% or less.');
+    const ex = exact(r, 2);
+    q('r7-main').textContent = `About ${fmtN(ex, 2)} years to double at ${fmtN(r, 2)}%`;
+    q('r7-say').textContent = `Rule of 72: 72 ÷ ${fmtN(r, 2)} = ${fmtN(72 / r, 2)} years. Exact: ln 2 ÷ ln(1 + ${fmtN(r / 100, 4)}) = ${fmtN(ex, 2)} years.`;
+    const tb = q('r7-m').querySelector('tbody') as HTMLElement; tb.innerHTML = '';
+    for (const [n, v] of [['Rule of 72', 72 / r], ['Rule of 70', 70 / r], ['Rule of 69.3', 69.3 / r], ['Exact', ex]] as [string, number][]) {
+      const tr = document.createElement('tr'); if (n === 'Exact') tr.className = 'q-best';
+      for (const c of [n, fmtN(v, 2), n === 'Exact' ? '—' : pct(v, ex)]) { const td = document.createElement('td'); td.textContent = c; tr.append(td); } tb.append(tr);
+    }
+    const ex3 = exact(r, 3);
+    q('r7-triple').textContent = `Tripling: rule of 114 gives ${fmtN(114 / r, 2)} years; exact is ${fmtN(ex3, 2)} years (${pct(114 / r, ex3)}).`;
+    let n2 = '', n3 = '';
+    if (Number.isFinite(y) && y > 0) {
+      const r2 = (Math.pow(2, 1 / y) - 1) * 100, r3 = (Math.pow(3, 1 / y) - 1) * 100;
+      n2 = `To double in ${fmtN(y, 2)} years you need ${fmtN(r2, 2)}% a year (rule of 72 says ${fmtN(72 / y, 2)}%).`;
+      n3 = `To triple in ${fmtN(y, 2)} years you need ${fmtN(r3, 2)}% a year (rule of 114 says ${fmtN(114 / y, 2)}%).`;
+    } else { n2 = 'Type the number of years (more than 0) to see the rate needed.'; }
+    q('r7-need2').textContent = n2; q('r7-need3').textContent = n3;
+    copy = `${q('r7-main').textContent}. ${q('r7-say').textContent} ${q('r7-triple').textContent} ${n2} ${n3}`;
+  };
+  build(); calc();
+  root.addEventListener('input', calc);
+  q('r7-copy').addEventListener('click', (e) => { if (copy) copyText(copy, e.currentTarget as HTMLElement); });
+  q('r7-csv').addEventListener('click', () => downloadCsv('rule-of-72.csv', [['Rate %', 'Rule of 72 years', 'Rule of 70 years', 'Exact years'], ...tableRows().map((r) => [r[0], r[1].toFixed(3), r[2].toFixed(3), r[3].toFixed(3)])]));
+  q('r7-reset').addEventListener('click', () => { el('rate').value = '8'; el('yrs').value = '10'; calc(); });
+
+</script>

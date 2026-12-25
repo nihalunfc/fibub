@@ -19,13 +19,20 @@ TCACCTGACGTGTATAGCGGCACAGCTGTCAGTTTGCCACCCGGGTGTATTTAGTGGGCATACTGGCTGGCACATGCTAC
 TCATCTGACGTGTATGGAGGCGCAGCGGTCAGTTTGCCAACCTGGTGTGCTTAGTGCACATACTGACTGGCAGGTGCCAC
 >Theta
 CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC`;
+const exampleMatrix = `	Alpha	Beta	Gamma	Delta	Epsilon
+Alpha
+Beta	0.028
+Gamma	0.062	0.060
+Delta	0.069	0.052	0.066
+Epsilon	0.075	0.071	0.073	0.076`;
 ---
-<div class="ax tbld">
+<div class="ax tbld" data-example-matrix={exampleMatrix}>
   <div class="ax-card">
-    <h2>Aligned sequences</h2>
-    <label>DNA or RNA in FASTA format, already aligned (all the same length, gaps as -). From 3 to 200 sequences.
+    <h2 class="tb-h2">Aligned sequences</h2>
+    <label>Input <select class="tb-k"><option value="fasta" selected>Aligned sequences (FASTA)</option><option value="matrix">Distance matrix</option></select></label>
+    <label class="tb-lab">DNA or RNA in FASTA format, already aligned (all the same length, gaps as -). From 3 to 200 sequences.
       <textarea class="tb-in" rows="10" spellcheck="false" wrap="off">{example}</textarea></label>
-    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small tb-open">Open a file</button><input type="file" class="tb-file" accept=".fa,.fasta,.fas,.fna,.aln,.txt,text/plain" hidden /><span class="ax-help" style="margin:0">FASTA or text, up to 2 MB.</span></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small tb-open">Open a file</button><input type="file" class="tb-file" accept=".fa,.fasta,.fas,.fna,.aln,.txt,text/plain" hidden /><span class="ax-help tb-fhelp" style="margin:0">FASTA or text, up to 2 MB.</span></div>
     <div class="ax-grid" style="margin-top:10px">
       <label>Method <select class="tb-m"><option value="nj" selected>Neighbour joining</option><option value="upgma">UPGMA</option><option value="mp">Maximum parsimony</option></select></label>
       <label class="tb-dw">Distance <select class="tb-d"><option value="k2p" selected>Kimura 2-parameter (K2P)</option><option value="jc">Jukes-Cantor (JC69)</option><option value="p">p-distance (uncorrected)</option></select></label>
@@ -60,7 +67,7 @@ CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC
 </div>
 
 <script>
-  import { parseFasta, distanceMatrix, upgma, nj, edgesNewick, patterns, parsimony, treeCount, type Model, type Seq, type Edge } from '../../lib/sci/treebuild';
+  import { parseFasta, distanceMatrix, parseMatrix, triangleCheck, upgma, nj, edgesNewick, patterns, parsimony, treeCount, type Model, type Seq, type Edge } from '../../lib/sci/treebuild';
   import { parseNewick, reroot, midpointRoot, toNewick, type Tree } from '../../lib/sci/newick';
   import { treeFigure } from '../../lib/sci/dendrofig';
   import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
@@ -72,6 +79,8 @@ CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC
   const f4 = (x: number) => (Number.isFinite(x) ? x.toFixed(4) : '–');
   const MODEL: Record<Model, string> = { k2p: 'Kimura 2-parameter', jc: 'Jukes-Cantor', p: 'p-distance' };
   const MAX_SEQ = 200, MAX_MP = 40, MAX_EXACT = 12, MAX_LEN = 20000;
+  const EXAMPLE_MATRIX = root.dataset.exampleMatrix ?? '';
+  const EXAMPLE_FASTA = root.querySelector<HTMLTextAreaElement>('.tb-in')!.value;
   let fig: Figure | null = null, sections: Section[] = [], newickOut = '', distCsv: string[][] = [], names: string[] = [];
 
   function table(sel: string, head: string[], rows: string[][], right: number[] = []) {
@@ -104,48 +113,95 @@ CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC
     if (sel.dataset.sig !== sig) { sel.replaceChildren(...opts); sel.dataset.sig = sig; sel.value = opts.some((o) => o.value === cur) ? cur : opts[0].value; }
   }
 
+  // Each input kind keeps its own text, so switching back and forth does not lose what was typed.
+  const kept: Record<string, string> = { fasta: '', matrix: '' };
+  let lastKind = 'fasta';
+  function syncKind() {
+    const kind = q<HTMLSelectElement>('.tb-k').value, ta = q<HTMLTextAreaElement>('.tb-in');
+    if (kind === lastKind) return false;
+    kept[lastKind] = ta.value;
+    ta.value = kept[kind] || (kind === 'matrix' ? EXAMPLE_MATRIX : EXAMPLE_FASTA);
+    lastKind = kind;
+    const m = kind === 'matrix';
+    q('.tb-h2').textContent = m ? 'Distance matrix' : 'Aligned sequences';
+    q('.tb-lab').firstChild!.textContent = m
+      ? 'One row per thing compared, names in the first column (and a header row if you like). A full square, or the lower or upper triangle. Commas, tabs or spaces. From 3 to 200 rows. '
+      : 'DNA or RNA in FASTA format, already aligned (all the same length, gaps as -). From 3 to 200 sequences. ';
+    q('.tb-fhelp').textContent = m ? 'CSV, TSV or text, up to 2 MB.' : 'FASTA or text, up to 2 MB.';
+    const sel = q<HTMLSelectElement>('.tb-m'), mp = sel.querySelector('option[value="mp"]') as HTMLOptionElement;
+    mp.disabled = m;
+    if (m && sel.value === 'mp') sel.value = 'nj';
+    return true;
+  }
+
   function calc() {
     const fail = (m: string) => { q('.tb-err').textContent = m; q('.tb-err').hidden = false; q('.tb-out').hidden = true; fig = null; sections = []; newickOut = ''; distCsv = []; };
     q('.tb-err').hidden = true;
+    const kind = q<HTMLSelectElement>('.tb-k').value;
     const method = q<HTMLSelectElement>('.tb-m').value, model = q<HTMLSelectElement>('.tb-d').value as Model, gaps = q<HTMLSelectElement>('.tb-g').value as 'pairwise' | 'complete';
-    q('.tb-dw').hidden = q('.tb-gw').hidden = method === 'mp'; q('.tb-sw').hidden = method !== 'mp'; q('.tb-rw').hidden = method === 'upgma';
-    q('.tb-help').textContent = method === 'mp'
+    const given = kind === 'matrix';
+    q('.tb-dw').hidden = q('.tb-gw').hidden = method === 'mp' || given; q('.tb-sw').hidden = method !== 'mp'; q('.tb-rw').hidden = method === 'upgma';
+    q('.tb-help').textContent = given
+      ? (method === 'upgma'
+        ? 'UPGMA on the distances as given: it joins the closest pair first and assumes every lineage changed at the same rate, so the tree is rooted and all tips line up.'
+        : 'Neighbour joining on the distances as given. A real distance matrix breaks no triangle inequality and gives no negative branch length, and both are checked below — running the same numbers through UPGMA as well shows whether a grouping depends on the method. Nothing is rescaled: per cent in, per cent out.')
+      : method === 'mp'
       ? `Maximum parsimony finds the tree that needs the fewest base changes (Fitch). Gaps and N count as missing. The exact search is used up to ${MAX_EXACT} sequences; above that, or if you pick the fast search, stepwise addition and SPR rearrangements find a good tree that may not be the best. Up to ${MAX_MP} sequences. The tree is drawn without branch lengths, rooted on the outgroup you pick.`
       : method === 'upgma'
         ? 'UPGMA joins the closest pair first and assumes every lineage evolved at the same rate (a molecular clock), so the tree is rooted and all tips line up. Kimura 2-parameter allows transitions and transversions to happen at different rates; Jukes-Cantor treats all changes alike.'
         : 'Neighbour joining allows different rates on different branches and gives an unrooted tree; pick an outgroup or the midpoint to root it. Kimura 2-parameter allows transitions and transversions to happen at different rates; Jukes-Cantor treats all changes alike.';
-    let S: Seq[];
-    try { S = read(); } catch (e) { return fail((e as Error).message); }
-    names = S.map((s) => s.name);
-    const n = S.length, L = S[0].seq.length;
+    let S: Seq[] = [], Dgiven: number[][] | null = null, asym = 0;
+    if (given) {
+      try { const m = parseMatrix(q<HTMLTextAreaElement>('.tb-in').value); Dgiven = m.D; names = m.names; asym = m.asymmetry; }
+      catch (e) { return fail((e as Error).message); }
+      if (names.length > MAX_SEQ) return fail(`Up to ${MAX_SEQ} rows, please (found ${names.length}).`);
+      S = names.map((name) => ({ name, seq: '' }));
+    } else {
+      try { S = read(); } catch (e) { return fail((e as Error).message); }
+      names = S.map((s) => s.name);
+    }
+    const n = S.length, L = given ? 0 : S[0].seq.length;
     fillRoots(S, method);
     const rootOn = q<HTMLSelectElement>('.tb-r').value;
-    const facts: [string, string, string?][] = [['Sequences', String(n)], ['Alignment', `${L.toLocaleString('en')} columns`]];
+    const facts: [string, string, string?][] = given
+      ? [['Compared', `${n} things`, 'distances as given']]
+      : [['Sequences', String(n)], ['Alignment', `${L.toLocaleString('en')} columns`]];
     const notes: string[] = [];
     let trees: string[] = [], lengths = true, title = '';
     distCsv = [];
 
+    if (given && method === 'mp') return fail('Maximum parsimony needs the sequences themselves, not distances. Pick neighbour joining or UPGMA, or switch the input back to FASTA.');
+
     if (method !== 'mp') {
-      const { D, counts, sites } = distanceMatrix(S, model, gaps);
-      if (gaps === 'complete' && !sites) return fail('Every column has a gap or N in at least one sequence, so nothing is left with complete deletion. Switch to pairwise deletion.');
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const { D, counts, sites } = Dgiven
+        ? { D: Dgiven, counts: null as never, sites: undefined }
+        : distanceMatrix(S, model, gaps);
+      if (!given && gaps === 'complete' && !sites) return fail('Every column has a gap or N in at least one sequence, so nothing is left with complete deletion. Switch to pairwise deletion.');
+      if (!given) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         if (!counts[i][j].sites) return fail(`${names[i]} and ${names[j]} share no columns where both have a base, so their distance is unknown.`);
         if (!Number.isFinite(D[i][j])) return fail(`${names[i]} and ${names[j]} differ at ${(100 * counts[i][j].diff / counts[i][j].sites).toFixed(1)} % of sites, too many for the ${MODEL[model]} correction (the sequences look unrelated or badly aligned). Try the p-distance, or check the alignment.`);
       }
-      if (gaps === 'complete') facts.push(['Columns used', `${sites} of ${L}`, 'columns with a gap or N anywhere are dropped']);
+      if (given) {
+        // Two free audits a published matrix pays for: no triangle may be broken, and the tightest passing
+        // triple's slack says how close the printed numbers came to breaking one.
+        const tri = triangleCheck(D, 1e-9);
+        facts.push(['Triangle inequality', tri.bad.length ? `broken by ${tri.bad.length} triple${tri.bad.length > 1 ? 's' : ''}` : 'holds for every triple', tri.bad.length ? 'these numbers cannot all be distances' : `tightest slack ${f4(tri.slack)}`]);
+        if (tri.bad.length) { const [i, j, k] = tri.bad[0]; notes.push(`${names[i]} to ${names[k]} is ${f4(D[i][k])}, further than going by way of ${names[j]} (${f4(D[i][j])} + ${f4(D[j][k])} = ${f4(D[i][j] + D[j][k])}). A tree can still be drawn, but check the numbers.`); }
+        if (asym > 0) notes.push(`The two halves of the matrix disagree by up to ${f4(asym)}; each pair was averaged. Rounding one half differently from the other does this.`);
+      } else if (gaps === 'complete') facts.push(['Columns used', `${sites} of ${L}`, 'columns with a gap or N anywhere are dropped']);
       else { const s = counts.flat().filter(Boolean).map((c) => c.sites); facts.push(['Sites compared', Math.min(...s) === Math.max(...s) ? String(s[0]) : `${Math.min(...s)} to ${Math.max(...s)} per pair`]); }
-      facts.push(['Distance', MODEL[model]]);
-      if (method === 'upgma') { trees = [upgma(D, names)]; title = `UPGMA tree of ${n} sequences`; facts.push(['Rooted', 'yes (UPGMA assumes a clock)']); }
+      if (!given) facts.push(['Distance', MODEL[model]]);
+      if (method === 'upgma') { trees = [upgma(D, names)]; title = `UPGMA tree of ${n} ${given ? 'things' : 'sequences'}`; facts.push(['Rooted', 'yes (UPGMA assumes a clock)']); }
       else {
         const e: Edge[] = nj(D), neg = e.filter((x) => x.len < -1e-12).length;
         if (neg) notes.push(`${neg} branch length${neg > 1 ? 's' : ''} came out slightly negative, which neighbour joining can do; ${neg > 1 ? 'they are' : 'it is'} drawn and written as 0.`);
         trees = [edgesNewick(e, names, true)];
-        title = `Neighbour-joining tree of ${n} sequences`;
+        title = `Neighbour-joining tree of ${n} ${given ? 'things' : 'sequences'}`;
         facts.push(['Total branch length', f4(e.reduce((s, x) => s + x.len, 0)), 'as computed']);
       }
       const short = (s: string) => (s.length > 12 ? s.slice(0, 11) + '…' : s);
       table('.tb-dm', ['', ...names.map(short)], D.map((r, i) => [names[i], ...r.map((v, j) => (i === j ? '' : f4(v)))]), names.map((_, k) => k + 1));
-      q('.tb-dmhelp').textContent = `${MODEL[model]} distances, in substitutions per site.`;
+      q('.tb-dmhelp').textContent = given ? 'The distances as given, averaged where the two halves disagreed.' : `${MODEL[model]} distances, in substitutions per site.`;
       distCsv = [['', ...names], ...D.map((r, i) => [names[i], ...r.map((v) => String(+v.toPrecision(8)))])];
       q('.tb-dmw').hidden = false;
     } else {
@@ -180,7 +236,7 @@ CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC
     fig = treeFigure(t0, `${title}${lengths ? '' : ' (branch lengths not drawn)'}`, { width: Math.round(Math.min(720, Math.max(320, root.clientWidth - 40))), lengths });
     paint(q<HTMLCanvasElement>('.tb-fig'), fig);
     q<HTMLTextAreaElement>('.tb-nwk').value = newickOut;
-    sections = [{ title, text: [method === 'mp' ? 'Maximum parsimony (Fitch). Gaps and N treated as missing data.' : `${method === 'nj' ? 'Neighbour joining (Saitou and Nei 1987)' : 'UPGMA'} on ${MODEL[model]} distances, ${gaps === 'complete' ? 'complete' : 'pairwise'} deletion of gaps and N.`, ...notes],
+    sections = [{ title, text: [method === 'mp' ? 'Maximum parsimony (Fitch). Gaps and N treated as missing data.' : `${method === 'nj' ? 'Neighbour joining (Saitou and Nei 1987)' : 'UPGMA'} on ${given ? 'the distances as given' : `${MODEL[model]} distances, ${gaps === 'complete' ? 'complete' : 'pairwise'} deletion of gaps and N`}.`, ...notes],
       facts: [...q('.tb-facts').children].map((d) => [d.querySelector('dt')!.textContent!, d.querySelector('dd')!.childNodes[0].textContent!] as [string, string]), figure: fig, note: newickOut.split('\n')[0] },
       ...(distCsv.length && n <= 12 ? [{ title: 'Distances', table: { head: distCsv[0], rows: distCsv.slice(1).map((r, i) => r.map((c, k) => (k === 0 ? c : k - 1 === i ? '' : (+c).toFixed(4)))), align: distCsv[0].map((_, k) => (k ? 'r' : 'l')) as ('l' | 'r')[] } }] : [])];
     q('.tb-out').hidden = false;
@@ -189,6 +245,7 @@ CTTGCTCACGGGTATAACATCGCAGCGGTCAGTTTGCCAANCGGGTTTTCTAACGGGACATACTGGCTGGCAGGTGCTAC
   let timer = 0;
   const later = () => { clearTimeout(timer); timer = window.setTimeout(calc, 350); };
   root.querySelectorAll('.ax-card:first-child textarea, .ax-card:first-child select').forEach((i) => { i.addEventListener('input', later); i.addEventListener('change', later); });
+  q('.tb-k').addEventListener('change', () => { syncKind(); calc(); });
   const file = q<HTMLInputElement>('.tb-file');
   q('.tb-open').addEventListener('click', () => file.click());
   file.addEventListener('change', async () => {

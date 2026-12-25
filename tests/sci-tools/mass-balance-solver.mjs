@@ -30,4 +30,46 @@ export default async (check) => {
   check('massbal: a stream entering two units is refused', msg.includes('enters both'));
   msg = ''; try { B.parseSheet('A', 'pump P1: F -> G', ''); } catch (e) { msg = e.message; }
   check('massbal: unknown unit type is refused', msg.includes('Could not read the unit line'));
+
+  // --- New with the article butanol-water-toluene-flowsheet-material-balance-recycle (2026-11-30).
+  // Frolkova et al. (2024), Processes 12(4): 821 (CC BY 4.0), variant I: n-butanol (B) + water (W) + toluene (TOL)
+  // in three columns K1-K3 plus a decanter S, with the whole condensate recycled to K1.
+  {
+    const abs = (a, b, tol) => Math.abs(a - b) <= tol; // absolute, because several printed flows are 0
+    const comps = 'B, 74.123\nW, 18.015\nTOL, 92.141';
+    const units = ['mixer M1: F + SD -> FS',
+      'separator K1: FS -> D1 + W1 | B 0.089639115250291, W 1, TOL 1',
+      'separator S: D1 -> R1 + R2 | B 0.996103896103896, W 0.012887388769561, TOL 1',
+      'separator K2: R1 -> D2 + W2 | B 1, W 1, TOL 0.709525843656557',
+      'separator K3: R2 -> D3 + W3 | B 1, W 0.533727074914517, TOL 0',
+      'mixer M2: D2 + D3 -> SD'].join('\n');
+    const paper = { F: [78.20, 15.00, 6.80], SD: [7.70, 17.59, 16.61], FS: [85.90, 32.59, 23.41], D1: [7.70, 32.59, 23.41],
+      W1: [78.20, 0, 0], R1: [7.67, 0.42, 23.41], R2: [0.03, 32.17, 0], D2: [7.67, 0.42, 16.61], W2: [0, 0, 6.80],
+      D3: [0.03, 17.17, 0], W3: [0, 15.00, 0] };
+    const sum = (v) => v.reduce((a, b) => a + b, 0);
+    const r = B.solveSheet(B.parseSheet(comps, units, 'F: B 78.20, W 15.00, TOL 6.80'));
+    const g = (s) => r.flows[r.streams.indexOf(s)];
+    check('massbal: butanol flowsheet has 33 unknowns (11 streams x 3 components) and 0 degrees of freedom',
+      r.unknowns === 33 && r.equations === 33 && r.rank === 33 && r.dof === 0 && r.consistent && r.streams.length === 11);
+    check('massbal: it reproduces all 33 printed component flows of the paper’s variant I table',
+      Object.entries(paper).every(([s, v]) => v.every((x, i) => abs(g(s)[i], x, 1e-8))));
+    check('massbal: the recycle is 41.9 kmol/h and the column feed F* is 141.9 kmol/h',
+      abs(sum(g('SD')), 41.9, 1e-8) && abs(sum(g('FS')), 141.9, 1e-8));
+    check('massbal: the three products come out pure (78.2 butanol, 6.8 toluene, 15.0 water)',
+      abs(g('W1')[0], 78.2, 1e-9) && abs(g('W1')[1] + g('W1')[2], 0, 1e-9) && abs(g('W2')[2], 6.8, 1e-9) && abs(g('W3')[1], 15, 1e-9));
+    check('massbal: total distillate load is 105.6 kmol/h at the paper’s operating point',
+      abs(sum(g('D1')) + sum(g('D2')) + sum(g('D3')), 105.6, 1e-8));
+    check('massbal: all seven unit balances close on the paper’s printed numbers themselves',
+      [[paper.F.map((v, i) => v + paper.SD[i]), paper.FS], [paper.FS, paper.D1.map((v, i) => v + paper.W1[i])],
+        [paper.D1, paper.R1.map((v, i) => v + paper.R2[i])], [paper.R1, paper.D2.map((v, i) => v + paper.W2[i])],
+        [paper.R2, paper.D3.map((v, i) => v + paper.W3[i])], [paper.SD, paper.D2.map((v, i) => v + paper.D3[i])],
+        [paper.F, paper.W1.map((v, i) => v + paper.W2[i] + paper.W3[i])]]
+        .every(([l, rr]) => l.every((v, i) => abs(v, rr[i], 1e-9))));
+    check('massbal: mass closes at every unit of the butanol flowsheet', Object.values(r.massCheck).every((v) => Math.abs(v) < 1e-8));
+    { // Shrinking the K2 toluene split cuts the recycle but leaves the three products untouched.
+      const r2 = B.solveSheet(B.parseSheet(comps, units.replace('TOL 0.709525843656557', 'TOL 0.5'), 'F: B 78.20, W 15.00, TOL 6.80'));
+      const g2 = (s) => r2.flows[r2.streams.indexOf(s)];
+      check('massbal: a smaller K2 toluene split gives recycle 32.09 and F* 132.09 with the same products',
+        abs(sum(g2('SD')), 32.09, 1e-6) && abs(sum(g2('FS')), 132.09, 1e-6) && abs(g2('W1')[0], 78.2, 1e-9) && abs(g2('W2')[2], 6.8, 1e-9)); }
+  }
 };

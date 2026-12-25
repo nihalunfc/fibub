@@ -1,0 +1,83 @@
+---
+title: "Is salary sacrifice worth it? How the tax and NI saving works in the UK"
+seoTitle: "Is salary sacrifice worth it? Tax and NI saving explained"
+summary: "Why giving up £1 of salary costs you much less than £1, how the saving changes up to the £100,000 trap, and the catches to check first. 2026/27."
+tools: [salary-sacrifice-calculator, uk-income-tax, uk-pension-relief, student-loan-calculator]
+updated: 2026-12-06
+sources:
+  - "Income Tax, employee and employer National Insurance (15% above £5,000 a year) and student loan thresholds for 2026/27: GOV.UK, Rates and thresholds for employers 2026 to 2027, https://www.gov.uk/guidance/rates-and-thresholds-for-employers-2026-to-2027 (checked 2026-12-05). Check the official source."
+  - "Minimum wage from April 2026 (21 and over £12.71, 18 to 20 £10.85, under 18 and apprentice £8.00): GOV.UK, https://www.gov.uk/national-minimum-wage-rates (checked 2026-12-05)."
+  - "The page of GOV.UK rates does not mention the planned cap on National Insurance relief for pension salary sacrifice; fibub could not confirm any limit from an official page, so the tool applies none. Check the official source."
+---
+
+Salary sacrifice sounds like a loss, but for most UK employees it is one of the cheapest ways to pay into a pension or get a bike or electric car through work. The reason is simple: the money comes out before Income Tax, National Insurance (NI) and student loan repayments are worked out. This article explains how big that saving is at different salaries, why people earning just over £100,000 gain the most, and what to check before you sign. It is general information for 2026/27, not tax advice; rules change, so check the official source (GOV.UK). To see your whole payslip use [[uk-income-tax]]; to compare with a pension paid from your take-home pay, try [[uk-pension-relief]]; and to see the loan side alone, use the [[student-loan-calculator]].
+
+## What it is
+
+In a salary sacrifice you and your employer agree a lower salary, and the employer spends the difference on something for you. Your tax and NI are then charged on the lower figure.
+
+For each £1 given up, your take-home pay falls by:
+
+real cost = 1 − (income tax rate + NI rate + student loan rate)
+
+where each rate is the one that applies to the top slice of your pay. Some common cases in England, Wales and Northern Ireland:
+
+- **Basic rate** (20% tax, 8% NI): 1 − 0.28 = **72p**.
+- **Basic rate with a Plan 2 loan** (add 9%): **63p**.
+- **Higher rate** (40% tax, 2% NI): **58p**.
+- **£100,000 to £125,140**: the personal allowance shrinks by £1 for every £2 over £100,000, so each extra £1 costs 40% tax plus 20% more from the lost allowance, plus 2% NI. Sacrifice there costs only **38p**.
+
+Your **employer** saves too: 15% employer NI on the amount, as long as your pay stays above the £5,000 secondary threshold. Some employers add part of that saving to your pension.
+
+## How to use it
+
+1. Choose **Where you live** (Scotland has its own tax bands) and type your **Salary a year before sacrifice**.
+2. Pick **What you sacrifice** and type the **Amount given up**, as £ a year, £ a month or % of salary.
+3. Tick any **Student loans** you repay.
+4. Open **More options** for your weekly hours and age group (for the minimum wage check), the tax on an electric car benefit, and the share of employer NI passed on to you.
+5. Read the four boxes: tax and NI saved, how much take-home pay falls, the real cost of each £1, and the employer's NI saving, then the before and after table.
+
+## A worked example
+
+Sam earns **£38,000** in England, repays a **Plan 2** loan, and swaps a 6% pension contribution, **£2,280** a year, to salary sacrifice.
+
+- Income Tax saved: 20% × £2,280 = **£456**.
+- NI saved: 8% × £2,280 = **£182.40**.
+- Plan 2 repayment saved: 9% × £2,280 = **£205.20**.
+- Total saved: **£843.60**, so take-home pay falls by £2,280 − £843.60 = **£1,436.40** a year, about £119.70 a month.
+- Real cost of each £1 in the pension: £1,436.40 ÷ £2,280 = **63p**.
+- The employer saves 15% × £2,280 = **£342**. If it passes on half, **£171** more goes into Sam's pension: £2,451 in all.
+
+Now Priya earns **£110,000** and sacrifices **£10,000**. That brings her back to £100,000 and restores £5,000 of personal allowance. Tax saved: £4,000 + £2,000 = **£6,000**; NI saved 2% = **£200**. Her take-home pay falls only **£3,800**: 38p per £1.
+
+## Checked with the tools
+
+Both examples were run through the calculator's own code (`salarySacrifice` in `src/lib/money/salary-sacrifice.ts`, which uses the 2026/27 maths of the UK take-home pay tool) by `scripts/blog-figures/salary-sacrifice-calculator-guide.mjs`. Every figure above matches. The chart repeats a £2,000 sacrifice at salaries from £14,000 to £150,000, for England and for Scotland, and plots the real cost of each £1.
+
+While checking, we found that the "share of employer NI saving passed on" box was worked out but never shown on the page. The result line now says how much the employer passes on and the total that goes in for you.
+
+<!-- fig:cost -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 288" role="img" aria-label="For a £2,000 sacrifice each £1 costs 72p at £30,000, 58p at £80,000 and 38p at £110,000 in England." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>What £1 of salary sacrifice costs in take-home pay</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">What £1 of salary sacrifice costs in take-home pay</text><rect x="366.6" y="50" width="90.2" height="192" style="fill:var(--accent-soft)"/><text x="411.7" y="64" text-anchor="middle" style="fill:var(--muted)">allowance taper</text><line x1="58" x2="546" y1="242" y2="242" style="stroke:var(--line)"/><text x="52" y="246" text-anchor="end" style="fill:var(--muted)">30</text><line x1="58" x2="546" y1="203.6" y2="203.6" style="stroke:var(--line)"/><text x="52" y="207.6" text-anchor="end" style="fill:var(--muted)">40</text><line x1="58" x2="546" y1="165.2" y2="165.2" style="stroke:var(--line)"/><text x="52" y="169.2" text-anchor="end" style="fill:var(--muted)">50</text><line x1="58" x2="546" y1="126.8" y2="126.8" style="stroke:var(--line)"/><text x="52" y="130.8" text-anchor="end" style="fill:var(--muted)">60</text><line x1="58" x2="546" y1="88.4" y2="88.4" style="stroke:var(--line)"/><text x="52" y="92.4" text-anchor="end" style="fill:var(--muted)">70</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">80</text><line x1="97.5" x2="97.5" y1="242" y2="246" style="stroke:var(--muted)"/><text x="97.5" y="259" text-anchor="middle" style="fill:var(--muted)">25</text><line x1="187.2" x2="187.2" y1="242" y2="246" style="stroke:var(--muted)"/><text x="187.2" y="259" text-anchor="middle" style="fill:var(--muted)">50</text><line x1="276.9" x2="276.9" y1="242" y2="246" style="stroke:var(--muted)"/><text x="276.9" y="259" text-anchor="middle" style="fill:var(--muted)">75</text><line x1="366.6" x2="366.6" y1="242" y2="246" style="stroke:var(--muted)"/><text x="366.6" y="259" text-anchor="middle" style="fill:var(--muted)">100</text><line x1="456.3" x2="456.3" y1="242" y2="246" style="stroke:var(--muted)"/><text x="456.3" y="259" text-anchor="middle" style="fill:var(--muted)">125</text><line x1="546" x2="546" y1="242" y2="246" style="stroke:var(--muted)"/><text x="546" y="259" text-anchor="middle" style="fill:var(--muted)">150</text><line x1="58" x2="546" y1="242" y2="242" style="stroke:var(--muted)"/><text x="302" y="280" text-anchor="middle" style="fill:var(--ink)">Salary before sacrifice (£ thousand)</text><text transform="translate(14 146) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Pence per £1 given up</text><path d="M58 50L59.8 76.9L61.6 80.7L63.4 80.7L65.2 80.7L67 80.7L68.8 80.7L70.6 80.7L72.4 80.7L74.1 80.7L75.9 80.7L77.7 80.7L79.5 80.7L81.3 80.7L83.1 80.7L84.9 80.7L86.7 80.7L88.5 80.7L90.3 80.7L92.1 80.7L93.9 80.7L95.7 80.7L97.5 80.7L99.3 80.7L101.1 80.7L102.9 80.7L104.6 80.7L106.4 80.7L108.2 80.7L110 80.7L111.8 80.7L113.6 80.7L115.4 80.7L117.2 80.7L119 80.7L120.8 80.7L122.6 80.7L124.4 80.7L126.2 80.7L128 80.7L129.8 80.7L131.6 80.7L133.4 80.7L135.1 80.7L136.9 80.7L138.7 80.7L140.5 80.7L142.3 80.7L144.1 80.7L145.9 80.7L147.7 80.7L149.5 80.7L151.3 80.7L153.1 80.7L154.9 80.7L156.7 80.7L158.5 80.7L160.3 80.7L162.1 80.7L163.9 80.7L165.6 80.7L167.4 80.7L169.2 80.7L171 80.7L172.8 80.7L174.6 80.7L176.4 80.7L178.2 80.7L180 80.7L181.8 80.7L183.6 80.7L185.4 80.7L187.2 80.7L189 86.9L190.8 100.3L192.6 113.7L194.4 127.2L196.1 134.5L197.9 134.5L199.7 134.5L201.5 134.5L203.3 134.5L205.1 134.5L206.9 134.5L208.7 134.5L210.5 134.5L212.3 134.5L214.1 134.5L215.9 134.5L217.7 134.5L219.5 134.5L221.3 134.5L223.1 134.5L224.9 134.5L226.6 134.5L228.4 134.5L230.2 134.5L232 134.5L233.8 134.5L235.6 134.5L237.4 134.5L239.2 134.5L241 134.5L242.8 134.5L244.6 134.5L246.4 134.5L248.2 134.5L250 134.5L251.8 134.5L253.6 134.5L255.4 134.5L257.1 134.5L258.9 134.5L260.7 134.5L262.5 134.5L264.3 134.5L266.1 134.5L267.9 134.5L269.7 134.5L271.5 134.5L273.3 134.5L275.1 134.5L276.9 134.5L278.7 134.5L280.5 134.5L282.3 134.5L284.1 134.5L285.9 134.5L287.6 134.5L289.4 134.5L291.2 134.5L293 134.5L294.8 134.5L296.6 134.5L298.4 134.5L300.2 134.5L302 134.5L303.8 134.5L305.6 134.5L307.4 134.5L309.2 134.5L311 134.5L312.8 134.5L314.6 134.5L316.4 134.5L318.1 134.5L319.9 134.5L321.7 134.5L323.5 134.5L325.3 134.5L327.1 134.5L328.9 134.5L330.7 134.5L332.5 134.5L334.3 134.5L336.1 134.5L337.9 134.5L339.7 134.5L341.5 134.5L343.3 134.5L345.1 134.5L346.9 134.5L348.6 134.5L350.4 134.5L352.2 134.5L354 134.5L355.8 134.5L357.6 134.5L359.4 134.5L361.2 134.5L363 134.5L364.8 134.5L366.6 134.5L368.4 153.7L370.2 172.9L372 192.1L373.8 211.3L375.6 211.3L377.4 211.3L379.1 211.3L380.9 211.3L382.7 211.3L384.5 211.3L386.3 211.3L388.1 211.3L389.9 211.3L391.7 211.3L393.5 211.3L395.3 211.3L397.1 211.3L398.9 211.3L400.7 211.3L402.5 211.3L404.3 211.3L406.1 211.3L407.9 211.3L409.6 211.3L411.4 211.3L413.2 211.3L415 211.3L416.8 211.3L418.6 211.3L420.4 211.3L422.2 211.3L424 211.3L425.8 211.3L427.6 211.3L429.4 211.3L431.2 211.3L433 211.3L434.8 211.3L436.6 211.3L438.4 211.3L440.1 211.3L441.9 211.3L443.7 211.3L445.5 211.3L447.3 211.3L449.1 211.3L450.9 211.3L452.7 211.3L454.5 211.3L456.3 211.3L458.1 200.9L459.9 186.3L461.7 172.1L463.5 157.9L465.3 153.7L467.1 153.7L468.9 153.7L470.6 153.7L472.4 153.7L474.2 153.7L476 153.7L477.8 153.7L479.6 153.7L481.4 153.7L483.2 153.7L485 153.7L486.8 153.7L488.6 153.7L490.4 153.7L492.2 153.7L494 153.7L495.8 153.7L497.6 153.7L499.4 153.7L501.1 153.7L502.9 153.7L504.7 153.7L506.5 153.7L508.3 153.7L510.1 153.7L511.9 153.7L513.7 153.7L515.5 153.7L517.3 153.7L519.1 153.7L520.9 153.7L522.7 153.7L524.5 153.7L526.3 153.7L528.1 153.7L529.9 153.7L531.6 153.7L533.4 153.7L535.2 153.7L537 153.7L538.8 153.7L540.6 153.7L542.4 153.7L544.2 153.7L546 153.7" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><path d="M58 47.3L59.8 73.4L61.6 76.9L63.4 76.9L65.2 76.9L67 76.9L68.8 77.6L70.6 78.8L72.4 79.6L74.1 80.7L75.9 80.7L77.7 80.7L79.5 80.7L81.3 80.7L83.1 80.7L84.9 80.7L86.7 80.7L88.5 80.7L90.3 80.7L92.1 80.7L93.9 80.7L95.7 80.7L97.5 80.7L99.3 80.7L101.1 80.7L102.9 80.7L104.6 80.7L106.4 80.7L108.2 80.7L110 80.7L111.8 80.7L113.6 80.7L115.4 81.5L117.2 82.6L119 83.4L120.8 84.6L122.6 84.6L124.4 84.6L126.2 84.6L128 84.6L129.8 84.6L131.6 84.6L133.4 84.6L135.1 84.6L136.9 84.6L138.7 84.6L140.5 84.6L142.3 84.6L144.1 84.6L145.9 84.6L147.7 84.6L149.5 84.6L151.3 84.6L153.1 84.6L154.9 84.6L156.7 84.6L158.5 84.6L160.3 84.6L162.1 84.6L163.9 84.6L165.6 98L167.4 118.4L169.2 138.3L171 158.7L172.8 165.2L174.6 165.2L176.4 165.2L178.2 165.2L180 165.2L181.8 165.2L183.6 165.2L185.4 165.2L187.2 165.2L189 162.5L190.8 156.8L192.6 151L194.4 145.2L196.1 142.2L197.9 142.2L199.7 142.2L201.5 142.2L203.3 142.2L205.1 142.2L206.9 142.2L208.7 142.2L210.5 142.2L212.3 142.2L214.1 142.2L215.9 142.2L217.7 142.2L219.5 142.2L221.3 142.2L223.1 142.2L224.9 142.2L226.6 142.2L228.4 142.2L230.2 142.2L232 142.2L233.8 142.2L235.6 142.2L237.4 142.2L239.2 142.2L241 142.2L242.8 142.2L244.6 142.2L246.4 142.2L248.2 142.2L250 142.2L251.8 142.2L253.6 142.2L255.4 142.2L257.1 142.2L258.9 142.2L260.7 142.2L262.5 142.2L264.3 142.2L266.1 142.2L267.9 142.2L269.7 142.2L271.5 142.2L273.3 142.2L275.1 142.2L276.9 142.2L278.7 144.8L280.5 147.9L282.3 150.6L284.1 153.7L285.9 153.7L287.6 153.7L289.4 153.7L291.2 153.7L293 153.7L294.8 153.7L296.6 153.7L298.4 153.7L300.2 153.7L302 153.7L303.8 153.7L305.6 153.7L307.4 153.7L309.2 153.7L311 153.7L312.8 153.7L314.6 153.7L316.4 153.7L318.1 153.7L319.9 153.7L321.7 153.7L323.5 153.7L325.3 153.7L327.1 153.7L328.9 153.7L330.7 153.7L332.5 153.7L334.3 153.7L336.1 153.7L337.9 153.7L339.7 153.7L341.5 153.7L343.3 153.7L345.1 153.7L346.9 153.7L348.6 153.7L350.4 153.7L352.2 153.7L354 153.7L355.8 153.7L357.6 153.7L359.4 153.7L361.2 153.7L363 153.7L364.8 153.7L366.6 153.7L368.4 175.2L370.2 196.7L372 218.6L373.8 240.1L375.6 240.1L377.4 240.1L379.1 240.1L380.9 240.1L382.7 240.1L384.5 240.1L386.3 240.1L388.1 240.1L389.9 240.1L391.7 240.1L393.5 240.1L395.3 240.1L397.1 240.1L398.9 240.1L400.7 240.1L402.5 240.1L404.3 240.1L406.1 240.1L407.9 240.1L409.6 240.1L411.4 240.1L413.2 240.1L415 240.1L416.8 240.1L418.6 240.1L420.4 240.1L422.2 240.1L424 240.1L425.8 240.1L427.6 240.1L429.4 240.1L431.2 240.1L433 240.1L434.8 240.1L436.6 240.1L438.4 240.1L440.1 240.1L441.9 240.1L443.7 240.1L445.5 240.1L447.3 240.1L449.1 240.1L450.9 240.1L452.7 240.1L454.5 240.1L456.3 240.1L458.1 226.6L459.9 207.8L461.7 189L463.5 170.6L465.3 165.2L467.1 165.2L468.9 165.2L470.6 165.2L472.4 165.2L474.2 165.2L476 165.2L477.8 165.2L479.6 165.2L481.4 165.2L483.2 165.2L485 165.2L486.8 165.2L488.6 165.2L490.4 165.2L492.2 165.2L494 165.2L495.8 165.2L497.6 165.2L499.4 165.2L501.1 165.2L502.9 165.2L504.7 165.2L506.5 165.2L508.3 165.2L510.1 165.2L511.9 165.2L513.7 165.2L515.5 165.2L517.3 165.2L519.1 165.2L520.9 165.2L522.7 165.2L524.5 165.2L526.3 165.2L528.1 165.2L529.9 165.2L531.6 165.2L533.4 165.2L535.2 165.2L537 165.2L538.8 165.2L540.6 165.2L542.4 165.2L544.2 165.2L546 165.2" style="fill:none;stroke:var(--c-tools);stroke-width:2;stroke-linejoin:round;stroke-dasharray:5 4"/><line x1="58" x2="70" y1="36" y2="36" style="stroke:var(--c-blog);stroke-width:2"/><text x="74" y="40" style="fill:var(--muted)">England, Wales, NI</text><line x1="213.6" x2="225.6" y1="36" y2="36" style="stroke:var(--c-tools);stroke-width:2;stroke-dasharray:5 4"/><text x="229.6" y="40" style="fill:var(--muted)">Scotland</text><text class="fibub-mark" x="546" y="280" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>The fall in take-home pay for each £1 of a £2,000 salary sacrifice, at salaries from £14,000 to £150,000, no student loan, 2026/27 rates, worked out with the calculator's own code. The shaded band is where the personal allowance is withdrawn.</figcaption></figure>
+<!-- /fig:cost -->
+
+## Where it is used
+
+- **Workplace pensions**: the most common use, often called "SMART" or "pension exchange" by employers.
+- **Electric cars**: the car is a taxable benefit, but at a low rate, so the saving on salary usually outweighs it.
+- **Cycle to work**: a bike and safety kit paid from pre-tax salary over a year.
+- **Getting below a threshold**: sacrifice can bring pay under £100,000 (to keep the personal allowance) or under £50,270 (out of the higher rate).
+
+## Common mistakes
+
+- **Falling below the minimum wage.** Your pay after sacrifice must stay at or above the rate for your age. The tool warns you and shows the most you could give up.
+- **Forgetting what lower pay affects.** Mortgage lenders, life cover worked out from salary, statutory maternity pay and some benefits may use the lower figure. Ask your employer.
+- **Ignoring the car's benefit in kind.** For an electric car, type the yearly tax from your quote, or the saving looks too big.
+- **Assuming the employer passes on its saving.** Many keep it. Check your scheme.
+
+## Questions people ask
+
+**Why does Scotland differ?** Scotland sets its own Income Tax bands, including a 21% intermediate rate and a 42% higher rate, so the cost per £1 is slightly different.
+
+**Is there a limit on how much I can sacrifice?** The minimum wage sets a floor, and pension annual allowances still apply. A cap on NI relief for pension sacrifice has been proposed, but fibub could not confirm one from an official page, so check the official source.
+
+**Does it reduce my state pension?** Only if your pay falls below the lower earnings limit, which is rare.

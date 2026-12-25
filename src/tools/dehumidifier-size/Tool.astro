@@ -1,0 +1,147 @@
+---
+// #T1787 Dehumidifier size
+import { AREAS, LEVELS } from '../../lib/everyday/dehumidifier-size';
+const levels = LEVELS.map((l) => ({ id: l.id, name: l.name, text: l.text }));
+---
+<div class="tool-ui dh">
+  <section class="panel">
+    <h3>Your room</h3>
+    <div class="dh-row">
+      <label>Units
+        <select data-k="units"><option value="ft">Feet (sq ft)</option><option value="m">Metres (m²)</option></select>
+      </label>
+      <label><span class="dh-al">Floor area (sq ft)</span> <input data-k="area" inputmode="decimal" value="1000" /></label>
+      <label><span class="dh-hl">Ceiling height (ft)</span> <input data-k="h" inputmode="decimal" value="8" /></label>
+      <label>How damp is it?
+        <select data-k="level">
+          {levels.map((l) => <option value={l.id} selected={l.id === 'damp'}>{l.name}: {l.text}</option>)}
+        </select>
+      </label>
+    </div>
+    <details class="dh-more">
+      <summary>More options: laundry, which label test, edit the chart</summary>
+      <div class="dh-row">
+        <label>Extra pints a day for drying laundry or a shower in the room <input data-k="extra" inputmode="decimal" value="0" /></label>
+        <label>Which rating is on the box?
+          <select data-k="test">
+            <option value="old">Older label (80 °F test, most boxes sold before 2019)</option>
+            <option value="new">Newer label (65 °F test, US boxes since 2019)</option>
+          </select>
+        </label>
+        <label>Newer label counts this share of the older one <input data-k="factor" inputmode="decimal" value="0.7" /></label>
+      </div>
+      <p class="dh-small">The chart is for an 8 ft ceiling. Change any number below to match a chart you trust; it works out between the rows.</p>
+      <div class="dh-scroll">
+        <table class="dh-tbl"><thead><tr><th>Pints a day</th>{AREAS.map((a) => <th>{a} sq ft</th>)}</tr></thead>
+          <tbody>
+            {levels.map((l) => <tr data-lv={l.id}><th>{l.name}</th>{AREAS.map((_, i) => <td><input data-c={`${l.id}-${i}`} inputmode="decimal" aria-label={`${l.name}, ${AREAS[i]} square feet`} /></td>)}</tr>)}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="dh-defaults">Put the chart back</button>
+    </details>
+  </section>
+  <section class="panel dh-res" aria-live="polite">
+    <p class="dh-big dh-need"></p>
+    <p class="dh-conv"></p>
+    <p class="dh-unit"></p>
+    <p class="dh-say"></p>
+  </section>
+  <div class="dh-btns"><button type="button" class="dh-copy">Copy result</button> <button type="button" class="dh-reset">Reset</button></div>
+  <p class="dh-fine">Chart in the style of the AHAM and ENERGY STAR sizing tables; these are fibub's editable defaults, not re-opened on 2026-12-08, so check the official source. An estimate for one room: a damp basement with leaks needs the leaks fixed first. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .dh { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dh .panel { padding: 16px; }
+  .dh h3 { font-size: 16px; margin: 0 0 10px; }
+  .dh-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .dh label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dh input, .dh select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .dh input:focus, .dh select:focus { border-color: var(--accent); outline: none; }
+  .dh-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .dh-big { font-size: 24px; font-weight: 700; }
+  .dh-say, .dh-small, .dh-fine { color: var(--muted); font-size: 13px; }
+  .dh-fine { margin: 0; }
+  .dh-small { margin: 10px 0; }
+  .dh button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .dh-more { margin-top: 12px; }
+  .dh-more summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .dh-scroll { overflow-x: auto; max-width: 100%; margin-bottom: 10px; }
+  .dh-tbl { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+  .dh-tbl th, .dh-tbl td { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); font-weight: 400; }
+  .dh-tbl thead th, .dh-tbl tbody th { font-weight: 600; white-space: nowrap; }
+  .dh-tbl td input { width: 56px; padding: 6px; }
+  .dh-tbl tr.now th { color: var(--accent); }
+</style>
+
+<script>
+  import { AREAS, LEVELS, CHART, SQFT, FT, PINT_L, NEW_TEST_FACTOR, size } from '../../lib/everyday/dehumidifier-size';
+  import type { Level } from '../../lib/everyday/dehumidifier-size';
+  const root = document.querySelector('.dh') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const cell = (id: string, i: number) => root.querySelector(`[data-c="${id}-${i}"]`) as HTMLInputElement;
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+
+  const fillChart = () => { for (const l of LEVELS) AREAS.forEach((_, i) => { cell(l.id, i).value = String(CHART[l.id][i]); }); };
+  const readChart = (id: Level) => AREAS.map((_, i) => num(cell(id, i).value));
+
+  const calc = () => {
+    const say = (m: string) => { for (const c of ['dh-need', 'dh-conv', 'dh-unit']) out(c).textContent = ''; out('dh-say').textContent = m; last = ''; };
+    const ft = el('units').value === 'ft';
+    const a = num(el('area').value), h = num(el('h').value);
+    const sqft = ft ? a : a / SQFT, hFt = ft ? h : h / FT;
+    const level = el('level').value as Level;
+    root.querySelectorAll('.dh-tbl tbody tr').forEach((r) => r.classList.toggle('now', (r as HTMLElement).dataset.lv === level));
+    if (!Number.isFinite(sqft) || sqft <= 0) return say('Type the floor area (a number more than 0).');
+    if (sqft > 6000) return say('That is a very big space. Several dehumidifiers or a ducted whole-building one, chosen by an installer, will work better than one box.');
+    const chart = readChart(level);
+    if (chart.some((v) => !Number.isFinite(v) || v <= 0)) return say('Every number in the chart must be more than 0. Press "Put the chart back" to start again.');
+    if (chart.some((v, i) => i > 0 && v < chart[i - 1])) return say('The chart should grow with the room area. Check the numbers you edited.');
+    if (!Number.isFinite(hFt) || hFt <= 0) return say('Type the ceiling height (a number more than 0).');
+    const extra = num(el('extra').value) || 0;
+    const newTest = el('test').value === 'new';
+    const f = num(el('factor').value);
+    const share = newTest ? (f > 0 && f <= 1.5 ? f : NEW_TEST_FACTOR) : 1;
+    const r = size(chart, sqft, hFt, extra, share);
+    const need = r.need, label = r.label;
+    out('dh-need').textContent = `About ${n(need, 0)} pints a day (${n(need * PINT_L, 1)} litres a day)`;
+    out('dh-conv').textContent = `Look for a box rated at least ${label ?? n(need, 0)} pints a day on the ${newTest ? 'newer 65 °F' : 'older 80 °F'} label.`;
+    out('dh-unit').textContent = label ? `Next common size: ${label} pints a day (${n(label * PINT_L, 1)} L)` : 'More than the biggest common home unit (70 pints a day): use two units or ask an installer.';
+    const parts = [`${n(r.base, 1)} pints from the chart for ${n(sqft, 0)} sq ft`];
+    if (r.scaled !== r.base) parts.push(`× ${n(r.scaled / r.base, 3)} for a ${n(hFt, 2)} ft ceiling`);
+    if (r.extra) parts.push(`+ ${n(r.extra, 0)} for laundry or showers`);
+    if (newTest) parts.push(`× ${n(share, 2)} for the newer label`);
+    out('dh-say').textContent = parts.join(' ') + '. A unit a size up is fine; one far too small runs all day and never dries the room.';
+    last = `Dehumidifier: about ${n(need, 0)} pints a day (${n(need * PINT_L, 1)} L/day) for ${n(sqft, 0)} sq ft, ${LEVELS.find((l) => l.id === level)!.name.toLowerCase()}. Next common size: ${label ?? 'n/a'} pints a day.`;
+  };
+
+  const labels = () => {
+    const ft = el('units').value === 'ft';
+    (root.querySelector('.dh-al') as HTMLElement).textContent = ft ? 'Floor area (sq ft)' : 'Floor area (m²)';
+    (root.querySelector('.dh-hl') as HTMLElement).textContent = ft ? 'Ceiling height (ft)' : 'Ceiling height (m)';
+  };
+  el('units').addEventListener('change', () => {
+    const ft = el('units').value === 'ft', a = num(el('area').value), h = num(el('h').value);
+    if (Number.isFinite(a)) el('area').value = String(+(ft ? a / SQFT : a * SQFT).toFixed(1));
+    if (Number.isFinite(h)) el('h').value = String(+(ft ? h / FT : h * FT).toFixed(2));
+    labels(); calc();
+  });
+  root.addEventListener('input', calc);
+  root.addEventListener('change', calc);
+  (root.querySelector('.dh-defaults') as HTMLElement).addEventListener('click', () => { fillChart(); calc(); });
+  (root.querySelector('.dh-reset') as HTMLElement).addEventListener('click', () => {
+    el('units').value = 'ft'; el('area').value = '1000'; el('h').value = '8'; el('level').value = 'damp'; el('extra').value = '0'; el('test').value = 'old'; el('factor').value = String(NEW_TEST_FACTOR);
+    fillChart(); labels(); calc();
+  });
+  const copyBtn = root.querySelector('.dh-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  fillChart(); labels(); calc();
+</script>

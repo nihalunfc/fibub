@@ -1,0 +1,87 @@
+---
+// #T2018 529 college savings college-savings-529
+---
+<div class="tool-ui mc">
+  <section class="panel">
+    <h2>The plan</h2>
+    <div class="mc-grid">
+      <label>Child's age now <input data-k="age" inputmode="numeric" value="3" /></label>
+      <label>Starts college at age <input data-k="start" inputmode="numeric" value="18" /></label>
+      <label>Years of college <input data-k="yrs" inputmode="numeric" value="4" /></label>
+      <label>One year's cost today ($) <input data-k="cost" inputmode="decimal" value="30,000" /></label>
+      <label>Cost rise per year (%) <input data-k="infl" inputmode="decimal" value="4" /></label>
+      <label>Yearly return (%) <input data-k="ret" inputmode="decimal" value="6" /></label>
+      <label>Already in the 529 ($) <input data-k="bal" inputmode="decimal" value="5,000" /></label>
+      <label>Share of the cost to cover (%) <input data-k="covers" inputmode="decimal" value="100" /></label>
+      <label>What you can save a month ($, optional) <input data-k="monthly" inputmode="decimal" value="300" /></label>
+      <label>State tax deduction rate (%, optional) <input data-k="state" inputmode="decimal" value="0" /></label>
+    </div>
+    <p class="mc-hint">One year's cost means tuition, fees, room and board and books. Cost rise and return are guesses, not promises. The state deduction rate is your state income tax rate if your state lets you deduct 529 savings, and 0 if it does not.</p>
+  </section>
+  <section class="mc-out" aria-live="polite"></section>
+  <p class="mc-fine">529 rules from investor.gov (SEC), checked 2026-12-08: earnings are free of federal tax when spent on qualified expenses (college, up to $20,000 a year of K-12 tuition, apprenticeships, up to $10,000 of student loans); other withdrawals pay tax and a 10% federal penalty on the earnings; up to $35,000 can move to the beneficiary's Roth IRA after 15 years. Contribution limits and state deductions differ by state: check your state plan and the official source. Not financial or tax advice. Nothing you type leaves this page.</p>
+</div>
+<style is:inline>
+  .mc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 32px; }
+  .mc > *, .mc-out > * { min-width: 0; }
+  .mc h2 { margin: 0 0 12px; font-size: 18px; }
+  .mc .panel { padding: 16px; }
+  .mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+  .mc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .mc input:not([type=checkbox]), .mc select { font: inherit; color: var(--ink); padding: 10px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .mc input:focus, .mc select:focus { border-color: var(--accent); outline: none; }
+  .mc label.chk { display: flex; gap: 10px; align-items: center; min-height: 44px; color: var(--ink); }
+  .mc label.chk input { width: 22px; height: 22px; flex: none; }
+  .mc-hint, .mc-fine { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .mc-out { display: grid; gap: 12px; }
+  .mc-line { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-warn { margin: 0; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 14px; }
+  .mc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .mc-stats div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: grid; background: var(--surface); }
+  .mc-stats span { font-size: 13px; color: var(--muted); }
+  .mc-stats b { font-size: 19px; overflow-wrap: anywhere; }
+  .mc-stats .good b { color: var(--good); }
+  .mc-work { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .mc-work summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+  .mc-work dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 8px 0 0; font-size: 14px; }
+  .mc-work dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .mc-tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .mc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .mc caption { text-align: left; font-weight: 600; padding: 10px 10px 4px; }
+  .mc th, .mc td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .mc th:first-child, .mc td:first-child { text-align: left; }
+  .mc th { font-size: 12px; color: var(--muted); }
+  .mc-notes { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+  .mc-btns { margin: 0; }
+  .mc-ok { margin: 0; font-size: 14px; color: var(--good); }
+  .mc-ok:empty { display: none; }
+  @media (max-width: 640px) { .mc-stats b { font-size: 17px; } }
+  .mc label[hidden] { display: none; }
+</style>
+<script>
+  import { mount, fmt } from '../../lib/money/calcpage.ts';
+  import { plan } from '../../lib/money/college-savings-529.ts';
+  const root = document.querySelector('.mc') as HTMLElement;
+  const $ = fmt('USD');
+  mount(root, (v) => {
+    const childAge = v.n('age'), startAge = v.n('start'), yearsIn = Math.floor(v.n('yrs')), cost = v.n('cost'), ret = v.n('ret'), infl = v.n('infl');
+    if (v.blank('age') || childAge < 0 || childAge > 30) return { line: 'Type the child\'s age, from 0 to 30.' };
+    if (startAge < childAge) return { line: 'The start age must be the child\'s age now or later.' };
+    if (cost <= 0) return { line: 'Type what one year of college costs today.' };
+    if (cost > 1e7) return { line: 'That is a very large number. Check for an extra zero.' };
+    if (yearsIn < 1 || yearsIn > 10) return { line: 'Type 1 to 10 years of college.' };
+    if (ret < -10 || ret > 30 || infl < -5 || infl > 30) return { line: 'Check the return (-10 to 30) and the cost rise (-5 to 30).' };
+    const p = plan({ childAge, startAge, yearsIn, costToday: cost, inflation: infl, ret, balance: Math.max(0, v.n('bal')), covers: v.blank('covers') ? 100 : v.n('covers'), monthly: Math.max(0, v.n('monthly')), stateRate: v.n('state') });
+    const hasM = v.n('monthly') > 0;
+    const notes = [`Costs: ${p.costs.map((c, j) => 'year ' + (j + 1) + ' ' + $(c)).join(', ')}. Total ${$(p.total)}.`, 'Money is taken out at the start of each college year and the rest keeps growing.'];
+    if (hasM) notes.push(`Saving ${$(v.n('monthly'))} a month covers about ${Math.round(p.covered)}% of the target.${p.stateSaving > 0 ? ` With your state deduction that is about ${$(p.stateSaving)} less state tax a year.` : ''}`);
+    const line = p.alreadyEnough ? 'What is already saved, with growth, covers the target. You need nothing more each month.' : `To pay ${$(p.total)} of college costs, save about ${$(p.monthlyNeeded)} a month for ${p.wait} years.`;
+    return {
+      line,
+      stats: [['Save each month', $(p.monthlyNeeded), 'good'], ['Needed at enrolment', $(p.need)], ['Total cost of college', $(p.total)], ['Starting savings, grown', $(p.fvBal)]],
+      work: [['Years until college', String(p.wait)], ['Cost rise per year', infl + '%'], ['Needed in the account on day one', $(p.need)], ['Starting savings grown to then', $(p.fvBal)], ['Still to save', $(Math.max(0, p.need - p.fvBal))]],
+      notes,
+      copy: `529: save about ${$(p.monthlyNeeded)} a month for ${p.wait} years to cover ${$(p.total)} of college costs (${ret}% return, ${infl}% cost rise).`,
+    };
+  });
+</script>

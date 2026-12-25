@@ -1,0 +1,117 @@
+---
+// #T1466 Docker Compose maker
+const sample = 'docker run -d --name web -p 8080:80 -v site:/usr/share/nginx/html -e MODE=prod --restart unless-stopped nginx:1.27';
+---
+<div class="tool-ui dc">
+  <section class="panel">
+    <h3>1. Paste a docker run command</h3>
+    <label class="dc-lab">Command (line breaks with a backslash are fine)
+      <textarea class="dc-in" rows="6" spellcheck="false">{sample}</textarea></label>
+    <ul class="dc-warn" aria-live="polite"></ul>
+    <div class="dc-btns"><button type="button" class="dc-keep">Keep this service and add another</button></div>
+    <p class="dc-help">Nothing is run. The text is only read and rewritten as a Compose service.</p>
+  </section>
+
+  <section class="panel">
+    <h3>2. Or add a service with the form</h3>
+    <div class="dc-row">
+      <label>Service name <input class="dc-f-name" placeholder="db" autocomplete="off" /></label>
+      <label>Image <input class="dc-f-image" placeholder="postgres:16" autocomplete="off" /></label>
+      <label>Restart
+        <select class="dc-f-restart"><option value="">(none)</option><option>no</option><option>always</option><option>unless-stopped</option><option>on-failure</option></select></label>
+    </div>
+    <div class="dc-row">
+      <label>Ports, one per line (host:container) <textarea class="dc-f-ports" rows="2" placeholder="5432:5432"></textarea></label>
+      <label>Volumes, one per line <textarea class="dc-f-vols" rows="2" placeholder="pgdata:/var/lib/postgresql/data"></textarea></label>
+      <label>Environment, one per line (NAME=value) <textarea class="dc-f-env" rows="2" placeholder="POSTGRES_PASSWORD=change-me"></textarea></label>
+    </div>
+    <div class="dc-btns"><button type="button" class="dc-add">Add service</button></div>
+    <p class="dc-help dc-fmsg" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h3>Services kept so far</h3>
+    <ul class="dc-list"></ul>
+    <p class="dc-help dc-none">None yet. The service from the command box always shows in the file too.</p>
+  </section>
+
+  <section class="panel">
+    <h3>docker-compose.yml</h3>
+    <textarea class="dc-out" rows="16" readonly spellcheck="false" aria-label="docker-compose.yml"></textarea>
+    <div class="dc-btns">
+      <button type="button" class="dc-copy">Copy</button>
+      <button type="button" class="dc-dl">Download</button>
+    </div>
+    <p class="dc-help dc-cmsg" aria-live="polite"></p>
+  </section>
+  <p class="dc-fine">Compose file syntax: Compose Specification (compose-spec.io) and Docker docs (docs.docker.com), checked 2026-12-07; check the official docs for your Compose version. Passwords you type stay on this page, but do not commit real secrets to a shared repository.</p>
+</div>
+
+<style is:inline>
+  .dc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dc .panel { padding: 16px; }
+  .dc h3 { font-size: 16px; margin: 0 0 10px; }
+  .dc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .dc textarea, .dc input, .dc select { font: inherit; font-size: 14px; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .dc textarea { font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; }
+  .dc textarea:focus, .dc input:focus, .dc select:focus { border-color: var(--accent); outline: none; }
+  .dc-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-bottom: 10px; }
+  .dc button { font: inherit; font-size: 15px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-height: 44px; }
+  .dc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .dc-help, .dc-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .dc-warn { color: #8a5a00; font-size: 14px; margin: 8px 0 0; padding-left: 18px; }
+  .dc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  .dc-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 4px 4px 4px 12px; overflow-wrap: anywhere; }
+  .dc [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { parseDockerRun, toCompose, emptyService, splitLines, type Service } from '../../lib/gaps/docker-compose-converter';
+  const root = document.querySelector('.dc') as HTMLElement;
+  const $ = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const inp = (c: string) => $(c) as HTMLInputElement;
+  const kept: Service[] = [];
+  const render = () => {
+    const r = parseDockerRun(inp('dc-in').value);
+    const ul = $('dc-warn'); ul.innerHTML = '';
+    for (const w of r.warnings) { const li = document.createElement('li'); li.textContent = w; ul.append(li); }
+    const all = [...kept, ...(r.service ? [r.service] : [])];
+    // keep service names unique
+    const seen = new Map<string, number>();
+    const named = all.map((s) => { const n = seen.get(s.name) || 0; seen.set(s.name, n + 1); return n ? { ...s, name: s.name + '-' + (n + 1) } : s; });
+    inp('dc-out').value = toCompose(named);
+    const list = $('dc-list'); list.innerHTML = '';
+    kept.forEach((s, i) => {
+      const li = document.createElement('li');
+      const span = document.createElement('span'); span.textContent = `${s.name} (${s.image})`;
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + s.name);
+      b.addEventListener('click', () => { kept.splice(i, 1); render(); });
+      li.append(span, b); list.append(li);
+    });
+    $('dc-none').hidden = kept.length > 0;
+  };
+  inp('dc-in').addEventListener('input', render);
+  $('dc-keep').addEventListener('click', () => {
+    const r = parseDockerRun(inp('dc-in').value);
+    if (r.service) { kept.push(r.service); inp('dc-in').value = ''; }
+    render();
+  });
+  $('dc-add').addEventListener('click', () => {
+    const image = inp('dc-f-image').value.trim(), name = inp('dc-f-name').value.trim().replace(/[^A-Za-z0-9_.-]/g, '-');
+    if (!image) { $('dc-fmsg').textContent = 'Type an image name first, such as postgres:16.'; return; }
+    const s = emptyService(name || (image.split('@')[0].split(':')[0].split('/').pop() || 'app'), image);
+    s.ports = splitLines((inp('dc-f-ports') as unknown as HTMLTextAreaElement).value);
+    s.volumes = splitLines((inp('dc-f-vols') as unknown as HTMLTextAreaElement).value);
+    s.environment = splitLines((inp('dc-f-env') as unknown as HTMLTextAreaElement).value);
+    const rs = (inp('dc-f-restart') as unknown as HTMLSelectElement).value; if (rs) s.restart = rs;
+    kept.push(s);
+    for (const c of ['dc-f-name', 'dc-f-image', 'dc-f-ports', 'dc-f-vols', 'dc-f-env']) inp(c).value = '';
+    $('dc-fmsg').textContent = 'Added ' + s.name + '.';
+    render();
+  });
+  $('dc-copy').addEventListener('click', async () => { const o = inp('dc-out'); try { await navigator.clipboard.writeText(o.value); $('dc-cmsg').textContent = 'Copied.'; } catch { o.select(); $('dc-cmsg').textContent = 'Copy blocked: the text is selected, press Ctrl+C.'; } });
+  $('dc-dl').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([inp('dc-out').value], { type: 'text/yaml;charset=utf-8' })); a.download = 'docker-compose.yml'; document.body.append(a); a.click(); a.remove();
+  });
+  render();
+</script>
