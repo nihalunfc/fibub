@@ -130,3 +130,6 @@ from another site:
   Xenova (photo upscaler #T2343).
 - AnimeGANv2 face_paint_512_v2 from animegan2-pytorch (https://github.com/bryandlee/animegan2-pytorch), Copyright (c)
   2021 Bryan Lee, MIT License, ONNX export from Hugging Face akhaliq/AnimeGANv2-ONNX (cartoon portrait #T2348).
+
+The SVG optimiser uses SVGO 4.1.0 (https://github.com/svg/svgo, MIT licence, by Kir Belevich and contributors), loaded
+only when someone optimises a file.

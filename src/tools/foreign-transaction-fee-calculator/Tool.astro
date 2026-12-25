@@ -1,0 +1,49 @@
+---
+// #T2379 Foreign transaction fee calculator
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="ftf">
+  <section class="panel">
+    <h3>What you will spend</h3>
+    <div class="ft-grid">
+      <label>Amount in the foreign currency <input data-k="amount" inputmode="decimal" value="1000" /></label>
+      <label>1 unit of it costs, in your money <input data-k="rate" inputmode="decimal" value="1.60" /></label>
+      <label>Your currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <p class="ft-note">Type the mid-market rate shown by a currency site or your bank today.</p>
+    <h4>Cards</h4>
+    <div class="ft-grid">
+      <label>Your card's foreign fee (%) <input data-k="cardFee" inputmode="decimal" value="2.5" /></label>
+      <label>Low-fee card's foreign fee (%) <input data-k="freeFee" inputmode="decimal" value="0" /></label>
+      <label>Card network rate above mid-market (%) <input data-k="spread" inputmode="decimal" value="0.3" /></label>
+      <label>"Pay in your own currency" markup (%) <input data-k="dcc" inputmode="decimal" value="5" /></label>
+    </div>
+    <h4>Cash</h4>
+    <div class="ft-grid">
+      <label>ATM fees per withdrawal, both banks <input data-k="atmFixed" inputmode="decimal" value="8" /></label>
+      <label>Number of withdrawals <input data-k="withdrawals" inputmode="numeric" value="3" /></label>
+      <label>Bank's fee on cash abroad (%) <input data-k="atmPct" inputmode="decimal" value="2.5" /></label>
+      <label>Exchange desk markup (%) <input data-k="desk" inputmode="decimal" value="7" /></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money } from '../../lib/formtool';
+  import { foreignFees } from '../../lib/everyday/foreign-transaction-fee-calculator';
+  formTool({
+    cls: 'ftf', file: 'foreign-card-fees', title: 'Paying abroad: what each way costs',
+    view: (a) => {
+      const n = (k: string) => a.num(k), r = foreignFees({ amount: n('amount'), rate: n('rate'), spread: n('spread'), cardFee: n('cardFee'), freeFee: n('freeFee'), dcc: n('dcc'), atmFixed: n('atmFixed'), atmPct: n('atmPct'), withdrawals: n('withdrawals'), desk: n('desk') });
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur')), best = r.ways[0], worst = r.ways[r.ways.length - 1], card = r.ways.find((w) => w.id === 'card')!, dcc = r.ways.find((w) => w.id === 'dcc')!;
+      return {
+        big: `Your card adds ${m(card.extra)} (${card.pct.toFixed(1)}%)`,
+        mean: `Cheapest: ${best.name.toLowerCase()}, ${m(best.extra)} over the mid-market rate. Dearest: ${worst.name.toLowerCase()}, ${m(worst.extra)}.`,
+        sections: [
+          { title: 'Each way to pay', table: { head: ['Way to pay', 'You pay', 'Extra', 'Extra %'], rows: r.ways.map((w) => [w.name, m(w.cost), m(w.extra), w.pct.toFixed(1) + '%']), align: ['l', 'r', 'r', 'r'] }, note: `At the mid-market rate alone it would be ${m(r.base)}.` },
+          { title: 'At the till', text: [dcc.cost > card.cost ? `If the machine offers your own currency, choose the local one: here that saves ${m(dcc.cost - card.cost)}.` : 'With these numbers, paying in your own currency is no dearer. Check the rate on the screen before you accept.'], note: 'The percentages are examples to change. Your card agreement and the ATM screen show the real ones. Cash taken on a credit card usually also costs interest from the first day.' },
+        ],
+      };
+    },
+  });
+</script>

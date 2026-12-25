@@ -1,0 +1,48 @@
+---
+// #T2372 House viewing scorecard
+import FormTool from '../../components/kit/FormTool.astro';
+import { CRITERIA } from '../../lib/everyday/house-viewing-scorecard';
+const START: Record<string, string> = { location: '3', condition: '3', layout: '2', light: '2', kitchen: '2', storage: '1', outside: '1', cost: '2' };
+---
+<FormTool cls="hvs" noshare blank csv keep="Keep my homes and scores on this device between viewings. They are saved only in this browser and never sent anywhere." rows={[{ name: 'homes', title: 'Homes you have seen', note: 'Score each from 1 (poor) to 5 (great). Leave a blank if you did not check: blanks are left out, not counted as zero.', add: 'Add a home' }]}>
+  <section class="panel">
+    <h3>What matters to you</h3>
+    <div class="ft-grid">
+      {CRITERIA.map(([k, n]) => <label>{n} <select data-k={'w-' + k}>{[['0', 'Skip'], ['1', 'Nice to have'], ['2', 'Important'], ['3', 'Must be good']].map(([v, t]) => <option value={v} selected={START[k] === v}>{t}</option>)}</select></label>)}
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+      <label>Size unit <select data-k="unit"><option>sq ft</option><option>m²</option></select></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money, readNum, toCsv } from '../../lib/formtool';
+  import { CHECKS, CRITERIA, scoreHomes } from '../../lib/everyday/house-viewing-scorecard';
+  const S = [['', '-'], '1', '2', '3', '4', '5'] as const;
+  const row = (name: string, price: string, size: string, s: string) => Object.fromEntries([['name', name], ['price', price], ['size', size], ...CRITERIA.map(([k], i) => [k, s[i]])]);
+  formTool({
+    cls: 'hvs', file: 'house-viewing-scorecard', title: 'House viewing scorecard', key: 'fibub-viewing-scorecard-v1',
+    rows: { homes: { start: [row('Example: 12 Oak Road', '520000', '1300', '44343325'), row('Example: Flat 9, Mill Court', '465000', '980', '53432314')], blank: {}, fields: [{ k: 'name', label: 'Home', wide: true, hint: 'Street or nickname' }, { k: 'price', label: 'Price or rent', type: 'num' }, { k: 'size', label: 'Size', type: 'num' }, ...CRITERIA.map(([k, n]) => ({ k, label: n, type: 'select' as const, options: S })), { k: 'note', label: 'Notes and things to ask', wide: true }] } },
+    view: (a) => {
+      const raw = a.rows('homes').filter((r) => r.name || r.price), u = a.val('unit');
+      if (!raw.length) return { error: 'Add a home to start.' };
+      const w = Object.fromEntries(CRITERIA.map(([k]) => [k, Number(a.val('w-' + k))]));
+      const r = scoreHomes(raw.map((x) => ({ name: x.name || 'Home', price: readNum(x.price), size: readNum(x.size), scores: Object.fromEntries(CRITERIA.map(([k]) => [k, Number(x[k])])), note: x.note })), w) as (ReturnType<typeof scoreHomes>[number] & { note: string })[];
+      if (r[0].score == null) return { error: 'Score at least one thing that matters to you.' };
+      const m = (v: number) => money(v, a.val('cur')), pc = (v: number | null) => (v == null ? '-' : v.toFixed(0) + '%');
+      const tie = r.length > 1 && r[1].score != null && r[0].score - r[1].score < 3;
+      const head = ['Home', 'Score', 'Price', 'Per ' + u, 'Low scores'];
+      const rows = r.map((h) => [h.name, pc(h.score) + (h.missing ? ` (${h.missing} blank)` : ''), h.price > 0 ? m(h.price) : '-', h.perSize ? m(h.perSize) : '-', h.worst.join(', ') || 'None']);
+      return {
+        big: `${r[0].name} leads with ${pc(r[0].score)}`,
+        mean: r.length < 2 ? 'Add another home to compare.' : tie ? `${r[1].name} is within 3 points, so treat them as level and look at price and low scores.` : `${r[1].name} is next with ${pc(r[1].score)}.`,
+        sections: [
+          { title: 'Ranked', table: { head, rows, align: ['l', 'r', 'r', 'r', 'l'] } },
+          ...(r.some((h) => h.note) ? [{ title: 'Your notes', table: { head: ['Home', 'Note'], rows: r.filter((h) => h.note).map((h) => [h.name, h.note]) } }] : []),
+          ...CHECKS.map(([t, l]) => ({ title: `Viewing checklist: ${t.toLowerCase()}`, table: { head: ['', 'Check'], rows: l.map((x) => ['[ ]', x]) } })),
+          { title: 'Good to know', note: 'The score only reflects what you typed. It does not replace a survey or home inspection.' },
+        ],
+        csv: toCsv([['Home', 'Score %', 'Price', 'Size ' + u, ...CRITERIA.map(([, n]) => n), 'Notes'], ...r.map((h) => [h.name, h.score == null ? '' : Number(h.score.toFixed(1)), h.price || '', h.size || '', ...CRITERIA.map(([k]) => h.scores[k] || ''), h.note ?? ''])]),
+      };
+    },
+  });
+</script>

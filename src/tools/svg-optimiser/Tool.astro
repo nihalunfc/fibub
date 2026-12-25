@@ -1,0 +1,123 @@
+---
+// #T2384 SVG optimiser. The work is done by SVGO (MIT), loaded only when a file is optimised.
+---
+<div class="tool-ui svo">
+  <section class="panel">
+    <label class="svo-l">SVG code <textarea class="svo-in" rows="6" spellcheck="false" data-nokit placeholder="Paste <svg ...> here"></textarea></label>
+    <div class="svo-row">
+      <button type="button" class="btn secondary svo-open">Open SVG files</button>
+      <button type="button" class="btn secondary svo-ex">Try an example</button>
+      <input type="file" class="svo-file" accept=".svg,image/svg+xml" multiple hidden />
+    </div>
+    <div class="svo-set">
+      <label>Decimal places <input type="range" min="0" max="6" value="3" data-k="precision" /> <output>3</output></label>
+      <label class="chk"><input type="checkbox" data-k="dropSize" /> <span>Remove width and height so it scales with CSS</span></label>
+      <label class="chk"><input type="checkbox" data-k="keepIds" /> <span>Keep ids (needed if your page's CSS or scripts use them)</span></label>
+      <label class="chk"><input type="checkbox" data-k="keepText" checked /> <span>Keep the title and description for screen readers</span></label>
+    </div>
+  </section>
+  <section class="panel">
+    <div aria-live="polite"><p class="svo-big">Paste SVG code, open files or try the example.</p><p class="svo-mean"></p></div>
+    <div class="svo-pics" hidden><figure><figcaption>Before</figcaption><img alt="Before" class="svo-a" /></figure><figure><figcaption>After</figcaption><img alt="After" class="svo-b" /></figure></div>
+    <ul class="svo-list" hidden></ul>
+    <label class="svo-l svo-outl" hidden>Smaller SVG <textarea class="svo-out" rows="5" readonly spellcheck="false" data-nokit></textarea></label>
+    <div class="svo-row"><button type="button" class="btn svo-dl" disabled>Download</button><button type="button" class="btn secondary svo-cp" disabled>Copy code</button></div>
+  </section>
+</div>
+<style is:inline>
+  .svo { display: grid; gap: 14px; margin-bottom: 32px; }
+  .svo > * { min-width: 0; }
+  .svo .panel { padding: 16px; }
+  .svo-l { display: grid; gap: 4px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+  .svo textarea { font: 13px ui-monospace, Consolas, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; min-width: 0; }
+  .svo-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .svo-set { display: grid; gap: 10px; margin-top: 14px; font-size: 15px; }
+  .svo-set label { display: flex; gap: 8px; align-items: center; }
+  .svo-set input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  .svo-set input[type=range] { flex: 1; min-width: 0; }
+  .svo-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .svo-mean { margin: 0 0 10px; }
+  .svo-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .svo-pics figure { margin: 0; min-width: 0; }
+  .svo-pics figcaption { font-size: 13px; color: var(--muted); }
+  .svo-pics img { width: 100%; height: 170px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .svo-list { padding-left: 18px; overflow-wrap: anywhere; }
+  .svo .btn { min-height: 44px; padding: 9px 14px; font-size: 15px; }
+  .svo [hidden] { display: none !important; }
+</style>
+<script>
+  import { bytes, kb, pixelDiff, saved, svgFault, svgoConfig } from '../../lib/everyday/svg-optimiser';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.svo')!, q = <T extends HTMLElement>(c: string) => root.querySelector<T>('.' + c)!;
+  const input = q<HTMLTextAreaElement>('svo-in'), out = q<HTMLTextAreaElement>('svo-out'), big = q('svo-big'), mean = q('svo-mean'), list = q('svo-list'), pics = q('svo-pics'), outl = q('svo-outl');
+  const dl = q<HTMLButtonElement>('svo-dl'), cp = q<HTMLButtonElement>('svo-cp'), file = q<HTMLInputElement>('svo-file');
+  const k = (n: string) => root.querySelector<HTMLInputElement>(`[data-k="${n}"]`)!;
+  type Item = { name: string; src: string; out?: string; err?: string };
+  let items: Item[] = [], turn = 0, urls: string[] = [];
+  const EXAMPLE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with a drawing program -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="120.000000" height="120.000000" viewBox="0 0 120.000000 120.000000" inkscape:version="1.3">
+  <title>Bubble</title>
+  <metadata>Drawn on a laptop</metadata>
+  <defs id="defs1"></defs>
+  <g id="layer1" inkscape:label="Layer 1" inkscape:groupmode="layer">
+    <circle id="c1" cx="60.000000" cy="60.000000" r="48.500000" style="fill:#ffffff;stroke:#000000;stroke-width:5.000000;stroke-opacity:1" />
+    <path id="p1" d="M 38.123456,52.654321 C 42.111111,38.222222 55.333333,33.444444 66.555555,36.666666" style="fill:none;stroke:#000000;stroke-width:5.000000;stroke-linecap:round" />
+    <circle id="c2" cx="78.000000" cy="78.000000" r="6.000000" style="fill:#000000;stroke:none" />
+  </g>
+</svg>`;
+  const url = (s: string) => { const u = URL.createObjectURL(new Blob([s], { type: 'image/svg+xml' })); urls.push(u); return u; };
+  const load = (img: HTMLImageElement, s: string) => new Promise<boolean>((res) => { img.onload = () => res(true); img.onerror = () => res(false); img.src = url(s); });
+  const pixels = (img: HTMLImageElement) => { const c = document.createElement('canvas'); c.width = c.height = 300; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0, 300, 300); return x.getImageData(0, 0, 300, 300).data; };
+  const run = async () => {
+    const me = ++turn;
+    urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    (root.querySelector('output') as HTMLOutputElement).textContent = k('precision').value;
+    dl.disabled = cp.disabled = true; pics.hidden = list.hidden = outl.hidden = true; mean.textContent = '';
+    if (!items.length) { big.textContent = 'Paste SVG code, open files or try the example.'; return; }
+    big.textContent = 'Working…';
+    let optimize: any;
+    try { ({ optimize } = await import('svgo/browser')); } catch { if (me === turn) big.textContent = 'The optimiser could not load. Check your connection and try again.'; return; }
+    if (me !== turn) return;
+    const cfg = svgoConfig({ precision: Number(k('precision').value), keepIds: k('keepIds').checked, keepText: k('keepText').checked, dropSize: k('dropSize').checked });
+    for (const it of items) {
+      it.out = undefined; it.err = svgFault(it.src) ?? undefined;
+      if (it.err) continue;
+      try { it.out = optimize(it.src, cfg).data as string; } catch (e) { it.err = 'This SVG has a mistake in its code: ' + String((e as Error).message ?? e).split('\n')[0].slice(0, 160); }
+    }
+    const ok = items.filter((i) => i.out !== undefined), a = ok.reduce((s, i) => s + bytes(i.src), 0), b = ok.reduce((s, i) => s + bytes(i.out!), 0);
+    if (!ok.length) { big.textContent = items[0].err!; return; }
+    big.textContent = `${kb(a)} to ${kb(b)}: ${saved(a, b).toFixed(0)}% smaller`;
+    dl.disabled = false; dl.textContent = items.length > 1 ? 'Download all as ZIP' : 'Download';
+    if (items.length > 1) {
+      list.replaceChildren(...items.map((i) => { const li = document.createElement('li'); li.textContent = i.out !== undefined ? `${i.name}: ${kb(bytes(i.src))} to ${kb(bytes(i.out))}` : `${i.name}: ${i.err}`; return li; }));
+      list.hidden = false; return;
+    }
+    out.value = ok[0].out!; outl.hidden = false; cp.disabled = false; pics.hidden = false;
+    const A = q<HTMLImageElement>('svo-a'), B = q<HTMLImageElement>('svo-b');
+    const [x, y] = await Promise.all([load(A, ok[0].src), load(B, ok[0].out!)]);
+    if (me !== turn) return;
+    if (!x || !y) { mean.textContent = 'The browser could not draw a preview, so compare the two yourself before using it.'; return; }
+    const d = pixelDiff(pixels(A), pixels(B));
+    mean.textContent = d < 0.05 ? 'Drawn at 300 by 300 pixels, the two look the same.' : `${d.toFixed(1)}% of pixels changed at 300 by 300. Look closely, or raise the decimal places.`;
+  };
+  let t = 0;
+  input.addEventListener('input', () => { items = input.value.trim() ? [{ name: 'image.svg', src: input.value }] : []; clearTimeout(t); t = window.setTimeout(run, 250); });
+  root.querySelectorAll('.svo-set input').forEach((i) => i.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(run, 150); }));
+  q('svo-open').addEventListener('click', () => file.click());
+  q('svo-ex').addEventListener('click', () => { input.value = EXAMPLE; items = [{ name: 'example.svg', src: EXAMPLE }]; run(); });
+  file.addEventListener('change', async () => {
+    const fs = [...(file.files ?? [])].slice(0, 200);
+    if (!fs.length) return;
+    items = await Promise.all(fs.map(async (f) => ({ name: f.name, src: await f.text() })));
+    input.value = items.length === 1 ? items[0].src : ''; file.value = ''; run();
+  });
+  dl.addEventListener('click', async () => {
+    const ok = items.filter((i) => i.out !== undefined);
+    if (ok.length === 1) return save(new Blob([ok[0].out!], { type: 'image/svg+xml' }), ok[0].name.replace(/(\.svg)?$/i, '.min.svg'), 'image/svg+xml');
+    const { zipSync, strToU8 } = await import('fflate'), files: Record<string, Uint8Array> = {};
+    ok.forEach((i) => { let n = i.name, j = 2; while (files[n]) n = i.name.replace(/(\.svg)?$/i, `-${j++}.svg`); files[n] = strToU8(i.out!); });
+    save(new Blob([zipSync(files) as BlobPart], { type: 'application/zip' }), 'optimised-svgs.zip', 'application/zip');
+  });
+  cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(out.value); cp.textContent = 'Copied'; } catch { out.select(); cp.textContent = 'Press Ctrl+C'; } setTimeout(() => { cp.textContent = 'Copy code'; }, 1500); });
+</script>

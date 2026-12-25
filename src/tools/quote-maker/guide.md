@@ -12,7 +12,7 @@ order: 3772
 icon: pencil
 works: offline
 updated: 2026-12-08
-related: [invoice-maker, large-order-quote, purchase-order-maker, number-to-words]
+related: [invoice-maker, large-order-quote, purchase-order-maker, number-to-words, renovation-budget-planner]
 sources:
   - "Tax is whatever rate you type. Rates and rules differ by country and goods, so check the official source (your tax office) before you rely on a total."
 flow:

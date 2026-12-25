@@ -1,0 +1,7 @@
+// Chart for src/blog/guides/foreign-transaction-fee-calculator.md, made with the tool's own code. Run: node --experimental-transform-types scripts/blog-figures/foreign-transaction-fee-calculator-guide.mjs
+import { foreignFees } from '../../src/lib/everyday/foreign-transaction-fee-calculator.ts';
+import { range, writeChart } from './list-r.mjs';
+const I = { amount: 600, rate: 1.15, spread: 0.2, cardFee: 3, freeFee: 0, dcc: 6, atmFixed: 5, atmPct: 1, withdrawals: 2, desk: 8 };
+const r = foreignFees(I); console.log(r.base, r.ways.map((w) => [w.id, w.cost.toFixed(2), w.extra.toFixed(2), w.pct.toFixed(2)]));
+const X = [50, 100, 150, 200, 300, 400, 600, 800, 1000, 1500, 2000], s = (id) => X.map((amount) => foreignFees({ ...I, amount }).ways.find((w) => w.id === id).pct); console.log(s('atm').map((v) => v.toFixed(1)));
+writeChart('foreign-transaction-fee-calculator', 'size', { title: 'Extra cost by how much you spend', xLabel: 'Spending in the foreign currency', yLabel: 'Extra (%)', xDomain: [0, 2000], yDomain: [0, 20], series: [{ name: 'Your card', x: X, y: s('card') }, { name: 'No-fee card', x: X, y: s('free') }, { name: 'ATM, 2 withdrawals', x: X, y: s('atm') }, { name: 'Own currency at the till', x: X, y: s('dcc') }], desc: `Card costs stay level at ${s('card')[0].toFixed(1)}% and ${s('dcc')[0].toFixed(1)}%. ATM cash falls from ${s('atm')[0].toFixed(1)}% at 50 to ${s('atm').at(-1).toFixed(1)}% at 2,000.` }, 'foreignFees() in src/lib/everyday/foreign-transaction-fee-calculator.ts with the fees in this guide.');

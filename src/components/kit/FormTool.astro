@@ -1,0 +1,72 @@
+---
+// Shared page for form-and-report tools (list R, #T2370-#T2383): settings in the slot (controls carry data-k="name"),
+// repeating rows, a live report and downloads. Logic: src/lib/formtool.ts; each tool passes a view() made from its own
+// pure maths. `keep` adds an opt-in "keep on this device" box. `noshare` leaves out "Copy link with my numbers", for
+// tools that hold names, addresses or other personal notes.
+interface Props { cls: string; keep?: string; csv?: boolean; noshare?: boolean; rows?: { name: string; title: string; note?: string; add: string }[]; blank?: boolean }
+const { cls, keep, csv = false, noshare = false, rows = [], blank = false } = Astro.props;
+---
+<div class={`tool-ui ft ${cls}`}>
+  {noshare && <span data-nokit-all hidden></span>}
+  <slot />
+  {rows.map((r) => (
+    <section class="panel ft-noprint">
+      <h3>{r.title}</h3>
+      {r.note && <p class="ft-note">{r.note}</p>}
+      <div class="ft-rows" data-rows={r.name}></div>
+      <button type="button" class="btn secondary" data-add={r.name}>{r.add}</button>
+    </section>
+  ))}
+  <slot name="after" />
+  <section class="panel ft-out">
+    <div class="ft-live" aria-live="polite"><p class="ft-big"></p><p class="ft-mean"></p></div>
+    <div class="ft-report"></div>
+    <div class="ft-btns">
+      <span>Download</span>
+      <button type="button" class="btn secondary" data-f="pdf">PDF</button>
+      <button type="button" class="btn secondary" data-f="docx">Word</button>
+      <button type="button" class="btn secondary" data-f="png">Image</button>
+      {csv && <button type="button" class="btn secondary ft-csv">CSV</button>}
+      {noshare && <button type="button" class="btn secondary ft-copy">Copy result</button>}
+      {blank && <button type="button" class="btn secondary ft-blank">Clear the example</button>}
+    </div>
+  </section>
+  {keep && (
+    <section class="panel ft-noprint">
+      <label class="ft-chk"><input type="checkbox" class="ft-keep" /> <span>{keep}</span></label>
+      <button type="button" class="btn secondary ft-clear">Clear what is saved</button>
+    </section>
+  )}
+</div>
+<style is:inline>
+  .ft { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ft > * { min-width: 0; }
+  .ft .panel { padding: 16px; }
+  .ft h3 { font-size: 16px; margin: 0 0 10px; }
+  .ft h4 { font-size: 15px; margin: 16px 0 6px; }
+  .ft-grid, .ft-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+  .ft-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr)); gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; align-items: end; }
+  .ft-row .wide, .ft-grid .wide { grid-column: 1 / -1; }
+  .ft-rows { display: grid; gap: 10px; margin-bottom: 10px; }
+  .ft label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ft input:not([type=checkbox]):not([type=file]), .ft select, .ft textarea { font: inherit; color: var(--ink); padding: 9px 11px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ft textarea { resize: vertical; }
+  .ft input:focus, .ft select:focus, .ft textarea:focus { border-color: var(--accent); outline: none; }
+  .ft label.ft-chk, .ft label.chk { display: flex; gap: 8px; align-items: flex-start; color: var(--ink); margin-bottom: 8px; }
+  .ft input[type=checkbox] { width: 20px; height: 20px; flex: none; margin: 0; }
+  .ft-note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .ft-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; overflow-wrap: anywhere; }
+  .ft-mean { margin: 0 0 8px; }
+  .ft-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 8px 0; }
+  .ft-facts div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+  .ft-facts span { display: block; font-size: 13px; color: var(--muted); }
+  .ft-tw { overflow-x: auto; }
+  .ft-tw table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .ft-tw th, .ft-tw td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .ft-tw th.r, .ft-tw td.r { text-align: right; }
+  .ft canvas { width: 100%; height: auto; display: block; }
+  .ft-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .ft .btn.secondary { padding: 9px 14px; min-height: 44px; font-size: 15px; }
+  .ft-btns span { font-weight: 600; }
+  .ft [hidden] { display: none !important; }
+</style>

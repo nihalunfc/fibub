@@ -1,0 +1,76 @@
+---
+// #T2385 JSON Schema generator and validator
+const SAMPLE = JSON.stringify({ id: 1042, email: 'sam@example.com', joined: '2026-03-14', active: true, tags: ['new', 'trial'], orders: [{ sku: 'A-1', price: 12.5, qty: 2 }, { sku: 'B-7', price: 30, qty: 1, note: 'gift' }] }, null, 2);
+---
+<div class="tool-ui jsg">
+  <span data-nokit-all hidden></span>
+  <section class="panel">
+    <h3>1. Sample JSON</h3>
+    <textarea class="jsg-in" rows="12" spellcheck="false" aria-label="Sample JSON" set:text={SAMPLE}></textarea>
+    <div class="jsg-set">
+      <label>Title <input data-k="title" maxlength="80" value="Customer" /></label>
+      <label class="chk"><input type="checkbox" data-k="required" checked /> <span>Keys found in every sample are required</span></label>
+      <label class="chk"><input type="checkbox" data-k="formats" checked /> <span>Spot dates, emails, links and UUIDs</span></label>
+      <label class="chk"><input type="checkbox" data-k="closed" /> <span>Do not allow extra keys</span></label>
+    </div>
+    <button type="button" class="btn jsg-make">Make the schema</button>
+  </section>
+  <section class="panel">
+    <h3>2. Schema</h3>
+    <p class="jsg-note">Edit it, or paste your own.</p>
+    <textarea class="jsg-sc" rows="14" spellcheck="false" aria-label="JSON Schema"></textarea>
+    <div class="jsg-row"><button type="button" class="btn secondary jsg-cp">Copy schema</button><button type="button" class="btn secondary jsg-dl">Download</button></div>
+  </section>
+  <section class="panel">
+    <h3>3. Check data against it</h3>
+    <textarea class="jsg-data" rows="8" spellcheck="false" aria-label="JSON to check" placeholder="Paste JSON to check. Blank checks the sample."></textarea>
+    <div aria-live="polite"><p class="jsg-big"></p><ul class="jsg-list"></ul><p class="jsg-note jsg-skip"></p></div>
+  </section>
+</div>
+<style is:inline>
+  .jsg { display: grid; gap: 14px; margin-bottom: 32px; }
+  .jsg > * { min-width: 0; }
+  .jsg .panel { padding: 16px; }
+  .jsg h3 { font-size: 16px; margin: 0 0 10px; }
+  .jsg textarea { font: 13px ui-monospace, Consolas, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; width: 100%; min-width: 0; }
+  .jsg-set { display: grid; gap: 10px; margin: 12px 0; font-size: 15px; }
+  .jsg-set label { display: flex; gap: 8px; align-items: center; }
+  .jsg-set input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+  .jsg-set input:not([type=checkbox]) { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-width: 0; flex: 1; }
+  .jsg-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .jsg-big { font-size: 20px; font-weight: 700; margin: 10px 0 6px; overflow-wrap: anywhere; }
+  .jsg-list { padding-left: 18px; margin: 0; overflow-wrap: anywhere; }
+  .jsg-note { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  .jsg .btn { min-height: 44px; }
+</style>
+<script>
+  import { makeSchema, validate } from '../../lib/everyday/json-schema-generator';
+  import { save } from '../../lib/report';
+  const root = document.querySelector<HTMLElement>('.jsg')!, q = <T extends HTMLElement>(c: string) => root.querySelector<T>('.' + c)!;
+  const inp = q<HTMLTextAreaElement>('jsg-in'), sc = q<HTMLTextAreaElement>('jsg-sc'), data = q<HTMLTextAreaElement>('jsg-data'), big = q('jsg-big'), list = q('jsg-list'), skip = q('jsg-skip');
+  const k = (n: string) => root.querySelector<HTMLInputElement>(`[data-k="${n}"]`)!;
+  const parse = (s: string, what: string): { v?: unknown; err?: string } => { try { return { v: JSON.parse(s) }; } catch (e) { return { err: `${what} is not valid JSON: ${(e as Error).message.slice(0, 160)}` }; } };
+  const say = (t: string, items: string[] = [], sk = '') => { big.textContent = t; list.replaceChildren(...items.map((x) => { const li = document.createElement('li'); li.textContent = x; return li; })); skip.textContent = sk; };
+  const check = () => {
+    const S = parse(sc.value, 'The schema'), own = data.value.trim(), D = parse(own || inp.value, own ? 'The data to check' : 'The sample');
+    if (S.err) return say(S.err); if (D.err) return say(D.err);
+    const r = validate(S.v, D.v), who = own ? 'The data' : 'The sample';
+    const sk = r.skipped.length ? `Not checked here: ${r.skipped.join(', ')}.` : '';
+    if (!r.faults.length) return say(`${who} fits the schema`, [], sk);
+    say(`${r.faults.length} problem${r.faults.length === 1 ? '' : 's'} found`, [...r.faults.slice(0, 50).map((f) => `${f.path} ${f.message}`), ...(r.faults.length > 50 ? [`and ${r.faults.length - 50} more`] : [])], sk);
+  };
+  const make = () => {
+    const D = parse(inp.value, 'The sample');
+    if (D.err) return say(D.err);
+    sc.value = JSON.stringify(makeSchema(D.v, k('title').value.trim(), { required: k('required').checked, formats: k('formats').checked, closed: k('closed').checked }), null, 2);
+    check();
+  };
+  q('jsg-make').addEventListener('click', make);
+  root.querySelectorAll('.jsg-set input').forEach((i) => i.addEventListener('change', make));
+  let t = 0; const soon = () => { clearTimeout(t); t = window.setTimeout(check, 250); };
+  sc.addEventListener('input', soon); data.addEventListener('input', soon);
+  const cp = q('jsg-cp');
+  cp.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sc.value); cp.textContent = 'Copied'; } catch { sc.select(); cp.textContent = 'Press Ctrl+C'; } setTimeout(() => { cp.textContent = 'Copy schema'; }, 1500); });
+  q('jsg-dl').addEventListener('click', () => save(new Blob([sc.value], { type: 'application/schema+json' }), 'schema.json', 'application/schema+json'));
+  make();
+</script>

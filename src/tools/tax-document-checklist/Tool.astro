@@ -1,0 +1,33 @@
+---
+// #T2377 Tax document checklist
+import FormTool from '../../components/kit/FormTool.astro';
+import { COUNTRIES, SITUATIONS } from '../../lib/everyday/tax-document-checklist';
+---
+<FormTool cls="tdc">
+  <section class="panel">
+    <div class="ft-grid"><label>Where do you file? <select data-k="country">{Object.entries(COUNTRIES).map(([k, c]) => <option value={k}>{c.name}</option>)}</select></label></div>
+    <h4>What applied to you in the tax year?</h4>
+    <div class="tdc-sit">{SITUATIONS.map(([k, n]) => <label class="chk"><input type="checkbox" data-k={'s-' + k} checked={k === 'job'} /> <span>{n}</span></label>)}</div>
+  </section>
+</FormTool>
+<style is:inline>
+  .tdc-sit { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 2px 14px; }
+</style>
+<script>
+  import { formTool } from '../../lib/formtool';
+  import { COUNTRIES, SITUATIONS, checklist } from '../../lib/everyday/tax-document-checklist';
+  formTool({
+    cls: 'tdc', file: 'tax-document-checklist', title: 'Tax document checklist',
+    view: (a) => {
+      const id = a.val('country'), c = COUNTRIES[id], on = SITUATIONS.filter(([k]) => a.on('s-' + k)), list = checklist(id, on.map(([k]) => k));
+      const none = on.filter(([k]) => !c.docs.some(([w]) => w === k)).map(([, n]) => n);
+      return {
+        big: `${list.length} things to gather`, mean: `${c.name}, ${c.year}.`, subtitle: `${c.name}, ${c.year}`,
+        sections: [
+          { title: 'Your list', table: { head: ['', 'Document', 'Where it comes from'], rows: list.map(([, d, f]) => ['[ ]', d, f]) }, note: 'Ticks last until you leave the page. Print it or save the PDF to keep it.' },
+          { title: 'When it is due', text: [c.due, c.note, ...(none.length ? [`Nothing extra to gather for: ${none.join('; ')}.`] : [])], note: `Checked 25 December 2026. Rules, dates and forms change: check the official source, ${c.site}. A guide to gathering papers, not tax advice.` },
+        ],
+      };
+    },
+  });
+</script>

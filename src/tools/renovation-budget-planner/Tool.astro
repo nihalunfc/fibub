@@ -1,0 +1,39 @@
+---
+// #T2373 Renovation budget planner
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="rbp" noshare blank csv keep="Keep this budget on this device. It is saved only in this browser and never sent anywhere." rows={[{ name: 'jobs', title: 'Jobs', note: 'Start with your own estimate. Add the quote when it comes, then what you have paid. Tick Done when the last bill is in.', add: 'Add a job' }]}>
+  <section class="panel">
+    <h3>Budget</h3>
+    <div class="ft-grid">
+      <label>Total budget <input data-k="budget" data-ex inputmode="decimal" value="25000" /></label>
+      <label>Contingency on unpaid work (%) <input data-k="cont" inputmode="decimal" value="15" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <p class="ft-note">10% to 20% is a common cushion. Older homes tend to need more, because walls and floors hide surprises.</p>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money, readNum, toCsv } from '../../lib/formtool';
+  import { renovation } from '../../lib/everyday/renovation-budget-planner';
+  formTool({
+    cls: 'rbp', file: 'renovation-budget', title: 'Renovation budget', key: 'fibub-renovation-budget-v1',
+    rows: { jobs: { start: [{ name: 'Kitchen cabinets', estimate: '9000', quote: '9800', paid: '3000' }, { name: 'Counters', estimate: '3500' }, { name: 'Electrician', estimate: '1800', quote: '2100' }, { name: 'Flooring', estimate: '4200', quote: '3900', paid: '4050', done: '1' }, { name: 'Painting', estimate: '1200' }], blank: {}, fields: [{ k: 'name', label: 'Job or room', wide: true }, { k: 'estimate', label: 'Your estimate', type: 'num' }, { k: 'quote', label: 'Quote', type: 'num' }, { k: 'paid', label: 'Paid so far', type: 'num' }, { k: 'done', label: 'Done', type: 'check' }] } },
+    view: (a) => {
+      const jobs = a.rows('jobs').filter((j) => j.name || j.estimate || j.quote).map((j) => ({ name: j.name || 'Job', estimate: readNum(j.estimate, 0), quote: readNum(j.quote, 0), paid: readNum(j.paid, 0), done: j.done === '1' }));
+      if (!jobs.length) return { error: 'Add a job to start.' };
+      const budget = a.num('budget'), r = renovation(jobs, a.num('cont'), budget);
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur'));
+      return {
+        big: budget > 0 ? (r.room >= 0 ? `${m(r.room)} to spare` : `${m(-r.room)} over budget`) : `Plan for ${m(r.total)}`,
+        mean: `Work is heading for ${m(r.forecast)}, plus ${m(r.contingency)} kept back for surprises: ${m(r.total)} in all${budget > 0 ? ` against a budget of ${m(budget)}` : ''}.`,
+        sections: [
+          { title: 'Where it stands', facts: [['Paid so far', m(r.paid)], ['Still to pay', m(r.left)], ['Change from first estimate', (r.forecast >= r.estimate ? '+' : '') + m(r.forecast - r.estimate)]] },
+          { title: 'Job by job', table: { head: ['Job', 'Estimate', 'Forecast', 'Still to pay', 'Change'], rows: r.lines.map((l) => [l.name + (l.done ? ' (done)' : ''), m(l.estimate), m(l.forecast), m(l.left), (l.over > 0 ? '+' : '') + m(l.over)]), align: ['l', 'r', 'r', 'r', 'r'] }, note: 'Forecast = what you paid once a job is done; before that the quote, or your estimate if there is no quote, and never less than you have already paid.' },
+        ],
+        csv: toCsv([['Job', 'Estimate', 'Quote', 'Paid', 'Done', 'Forecast', 'Still to pay'], ...r.lines.map((l) => [l.name, l.estimate, l.quote, l.paid, l.done ? 'yes' : '', l.forecast, l.left]), ['Contingency', '', '', '', '', r.contingency, r.contingency]]),
+      };
+    },
+  });
+</script>

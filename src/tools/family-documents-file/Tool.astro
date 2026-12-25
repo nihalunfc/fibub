@@ -1,0 +1,41 @@
+---
+// #T2382 Family documents file
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="fdf" noshare blank keep="Keep this list on this device. Leave it unticked on a shared computer. It is saved only in this browser and never sent anywhere." rows={[{ name: 'items', title: 'What there is and where it is', note: 'Write where a paper is kept, not what is in it. No passwords, PINs or full account numbers.', add: 'Add a document' }, { name: 'people', title: 'People to call', add: 'Add a person' }]}>
+  <section class="panel">
+    <div class="ft-grid">
+      <label>This file belongs to <input data-k="owner" maxlength="80" /></label>
+      <label>Who should have a copy <input data-k="copy" maxlength="120" /></label>
+      <label class="wide">First things to do <textarea data-k="first" rows="2" maxlength="600" placeholder="e.g. Call Sam. Feed the cat. The house folder is in the grey cabinet."></textarea></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, localToday } from '../../lib/formtool';
+  import { KINDS, familyFile } from '../../lib/everyday/family-documents-file';
+  import type { Item } from '../../lib/everyday/family-documents-file';
+  formTool({
+    cls: 'fdf', file: 'family-documents', title: 'Family documents file', key: 'fibub-family-file-v1',
+    rows: {
+      items: { start: [{ kind: 'Will and power of attorney', what: 'Signed will', where: 'Lawyer keeps the original, copy in the grey cabinet', contact: 'Example Law, reception' }, { kind: 'Insurance', what: 'Home and life policies', where: 'Blue folder, top shelf', contact: '' }], blank: { kind: KINDS[2] }, fields: [{ k: 'kind', label: 'Kind', type: 'select', options: KINDS }, { k: 'what', label: 'What it is' }, { k: 'where', label: 'Where it is kept', wide: true }, { k: 'contact', label: 'Who to contact', wide: true }] },
+      people: { start: [], blank: {}, fields: [{ k: 'name', label: 'Name' }, { k: 'role', label: 'Who they are' }, { k: 'phone', label: 'Phone or email' }] },
+    },
+    view: (a) => {
+      const r = familyFile(a.rows('items') as unknown as Item[]), people = a.rows('people').filter((p) => p.name);
+      if (!r.list.length) return { error: 'Add a document to start.' };
+      if (r.risks.length) return { error: `"${r.risks[0].i.what || r.risks[0].i.kind}" seems to hold ${r.risks[0].why}. Take it out: anyone who finds the printout could use it. Write where to find it instead.` };
+      return {
+        big: `${r.list.length} listed, ${r.missing.length} common one${r.missing.length === 1 ? '' : 's'} not covered yet`,
+        mean: r.missing.length ? `Still to think about: ${r.missing.map((x) => x.toLowerCase()).join('; ')}.` : 'Every common kind is covered.',
+        subtitle: [a.val('owner'), `updated ${localToday()}`].filter(Boolean).join(', '),
+        sections: [
+          ...(a.val('first') ? [{ title: 'First things to do', text: [a.val('first')] }] : []),
+          ...(people.length ? [{ title: 'People to call', table: { head: ['Name', 'Who they are', 'Phone or email'], rows: people.map((p) => [p.name, p.role, p.phone]) } }] : []),
+          ...r.groups.map(([k, l]) => ({ title: k, table: { head: ['What', 'Where it is kept', 'Contact'], rows: l.map((i) => [i.what || '-', i.where || 'NOT SAID', i.contact || '-']) } })),
+          { title: 'Keep it safe', text: [...(a.val('copy') ? [`Copies go to: ${a.val('copy')}.`] : []), 'Print it, put it somewhere the right people know about, and check it once a year.'], note: 'This list is not a will and gives nobody any legal power.' },
+        ],
+      };
+    },
+  });
+</script>

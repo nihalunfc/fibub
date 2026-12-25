@@ -12,7 +12,7 @@ order: 1761
 icon: pencil
 works: offline
 updated: 2026-11-10
-related: [invoice-maker, mail-merge, organise-pdf]
+related: [invoice-maker, mail-merge, organise-pdf, volunteer-hours-log]
 sources:
   - "Layouts are fibub's own plain designs. Standard PDF fonts only."
 flow:

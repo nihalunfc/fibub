@@ -12,7 +12,7 @@ order: 3754
 icon: table
 works: offline
 updated: 2026-12-08
-related: [home-inventory, underinsurance-check, insurance-terms, should-i-insure]
+related: [home-inventory, underinsurance-check, insurance-terms, should-i-insure, rental-condition-report]
 sources:
   - "Totals are simple sums of the values you type. How an insurer counts an item (replacement cost or its worn value) is set by the policy: check the policy wording and the official source."
 flow:
