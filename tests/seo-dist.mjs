@@ -3,6 +3,7 @@
 // valid JSON-LD; no two indexable pages may share a title; and no link inside the site may point at a page
 // that was not built. Pages with noindex or a canonical link to another page are left out of the duplicate check.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { builtCard } from './lib/built-card.mjs';
 import { join } from 'node:path';
 
 const DIST = 'dist';
@@ -24,7 +25,7 @@ for (const p of pages) {
   if (!canon) { bad.push(`${u}: no canonical link`); continue; }
   if (!/<meta name="description" content="[^"]+"/.test(h)) bad.push(`${u}: no meta description`);
   const og = h.match(/<meta property="og:image" content="https:\/\/fibub\.com(\/[^"]*)"/)?.[1];
-  if (!og) bad.push(`${u}: no og:image`); else if (!existsSync(join(DIST, og))) bad.push(`${u}: og:image ${og} does not exist`);
+  if (!og) bad.push(`${u}: no og:image`); else if (!builtCard(og)) bad.push(`${u}: og:image ${og} does not exist`);
   for (const m of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) { try { JSON.parse(m[1]); } catch { bad.push(`${u}: JSON-LD does not parse`); } }
   if (canon !== `https://fibub.com${u}`) continue;
   const t = h.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
