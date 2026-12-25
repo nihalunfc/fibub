@@ -4,6 +4,7 @@ num: 727
 shelf: science
 code: T495
 section: cognitive-science
+seoTitle: "Digit span and Corsi block test online, free | fibub"
 title: "Memory tasks"
 summary: "Run a digit span or Corsi block test (forward or backward), a visual search task with search slopes, and simple or choice reaction time, in the browser. Get scores, a results table for the session and a CSV of every trial."
 status: live

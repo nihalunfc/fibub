@@ -51,5 +51,8 @@ log.length = 0; c = new Counter(ctx, {});
 const r3 = await c.peek(null);
 check(r3.site === 1152 && scans() === 1, `old snapshot is rebuilt once (${r3.site}, scans ${scans()})`);
 await c.peek(null); await c.hit(null); check(scans() === 1, 'and only once');
-const d = await c.days('2000-01-01', '2100-01-01'); check(Object.values(d)[0].site > 0, 'days still work');
+await c.hit('/x7/', 'google'); await c.hit(null, 'google'); await c.hit('/x7/', 'bing');
+const d = await c.days('2000-01-01', '2100-01-01'); const dd = Object.values(d)[0];
+check(dd.site > 0, 'days still work');
+check(dd.sources.google === 2 && dd.sources.bing === 1 && !Object.keys(dd.pages).some((p) => /google|bing/.test(p)), `sources counted per day for the whole site only (${JSON.stringify(dd.sources)})`);
 if (fail) { console.error(`${fail} counter check(s) failed`); process.exit(1); }

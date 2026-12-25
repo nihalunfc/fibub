@@ -11,6 +11,7 @@ export default async ({ page, check, BASE, OUT, readFileSync, writeFileSync }) =
   check((await t('.fg-tree')).includes('CD4+: 6,209'), 'fg: compensation back on restores it');
   // draw a rectangle gate with the mouse
   await page.click('.fg .fg-tools button[data-t=rect]');
+  await page.locator('.fg .fg-plot').scrollIntoViewIfNeeded();
   const box = await (await page.$('.fg .fg-plot')).boundingBox();
   await page.mouse.move(box.x + box.width * 0.55, box.y + box.height * 0.5); await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.8, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(800);
   check((await t('.fg-tree')).includes('Gate 1:'), 'fg: a rectangle gate drawn with the mouse joins the tree');

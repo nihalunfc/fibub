@@ -54,6 +54,9 @@ const ymyl = !tool || tool.data.shelf === 'prototypes' ? null
     <p class="note bad proto-banner" role="note"><b>Prototype. Not authorised for official, clinical or professional use.</b> This is a working model of a tool that would need a licence, regulatory approval or outside checks before anyone relies on it. Try it to see what could be built; do not use it to make decisions. In an emergency, call your local emergency number.</p>
   )}
   {ymyl === 'health' && <p class="note warn ymyl-top" role="note">For learning and for keeping your own records. It is not medical advice and does not diagnose anything: talk to a doctor, nurse or pharmacist before acting on a result.</p>}
+  {tool.data.flow && <ToolFlow steps={tool.data.flow} works={tool.data.works} />}
+  <div class="tool-ui"><ToolUI /></div>
+  {/* The guide link and Bookmark sit under the tool, so on a phone the tool itself starts on the first screen (2026-12-19). */}
   {reading.guide && <p class="guide-link"><a href={articleUrl(reading.guide)}>Read the full guide: {reading.guide.data.title}</a></p>}
   <div class="bm" data-id={tool.id}>
     <button type="button" class="bm-btn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" /></svg><span>Bookmark this tool</span></button>
@@ -70,8 +73,6 @@ const ymyl = !tool || tool.data.shelf === 'prototypes' ? null
       </div>
     </dialog>
   </div>
-  {tool.data.flow && <ToolFlow steps={tool.data.flow} works={tool.data.works} />}
-  <div class="tool-ui"><ToolUI /></div>
   {related.direct.length > 0 && (
     <nav class="also" aria-label="Works well with">
       <span>Works well with</span>
@@ -141,7 +142,7 @@ const ymyl = !tool || tool.data.shelf === 'prototypes' ? null
   .tool-ui { display: contents; }
   .ymyl-top { margin: -6px 0 14px; font-size: 14px; max-width: 720px; }
   .checked { margin-top: 20px; font-size: 15px; }
-  .guide-link { margin: -8px 0 14px; font-size: 15px; font-weight: 600; }
+  .guide-link { margin: 20px 0 10px; font-size: 15px; font-weight: 600; }
   .reading span { color: var(--muted); font-size: 14px; }
   .more-log { font-size: 14px; color: var(--muted); }
   .more-rel { margin-top: 16px; font-size: 15px; color: var(--muted); }
