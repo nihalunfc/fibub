@@ -4,6 +4,7 @@ num: 323
 shelf: science
 code: T238
 section: botany-and-plant-science
+seoTitle: "Leaf area from a photo: free leaf area meter | fibub"
 title: "Leaf area"
 summary: "Measure leaf area from a scan or phone photo with a reference square or a scale line, leaf by leaf, or the percentage of a photo covered by green plants. Automatic Otsu threshold you can override. The photo stays in your browser."
 status: live

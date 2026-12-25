@@ -1,4 +1,5 @@
 ---
+seoTitle: "Löschian primes and the twin-prime rule | fibub"
 title: "Löschian primes: the twin-prime rule, and why cousins reverse it"
 summary: "A 2026 paper shows twin primes split one Löschian, one not. We check every twin pair below 100,000, and find cousin primes obey the mirror image."
 tools: [gaussian-integers, number-theory-toolkit, prime-races, lattice-packings]

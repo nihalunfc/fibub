@@ -5,14 +5,16 @@
 // What it stores: counts and nothing else. Page views for the whole site, page views for each page
 // of the site (by its address, such as /money/budget-calculator/), and uses for each tool. Each is
 // kept as a total per day (UTC) and as an all-time total. Weeks, months and years are added up from
-// the days. No IP address, cookie, visitor ID, time of day, browser or anything else about the
+// the days. Each view also adds to a whole-site total per day for where the visit came from, as one
+// word from a fixed list (google, bing, chatgpt, reddit, direct, ...: src/lib/sources.mjs); the page
+// works the word out and sends only that. No IP address, cookie, visitor ID, time of day, browser or anything else about the
 // visitor is kept, so a count can never be traced back to anyone, and nobody can be recognised when
 // they come back. The one thing read is the browser's name (User-Agent), checked on the spot and then
 // dropped, so crawlers, link previews and scripts are not counted (src/lib/bots.mjs); they get the
 // current numbers back without adding to them.
 //
 // Routes (the only ones that reach this script, see run_worker_first in wrangler.jsonc):
-//   POST /api/hit   {"p": "<page address>", "t": "<tool id>"?}  one page view; returns the counts to show
+//   POST /api/hit   {"p": "<page address>", "t": "<tool id>"?, "s": "<source word>"?}  one page view; returns the counts to show
 //   POST /api/use   {"t": "<tool id>"}                          one use of a tool
 //   GET  /api/top                                               the 10 most used tools with their views and uses
 //   GET  /api/counts                                            all-time totals for every page and tool (the
@@ -39,6 +41,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { isBotUA } from '../src/lib/bots.mjs';
 import { packOf, readPack } from '../src/lib/cardpack.mjs';
+import { SOURCES } from '../src/lib/sources.mjs';
+const SOURCE_SET = new Set(SOURCES);
 
 interface Env {
   ASSETS: Fetcher;
@@ -46,7 +50,7 @@ interface Env {
 }
 
 type Hit = { site: number; v?: number };
-type Totals = { site: number; pages: Record<string, number>; uses: Record<string, number> };
+type Totals = { site: number; pages: Record<string, number>; uses: Record<string, number>; sources: Record<string, number> };
 type DayRows = Record<string, Totals>;
 
 const FLUSH_MS = 10_000;
@@ -65,7 +69,7 @@ export class Counter extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
-    // Keys: "site", "p:<page address>", "u:<tool id>" (and "v:<tool id>" from before pages were counted).
+    // Keys: "site", "p:<page address>", "u:<tool id>", "r:<source word>" (and "v:<tool id>" from before pages were counted).
     this.sql.exec('CREATE TABLE IF NOT EXISTS counts (k TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS days (d TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (d, k)) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)');
@@ -147,9 +151,10 @@ export class Counter extends DurableObject<Env> {
     this.rebuild();
   }
 
-  async hit(path: string | null): Promise<Hit> {
+  async hit(path: string | null, source: string | null = null): Promise<Hit> {
     this.add('site');
     if (path) this.add(`p:${path}`);
+    if (source) this.add(`r:${source}`);
     return path ? { site: this.total('site'), v: this.total(`p:${path}`) } : { site: this.total('site') };
   }
   // A bot's view or use adds nothing; it only gets the current numbers back.
@@ -165,10 +170,11 @@ export class Counter extends DurableObject<Env> {
     if (k === 'site') t.site = n;
     else if (k.startsWith('p:')) t.pages[k.slice(2)] = n;
     else if (k.startsWith('u:')) t.uses[k.slice(2)] = n;
+    else if (k.startsWith('r:')) t.sources[k.slice(2)] = n;
   }
   async totals(): Promise<Totals> {
     this.flush();
-    const out: Totals = { site: 0, pages: {}, uses: {} };
+    const out: Totals = { site: 0, pages: {}, uses: {}, sources: {} };
     const m = this.stored();
     for (const k of [...m.keys()].sort()) Counter.put(out, k, m.get(k)!);
     return out;
@@ -184,7 +190,7 @@ export class Counter extends DurableObject<Env> {
     this.flush();
     const out: DayRows = {};
     for (const { d, k, n } of this.sql.exec<{ d: string; k: string; n: number }>('SELECT d, k, n FROM days WHERE d >= ? AND d <= ? ORDER BY d, k', from, to)) {
-      Counter.put((out[d] ??= { site: 0, pages: {}, uses: {} }), k, n);
+      Counter.put((out[d] ??= { site: 0, pages: {}, uses: {}, sources: {} }), k, n);
     }
     return out;
   }
@@ -228,8 +234,8 @@ async function edge(req: Request, ctx: ExecutionContext, make: () => Promise<Res
   return res;
 }
 
-async function readBody(req: Request): Promise<{ p?: unknown; t?: unknown }> {
-  try { return ((await req.json()) as { p?: unknown; t?: unknown }) ?? {}; } catch { return {}; }
+async function readBody(req: Request): Promise<{ p?: unknown; t?: unknown; s?: unknown }> {
+  try { return ((await req.json()) as { p?: unknown; t?: unknown; s?: unknown }) ?? {}; } catch { return {}; }
 }
 
 // Metal spot prices and currency rates for the Collecting shelf. Cloudflare's cache keeps the fetched file for
@@ -283,12 +289,13 @@ export default {
     const bot = isBotUA(req.headers.get('User-Agent'));
 
     if (url.pathname === '/api/hit' && req.method === 'POST') {
-      const { p, t } = await readBody(req);
+      const { p, t, s } = await readBody(req);
       const k = await site(env, url, counter);
+      const source = typeof s === 'string' && SOURCE_SET.has(s) ? s : null;
       // Pages loaded before page counting send only the tool id; their address comes from the tool list.
       let path = typeof p === 'string' && p.length <= 200 && k.pages.has(p) ? p : null;
       if (!path && typeof t === 'string') path = k.tools.get(t) ?? null;
-      return json(await (bot ? counter.peek(path) : counter.hit(path)));
+      return json(await (bot ? counter.peek(path) : counter.hit(path, source)));
     }
     if (url.pathname === '/api/use' && req.method === 'POST') {
       const { t } = await readBody(req);

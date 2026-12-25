@@ -1,5 +1,6 @@
 // Checks the view summary tables (scripts/views-lib.mjs) against a small hand-worked example.
 import { isoWeek, summarise, toCsv } from '../scripts/views-lib.mjs';
+import { sourceOf, SOURCES } from '../src/lib/sources.mjs';
 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
@@ -20,6 +21,17 @@ check(row('monthly', '2026-11', '/money/budget-calculator/').views === 11 && row
 check(row('monthly', '2026-11', '/money/budget-calculator/').tool === 'budget-calculator', 'views: tool id beside its page');
 check(row('yearly', '2026', 'tool:gone-tool').uses === 3, 'views: uses of a removed tool are kept');
 check(t['all-time'][0].page === '(site)' && t['all-time'][0].views === 100 && t['all-time'][0].uses === 9, 'views: all-time site row');
+const ts = summarise([{ ...days[0], sources: { google: 3, direct: 1 } }, { ...days[1], sources: { google: 2, bing: 4 } }], {}, null);
+check(ts['sources-monthly'].find((r) => r.source === 'google').views === 5 && ts['sources-monthly'][0].source === 'google', 'views: sources add up per month, biggest first');
+check(ts['sources-weekly'].length === 4 && !('all-time' in ts), 'views: sources per week; no all-time table without totals');
 check(toCsv([{ a: 'x,y', b: 1 }]) === 'a,b\n"x,y",1\n', 'views: CSV quotes commas');
+
+// Where visits came from: one word from a fixed list, never the address.
+const cases = [['', 'direct'], ['https://www.google.com/', 'google'], ['https://www.google.co.in/', 'google'], ['https://www.google.de/', 'google'],
+  ['android-app://com.google.android.googlequicksearchbox/', 'google'], ['https://gemini.google.com/', 'gemini'], ['https://www.bing.com/', 'bing'],
+  ['https://chatgpt.com/', 'chatgpt'], ['https://old.reddit.com/', 'reddit'], ['https://t.co/', 'x'], ['https://l.facebook.com/', 'facebook'],
+  ['https://fibub.com/science/', 'fibub'], ['https://www.fibub.com/', 'fibub'], ['https://example.org/a?b', 'other'], ['https://notgoogle.com/', 'other'], ['nonsense', 'other']];
+for (const [r, w] of cases) check(sourceOf(r, 'fibub.com') === w, `views: source of "${r || '(none)'}" is ${w} (got ${sourceOf(r, 'fibub.com')})`);
+check(cases.every(([, w]) => SOURCES.includes(w)), 'views: every source word is on the accepted list');
 
 if (failed) { console.error(`${failed} view check(s) failed`); process.exit(1); }
