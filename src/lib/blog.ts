@@ -46,8 +46,14 @@ export async function allArticles() {
   return cache;
 }
 
+// Every tool page asks this of every article, so each article's text is searched once per build.
+const mentioned = new WeakMap<Article, Set<string>>();
 /** Tool ids an article mentions: its `tools` list and every [[tool-id]] in its text. */
-export const mentions = (a: Article) => new Set([...a.data.tools, ...[...bodyOf(a).matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1])]);
+export function mentions(a: Article) {
+  let ids = mentioned.get(a);
+  if (!ids) mentioned.set(a, (ids = new Set([...a.data.tools, ...[...bodyOf(a).matchAll(/\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1])])));
+  return ids;
+}
 
 /** The guide for a tool, and the other articles that mention it (guides of other tools left out). */
 export async function articlesFor(toolId: string) {

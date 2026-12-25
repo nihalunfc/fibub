@@ -1,5 +1,6 @@
-// fibub's only server code: public view and use counters. Everything else on the site is plain
-// static files, served by Cloudflare straight from dist/ without running this script.
+// fibub's only server code: public view and use counters, and the share cards that link previews show
+// (/og/, kept many to a file: see src/lib/cardpack.mjs). Everything else on the site is plain static
+// files, served by Cloudflare straight from dist/ without running this script.
 //
 // What it stores: counts and nothing else. Page views for the whole site, page views for each page
 // of the site (by its address, such as /money/budget-calculator/), and uses for each tool. Each is
@@ -20,6 +21,7 @@
 //        whole list, so only the stats page and the daily export ask for it; never once per page view)
 //   GET  /api/days?from=YYYY-MM-DD&to=YYYY-MM-DD                daily totals (up to 62 days per call);
 //        a GitHub Action copies these into the public repo every day (data/views/)
+//   GET  /og/<name>.png                                        one share card; nothing is counted or kept
 //   GET  /api/prices                                            today's gold, silver, platinum and palladium spot
 //        prices and currency rates for the Collecting tools. The Worker fetches a public, CC0-licensed daily
 //        rate file (github.com/fawazahmed0/exchange-api); nothing about the visitor is sent or kept.
@@ -38,6 +40,7 @@
 // Cloudflare's edge for a few minutes, so most of those requests never reach the counter at all.
 import { DurableObject } from 'cloudflare:workers';
 import { isBotUA } from '../src/lib/bots.mjs';
+import { packOf, readPack } from '../src/lib/cardpack.mjs';
 import { SOURCES } from '../src/lib/sources.mjs';
 const SOURCE_SET = new Set(SOURCES);
 
@@ -260,9 +263,23 @@ async function prices(): Promise<Response> {
   return json({ error: 'price feed unavailable' }, 503, 'public, max-age=300');
 }
 
+// Share cards (/og/<tool>.png and /og/blog/<article>.png), taken out of the packs that scripts/card-packs.mjs
+// writes. Cloudflare's cache keeps each card for a day, so most requests don't open a pack.
+async function card(req: Request, env: Env, url: URL): Promise<Response> {
+  const pack = await env.ASSETS.fetch(new URL(packOf(url.pathname), url.origin));
+  const pic = pack.ok ? readPack(await pack.arrayBuffer(), url.pathname) : null;
+  if (!pic) return env.ASSETS.fetch(req);
+  return new Response(pic, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/og/')) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return env.ASSETS.fetch(req);
+      const res = await edge(new Request(url.origin + url.pathname), ctx, () => card(req, env, url));
+      return req.method === 'HEAD' ? new Response(null, res) : res;
+    }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     // Counts come only from fibub's own pages, never from other sites. A browser always sends Origin with
     // the JSON POST that src/scripts/counts.ts makes, so a POST without it (a bare script) is refused too,

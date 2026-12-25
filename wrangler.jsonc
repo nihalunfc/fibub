@@ -1,6 +1,7 @@
 // Cloudflare Workers settings for fibub.com. The site is plain static files from dist/. The only
-// server code is worker/index.ts: the public view and use counters under /api/. Every other address
-// is served straight from dist/ without running it.
+// server code is worker/index.ts: the public view and use counters under /api/, and the share cards under
+// /og/ (packed many to a file by scripts/card-packs.mjs). Every other address is served straight from dist/
+// without running it.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "fibub",
@@ -12,7 +13,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "force-trailing-slash",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/og/*", "!/og/home.png", "!/og/course/*", "!/og/blog/canada-*", "!/og/packs/*"]
   },
   // The counters: running totals only (site views, and views and uses per tool), nothing about visitors.
   // Cloudflare creates this storage itself on the first deploy; there is nothing to set up by hand.

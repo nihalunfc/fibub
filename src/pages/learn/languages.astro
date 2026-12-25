@@ -1,5 +1,5 @@
 ---
-// Languages: the English courses that are live (IELTS, CELPIP, TOEFL; they live in Exam prep too), then the
+// Languages: the English courses that are live (Confident English, IELTS, CELPIP, TOEFL), then the
 // language tools still to come, as one short list.
 import Base from '../../layouts/Base.astro';
 import CourseCard from '../../components/learn/CourseCard.astro';
@@ -10,7 +10,7 @@ import '../../styles/area.css';
 import '../../styles/learn.css';
 const english = (await courseCards()).filter((c) => ENGLISH.includes(c.id) && c.status === 'live');
 const soon = ['Letters and scripts: learn a new alphabet, trace it and test yourself', 'Word lists and flash cards', "Listening with your device's own voices, slow or normal speed", 'Speaking and spelling practice', 'Grammar drills'];
-const desc = 'Free English courses for IELTS, CELPIP and TOEFL with vocabulary, practice questions and timed tests, plus language practice tools on the way. No sign-up.';
+const desc = 'Free English courses: spoken English and grammar for Malayalam speakers, and IELTS, CELPIP and TOEFL with practice questions and timed tests. No sign-up.';
 ---
 <Base title="Learn: Languages" docTitle="Free English and language learning | fibub" description={desc} ld={collectionLd('Languages', desc, '/learn/languages/', [{ name: 'Home', url: '/' }, { name: 'Learn', url: '/learn/' }, { name: 'Languages', url: '/learn/languages/' }])}>
   <div class="crumbs"><a href="/">Home</a> / <a href="/learn/">Learn</a> / Languages</div>

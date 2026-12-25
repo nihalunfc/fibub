@@ -15,8 +15,8 @@ export const syllabi = Object.values(import.meta.glob('../courses/*/syllabus.ts'
   // NCERT study courses are built in src/courses/ncert.ts (one per class and subject), not in a syllabus.ts.
   .concat(NCERT_COURSES);
 
-// English language courses, also listed on /learn/languages/ (they live in Exam prep).
-export const ENGLISH = ['ielts', 'celpip', 'toefl'];
+// English language courses, also listed on /learn/languages/ (the test courses live in Exam prep, Confident English in School).
+export const ENGLISH = ['confident-english', 'ielts', 'celpip', 'toefl'];
 
 // Virtual experiments (/learn/experiments/): school practicals, each a live fibub tool. Ids that are not
 // live are left out at build time, so a group fills up as labs are built.
@@ -78,6 +78,6 @@ export function learnHubs(cards: CourseCard[]) {
     { id: 'school', name: 'School', href: '/learn/school/', blurb: 'Class 8 to 12, chapter by chapter: NCERT, Kerala, Canada, USA and UK.', count: `${new Set(curricula.map((c) => c.country)).size} countries` },
     ...COURSE_CATS.filter((k) => k.id !== 'school').map((k) => ({ id: k.id, name: k.name, href: k.href, blurb: k.blurb, count: live(k.id).length ? `${live(k.id).length} courses · ${sum(live(k.id))} lessons` : 'Courses on the way' })),
     { id: 'labs', name: 'Experiments', href: '/learn/experiments/', blurb: 'Virtual lab work: set up, take readings, plot and check.', count: `${EXPERIMENTS.reduce((s, g) => s + g.tools.length, 0)} virtual labs` },
-    { id: 'languages', name: 'Languages', href: '/learn/languages/', blurb: 'English for IELTS, CELPIP and TOEFL, with vocabulary and practice.', count: `${cards.filter((c) => ENGLISH.includes(c.id) && c.status === 'live').length} English courses` },
+    { id: 'languages', name: 'Languages', href: '/learn/languages/', blurb: 'Spoken English and grammar for Malayalam speakers, and English for IELTS, CELPIP and TOEFL.', count: `${cards.filter((c) => ENGLISH.includes(c.id) && c.status === 'live').length} English courses` },
   ];
 }
