@@ -7,6 +7,7 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib';
 import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 
 import { SOURCES } from '../src/lib/sources.mjs';
+import { builtCard } from './lib/built-card.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const OUT = new URL('./out/', import.meta.url).pathname;
@@ -803,12 +804,12 @@ try {
 
   // 6g. Share images and icons: every live tool has its own 1200x630 image.
   {
-    const pngSize = (f) => { const b = readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+    const pngSize = (b) => [b.readUInt32BE(16), b.readUInt32BE(20)];
     for (const path of ['/', '/documents/compress-file/', '/documents/image-resizer/', '/documents/zip-checker/', '/everyday/link-cleaner/', '/everyday/linkedin-post-formatter/', '/documents/prompt-pruner/', '/documents/file-converter/', '/documents/ats-resume-checker/', '/everyday/planner/', '/money/loan-payoff-planner/', '/money/budget-calculator/', '/documents/resume-builder/']) {
       await page.goto(BASE + path);
       const og = await page.getAttribute('meta[property="og:image"]', 'content');
-      const file = 'dist' + new URL(og).pathname;
-      const ok = existsSync(file) && pngSize(file).join('x') === '1200x630';
+      const card = builtCard(new URL(og).pathname);
+      const ok = !!card && pngSize(card).join('x') === '1200x630';
       check(ok, `share image for ${path}: ${new URL(og).pathname}${ok ? '' : ' missing or wrong size (run npm run images)'}`);
     }
     for (const f of ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'site.webmanifest']) check(existsSync('dist/' + f), `icon file ${f}`);
