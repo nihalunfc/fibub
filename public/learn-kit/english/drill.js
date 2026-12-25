@@ -7,6 +7,7 @@
 // A set file is public/learn-kit/<course>/sets/<name>.js:
 //   export default { title, accent: 'en-CA', groups: { g1: { title, passage, audio: [{who, name, text}] } }, items: [...] }
 // In a lesson: <figure class="fig" data-fig="drill" data-set="name" data-n="5"><figcaption>...</figcaption></figure>
+// Add data-passage="1" when the lesson says "read the story below": the passage then always opens the round.
 // Scores live only on the page; nothing is stored or sent.
 import { put } from '../kit.js';
 import { player, stopAll } from './speech.js';
@@ -14,12 +15,13 @@ import { checkItem } from './check.js';
 
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-/** Pick a round: whole groups stay together, then single items, until about n items. */
-function pickRound(set, n) {
+/** Pick a round: whole groups stay together, then single items, until about n items. passageFirst: a group always opens the round. */
+function pickRound(set, n, passageFirst) {
   const byGroup = new Map();
   const singles = [];
   for (const it of set.items) it.group ? (byGroup.get(it.group) || byGroup.set(it.group, []).get(it.group)).push(it) : singles.push(it);
-  const units = shuffle([...byGroup.values(), ...singles.map((s) => [s])]);
+  const alone = singles.map((s) => [s]);
+  const units = passageFirst ? [...shuffle([...byGroup.values()]), ...shuffle(alone)] : shuffle([...byGroup.values(), ...alone]);
   const out = [];
   let count = 0;
   for (const u of units) { if (count >= n) break; out.push(u); count += u.length; }
@@ -41,7 +43,7 @@ export default async function (host, { data }) {
     head.className = 'lk-p-head';
     head.textContent = `Practice: ${set.title}`;
     wrap.appendChild(head);
-    const units = pickRound(set, n);
+    const units = pickRound(set, n, data.passage === '1');
     const readers = [];
     let num = 0;
     for (const unit of units) {

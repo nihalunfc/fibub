@@ -90,7 +90,7 @@ Useful verbs: *it makes us see / hear / feel, it suggests, it gives the idea of,
 
 <div class="swap">
 
-In Malayalam you know *upama* (simile), *roopakam* (metaphor) and *ulprekasha*. The idea is the same. But do not carry the picture across word for word: a face like the moon is a high compliment in our songs, and in English it only means a round face! Choose pictures your **reader** knows.
+In Malayalam you know *upama* (simile), *roopakam* (metaphor) and *ulpreksha*. The idea is the same. But do not carry the picture across word for word: a face like the moon is a high compliment in our songs, and in English it only means a round face! Choose pictures your **reader** knows.
 
 </div>
 

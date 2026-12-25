@@ -110,7 +110,7 @@ If you want to hear a text first, the free [Read aloud](/documents/read-aloud/) 
 
 ## 8. Practice
 
-<figure class="fig" data-fig="drill" data-set="reading" data-n="9"><figcaption>Read the story, guess the words, look between the lines.</figcaption></figure>
+<figure class="fig" data-fig="drill" data-set="reading" data-passage="1" data-n="9"><figcaption>Read the story, guess the words, look between the lines.</figcaption></figure>
 
 **Do it today:** read for ten minutes. Set no goal except to enjoy it.
 

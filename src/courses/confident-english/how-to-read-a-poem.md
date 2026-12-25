@@ -111,7 +111,7 @@ You already have an ear for this. Malayalam poetry has its *praasam* (sounds tha
 
 ## 7. Practice
 
-<figure class="fig" data-fig="drill" data-set="poem" data-n="9"><figcaption>Listen, look and feel.</figcaption></figure>
+<figure class="fig" data-fig="drill" data-set="poem" data-passage="1" data-n="9"><figcaption>Listen, look and feel.</figcaption></figure>
 
 **Do it today:** learn four lines of any poem by heart and say them to someone.
 

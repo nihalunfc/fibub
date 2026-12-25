@@ -114,7 +114,7 @@ In Malayalam classes you have met *kathaapaathram* (character), *pashchaathalam*
 
 ## 8. Practice
 
-<figure class="fig" data-fig="drill" data-set="stories" data-n="9"><figcaption>Take the story apart, and put it together again.</figcaption></figure>
+<figure class="fig" data-fig="drill" data-set="stories" data-passage="1" data-n="9"><figcaption>Take the story apart, and put it together again.</figcaption></figure>
 
 **Do it today:** after the next film or serial you watch, say its conflict in one sentence.
 
