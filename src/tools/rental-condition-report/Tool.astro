@@ -1,0 +1,78 @@
+---
+// #T2370 Rental condition report
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="rcr" noshare blank keep="Keep the form on this device so I can finish it at move-out. Photos are not kept. It is saved only in this browser and never sent anywhere." rows={[{ name: 'items', title: 'Rooms and items', note: 'Set the move-in state now. Come back to the move-out column on the last day.', add: 'Add an item' }]}>
+  <section class="panel">
+    <h3>The home</h3>
+    <div class="ft-grid">
+      <label class="wide">Address <input data-k="address" maxlength="120" placeholder="e.g. Unit 4, 12 Maple Street" /></label>
+      <label>Tenant <input data-k="tenant" maxlength="80" /></label>
+      <label>Landlord or agent <input data-k="landlord" maxlength="80" /></label>
+      <label>Move-in visit <input data-k="din" type="date" /></label>
+      <label>Move-out visit <input data-k="dout" type="date" /></label>
+      <label class="wide">Meter readings and keys <input data-k="meters" maxlength="160" placeholder="e.g. power 20415, water 311, 2 door keys" /></label>
+    </div>
+  </section>
+  <section class="panel ft-noprint" slot="after">
+    <h3>Photos</h3>
+    <p class="ft-note">Up to 24 photos. They are made smaller on this device, go into the PDF, Word or image file you download, and are gone when you close the page.</p>
+    <input type="file" class="rcr-file" accept="image/*" multiple aria-label="Add photos" />
+    <p class="ft-note rcr-msg" role="status"></p>
+    <div class="rcr-shots"></div>
+  </section>
+</FormTool>
+<style is:inline>
+  .rcr-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .rcr-shots figure { margin: 0; display: grid; gap: 6px; }
+  .rcr-shots canvas { border-radius: 8px; border: 1px solid var(--line); }
+</style>
+<script>
+  import { formTool } from '../../lib/formtool';
+  import type { Section } from '../../lib/report';
+  import { ROOMS, STATES, condition } from '../../lib/everyday/rental-condition-report';
+  import type { Item } from '../../lib/everyday/rental-condition-report';
+  type Shot = { c: HTMLCanvasElement; cap: string };
+  const shots: Shot[] = [];
+  const start = Object.entries(ROOMS).flatMap(([room, items]) => items.map((item) => ({ room, item, in: 'Not checked', out: 'Not checked', note: '' })));
+  const api = formTool({
+    cls: 'rcr', file: 'condition-report', title: 'Rental condition report', key: 'fibub-condition-report-v1',
+    rows: { items: { start, blank: { room: '', item: '', in: 'Not checked', out: 'Not checked' }, fields: [{ k: 'room', label: 'Room' }, { k: 'item', label: 'Item' }, { k: 'in', label: 'Move in', type: 'select', options: STATES }, { k: 'out', label: 'Move out', type: 'select', options: STATES }, { k: 'note', label: 'Marks, scratches, stains', wide: true, hint: 'e.g. 5 cm scratch by the door' }] } },
+    view: (a) => {
+      const items = a.rows('items') as unknown as Item[], r = condition(items);
+      if (!r.lines.length) return { error: 'Add a room and an item to start.' };
+      const sections: Section[] = [{ title: 'The home', facts: [['Address', a.val('address') || '-'], ['Tenant', a.val('tenant') || '-'], ['Landlord or agent', a.val('landlord') || '-'], ['Move-in visit', a.val('din') || '-'], ['Move-out visit', a.val('dout') || '-'], ['Meters and keys', a.val('meters') || '-']] }];
+      for (const room of [...new Set(r.lines.map((l) => l.room || 'Other'))]) sections.push({ title: room, table: { head: ['Item', 'Move in', 'Move out', 'Change', 'Notes'], rows: r.lines.filter((l) => (l.room || 'Other') === room).map((l) => [l.item, l.in, l.out, l.change, l.note]) } });
+      shots.forEach((s, i) => sections.push({ title: `Photo ${i + 1}${s.cap ? ': ' + s.cap : ''}`, figure: { w: s.c.width, h: s.c.height, alt: s.cap || `Photo ${i + 1}`, draw: (x, w, h) => x.drawImage(s.c, 0, 0, w, h) } }));
+      sections.push({ title: 'Signatures', text: ['Move in. Tenant: ______________________  Date: ____________', 'Landlord or agent: ______________________  Date: ____________', 'Move out. Tenant: ______________________  Date: ____________', 'Landlord or agent: ______________________  Date: ____________'], note: 'A record of what both sides saw. Some places have an official form you must use: check the official source for your province, state or country.' });
+      return {
+        big: `${r.checked} of ${r.lines.length} items checked at move-in`,
+        mean: r.checkedOut ? `Move-out: ${r.checkedOut} checked, ${r.damage} with new damage, ${r.wear} with more wear.` : `${r.faultsIn} already worn, damaged or missing. Take a photo of each one.`,
+        subtitle: a.val('address'), sections,
+      };
+    },
+  });
+  const file = document.querySelector<HTMLInputElement>('.rcr-file')!, box = document.querySelector<HTMLElement>('.rcr-shots')!, msg = document.querySelector<HTMLElement>('.rcr-msg')!;
+  const show = () => {
+    box.replaceChildren(...shots.map((s) => {
+      const f = document.createElement('figure'), cap = document.createElement('input'), rm = document.createElement('button');
+      cap.value = s.cap; cap.placeholder = 'Room and what it shows'; cap.maxLength = 90; cap.setAttribute('aria-label', 'Caption');
+      cap.addEventListener('input', () => { s.cap = cap.value; });
+      rm.type = 'button'; rm.className = 'btn secondary'; rm.textContent = 'Remove';
+      rm.addEventListener('click', () => { shots.splice(shots.indexOf(s), 1); show(); api.run(); });
+      f.append(s.c, cap, rm); return f;
+    }));
+  };
+  file.addEventListener('change', async () => {
+    const bad: string[] = [];
+    for (const f of file.files ?? []) {
+      if (shots.length >= 24) { bad.push('Only the first 24 photos were added.'); break; }
+      try {
+        const b = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+        c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); b.close(); shots.push({ c, cap: '' });
+      } catch { bad.push(`${f.name} could not be opened. Convert it to JPG or PNG first.`); }
+    }
+    file.value = ''; msg.textContent = bad.join(' ') || `${shots.length} photo${shots.length === 1 ? '' : 's'} added.`; show(); api.run();
+  });
+</script>

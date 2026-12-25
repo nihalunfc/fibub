@@ -12,7 +12,7 @@ order: 3107
 icon: search
 works: offline
 updated: 2026-12-05
-related: [json-formatter, config-converter, xml-formatter]
+related: [json-formatter, config-converter, xml-formatter, json-schema-generator]
 sources:
   - "JSON syntax as defined in RFC 8259. The comparison is fibub's own working."
 flow:

@@ -12,7 +12,7 @@ order: 3106
 icon: pencil
 works: offline
 updated: 2026-12-05
-related: [json-compare, config-converter, regex-tester, table-converter, code-beautifier]
+related: [json-compare, config-converter, regex-tester, table-converter, code-beautifier, json-schema-generator]
 sources:
   - "JSON syntax as defined in RFC 8259 and ECMA-404, checked by fibub's own small parser. fibub's own working."
 flow:

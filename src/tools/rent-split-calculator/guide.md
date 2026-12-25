@@ -14,7 +14,7 @@ order: 4298
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [bill-splitter, rent-compare, hourly-salary]
+related: [bill-splitter, rent-compare, hourly-salary, roommate-agreement-maker]
 sources:
   - "Standard proportional arithmetic. Shares are worked in cents and the odd cents go to the largest remainders, so they always add up to the rent. The weights (shared-space share, bath extra, parking fee) are yours to agree; there is no official figure. No outside rates."
 flow:

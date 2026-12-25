@@ -13,7 +13,7 @@ order: 4320
 icon: calculator
 works: offline
 updated: 2026-12-08
-related: [us-paycheck, self-employment-tax-calculator, uk-income-tax, hsa-calculator]
+related: [us-paycheck, self-employment-tax-calculator, uk-income-tax, hsa-calculator, tax-document-checklist]
 sources:
   - "2026 federal brackets (single, married filing jointly, head of household, married filing separately), standard deduction (16,100 single or married filing separately, 32,200 joint, 24,150 head of household) and extra 1,650 (2,050 if single or head of household) for each person 65 or older or blind: IRS Rev. Proc. 2025-32, https://www.irs.gov/pub/irs-drop/rp-25-32.pdf (checked 2026-12-08)"
   - "Child tax credit 2,200 a child, reduced 50 for each 1,000 over 200,000 (400,000 joint): same figures as the US paycheck calculator, IRS (checked 2026-11-10; not re-opened on 2026-12-08, check the official source)"

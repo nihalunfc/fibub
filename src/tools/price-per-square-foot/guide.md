@@ -13,7 +13,7 @@ order: 4301
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [mortgage-calculator, rent-vs-buy, square-footage-calculator, land-transfer-tax-calculator]
+related: [mortgage-calculator, rent-vs-buy, square-footage-calculator, land-transfer-tax-calculator, house-viewing-scorecard]
 sources:
   - "Conversion: 1 foot = 0.3048 m exactly, so 1 m² = 10.7639104 sq ft. Standard arithmetic, no outside rates."
   - "Garage, lot and basement adjustments are your own estimates of what they are worth; fibub does not supply a value. Rent figures are what you type."

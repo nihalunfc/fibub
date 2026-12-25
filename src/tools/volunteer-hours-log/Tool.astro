@@ -1,0 +1,39 @@
+---
+// #T2383 Volunteer hours log
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="vhl" noshare blank csv keep="Keep my hours on this device. They are saved only in this browser and never sent anywhere." rows={[{ name: 'entries', title: 'What you did', note: 'Type start and finish times, or just the hours.', add: 'Add a shift' }]}>
+  <section class="panel">
+    <div class="ft-grid">
+      <label>Volunteer's name <input data-k="name" maxlength="80" /></label>
+      <label>Hours to reach <input data-k="goal" inputmode="decimal" value="40" /></label>
+      <label>Finish by (optional) <input data-k="due" type="date" /></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, localToday, readNum, toCsv } from '../../lib/formtool';
+  import { volunteer } from '../../lib/everyday/volunteer-hours-log';
+  const h = (v: number) => String(Math.round(v * 100) / 100);
+  formTool({
+    cls: 'vhl', file: 'volunteer-hours', title: 'Volunteer hours record', key: 'fibub-volunteer-hours-v1',
+    rows: { entries: { start: [{ date: '2026-11-07', org: 'Example Food Bank', task: 'Sorting donations', start: '09:00', end: '12:30' }, { date: '2026-11-21', org: 'Example Library', task: 'Reading club helper', hours: '2' }], blank: {}, fields: [{ k: 'date', label: 'Date', type: 'date' }, { k: 'org', label: 'Organisation' }, { k: 'task', label: 'What you did' }, { k: 'start', label: 'Start', type: 'time' }, { k: 'end', label: 'Finish', type: 'time' }, { k: 'hours', label: 'Or hours', type: 'num' }, { k: 'contact', label: 'Supervisor and contact', wide: true }] } },
+    view: (a) => {
+      const goal = a.num('goal');
+      if (!(goal >= 0)) return { error: 'Hours to reach must be a number, 0 or more.' };
+      const r = volunteer(a.rows('entries').map((e) => ({ ...e, hours: readNum(e.hours, 0) })) as any, goal, localToday(), a.val('due'));
+      if (!r.lines.length) return { error: 'Add your first shift to start.' };
+      return {
+        big: goal > 0 ? `${h(r.total)} of ${h(goal)} hours (${r.pct.toFixed(0)}%)` : `${h(r.total)} hours`,
+        mean: (r.left === 0 && goal > 0 ? 'Goal reached.' : r.perWeek != null ? `${h(r.left)} to go: about ${(Math.ceil(r.perWeek * 10) / 10).toFixed(1)} hours a week until ${a.val('due')}.` : r.weeks <= 0 ? `${h(r.left)} to go, and the finish date has passed.` : goal > 0 ? `${h(r.left)} to go.` : '') + (r.noHours ? ` ${r.noHours} shift${r.noHours === 1 ? ' has' : 's have'} no hours yet.` : ''),
+        subtitle: a.val('name'),
+        sections: [
+          { title: 'Shifts', table: { head: ['Date', 'Organisation', 'What', 'Hours', 'Supervisor', 'Signature'], rows: r.lines.map((l) => [l.date || '-', l.org, l.task, h(l.h), l.contact ?? '', '']), align: ['l', 'l', 'l', 'r', 'l', 'l'] } },
+          { title: 'By organisation', facts: r.byOrg.map(([n, v]) => [n, h(v) + ' h']) },
+          { title: 'Signed', text: ['Volunteer: ______________________  Date: ____________', 'Parent or guardian (if under 18): ______________________  Date: ____________'], note: 'Schools and programmes often need their own form and approve the activity first. Ask before you start.' },
+        ],
+        csv: toCsv([['Date', 'Organisation', 'What', 'Start', 'Finish', 'Hours', 'Supervisor'], ...r.lines.map((l) => [l.date, l.org, l.task, l.start ?? '', l.end ?? '', Number(h(l.h)), l.contact ?? '']), ['Total', '', '', '', '', Number(h(r.total)), '']]),
+      };
+    },
+  });
+</script>

@@ -1,0 +1,6 @@
+// Chart for src/blog/guides/care-rota-maker.md, made with the tool's own code. Run: node --experimental-transform-types scripts/blog-figures/care-rota-maker-guide.mjs
+import { makeRota } from '../../src/lib/everyday/care-rota-maker.ts';
+import { range, writeChart } from './list-r.mjs';
+const P = (m) => [{ name: 'Rosa', off: 'Tue Thu', max: m }, { name: 'Dev', off: 'Mon-Fri', max: 4 }, { name: 'Ingrid', off: '', max: 5 }], V = [{ time: '08:30', task: 'Breakfast', days: '' }, { time: '17:30', task: 'Dinner', days: '' }];
+const r = makeRota(P(5), V); console.log(r.slots.length, r.gaps, r.load, r.slots.filter((s) => !s.who)); const X = range(0, 10), y = X.map((m) => makeRota(P(m), V).gaps); console.log(y, makeRota(P(10), V).load, makeRota([...P(5), { name: 'Neighbour', off: '', max: 2 }], V).gaps);
+writeChart('care-rota-maker', 'gaps', { title: 'Visits left open as Rosa does more', xLabel: 'Most visits Rosa can do in a week', yLabel: 'Visits with nobody', xDomain: [0, 10], yDomain: [0, 6], series: [{ x: X, y, kind: 'step-mid' }], desc: `Open visits fall from ${y[0]} when Rosa does none to ${Math.min(...y)}.` }, 'makeRota() in src/lib/everyday/care-rota-maker.ts for the 14 visits in this guide.');

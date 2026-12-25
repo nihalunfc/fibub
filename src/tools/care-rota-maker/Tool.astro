@@ -1,0 +1,39 @@
+---
+// #T2381 Care rota maker
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="crm" noshare blank csv keep="Keep the names and visits on this device. They are saved only in this browser and never sent anywhere." rows={[{ name: 'people', title: 'Who can help', note: 'Days off can be typed like: Sat Sun, or Mon-Wed, or weekends.', add: 'Add a person' }, { name: 'visits', title: 'Visits and jobs', note: 'Leave the days blank for every day.', add: 'Add a visit' }]}>
+  <section class="panel">
+    <div class="ft-grid">
+      <label>Rota for <input data-k="who" data-ex maxlength="60" value="Grandma" /></label>
+      <label>Week starting <input data-k="week" type="date" /></label>
+      <label>Turn <select data-k="turn"><option value="0">Week 1</option><option value="1">Week 2</option><option value="2">Week 3</option><option value="3">Week 4</option></select></label>
+    </div>
+    <p class="ft-note">Change the turn each week so the same person does not always go first.</p>
+  </section>
+</FormTool>
+<script>
+  import { formTool, readNum, toCsv } from '../../lib/formtool';
+  import { DAYS, makeRota } from '../../lib/everyday/care-rota-maker';
+  formTool({
+    cls: 'crm', file: 'care-rota', title: 'Care rota', key: 'fibub-care-rota-v1',
+    rows: {
+      people: { start: [{ name: 'Anna', off: 'Mon-Wed', max: '5' }, { name: 'Ben', off: 'weekends', max: '5' }, { name: 'Chloe', off: 'Fri', max: '4' }], blank: { max: '7' }, fields: [{ k: 'name', label: 'Name' }, { k: 'off', label: 'Days off' }, { k: 'max', label: 'Most visits a week', type: 'num' }] },
+      visits: { start: [{ time: '09:00', task: 'Breakfast and medicines', days: '' }, { time: '18:00', task: 'Dinner', days: 'Mon-Fri' }], blank: {}, fields: [{ k: 'time', label: 'Time', type: 'time' }, { k: 'task', label: 'What is needed' }, { k: 'days', label: 'Days', hint: 'every day' }] },
+    },
+    view: (a) => {
+      const people = a.rows('people').filter((p) => p.name).map((p) => ({ name: p.name, off: p.off, max: readNum(p.max, 99) })), visits = a.rows('visits') as any;
+      if (!people.length) return { error: 'Add someone who can help.' };
+      if (people.some((p) => !(p.max >= 0))) return { error: 'Most visits a week must be a number.' };
+      const r = makeRota(people, visits, Number(a.val('turn')));
+      if (!r.slots.length) return { error: 'Add a visit to start.' };
+      return {
+        big: r.gaps ? `${r.gaps} of ${r.slots.length} visits still need someone` : `All ${r.slots.length} visits are covered`,
+        mean: r.load.map(([n, k]) => `${n} ${k}`).join(', ') + '.',
+        title: `Care rota${a.val('who') ? ' for ' + a.val('who') : ''}`, subtitle: a.val('week') ? `Week starting ${a.val('week')}` : '',
+        sections: DAYS.filter((d) => r.slots.some((s) => s.day === d)).map((d) => ({ title: d, table: { head: ['Time', 'What', 'Who'], rows: r.slots.filter((s) => s.day === d).map((s) => [s.time || 'Any time', s.task, s.who ?? 'NEEDS SOMEONE']) } })),
+        csv: toCsv([['Day', 'Time', 'What', 'Who'], ...r.slots.map((s) => [s.day, s.time, s.task, s.who ?? ''])]),
+      };
+    },
+  });
+</script>

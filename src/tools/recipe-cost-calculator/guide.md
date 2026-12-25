@@ -12,7 +12,7 @@ order: 4543
 icon: coin
 works: offline
 updated: 2026-12-08
-related: [recipe-scaler, margin-calculator, unit-price, grocery-budget-calculator]
+related: [recipe-scaler, margin-calculator, unit-price, grocery-budget-calculator, craft-pricing-calculator]
 seoTitle: "Recipe cost calculator: cost per serving and price"
 seoDescription: "Work out what a recipe costs from pack prices and amounts used: batch cost, cost per serving and a selling price at your markup, for bake sales and food stalls."
 sources:

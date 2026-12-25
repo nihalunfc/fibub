@@ -1,0 +1,51 @@
+---
+// #T2371 Lease break calculator
+import FormTool from '../../components/kit/FormTool.astro';
+---
+<FormTool cls="lbc">
+  <section class="panel">
+    <h3>Your lease</h3>
+    <div class="ft-grid">
+      <label>Monthly rent <input data-k="rent" inputmode="decimal" value="1800" /></label>
+      <label>Months left on the lease <input data-k="left" inputmode="decimal" value="7" /></label>
+      <label>Currency sign <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <h4>If you pay to leave</h4>
+    <div class="ft-grid">
+      <label>Notice you must pay for (months) <input data-k="notice" inputmode="decimal" value="1" /></label>
+      <label>Leaving fee in the lease <input data-k="fee" inputmode="decimal" value="3600" /></label>
+    </div>
+    <h4>If the landlord finds a new tenant</h4>
+    <div class="ft-grid">
+      <label>Months it may sit empty <input data-k="empty" inputmode="decimal" value="2" /></label>
+      <label>Advertising or re-letting fee <input data-k="reletFee" inputmode="decimal" value="500" /></label>
+    </div>
+    <h4>If you sublet or assign it</h4>
+    <div class="ft-grid">
+      <label>Rent a subtenant would pay (0 to skip) <input data-k="subRent" inputmode="decimal" value="1650" /></label>
+      <label>Months before they move in <input data-k="subGap" inputmode="decimal" value="1" /></label>
+      <label>Your costs to set it up <input data-k="subFee" inputmode="decimal" value="150" /></label>
+    </div>
+  </section>
+</FormTool>
+<script>
+  import { formTool, money } from '../../lib/formtool';
+  import { leaseBreak } from '../../lib/everyday/lease-break-calculator';
+  formTool({
+    cls: 'lbc', file: 'lease-break-cost', title: 'What it costs to end the lease early',
+    view: (a) => {
+      const r = leaseBreak({ rent: a.num('rent'), left: a.num('left'), notice: a.num('notice'), fee: a.num('fee'), empty: a.num('empty'), reletFee: a.num('reletFee'), subRent: a.num('subRent'), subGap: a.num('subGap'), subFee: a.num('subFee') });
+      if (typeof r === 'string') return { error: r };
+      const m = (v: number) => money(v, a.val('cur'));
+      return {
+        big: `Cheapest: ${r.best.name.toLowerCase()}, about ${m(r.best.cost)}`,
+        mean: r.saving > 0 ? `That is ${m(r.saving)} less than paying rent to the end (${m(r.stay)}).` : 'No way out here beats paying to the end of the lease.',
+        sections: [
+          { title: 'Every way out', table: { head: ['Choice', 'Cost', 'Worked out as'], rows: r.options.map((o) => [o.name, m(o.cost), o.how]), align: ['l', 'r', 'l'] } },
+          ...(r.breakEvenMonths != null ? [{ title: 'Fee or re-letting?', text: [`Letting the landlord re-let costs less than the leaving fee as long as the home is empty for under ${r.breakEvenMonths.toFixed(1)} months.`] }] : []),
+          { title: 'Before you decide', text: ['Ask for the amount in writing, and get a signed release that says you owe nothing more.'], note: 'Many places make the landlord try to re-let, limit the fee, or let some tenants leave free (for example after violence at home or a military move). Check the official source where you live. An estimate, not legal advice.' },
+        ],
+      };
+    },
+  });
+</script>

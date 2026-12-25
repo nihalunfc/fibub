@@ -12,7 +12,7 @@ order: 3192
 icon: scale
 works: offline
 updated: 2026-12-05
-related: [unit-price, discount-calculator, budget-calculator, inflation-calculator]
+related: [unit-price, discount-calculator, budget-calculator, inflation-calculator, repair-or-replace-calculator]
 sources:
   - "Fibub's own arithmetic: cost per use = (price + upkeep a year × years − resale value) ÷ (uses per year × years). Weekly uses are multiplied by 52 and monthly uses by 12. Interest, inflation and the value of comfort or quality are not included."
 flow:
