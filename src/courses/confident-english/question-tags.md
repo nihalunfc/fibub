@@ -94,6 +94,8 @@ In Malayalam you may answer "yes" to mean "yes, you are right, I don't". In Engl
 - Voice goes **down**: you are sure and want them to agree. *Lovely view, **isn't it**.* ↘
 - Voice goes **up**: you really want to know. *You locked the door, **didn't you**?* ↗
 
+<figure class="fig" data-fig="@lang-intonation"><figcaption>Choose a sentence type and follow the line. A tag that falls is sure. A tag that rises is a real question.</figcaption></figure>
+
 ## 5. Say these lines
 
 <figure class="fig" data-fig="shadow" data-lines="It's *hot* today, *isn't* it?|You're *Rahul's* *sister*, *aren't* you?|You *like* *fish*, *don't* you?|He can't *swim*, *can* he?|*No*, he *can't*.|We've *met* *before*, *haven't* we?|*Let's* *go*, *shall* we?"><figcaption>Take a short breath before the tag. Is your voice going up or down?</figcaption></figure>
