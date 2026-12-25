@@ -1,0 +1,213 @@
+---
+// #T2118 Surface growth: interface growth models, width scaling, Family-Vicsek collapse and Tracy-Widom height fluctuations.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sg">
+  <div class="ax-card">
+    <label>Try an example
+      <select class="sg-ex" aria-label="Example"></select>
+    </label>
+    <div class="ax-grid sg-ctl">
+      <label>Model
+        <select class="sg-model"></select>
+      </label>
+      <label>What to measure
+        <select class="sg-mode"><option value="rough">Roughness: width, exponents, collapse</option><option value="tw">Height fluctuations (Tracy-Widom)</option></select>
+      </label>
+      <label class="sg-l-sizes">Substrate sizes L <input class="sg-sizes" type="text" value="16, 32, 64, 128" inputmode="numeric" /></label>
+      <label class="sg-l-runs">Runs per size <span class="sg-rv"></span><input class="sg-runs" type="range" min="2" max="60" step="1" value="10" /></label>
+      <label class="sg-l-L">Substrate size L <input class="sg-L" type="number" min="16" max="2048" step="1" value="128" inputmode="numeric" /></label>
+      <label class="sg-l-T">Time (layers) <input class="sg-T" type="number" min="5" max="2000" step="1" value="100" inputmode="numeric" /></label>
+      <label class="sg-l-R">Surfaces <input class="sg-R" type="number" min="50" max="20000" step="10" value="1000" inputmode="numeric" /></label>
+      <label class="sg-l-lam">KPZ lambda (0 is Edwards-Wilkinson) <input class="sg-lam" type="number" min="0" max="6" step="0.1" value="2" inputmode="decimal" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px">
+      <button type="button" class="btn small sg-run">Run</button>
+      <button type="button" class="btn secondary small sg-stop" disabled>Stop</button>
+      <span class="sg-prog" aria-live="polite"></span>
+    </div>
+    <p class="ax-err sg-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="sg-note"></p>
+    <canvas class="sg-c0 ax-fig" role="img" aria-label="The growing interface"></canvas>
+    <dl class="ax-facts sg-facts" style="margin-top:12px"></dl>
+    <p class="ax-help sg-help"></p>
+  </div>
+
+  <div class="ax-card sg-plots">
+    <canvas class="sg-c1 ax-fig" role="img" aria-label="Width against time"></canvas>
+    <canvas class="sg-c2 ax-fig" role="img" aria-label="Data collapse" style="margin-top:12px"></canvas>
+    <div class="ax-grid sg-col" style="margin-top:8px">
+      <label>Collapse alpha <input class="sg-a" type="number" min="0.05" max="2" step="0.01" inputmode="decimal" /></label>
+      <label>Collapse z <input class="sg-z" type="number" min="0.5" max="6" step="0.05" inputmode="decimal" /></label>
+    </div>
+    <p class="ax-help">The collapse plots w / L^alpha against t / L^z. When alpha and z are right, the curves for different L fall on one line (Family and Vicsek 1985). z = alpha / beta.</p>
+    <canvas class="sg-c3 ax-fig" role="img" aria-label="Height-difference correlation" style="margin-top:12px"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary sg-png">PNG</button>
+      <button type="button" class="btn secondary sg-svg">SVG</button>
+      <button type="button" class="btn secondary sg-csv">CSV</button>
+      <button type="button" class="btn secondary sg-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .sg label { font-weight: 600; }
+  .sg input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sg-note { margin: 0 0 10px; font-size: 15px; }
+  .sg-prog { font-size: 14px; color: var(--muted); }
+  .sg-c0 { max-height: 260px; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/surface-growth';
+  import { chartFigure, svgPainter, drawChart, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, save, pagePalette, LIGHT, type Figure } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Ex = { id: string; label: string; model: S.ModelId; mode: 'rough' | 'tw'; sizes?: string; runs?: number; L?: number; T?: number; R?: number; lam?: number; note: string };
+  const EX: Ex[] = [
+    { id: 'rd', label: 'Random deposition: no smoothing, w grows as t^(1/2)', model: 'rd', mode: 'rough', sizes: '64, 256', runs: 10, note: 'Columns grow independently, like Poisson counters. The width never saturates: w = sqrt(t), so beta = 1/2 and the roughness exponent does not exist.' },
+    { id: 'rdr', label: 'Random deposition with relaxation (Edwards-Wilkinson)', model: 'rdr', mode: 'rough', sizes: '16, 32, 64, 128', runs: 10, note: 'Settling into the lowest nearby column smooths the surface. Expect beta = 1/4, alpha = 1/2 and z = 2, the exponents of the linear Edwards-Wilkinson equation.' },
+    { id: 'bd', label: 'Ballistic deposition (KPZ class)', model: 'bd', mode: 'rough', sizes: '16, 32, 64, 128', runs: 10, note: 'Sticking sideways makes the surface grow faster where it is sloped. Expect the KPZ exponents beta = 1/3, alpha = 1/2 and z = 3/2 (small systems are noisy and start slowly).' },
+    { id: 'rsos', label: 'Restricted solid-on-solid (KPZ class)', model: 'rsos', mode: 'rough', sizes: '16, 32, 64, 128', runs: 12, note: 'Heights of neighbouring columns may differ by at most 1. A standard lattice model of KPZ growth; its exponents converge quickly.' },
+    { id: 'eden', label: 'Eden model (KPZ class)', model: 'eden', mode: 'rough', sizes: '16, 32, 64, 128', runs: 8, note: 'A growing colony in which every empty site on the edge has the same chance of filling. The top edge is a KPZ interface.' },
+    { id: 'kpz', label: 'KPZ equation, lambda = 2', model: 'kpz', mode: 'rough', sizes: '16, 32, 64', runs: 6, lam: 2, note: 'The continuum equation, stepped in time with noise. Slower to run than the lattice models. Set lambda to 0 to get the Edwards-Wilkinson equation and compare.' },
+    { id: 'tw', label: 'Tracy-Widom fluctuations of the height (RSOS)', model: 'rsos', mode: 'tw', L: 128, T: 100, R: 2500, note: 'On a flat start, the height at one place at time t fluctuates like (Gamma t)^(1/3) times a Tracy-Widom (GOE) random number: skewed, with skewness 0.29, not a bell curve. Compare the histogram, drawn in standard units, with the curves.' },
+    { id: 'twg', label: 'Contrast: Edwards-Wilkinson heights are Gaussian', model: 'rdr', mode: 'tw', L: 128, T: 100, R: 2500, note: 'The same measurement for the linear Edwards-Wilkinson class gives a symmetric bell curve with skewness 0, in contrast with KPZ growth.' },
+    { id: 'tiny', label: 'Broken: sizes too small for exponents (L = 8, 16)', model: 'bd', mode: 'rough', sizes: '8, 16', runs: 10, note: 'Broken on purpose. With L of 8 and 16 the surface saturates almost at once and there is no scaling window, so the exponents come out wrong. Use sizes of 64 and up.' },
+  ];
+  const q$ = <T extends Element>(s: string) => document.querySelector<T>(`.sg ${s}`)!;
+  const exSel = q$<HTMLSelectElement>('.sg-ex'); EX.forEach((e) => exSel.add(new Option(e.label, e.id)));
+  const modelSel = q$<HTMLSelectElement>('.sg-model'); (Object.keys(S.MODELS) as S.ModelId[]).forEach((k) => modelSel.add(new Option(`${S.MODELS[k].name} (${S.MODELS[k].cls})`, k)));
+  const modeSel = q$<HTMLSelectElement>('.sg-mode'), sizesIn = q$<HTMLInputElement>('.sg-sizes'), runsIn = q$<HTMLInputElement>('.sg-runs'), LIn = q$<HTMLInputElement>('.sg-L'), TIn = q$<HTMLInputElement>('.sg-T'), RIn = q$<HTMLInputElement>('.sg-R'), lamIn = q$<HTMLInputElement>('.sg-lam'), aIn = q$<HTMLInputElement>('.sg-a'), zIn = q$<HTMLInputElement>('.sg-z');
+  const c0 = q$<HTMLCanvasElement>('.sg-c0'), c1 = q$<HTMLCanvasElement>('.sg-c1'), c2 = q$<HTMLCanvasElement>('.sg-c2'), c3 = q$<HTMLCanvasElement>('.sg-c3');
+  const runBtn = q$<HTMLButtonElement>('.sg-run'), stopBtn = q$<HTMLButtonElement>('.sg-stop');
+  const f3 = (v: number) => (Number.isFinite(v) ? sig(v, 3) : 'n/a');
+  type Cfg = Omit<Chart, 'w' | 'h'>;
+  let ex = EX[0], camp: S.Campaign | null = null, raf = 0, running = false, token = 0, charts: { c: Cfg; alt: string }[] = [], csvText = '', copyText = '', liveH: Float64Array | null = null, liveLabel = '';
+  const setErr = (m: string) => { const e = q$<HTMLElement>('.sg-err'); e.textContent = m; e.hidden = !m; };
+  const modelOf = () => modelSel.value as S.ModelId;
+
+  function layout() {
+    const tw = modeSel.value === 'tw', show = (s: string, on: boolean) => { q$<HTMLElement>(s).hidden = !on; };
+    show('.sg-l-sizes', !tw); show('.sg-l-runs', !tw); show('.sg-l-L', tw); show('.sg-l-T', tw); show('.sg-l-R', tw); show('.sg-l-lam', modelOf() === 'kpz'); q$<HTMLElement>('.sg-col').hidden = tw; q$<HTMLElement>('.sg-c3').hidden = tw; q$<HTMLElement>('.sg-c2').hidden = tw;
+    q$<HTMLElement>('.sg-rv').textContent = runsIn.value; (q$<HTMLElement>('.sg-col').nextElementSibling as HTMLElement).hidden = tw;
+  }
+  function parseSizes(): number[] {
+    const v = sizesIn.value.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (!v.length || v.some((x) => !Number.isInteger(x) || x < 4)) throw new Error('Sizes: type whole numbers of at least 4 separated by commas, such as 16, 32, 64, 128.');
+    const max = modelOf() === 'kpz' ? 256 : modelOf() === 'eden' ? 512 : 2048; if (v.some((x) => x > max)) throw new Error(`For this model the sizes can be at most ${max}.`);
+    if (v.length > 6) throw new Error('Use at most 6 sizes.'); return [...new Set(v)].sort((a, b) => a - b);
+  }
+  const lineFig = (cfg: Cfg, alt: string, w = 560, h = 340) => chartFigure({ ...cfg, w, h, font: 13 }, alt);
+  function drawAll() {
+    const pw = Math.max(300, Math.round(c1.parentElement!.clientWidth - 32)), ph = Math.round(pw * (pw < 520 ? 0.85 : 0.62));
+    if (charts[0]) paint(c1, lineFig(charts[0].c, charts[0].alt, pw, ph)); if (charts[1]) paint(c2, lineFig(charts[1].c, charts[1].alt, pw, ph)); if (charts[2]) paint(c3, lineFig(charts[2].c, charts[2].alt, pw, ph));
+    drawSurface();
+  }
+  function drawSurface() {
+    const w = Math.max(300, Math.round(c0.parentElement!.clientWidth - 32)), h = 200; const hh = liveH;
+    const fig: Figure = { w, h, alt: 'The current interface', draw: (ctx, W, H, pal) => {
+      ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; if (!hh) { ctx.fillText('Press Run', 10, 20); return; }
+      let lo = Infinity, hi = -Infinity; for (const v of hh) { if (v < lo) lo = v; if (v > hi) hi = v; } const pad = 6, span = Math.max(1, hi - lo), n = hh.length;
+      ctx.strokeStyle = pal.red ? pal.ink : OKABE_ITO[0]; ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i <= n; i++) { const x = pad + (i / n) * (W - 2 * pad), y = H - 22 - ((hh[i % n] - lo) / span) * (H - 46); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.fillText(liveLabel, pad, 14); ctx.fillText(`height range ${sig(span, 3)} (the picture is rescaled)`, pad, H - 6);
+    } };
+    paint(c0, fig);
+  }
+  function stopRun() { running = false; cancelAnimationFrame(raf); runBtn.disabled = false; stopBtn.disabled = true; }
+
+  // ---------------- roughness mode
+  function finishRough() {
+    const c = camp!, cs = c.curves, m = modelOf(), M = S.MODELS[m]; if (!cs.length) return;
+    const zT = Number.isFinite(M.z) ? M.z : 2, big = cs[cs.length - 1], fb = S.fitBeta(big, zT), sat = m !== 'rd' && cs.length >= 2 ? S.fitAlpha(cs) : null;
+    const corr = c.corr[c.corr.length - 1], fc = S.fitCorr(corr.r, corr.G);
+    const alpha = sat ? sat.alpha : NaN, zFit = sat && fb.beta > 0 ? sat.alpha / fb.beta : NaN;
+    q$('.sg-facts').innerHTML = ([['Growth exponent beta', f3(fb.beta), `from t = ${f3(fb.tLo)} to ${f3(fb.tHi)}, L = ${big.L}; theory ${f3(M.beta)}`], ['Roughness alpha (saturation)', sat ? f3(alpha) : m === 'rd' ? 'none' : 'needs 2+ sizes', sat ? `from w(sat) against L; theory ${f3(M.alpha)}` : 'random deposition never saturates'], ['Roughness alpha (correlation)', f3(fc.alpha), `from G(r) of L = ${corr.L}; theory ${f3(M.alpha)}`], ['z = alpha / beta', f3(zFit), `theory ${f3(M.z)}`], ['Class', M.cls, `${c.curves.reduce((s, k) => s + k.runs, 0)} runs in all`]] as string[][]).map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+    if (!aIn.value) aIn.value = String(Number.isFinite(M.alpha) ? +M.alpha.toFixed(3) : 0.5); if (!zIn.value) zIn.value = String(Number.isFinite(M.z) ? +M.z.toFixed(3) : 2);
+    q$('.sg-help').textContent = (cs.some((k) => k.L < 32) ? 'Small systems (L below 32) have almost no scaling window, so exponents from them are rough. ' : '') + 'Statistics are over ' + cs[0].runs + ' runs per size: with this few runs expect errors of 0.02 to 0.05 on the exponents. Raise the runs for tighter values.';
+    plotRough(); copyText = `${M.name}: beta = ${f3(fb.beta)} (theory ${f3(M.beta)}); alpha = ${sat ? f3(alpha) : 'n/a'} (saturation), ${f3(fc.alpha)} (correlation); sizes ${cs.map((k) => k.L).join(', ')}`;
+    csvText = csv([['L', 't', 'w'], ...cs.flatMap((k) => k.t.map((t, i) => [k.L, t, k.w[i]]))]);
+  }
+  function plotRough() {
+    const c = camp!, cs = c.curves, m = modelOf(), M = S.MODELS[m]; if (!cs.length) return; const zT = Number.isFinite(M.z) ? M.z : 2, big = cs[cs.length - 1], fb = S.fitBeta(big, zT);
+    const ser = cs.map((k, i) => ({ name: `L = ${k.L}`, x: k.t, y: k.w, mode: 'line' as const, width: 2, color: OKABE_ITO[i % 8] }));
+    const t0 = fb.tLo, t1 = fb.tHi; const ref = Math.exp(fb.a) * Math.pow(t0, fb.beta);
+    ser.push({ name: `slope ${f3(fb.beta)} (fit)`, x: [t0, t1], y: [ref * 0.8, ref * 0.8 * Math.pow(t1 / t0, fb.beta)], mode: 'line' as any, width: 1.6, color: '#000', dash: [6, 4] } as any);
+    const cfg1: Cfg = { series: ser, xLog: true, yLog: true, xLabel: 'time t (layers)', yLabel: 'width w(L, t)', title: 'Width against time', legend: 'below' };
+    const al = Number(aIn.value) || (Number.isFinite(M.alpha) ? M.alpha : 0.5), zz = Number(zIn.value) || zT;
+    const cfg2: Cfg = { series: cs.map((k, i) => { const cl = S.collapse(k, al, zz); return { name: `L = ${k.L}`, x: cl.x, y: cl.y, mode: 'line' as const, width: 2, color: OKABE_ITO[i % 8] }; }), xLog: true, yLog: true, xLabel: `t / L^${f3(zz)}`, yLabel: `w / L^${f3(al)}`, title: 'Family-Vicsek collapse', legend: 'below' };
+    const ser3 = c.corr.map((k, i) => ({ name: `L = ${k.L}`, x: k.r, y: k.G, mode: 'line' as const, width: 2, color: OKABE_ITO[i % 8] }));
+    const last = c.corr[c.corr.length - 1], fc = S.fitCorr(last.r, last.G); const r0 = 2, g0 = last.G[1];
+    if (Number.isFinite(fc.twoAlpha)) ser3.push({ name: `slope ${f3(fc.twoAlpha)} = 2 alpha`, x: [r0, Math.max(4, last.r.length / 4)], y: [g0 * 0.7, g0 * 0.7 * Math.pow(Math.max(4, last.r.length / 4) / r0, fc.twoAlpha)], mode: 'line' as any, width: 1.6, color: '#000', dash: [6, 4] } as any);
+    const cfg3: Cfg = { series: ser3, xLog: true, yLog: true, xLabel: 'distance r', yLabel: 'G(r) = <(h(x+r) - h(x))^2>', title: 'Height-difference correlation (final surfaces)', legend: 'below' };
+    charts = [{ c: cfg1, alt: 'Width against time on a log-log chart' }, { c: cfg2, alt: 'Family-Vicsek data collapse' }, { c: cfg3, alt: 'Height-difference correlation function' }]; drawAll();
+  }
+  function startRough() {
+    let sizes: number[]; try { sizes = parseSizes(); } catch (e) { setErr((e as Error).message); return; }
+    setErr(''); const m = modelOf(), runs = Number(runsIn.value); aIn.value = ''; zIn.value = '';
+    try { camp = new S.Campaign(m, sizes, runs, { lambda: Number(lamIn.value) || 0 }); } catch (e) { setErr((e as Error).message); return; }
+    running = true; runBtn.disabled = true; stopBtn.disabled = false; const my = ++token; let lastDraw = 0, lastCurves = 0;
+    const frame = () => {
+      if (!running || my !== token) return; const c = camp!; c.step(12); const p = c.progress();
+      q$('.sg-prog').textContent = `Working: ${Math.round(p * 100)}%`;
+      if (c.cur) { liveH = c.cur.h; liveLabel = `${S.MODELS[m].name}, L = ${c.cur.L}, t = ${sig(c.cur.t, 3)} layers`; }
+      const now = performance.now(); if (now - lastDraw > 120) { lastDraw = now; drawSurface(); if (c.curves.length !== lastCurves) { lastCurves = c.curves.length; plotRough(); } }
+      if (c.done) { stopRun(); q$('.sg-prog').textContent = 'Done.'; finishRough(); drawAll(); return; }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  // ---------------- Tracy-Widom mode
+  function startTW() {
+    const L = Math.round(Number(LIn.value)), T = Number(TIn.value), R = Math.round(Number(RIn.value)), m = modelOf();
+    if (!(L >= 16 && L <= 2048)) { setErr('L must be between 16 and 2048.'); return; } if (!(T >= 5 && T <= 2000)) { setErr('Time must be between 5 and 2000 layers.'); return; } if (!(R >= 50 && R <= 20000)) { setErr('Use 50 to 20000 surfaces.'); return; }
+    if (T > 0.4 * Math.pow(L, 1.5)) { setErr('Time is too long for this size: the surface would feel the edges (keep t below about 0.4 L^1.5).'); return; }
+    setErr(''); running = true; runBtn.disabled = true; stopBtn.disabled = false; const my = ++token, vals: number[] = []; let i = 0;
+    const frame = () => {
+      if (!running || my !== token) return; const t0 = performance.now();
+      while (i < R && performance.now() - t0 < 12) { const s = new S.Surface(m, L, 5000 + i, { lambda: Number(lamIn.value) || 0, maxTime: T }); s.advance(T); vals.push(...S.sampleSites(s, T)); liveH = s.h; liveLabel = `${S.MODELS[m].name}, L = ${L}, t = ${T} layers`; i++; }
+      q$('.sg-prog').textContent = `Working: ${i} of ${R} surfaces`; if (i % 20 === 0 || i >= R) drawSurface();
+      if (i >= R) { stopRun(); q$('.sg-prog').textContent = 'Done.'; finishTW(vals, m, L, T, R); return; } raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  function finishTW(vals: number[], m: S.ModelId, L: number, T: number, R: number) {
+    const st = S.sampleStats(vals), tw = S.twMoments(1), sd = Math.sqrt(st.variance), flip = S.MODELS[m].sign === -1, z = vals.map((v) => (flip ? -1 : 1) * (v - st.mean) / sd);
+    const discrete = vals.every((v) => Number.isInteger(v)), nb0 = Math.max(12, Math.min(40, Math.round(Math.sqrt(vals.length)))), lo = -4, hi = 5, bw = discrete ? Math.max((hi - lo) / nb0, 1 / sd) : (hi - lo) / nb0, nb = Math.ceil((hi - lo) / bw), cnt = new Array(nb).fill(0); for (const v of z) { const k = Math.floor((v - lo) / bw + (discrete ? 0 : 0)); if (k >= 0 && k < nb) cnt[k]++; }
+    const hx: number[] = [], hy: number[] = []; cnt.forEach((c, k) => { const d = c / (vals.length * bw); hx.push(lo + k * bw, lo + (k + 1) * bw); hy.push(d, d); });
+    const gx = Array.from({ length: 121 }, (_, k) => lo + (k * (hi - lo)) / 120), twSd = Math.sqrt(tw.variance);
+    const tpdf = S.twPdf(gx.map((v) => tw.mean + twSd * v), 1).map((v) => v * twSd), gp = gx.map((v) => Math.exp(-v * v / 2) / Math.sqrt(2 * Math.PI));
+    const cfg: Cfg = { series: [{ name: `${vals.length} surfaces`, x: hx, y: hy, mode: 'line', width: 2, color: OKABE_ITO[0] }, { name: 'Tracy-Widom (GOE)', x: gx, y: tpdf, mode: 'line', width: 2.2, color: OKABE_ITO[1] }, { name: 'Gaussian', x: gx, y: gp, mode: 'line', width: 1.6, color: '#888', dash: [5, 4] }], xLabel: '(height - average) / standard deviation', yLabel: 'probability density', title: 'Distribution of the height at one site', legend: 'below' };
+    charts = [{ c: cfg, alt: 'Histogram of one-site heights against the Tracy-Widom and Gaussian curves' }]; drawAll();
+    const se3 = Math.sqrt(6 / vals.length), se4 = Math.sqrt(24 / vals.length);
+    q$('.sg-facts').innerHTML = ([['Skewness', f3(flip ? -st.skew : st.skew), `Tracy-Widom GOE ${f3(tw.skew)}, Gaussian 0 (error about ${f3(se3)})`], ['Excess kurtosis', f3(st.kurt), `Tracy-Widom GOE ${f3(tw.kurt)}, Gaussian 0 (error about ${f3(se4)})`], ['Mean height', f3(st.mean), `at one site after ${T} layers`], ['Standard deviation', f3(sd), `grows like t^(1/3) for KPZ, t^(1/4) for EW`], ['Heights', String(vals.length), `from ${R} surfaces of L = ${L}`]] as string[][]).map(([a, b, d]) => `<div><dt>${a}</dt><dd>${b}<small>${d}</small></dd></div>`).join('');
+    q$('.sg-help').textContent = 'The Tracy-Widom (GOE) curve is the exact distribution for KPZ growth from a flat start. Lattice models approach it slowly, so at modest times the skewness is a little below 0.29. '+ (flip ? 'In this model growth slows on slopes (lambda is negative), so the heights are minus a Tracy-Widom number and the histogram is flipped to compare. ' : '') +' The curves are computed here from Fredholm determinants of the Airy kernel.';
+    copyText = `${S.MODELS[m].name}, L = ${L}, t = ${T}: skewness ${f3(st.skew)}, excess kurtosis ${f3(st.kurt)} over ${vals.length} surfaces (Tracy-Widom GOE ${f3(tw.skew)}, ${f3(tw.kurt)})`; csvText = csv([['height_at_one_site'], ...vals.map((v) => [v])]);
+  }
+
+  function start() { stopRun(); layout(); q$('.sg-prog').textContent = ''; charts = []; q$('.sg-facts').innerHTML = ''; q$('.sg-help').textContent = ''; csvText = ''; paint(c1, lineFig({ series: [{ name: '', x: [1, 2], y: [1, 1], mode: 'line', color: 'transparent' }], legend: 'none' }, '', 300, 10)); if (modeSel.value === 'tw') startTW(); else startRough(); }
+  function apply(id: string) {
+    ex = EX.find((e) => e.id === id)!; exSel.value = id; modelSel.value = ex.model; modeSel.value = ex.mode; if (ex.sizes) sizesIn.value = ex.sizes; if (ex.runs) runsIn.value = String(ex.runs); if (ex.L) LIn.value = String(ex.L); if (ex.T) TIn.value = String(ex.T); if (ex.R) RIn.value = String(ex.R); lamIn.value = String(ex.lam ?? 2);
+    q$('.sg-note').textContent = ex.note; start();
+  }
+  exSel.addEventListener('change', () => apply(exSel.value));
+  runBtn.addEventListener('click', start); stopBtn.addEventListener('click', () => { stopRun(); q$('.sg-prog').textContent = 'Stopped.'; if (camp && camp.curves.length && modeSel.value === 'rough') { finishRough(); } });
+  for (const el of [modelSel, modeSel]) el.addEventListener('input', () => { layout(); });
+  runsIn.addEventListener('input', layout);
+  for (const el of [aIn, zIn]) el.addEventListener('input', () => { if (camp && camp.curves.length && modeSel.value === 'rough') plotRough(); });
+  q$('.sg-png').addEventListener('click', () => { if (!charts.length) return; const n = charts.length, cv = document.createElement('canvas'); cv.width = 760; cv.height = 450 * n + 10; const g = cv.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); charts.forEach((ch, k) => { g.save(); g.translate(0, 450 * k); chartFigure({ ...ch.c, w: 760, h: 440, font: 15 }, ch.alt).draw(g, 760, 440, LIGHT); g.restore(); }); g.fillStyle = '#000'; g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('fibub.com', 750, cv.height - 6); cv.toBlob((b) => { if (b) save(b, 'surface-growth.png', 'image/png'); }); });
+  q$('.sg-svg').addEventListener('click', () => { if (!charts.length) return; const P = svgPainter(720, 420); drawChart(P, { ...charts[0].c, w: 720, h: 420, colors: OKABE_ITO } as Chart); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'surface-growth.svg', 'image/svg+xml'); });
+  q$('.sg-csv').addEventListener('click', () => { if (csvText) save(new Blob([csvText], { type: 'text/csv' }), 'surface-growth.csv', 'text/csv'); });
+  q$('.sg-copy').addEventListener('click', () => { if (copyText) navigator.clipboard?.writeText(copyText).catch(() => {}); });
+  void pagePalette;
+  new ResizeObserver(() => drawAll()).observe(c1.parentElement!);
+  new MutationObserver(() => drawAll()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  apply('rsos');
+</script>

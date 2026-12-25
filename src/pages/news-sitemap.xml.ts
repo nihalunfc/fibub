@@ -1,4 +1,4 @@
-// The Google News sitemap at /news-sitemap.xml: research articles (Discoveries) that went out in the
+// The Google News sitemap at /news-sitemap.xml: research articles (Discoveries) and Canada by the numbers that went out in the
 // last two days, as Google asks (https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap).
 // It is rebuilt every day by the morning publish build (.github/workflows/publish.yml). Listed in robots.txt.
 import type { APIRoute } from 'astro';
@@ -6,7 +6,7 @@ import { allArticles, articleUrl, kindOf, publishedOf, today } from '../lib/blog
 import { SITE } from '../site';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const NEWS_KINDS = new Set(['discoveries']);
+const NEWS_KINDS = new Set(['discoveries', 'canada']);
 
 export const GET: APIRoute = async () => {
   const cut = new Date(`${today()}T00:00:00Z`).getTime() - 2 * 86400000;

@@ -1,0 +1,197 @@
+---
+// #T2210 DMFT solver: single-site DMFT of the half-filled Hubbard model on the Bethe lattice with IPT (Matsubara and real
+// frequencies) and an exact-diagonalisation bath solver; Z against U, Mott transition, coexistence, A(w), double occupancy.
+// Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax dmf">
+  <div class="ax-card">
+    <h2>Model and solver</h2>
+    <div class="ax-grid">
+      <label>Example <select class="dm-pre">
+        <option value="metal">Correlated metal (U = 2 D)</option>
+        <option value="coex">Coexistence: insulating solution at U = 2.9 D</option>
+        <option value="mott">Mott insulator (U = 4 D)</option>
+        <option value="hot">Bad metal at higher temperature (T = 0.05 D)</option>
+        <option value="ed">Exact diagonalisation, 4 bath sites (U = 2 D)</option>
+        <option value="custom">Your own values</option>
+      </select></label>
+      <label>Interaction U (in D) <input class="dm-u" inputmode="decimal" value="2" /></label>
+      <label>Temperature T (in D) <input class="dm-t" inputmode="decimal" value="0.01" /></label>
+      <label>Impurity solver <select class="dm-solver"><option value="ipt">IPT (second order, fast)</option><option value="ed">Exact diagonalisation (bath sites)</option></select></label>
+      <label>Bath sites (ED) <select class="dm-nb"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
+      <label>Start from <select class="dm-seed"><option value="metal">a metal</option><option value="insulator">an insulator</option></select></label>
+    </div>
+    <p class="ax-help">The Hubbard model: electrons hop between sites (half bandwidth D) and pay U when two sit on one site. DMFT maps it on one site in a self-consistent bath. All energies are in units of D (for a real material D is about 1 eV). Starting from a metal or from an insulator matters only where both solutions exist.</p>
+    <p class="ax-err dm-err" hidden></p>
+    <p class="ax-help dm-prog" aria-live="polite"></p>
+    <dl class="ax-facts dm-facts"></dl>
+    <canvas class="ax-fig dm-f1"></canvas>
+    <p class="ax-help">Matsubara Green's function and self-energy (imaginary parts, sign flipped). In a metal −Im Σ falls to zero as ωn → 0 and its slope gives Z; in the Mott insulator it grows like U²/4ωn.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small dm-copy">Copy result</button><button type="button" class="btn secondary small dm-csv1">Download G and Σ (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Spectral function A(ω)</h2>
+    <dl class="ax-facts dm-sfacts"></dl>
+    <canvas class="ax-fig dm-f2"></canvas>
+    <p class="ax-help dm-snote">IPT on real frequencies at the temperature above. A metal has a quasiparticle peak at ω = 0, pinned at 2/(πD), between two Hubbard bands near ±U/2; in the insulator the peak is gone and a gap opens. Dashed: the bare semicircle (U = 0).</p>
+    <div class="ax-row"><button type="button" class="btn secondary small dm-csv2">Download A(ω) (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Mott transition: Z against U</h2>
+    <div class="ax-grid">
+      <label>U from <input class="dm-u0" inputmode="decimal" value="1.5" /></label>
+      <label>U to <input class="dm-u1" inputmode="decimal" value="4" /></label>
+      <label>Points <input class="dm-un" inputmode="numeric" value="26" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn dm-run">Run U sweep (IPT)</button><button type="button" class="btn secondary dm-stop" hidden>Stop</button><span class="ax-help dm-sprog"></span></div>
+    <dl class="ax-facts dm-wfacts"></dl>
+    <canvas class="ax-fig dm-f3"></canvas>
+    <canvas class="ax-fig dm-f4"></canvas>
+    <p class="ax-help">Blue: U raised step by step from a metal. Orange: U lowered from an insulator. Where they differ, both solutions exist (the coexistence region; in IPT it closes at a critical point near T ≈ 0.046 D, U ≈ 2.47 D, while exact solvers put it near T ≈ 0.026 D). Dashed: the Gutzwiller (Brinkman-Rice) result Z = 1 − (U/Uc)², d = (1 − U/Uc)/4 with Uc = 32D/3π.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small dm-csv3">Download sweep (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as M from '../../lib/sci/dmft-solver';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.dmf')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+  const err = (m: string) => { q('.dm-err').textContent = m; q('.dm-err').hidden = !m; };
+  const get = (c: string, name: string, lo: number, hi: number, hint: string): number => { const v = num(inp(c).value); if (!(v >= lo && v <= hi)) throw new Error(`${name}: ${hint}`); return v; };
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+  const PRE: Record<string, { U: number; T: number; solver: string; seed: string; nb?: number }> = {
+    metal: { U: 2, T: 0.01, solver: 'ipt', seed: 'metal' },
+    coex: { U: 2.9, T: 0.01, solver: 'ipt', seed: 'insulator' },
+    mott: { U: 4, T: 0.01, solver: 'ipt', seed: 'metal' },
+    hot: { U: 2.5, T: 0.05, solver: 'ipt', seed: 'metal' },
+    ed: { U: 2, T: 0.01, solver: 'ed', seed: 'metal', nb: 4 },
+  };
+  function setPreset(id: string) { const p = PRE[id]; if (!p) return; inp('.dm-u').value = String(p.U); inp('.dm-t').value = String(p.T); sel('.dm-solver').value = p.solver; sel('.dm-seed').value = p.seed; if (p.nb) sel('.dm-nb').value = String(p.nb); }
+
+  let figs: Figure[] = [], secs: Section[] = [], copyText = '', csv1 = '', csv2 = '', csv3 = '';
+  const FIGS = ['.dm-f1', '.dm-f2', '.dm-f3', '.dm-f4'];
+  const draw = (i: number) => { if (figs[i]) paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]); };
+  const setSec = (title: string, s: Section) => { secs = secs.filter((x) => x.title !== title); secs.push(s); const order = ['Solution', 'Spectral function', 'U sweep']; secs.sort((a, b) => order.indexOf(a.title ?? '') - order.indexOf(b.title ?? '')); };
+
+  let gen = 0;
+  async function solve() {
+    const my = ++gen;
+    let U: number, T: number;
+    try { U = get('.dm-u', 'U', 0, 10, 'a number from 0 to 10 (in units of D).'); T = get('.dm-t', 'Temperature', 0.002, 1, 'a number from 0.002 to 1 (in units of D). Use a small T such as 0.01 for the ground state.'); } catch (e) { err((e as Error).message); return; }
+    const solver = sel('.dm-solver').value, nb = Number(sel('.dm-nb').value), seed = sel('.dm-seed').value as 'metal' | 'insulator', beta = 1 / T;
+    if (solver === 'ed' && beta > 300) { err('Exact diagonalisation: use T of at least 0.0034 D (beta up to 300), or switch to IPT.'); return; }
+    err('');
+    let w: Float64Array, g: Float64Array, s: Float64Array, Z: number, docc: number, iters: number, conv: boolean, extra: [string, string, string][] = [];
+    let ed: M.EDDMFT | null = null;
+    if (solver === 'ipt') {
+      const r = M.solveMats({ U, beta, seed });
+      ({ w, g, s, Z, docc } = r); iters = r.iterations; conv = r.converged;
+      extra.push(['Kinetic energy', `${fmt(r.ekin)} D`, 'per site, both spins; −4/(3π) = −0.424 D at U = 0']);
+    } else {
+      q('.dm-prog').textContent = 'Exact diagonalisation: iteration 0';
+      ed = await M.solveED({ U, beta, nb, start: seed === 'insulator' ? M.defaultParams(nb, 4) : undefined }, async (it, ch) => { q('.dm-prog').textContent = `Exact diagonalisation: iteration ${it}, bath change ${fmt(ch, 2)}`; await frame(); return my !== gen; });
+      if (my !== gen) return;
+      q('.dm-prog').textContent = '';
+      ({ w, g, s, Z, docc } = ed); iters = ed.iterations; conv = ed.converged;
+      extra.push(['Bath levels', ed.bath.e.map((e) => fmt(e, 3)).join(', '), 'energies of the fitted bath sites (D)'], ['Hybridisations V', ed.bath.V.map((v) => fmt(v, 3)).join(', '), 'how strongly each bath site couples to the impurity'], ['Fit misfit χ²', fmt(ed.chi2, 3), 'how well the few bath sites reproduce the lattice bath (Caffarel-Krauth fit, weight 1/ωn)']);
+    }
+    if (my !== gen) return;
+    const metal = M.isMetal(Z);
+    const rows: [string, string, string][] = [
+      ['Phase', metal ? 'metal' : 'Mott insulator', metal ? 'a quasiparticle peak survives at the Fermi level' : 'Z is near zero: the electrons are localised by U'],
+      ['Quasiparticle weight Z', fmt(Z, 4), 'Z = 1/(1 − Im Σ(iω0)/ω0): the weight of the coherent peak; m*/m = 1/Z'],
+      ['Gutzwiller Z', fmt(M.zGutzwiller(U), 4), `Brinkman-Rice 1 − (U/Uc)² with Uc = ${fmt(M.U_BR, 5)} D`],
+      ['Double occupancy ⟨n↑n↓⟩', fmt(docc, 4), '1/4 for free electrons, falling towards 0 as U freezes charge'],
+      ['Iterations', `${iters}${conv ? '' : ' (not fully converged)'}`, conv ? 'self-consistency reached' : 'near the transition convergence is slow; the values are still close'],
+      ...extra,
+    ];
+    facts(q('.dm-facts'), rows);
+    const k = Math.min(w.length, Math.max(20, Math.round((8 * beta) / Math.PI / 2)));
+    const xs = Array.from(w.slice(0, k));
+    figs[0] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Matsubara frequency ωn (D)', yLabel: '−Im G, −Im Σ', yMin: 0, series: [{ name: '−Im G(iωn)', x: xs, y: xs.map((_, i) => -g[i]), mode: 'both', marker: 'circle', size: 3 }, { name: '−Im Σ(iωn)', x: xs, y: xs.map((_, i) => -s[i]), mode: 'both', marker: 'open-square', size: 3 }] }, 'Matsubara Green function and self-energy');
+    draw(0);
+    csv1 = csv([['omega_n', 'ImG', 'ImSigma'], ...Array.from(w, (x, i) => [x, g[i], s[i]])]);
+    copyText = `DMFT (Bethe lattice, half filling, ${solver === 'ipt' ? 'IPT' : `ED with ${nb} bath sites`}): U = ${fmt(U)} D, T = ${fmt(T)} D\n` + rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+    setSec('Solution', { title: 'Solution', text: [copyText.split('\n')[0]], figure: figs[0], facts: rows.map((r) => [r[0], r[1]] as [string, string]) });
+    // spectral function
+    let x: number[], A: number[], sfacts: [string, string, string][];
+    if (solver === 'ed' && ed) {
+      const eta = 0.05; x = Array.from({ length: 601 }, (_, i) => -Math.max(3, U) + (2 * Math.max(3, U) * i) / 600); A = x.map((v) => M.spectralFromPoles(ed!.poles, v, eta));
+      sfacts = [['Poles', String(ed.poles.length), `a few bath sites give a spectrum of sharp lines, drawn here with a width of ${eta} D`], ['A(0)', fmt(A[300], 3), 'with only a few bath sites the peak height is not pinned exactly']];
+      q('.dm-snote').textContent = 'Exact diagonalisation gives a set of sharp poles; they are broadened here to show where the weight sits: the quasiparticle peak at ω = 0 and the Hubbard bands near ±U/2. Dashed: the bare semicircle.';
+    } else {
+      q('.dm-prog').textContent = 'Real-frequency IPT…';
+      const r = await M.solveRealAsync({ U, T, seed }, async () => { await frame(); return my !== gen; });
+      if (my !== gen) return;
+      q('.dm-prog').textContent = '';
+      const K = (r.w.length - 1) / 2, stepI = 4, lim = Math.min(K, Math.round((Math.max(3, U / 2 + 2.5)) / (r.w[1] - r.w[0])));
+      x = []; A = []; for (let j = K - lim; j <= K + lim; j += stepI) { x.push(r.w[j]); A.push(r.A[j]); }
+      sfacts = [['A(0)', fmt(r.A0, 3), `2/(πD) = 0.637 in a Fermi-liquid metal at T = 0; near 0 in the insulator`], ['Z from the real axis', fmt(r.Z, 4), '1/(1 − dReΣ/dω) at ω = 0'], ['Double occupancy', fmt(r.docc, 4), 'from the real-axis self-energy (Galitskii-Migdal)'], ['Hubbard bands', `near ±${fmt(U / 2, 3)} D`, 'the lower band is the cost of removing an electron, the upper of adding one']];
+      q('.dm-snote').textContent = 'IPT on real frequencies at the temperature above. A metal has a quasiparticle peak at ω = 0, pinned at 2/(πD), between two Hubbard bands near ±U/2; in the insulator the peak is gone and a gap opens. Dashed: the bare semicircle (U = 0).';
+    }
+    facts(q('.dm-sfacts'), sfacts);
+    figs[1] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Frequency ω (D)', yLabel: 'A(ω)', yMin: 0, series: [{ name: `U = ${fmt(U, 3)}`, x, y: A, mode: 'line' }, { name: 'U = 0', x, y: x.map(M.dos), mode: 'line', dash: [5, 4], color: '#888888' }] }, 'Local spectral function');
+    draw(1);
+    csv2 = csv([['omega', 'A'], ...x.map((v, i) => [v, A[i]])]);
+    setSec('Spectral function', { title: 'Spectral function', figure: figs[1], facts: sfacts.map((r) => [r[0], r[1]] as [string, string]) });
+  }
+
+  let swBusy = false, swStop = false;
+  async function sweep() {
+    if (swBusy) return;
+    let T: number, u0: number, u1: number, n: number;
+    try { T = get('.dm-t', 'Temperature', 0.002, 1, 'a number from 0.002 to 1 (in units of D).'); u0 = get('.dm-u0', 'U from', 0, 10, 'a number from 0 to 10.'); u1 = get('.dm-u1', 'U to', 0, 10, 'a number from 0 to 10.'); n = Math.round(get('.dm-un', 'Points', 3, 200, 'a whole number from 3 to 200.')); if (u1 <= u0) throw new Error('U to must be larger than U from.'); } catch (e) { err((e as Error).message); return; }
+    err(''); swBusy = true; swStop = false; q('.dm-run').hidden = true; q('.dm-stop').hidden = false;
+    const Us = Array.from({ length: n }, (_, i) => u0 + ((u1 - u0) * i) / (n - 1));
+    const res = await M.sweepU(1 / T, Us, async (f) => { q('.dm-sprog').textContent = `${Math.round(f * 100)}%`; await frame(); return swStop; });
+    q('.dm-sprog').textContent = swStop ? 'Stopped (showing what was computed).' : ''; swBusy = false; q('.dm-run').hidden = false; q('.dm-stop').hidden = true;
+    const ug = Array.from({ length: 200 }, (_, i) => u0 + ((u1 - u0) * i) / 199);
+    const S = (pts: M.SweepPoint[], key: 'Z' | 'docc') => ({ x: pts.map((p) => p.U), y: pts.map((p) => p[key]) });
+    figs[2] = chartFigure({ w: 720, h: 320, legend: 'inside', xLabel: 'U (D)', yLabel: 'Quasiparticle weight Z', yMin: 0, yMax: 1, series: [{ name: 'U rising (from metal)', ...S(res.up, 'Z'), mode: 'both', marker: 'circle', size: 3 }, { name: 'U falling (from insulator)', ...S(res.down, 'Z'), mode: 'both', marker: 'open-square', size: 3 }, { name: 'Gutzwiller', x: ug, y: ug.map(M.zGutzwiller), mode: 'line', dash: [5, 4], color: '#888888' }] }, 'Quasiparticle weight against U');
+    figs[3] = chartFigure({ w: 720, h: 300, legend: 'inside', xLabel: 'U (D)', yLabel: 'Double occupancy', yMin: 0, series: [{ name: 'U rising', ...S(res.up, 'docc'), mode: 'both', marker: 'circle', size: 3 }, { name: 'U falling', ...S(res.down, 'docc'), mode: 'both', marker: 'open-square', size: 3 }, { name: 'Gutzwiller', x: ug, y: ug.map(M.doccGutzwiller), mode: 'line', dash: [5, 4], color: '#888888' }] }, 'Double occupancy against U');
+    draw(2); draw(3);
+    const both = res.up.map((p, i) => ({ U: p.U, up: p, dn: res.down[i] })).filter((p) => p.dn);
+    const co = both.filter((p) => M.isMetal(p.up.Z) && !M.isMetal(p.dn.Z));
+    const uc2 = both.find((p) => !M.isMetal(p.up.Z)), uc1 = both.find((p) => !M.isMetal(p.dn.Z));
+    const rows: [string, string, string][] = [
+      ['Coexistence region', co.length ? `${fmt(co[0].U, 3)} to ${fmt(co[co.length - 1].U, 3)} D` : 'none found', co.length ? 'metal and insulator both solve the DMFT equations here (to the step of the sweep)' : 'no hysteresis at this temperature and range: a crossover, or the region lies outside the range'],
+      ['Metal disappears (Uc2)', uc2 ? `about ${fmt(uc2.U, 3)} D` : 'above the range', 'first U where the metallic solution, followed upwards, has Z near zero'],
+      ['Insulator survives down to (Uc1)', uc1 ? `about ${fmt(uc1.U, 3)} D` : 'above the range', 'lowest U where the insulating solution, followed downwards, still has Z near zero'],
+      ['Brinkman-Rice Uc', `${fmt(M.U_BR, 5)} D`, 'Gutzwiller approximation: 32D/(3π)'],
+    ];
+    facts(q('.dm-wfacts'), rows);
+    csv3 = csv([['U', 'Z_up', 'docc_up', 'Z_down', 'docc_down', 'Z_gutzwiller'], ...both.map((p) => [p.U, p.up.Z, p.up.docc, p.dn.Z, p.dn.docc, M.zGutzwiller(p.U)])]);
+    setSec('U sweep', { title: 'U sweep', figure: figs[2], facts: rows.map((r) => [r[0], r[1]] as [string, string]) });
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(() => void solve(), 300); };
+  sel('.dm-pre').addEventListener('change', () => { setPreset(sel('.dm-pre').value); void solve(); });
+  ['.dm-u', '.dm-t'].forEach((c) => inp(c).addEventListener('input', () => { sel('.dm-pre').value = 'custom'; later(); }));
+  ['.dm-solver', '.dm-nb', '.dm-seed'].forEach((c) => sel(c).addEventListener('change', () => { sel('.dm-pre').value = 'custom'; void solve(); }));
+  q('.dm-run').addEventListener('click', () => void sweep()); q('.dm-stop').addEventListener('click', () => { swStop = true; });
+  q('.dm-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(copyText); q('.dm-copy').textContent = 'Copied'; } catch { q('.dm-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.dm-copy').textContent = 'Copy result'; }, 1500); });
+  const dl = (c: string, f: () => string, name: string) => q(c).addEventListener('click', () => save(new Blob([f()], { type: 'text/csv' }), name, 'text/csv'));
+  dl('.dm-csv1', () => csv1, 'dmft-matsubara.csv'); dl('.dm-csv2', () => csv2, 'dmft-spectral.csv'); dl('.dm-csv3', () => csv3, 'dmft-u-sweep.csv');
+  document.addEventListener('fibub:theme', () => FIGS.forEach((_, i) => draw(i)));
+  let redraw = 0; window.addEventListener('resize', () => { clearTimeout(redraw); redraw = window.setTimeout(() => FIGS.forEach((_, i) => draw(i)), 200); });
+  wireDownloads(q('.dl'), () => ({ title: 'DMFT solver', subtitle: copyText.split('\n')[0] ?? '', file: 'dmft-solver', sections: secs }));
+  void solve().then(() => sweep());
+</script>
+
+<style is:inline>
+  .dmf .ax-facts dd { font-size: 16px; }
+  .dmf .dm-f4 { margin-top: 10px; }
+</style>

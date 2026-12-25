@@ -36,7 +36,7 @@ export default {
   'c12b-bta-rnai': {
     title: 'matching RNA and complementary RNA',
     make(r) {
-      const seq = choose(r, ['AUGGCUAAC', 'GGAUCCUUA', 'AAUUGCGCA', 'CCAUGGAAU', 'UUAGCCGAU']);
+      const len = choose(r, [9, 10, 12]), seq = Array.from({ length: len }, () => choose(r, ['A', 'U', 'G', 'C'])).join('');
       const pair = { A: 'U', U: 'A', G: 'C', C: 'G' }, anti = [...seq].map((c) => pair[c]).join('');
       const gc = [...anti].filter((c) => c === 'G' || c === 'C').length;
       return { seq, gc, q: `<p>In RNAi a sense RNA has the sequence 5′-${seq}-3′. Its complementary (antisense) RNA pairs with it to make dsRNA. How many of the bases in the antisense RNA are G or C?</p>`, answer: gc, unit: 'bases', tol: 0, abs: 0.01,

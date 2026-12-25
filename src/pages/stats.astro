@@ -5,8 +5,15 @@ import PaperStats from '../components/PaperStats.astro';
 import CountStrip from '../components/CountStrip.astro';
 import { siteHeadline } from '../lib/headline';
 import { questionTotals } from '../lib/qtotals';
+import viewTotals from '../../data/views/totals.json';
+import viewsCsv from '../../data/views/all-time.csv?raw';
 const headline = await siteHeadline();
 const qt = await questionTotals();
+// Totals written at build time from the published counts, so the page has real numbers before (or without) the live ones.
+const viewRows = viewsCsv.trim().split('\n').slice(1).map((l) => l.split(',')).map(([p, t, v, u]) => ({ p, t, v: +v, u: +u }));
+const siteRow = viewRows.find((r) => r.p === '(site)');
+const builtUses = viewRows.reduce((n, r) => n + (r.t ? r.u : 0), 0);
+const builtUsed = viewRows.filter((r) => r.t && r.u > 0).length;
 
 type Row = { tool: string; type: string; size: string; device: string; os: string; browser: string; country: string; outcome: string; saved?: number; count: number };
 const files = import.meta.glob<{ date: string; rows: Row[] }>('../../data/stats/*.json', { eager: true, import: 'default' });
@@ -56,7 +63,7 @@ const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
 
   <section class="live" id="live" aria-live="polite">
     <h2>Live counts</h2>
-    <p class="muted live-msg">Loading the counts...</p>
+    <p class="live-msg">{siteRow ? <>Up to {viewTotals.through}: <b>{siteRow.v.toLocaleString('en')}</b> page views, <b>{builtUses.toLocaleString('en')}</b> tool uses and <b>{builtUsed.toLocaleString('en')}</b> tools used at least once. Today's live numbers replace this line when they load.</> : <>The live counts appear here when they load.</>}</p>
     <div class="live-body" hidden>
       <div class="grid kpis">
         <div class="card"><span class="muted">Page views, whole site</span><b data-k="site"></b></div>

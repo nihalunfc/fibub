@@ -14,7 +14,7 @@ order: 4072
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [curve-fitter, dls-analyser, nanoparticle-calculator, reaction-kinetics-fitter]
+related: [curve-fitter, dls-analyser, nanoparticle-calculator, reaction-kinetics-fitter, electric-double-layer]
 sources:
   - "BET: Brunauer, Emmett and Teller (1938), J. Am. Chem. Soc. 60, 309; consistency rules from Rouquerol et al. (2007), Stud. Surf. Sci. Catal. 160, 49, and Thommes et al. (2015), Pure Appl. Chem. 87, 1051 (IUPAC). t-plot: de Boer et al. (1966), J. Catal. 4, 319; Harkins and Jura (1944). Dubinin-Radushkevich: Dubinin (1960), Chem. Rev. 60, 235. BJH: Barrett, Joyner and Halenda (1951), J. Am. Chem. Soc. 73, 373. Liquid-phase models: Langmuir (1918), Freundlich (1906), Temkin and Pyzhev (1940), Sips (1948). Checked against numpy and scipy; example data are made up."
 flow:

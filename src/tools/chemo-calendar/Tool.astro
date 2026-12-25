@@ -1,0 +1,135 @@
+---
+// #T2234 Chemotherapy cycle calendar: treatment days, blood tests and low-count windows for every cycle, with an .ics file.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cc">
+  <div class="ax-card">
+    <h2>Your treatment plan</h2>
+    <p class="ax-help" style="margin-top:0">Copy these from the plan your cancer team gave you. This page only works out dates; it never suggests a drug, dose or schedule.</p>
+    <div class="ax-grid">
+      <label>Treatment name <input class="cc-name" value="Chemotherapy" maxlength="60" /></label>
+      <label>First day of cycle 1 <input class="cc-start" type="date" /></label>
+      <label>Days in each cycle <input class="cc-len" inputmode="numeric" value="21" /></label>
+      <label>Number of cycles <input class="cc-n" inputmode="numeric" value="6" /></label>
+      <label>Treatment on day(s) <input class="cc-days" value="1" placeholder="e.g. 1, 8" /></label>
+      <label>Blood test, days before each cycle <select class="cc-blood"><option value="0">No reminder</option><option value="1" selected>1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option></select></label>
+    </div>
+    <label class="ax-check" style="margin-top:10px"><input type="checkbox" class="cc-low" checked /> Mark when blood counts are usually lowest, from day <input class="cc-lo1" inputmode="numeric" value="7" style="width:4em" /> to day <input class="cc-lo2" inputmode="numeric" value="14" style="width:4em" /></label>
+    <p class="ax-help">For many chemotherapy plans the lowest point (nadir) is around days 7 to 14; ask your team for yours. Infection risk is highest then.</p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Other reminders, one per line <textarea class="cc-extra" rows="3" placeholder="2: growth factor injection&#10;3: anti-sickness tablets end"></textarea></label>
+      <label>Delayed cycles, one per line <textarea class="cc-delay" rows="3" placeholder="3: 7  (cycle 3 delayed by 7 days)"></textarea></label>
+    </div>
+    <p class="ax-help">Write "day: what" for reminders, and "cycle: days" for a delay. A delay moves that cycle and every later one.</p>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="cc-keep" /> Remember my plan on this device</label>
+      <button type="button" class="btn secondary small cc-forget">Clear remembered plan</button>
+    </div>
+    <p class="ax-err cc-err" hidden></p>
+  </div>
+
+  <div class="ax-card cc-out" hidden>
+    <h2>Dates</h2>
+    <p class="ax-big cc-big" aria-live="polite"></p>
+    <p class="cc-plain"></p>
+    <div class="cc-month">
+      <div class="ax-row"><button type="button" class="btn secondary small cc-prev" aria-label="Previous month">‹</button><strong class="cc-mname"></strong><button type="button" class="btn secondary small cc-next" aria-label="Next month">›</button></div>
+      <div class="cc-grid" role="grid"></div>
+      <div class="ax-legend"><span><i class="k-treat"></i>treatment</span><span><i class="k-blood"></i>blood test</span><span><i class="k-low"></i>low counts</span><span><i class="k-extra"></i>reminder</span></div>
+    </div>
+    <div class="ax-scroll" style="margin-top:12px"><table class="cc-tab"></table></div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small cc-ics">Add to my calendar (.ics)</button></div>
+    <p class="ax-help">The calendar file opens in Google Calendar, Apple Calendar or Outlook, with a reminder the day before each treatment and blood test. It is made on your device.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cc .cc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 8px; font-size: 13px; }
+  .cc .cc-grid .h { font-weight: 600; color: var(--muted); text-align: center; padding: 2px 0; }
+  .cc .cc-grid .d { min-height: 40px; border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; position: relative; }
+  .cc .cc-grid .d.x { visibility: hidden; }
+  .cc .cc-grid .d.low { background: var(--warn-soft); }
+  .cc .cc-grid .d b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 2px; }
+  .cc .k-treat, .cc .cc-grid b.treat { background: var(--accent); }
+  .cc .k-blood, .cc .cc-grid b.blood { background: #D55E00; }
+  .cc .k-low { background: var(--warn-soft); border: 1px solid var(--warn); }
+  .cc .k-extra, .cc .cc-grid b.extra { background: #009E73; }
+  .cc table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+  .cc th, .cc td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+</style>
+
+<script>
+  import { num } from '../../lib/sci/num';
+  import { schedule, parseDays, parseExtras, parseDelays, planIcs, validDate, type Ev } from '../../lib/health/chemo';
+  import { save, wireDownloads, type Section } from '../../lib/report';
+
+  const KEY = 'fibub-chemo-plan-v1';
+  const root = document.querySelector<HTMLElement>('.cc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const fields = ['.cc-name', '.cc-start', '.cc-len', '.cc-n', '.cc-days', '.cc-blood', '.cc-lo1', '.cc-lo2', '.cc-extra', '.cc-delay'];
+  let events: Ev[] = [], month = '', report: Section[] = [];
+  const fmt = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const today = new Date(); const pad = (n: number) => String(n).padStart(2, '0');
+  q<HTMLInputElement>('.cc-start').value = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  try { const s = localStorage.getItem(KEY); if (s) { const v = JSON.parse(s); fields.forEach((f) => { if (typeof v[f] === 'string') q<HTMLInputElement>(f).value = v[f]; }); q<HTMLInputElement>('.cc-low').checked = v.low !== false; q<HTMLInputElement>('.cc-keep').checked = true; } } catch {}
+  const keep = () => { if (!q<HTMLInputElement>('.cc-keep').checked) return; const v: Record<string, unknown> = { low: q<HTMLInputElement>('.cc-low').checked }; fields.forEach((f) => (v[f] = q<HTMLInputElement>(f).value)); try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+
+  function drawMonth() {
+    const [y, m] = month.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    q('.cc-mname').textContent = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const g = q('.cc-grid'); g.replaceChildren();
+    for (const h of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) { const e = document.createElement('div'); e.className = 'h'; e.textContent = h; g.append(e); }
+    const lead = (first.getUTCDay() + 6) % 7;
+    for (let i = 0; i < lead; i++) { const e = document.createElement('div'); e.className = 'd x'; g.append(e); }
+    const lows = events.filter((e) => e.kind === 'low');
+    for (let d = 1; d <= days; d++) {
+      const iso = `${y}-${pad(m)}-${pad(d)}`, e = document.createElement('div'); e.className = 'd'; e.textContent = String(d); e.setAttribute('role', 'gridcell');
+      const lab: string[] = [];
+      for (const ev of events.filter((x) => x.date === iso && x.kind !== 'low')) { const b = document.createElement('b'); b.className = ev.kind; e.append(b); lab.push(ev.label); }
+      if (lows.some((l) => { const end = l.label.match(/until (\d{4}-\d{2}-\d{2})/)?.[1] ?? l.date; return iso >= l.date && iso <= end; })) { e.classList.add('low'); lab.push('low blood counts likely'); }
+      e.title = lab.join('; '); if (lab.length) e.setAttribute('aria-label', `${d}: ${lab.join('; ')}`);
+      g.append(e);
+    }
+  }
+  function calc() {
+    const err = q('.cc-err');
+    try {
+      const start = q<HTMLInputElement>('.cc-start').value, len = num(q<HTMLInputElement>('.cc-len').value), n = num(q<HTMLInputElement>('.cc-n').value);
+      if (!validDate(start)) throw new Error('Choose the first day of cycle 1.');
+      if (!(Number.isInteger(len) && len >= 1 && len <= 120)) throw new Error('Days in each cycle must be a whole number from 1 to 120.');
+      if (!(Number.isInteger(n) && n >= 1 && n <= 60)) throw new Error('Number of cycles must be from 1 to 60.');
+      const days = parseDays(q<HTMLInputElement>('.cc-days').value);
+      if (!days.length || days.some((d) => d > len)) throw new Error(`Treatment days must be numbers from 1 to ${len}, such as "1" or "1, 8".`);
+      const lo1 = num(q<HTMLInputElement>('.cc-lo1').value), lo2 = num(q<HTMLInputElement>('.cc-lo2').value), lowOn = q<HTMLInputElement>('.cc-low').checked;
+      if (lowOn && !(lo1 >= 1 && lo2 >= lo1 && lo2 <= len)) throw new Error('The low-count window needs a start day and an end day within the cycle.');
+      const name = q<HTMLInputElement>('.cc-name').value.trim();
+      const s = schedule({ name, start, length: len, cycles: n, days, bloodBefore: Number(q<HTMLSelectElement>('.cc-blood').value), low: lowOn ? [lo1, lo2] : null, extras: parseExtras(q<HTMLTextAreaElement>('.cc-extra').value), delays: parseDelays(q<HTMLTextAreaElement>('.cc-delay').value) });
+      events = s.events;
+      q('.cc-big').textContent = `${n} cycles: ${fmt(start)} to ${fmt(s.end)}`;
+      const delayed = s.cycles.filter((c) => c.delay).length;
+      q('.cc-plain').textContent = `${s.events.filter((e) => e.kind === 'treat').length} treatment days over ${Math.round((Date.parse(s.end) - Date.parse(start)) / 864e5) + 1} days${delayed ? `, with ${delayed} delayed cycle${delayed > 1 ? 's' : ''}` : ''}.`;
+      const head = ['Cycle', 'Starts', 'Treatment', 'Blood test', 'Low counts'];
+      const rows = s.cycles.map((c) => [String(c.n) + (c.delay ? ` (+${c.delay} d)` : ''), fmt(c.start), c.treat.map(fmt).join(', '), c.blood ? fmt(c.blood) : '–', c.low ? `${fmt(c.low[0])} to ${fmt(c.low[1])}` : '–']);
+      const t = q<HTMLTableElement>('.cc-tab'); t.replaceChildren();
+      const hr = t.createTHead().insertRow(); head.forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+      const tb = t.createTBody(); rows.forEach((r) => { const tr = tb.insertRow(); r.forEach((x) => (tr.insertCell().textContent = x)); });
+      if (!month || month < start.slice(0, 7) || month > s.end.slice(0, 7)) month = start.slice(0, 7);
+      drawMonth();
+      report = [{ title: `${name || 'Treatment'}: ${q('.cc-big').textContent}`, text: [q('.cc-plain').textContent!], table: { head, rows } }];
+      keep();
+      err.hidden = true; q('.cc-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.cc-out').hidden = true; report = []; }
+  }
+  const step = (k: number) => { const [y, m] = month.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + k, 1)); month = d.toISOString().slice(0, 7); drawMonth(); };
+  q('.cc-prev').addEventListener('click', () => step(-1)); q('.cc-next').addEventListener('click', () => step(1));
+  q('.cc-ics').addEventListener('click', () => save(new TextEncoder().encode(planIcs(events)), 'treatment-calendar.ics', 'text/calendar'));
+  q('.cc-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.cc-keep').checked) keep(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.cc-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.cc-keep').checked = false; });
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 250); });
+  root.addEventListener('change', (e) => { if ((e.target as HTMLElement).matches('select, input[type=checkbox], input[type=date]')) calc(); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Treatment calendar', file: 'treatment-calendar', sections: report }));
+</script>

@@ -1,0 +1,174 @@
+---
+// #T2117 Bethe ansatz: Lieb-Liniger Bose gas, Yang-Gaudin fermions and the XXZ chain, solved exactly.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ba">
+  <div class="ax-card">
+    <label>Try an example
+      <select class="ba-ex" aria-label="Example"></select>
+    </label>
+    <div class="ax-grid ba-ctl">
+      <label>Model
+        <select class="ba-model"><option value="ll">Lieb-Liniger Bose gas</option><option value="yg">Yang-Gaudin fermions</option><option value="xxz">XXZ spin chain</option></select>
+      </label>
+      <label class="ba-l-gamma">Interaction gamma = c / n <input class="ba-gamma" type="number" min="0.01" max="200" step="any" value="1" inputmode="decimal" /></label>
+      <label class="ba-l-sign">Sign of the interaction
+        <select class="ba-sign"><option value="repulsive">Repulsive</option><option value="attractive">Attractive</option></select>
+      </label>
+      <label class="ba-l-n">Chain length N <input class="ba-N" type="number" min="3" max="400" step="1" value="12" inputmode="numeric" /></label>
+      <label class="ba-l-M">Magnons M (down spins) <input class="ba-M" type="number" min="0" max="200" step="1" value="2" inputmode="numeric" /></label>
+      <label class="ba-l-delta">Anisotropy Delta <input class="ba-delta" type="number" min="-0.99" max="20" step="any" value="0.5" inputmode="decimal" /></label>
+      <label class="ba-l-mode">What to solve
+        <select class="ba-mode"><option value="all">All states (M up to 3)</option><option value="ground">The ground state of M magnons</option><option value="mine">My quantum numbers</option></select>
+      </label>
+      <label class="ba-l-I">Quantum numbers I <input class="ba-I" type="text" value="" placeholder="e.g. -0.5, 0.5" /></label>
+    </div>
+    <p class="ba-units ax-help"></p>
+    <p class="ax-err ba-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <p class="ba-note"></p>
+    <dl class="ax-facts ba-facts"></dl>
+    <div class="ax-scroll ba-tw" hidden><table class="ba-tab"></table></div>
+    <p class="ax-help ba-help"></p>
+    <canvas class="ba-c1 ax-fig" role="img" aria-label="Distribution" style="margin-top:12px"></canvas>
+    <canvas class="ba-c2 ax-fig" role="img" aria-label="Energy against coupling" style="margin-top:12px"></canvas>
+    <div class="dl">
+      <span class="dl-l">Download</span>
+      <button type="button" class="btn secondary ba-png">PNG</button>
+      <button type="button" class="btn secondary ba-svg">SVG</button>
+      <button type="button" class="btn secondary ba-csv">CSV</button>
+      <button type="button" class="btn secondary ba-copy">Copy result</button>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .ba label { font-weight: 600; }
+  .ba-note { margin: 0 0 12px; font-size: 15px; }
+  .ba-tab th, .ba-tab td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .ba-tab th:first-child, .ba-tab td:first-child { text-align: left; }
+  .ba-ok { color: var(--good); font-weight: 600; } .ba-no { color: var(--muted); }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/bethe-ansatz';
+  import { chartFigure, chartPdf, svgPainter, drawChart, OKABE_ITO, type Chart } from '../../lib/sci/plot';
+  import { paint, save, LIGHT } from '../../lib/report';
+  import { csv, sig } from '../../lib/sci/num';
+
+  type Model = 'll' | 'yg' | 'xxz'; type Mode = 'all' | 'ground' | 'mine';
+  type Ex = { id: string; label: string; model: Model; gamma?: number; sign?: string; N?: number; M?: number; delta?: number; mode?: Mode; I?: string; note: string };
+  const EX: Ex[] = [
+    { id: 'll1', label: 'Lieb-Liniger at gamma = 1', model: 'll', gamma: 1, note: 'Bosons with a contact interaction. gamma = c / n compares the interaction with the density: small is weak and mean-field-like, large behaves like free fermions. Lieb solved it exactly in 1963; this is his equation solved on a grid.' },
+    { id: 'llweak', label: 'Weak coupling, gamma = 0.1 (Bogoliubov)', model: 'll', gamma: 0.1, note: 'Weak interaction: the rapidity distribution is a semicircle (the Bogoliubov result) and e(gamma) follows gamma - 4 gamma^(3/2) / 3 pi.' },
+    { id: 'lltonks', label: 'Strong coupling, gamma = 50 (Tonks-Girardeau)', model: 'll', gamma: 50, note: 'Strong repulsion: the bosons cannot pass each other, and the rapidities fill a flat Fermi sea like free fermions. The energy tends to pi squared over 3.' },
+    { id: 'xxz2', label: 'XXZ chain, 2 magnons on 12 sites, Delta = 0.5', model: 'xxz', N: 12, M: 2, delta: 0.5, mode: 'all', note: 'Two flipped spins on a ring of 12 spins. Every Bethe state with real momenta is solved and its energy looked up in the exact diagonalisation of the same sector (the remaining states are bound pairs, which have complex momenta).' },
+    { id: 'heis', label: 'Heisenberg chain ground state (Delta = 1), 40 sites', model: 'xxz', N: 40, M: 20, delta: 1, mode: 'ground', note: 'The ground state of the antiferromagnetic Heisenberg ring from the Bethe equations with 20 magnons. The energy per site tends to 1/4 - ln 2 = -0.4431 as the ring grows (Hulthen 1938).' },
+    { id: 'xx', label: 'XX chain (Delta = 0): free fermions', model: 'xxz', N: 12, M: 6, delta: 0, mode: 'ground', note: 'At Delta = 0 the Bethe equations decouple into free fermions, and the ground-state energy per site tends to -1/pi.' },
+    { id: 'gapped', label: 'Gapped chain, Delta = 2', model: 'xxz', N: 16, M: 8, delta: 2, mode: 'ground', note: 'Above Delta = 1 the chain has a gap (a Neel-like ground state). The Bethe equations use trigonometric functions of the rapidity; the exact limit formula for this side is not shown.' },
+    { id: 'ygr', label: 'Yang-Gaudin fermions, repulsive, gamma = 2', model: 'yg', gamma: 2, sign: 'repulsive', note: 'Spin-1/2 fermions with equal numbers of up and down spins and a contact interaction (Yang 1967, Gaudin 1967). Strong repulsion makes the energy tend to the Tonks value pi squared over 3 minus a correction 4 ln 2 / gamma.' },
+    { id: 'yga', label: 'Yang-Gaudin fermions, attractive, gamma = 1', model: 'yg', gamma: 1, sign: 'attractive', note: 'Attractive fermions form pairs with a binding energy of c squared over 2 each; the pairs move like a gas of hard-core particles that interact weakly.' },
+  ];
+  const q$ = <T extends Element>(s: string) => document.querySelector<T>(`.ba ${s}`)!;
+  const exSel = q$<HTMLSelectElement>('.ba-ex'); EX.forEach((e) => exSel.add(new Option(e.label, e.id)));
+  const modelSel = q$<HTMLSelectElement>('.ba-model'), gIn = q$<HTMLInputElement>('.ba-gamma'), signSel = q$<HTMLSelectElement>('.ba-sign'), NIn = q$<HTMLInputElement>('.ba-N'), MIn = q$<HTMLInputElement>('.ba-M'), dIn = q$<HTMLInputElement>('.ba-delta'), modeSel = q$<HTMLSelectElement>('.ba-mode'), IIn = q$<HTMLInputElement>('.ba-I');
+  const c1 = q$<HTMLCanvasElement>('.ba-c1'), c2 = q$<HTMLCanvasElement>('.ba-c2');
+  const f4 = (v: number) => (Math.abs(v) < 5e-12 ? '0' : sig(v, 5));
+  let figs: { c1: Omit<Chart, 'w' | 'h'>; c2: Omit<Chart, 'w' | 'h'>; alt1: string; alt2: string } | null = null, csvText = '', copyText = '', ex = EX[0];
+  const setErr = (m: string) => { const e = q$<HTMLElement>('.ba-err'); e.textContent = m; e.hidden = !m; };
+  const num = (el: HTMLInputElement, d: number) => { const v = Number(el.value); return el.value.trim() !== '' && Number.isFinite(v) ? v : d; };
+
+  function layout() {
+    const m = modelSel.value as Model, show = (s: string, on: boolean) => { q$<HTMLElement>(s).hidden = !on; };
+    show('.ba-l-gamma', m !== 'xxz'); show('.ba-l-sign', m === 'yg'); for (const s of ['.ba-l-n', '.ba-l-M', '.ba-l-delta', '.ba-l-mode']) show(s, m === 'xxz'); show('.ba-l-I', m === 'xxz' && modeSel.value === 'mine');
+    q$<HTMLElement>('.ba-units').textContent = m === 'xxz' ? 'Energies are in units of J, with H = J sum [SxSx + SySy + Delta (SzSz - 1/4)] on a ring, so the all-up state has energy 0 and each magnon adds cos k - Delta.' : 'Units: hbar = 2m = 1, with H = - sum d^2/dx^2 + 2c sum delta(x_i - x_j). Energies per length are in units of (hbar^2 / 2m) n^3 where n is the density.';
+  }
+
+  function chartPair(c1o: Omit<Chart, 'w' | 'h'>, c2o: Omit<Chart, 'w' | 'h'>, a1: string, a2: string) { figs = { c1: c1o, c2: c2o, alt1: a1, alt2: a2 }; redraw(); }
+  function redraw() { if (!figs) return; paint(c1, chartFigure({ ...figs.c1, w: 560, h: 340, font: 13 }, figs.alt1)); paint(c2, chartFigure({ ...figs.c2, w: 560, h: 340, font: 13 }, figs.alt2)); }
+
+  function runLL() {
+    const g = num(gIn, 1); if (!(g >= 0.01 && g <= 200)) throw new Error('Choose gamma between 0.01 and 200.');
+    const s = B.liebLiniger(g), I0 = s.g.reduce((a, v, i) => a + v * s.w[i], 0), dist = B.llDistribution(s, 161);
+    const xs = dist.x.map((x) => x / (Math.PI * I0)), ys = dist.g.map((v) => 2 * Math.PI * v);
+    const p = B.llPhysical(1, g);
+    q$('.ba-facts').innerHTML = [['e(gamma)', f4(s.e), 'energy per particle over n squared'], ['Tonks limit', f4(Math.PI ** 2 / 3), 'gamma to infinity'], ['Bogoliubov', g < 2 ? f4(B.bogoliubovE(g)) : 'n/a', 'weak-coupling series'], ['Chemical potential', f4(p.mu), 'at n = 1, c = gamma'], ['Sound speed', f4(p.soundVelocity), 'at n = 1; Tonks gives 2 pi'], ['Lieb parameter', f4(s.lambda), 'c over the largest rapidity']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    q$('.ba-help').textContent = `At gamma = ${f4(g)} the ground-state energy is E/L = ${f4(s.e)} n^3 (hbar^2/2m). The first plot is the rapidity (quasi-momentum) distribution in units of the Fermi momentum pi n; free fermions give a flat box of height 1.`;
+    q$<HTMLElement>('.ba-tw').hidden = true;
+    const xsC: number[] = [], eC: number[] = []; for (let i = 0; i < 40; i++) { const lam = Math.exp(Math.log(0.02) + (i * (Math.log(2000) - Math.log(0.02))) / 39), r = B.liebLambda(lam); if (r.gamma > 0.01 && r.gamma < 400) { xsC.push(r.gamma); eC.push(r.e); } }
+    const gg = Array.from({ length: 30 }, (_, i) => 0.01 * Math.pow(10000, i / 29));
+    const chartA: Omit<Chart, 'w' | 'h'> = { series: [{ name: `gamma = ${f4(g)}`, x: xs, y: ys, mode: 'line', width: 2.4 }, { name: 'free fermions (Tonks)', x: [-1, -1, 1, 1], y: [0, 1, 1, 0], mode: 'line', dash: [6, 4], color: '#888' }], xLabel: 'rapidity k / (pi n)', yLabel: '2 pi rho(k)', title: 'Ground-state rapidity distribution', legend: 'below' };
+    const chartB: Omit<Chart, 'w' | 'h'> = { series: [{ name: 'exact e(gamma)', x: xsC, y: eC, mode: 'line', width: 2.4 }, { name: 'Tonks limit pi^2/3', x: [0.01, 400], y: [Math.PI ** 2 / 3, Math.PI ** 2 / 3], mode: 'line', dash: [6, 4], color: '#009E73' }, { name: 'Bogoliubov', x: gg.filter((v) => v < 3), y: gg.filter((v) => v < 3).map(B.bogoliubovE), mode: 'line', dash: [2, 3], color: '#D55E00' }, { name: 'this gamma', x: [g], y: [s.e], mode: 'points', marker: 'circle', size: 6, color: '#000' }], xLog: true, yLog: true, xLabel: 'gamma = c / n', yLabel: 'e(gamma)', title: 'Lieb-Liniger energy', legend: 'below', xMin: 0.01, xMax: 400 };
+    chartPair(chartA, chartB, 'Rapidity distribution of the Lieb-Liniger ground state', 'Energy e(gamma) of the Lieb-Liniger gas between the Bogoliubov and Tonks limits');
+    csvText = csv([['k_over_pi_n', 'two_pi_rho'], ...xs.map((x, i) => [x, ys[i]])]); copyText = `Lieb-Liniger gamma = ${g}: e = ${f4(s.e)} (Tonks limit ${f4(Math.PI ** 2 / 3)})`;
+  }
+
+  function runYG() {
+    const g = num(gIn, 2), kind = signSel.value as 'repulsive' | 'attractive'; if (!(g >= 0.05 && g <= 100)) throw new Error('Choose gamma between 0.05 and 100.');
+    const s = B.yangGaudin(g, kind), rep = kind === 'repulsive';
+    q$('.ba-facts').innerHTML = [['Energy e', f4(s.e), rep ? 'E / (L n^3)' : 'E / (L n^3), pair binding included'], rep ? ['Strong coupling', f4((Math.PI ** 2 / 3) * (1 - (4 * Math.LN2) / g)), 'pi^2/3 (1 - 4 ln2 / gamma)'] : ['Without binding', f4(s.eNoBinding), 'adds back c^2 n / 4'], ['Free fermions', f4(Math.PI ** 2 / 12), 'gamma = 0, two spins'], ['Fermi point', f4(s.Q), rep ? 'largest k in units of c' : 'largest pair rapidity in units of c'], ['Weak coupling', f4(Math.PI ** 2 / 12 + (rep ? 1 : -1) * g / 2), 'pi^2/12 +- gamma/2 (mean field)']].map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    q$('.ba-help').textContent = rep ? 'Repulsive balanced gas: all spin rapidities fill the line and the charge rapidities k fill [-Q, Q]. The curve is the density of those k.' : 'Attractive balanced gas: every up-spin pairs with a down-spin. The curve is the density of pair rapidities. The energy includes the binding energy of each pair.';
+    q$<HTMLElement>('.ba-tw').hidden = true;
+    const xs = Array.from(s.x), ys = Array.from(s.f).map((v) => 2 * Math.PI * v / (rep ? 1 : 2));
+    const curve = (kind2: 'repulsive' | 'attractive') => { const x: number[] = [], y: number[] = []; for (let i = 0; i < 28; i++) { const Q = Math.exp(Math.log(kind2 === 'repulsive' ? 0.05 : 0.15) + (i * (Math.log(40) - Math.log(kind2 === 'repulsive' ? 0.05 : 0.15))) / 27), r = B.ygAt(Q, kind2); if (r.gamma > 0.05 && r.gamma < 100) { x.push(r.gamma); y.push(kind2 === 'repulsive' ? r.e : r.eNoBinding); } } return { x, y }; };
+    const cr = curve('repulsive'), ca = curve('attractive');
+    chartPair({ series: [{ name: rep ? 'charge rapidities k' : 'pair rapidities', x: xs, y: ys, mode: 'line', width: 2.4 }], xLabel: rep ? 'k / c' : 'Lambda / |c|', yLabel: rep ? '2 pi rho(k)' : '2 pi sigma(Lambda) / 2', title: 'Rapidity distribution', legend: 'none' },
+      { series: [{ name: 'repulsive', x: cr.x, y: cr.y, mode: 'line', width: 2.2 }, { name: 'attractive (binding removed)', x: ca.x, y: ca.y, mode: 'line', width: 2.2 }, { name: 'free fermions', x: [0.05, 100], y: [Math.PI ** 2 / 12, Math.PI ** 2 / 12], mode: 'line', dash: [4, 3], color: '#888' }, { name: 'Tonks value pi^2/3', x: [0.05, 100], y: [Math.PI ** 2 / 3, Math.PI ** 2 / 3], mode: 'line', dash: [6, 4], color: '#009E73' }, { name: 'this gamma', x: [g], y: [rep ? s.e : s.eNoBinding], mode: 'points', marker: 'circle', size: 6, color: '#000' }], xLog: true, xLabel: 'gamma = |c| / n', yLabel: 'e(gamma)', title: 'Energy of the balanced gas', legend: 'below' },
+      'Rapidity distribution of the Yang-Gaudin ground state', 'Energy of the Yang-Gaudin gas against coupling for both signs');
+    csvText = csv([['rapidity', 'two_pi_density'], ...xs.map((x, i) => [x, ys[i]])]); copyText = `Yang-Gaudin ${kind} gamma = ${g}: e = ${f4(s.e)}`;
+  }
+
+  function parseI(t: string): number[] { const v = t.split(/[\s,;]+/).filter(Boolean).map(Number); if (!v.length || v.some((x) => !Number.isFinite(x))) throw new Error('Quantum numbers: type numbers separated by commas, such as -0.5, 0.5.'); return v; }
+  function runXXZ() {
+    const N = Math.round(num(NIn, 12)), M = Math.round(num(MIn, 2)), d = num(dIn, 0.5), mode = modeSel.value as Mode;
+    if (!(N >= 3 && N <= 400)) throw new Error('The chain length N must be between 3 and 400.');
+    if (!(M >= 1 && M <= N / 2)) throw new Error('Choose 1 to N/2 magnons (more than half is the same by flipping all spins).');
+    if (!(d > -1 && d <= 20)) throw new Error('Delta must be greater than -1 (and at most 20).');
+    let states: B.BetheState[] = [];
+    if (mode === 'all') { if (M > 3) throw new Error('Listing every state works for up to 3 magnons. Use "ground state" for more.'); states = B.enumerateStates(N, M, d); }
+    else if (mode === 'ground') { const s = M * 2 === N ? B.xxzGround(N, d).state : B.betheState(N, d, B.groundI(M, N)); if (!s) throw new Error('The Bethe equations did not converge for these numbers.'); states = [s]; }
+    else { const I = parseI(IIn.value); if (I.length !== M) throw new Error(`Give exactly ${M} quantum numbers (one per magnon).`); const half = (N - M) % 2 === 0; if (I.some((x) => Math.abs(x - Math.round(x - (half ? 0.5 : 0)) - (half ? 0.5 : 0)) > 1e-9)) throw new Error(half ? 'For this N and M the quantum numbers must be half-odd integers (0.5, 1.5, ...).' : 'For this N and M the quantum numbers must be integers.'); if (new Set(I).size !== M) throw new Error('The quantum numbers must be different from each other.'); const s = B.betheState(N, d, I); if (!s) throw new Error('No real-rapidity solution for these quantum numbers (the state is probably a bound pair or outside the allowed range).'); states = [s]; }
+    if (!states.length) throw new Error('No states with real momenta found for these numbers.');
+    let ed: number[] | null = null, edNote = '';
+    try { if (N <= 22) ed = B.xxzED(N, M, d); else edNote = 'Exact diagonalisation is skipped for chains longer than 22 sites.'; } catch (e) { edNote = (e as Error).message; }
+    const sector = ed ? ed.length : 0; let matched = 0;
+    let h = '<thead><tr><th>#</th><th>I</th><th>momenta k / pi</th><th>energy E / J</th><th>total K / 2pi</th><th>in exact diag.</th></tr></thead><tbody>'; const rows: (string | number)[][] = [['I', 'k_over_pi', 'energy', 'K_over_2pi', 'in_ED']];
+    states.slice(0, 60).forEach((s, i) => { const hit = ed ? ed.some((e) => Math.abs(e - s.E) < 1e-7) : null; if (hit) matched++; h += `<tr><td>${i + 1}</td><td>${s.I.join(', ')}</td><td>${s.k.map((k) => f4(k / Math.PI)).join(', ')}</td><td>${f4(s.E)}</td><td>${f4(s.K / (2 * Math.PI))}</td><td class="${hit ? 'ba-ok' : 'ba-no'}">${hit === null ? 'skipped' : hit ? 'yes' : 'no'}</td></tr>`; rows.push([s.I.join(' '), s.k.map((k) => (k / Math.PI).toFixed(8)).join(' '), s.E, s.K / (2 * Math.PI), hit === null ? '' : hit ? 'yes' : 'no']); });
+    q$<HTMLElement>('.ba-tab').innerHTML = h + '</tbody>'; q$<HTMLElement>('.ba-tw').hidden = false;
+    const facts: [string, string, string][] = [['States solved', String(states.length), mode === 'all' ? `real-momentum states out of ${sector || 'a larger'} in the sector` : 'one state'], ['Lowest energy', f4(states[0].E), 'in units of J, all-up state = 0']];
+    if (ed) facts.push(['Agree with exact diag.', `${Math.min(matched, 60)} of ${Math.min(states.length, 60)}`, `sector of ${sector} states; ground state ${f4(ed[0])}`]);
+    if (mode === 'ground' && 2 * M === N) { try { const lim = N <= 200 ? B.xxzLimit(N, d) : NaN; facts.push(['Energy per site, ground state', f4(states[0].E / N), `S.S convention (Delta/4 added): ${f4(states[0].E / N + d / 4)}`]); if (Number.isFinite(lim)) facts.push(['Extrapolated N to infinity', f4(lim + d / 4), d <= 1 ? `exact (Yang-Yang): ${f4(B.yangYangSS(d))}` : 'S.S convention']); } catch { /* ignore */ } }
+    q$('.ba-facts').innerHTML = facts.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    q$('.ba-help').textContent = (edNote ? edNote + ' ' : '') + (mode === 'all' ? 'States that are not listed have bound pairs of magnons with complex momenta (strings), which this page does not solve. Momenta k are the magnons\' wave numbers; total momentum K is their sum.' : 'k is the magnon wave number; each one adds J (cos k - Delta) to the energy. I are the Bethe quantum numbers.');
+    // plots: dispersion with the magnons, and ground-state energy per site against Delta
+    const kk = Array.from({ length: 121 }, (_, i) => (i * 2) / 120), disp = kk.map((k) => Math.cos(Math.PI * k) - d), sel = states[0];
+    const ds: number[] = [], e0: number[] = [], exact: number[] = [], ed2: number[] = [], ex2: number[] = [];
+    for (let i = 0; i <= 28; i++) { const dd = -0.95 + (i * 2.95) / 28; try { const r = B.xxzGround(20, dd); ds.push(dd); e0.push(r.perSiteSS); } catch { /* skip */ } if (dd <= 1) { ex2.push(dd); exact.push(B.yangYangSS(dd)); } }
+    void ed2;
+    chartPair({ series: [{ name: 'one magnon: cos k - Delta', x: kk, y: disp, mode: 'line', width: 2 }, { name: 'magnons of the lowest state', x: sel.k.map((k) => k / Math.PI), y: sel.k.map((k) => Math.cos(k) - d), mode: 'points', marker: 'circle', size: 6, color: '#D55E00' }], xLabel: 'k / pi', yLabel: 'energy of one magnon (J)', title: 'Magnon dispersion and the state found', legend: 'below' },
+      { series: [{ name: 'Bethe, N = 20 (E0/N + Delta/4)', x: ds, y: e0, mode: 'both', marker: 'circle', size: 3 }, { name: 'infinite chain (Yang-Yang), Delta up to 1', x: ex2, y: exact, mode: 'line', dash: [6, 4], color: '#009E73' }, { name: 'this Delta', x: [d], y: [(() => { try { return B.xxzGround(20, d).perSiteSS; } catch { return NaN; } })()].filter(Number.isFinite), mode: 'points', marker: 'diamond', size: 7, color: '#000' }], xLabel: 'Delta', yLabel: 'ground-state energy per site (S.S convention)', title: 'Ground-state energy against anisotropy', legend: 'below' },
+      'Magnon dispersion with the Bethe state marked', 'Ground-state energy per site of the XXZ chain against Delta');
+    csvText = csv(rows); copyText = `XXZ N=${N}, M=${M}, Delta=${d}: lowest state E = ${f4(states[0].E)} J, momenta k/pi = ${states[0].k.map((k) => f4(k / Math.PI)).join(', ')}`;
+  }
+  function run() {
+    layout(); setErr('');
+    try { const m = modelSel.value as Model; if (m === 'll') runLL(); else if (m === 'yg') runYG(); else runXXZ(); }
+    catch (e) { setErr((e as Error).message); q$('.ba-facts').innerHTML = ''; q$<HTMLElement>('.ba-tw').hidden = true; q$('.ba-help').textContent = ''; }
+  }
+  function apply(id: string) {
+    ex = EX.find((e) => e.id === id)!; exSel.value = id; modelSel.value = ex.model; if (ex.gamma !== undefined) gIn.value = String(ex.gamma); signSel.value = ex.sign ?? 'repulsive'; if (ex.N !== undefined) NIn.value = String(ex.N); if (ex.M !== undefined) MIn.value = String(ex.M); if (ex.delta !== undefined) dIn.value = String(ex.delta); modeSel.value = ex.mode ?? 'all'; IIn.value = ex.I ?? '';
+    q$('.ba-note').textContent = ex.note; run();
+  }
+  exSel.addEventListener('change', () => apply(exSel.value));
+  for (const el of [modelSel, gIn, signSel, NIn, MIn, dIn, modeSel, IIn]) el.addEventListener('input', () => { if (el === modelSel) { const e = EX.find((x) => x.model === modelSel.value)!; q$('.ba-note').textContent = e.note; if (e.model === 'xxz') { NIn.value = String(e.N); MIn.value = String(e.M); dIn.value = String(e.delta); modeSel.value = e.mode!; } else gIn.value = String(e.gamma); } run(); });
+  q$('.ba-png').addEventListener('click', async () => { if (!figs) return; const mk = (c: Omit<Chart, 'w' | 'h'>, alt: string) => chartFigure({ ...c, w: 760, h: 440, font: 15 }, alt); const f1 = mk(figs.c1, figs.alt1), f2 = mk(figs.c2, figs.alt2); const cv = document.createElement('canvas'); cv.width = 760; cv.height = 900; const g = cv.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, 760, 900); g.save(); f1.draw(g, 760, 440, LIGHT); g.translate(0, 450); f2.draw(g, 760, 440, LIGHT); g.restore(); g.fillStyle = '#000'; g.font = '600 13px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText('fibub.com', 750, 893); cv.toBlob((b) => { if (b) save(b, 'bethe-ansatz.png', 'image/png'); }); });
+  q$('.ba-svg').addEventListener('click', () => { if (!figs) return; const P = svgPainter(720, 420); drawChart(P, { ...figs.c2, w: 720, h: 420, colors: OKABE_ITO } as Chart); save(new Blob([P.toString()], { type: 'image/svg+xml' }), 'bethe-ansatz.svg', 'image/svg+xml'); });
+  q$('.ba-csv').addEventListener('click', () => { if (csvText) save(new Blob([csvText], { type: 'text/csv' }), 'bethe-ansatz.csv', 'text/csv'); });
+  q$('.ba-copy').addEventListener('click', () => { navigator.clipboard?.writeText(copyText).catch(() => {}); });
+  void chartPdf; void ex;
+  new ResizeObserver(() => redraw()).observe(c1.parentElement!);
+  new MutationObserver(() => redraw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  apply('ll1');
+</script>

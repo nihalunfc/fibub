@@ -1,0 +1,182 @@
+---
+// #T2212 Superfluid helium: Landau two-fluid model of helium-4 from the phonon-roton spectrum (normal fraction, entropy,
+// second and fourth sound), Landau critical velocity, fountain pressure and quantised vortices.
+// Everything runs in this page; nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax sfh">
+  <div class="ax-card">
+    <h2>Excitations and the two fluids</h2>
+    <div class="ax-grid">
+      <label>Temperature T (K) <input class="sh-t" inputmode="decimal" value="1.2" /></label>
+      <label>Roton gap Δ/k (K) <input class="sh-d" inputmode="decimal" value="8.68" /></label>
+      <label>Roton momentum p₀/ħ (1/Å) <input class="sh-p" inputmode="decimal" value="1.91" /></label>
+      <label>Roton mass μ (in m₄) <input class="sh-mu" inputmode="decimal" value="0.16" /></label>
+      <label>First sound u₁ (m/s) <input class="sh-c" inputmode="decimal" value="238.2" /></label>
+      <label>Density ρ (kg/m³) <input class="sh-rho" inputmode="decimal" value="145.1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sh-reset">Back to helium-4 at vapour pressure</button></div>
+    <p class="ax-help">Landau's picture: below the lambda point helium-4 is a superfluid carrying a gas of excitations, phonons (sound quanta, ε = u₁p) and rotons (ε = Δ + (p − p₀)²/2μ). The excitations make up the normal fluid; the rest flows without friction. Defaults: Δ, p₀ and μ near 1.1 K from Brooks and Donnelly (1977); u₁ and ρ at low temperature from Donnelly and Barenghi (1998).</p>
+    <p class="ax-err sh-err" hidden></p>
+    <p class="ax-help sh-warn" hidden></p>
+    <dl class="ax-facts sh-facts"></dl>
+    <canvas class="ax-fig sh-f1"></canvas>
+    <p class="ax-help">The excitation spectrum: phonon line, roton parabola and measured points (dots, Donnelly and Barenghi 1998). The dashed line through the origin touches the roton branch; its slope is the Landau critical velocity, the slowest flow that can create an excitation.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small sh-copy">Copy result</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Normal fraction and second sound against temperature</h2>
+    <canvas class="ax-fig sh-f2"></canvas>
+    <p class="ax-help">Normal fluid fraction ρn/ρ (log scale): phonons dominate below about 0.6 K, rotons above. Dots: measured values. The model is good to about 1.2 K and falls below the data closer to the lambda point (2.1768 K), where the roton gap shrinks and the excitations stop being a dilute gas.</p>
+    <canvas class="ax-fig sh-f3"></canvas>
+    <p class="ax-help">Second sound is a temperature (entropy) wave in which superfluid and normal fluid move against each other: u₂² = (ρs/ρn) T s²/c. At low T it tends to u₁/√3 for a phonon gas. Dots: measured.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small sh-csv1">Download table against T (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Fountain effect</h2>
+    <div class="ax-grid">
+      <label>Temperature rise ΔT (mK) <input class="sh-dt" inputmode="decimal" value="10" /></label>
+    </div>
+    <dl class="ax-facts sh-ffacts"></dl>
+    <p class="ax-help">Warm one side of a superleak (a fine powder only the superfluid can pass) and superfluid flows towards the heat, building up the pressure ΔP = ∫ ρ s dT (London). It can push a jet of helium out of a tube: the fountain.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Quantised vortices</h2>
+    <div class="ax-grid">
+      <label>Core radius a₀ (Å) <input class="sh-a" inputmode="decimal" value="1.38" /></label>
+      <label>Ring radius R (µm) <input class="sh-r" inputmode="decimal" value="1" /></label>
+      <label>Core model <select class="sh-core"><option value="hollow">hollow core</option><option value="solid">rotating solid core</option></select></label>
+      <label>Channel width d (µm) <input class="sh-w" inputmode="decimal" value="1" /></label>
+      <label>Rotation Ω (rad/s) <input class="sh-om" inputmode="decimal" value="1" /></label>
+      <label>Bucket radius (cm) <input class="sh-br" inputmode="decimal" value="1" /></label>
+    </div>
+    <dl class="ax-facts sh-vfacts"></dl>
+    <canvas class="ax-fig sh-f4"></canvas>
+    <p class="ax-help">Speed and energy of a vortex ring against its radius: big rings carry more energy but move more slowly. The superfluid velocity around a straight vortex is κ/2πr, with circulation quantised in units of κ = h/m₄ (Onsager, Feynman). The default core radius 1.38 Å is 0.45 times the displacement length at 1.3 K given by Donnelly and Barenghi (1998).</p>
+    <div class="ax-row"><button type="button" class="btn secondary small sh-csv2">Download vortex rings (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as S from '../../lib/sci/superfluid-helium';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.sfh')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+  const err = (m: string) => { q('.sh-err').textContent = m; q('.sh-err').hidden = !m; };
+  const get = (c: string, name: string, lo: number, hi: number, hint: string): number => { const v = num(inp(c).value); if (!(v >= lo && v <= hi)) throw new Error(`${name}: ${hint}`); return v; };
+  let figs: Figure[] = [], secs: Record<string, Section> = {}, copy: Record<string, string> = {}, csv1 = '', csv2 = '';
+  const FIGS = ['.sh-f1', '.sh-f2', '.sh-f3', '.sh-f4'];
+  const draw = (i: number) => { if (figs[i]) paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]); };
+  const DEF: Record<string, string> = { '.sh-d': '8.68', '.sh-p': '1.91', '.sh-mu': '0.16', '.sh-c': '238.2', '.sh-rho': '145.1' };
+
+  function params(): { L: S.Landau; T: number } {
+    const T = get('.sh-t', 'Temperature', 0.01, 5, 'a number from 0.01 to 5 K.');
+    const d = get('.sh-d', 'Roton gap', 0.1, 100, 'a number from 0.1 to 100 K.'), p = get('.sh-p', 'Roton momentum', 0.1, 10, 'a number from 0.1 to 10 per ångström.'), mu = get('.sh-mu', 'Roton mass', 0.001, 10, 'a number from 0.001 to 10 (times the helium-4 mass).'), c = get('.sh-c', 'First sound', 1, 10000, 'a number from 1 to 10 000 m/s.'), rho = get('.sh-rho', 'Density', 1, 1000, 'a number from 1 to 1000 kg/m³.');
+    return { L: S.fromUnits(d, p, mu, c, rho), T };
+  }
+  const pA = (p: number) => p / S.HBAR / 1e10; // momentum to 1/A
+
+  function update() {
+    let P: ReturnType<typeof params>; try { P = params(); } catch (e) { err((e as Error).message); return; }
+    err(''); const { L, T } = P, t = S.thermo(L, T), u2 = S.secondSound(L, T), u4 = S.fourthSound(L, T), vl = S.landauVelocity(L);
+    const w = q('.sh-warn'); w.hidden = T <= 1.8;
+    w.textContent = T >= S.T_LAMBDA ? `Above the lambda point (${S.T_LAMBDA} K at vapour pressure) helium-4 is a normal liquid; the numbers below are the model carried past where it holds.` : 'Above about 1.8 K the dilute-gas model underestimates the normal fraction: the roton gap shrinks and excitations interact near the lambda point.';
+    const sup = t.frac < 1;
+    const rows: [string, string, string][] = [
+      ['Normal fraction ρn/ρ', fmt(t.frac, 4), `phonons ${fmt(t.rhoNph / L.rho, 3)} + rotons ${fmt(t.rhoNr / L.rho, 3)}: the share of the liquid that behaves as an ordinary viscous fluid`],
+      ['Superfluid fraction ρs/ρ', sup ? fmt(1 - t.frac, 4) : 'none', 'flows without friction and carries no entropy'],
+      ['Second sound u₂', Number.isFinite(u2) ? `${fmt(u2, 4)} m/s` : '—', 'speed of a temperature wave in the two fluids'],
+      ['Fourth sound u₄', `${fmt(u4, 4)} m/s`, 'pressure wave in a superleak, where the normal fluid is held still'],
+      ['Landau critical velocity', `${fmt(vl.v, 4)} m/s`, `min ε/p on the roton branch (≈ Δ/p₀ = ${fmt(vl.approx, 4)} m/s); real flows lose superfluidity far below it, through vortices`],
+      ['Entropy per mass s', `${fmt(t.s, 4)} J/(kg K)`, 'carried by the normal fluid only'],
+      ['Heat capacity per mass', `${fmt(t.cm, 4)} J/(kg K)`, 'phonons give a T³ law; rotons an activated term with Δ'],
+      ['Roton density', `${fmt(t.nRot * 1e-27, 3)} per nm³`, `${fmt(t.nRot / (L.rho / S.M4), 3)} rotons per atom`],
+    ];
+    facts(q('.sh-facts'), rows);
+    copy.a = `Helium-4 two-fluid model at T = ${fmt(T)} K (Δ/k = ${inp('.sh-d').value} K, p₀/ħ = ${inp('.sh-p').value} /Å, μ = ${inp('.sh-mu').value} m₄)\n` + rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+    // dispersion
+    const ps = Array.from({ length: 301 }, (_, i) => (3 * i) / 300), toK = (e: number) => e / S.KB;
+    const pS = (x: number) => x * 1e10 * S.HBAR;
+    const ph = ps.filter((x) => toK(S.phononE(L, pS(x))) < 25), rt = ps.filter((x) => x > 0.9 && toK(S.rotonE(L, pS(x))) < 25);
+    const pl = [0, Math.min(3, pA(vl.p) * 1.6)];
+    figs[0] = chartFigure({ w: 720, h: 340, legend: 'inside', xLabel: 'Momentum p/ħ (1/Å)', yLabel: 'Energy ε/k (K)', yMin: 0, yMax: 25, series: [
+      { name: 'phonons u₁p', x: ph, y: ph.map((x) => toK(S.phononE(L, pS(x)))), mode: 'line' },
+      { name: 'rotons', x: rt, y: rt.map((x) => toK(S.rotonE(L, pS(x)))), mode: 'line' },
+      { name: 'measured', x: S.MEAS_DISP.map((d) => d[0]), y: S.MEAS_DISP.map((d) => d[1]), mode: 'points', marker: 'circle', size: 5, color: '#000000' },
+      { name: 'Landau critical line', x: pl, y: pl.map((x) => toK(vl.v * pS(x))), mode: 'line', dash: [5, 4], color: '#888888' },
+    ] }, 'Phonon-roton dispersion of helium-4');
+    draw(0);
+    secs.a = { title: 'Two-fluid model', text: [copy.a.split('\n')[0]], figure: figs[0], facts: rows.map((r) => [r[0], r[1]] as [string, string]) };
+    // against T
+    const Ts = Array.from({ length: 200 }, (_, i) => 0.3 + ((S.T_LAMBDA - 0.3) * i) / 199);
+    const fr = Ts.map((x) => S.thermo(L, x).frac), u2s = Ts.map((x) => S.secondSound(L, x));
+    figs[1] = chartFigure({ w: 720, h: 320, legend: 'inside', yLog: true, xLabel: 'Temperature (K)', yLabel: 'ρn/ρ', series: [{ name: 'Landau model', x: Ts, y: fr, mode: 'line' }, { name: 'measured', x: S.MEAS_RHON.map((d) => d[0]), y: S.MEAS_RHON.map((d) => d[1]), mode: 'points', marker: 'circle', size: 5, color: '#000000' }], marks: [{ kind: 'vline', at: T, dash: [3, 4], color: '#888888', label: 'T' }] }, 'Normal fluid fraction against temperature');
+    const ok = Ts.map((x, i) => [x, u2s[i]]).filter((d) => Number.isFinite(d[1]));
+    figs[2] = chartFigure({ w: 720, h: 300, legend: 'inside', xLabel: 'Temperature (K)', yLabel: 'Second sound (m/s)', yMin: 0, yMax: 150, series: [{ name: 'Landau model', x: ok.map((d) => d[0]), y: ok.map((d) => d[1]), mode: 'line' }, { name: 'measured', x: S.MEAS_U2.map((d) => d[0]), y: S.MEAS_U2.map((d) => d[1]), mode: 'points', marker: 'circle', size: 5, color: '#000000' }, { name: 'u₁/√3', x: [0.3, S.T_LAMBDA], y: [L.c / Math.sqrt(3), L.c / Math.sqrt(3)], mode: 'line', dash: [4, 4], color: '#888888' }] }, 'Second sound speed against temperature');
+    draw(1); draw(2);
+    csv1 = csv([['T_K', 'rho_n_over_rho', 'entropy_J_per_kgK', 'heat_capacity_J_per_kgK', 'u2_m_per_s', 'u4_m_per_s'], ...Ts.map((x, i) => { const th = S.thermo(L, x); return [x, fr[i], th.s, th.cm, Number.isFinite(u2s[i]) ? u2s[i] : '', S.fourthSound(L, x)]; })]);
+    secs.b = { title: 'Against temperature', figure: figs[1] };
+    // fountain
+    let dT: number; try { dT = get('.sh-dt', 'Temperature rise', 0.001, 500, 'a number from 0.001 to 500 mK.') / 1000; } catch (e) { err((e as Error).message); return; }
+    const f = S.fountain(L, T, dT);
+    const frows: [string, string, string][] = [['Fountain pressure ΔP', `${fmt(f.dP, 4)} Pa`, `= ${fmt(f.dP / 133.322, 3)} mmHg for ΔT = ${fmt(dT * 1000)} mK at ${fmt(T)} K`], ['Height of helium it holds', `${fmt(f.height * 100, 4)} cm`, 'ΔP / (ρ g)'], ['ρ s at this temperature', `${fmt(t.S, 4)} J/(K m³)`, 'the pressure per kelvin of temperature difference']];
+    facts(q('.sh-ffacts'), frows);
+    copy.f = frows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+    secs.c = { title: 'Fountain effect', facts: frows.map((r) => [r[0], r[1]] as [string, string]) };
+    updateVortex(L, t);
+  }
+
+  function updateVortex(L: S.Landau, t: S.Thermo) {
+    let a: number, R: number, d: number, om: number, br: number;
+    try { a = get('.sh-a', 'Core radius', 0.1, 100, 'a number from 0.1 to 100 Å.') * 1e-10; R = get('.sh-r', 'Ring radius', 0.001, 1e5, 'a number from 0.001 to 100 000 µm.') * 1e-6; d = get('.sh-w', 'Channel width', 0.001, 1e5, 'a number from 0.001 to 100 000 µm.') * 1e-6; om = get('.sh-om', 'Rotation', 1e-6, 1e4, 'a number from 0.000001 to 10 000 rad/s.'); br = get('.sh-br', 'Bucket radius', 0.001, 1000, 'a number from 0.001 to 1000 cm.') * 1e-2; } catch (e) { err((e as Error).message); return; }
+    if (R < 2 * a || d < 2 * a) { err('The ring radius and channel width must be much larger than the core radius.'); return; }
+    err('');
+    const rhoS = Math.max(0, L.rho - t.rhoN), core = sel('.sh-core').value as S.Core, ring = S.vortexRing(rhoS, R, a, core), b = S.bucket(om, br);
+    const rows: [string, string, string][] = [
+      ['Quantum of circulation κ', `${fmt(S.KAPPA, 6)} m²/s`, 'h/m₄: the circulation ∮v·dl around any vortex is a whole number of these'],
+      ['Flow 1 µm from a vortex', `${fmt(S.vortexVelocity(1e-6) * 1000, 4)} mm/s`, 'v = κ/2πr, falling off as 1/r'],
+      ['Line energy (1 mm cell)', `${fmt(S.lineEnergy(rhoS, 1e-3, a) * 1e12, 4)} pJ/m`, '(ρs κ²/4π) ln(b/a₀) per metre of vortex in a cell of radius b = 1 mm'],
+      ['Ring speed', `${fmt(ring.v * 100, 4)} cm/s`, `a ring of radius ${fmt(R * 1e6)} µm (${core} core), moving along its axis`],
+      ['Ring energy', `${fmt(ring.E / 1.602176634e-19, 4)} eV`, `impulse ${fmt(ring.P, 3)} kg m/s; superfluid density ${fmt(rhoS, 4)} kg/m³ at this T`],
+      ['Feynman critical velocity', `${fmt(S.feynmanVelocity(d, a) * 100, 4)} cm/s`, `(κ/2πd) ln(d/a₀) for a ${fmt(d * 1e6)} µm channel: flow above this can make vortices`],
+      ['Vortices per cm² (rotating)', `${fmt(b.n * 1e-4, 4)}`, `2Ω/κ at Ω = ${fmt(om)} rad/s (Onsager-Feynman); spacing ${fmt(b.spacing * 1e6, 4)} µm in a triangular lattice`],
+      ['Vortices in the bucket', `${fmt(b.count, 4)}`, `in a bucket of radius ${fmt(br * 100)} cm: together they mimic solid-body rotation`],
+    ];
+    facts(q('.sh-vfacts'), rows);
+    const Rs = Array.from({ length: 200 }, (_, i) => 10 ** (-8 + (4.5 * i) / 199)).filter((r) => r > 5 * a);
+    const rs = Rs.map((r) => S.vortexRing(rhoS, r, a, core));
+    figs[3] = chartFigure({ w: 720, h: 320, legend: 'inside', xLog: true, yLog: true, xLabel: 'Ring radius R (m)', yLabel: 'Speed (m/s) and energy (eV)', series: [{ name: 'speed (m/s)', x: Rs, y: rs.map((x) => x.v), mode: 'line' }, { name: 'energy (eV)', x: Rs, y: rs.map((x) => x.E / 1.602176634e-19), mode: 'line' }] }, 'Vortex ring speed and energy against radius');
+    draw(3);
+    csv2 = csv([['R_m', 'speed_m_per_s', 'energy_J', 'impulse_kg_m_per_s'], ...Rs.map((r, i) => [r, rs[i].v, rs[i].E, rs[i].P])]);
+    copy.v = rows.map((r) => `${r[0]}: ${r[1]}`).join('\n');
+    secs.d = { title: 'Quantised vortices', figure: figs[3], facts: rows.map((r) => [r[0], r[1]] as [string, string]) };
+  }
+
+  let timer = 0; const later = () => { clearTimeout(timer); timer = window.setTimeout(update, 200); };
+  root.querySelectorAll('input').forEach((el) => el.addEventListener('input', later));
+  sel('.sh-core').addEventListener('change', update);
+  q('.sh-reset').addEventListener('click', () => { for (const [c, v] of Object.entries(DEF)) inp(c).value = v; update(); });
+  q('.sh-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText([copy.a, copy.f, copy.v].filter(Boolean).join('\n')); q('.sh-copy').textContent = 'Copied'; } catch { q('.sh-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.sh-copy').textContent = 'Copy result'; }, 1500); });
+  const dl = (c: string, f: () => string, name: string) => q(c).addEventListener('click', () => save(new Blob([f()], { type: 'text/csv' }), name, 'text/csv'));
+  dl('.sh-csv1', () => csv1, 'helium-two-fluid.csv'); dl('.sh-csv2', () => csv2, 'helium-vortex-rings.csv');
+  document.addEventListener('fibub:theme', () => FIGS.forEach((_, i) => draw(i)));
+  wireDownloads(q('.dl'), () => ({ title: 'Superfluid helium', subtitle: (copy.a ?? '').split('\n')[0], file: 'superfluid-helium', sections: ['a', 'b', 'c', 'd'].map((k) => secs[k]).filter(Boolean) }));
+  update();
+</script>
+
+<style is:inline>
+  .sfh .ax-facts dd { font-size: 16px; }
+  .sfh .sh-warn { color: var(--warn); }
+  .sfh .sh-f3 { margin-top: 10px; }
+</style>

@@ -47,7 +47,7 @@ export default {
   'c11m-ineq-average': {
     title: 'the mark needed in the last test',
     make(r) {
-      const s = [pick(r, 62, 90), pick(r, 62, 90), pick(r, 62, 90)], need = pick(r, 62, 70), answer = need * 4 - s[0] - s[1] - s[2];
+      const s = [pick(r, 62, 90), pick(r, 62, 90), pick(r, 62, 90)], sum = s[0] + s[1] + s[2], lo = Math.ceil((sum + 35) / 4), hi = Math.floor((sum + 98) / 4), need = pick(r, lo, hi), answer = need * 4 - sum; // the target is always reachable and needs a real mark
       return { s, need, q: `<p>Meera scored ${s.join(', ')} in three tests. She wants an average of at least ${need} over four tests. What is the least mark she needs in the fourth test?</p>`, answer, unit: 'marks', tol: 0, abs: 0.001,
         hint: 'Write (sum of the three + x) / 4 ≥ the target and solve for x.',
         solution: steps(`(${s.join(' + ')} + x) / 4 ≥ ${need}.`, `${s[0] + s[1] + s[2]} + x ≥ ${need * 4}.`, `x ≥ <b>${answer}</b>.`) };

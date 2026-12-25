@@ -12,7 +12,7 @@ order: 3606
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [cosmology-calculator, redshift-calculator, fisher-forecast, gravitational-lensing, halo-mass-function]
+related: [cosmology-calculator, redshift-calculator, fisher-forecast, gravitational-lensing, halo-mass-function, cmb-acoustic-peaks]
 sources:
   - "Eisenstein, D. J. and Hu, W. (1998), Baryonic features in the matter transfer function, The Astrophysical Journal 496, 605 (transfer function with wiggles, eqs. 2-24; zero-baryon fit, eqs. 26-31)."
   - "Press, W. H. and Schechter, P. (1974), Formation of galaxies and clusters of galaxies by self-similar gravitational condensation, The Astrophysical Journal 187, 425. Sheth, R. K. and Tormen, G. (1999), Large-scale bias and the peak background split, Monthly Notices of the Royal Astronomical Society 308, 119."

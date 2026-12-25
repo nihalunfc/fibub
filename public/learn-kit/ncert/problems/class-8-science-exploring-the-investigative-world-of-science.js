@@ -30,17 +30,26 @@ export default {
     verify: (x) => (x.y2 / x.l2) * 100,
   },
   'c8s-inv-vars': {
-    title: 'which variable is controlled',
+    title: 'how many things to keep the same',
     make(r) {
+      // [what is tested, what is changed, what is measured, things that must stay the same]
       const L = [
-        ['how long a candle burns under different sized jars', 'size of the jar', 'time the candle burns', 'same candle and same room', 1],
-        ['how far a ball rolls down ramps of different steepness', 'steepness of the ramp', 'distance rolled', 'same ball and same floor', 1],
-        ['how quickly sugar dissolves at different water temperatures', 'water temperature', 'time to dissolve', 'same amount of sugar and water', 1],
+        ['how long a candle burns under jars of different sizes', 'size of the jar', 'time the candle burns', ['the kind of candle', 'the length of the candle', 'the room', 'when the jar is put over the candle', 'the table it stands on']],
+        ['how far a ball rolls down ramps of different steepness', 'steepness of the ramp', 'distance rolled', ['the ball', 'the floor surface', 'where the ball is let go on the ramp', 'the length of the ramp', 'giving the ball no push']],
+        ['how quickly sugar dissolves at different water temperatures', 'water temperature', 'time to dissolve', ['the amount of sugar', 'the amount of water', 'the kind of sugar', 'how fast it is stirred', 'the size of the glass']],
+        ['how plant height depends on the amount of water given', 'water given each day', 'plant height after 3 weeks', ['the kind of plant', 'the soil', 'the pot size', 'the sunlight', 'the room temperature']],
+        ['how the length of a pendulum affects the time of a swing', 'length of the string', 'time for 10 swings', ['the bob', 'how far it is pulled to the side', 'who works the stopwatch', 'the stand']],
+        ['how the mass of a load affects how much a spring stretches', 'mass hung on the spring', 'extension of the spring', ['the spring', 'how the spring is held', 'the ruler used', 'waiting until the load stops moving']],
       ];
-      const it = choose(r, L), opts = [it[1], it[2], it[3]];
-      return { it, q: `<p>A student tests <b>${it[0]}</b>. How many of these are <i>variables that the student changes on purpose</i>? Count only: (a) ${it[1]}, (b) ${it[2]}, (c) ${it[3]}. Enter the number.</p>`, answer: 1, unit: '', tol: 0, abs: 0,
-        hint: 'You change one thing, measure another, and keep the rest the same.', solution: steps(`The variable changed on purpose is "${it[1]}".`, `"${it[2]}" is what is measured, and "${it[3]}" is kept the same.`, `So the answer is <b>1</b>.`) };
+      const [what, changed, measured, keep] = choose(r, L);
+      const k = Math.min(keep.length, 2 + Math.floor(r() * 4)), pool = [...keep], kept = [];
+      for (let i = 0; i < k; i++) kept.push(pool.splice(Math.floor(r() * pool.length) % pool.length, 1)[0]);
+      const items = [changed, measured, ...kept], order = items.map((t, i) => [Math.floor(r() * 1000) + i / 10, t]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+      const list = order.map((t, i) => `(${'abcdefg'[i]}) ${t}`).join(', ');
+      return { k, n: items.length, q: `<p>A student tests <b>${what}</b>. In a fair test, how many of these must the student <i>keep the same</i>? ${list}. Enter the number.</p>`, answer: k, unit: '', tol: 0, abs: 0.01,
+        hint: 'In a fair test you change one thing, measure one thing, and keep everything else the same.',
+        solution: steps(`Changed on purpose: "${changed}".`, `Measured: "${measured}".`, `Everything else in the list is kept the same: ${kept.map((t) => `"${t}"`).join(', ')}.`, `So ${items.length} − 2 = <b>${k}</b>.`) };
     },
-    verify: () => 1,
+    verify: (x) => x.n - 2,
   },
 };

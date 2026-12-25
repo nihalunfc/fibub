@@ -135,13 +135,18 @@ a.lc:hover, a.lc:focus-visible { border-color: var(--accent); }
 /* Course pages: the "Start / Continue" button on a course home, and the bar that offers to keep progress. */
 .cs-go { margin: 4px 0 14px; max-width: 100%; white-space: normal; text-align: left; }
 .cs-go[hidden] { display: none; }
-.cs-keep { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tb-h, 64px) + var(--sub-h, 0px) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 40; width: min(560px, calc(100% - 24px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); font-size: 14.5px; }
+.cs-keep { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: calc(var(--tb-h, 64px) + var(--sub-h, 0px) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 40; width: min(560px, calc(100% - 24px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); font-size: 14.5px; }
 .cs-keep[hidden] { display: none; }
 .cs-keep p { margin: 0; flex: 1 1 220px; line-height: 1.4; }
 .cs-keep div { display: flex; gap: 8px; align-items: center; }
 .cs-keep .btn { padding: 8px 14px; font-size: 14.5px; }
 .cs-keep-x { border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 8px; }
 @media (prefers-reduced-motion: no-preference) { .cs-keep:not([hidden]) { animation: lh-rise .3s ease both; } }
+
+/* Before a first lesson: "Studied on fibub before?" (src/scripts/course.ts), and its line on the Learn pages. */
+.cs-ask p { margin: 0 0 14px; line-height: 1.5; }
+.cs-ask-b { display: grid; gap: 8px; }
+.lh-back { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
 
 /* "Coming soon" folded into one short line at the end of a page, never mixed in with what is ready. */
 .lh-soon { margin-top: 18px; }

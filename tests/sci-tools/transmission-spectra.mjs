@@ -8,4 +8,7 @@ export default async (check) => {
   const R2 = 2.047 * S.R_EARTH, H2 = S.scaleHeight(420, 7.7, S.gravity(6.9 * S.M_EARTH, R2)), ppm = S.featureSize(H2, R2, 0.547 * S.R_SUN) * 1e6;
   check('transmission-spectra: TOI-776 c one scale height is about 5 ppm, so a 46 ppm CO2 feature is about 9 H', Math.abs(ppm - 5.07) < 0.1 && Math.abs(46 / ppm - 9.07) < 0.3);
   check('transmission-spectra: TSM scale factors 0.190 / 1.26 / 1.28 / 1.15 (Kempton 2018 Table 1)', [S.tsmScale(1.4).s, S.tsmScale(2.0).s, S.tsmScale(3.0).s, S.tsmScale(6).s].join() === '0.19,1.26,1.28,1.15');
+  // BOWIE-ALIGN HAT-P-30 b (Kirk et al. 2024 RASTI survey table: 0.711 MJ, 1.417 RJ, 1630 K, K = 9.2, printed TSM 333): a 1.201 R_sun star gives that TSM.
+  const hp = S.tsm((1.417 * S.R_JUP) / S.R_EARTH, (0.711 * S.M_JUP) / S.M_EARTH, 1630, 1.201, 9.2), Hh = S.scaleHeight(1630, 2.3, S.gravity(0.711 * S.M_JUP, 1.417 * S.R_JUP));
+  check('transmission-spectra: HAT-P-30 b TSM 333 with Rs 1.201, H 671 km, 195 ppm per H', Math.abs(hp.value - 333) < 1 && Math.abs(Hh / 1000 - 671.3) < 1 && Math.abs(S.featureSize(Hh, 1.417 * S.R_JUP, 1.201 * S.R_SUN) * 1e6 - 194.8) < 0.5);
 };

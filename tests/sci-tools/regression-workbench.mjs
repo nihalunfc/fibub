@@ -75,4 +75,10 @@ export default async (check) => {
     check('regression: plant fit R² 0.8555 on 26 df, base 0.07454, and SE(beta) = base x sqrt(VIF) for every predictor',
       ok && Math.abs(f.r2 - 0.8555) < 5e-5 && f.dfResid === 26 && Math.abs(base - 0.07454) < 5e-6 && Math.abs(f.coefs.find((x) => x.name === 'fertiliser_g').vif - 1.147) < 5e-4); }
   { const q = qqPoints([3, 1, 2]); check('regression: Q-Q points use Blom positions', Math.abs(q.x[1]) < 1e-12 && q.y.join() === '1,2,3' && Math.abs(q.x[2] - 0.8694237732888861) < 1e-12); }
+  // Trend errors and end-point pull (ACP 26, 9741, Antarctic ozone): closed forms for equally spaced years, spread n(n^2 - 1)/12.
+  { const line = (y) => ols(design(readTable('x,y\n' + y.map((v, i) => (i + 1) + ',' + v).join('\n')), { kind: 'linear', y: 'y', xs: ['x'], intercept: true }));
+    const low = line([...Array(19).fill(0), ...Array(4).fill(-35)]).coefs[1].est;
+    check('regression: four years 35 low at the end of a flat 23-year record give slope -1330/1012', Math.abs(low + 1330 / 1012) < 1e-12);
+    const wob = (n) => { const f = line(Array.from({ length: n }, (_, i) => (i % 2 ? 1 : -1) * 28.6)); return f.coefs[1].se / f.sigma; };
+    check('regression: slope error for 23 against 19 years at equal scatter is sqrt(570/1012) = 0.7505', Math.abs(wob(23) / wob(19) - Math.sqrt(570 / 1012)) < 1e-12); }
 };

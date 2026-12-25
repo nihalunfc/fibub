@@ -1,7 +1,7 @@
 // Special functions (src/lib/sci/special-functions.ts): the Lambert W function, pinned to its own defining
 // identity and to the single-diode equation it solves in closed form.
 // Added with src/blog/discoveries/lambert-w-and-newton-raphson-pv-module-identical.md (2026-12-08).
-import { lambertW } from '../../src/lib/sci/special-functions.ts';
+import { lambertW, erfc } from '../../src/lib/sci/special-functions.ts';
 import { currentAt } from '../../src/lib/sci/solarcell.ts';
 
 const Q = 1.602176634e-19, KB = 1.380649e-23;
@@ -27,6 +27,15 @@ function iNewton(V, p) {
 }
 
 export default async (check, h) => {
+  // Primordial black hole collapse fraction beta = 1/2 erfc(dc / (sqrt2 sigma)), as published in
+  // src/blog/discoveries/primordial-black-hole-dark-matter-fine-tuning-relic-hawking-and-collapse-checked.md (2026-12-16):
+  // dc = 0.45 and beta = 1e-15 need sigma = 0.05667; the log-slope (Barbieri-Giudice Delta) is 64.04, and 1 + dc^2/sigma^2 is within 0.1 of it.
+  {
+    const beta = (s) => 0.5 * erfc(0.45 / (Math.SQRT2 * s));
+    let lo = 0.01, hi = 1; for (let k = 0; k < 100; k++) { const m = Math.sqrt(lo * hi); (beta(m) < 1e-15) ? (lo = m) : (hi = m); }
+    const d = (Math.log(beta(lo * (1 + 1e-5))) - Math.log(beta(lo * (1 - 1e-5)))) / (Math.log(1 + 1e-5) - Math.log(1 - 1e-5));
+    check('special-functions: PBH collapse beta = 1e-15 at dc 0.45 needs sigma 0.0567 with Delta 64.0', Math.abs(lo - 0.05667) < 5e-5 && Math.abs(d - 64.04) < 0.05 && Math.abs(1 + 0.45 ** 2 / lo ** 2 - d) < 0.1);
+  }
   // Closed-form special values, not decimals we printed.
   h.near('special-functions: W(1) is the Omega constant', lambertW(1), 0.5671432904097838, 1e-14);
   check('special-functions: W(e) is exactly 1', lambertW(Math.E) === 1);

@@ -23,9 +23,10 @@ export async function siteTotals() {
   }
   const courses = COURSES.filter((c) => c.status === 'live').length;
   // Guides: every live tool page carries its own how-to guide, plus every blog guide (tool guides, how-to,
-  // tools together, for students). Discoveries are counted apart, as research papers checked.
+  // tools together, for students). Discoveries are counted apart, as research papers checked;
+  // Canada by the numbers articles are news, not guides.
   const articles = await allArticles();
-  const blogGuides = articles.filter((a) => kindOf(a) !== 'discoveries').length;
+  const blogGuides = articles.filter((a) => !['discoveries', 'canada'].includes(kindOf(a))).length;
   const papers = articles.filter((a) => kindOf(a) === 'discoveries' && a.data.paper).length;
   const stats: Stat[] = [
     { id: 'activities', value: activities.size, label: 'free activities and simulations for students', href: '/learn/' },

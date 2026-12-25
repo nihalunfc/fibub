@@ -12,7 +12,7 @@ order: 3612
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [binding-energy, decay-chain, schrodinger-solver, invariant-mass, bbn-network, dark-matter-detection]
+related: [binding-energy, decay-chain, schrodinger-solver, invariant-mass, bbn-network, dark-matter-detection, nuclear-pairing]
 sources:
   - "Shell model and magic numbers: Mayer (1949), Physical Review 75, 1969 and Haxel, Jensen and Suess (1949), Physical Review 75, 1766 (spin-orbit coupling); Bohr and Mottelson, Nuclear Structure, vol. I (1969), chapter 2 (Woods-Saxon form and typical sizes: V0 about 51 MeV, symmetry term 33 (N-Z)/A MeV, r0 1.27 fm, a 0.67 fm); Woods and Saxon (1954), Physical Review 95, 577."
   - "The spin-orbit strength (37 MeV fm2) is a typical value chosen here so that the closed shells come out right; check the source before using other numbers in your own work. Mass formula: von Weizsacker (1935), Zeitschrift fur Physik 96, 431; coefficients from Rohlf (1994), Povh et al., Particles and Nuclei; check the source."

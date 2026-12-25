@@ -45,5 +45,14 @@ export default async (check) => {
   check('carriers: eta = 36.6446 gives F1/2 = 167.024, so EF - Ec = 0.947336 eV at 300 K', rel(C.fermiHalf(36.6446), 167.0236, 1e-6) && Math.abs(36.6446 * kT300 - 0.9473362) < 1e-6);
   check('carriers: the Boltzmann shortcut at that eta would claim 3.0539e34 cm-3', rel(Ncg * Math.exp(36.6446), 3.053913e34, 1e-5));
 
+  // New with src/blog/discoveries/sic-jfet-600-c-leakage-activation-energy-intrinsic-carriers-checked.md:
+  // 4H-SiC-like inputs (our assumptions: Eg0 3.2966 eV, alpha 0.65 meV/K, beta 1300 K, masses 0.77 and 1.0),
+  // for Kaneko, Shibata and Kimoto (2026) APL Electronic Devices, doi:10.1063/5.0346734 (CC BY 4.0).
+  const sic = { Eg0: 3.2966, alpha: 6.5e-4, beta: 1300, me: 0.77, mh: 1.0 };
+  const sic873 = C.solve(873, sic, d(1e15, 0)), sic573 = C.solve(573, sic, d(1e15, 0));
+  check('carriers: 4H-SiC-like Eg(873 K) = 3.0686 eV and ni(873 K) = 1.422e11 cm-3', Math.abs(sic873.Eg - 3.068628) < 1e-6 && rel(sic873.ni, 1.42159e11, 1e-4));
+  check('carriers: 4H-SiC-like ni slope between 573 and 873 K = 1.791 eV (steeper than Eg/2 = 1.53-1.59 eV)', Math.abs(-C.KB * Math.log(sic873.ni / sic573.ni) / (1 / 873 - 1 / 573) - 1.791) < 1e-3);
+  check('carriers: 4H-SiC-like 1e15 cm-3 layer turns intrinsic at 1354.6 K', Math.abs(C.intrinsicTemperature(sic, d(1e15, 0)) - 1354.638) < 1e-2);
+
   check('carriers: no NaN at 2 K or 2000 K', [2, 2000].every((T) => { const s = C.solve(T, m, d(1e17, 1e15)); return [s.EF, s.n, s.p, s.NdIon].every(Number.isFinite); }));
 };

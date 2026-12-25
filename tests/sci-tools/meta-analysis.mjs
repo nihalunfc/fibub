@@ -57,4 +57,7 @@ export default async (check) => {
   check('meta: empty message', msg.startsWith('Paste your studies'));
   const ci = parseStudies('A\t1.2\t1.5\t1.0', 'ci', { log: true });
   check('meta: reversed CI skipped', ci.studies.length === 0 && ci.skipped[0].includes('upper limit'));
+  // Five Camp Century sediment units (Aguilar et al. 2026, Clim. Past 22, 1757): they agree far better than their errors.
+  const cc = metaAnalysis([4.1, 4.5, 5.2, 4.5, 4.3], [3.4, 3.1, 2.4, 1.8, 2.9].map((s) => s * s));
+  check('meta: Camp Century units pool to 4.580 +- 1.124 with Q 0.0986', Math.abs(cc.fixed.est - 4.5798) < 1e-3 && Math.abs(cc.fixed.se - 1.1239) < 1e-3 && Math.abs(cc.Q - 0.09863) < 1e-4 && cc.I2 === 0);
 };

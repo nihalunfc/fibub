@@ -12,7 +12,7 @@ order: 4
 icon: target
 works: offline
 updated: 2026-11-09
-related: [uncertainty-calculator, plot-maker, gaussian-beam, fft-workbench, curve-fitter, dls-analyser]
+related: [uncertainty-calculator, plot-maker, gaussian-beam, fft-workbench, curve-fitter, dls-analyser, polymer-chains]
 sources:
   - "Power spectrum calibration, the aliased Lorentzian for sampled data, the analytical 1/P fit and the expected scatter of averaged spectra: Berg-Sørensen, K. and Flyvbjerg, H. (2004), Review of Scientific Instruments 75, 594. Equipartition and Stokes drag: standard statistical physics. Faxén's correction: Faxén (1923), as given in Svoboda, K. and Block, S. M. (1994), Annual Review of Biophysics and Biomolecular Structure 23, 247."
   - "Checked against scipy.signal.welch and scipy.optimize.curve_fit on the same record, written for the tests. Boltzmann constant: SI exact value."

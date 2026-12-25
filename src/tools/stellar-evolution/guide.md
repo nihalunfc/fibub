@@ -13,7 +13,7 @@ order: 4311
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [hr-diagram, stellar-structure, neutron-stars]
+related: [hr-diagram, stellar-structure, neutron-stars, sedov-taylor]
 sources:
   - "Hurley, J. R., Pols, O. R. and Tout, C. A. (2000), Comprehensive analytic formulae for stellar evolution as a function of mass and metallicity, MNRAS 315, 543 (the SSE formulae; the code here is a translation of their published fitting formulae and stepping rules)."
   - "Remnant masses: Fryer, C. L. et al. (2012), Compact remnant mass function, ApJ 749, 91 (rapid and delayed models), and the SSE rule from Hurley et al. (2000)."

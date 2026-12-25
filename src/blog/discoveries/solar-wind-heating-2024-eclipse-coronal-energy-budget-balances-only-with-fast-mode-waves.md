@@ -1,0 +1,99 @@
+---
+title: "Solar wind from the 2024 eclipse: the coronal energy budget only matches Parker Solar Probe once fast magnetosonic waves are counted"
+summary: "A campaign around the 8 April 2024 total eclipse followed one coronal-hole stream from 1.05 solar radii out to Parker Solar Probe and Solar Orbiter. Its energy budget balances only when compressive fast-mode waves are added to Alfvén waves. We re-added every term, measured the gap in standard errors, and worked out the wave speeds with fibub's MHD solver maths."
+tools: [mhd-solver, plasma-waves, plasma-parameters]
+updated: 2026-12-10
+published: 2026-12-11
+sources:
+  - "Rivera, Y. J., Paraschiv, A. R., Badman, S. T., Vasquez, A. M., Nuevo, F. A., French, R. J., Molnar, M., Susino, R., Yang, Z., Romoli, M. et al. (2026), Measured Energy Exchange in Coronal-hole Solar Wind from Its Solar Origins to the Heliosphere, The Astrophysical Journal 1013, 87, doi:10.3847/1538-4357/aeb260. Licence CC BY 4.0, checked in the Crossref record, 2026-12-10; no correction or retraction recorded. Values used (Tables 2 and 3, read 2026-12-10 in the authors' arXiv version, arXiv:2610.04669): densities 2.29 × 10⁸, 3.7 × 10³ and 57.85 cm⁻³; fields 4.30 G, 981.28 nT and 24.50 nT; Alfvén speeds 387.90, 348.97 and 94.42 km/s; wind speeds 8.09, 266 and 443.03 km/s at 1.05, 11.60 and 72.06 solar radii; sound speed 175.70 km/s and T_p = T_e = 1.23 MK at 1.05 solar radii; T_p = 0.762 MK and T_e = 0.671 MK at Parker Solar Probe; the energy-flux terms and totals of Table 3 (f_sun = 0.07 and 0.1 cases)."
+  - "News coverage: ScienceDaily (8 December 2026), 'Astronomers may have finally solved a 50-year-old mystery of the Sun'."
+  - "Not from the paper: the ratio of specific heats γ = 5/3 used for the sound speed at Parker Solar Probe and for the MHD wave speeds is our assumption (a monatomic gas). The z-scores assume the paper's ± values are independent one-standard-error uncertainties, also our assumption."
+paper:
+  title: "Measured Energy Exchange in Coronal-hole Solar Wind from Its Solar Origins to the Heliosphere"
+  authors: "Rivera YJ, Paraschiv AR, Badman ST, Vasquez AM, Nuevo FA, French RJ, Molnar M, Susino R, Yang Z, Romoli M et al."
+  journal: "The Astrophysical Journal"
+  year: 2026
+  doi: "10.3847/1538-4357/aeb260"
+  url: "https://doi.org/10.3847/1538-4357/aeb260"
+  licence: "CC BY 4.0"
+  reviewed: true
+---
+
+The solar wind leaves the Sun's corona at about a million degrees and keeps speeding up long after it should have run out of push. Where the extra energy comes from has been argued about for more than 50 years. A paper in *The Astrophysical Journal*, in the news this week, follows **one stream of wind** from the low corona, seen by eight telescopes during the **8 April 2024 total eclipse**, out to **Parker Solar Probe** at 11.6 solar radii and **Solar Orbiter** at 72 solar radii, and adds up its energy at each place. The budget only closes when the corona carries **compressive (fast magnetosonic) waves** as well as the well-known Alfvén waves. We re-added the paper's terms, measured the gap in standard errors, and worked out the wave speeds involved with the [[mhd-solver]] and [[plasma-waves]] maths; the [[plasma-parameters]] tool gives the basic lengths and frequencies for the same plasma.
+
+## The paper in brief
+
+The team lined up remote measurements of a coronal hole at **1.05 solar radii** (densities, temperatures and wave motions from spectral line widths, and the magnetic field from coronal seismology) with the particles and fields that Parker Solar Probe and Solar Orbiter later measured in the same stream. At each place they summed the energy flux carried by the wind's motion (kinetic), its heat (enthalpy), the work done lifting it out of the Sun's gravity, and the waves.
+
+In the corona the waves dominate. Alfvén waves alone give a total of **27.18 W/m²**; adding the slow mode gives **34.24**, and adding the fast mode **50.27 ± 23.92**. Parker Solar Probe measures **66.20 ± 9.10 W/m²** further out, and by then nearly all of it is in motion and in the climb out of gravity. The paper's reading: the coronal budget matches the in-situ one only with the fast-mode share included, and inside the Alfvén surface nearly all of the heat and wave energy goes into heating the ions, speeding the wind up and lifting it.
+
+## Checked with the tools
+
+Each check is a **recomputation** from the paper's own tabled values; none of it reruns the paper's line-width analysis.
+
+**Step 1: the totals are the sums of their parts.** Adding the coronal terms gives **27.18** (Alfvén waves only), **34.23** (plus slow) and **50.26** (plus fast) W/m², and the Parker and Orbiter terms add to **66.11** and **77.47**. All match the paper's totals to within 0.1 W/m².
+
+**Step 2: how big is the gap without the compressive waves?** Treating each ± as one standard error, the Parker total sits **3.6** combined standard errors above the Alfvén-only coronal total, **2.2** above the slow-mode one and only **0.6** above the fast-mode one. With the paper's other filling-factor case (f_sun = 0.1) the three numbers are **4.1, 3.0 and 1.1**. So the claim holds in both cases: only the fast-mode budget is consistent with what the probe measured.
+
+<!-- fig:budget -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 318" role="img" aria-label="Only the coronal total that includes fast-mode waves (50.27) comes within one error of the 66.2 W/m² that Parker Solar Probe measured downstream." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Energy flux of one solar wind stream (W/m², scaled to the Sun)</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Energy flux of one solar wind stream (W/m², scaled to the Sun)</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--line)"/><text x="52" y="276" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="227.6" y2="227.6" style="stroke:var(--line)"/><text x="52" y="231.6" text-anchor="end" style="fill:var(--muted)">20</text><line x1="58" x2="546" y1="183.2" y2="183.2" style="stroke:var(--line)"/><text x="52" y="187.2" text-anchor="end" style="fill:var(--muted)">40</text><line x1="58" x2="546" y1="138.8" y2="138.8" style="stroke:var(--line)"/><text x="52" y="142.8" text-anchor="end" style="fill:var(--muted)">60</text><line x1="58" x2="546" y1="94.4" y2="94.4" style="stroke:var(--line)"/><text x="52" y="98.4" text-anchor="end" style="fill:var(--muted)">80</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">100</text><line x1="106.8" x2="106.8" y1="272" y2="276" style="stroke:var(--muted)"/><text x="106.8" y="289" text-anchor="middle" style="fill:var(--muted)">Alfvén only</text><line x1="204.4" x2="204.4" y1="272" y2="276" style="stroke:var(--muted)"/><text x="204.4" y="289" text-anchor="middle" style="fill:var(--muted)">+ slow</text><line x1="302" x2="302" y1="272" y2="276" style="stroke:var(--muted)"/><text x="302" y="289" text-anchor="middle" style="fill:var(--muted)">+ fast</text><line x1="399.6" x2="399.6" y1="272" y2="276" style="stroke:var(--muted)"/><text x="399.6" y="289" text-anchor="middle" style="fill:var(--muted)">Parker 11.6 R☉</text><line x1="497.2" x2="497.2" y1="272" y2="276" style="stroke:var(--muted)"/><text x="497.2" y="289" text-anchor="middle" style="fill:var(--muted)">Orbiter 72 R☉</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--muted)"/><text x="302" y="310" text-anchor="middle" style="fill:var(--ink)"></text><text transform="translate(14 161) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Total energy flux (W/m²)</text><line x1="58" x2="546" y1="125" y2="125" style="stroke:var(--muted);stroke-dasharray:4 4"/><circle cx="106.8" cy="211.7" r="5" style="fill:var(--c-blog);opacity:1"/><line x1="106.8" x2="106.8" y1="198.2" y2="225.1" style="stroke:var(--c-blog)"/><circle cx="204.4" cy="196" r="5" style="fill:var(--c-tools);opacity:1"/><line x1="204.4" x2="204.4" y1="171.7" y2="220.2" style="stroke:var(--c-tools)"/><circle cx="302" cy="160.4" r="5" style="fill:var(--ink);opacity:1"/><line x1="302" x2="302" y1="107.3" y2="213.5" style="stroke:var(--ink)"/><circle cx="399.6" cy="125" r="5" style="fill:var(--muted);opacity:1"/><circle cx="497.2" cy="100" r="5" style="fill:var(--muted);opacity:1"/><line x1="399.6" x2="399.6" y1="104.8" y2="145.2" style="stroke:var(--muted)"/><line x1="497.2" x2="497.2" y1="73.6" y2="126.5" style="stroke:var(--muted)"/><circle cx="63" cy="36" r="4" style="fill:var(--c-blog)"/><text x="74" y="40" style="fill:var(--muted)">Corona, Alfvén waves only</text><circle cx="269" cy="36" r="4" style="fill:var(--c-tools)"/><text x="280" y="40" style="fill:var(--muted)">Corona + slow mode</text><circle cx="424.6" cy="36" r="4" style="fill:var(--ink)"/><text x="435.6" y="40" style="fill:var(--muted)">Corona + fast mode</text><circle cx="580.2" cy="36" r="4" style="fill:var(--muted)"/><text x="591.2" y="40" style="fill:var(--muted)">Measured in the wind</text><text class="fibub-mark" x="546" y="310" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 1. Total energy flux of the stream, all scaled back to the Sun's surface, from the paper's Table 3 (f_sun = 0.07 case). The dashed line is the Parker Solar Probe total. Our sums of the paper's own terms reproduce each total to within 0.1 W/m². Alfvén waves alone leave the corona 3.6 combined standard errors short; adding fast-mode waves closes the gap to 0.6.</figcaption></figure>
+<!-- /fig:budget -->
+
+**Step 3: where the energy sits.** Waves carry **69 %** of the coronal fast-mode total. At Parker Solar Probe they carry **2.7 %**, and at Solar Orbiter **0.5 %**. The wave energy has been handed over, mostly to the climb out of gravity (47.04 W/m² at Parker) and to the wind's motion.
+
+**Step 4: the wave speeds.** Fast and slow modes travel at speeds set by the Alfvén speed and the sound speed. In the [[mhd-solver]]'s wave-speed maths, the coronal values (Alfvén **387.90 km/s**, sound **175.70 km/s**) give a fast wave of **425.8 km/s** across the field and, at 45° to it, a fast wave of **409.2**, an Alfvén wave of **274.3** and a slow wave of **117.8 km/s**. The plasma β (gas over magnetic pressure) is **0.246**. At Parker Solar Probe, with the tabled temperatures and γ = 5/3, the sound speed is **140.4 km/s**, the fast speed across the field **376.2 km/s** and β **0.194**.
+
+**Step 5: the Alfvén surface lies between the two probes.** The wind's speed divided by the Alfvén speed (the Alfvén Mach number) is **0.021** in the corona, **0.76** at Parker Solar Probe and **4.69** at Solar Orbiter. So the stream was still inside the Alfvén surface when Parker met it, which is where the paper says the energy exchange happens.
+
+<!-- fig:speeds -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 318" role="img" aria-label="The wind is slower than the Alfvén speed at 1.05 and 11.6 solar radii (Mach 0.76 at Parker) and 4.7 times faster at Solar Orbiter, so the Alfvén surface lies between them." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Wind speed against the Alfvén speed along the stream</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Wind speed against the Alfvén speed along the stream</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--line)"/><text x="52" y="276" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="227.6" y2="227.6" style="stroke:var(--line)"/><text x="52" y="231.6" text-anchor="end" style="fill:var(--muted)">100</text><line x1="58" x2="546" y1="183.2" y2="183.2" style="stroke:var(--line)"/><text x="52" y="187.2" text-anchor="end" style="fill:var(--muted)">200</text><line x1="58" x2="546" y1="138.8" y2="138.8" style="stroke:var(--line)"/><text x="52" y="142.8" text-anchor="end" style="fill:var(--muted)">300</text><line x1="58" x2="546" y1="94.4" y2="94.4" style="stroke:var(--line)"/><text x="52" y="98.4" text-anchor="end" style="fill:var(--muted)">400</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">500</text><line x1="127.7" x2="127.7" y1="272" y2="276" style="stroke:var(--muted)"/><text x="127.7" y="289" text-anchor="middle" style="fill:var(--muted)">1.05 R☉ (corona)</text><line x1="302" x2="302" y1="272" y2="276" style="stroke:var(--muted)"/><text x="302" y="289" text-anchor="middle" style="fill:var(--muted)">11.6 R☉ (Parker)</text><line x1="476.3" x2="476.3" y1="272" y2="276" style="stroke:var(--muted)"/><text x="476.3" y="289" text-anchor="middle" style="fill:var(--muted)">72 R☉ (Orbiter)</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--muted)"/><text x="302" y="310" text-anchor="middle" style="fill:var(--ink)"></text><text transform="translate(14 161) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Speed (km/s)</text><path d="M127.7 268.4L302 153.9L476.3 75.3" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><path d="M127.7 99.8L302 117.1L476.3 230.1" style="fill:none;stroke:var(--c-tools);stroke-width:2;stroke-linejoin:round;stroke-dasharray:5 4"/><circle cx="127.7" cy="82.9" r="5" style="fill:var(--ink);opacity:1"/><circle cx="302" cy="105" r="5" style="fill:var(--ink);opacity:1"/><line x1="58" x2="70" y1="36" y2="36" style="stroke:var(--c-blog);stroke-width:2"/><text x="74" y="40" style="fill:var(--muted)">Wind speed</text><line x1="156" x2="168" y1="36" y2="36" style="stroke:var(--c-tools);stroke-width:2;stroke-dasharray:5 4"/><text x="172" y="40" style="fill:var(--muted)">Alfvén speed (paper)</text><circle cx="331" cy="36" r="4" style="fill:var(--ink)"/><text x="342" y="40" style="fill:var(--muted)">Fast speed across B (MHD solver)</text><text class="fibub-mark" x="546" y="310" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 2. The stream's speed and the Alfvén speed from the paper's Table 2 at the three places, with the fast magnetosonic speed across the field from the MHD solver tool's wave-speed maths (sound speed and γ = 5/3 as in the text). The wind crosses the Alfvén speed somewhere between Parker Solar Probe and Solar Orbiter. Lines between the points only guide the eye.</figcaption></figure>
+<!-- /fig:speeds -->
+
+**Step 6: two Alfvén speeds we could not reproduce.** The [[plasma-waves]] maths, using the paper's own in-situ formula B/√(μ₀ n m_p), turns Parker's tabled density and field into **351.8 km/s**, within 1 % of the tabled 348.97. But Solar Orbiter's tabled values give **70.2 km/s** against the tabled 94.42, and the coronal ones give **619.6 km/s** against 387.90. In the corona the paper takes the Alfvén speed from the measured wave phase speed and the field from a separate fit, so the two need not agree; the field that goes with 387.90 km/s at that density would be **2.69 G**, not 4.30 G. The paper does not say how its tabled means were formed, so we report the gap rather than explain it. It does not change Steps 1 to 3, which use the tabled fluxes directly.
+
+| Check | Paper | fibub result |
+|---|---|---|
+| Coronal totals (Alfvén / + slow / + fast) | 27.18 / 34.24 / 50.27 W/m² | 27.18 / 34.23 / 50.26 (sum of terms) |
+| Gap to Parker total, f_sun = 0.07 | "matches only with fast mode" | 3.6 σ / 2.2 σ / 0.6 σ |
+| Gap to Parker total, f_sun = 0.1 | same claim | 4.1 σ / 3.0 σ / 1.1 σ |
+| Fast speed across B, corona | not given | 425.8 km/s (β 0.246) |
+| Alfvén Mach number at Parker / Orbiter | sub- then super-Alfvénic | 0.76 / 4.69 |
+| Alfvén speed from n and B at Parker | 348.97 km/s | 351.8 km/s |
+| Same at Solar Orbiter / corona | 94.42 / 387.90 km/s | 70.2 / 619.6 km/s (not reproduced) |
+
+## How we made the graphs
+
+Both charts and every number above come from `scripts/blog-figures/solar-wind-heating-2024-eclipse-coronal-energy-budget-balances-only-with-fast-mode-waves.mjs`, which calls the tools' own functions:
+
+- `waveSpeeds` and `plasmaBeta` from `src/lib/sci/mhd-solver.ts`, the maths of the [[mhd-solver]]: the fast, Alfvén and slow speeds of a magnetised gas at any angle to the field. We run it in km/s units: density 1, field equal to the Alfvén speed, and pressure equal to the sound speed squared over γ.
+- `makePlasma` and `alfvenSpeed` from `src/lib/sci/plasma-waves.ts`, the maths of the [[plasma-waves]] tool, for the Alfvén speed from density and field.
+- The flux sums and z-scores are plain arithmetic on the paper's Table 3, written out in the script.
+
+## How we test the maths
+
+The [[mhd-solver]] is checked on every change in `tests/sci-tools/mhd-solver.mjs` and `tests/research2/mhd-solver.mjs`: the Brio-Wu and Ryu-Jones shock tubes match their published setups and outer wave speeds, a circularly polarised Alfvén wave converges at second order, and the wave speeds reduce to the sound speed with no field and to B/√ρ in a cold plasma. New with this article, the same file pins the coronal numbers in Step 4: 425.8 km/s across the field, and 409.2, 274.3 and 117.8 km/s at 45°. The [[plasma-waves]] maths is checked against published Landau-damping and mode-conversion results in `tests/sci-tools/plasma-waves.mjs`.
+
+## Check it yourself
+
+On the [[mhd-solver]]:
+
+1. Keep *Problem type* on **Two plasmas (Riemann problem)**.
+2. Set *Field along x, Bₓ (constant)* to **0** and *Ratio of specific heats γ* to **1.6667**.
+3. Under *Left state*, type *ρ* **1**, *uₓ*, *u_y*, *u_z* and *B_z* **0**, *B_y* **387.9** and *p* **18522**. In these units speeds come out in km/s. (Give the right state the same values.)
+4. In the wave-speed table, *fast left* reads about **425.8**: the coronal fast wave across the field. *Plasma β left, right* reads about **0.246**.
+5. Now set *Bₓ* to **274.29** and *B_y* to **274.29** (the same field at 45°). The table shows fast about **409.2**, Alfvén about **274.3** and slow about **117.8**.
+
+## What researchers can use it for
+
+- **Check an energy budget by hand:** before trusting a total, add its terms and turn the gap between two totals into combined standard errors, as in Steps 1 and 2.
+- **Get magnetosonic speeds quickly:** the [[mhd-solver]] turns any Alfvén and sound speed into the fast and slow speeds at any angle; use km/s units as above.
+- **Find the Alfvén surface in your data:** divide the wind speed by the Alfvén speed from the [[plasma-waves]] or [[plasma-parameters]] tools; the stream is sub-Alfvénic while the ratio is below 1.
+- **Spot table inconsistencies:** recomputing a derived column from its inputs, as in Step 6, flags where a paper used another method or another average.
+
+## The fine print
+
+- These are **our recomputations** from the paper's tables, not a rerun of its remote-sensing analysis. The values come from the authors' arXiv version; the published ApJ version may differ slightly.
+- The z-scores in Step 2 treat each ± as an independent standard error. The paper does not say exactly how its errors were combined, so they are a guide, not a test the paper itself ran.
+- γ = 5/3 is our assumption for the Parker sound speed and the wave speeds. The paper's coronal sound speed of 175.70 km/s would need γ ≈ 1.52 with T_p = T_e = 1.23 MK and protons only; it may include alpha particles or another convention.
+- The MHD wave speeds are ideal, single-fluid ones. Real waves in the corona also feel the wind's flow, gravity and kinetic effects.
+- The Alfvén speeds we could not reproduce (Step 6) are flagged for the record; we have not contacted the authors.
