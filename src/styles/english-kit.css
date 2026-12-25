@@ -67,3 +67,24 @@
 .cs-body .strategy { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 18px 0; background: var(--surface); }
 .cs-body .strategy::before { content: "Strategy"; display: block; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
 @media print { .en-drill .lk-controls, .en-speak .lk-controls, .en-write .lk-controls, .en-player .lk-controls { display: none; } }
+
+/* Speaking figures (Confident English): listen and repeat, ear training, role play, level check */
+.en-sel { font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.en-line { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+.en-line p { margin: 0; flex: 1 1 240px; font-size: 16.5px; }
+.en-line-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.en-line.en-rec-on { box-shadow: inset 4px 0 0 var(--bad); padding-left: 10px; }
+.en-two { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-height: 58px; margin: 8px 0; }
+.en-word { font: 700 20px system-ui, sans-serif; padding: 12px 22px; min-width: 110px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.en-word.ok { border-color: var(--good); }
+.en-word.ok::after { content: " ✓"; color: var(--good); }
+.en-word.no { opacity: .65; }
+.en-log { display: grid; gap: 8px; align-content: start; max-height: 380px; min-height: 90px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--bg); margin: 8px 0; }
+.en-bub { max-width: 85%; justify-self: start; border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px; background: var(--surface); font-size: 16px; }
+.en-bub small { display: block; color: var(--muted); font-size: 12px; }
+.en-bub.me { justify-self: end; border-color: var(--accent); background: var(--accent-soft); }
+.en-pick { font: inherit; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.en-pick:hover { border-color: var(--accent); }
+.cs-body .swap { border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 10px; padding: 10px 14px; margin: 18px 0; background: var(--surface); }
+.cs-body .swap > :last-child { margin-bottom: 0; }
+.cs-body .swap::before { content: "Malayalam and English"; display: block; font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--warn); margin-bottom: 4px; }
