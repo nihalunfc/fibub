@@ -1,0 +1,44 @@
+---
+// Home screen widgets: small fibub pages that install as their own app icon (#T2250-#T2252).
+import Base from '../../layouts/Base.astro';
+const W = [
+  { id: 'clock', name: 'Clock', tool: 'clock-widget', code: 'T2250', say: 'Live clocks for the cities you pick, and the hours when everyone is awake, like Waterloo and Palakkad.' },
+  { id: 'weather', name: 'Weather', tool: 'weather-widget', code: 'T2251', say: 'The forecast for your place, with the exact grid point and grid size the numbers belong to, and snow timing, amounts, depth and snow around you.' },
+  { id: 'list', name: 'Lists', tool: 'list-widget', code: 'T2252', say: 'A to do list and a to buy list (add your own), ticked off with one tap and kept only on your phone.' },
+];
+---
+<Base title="Home screen widgets" description="Free fibub widgets for your phone's home screen: a world clock with everyone-awake hours, a weather forecast with exact grid point and snow details, and to do and to buy lists. Each gets its own icon. No app store, no sign-up.">
+  <article class="prose wgi">
+    <h1>Home screen widgets</h1>
+    <p class="lead">Small fibub pages made for your phone's home screen. Each one installs as its own icon and opens full screen in a tap. No app store, no sign-up, and nothing about you is kept anywhere but your own phone.</p>
+    <ul class="wgi-list">
+      {W.map((w) => (
+        <li>
+          <img src={`/widgets/${w.id}/icon.svg`} alt="" width="56" height="56" />
+          <div>
+            <h2>{w.name} <small>#{w.code}</small></h2>
+            <p>{w.say}</p>
+            <p><a class="btn" href={`/widgets/${w.id}/`}>Open the {w.name.toLowerCase()} widget</a> <a href={`/everyday/${w.tool}/`}>How it works</a></p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <h2>Put one on your home screen</h2>
+    <p><b>Android (Chrome, Edge, Samsung Internet):</b> open the widget, tap <b>Add to home screen</b> at the top (or the browser menu, then <b>Add to Home screen</b> or <b>Install</b>). Each widget becomes its own app with its own icon.</p>
+    <p><b>iPhone and iPad (Safari):</b> open the widget, tap <b>Share</b>, then <b>Add to Home Screen</b>. Open it from the new icon and set it up there, because an iPhone keeps home screen apps apart from Safari.</p>
+    <p><b>Computer (Chrome or Edge):</b> open the widget and click the install icon at the right of the address bar. It opens in its own small window.</p>
+    <h2>Good to know</h2>
+    <ul>
+      <li>These are web apps: they open from their icon, full screen. Android and iPhone do not let a web page draw a live tile on the home screen itself, so you tap the icon to see it.</li>
+      <li>Your cities, place and lists stay in this browser only after you press <b>Keep on this device</b>, and <b>Forget</b> wipes them. Nothing is sent to fibub.</li>
+      <li>The clock and the lists work with no internet. The weather needs the internet to get a new forecast and shows the last one when you are offline.</li>
+    </ul>
+  </article>
+  <style is:inline>
+    .wgi-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+    .wgi-list li { display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .wgi-list img { flex: none; border: 1px solid var(--line); border-radius: 14px; }
+    .wgi-list h2 { margin: 0; font-size: 19px; } .wgi-list h2 small { color: var(--muted); font-weight: 400; font-size: 13px; }
+    .wgi-list p { margin: 6px 0; }
+  </style>
+</Base>

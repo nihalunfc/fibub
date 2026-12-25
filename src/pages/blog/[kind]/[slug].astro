@@ -9,7 +9,8 @@ import { placeOf, SERIES } from '../../../data/nobel';
 import '../../../styles/area.css';
 import { render } from 'astro:content';
 import { allArticles, KINDS, kindOf, slugOf, articleUrl, articleImage, mentions, publishedOf } from '../../../lib/blog';
-import { allTools, toolUrl } from '../../../lib/tools';
+import { allTools, toolUrl, toolPlace } from '../../../lib/tools';
+import { AUTHOR } from '../../../site';
 import { articleLd, articleSeoTitle, metaDescription, DESK } from '../../../lib/seo';
 export async function getStaticPaths() {
   const all = await allArticles();
@@ -41,20 +42,37 @@ const mine = mentions(a);
 const shared = all.filter((b: any) => b !== a && [...mentions(b)].some((id) => mine.has(id)));
 const more = [...shared, ...all.filter((b: any) => b !== a && kindOf(b) === kind.id && !shared.includes(b))].slice(0, 5);
 const p = a.data.paper;
+// Canada by the numbers: signed by its author, and opens with its thumbnail (a chart of the finding).
+const canada = kind.id === 'canada';
+const by = canada ? AUTHOR : DESK;
 const nobel = kind.id === 'nobel' ? slugOf(a) : null;
+// Health and money are "Your Money or Your Life" topics: an article about a health or money tool says
+// plainly that it is general information, unless its own text already does.
+const said = (a.rendered?.html ?? '').toLowerCase();
+const ymyl = covered.some((t: any) => ['health', 'health-records'].includes(toolPlace(t).subject?.id ?? '')) ? (said.includes('medical advice') ? null : 'health')
+  : kind.id !== 'life' && covered.some((t: any) => t.data.shelf === 'money') && !said.includes('financial advice') ? 'money' : null;
 ---
-<Base title={a.data.title} docTitle={articleSeoTitle(a.data.title, a.data.seoTitle)} description={a.data.seoDescription ?? metaDescription(a.data.summary)} ld={articleLd({ title: a.data.title, summary: a.data.summary, url, updated: a.data.updated, published: publishedOf(a), image, kindName: kind.name, kindUrl: `/blog/${kind.id}/`, tech: kind.id === 'guides', news: kind.id === 'discoveries', about: covered.map((t: any) => toolUrl(t)) })} image={image} ogType="article">
+<Base title={a.data.title} docTitle={articleSeoTitle(a.data.title, a.data.seoTitle)} description={a.data.seoDescription ?? metaDescription(a.data.summary)} ld={articleLd({ title: a.data.title, summary: a.data.summary, url, updated: a.data.updated, published: publishedOf(a), image, kindName: kind.name, kindUrl: `/blog/${kind.id}/`, tech: kind.id === 'guides', news: kind.id === 'discoveries' || canada, person: canada, about: covered.map((t: any) => toolUrl(t)) })} image={image} imageAlt={a.data.imageAlt} ogType="article">
   <div class="crumbs"><a href="/">Home</a> / <a href="/blog/">Blog</a> / <a href={`/blog/${kind.id}/`}>{kind.name}</a></div>
   <article class="prose post">
     {nobel && <NobelSeries slug={nobel} at="top" />}
     <h1>{a.data.title}</h1>
-    <p class="post-meta">{kind.one} · By <a href={DESK.url}>{DESK.name}</a> · {pubDay < day ? <>Published <time datetime={pubDay}>{pubDay}</time> · Updated <time datetime={day}>{day}</time></> : <>Published <time datetime={pubDay}>{pubDay}</time></>}{a.data.level && <> · For {a.data.level}</>}{a.data.country && <> · {a.data.country}</>}</p>
+    <p class="post-meta">{kind.one} · By <a href={by.url} rel={canada ? 'author' : undefined}>{by.name}</a> · {pubDay < day ? <>Published <time datetime={pubDay}>{pubDay}</time> · Updated <time datetime={day}>{day}</time></> : <>Published <time datetime={pubDay}>{pubDay}</time></>}{a.data.level && <> · For {a.data.level}</>}{a.data.country && <> · {a.data.country}</>}</p>
     <p class="lead">{a.data.summary}</p>
+    {canada && <img class="hero" src={image} alt={a.data.imageAlt} width="1200" height="675" fetchpriority="high" />}
     {opener && <p class="post-open"><a class="btn" href={toolUrl(opener)}>Open the {opener.data.name}</a> <span>Free, in your browser, nothing uploaded.</span></p>}
     {kind.id === 'life' && (
       <aside class="paper panel">
         <b>General information, not advice</b>
         <span>Rules and amounts change. We checked every fact on the official pages listed under <a href="#sources">Sources</a> on the date shown there. Always check the official source before you act, and ask the government office if your case is unusual.</span>
+      </aside>
+    )}
+    {ymyl && (
+      <aside class="paper panel">
+        <b>{ymyl === 'health' ? 'For learning, not medical advice' : 'General information, not financial advice'}</b>
+        <span>{ymyl === 'health'
+          ? 'This article explains how a method or tool works. It does not diagnose anything or replace a doctor, nurse or pharmacist; guidelines differ between countries and change over time.'
+          : 'The numbers here are examples for planning. Rates and rules change, so check the official source or a licensed professional before you decide.'}{' '}<a href="/editorial/#tools">How we check our tools</a>.</span>
       </aside>
     )}
     {p && (
@@ -66,6 +84,7 @@ const nobel = kind.id === 'nobel' ? slugOf(a) : null;
       </aside>
     )}
     <Content />
+    {canada && <p class="by-box">{AUTHOR.bio} More of Nihal's work is at <a href={AUTHOR.sameAs[0]}>nihalsulaiman.com</a>.</p>}
     {nobel && <NobelSeries slug={nobel} at="bottom" />}
     {(a.data.sources.length > 0 || p) && (
       <section class="sources" id="sources">
@@ -92,6 +111,10 @@ const nobel = kind.id === 'nobel' ? slugOf(a) : null;
   .post-meta { color: var(--muted); font-size: 14px; margin: -6px 0 10px; }
   .post-open { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .post-open span { color: var(--muted); font-size: 14px; }
+  .hero { display: block; height: auto; border-radius: 10px; margin: 0 0 18px; }
+  .post :global(p > a > img), .post :global(p > img) { display: block; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .post :global(a) { overflow-wrap: anywhere; }
+  .by-box { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 28px; font-size: 15px; color: var(--muted); }
   .paper { display: grid; gap: 6px; margin: 16px 0; font-size: 15px; }
   .paper .warn { color: var(--warn, #9a3412); font-weight: 600; }
 </style>

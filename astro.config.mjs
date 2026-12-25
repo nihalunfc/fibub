@@ -107,7 +107,7 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [sitemap({
     // /nav/ only holds the menu's tool lists for the header to load, and /offline/ is what the app shows with no internet: neither is a page of its own.
-    filter: (page) => !/\/(nav|offline)\/$/.test(page) && !/\/home\/v[\d.]+\/$/.test(page) && !borrowedLessons.has(new URL(page).pathname),
+    filter: (page) => !/\/(nav|offline)\/$/.test(page) && !/\/widgets\/[a-z-]+\/$/.test(page) && !/\/home\/v[\d.]+\/$/.test(page) && !borrowedLessons.has(new URL(page).pathname),
     serialize(item) {
       const path = new URL(item.url).pathname.split('/').filter(Boolean);
       const course = path[0] === 'learn' && path[1] === 'courses' && path.length >= 3;

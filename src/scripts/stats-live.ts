@@ -154,5 +154,5 @@ const byUse = (x: Row, y: Row) => y.use - x.use || y.v - x.v || x.n.localeCompar
 
     msg.hidden = true;
     $('.live-body').hidden = false;
-  } catch { msg.textContent = 'The live counts could not be loaded just now. Try again in a moment.'; }
+  } catch { msg.append(' (The live counts could not be loaded just now.)'); }
 })();

@@ -32,12 +32,15 @@ export const nodeGroupCts5 = (positive: number) => (positive <= 0 ? 0 : positive
  * the worked example of 2.61 at 3 %) to within 0.2 percentage points.
  */
 export const CTS5_BASE = 0.99777;
+/** Dowsett et al. capped tumour size at 30 mm, where risk levelled off; without the cap the quadratic size term turns
+ * down above 46.5 mm and would score a very large tumour lower than a small one. */
+export const CTS5_SIZE_CAP = 30;
 export function cts5(age: number, sizeMm: number, grade: number, positiveNodes: number) {
-  const nodes = nodeGroupCts5(positiveNodes);
-  const score = 0.438 * nodes + 0.988 * (0.093 * sizeMm - 0.001 * sizeMm * sizeMm + 0.375 * grade + 0.017 * age);
+  const nodes = nodeGroupCts5(positiveNodes), size = Math.min(sizeMm, CTS5_SIZE_CAP);
+  const score = 0.438 * nodes + 0.988 * (0.093 * size - 0.001 * size * size + 0.375 * grade + 0.017 * age);
   const risk = 1 - CTS5_BASE ** Math.exp(score);
   const group = score < 3.13 ? 'low' : score <= 3.86 ? 'intermediate' : 'high';
-  return { score, risk, group, nodes };
+  return { score, risk, group, nodes, capped: sizeMm > CTS5_SIZE_CAP };
 }
 
 // ---------- Nottingham grade ----------
@@ -124,12 +127,17 @@ export type NodeInput = { axillary: number; largestMm: number; internalMammary: 
 export function pnCategory(n: NodeInput): { cat: NCat; sub: string } {
   const ax = n.axillary;
   if (n.supraclavicular) return { cat: 'N3', sub: 'pN3c' };
+  // The largest deposit decides the size class when it is given (0 or blank = not given, counted as a macrometastasis).
+  // Isolated tumour cells (0.2 mm or less) do not make a node positive: pN0(i+). If no deposit is over 2 mm, the nodes
+  // hold only micrometastases: pN1mi, however many there are (AJCC 8th edition).
+  const other = n.internalMammary !== 'none' || n.infraclavicular;
+  if (!other && n.largestMm > 0 && n.largestMm <= 0.2) return { cat: 'N0(i+)', sub: 'pN0(i+)' };
+  if (!other && ax >= 1 && n.largestMm > 0.2 && n.largestMm <= 2) return { cat: 'N1mi', sub: 'pN1mi' };
   if (ax >= 10 || n.infraclavicular) return { cat: 'N3', sub: 'pN3a' };
   if (n.internalMammary !== 'none' && ax >= 1 && (n.internalMammary === 'clinical' || ax >= 4)) return { cat: 'N3', sub: 'pN3b' };
   if (ax >= 4) return { cat: 'N2', sub: 'pN2a' };
   if (n.internalMammary === 'clinical') return { cat: 'N2', sub: 'pN2b' };
-  if (ax === 0 && n.internalMammary === 'none') return n.largestMm > 0 && n.largestMm <= 0.2 ? { cat: 'N0(i+)', sub: 'pN0(i+)' } : { cat: 'N0', sub: 'pN0' };
-  if (n.largestMm > 0.2 && n.largestMm <= 2 && n.internalMammary === 'none') return { cat: 'N1mi', sub: 'pN1mi' };
+  if (ax === 0 && n.internalMammary === 'none') return { cat: 'N0', sub: 'pN0' };
   if (n.internalMammary === 'sentinel') return { cat: 'N1', sub: ax >= 1 ? 'pN1c' : 'pN1b' };
   return { cat: 'N1', sub: 'pN1a' };
 }

@@ -47,7 +47,7 @@ export default {
   'c8m-pyth-grid': {
     title: 'distance between two points on a grid',
     make(r) {
-      const [a, b, c] = choose(r, [[3, 4, 5], [6, 8, 10], [5, 12, 13]]), x1 = pick(r, 0, 5), y1 = pick(r, 0, 5);
+      const [a, b, c] = choose(r, [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [9, 12, 15], [8, 15, 17], [15, 8, 17], [12, 16, 20], [7, 24, 25], [20, 15, 25], [10, 24, 26]]), x1 = pick(r, 0, 5), y1 = pick(r, 0, 5);
       return { x1, y1, x2: x1 + a, y2: y1 + b, q: `<p>On a grid, point P is at (${x1}, ${y1}) and point Q is at (${x1 + a}, ${y1 + b}). How far is P from Q in a straight line?</p>`, answer: c, abs: 0.01, tol: 0, unit: 'units',
         hint: 'Find how far across and how far up, then use the theorem.',
         solution: steps(`Across ${a}, up ${b}.`, `PQ = √(${a}² + ${b}²) = √${a * a + b * b} = <b>${c}</b>.`) };

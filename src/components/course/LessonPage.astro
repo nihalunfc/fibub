@@ -51,7 +51,7 @@ const ld = borrowed ? [] : lessonLd(course, { n: me.n, title: d.title, summary: 
       {d.sources.length > 0 && <section class="cs-sources"><h2>Sources</h2><ul>{d.sources.map((s) => <li set:html={s.replace(/(https?:\/\/[^\s)]+)/g, '<a href="$1" rel="noopener">$1</a>')} />)}</ul></section>}
       <div class="cs-end">
         <button type="button" class="btn" data-mark-done>Mark this lesson as done</button>
-        <p class="cs-small">Your ticks stay in this browser. Save them as a file on the <a href={`/learn/courses/${course.id}/#progress`}>course home</a>.</p>
+        <p class="cs-small">Your ticks stay in this browser. <a href="/learn/progress/">Save them or move them to another device</a>.</p>
       </div>
       <nav class="cs-pn" aria-label="Previous and next lesson">
         {prev ? <a href={`/learn/courses/${course.id}/${prev.slug}/`}>← {prev.n} {prev.title}</a> : <span />}

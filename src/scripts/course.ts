@@ -1,8 +1,12 @@
 // Progress for the long text courses (src/courses/). Kept only in the learner's browser:
 // sessionStorage (this tab) by default, localStorage when they tick "Remember my progress on this device".
-// They can download it as a JSON file and load it back on another device. Nothing is sent anywhere.
+// Moving it between devices (code, QR code, link, share, file) is on /learn/progress/. Nothing is sent anywhere.
 // `last` is the lesson open most recently ([slug, label, date]), for "Continue where you left off" on the Learn pages.
-type Progress = { v: 1; course: string; done: Record<string, string>; quiz: Record<string, [number, number]>; last?: [string, string, string] };
+import { encodeProgress, hasWork, linkFor, type Progress } from '../lib/progress/code';
+import { askToPersist, hasAnyProgress, isApp, readCourses, setAsked, wasAsked } from '../lib/progress/store';
+
+// The bar's nudge to install (nihal, 2026-12-24): only after the learner has chosen to keep progress, never a pop-up.
+const appLine = () => (isApp() ? '' : ' For the easiest way back, <a href="/app/" data-install>keep fibub as an app</a>.');
 
 // The lesson list is open beside the text on computers and folded at the top on phones.
 const side = document.querySelector<HTMLDetailsElement>('.cs-side');
@@ -50,23 +54,22 @@ if (root) {
     if (prog.done[lessonSlug]) delete prog.done[lessonSlug]; else prog.done[lessonSlug] = today();
     save();
   });
-  root.querySelectorAll<HTMLInputElement>('[data-prog-remember]').forEach((r) => r.addEventListener('change', (e) => { remember = (e.target as HTMLInputElement).checked; save(); }));
+  root.querySelectorAll<HTMLInputElement>('[data-prog-remember]').forEach((r) => r.addEventListener('change', (e) => { remember = (e.target as HTMLInputElement).checked; save(); if (remember) void askToPersist(); }));
   root.querySelector('[data-prog-clear]')?.addEventListener('click', () => {
     prog = empty(); try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch { /* */ }
     remember = false; paint(); msg('Progress cleared from this browser.');
   });
-  root.querySelectorAll('[data-prog-download]').forEach((b) => b.addEventListener('click', () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(prog, null, 2)], { type: 'application/json' }));
-    a.download = `fibub-${id}-progress-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }));
-
-  root.querySelector<HTMLInputElement>('[data-prog-upload]')?.addEventListener('change', async (e) => {
-    const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
-    const p = parse(await f.text());
-    if (!p) { msg('That file is not a progress file for this course.'); return; }
-    Object.assign(prog.done, p.done); Object.assign(prog.quiz, p.quiz); save();
-    msg(`Loaded: ${Object.keys(p.done).length} lessons marked done.`);
+  // One tap: send a restore link (every course in this browser) with the phone's share sheet. The other ways to
+  // save and bring back progress are on /learn/progress/ (src/scripts/progress.ts).
+  root.querySelector('[data-prog-share]')?.addEventListener('click', async () => {
+    const all = Object.fromEntries(Object.entries(readCourses()).filter(([, p]) => hasWork(p)));
+    if (!Object.keys(all).length) { msg('Nothing to share yet: finish a lesson first.'); return; }
+    const url = linkFor(encodeProgress(all, today()), location.origin), title = 'My fibub course progress';
+    if (url.length > 6000) { location.href = '/learn/progress/#save'; return; } // too long for some chat apps
+    try {
+      if (navigator.share) await navigator.share({ title, text: `${title} (${today()}). Open this link to bring it back:`, url });
+      else { await navigator.clipboard.writeText(url); msg('Restore link copied. Open it on another device to bring your progress back.'); }
+    } catch (e) { if ((e as Error).name !== 'AbortError') location.href = '/learn/progress/#save'; }
   });
 
   // Quiz: pick one answer per question; the reason shows either way. The score is kept with the progress.
@@ -119,9 +122,9 @@ if (root) {
   const dismissed = () => { try { return sessionStorage.getItem(DISMISS) === '1'; } catch { return false; } };
   const paintKeep = () => { bar.hidden = remember || !has() || dismissed(); };
   bar.querySelector('[data-keep]')!.addEventListener('click', () => {
-    remember = true; save();
-    bar.innerHTML = '<p>Saved on this device. Only this browser can see it; clear it any time on the <a href="#progress">course home</a>.</p>';
-    bar.hidden = false; setTimeout(() => (bar.hidden = true), 4000);
+    remember = true; save(); void askToPersist();
+    bar.innerHTML = `<p>Saved on this device. Only this browser can see it.${appLine()} <a href="/learn/progress/#save">Move it to another device</a>.</p>`;
+    bar.hidden = false; setTimeout(() => (bar.hidden = true), 12000);
   });
   bar.querySelector('[data-keep-x]')!.addEventListener('click', () => { try { sessionStorage.setItem(DISMISS, '1'); } catch { /* */ } bar.hidden = true; });
   addEventListener('fibub-course-saved', paintKeep); paintKeep();
@@ -135,6 +138,42 @@ if (root) {
     if (internal || remember || !has()) { internal = false; return; }
     e.preventDefault(); e.returnValue = '';
   });
+
+  // Bring progress back before starting (nihal, 2026-12-24): with no progress in this browser, the first Start (or
+  // lesson link) on a course home asks once per tab. A lesson opened straight from a search only gets a small bar,
+  // so nothing covers the page.
+  const askFirst = () => !wasAsked() && !hasAnyProgress();
+  const BRING = '/learn/progress/#bring';
+  if (!lessonSlug) root.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.cs-go, a[data-lesson]');
+    if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || !askFirst()) return;
+    e.preventDefault();
+    const dlg = document.createElement('dialog'); dlg.className = 'inst-dlg cs-ask'; dlg.setAttribute('aria-labelledby', 'cs-ask-h');
+    dlg.innerHTML = `<h2 id="cs-ask-h">Studied on fibub before?</h2><p>There is no progress in this browser yet. If you started on another device or browser${isApp() ? ' (or before you installed the app)' : ''}, bring your progress back first, then carry on where you stopped.</p><div class="cs-ask-b"><a class="btn" href="${BRING}">Bring my progress back</a><button type="button" class="btn secondary">I'm new, start</button></div>`;
+    document.body.append(dlg);
+    dlg.querySelector('button')!.addEventListener('click', () => { setAsked(); internal = true; location.href = a.href; });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
+    dlg.showModal();
+  });
+  else if (askFirst()) {
+    const ask = document.createElement('div');
+    ask.className = 'cs-keep cs-bring'; ask.setAttribute('role', 'region'); ask.setAttribute('aria-label', 'Bring your progress back');
+    ask.innerHTML = `<p><strong>Studied here before?</strong> Bring your progress back before you start.</p><div><a class="btn" href="${BRING}">Bring it back</a><button type="button" class="cs-keep-x">I'm new</button></div>`;
+    document.body.append(ask);
+    ask.querySelector('button')!.addEventListener('click', () => { setAsked(); ask.remove(); });
+    addEventListener('fibub-course-saved', () => { if (has()) ask.remove(); });
+  }
+
+  // Progress brought back or changed elsewhere (another tab, or a page kept by the Back button) must not be
+  // overwritten by the copy this page has in memory.
+  addEventListener('pageshow', (e) => { if (e.persisted) { internal = true; location.reload(); } });
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    remember = !!get(localStorage); prog = parse(get(localStorage)) ?? prog;
+    paint();
+  });
+  if (remember && isApp()) void askToPersist(); // installed apps are granted this without a question
 
   // Remember this lesson as the place to pick up from (kept with the progress, in the same storage).
   if (lessonSlug) {
