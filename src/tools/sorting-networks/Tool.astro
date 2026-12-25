@@ -1,0 +1,194 @@
+---
+// #T2050 Sorting networks: comparator networks drawn as wires and rungs, run on numbers, tested with the 0-1 principle.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sn">
+  <div class="ax-card">
+    <label>Ready-made example <select class="sn-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help sn-why"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>Network <select class="sn-fam" aria-label="Which network"></select></label>
+      <label>Wires (n, 2 to 16) <input class="sn-n" type="text" inputmode="numeric" value="8" /></label>
+    </div>
+    <p class="ax-help sn-note"></p>
+    <label class="sn-vl">Numbers to sort (exactly n of them, any numbers) <input class="sn-vals" type="text" value="5 2 9 1 7 3 8 6" spellcheck="false" autocomplete="off" /></label>
+    <div class="ax-row sn-btns">
+      <button type="button" class="btn small sn-play">Play</button>
+      <button type="button" class="btn secondary small sn-step">Step</button>
+      <button type="button" class="btn secondary small sn-reset">Reset</button>
+      <button type="button" class="btn secondary small sn-rnd">Random numbers</button>
+    </div>
+    <p class="ax-err sn-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The network</h2>
+    <p class="ax-help">Each wire is a number. A rung joins two wires and swaps their numbers if they are the wrong way round: the smaller goes up. Numbers flow left to right. Tap a rung to delete it. To add one, tap one wire and then another.</p>
+    <div class="ax-scroll sn-scroll"><canvas class="sn-cv" role="img" aria-label="The sorting network as wires and rungs" width="320" height="240"></canvas></div>
+    <p class="sn-state" aria-live="polite"></p>
+    <div class="ax-row sn-btns"><button type="button" class="btn secondary small sn-restore">Put the network back</button><button type="button" class="btn secondary small sn-clearall">Remove the last rung</button></div>
+    <dl class="ax-facts sn-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>The 0-1 test</h2>
+    <p class="ax-help">The 0-1 principle: a network sorts every list of numbers if and only if it sorts every list of 0s and 1s. So 2<sup>n</sup> checks are enough, however the numbers look.</p>
+    <p class="sn-zo" aria-live="polite"></p>
+    <dl class="ax-facts sn-zfacts"></dl>
+    <div class="ax-row sn-btns"><button type="button" class="btn small sn-runfail" hidden>Run the failing input</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>How big do they get?</h2>
+    <p class="ax-help">Comparators against the number of wires. Dotted: the smallest known networks (Knuth). Grey: n (log<sub>2</sub> n)<sup>2</sup> / 4, which is how Batcher's network grows. Bubble and insertion grow like n<sup>2</sup>.</p>
+    <canvas class="sn-ch" role="img" aria-label="Comparators against number of wires for each family" width="640" height="320"></canvas>
+    <div class="ax-scroll"><table class="sn-tab"><thead><tr><th>n</th><th class="r">Bubble</th><th class="r">Odd-even trans.</th><th class="r">Batcher</th><th class="r">Bitonic</th><th class="r">Best known</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help">Each cell is comparators / depth (the number of layers, which is the time if every layer runs at once).</p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sn-png">PNG of the network</button><button type="button" class="btn secondary sn-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .sn-vl { display: block; margin-top: 10px; }
+  .sn-vl input { width: 100%; max-width: 560px; }
+  .sn-btns { margin: 8px 0; }
+  .sn-scroll { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sn-cv { display: block; cursor: pointer; touch-action: manipulation; }
+  .sn-ch { display: block; width: 100%; max-width: 680px; height: auto; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .sn-state, .sn-zo { margin: 8px 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .sn-tab td, .sn-tab th { padding: 5px 8px; white-space: nowrap; }
+  .sn-bad { color: var(--bad); font-weight: 700; }
+  .sn-good { color: var(--good, #146c34); font-weight: 700; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/sorting-networks';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.sn') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s);
+  const err = (s: string) => { const e = $('.sn-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+  const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const fmt = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+  type Ex = { id: string; name: string; fam: S.Family; n: number; vals?: string; remove?: number; rounds?: number; why: string; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'bubble5', name: 'Bubble sort, 5 wires', fam: 'bubble', n: 5, vals: '5 2 4 1 3', why: 'The same swaps bubble sort makes, written as a fixed network: 10 rungs, but they form a long chain (depth 7).' },
+    { id: 'insertion6', name: 'Insertion sort, 6 wires', fam: 'insertion', n: 6, vals: '6 3 5 1 4 2', why: 'The same 15 rungs as bubble sort in a different order. Both are slow as networks because each rung waits for the one before.' },
+    { id: 'oet8', name: 'Odd-even transposition, 8 wires', fam: 'oet', n: 8, vals: '8 7 6 5 4 3 2 1', why: 'Only neighbours meet, odd pairs then even pairs. Reversed numbers are its worst case and take all 8 rounds.' },
+    { id: 'batcher8', name: "Batcher's odd-even merge sort, 8 wires", fam: 'batcher', n: 8, vals: '5 2 9 1 7 3 8 6', why: '19 rungs in 6 layers: the same as the best known network for 8 wires.' },
+    { id: 'bitonic8', name: 'Bitonic sort, 8 wires', fam: 'bitonic', n: 8, vals: '5 2 9 1 7 3 8 6', why: '24 rungs in 6 layers. Five more than Batcher, but every layer has the same shape, which suits GPUs and hardware.' },
+    { id: 'best4', name: 'Best known, 4 wires', fam: 'best', n: 4, vals: '4 3 2 1', why: '5 rungs in 3 layers. No network on 4 wires can use fewer than 5 rungs.' },
+    { id: 'best8', name: 'Best known, 8 wires', fam: 'best', n: 8, vals: '8 6 7 5 3 1 4 2', why: '19 rungs, depth 6: the smallest size known for 8 wires (Knuth).' },
+    { id: 'batcher16', name: 'Batcher, 16 wires', fam: 'batcher', n: 16, vals: '16 3 12 7 1 14 9 5 11 2 15 8 4 13 6 10', why: '63 rungs in 10 layers. The best known 16-wire network has 60 rungs.' },
+    { id: 'miss8', name: 'Broken: the best 8-wire network with one rung removed', fam: 'best', n: 8, remove: 15, vals: '1 2 3 4 5 6 7 8', broken: true, why: 'Broken: delete one rung and some input gets through unsorted. The 0-1 test finds one. About 86 of every 100 random lists still come out right, so a few quick tries could easily miss the fault.' },
+    { id: 'short8', name: 'Broken: odd-even transposition with 7 rounds, not 8', fam: 'oet', n: 8, rounds: 7, vals: '8 7 6 5 4 3 2 1', broken: true, why: 'Broken: n rounds are needed. With one round fewer the reversed list is not quite sorted, yet 92 of every 100 random lists still come out sorted.' },
+    { id: 'miss6', name: 'Broken: bubble sort on 6 wires missing a rung', fam: 'bubble', n: 6, remove: 7, vals: '6 5 4 3 2 1', broken: true, why: 'Broken: a rung in the middle is gone, so some numbers never reach their place.' },
+  ];
+  $<HTMLSelectElement>('.sn-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  $<HTMLSelectElement>('.sn-fam').innerHTML = S.FAMILIES.map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+
+  let fam: S.Family = 'batcher', n = 8, rounds: number | undefined, net: S.Cmp[] = [], orig: S.Cmp[] = [], vals: number[] = [], step = 0, timer = 0, pick = -1, geo: { items: ReturnType<typeof S.layout>['items']; x0: number; dx: number; y0: number; dy: number } = { items: [], x0: 0, dx: 0, y0: 0, dy: 0 };
+  let lay: S.Cmp[][] = [], tr = S.trace([], []), zo = { total: 0, failures: 0, first: null as number | null, firstOut: null as number | null };
+
+  function parseVals(): number[] | null {
+    const t = inp('.sn-vals').value.replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean); const v = t.map(Number);
+    if (t.length !== n || v.some((x) => !Number.isFinite(x))) { err(`Type exactly ${n} numbers, separated by spaces (you typed ${t.length}).`); return null; }
+    err(''); return v;
+  }
+  function randomVals() { const a = Array.from({ length: n }, (_, i) => i + 1); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } inp('.sn-vals').value = a.join(' '); }
+
+  function rebuild(resetNet = true) {
+    if (resetNet) { const m = S.make(fam, n, rounds); if (!m) { err(`There is no best-known drawing for ${n} wires here (included for 2 to 9). Showing Batcher instead.`); fam = 'batcher'; $<HTMLSelectElement>('.sn-fam').value = fam; net = S.make(fam, n)!; } else net = m; orig = net.slice(); }
+    stop(); step = 0; refresh();
+  }
+  function refresh() {
+    const v = parseVals(); if (v) vals = v; else if (vals.length !== n) { randomVals(); vals = parseVals() || []; }
+    lay = S.layers(net, n); tr = S.trace(vals, lay); if (step > lay.length) step = lay.length;
+    zo = S.zeroOne(net, n); paintNet(); facts(); zeroOne(); state();
+  }
+  function state() {
+    const s = tr.states[Math.min(step, tr.states.length - 1)] || [];
+    const sw = step > 0 ? tr.swaps[step - 1].filter(Boolean).length : 0;
+    $('.sn-state').textContent = `After layer ${step} of ${lay.length}: ${s.join(' ')}${step > 0 ? `  (${sw} swap${sw === 1 ? '' : 's'} in this layer)` : ''}${step === lay.length && lay.length ? (S.isSorted(s) ? '  Sorted.' : '  NOT sorted.') : ''}`;
+  }
+  function facts() {
+    const d = lay.length, size = net.length, edited = size !== orig.length || net.some((c, i) => orig[i] !== c);
+    $('.sn-facts').innerHTML = row('Comparators (size)', String(size), edited ? `edited, was ${orig.length}` : 'rungs') + row('Layers (depth)', String(d), 'time if each layer runs at once') + row('Best known size', S.BEST_SIZE[n] ? String(S.BEST_SIZE[n]) : 'n/a', 'Knuth') + row('n (log₂ n)² / 4', fmt(S.nlog2(n)), 'how Batcher grows');
+    $('.sn-note').textContent = S.FAMILIES.find((f) => f.id === fam)!.note;
+  }
+  function zeroOne() {
+    const bits = (x: number) => S.bits(x, n).join('');
+    if (!zo.failures) { $('.sn-zo').innerHTML = `<span class="sn-good">Passes all ${zo.total.toLocaleString()} inputs of 0s and 1s.</span> By the 0-1 principle it sorts every list of ${n} numbers.`; ($('.sn-runfail') as HTMLElement).hidden = true; }
+    else { $('.sn-zo').innerHTML = `<span class="sn-bad">Fails on ${zo.failures.toLocaleString()} of ${zo.total.toLocaleString()} inputs.</span> For example the input <b>${bits(zo.first!)}</b> (wire 1 first) comes out as <b>${bits(zo.firstOut!)}</b>, which is not sorted: the 1s should all sit at the bottom.`; ($('.sn-runfail') as HTMLElement).hidden = false; }
+    const share = S.permutationShare(net, n, 5000);
+    $('.sn-zfacts').innerHTML = row('0-1 inputs failed', zo.failures.toLocaleString(), `of ${zo.total.toLocaleString()}`) + row('Random lists sorted', `${fmt(share * 100)}%`, '5,000 random shuffles') + row('Verdict', zo.failures ? 'Not a sorting network' : 'Sorting network', zo.failures && share > 0.5 ? 'it still sorts most random lists' : '');
+  }
+
+  // ---------- drawing ----------
+  function paintNet() {
+    const cv = $<HTMLCanvasElement>('.sn-cv'), pal = pagePalette(), lo = S.layout(net, n), dx = 20, dy = 24, x0 = 34, y0 = 20, W = x0 * 2 + Math.max(1, lo.cols) * dx, H = y0 * 2 + (n - 1) * dy, d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * d); cv.height = Math.round(H * d); cv.style.width = W + 'px'; cv.style.height = H + 'px'; const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0);
+    c.fillStyle = pal.bg; c.fillRect(0, 0, W, H); c.font = '12px system-ui, sans-serif'; c.textBaseline = 'middle';
+    const Y = (i: number) => y0 + i * dy, X = (col: number) => x0 + col * dx + dx / 2;
+    c.strokeStyle = pal.muted; c.lineWidth = 1.2; for (let i = 0; i < n; i++) { c.beginPath(); c.moveTo(x0 - 6, Y(i)); c.lineTo(W - x0 + 6, Y(i)); c.stroke(); }
+    geo = { items: lo.items, x0, dx, y0, dy };
+    for (const it of lo.items) {
+      const done = it.layer < step, now = it.layer === step - 1, sw = now && tr.swaps[it.layer]?.[lay[it.layer].findIndex((p) => p[0] === it.i && p[1] === it.j)];
+      c.strokeStyle = done ? (now ? (sw ? pal.accent2 : pal.accent) : pal.ink) : pal.muted; c.fillStyle = c.strokeStyle; c.lineWidth = now ? 3 : 2;
+      c.beginPath(); c.moveTo(X(it.col), Y(it.i)); c.lineTo(X(it.col), Y(it.j)); c.stroke();
+      for (const w of [it.i, it.j]) { c.beginPath(); c.arc(X(it.col), Y(w), 3.6, 0, 7); c.fill(); }
+    }
+    if (pick >= 0) { c.strokeStyle = pal.accent2; c.lineWidth = 2.5; c.beginPath(); c.arc(x0 - 14, Y(pick), 8, 0, 7); c.stroke(); }
+    const cur = tr.states[Math.min(step, tr.states.length - 1)] || [];
+    c.fillStyle = pal.ink; c.textAlign = 'right'; vals.forEach((v, i) => c.fillText(String(v), x0 - 24 > 8 ? x0 - 20 : x0 - 4, Y(i)));
+    c.textAlign = 'left'; cur.forEach((v, i) => { c.fillStyle = step > 0 && step === lay.length ? (S.isSorted(cur) ? pal.good : pal.bad) : pal.ink; c.fillText(String(v), W - x0 + 8, Y(i)); });
+  }
+  function chart() {
+    const cv = $<HTMLCanvasElement>('.sn-ch'), pal = pagePalette(), w = Math.max(260, Math.min(680, cv.parentElement!.clientWidth - 34)), h = Math.round(w * 0.62), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d); const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); c.font = '11.5px system-ui, sans-serif';
+    const Lm = 40, R = 10, T = 12, B = 34, pw = w - Lm - R, ph = h - T - B, ymax = 120, X = (v: number) => Lm + ((v - 2) / 14) * pw, Y = (v: number) => T + (1 - v / ymax) * ph;
+    c.strokeStyle = pal.grid; c.fillStyle = pal.muted; c.textAlign = 'right'; c.textBaseline = 'middle'; for (let v = 0; v <= ymax; v += 20) { c.beginPath(); c.moveTo(Lm, Y(v)); c.lineTo(Lm + pw, Y(v)); c.stroke(); c.fillText(String(v), Lm - 5, Y(v)); }
+    c.textAlign = 'center'; c.textBaseline = 'top'; for (let v = 2; v <= 16; v += 2) c.fillText(String(v), X(v), T + ph + 5); c.fillText('wires n', Lm + pw / 2, h - 15);
+    const series: [string, string, (k: number) => number, boolean][] = [['Bubble / insertion / odd-even', pal.bad, (k) => k * (k - 1) / 2, false], ['Bitonic', pal.accent2, (k) => S.bitonic(k).length, false], ['Batcher', pal.accent, (k) => S.batcher(k).length, false], ['Best known', pal.ink, (k) => S.BEST_SIZE[k], true], ['n (log₂ n)² / 4', pal.muted, (k) => S.nlog2(k), true]];
+    let ly = T + 4; c.textAlign = 'left'; c.textBaseline = 'middle';
+    for (const [name, col, f, dot] of series) { c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2; c.setLineDash(dot ? [3, 4] : []); c.beginPath(); for (let k = 2; k <= 16; k++) { const v = Math.min(f(k), ymax * 1.1); k === 2 ? c.moveTo(X(k), Y(v)) : c.lineTo(X(k), Y(v)); } c.stroke(); c.setLineDash([]); c.fillRect(Lm + 8, ly - 1, 14, 3); c.fillText(name, Lm + 26, ly); ly += 14; }
+    if (net.length) { c.fillStyle = pal.accent2; c.beginPath(); c.arc(X(n), Y(Math.min(net.length, ymax)), 5, 0, 7); c.fill(); }
+    const tb = $('.sn-tab tbody'); tb.innerHTML = ''; for (let k = 2; k <= 16; k++) { const cell = (net2: S.Cmp[] | null) => (net2 ? `${net2.length} / ${S.depth(net2, k)}` : (S.BEST_SIZE[k] ? `${S.BEST_SIZE[k]}` : '')); tb.insertAdjacentHTML('beforeend', `<tr><td>${k}</td><td class="r">${cell(S.bubble(k))}</td><td class="r">${cell(S.oddEvenTransposition(k))}</td><td class="r">${cell(S.batcher(k))}</td><td class="r">${cell(S.bitonic(k))}</td><td class="r">${cell(S.BEST[k] ?? null)}</td></tr>`); }
+  }
+
+  // ---------- events ----------
+  function stop() { clearInterval(timer); timer = 0; $('.sn-play').textContent = 'Play'; }
+  function setStep(s: number) { step = Math.max(0, Math.min(lay.length, s)); paintNet(); state(); }
+  $('.sn-play').addEventListener('click', () => { if (timer) { stop(); return; } if (step >= lay.length) step = 0; $('.sn-play').textContent = 'Pause'; setStep(step); timer = window.setInterval(() => { if (step >= lay.length) { stop(); return; } setStep(step + 1); if (step >= lay.length) stop(); }, 650); });
+  $('.sn-step').addEventListener('click', () => { stop(); setStep(step >= lay.length ? 0 : step + 1); });
+  $('.sn-reset').addEventListener('click', () => { stop(); setStep(0); });
+  $('.sn-rnd').addEventListener('click', () => { randomVals(); stop(); step = 0; refresh(); $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; });
+  inp('.sn-vals').addEventListener('input', () => { stop(); step = 0; refresh(); });
+  inp('.sn-n').addEventListener('input', () => { const k = Number(inp('.sn-n').value); if (!Number.isInteger(k) || k < 2 || k > 16) { err('Wires: a whole number from 2 to 16.'); return; } err(''); n = k; rounds = undefined; $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; $('.sn-why').textContent = ''; randomVals(); rebuild(); });
+  $<HTMLSelectElement>('.sn-fam').addEventListener('change', () => { fam = $<HTMLSelectElement>('.sn-fam').value as S.Family; rounds = undefined; $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; $('.sn-why').textContent = ''; rebuild(); });
+  $('.sn-restore').addEventListener('click', () => { net = orig.slice(); stop(); step = 0; pick = -1; refresh(); });
+  $('.sn-clearall').addEventListener('click', () => { if (!net.length) return; net = net.slice(0, -1); stop(); step = 0; refresh(); });
+  $('.sn-runfail').addEventListener('click', () => { if (zo.first == null) return; inp('.sn-vals').value = S.bits(zo.first, n).join(' '); stop(); step = 0; refresh(); setStep(lay.length); $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; });
+  $('.sn-cv').addEventListener('click', (ev) => {
+    const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(), x = (ev as MouseEvent).clientX - r.left, y = (ev as MouseEvent).clientY - r.top;
+    const hit = geo.items.find((it) => Math.abs(x - (geo.x0 + it.col * geo.dx + geo.dx / 2)) < 8 && y > geo.y0 + it.i * geo.dy - 8 && y < geo.y0 + it.j * geo.dy + 8);
+    if (hit) { net = S.without(net, hit.idx); pick = -1; stop(); step = 0; $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; refresh(); return; }
+    const w = Math.round((y - geo.y0) / geo.dy); if (w < 0 || w >= n) return;
+    if (pick < 0) { pick = w; paintNet(); return; }
+    if (pick !== w) { net = [...net, [Math.min(pick, w), Math.max(pick, w)]]; pick = -1; stop(); step = 0; $<HTMLSelectElement>('.sn-ex').selectedIndex = -1; refresh(); } else { pick = -1; paintNet(); }
+  });
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; $<HTMLSelectElement>('.sn-ex').value = id; fam = e.fam; n = e.n; rounds = e.rounds; inp('.sn-n').value = String(n); $<HTMLSelectElement>('.sn-fam').value = fam; if (e.vals) inp('.sn-vals').value = e.vals;
+    net = S.make(fam, n, rounds)!; orig = net.slice(); if (e.remove != null) net = S.without(net, e.remove);
+    $('.sn-why').textContent = e.why; stop(); step = 0; refresh(); chart();
+  }
+  $<HTMLSelectElement>('.sn-ex').addEventListener('change', (ev) => loadEx((ev.target as HTMLSelectElement).value));
+  window.addEventListener('resize', chart);
+  new MutationObserver(() => { paintNet(); chart(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  const summary = () => `Sorting network, ${n} wires: ${net.length} comparators, depth ${lay.length}; ${zo.failures ? `fails ${zo.failures} of ${zo.total} 0-1 inputs` : 'passes the 0-1 test'}. fibub.com`;
+  $('.sn-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; try { await navigator.clipboard.writeText(summary()); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.sn-png').addEventListener('click', () => $<HTMLCanvasElement>('.sn-cv').toBlob((b) => b && save(b, 'sorting-network.png', 'image/png')));
+  loadEx('batcher8');
+</script>

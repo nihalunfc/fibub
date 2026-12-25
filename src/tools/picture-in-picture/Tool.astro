@@ -1,0 +1,59 @@
+---
+// #T2310 Picture in picture: a small video (a face cam, a reaction, a product shot) in a corner of a main video, as a
+// rounded box or a circle, with a border. Shared page: src/components/video/FrameJob.astro; layout src/lib/video/overlay.ts.
+import FrameJob from '../../components/video/FrameJob.astro';
+const inputs = [
+  { key: 'a', label: 'Main video', kind: 'video' as const, hint: 'For example a screen recording or gameplay.' },
+  { key: 'b', label: 'Small video', kind: 'video' as const, hint: 'For example your face cam or reaction.' },
+];
+---
+<FrameJob cls="pip" go="Make the video" inputs={inputs}>
+  <label>Corner <select data-k="corner"><option value="br" selected>Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select></label>
+  <label>Shape <select data-k="shape"><option value="round">Rounded box</option><option value="circle" selected>Circle</option><option value="square">Square corners</option></select></label>
+  <label>Size <input type="range" data-k="size" min="10" max="50" step="1" value="28" /></label>
+  <label>Gap from the edge <input type="range" data-k="m" min="0" max="10" step="0.5" value="3" /></label>
+  <label>Border <input type="range" data-k="bw" min="0" max="2" step="0.1" value="0.6" /></label>
+  <label>Border colour <input type="color" data-k="bc" value="#ffffff" /></label>
+  <label>Start the small video after (seconds) <input type="number" data-k="off" value="0" min="0" step="0.1" inputmode="decimal" /></label>
+  <label>Sound <select data-k="snd"><option value="ab" selected>Both</option><option value="a">Main video</option><option value="b">Small video</option><option value="none">None</option></select></label>
+  <label class="check"><input type="checkbox" data-k="mirror" /> Mirror the small video (like a selfie camera)</label>
+</FrameJob>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf, fitRect } from '../../lib/video/frames.ts';
+  import { pipBox } from '../../lib/video/overlay.ts';
+  import { roundRect } from '../../lib/video/textfx.ts';
+  const root = document.querySelector('.pip') as HTMLElement;
+  setupFrameJob(root, {
+    inputs: [{ key: 'a', label: '', kind: 'video' }, { key: 'b', label: '', kind: 'video' }],
+    suffix: 'pip',
+    plan: (s) => {
+      const A = s.videos.a!, B = s.videos.b!, k = Math.min(1, 1920 / Math.max(A.videoWidth, A.videoHeight));
+      const width = Math.round(A.videoWidth * k / 2) * 2, height = Math.round(A.videoHeight * k / 2) * 2, dur = A.duration;
+      const off = Math.max(0, +s.v.off || 0), lb = B.duration, shape = s.v.shape, mirror = s.checked.mirror;
+      const box = pipBox(s.v.corner, width, height, +s.v.size / 100, (B.videoWidth || 16) / (B.videoHeight || 9), (+s.v.m / 100) * Math.min(width, height), shape === 'circle');
+      const bw = (+s.v.bw / 100) * Math.min(width, height), bc = s.v.bc, snd = s.v.snd;
+      const audio = snd === 'none' ? 'none' as const : snd === 'a' ? { keep: 0 } : snd === 'b' ? { mix: [{ source: 1, at: off }] } : { mix: [{ source: 0, gain: 0.8 }, { source: 1, gain: 0.8, at: off }] };
+      return {
+        width, height, duration: dur, audio,
+        sources: [{ key: 'a' }, { key: 'b', time: (t) => (t < off || t - off >= lb ? null : t - off) }],
+        draw: (ctx, [fa, fb]) => {
+          if (fa) { const { w, h } = sizeOf(fa); ctx.drawImage(fa, 0, 0, w, h, 0, 0, width, height); }
+          if (!fb) return;
+          const path = () => {
+            if (shape === 'circle') { ctx.beginPath(); ctx.arc(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, 0, Math.PI * 2); }
+            else roundRect(ctx, box.x, box.y, box.w, box.h, shape === 'round' ? box.w * 0.08 : 0);
+          };
+          ctx.save(); path(); ctx.clip();
+          const { w: sw, h: sh } = sizeOf(fb), r = fitRect(sw, sh, box.w, box.h, 'cover');
+          if (mirror) { ctx.translate(box.x * 2 + box.w, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(fb, box.x + r.x, box.y + r.y, r.w, r.h);
+          ctx.restore();
+          if (bw > 0) { ctx.save(); path(); ctx.lineWidth = bw; ctx.strokeStyle = bc; ctx.stroke(); ctx.restore(); }
+        },
+      };
+    },
+    describe: (s, p) => p ? `${p.width} × ${p.height}, ${p.duration.toFixed(1)} s (the main video's length). The small video shows from ${(+s.v.off || 0).toFixed(1)} s for ${s.videos.b!.duration.toFixed(1)} s.` : '',
+  });
+</script>

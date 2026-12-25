@@ -12,7 +12,7 @@ order: 3580
 icon: image
 works: offline
 updated: 2026-12-07
-related: [video-to-gif, collage-maker, image-resizer]
+related: [video-to-gif, collage-maker, image-resizer, animated-text]
 sources:
   - "GIF89a file format (CompuServe, 1990) with LZW compression, written by fibub's own encoder; median-cut colour reduction (Heckbert, 1982) and Floyd-Steinberg dithering (Floyd and Steinberg, 1976). Viewers treat frame delays under 0.02 s as slower, so fibub never goes below 0.02 s (checked 2026-12-07)."
 flow:

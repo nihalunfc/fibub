@@ -19,3 +19,5 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T2210-T2221 | 4510-4521 | Research tools batch 14 (maths/physics: dmft-solver ... pade-summation ... sedov-taylor) | 2026-12-08 16:45 | building |
 | T2222 | 4522 | cosmic-history (thread "Animate the universe's birth and evolution") | 2026-12-15 | building |
 | T2250-T2252 | 4550-4552 | "Build home screen widget pages for fibub" thread: clock-widget, weather-widget, list-widget (+ /widgets/ install pages) | claimed 2026-12-20 17:30 UTC |
+| T2238-T2245, T2253-T2260 | 4538-4545, 4553-4560 | Everyday tools list Q (thread "Build everyday fibub tools list Q") | 2026-12-08 17:00 | PR open |
+| T2300-T2366 | 4600-4666 | Creator video, image and AI tools (thread "List video and image tools for creators", plan /mnt/project-files/fibub/ideas/creator-build-plan.md) | 2026-12-19 20:05 | building |

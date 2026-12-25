@@ -1,0 +1,58 @@
+---
+name: Before after reel
+num: 4629
+shelf: everyday
+code: T2329
+section: short-video
+title: "Before and after video maker: wipe, slider and side by side reels"
+seoTitle: "Before and after video maker from photos, free"
+summary: "Turn a before photo and an after photo into a short video with a wipe, slider, fade or side-by-side reveal and labels, in 9:16, 4:5, square or wide, with optional music. Nothing is uploaded."
+status: live
+ads: false
+order: 4629
+icon: image
+works: offline
+updated: 2026-12-19
+related: [image-compare, photo-editor, collage-maker]
+sources:
+  - "Reading and writing video with Mediabunny (MPL-2.0, credited in NOTICE) and the browser's own WebCodecs encoder (W3C). Drawing and effects are fibub's own. Nothing is uploaded."
+flow:
+  - { icon: image, label: "Two photos" }
+  - { icon: sliders, label: "Pick style" }
+  - { icon: play, label: "Preview" }
+  - { icon: download, label: "Download" }
+---
+
+## What it does
+
+Before-and-after reveals are some of the most shared posts on Instagram and TikTok: room makeovers, haircuts, photo edits, cleaning, gardens, fitness and car details. This tool turns two photos into a short video. The default wipe slides from before to after, holds, then slides back to a half-and-half split so viewers can compare. You can also fade, wipe once, or show them side by side, add "Before" and "After" labels, and put music under it. Your photos stay on your device.
+
+To compare the two photos as a picture instead, use [[image-compare]]; to edit them first, the [[photo-editor]]; for several photos in one picture, the [[collage-maker]].
+
+## How to use it
+
+1. Open the **Before photo** and the **After photo**. Use photos taken from the same spot if you can.
+2. Choose the **Style**, **Shape** and **Length**.
+3. Change the labels or untick them, and add music if you like.
+4. Drag the time bar to check, then **Make the reel** and **Download**.
+
+## What each setting does
+
+- **Style**: wipe across and back to a split (default), wipe once, fade, or side by side (one above the other on tall shapes).
+- **Shape**: 9:16 for Reels, Shorts and TikTok; 4:5 for the Instagram feed; square; 16:9 for YouTube.
+- **Length**: 2 to 30 seconds. Six to eight seconds suits most reveals.
+- **Labels**: the words shown, in bold capitals.
+- **Line colour**: the divider and its handle.
+- **Music**: plays from its start and fades out over the last second.
+
+## Worked example
+
+With the default style and 6 seconds: the before photo shows for 0.6 s, the wipe runs from 0.6 s to 2.4 s, the after photo holds until 3.6 s, then the line slides back to the middle by 5.4 s and holds. At 3 seconds the whole picture is the after photo; at the end it is half and half. The tool's tests check exactly these moments.
+
+## FAQs
+
+**What if my photos are different shapes?** Each photo fills the frame and is cropped evenly, so they line up when taken from the same place.
+
+**Can I use a video instead?** Not yet; this tool uses photos.
+
+**Is anything uploaded?** No. Your photos and music never leave your device.

@@ -1,0 +1,91 @@
+---
+// #T2331 Prompter recorder: the Webcam recorder with a scrolling script over the top of the camera preview (not recorded).
+---
+<div class="tool-ui tpr">
+  <p class="note warn rec-none" hidden>This browser cannot record from a camera. Use a recent Chrome, Edge, Firefox or Safari, on a page opened with https.</p>
+  <section class="panel">
+    <div class="rec-row"><button type="button" class="btn rec-start">Turn on camera and microphone</button><span class="rec-status" aria-live="polite">Your browser will ask for permission. Nothing is uploaded.</span></div>
+    <p class="note bad rec-err" hidden></p>
+    <div class="rec-stage" hidden>
+      <div class="rec-view">
+        <video class="rec-video" playsinline muted></video>
+        <div class="rec-grid" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="rec-pt" aria-label="Your script. It is not recorded. Tap to pause or start."><div class="rec-pt-in"></div><div class="rec-pt-line"></div></div>
+        <div class="rec-cd" hidden aria-live="assertive"></div>
+        <div class="rec-live" hidden><span></span> REC <b class="rec-timer">00:00</b></div>
+      </div>
+      <div class="rec-meter" title="Microphone level"><span>Mic</span><div class="rec-meter-track"><div class="rec-meter-bar"></div></div></div>
+    </div>
+  </section>
+  <section class="panel rec-script-panel">
+    <label for="tpr-script"><b>Your script</b></label>
+    <textarea id="tpr-script" class="rec-script" rows="6" spellcheck="true" placeholder="Paste or type what you want to say. It scrolls over the top of the camera picture while you record. It is not recorded.">Hi, I am recording this with fibub. The words you are reading now slide up over the top of the picture, right next to the camera, so your eyes stay on the lens. Tap the script while recording to pause it.</textarea>
+    <div class="rec-opts">
+      <label>Speed <span class="rec-wv"></span><input class="rec-wpm" type="range" min="60" max="260" step="5" value="150" /></label>
+      <label>Text size <span class="rec-fv"></span><input class="rec-font" type="range" min="20" max="56" step="2" value="32" /></label>
+    </div>
+    <p class="rec-fine">The script starts moving when the countdown ends. 150 words a minute is a relaxed speaking pace; try 170 for fast, short videos.</p>
+  </section>
+  <section class="panel rec-controls" hidden>
+    <div class="rec-row">
+      <button type="button" class="btn rec-rec">● Record</button>
+      <button type="button" class="btn secondary rec-stop" hidden>■ Stop</button>
+      <button type="button" class="btn secondary rec-cancel" hidden>Cancel countdown</button>
+      <button type="button" class="btn secondary rec-off">Turn camera off</button>
+    </div>
+    <div class="rec-opts">
+      <label>Countdown <select class="rec-count"><option value="0">None</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+      <label>Quality <select class="rec-res"><option value="720">720p (HD, small files)</option><option value="1080" selected>1080p (Full HD)</option><option value="2160">4K (if the camera can)</option></select></label>
+      <label>Camera <select class="rec-cam"><option value="">Default camera</option></select></label>
+      <label>Microphone <select class="rec-mic"><option value="">Default microphone</option></select></label>
+    </div>
+    <label class="rec-check"><input class="rec-mirror" type="checkbox" checked /> Mirror the preview (like a selfie camera)</label>
+    <label class="rec-check"><input class="rec-mirror-saved" type="checkbox" /> Also flip the saved video (text in the picture will read backwards if you leave this off and mirror the preview)</label>
+    <label class="rec-check"><input class="rec-showgrid" type="checkbox" /> Show a rule-of-thirds grid (not recorded)</label>
+  </section>
+  <section class="panel rec-out" hidden>
+    <video class="rec-result" controls playsinline></video>
+    <p class="rec-res-info" aria-live="polite"></p>
+    <div class="rec-row"><a class="btn rec-dl" href="#" download>Download</a><button type="button" class="btn secondary rec-again">Record again</button></div>
+  </section>
+  <p class="rec-fine">The recording is made and kept by your browser on this device. Nothing is uploaded or stored by fibub.</p>
+</div>
+
+<style is:inline>
+  .tpr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tpr .panel { display: grid; gap: 12px; padding: 16px; }
+  .tpr [hidden] { display: none !important; }
+  .tpr .note { margin: 0; }
+  .tpr .rec-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .tpr .rec-status, .tpr .rec-fine, .tpr .rec-res-info { color: var(--muted); font-size: 14px; margin: 0; }
+  .tpr .rec-stage { display: grid; gap: 8px; }
+  .tpr .rec-view { position: relative; background: #000; border-radius: 12px; overflow: hidden; max-height: 70vh; }
+  .tpr .rec-video { width: 100%; max-height: 70vh; display: block; background: #000; object-fit: contain; }
+  .tpr .rec-grid { position: absolute; inset: 0; pointer-events: none; }
+  .tpr .rec-grid i { position: absolute; background: rgba(255,255,255,.55); }
+  .tpr .rec-grid i:nth-child(1) { left: 33.33%; top: 0; bottom: 0; width: 1px; }
+  .tpr .rec-grid i:nth-child(2) { left: 66.66%; top: 0; bottom: 0; width: 1px; }
+  .tpr .rec-grid i:nth-child(3) { top: 33.33%; left: 0; right: 0; height: 1px; }
+  .tpr .rec-grid i:nth-child(4) { top: 66.66%; left: 0; right: 0; height: 1px; }
+  .tpr .rec-cd { position: absolute; inset: 0; display: grid; place-items: center; font: 800 min(40vw, 180px)/1 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 12px #000; background: rgba(0,0,0,.35); }
+  .tpr .rec-live { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; align-items: center; background: rgba(0,0,0,.65); color: #fff; padding: 4px 10px; border-radius: 999px; font: 700 13px system-ui, sans-serif; }
+  .tpr .rec-live span { width: 10px; height: 10px; border-radius: 50%; background: #e02424; }
+  .tpr .rec-timer { font-variant-numeric: tabular-nums; }
+  .tpr .rec-meter { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .tpr .rec-meter-track { flex: 1; height: 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .tpr .rec-meter-bar { height: 100%; width: 0; background: #0a7a2f; }
+  .tpr .rec-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .tpr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tpr label.rec-check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .tpr select, .tpr textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .tpr input[type=range] { width: 100%; min-height: 32px; }
+  .tpr .rec-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; }
+  .tpr .rec-pt { position: absolute; left: 0; right: 0; top: 0; height: 38%; overflow: hidden; background: rgba(0,0,0,.55); color: #fff; cursor: pointer; }
+  .tpr .rec-pt-in { padding: 0 12px; font: 700 32px/1.4 system-ui, sans-serif; text-align: center; white-space: pre-wrap; will-change: transform; }
+  .tpr .rec-pt-line { position: absolute; left: 0; right: 0; top: 40%; height: 2px; background: rgba(255,255,255,.35); pointer-events: none; }
+</style>
+
+<script>
+  import { initRecorder } from '../../lib/creator/webcam-recorder-browser.ts';
+  initRecorder(document.querySelector('.tpr') as HTMLElement);
+</script>

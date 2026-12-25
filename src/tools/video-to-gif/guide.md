@@ -12,7 +12,7 @@ order: 2038
 icon: convert
 works: offline
 updated: 2026-11-10
-related: [video-trimmer, image-resizer, screen-recorder]
+related: [video-trimmer, image-resizer, screen-recorder, video-loop-maker]
 sources:
   - "GIF89a file format (CompuServe Graphics Interchange Format, version 89a, 1990) with LZW compression; median-cut colour reduction (Heckbert, 1982). Encoder is fibub's own working."
 flow:

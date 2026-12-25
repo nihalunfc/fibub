@@ -1,0 +1,149 @@
+---
+// #T2358 Device mockups: put a screenshot on a generic phone, tablet, laptop, monitor or poster. Nothing is uploaded.
+import { DEVICES } from '../../lib/creator/device-mockup';
+---
+<div class="tool-ui dm">
+  <label class="dm-drop"><b>Choose a screenshot or design</b><span>or drop or paste one (Ctrl/Cmd+V). It stays on this device.</span>
+    <input class="dm-file" type="file" accept="image/*" /></label>
+  <p class="note bad dm-err" role="alert" hidden></p>
+
+  <div class="dm-work">
+    <div class="dm-stage"><canvas class="dm-cv" aria-label="Mockup preview"></canvas></div>
+    <p class="dm-info" aria-live="polite">No screenshot yet: showing an example screen.</p>
+    <div class="dm-devs" role="group" aria-label="Device">{DEVICES.map((d, i) => <button type="button" class={'dm-dev' + (i === 0 ? ' on' : '')} data-dev={d.id} aria-pressed={String(i === 0)}>{d.name}</button>)}</div>
+    <div class="dm-presets" role="group" aria-label="Tilt presets">
+      <button type="button" class="btn secondary" data-tilt="0,0">Flat</button>
+      <button type="button" class="btn secondary" data-tilt="-22,6">Turn left</button>
+      <button type="button" class="btn secondary" data-tilt="22,6">Turn right</button>
+      <button type="button" class="btn secondary" data-tilt="-28,-12">Hero</button>
+    </div>
+    <div class="dm-opts">
+      <label>Turn left or right <output data-o="yaw">0</output>°<input type="range" data-k="yaw" min="-60" max="60" value="0" /></label>
+      <label>Tip up or down <output data-o="pitch">0</output>°<input type="range" data-k="pitch" min="-40" max="40" value="0" /></label>
+      <label>Shadow <output data-o="shadow">40</output>%<input type="range" data-k="shadow" min="0" max="100" value="40" /></label>
+      <label>Size in the picture <output data-o="scale">80</output>%<input type="range" data-k="scale" min="40" max="100" value="80" /></label>
+      <label>Device colour <input class="dm-body" type="color" value="#111111" /></label>
+      <label>Background <input class="dm-bg" type="color" value="#e5e7eb" /></label>
+      <label class="dm-check"><input class="dm-trans" type="checkbox" /> Transparent background (PNG)</label>
+      <label>Screenshot fit <select class="dm-fit"><option value="cover">Fill the screen (crops the edges)</option><option value="contain">Show the whole picture (bars if the shape differs)</option></select></label>
+      <label>Picture size <select class="dm-out"><option value="1080x1080">Square 1080 × 1080</option><option value="1080x1350">4:5 1080 × 1350</option><option value="1080x1920">Story 1080 × 1920</option><option value="1920x1080">Wide 1920 × 1080</option><option value="2400x2400">Large square 2400 × 2400</option></select></label>
+    </div>
+    <div class="dm-row"><button type="button" class="btn dm-dl">Download PNG</button></div>
+  </div>
+  <p class="dm-fine">The devices are simple generic shapes drawn by this page, with no brand logos. Everything runs in your browser and nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .dm { display: grid; gap: 14px; margin-bottom: 32px; }
+  .dm-work { display: grid; gap: 12px; }
+  .dm-drop { display: grid; gap: 6px; padding: 22px 14px; border: 2px dashed var(--line); border-radius: 14px; text-align: center; cursor: pointer; background: var(--surface); }
+  .dm-drop:focus-within, .dm-drop.over { border-color: var(--accent); }
+  .dm-drop span, .dm-info, .dm-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  .dm-stage { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; line-height: 0; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
+  .dm-cv { width: 100%; height: auto; max-height: 75vh; object-fit: contain; display: block; }
+  .dm-devs, .dm-presets, .dm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dm-dev { min-height: 46px; padding: 8px 14px; font: inherit; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); cursor: pointer; }
+  .dm-dev.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .dm .btn { min-height: 46px; padding: 8px 14px; }
+  .dm-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: end; }
+  .dm-opts label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .dm-opts input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
+  .dm-opts input[type=color] { width: 56px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .dm-opts select { font: inherit; color: var(--ink); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-height: 44px; }
+  .dm label.dm-check { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+</style>
+
+<script>
+  import { DEVICES, placeShot, tiltMatrix, tiltedBox, warp } from '../../lib/creator/device-mockup';
+  const root = document.querySelector('.dm') as HTMLElement;
+  const q = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const cv = q<HTMLCanvasElement>('.dm-cv'), err = q('.dm-err');
+  let shot: ImageBitmap | null = null, devId = 'phone', timer = 0, name = 'mockup';
+  const num = (k: string) => +(root.querySelector(`[data-k="${k}"]`) as HTMLInputElement).value;
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+
+  function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) { r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function sample(c: CanvasRenderingContext2D, w: number, h: number) { // a placeholder screen so the page is never empty
+    c.fillStyle = '#2563eb'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.fillRect(w * 0.08, h * 0.06, w * 0.5, h * 0.035); c.fillStyle = '#93c5fd';
+    for (let i = 0; i < 4; i++) { rr(c, w * 0.08, h * (0.14 + i * 0.2), w * 0.84, h * 0.16, w * 0.04); c.fill(); }
+  }
+  /** Draw the flat device at scale s: returns a canvas of (w*s) x (h*s). */
+  function flat(id: string, s: number) {
+    const d = DEVICES.find((x) => x.id === id)!, c = document.createElement('canvas'); c.width = Math.round(d.w * s); c.height = Math.round(d.h * s);
+    const x = c.getContext('2d')!; x.scale(s, s);
+    const body = q<HTMLInputElement>('.dm-body').value, light = parseInt(body.slice(1), 16) > 0x888888;
+    const sc = d.screen;
+    const screen = () => {
+      x.save(); rr(x, sc.x, sc.y, sc.w, sc.h, d.screenRadius); x.clip(); x.fillStyle = '#000'; x.fillRect(sc.x, sc.y, sc.w, sc.h);
+      if (shot) { const p = placeShot(shot.width, shot.height, sc.w, sc.h, q<HTMLSelectElement>('.dm-fit').value as 'cover' | 'contain'); x.imageSmoothingQuality = 'high'; x.drawImage(shot, sc.x + p.x, sc.y + p.y, p.w, p.h); }
+      else { x.translate(sc.x, sc.y); sample(x, sc.w, sc.h); }
+      x.restore();
+    };
+    const edge = () => { x.strokeStyle = light ? 'rgba(0,0,0,.25)' : 'rgba(255,255,255,.22)'; x.lineWidth = 3; };
+    if (d.kind === 'phone' || d.kind === 'tablet') {
+      rr(x, 0, 0, d.w, d.h, d.radius); x.fillStyle = body; x.fill(); edge(); rr(x, 1.5, 1.5, d.w - 3, d.h - 3, d.radius); x.stroke();
+      screen();
+      x.fillStyle = '#000'; if (d.kind === 'phone') { rr(x, d.w / 2 - 70, sc.y + 14, 140, 34, 17); x.fill(); } else { x.beginPath(); x.arc(d.w / 2, 22, 6, 0, 7); x.fill(); }
+      if (d.kind === 'phone') { x.fillStyle = body; x.fillRect(-5, 190, 5, 70); x.fillRect(-5, 290, 5, 110); x.fillRect(d.w, 250, 5, 130); }
+    } else if (d.kind === 'laptop') {
+      rr(x, 70, 0, d.w - 140, 880, d.radius); x.fillStyle = body; x.fill(); edge(); rr(x, 71.5, 1.5, d.w - 143, 877, d.radius); x.stroke();
+      screen(); x.fillStyle = '#000'; x.beginPath(); x.arc(d.w / 2, 24, 5, 0, 7); x.fill();
+      x.beginPath(); x.moveTo(0, 880); x.lineTo(d.w, 880); x.lineTo(d.w - 40, 940); x.quadraticCurveTo(d.w / 2, 960, 40, 940); x.closePath(); x.fillStyle = light ? '#cfd3d8' : '#2a2a2a'; x.fill();
+      x.fillStyle = light ? '#b6bbc2' : '#161616'; rr(x, d.w / 2 - 110, 880, 220, 16, 8); x.fill();
+    } else if (d.kind === 'monitor') {
+      rr(x, 0, 0, d.w, 880, d.radius); x.fillStyle = body; x.fill(); edge(); rr(x, 1.5, 1.5, d.w - 3, 877, d.radius); x.stroke(); screen();
+      x.fillStyle = light ? '#c4c8ce' : '#2b2b2b'; x.fillRect(d.w / 2 - 60, 880, 120, 80); rr(x, d.w / 2 - 230, 955, 460, 40, 14); x.fill();
+    } else {
+      x.fillStyle = body; x.fillRect(0, 0, d.w, d.h); edge(); x.strokeRect(1.5, 1.5, d.w - 3, d.h - 3);
+      x.fillStyle = '#ffffff'; x.fillRect(22, 22, d.w - 44, d.h - 44); screen();
+    }
+    if (d.kind !== 'poster') { x.save(); rr(x, sc.x, sc.y, sc.w, sc.h, d.screenRadius); x.clip(); x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.moveTo(sc.x + sc.w * 0.55, sc.y); x.lineTo(sc.x + sc.w, sc.y); x.lineTo(sc.x + sc.w, sc.y + sc.h * 0.35); x.closePath(); x.fill(); x.restore(); }
+    return c;
+  }
+  function renderTo(out: HTMLCanvasElement, OW: number, OH: number, quality: number) {
+    out.width = OW; out.height = OH; const c = out.getContext('2d')!; c.clearRect(0, 0, OW, OH);
+    if (!q<HTMLInputElement>('.dm-trans').checked) { c.fillStyle = q<HTMLInputElement>('.dm-bg').value; c.fillRect(0, 0, OW, OH); }
+    const d = DEVICES.find((x) => x.id === devId)!, yaw = num('yaw'), pitch = num('pitch'), fill = num('scale') / 100;
+    // a device canvas big enough that the final picture stays sharp after turning it
+    const target = Math.min(OW, OH) * fill, s0 = Math.min(1.6, (target / Math.max(d.w, d.h)) * 1.6) * quality;
+    const f = flat(devId, Math.max(0.2, s0)), fw = f.width, fh = f.height;
+    const m = tiltMatrix(fw, fh, yaw, pitch), box = tiltedBox(m, fw, fh), bw = box.x1 - box.x0, bh = box.y1 - box.y0;
+    const k = Math.min((OW * fill) / bw, (OH * fill) / bh), dw = bw * k, dh = bh * k, dx = (OW - dw) / 2, dy = (OH - dh) / 2 - OH * 0.01;
+    let layer: CanvasImageSource = f, lw = fw, lh = fh;
+    if (yaw !== 0 || pitch !== 0) {
+      const ow = Math.max(1, Math.ceil(bw)), oh = Math.max(1, Math.ceil(bh)), data = warp(f.getContext('2d')!.getImageData(0, 0, fw, fh).data, fw, fh, m, box.x0, box.y0, ow, oh);
+      const w2 = document.createElement('canvas'); w2.width = ow; w2.height = oh; w2.getContext('2d')!.putImageData(new ImageData(data, ow, oh), 0, 0); layer = w2; lw = ow; lh = oh;
+    }
+    const sh = num('shadow') / 100;
+    if (sh > 0) { c.save(); c.shadowColor = `rgba(0,0,0,${0.5 * sh})`; c.shadowBlur = Math.min(OW, OH) * 0.05 * (0.4 + sh); c.shadowOffsetY = Math.min(OW, OH) * 0.03 * sh; c.drawImage(layer, dx, dy, dw, dh); c.restore(); }
+    else c.drawImage(layer, dx, dy, dw, dh);
+    void lw; void lh;
+  }
+  const outSize = () => { const [w, h] = q<HTMLSelectElement>('.dm-out').value.split('x').map(Number); return { w, h }; };
+  function draw() {
+    clearTimeout(timer); timer = window.setTimeout(() => { const { w, h } = outSize(), s = Math.min(1, 720 / Math.max(w, h)); renderTo(cv, Math.round(w * s), Math.round(h * s), 0.7); }, 40);
+  }
+  root.querySelectorAll<HTMLInputElement>('[data-k]').forEach((r) => r.addEventListener('input', () => { (root.querySelector(`[data-o="${r.dataset.k}"]`) as HTMLElement).textContent = r.value; draw(); }));
+  root.querySelectorAll<HTMLElement>('.dm-body, .dm-bg, .dm-trans, .dm-fit, .dm-out').forEach((e) => e.addEventListener('input', draw));
+  root.querySelectorAll<HTMLButtonElement>('.dm-dev').forEach((b) => b.addEventListener('click', () => { devId = b.dataset.dev!; root.querySelectorAll('.dm-dev').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }); draw(); }));
+  root.querySelectorAll<HTMLButtonElement>('[data-tilt]').forEach((b) => b.addEventListener('click', () => { const [y, p] = b.dataset.tilt!.split(',').map(Number); [['yaw', y], ['pitch', p]].forEach(([k, v]) => { const r = root.querySelector(`[data-k="${k}"]`) as HTMLInputElement; r.value = String(v); (root.querySelector(`[data-o="${k}"]`) as HTMLElement).textContent = String(v); }); draw(); }));
+
+  async function load(f: File) {
+    showErr('');
+    try { shot?.close(); shot = await createImageBitmap(f, { imageOrientation: 'from-image' }); name = f.name.replace(/\.[^.]+$/, '') || 'mockup'; q('.dm-info').textContent = `Screenshot ${shot.width} × ${shot.height}.`; draw(); }
+    catch { showErr('That file could not be opened as a picture. Try a PNG, JPG or WebP.'); }
+  }
+  const file = q<HTMLInputElement>('.dm-file'), drop = q('.dm-drop');
+  file.addEventListener('change', () => { const f = file.files?.[0]; if (f) load(f); });
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) load(f); });
+  document.addEventListener('paste', (e) => { const f = Array.from(e.clipboardData?.files || []).find((x) => x.type.startsWith('image/')); if (f) load(f); });
+  q('.dm-dl').addEventListener('click', async () => {
+    const { w, h } = outSize(), c = document.createElement('canvas'); renderTo(c, w, h, 1);
+    const b: Blob | null = await new Promise((r) => c.toBlob(r, 'image/png')); if (!b) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${name}-${devId}-mockup.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    q('.dm-info').textContent = `Saved ${w} × ${h} PNG (${Math.round(b.size / 1000).toLocaleString()} KB).`;
+  });
+  draw();
+</script>

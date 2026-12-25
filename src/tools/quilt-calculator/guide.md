@@ -12,7 +12,7 @@ order: 3784
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [fabric-calculator, unit-converter, knitting-gauge, measure-and-mark, cross-stitch-calculator]
+related: [fabric-calculator, unit-converter, knitting-gauge, measure-and-mark, cross-stitch-calculator, yarn-calculator, bed-size-chart]
 sources:
   - "fibub's own arithmetic. Top width = blocks across × block width + (blocks across - 1) × sashing + 2 × borders; the same down. Backing and batting = top + extra on each side. Backing panels are sewn with the seam allowance lost at each seam; the layout (seams down or across) needing less fabric is shown."
   - "Binding length = edge of the quilt + extra for corners and joins (12 in is a common allowance), cut into strips as wide as the usable fabric width. Typical packaged batting sizes (crib 45 × 60, throw 60 × 60, twin 72 × 90, full 81 × 96, queen 90 × 108, king 120 × 120 in) vary by brand; check the label."

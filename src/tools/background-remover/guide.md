@@ -13,7 +13,7 @@ order: 3155
 icon: image
 works: offline
 updated: 2026-12-05
-related: [image-resizer, signature-maker, passport-photo, photo-watermark, collage-maker]
+related: [image-resizer, signature-maker, passport-photo, photo-watermark, collage-maker, green-screen, object-eraser]
 flow:
   - { icon: image, label: "Add photo" }
   - { icon: sliders, label: "Tolerance" }

@@ -12,7 +12,7 @@ order: 3170
 icon: play
 works: offline
 updated: 2026-12-05
-related: [read-aloud, word-counter, letter-builder, study-timer, essay-outline-maker]
+related: [read-aloud, word-counter, letter-builder, study-timer, essay-outline-maker, teleprompter-recorder, script-timer]
 sources:
   - "Read time is worked out from the text length and the scroll speed on this page. Typical speaking pace is 130 to 160 words a minute; a comfortable range for a prompter is the speed that gives you that. No outside rules."
 flow:

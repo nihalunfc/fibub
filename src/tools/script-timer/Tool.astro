@@ -1,0 +1,92 @@
+---
+// #T2336 Script timer: how long a script takes to say, and where the 15, 30, 60 and 90 second marks fall.
+// Your script stays on this page; nothing is stored unless you tick the box.
+import { RATES } from '../../lib/creator/script-timer.ts';
+---
+<div class="tool-ui st">
+  <label for="st-in"><b>Your script</b></label>
+  <textarea id="st-in" class="st-in" rows="8" spellcheck="true" placeholder="Paste or type what you will say. A blank line counts as a short pause.">Stop scrolling, this takes ten seconds. Most people edit their videos the slow way, and it costs them hours every week.
+
+Here is the faster way. Open the tool, drop in your clip, and let it do the boring part for you. Then spend your time on the idea, not the buttons.
+
+Try it on your next video and tell me how long it took you.</textarea>
+  <div class="st-grid">
+    <label>Slow (words a minute) <input class="st-slow" type="number" min="40" max="400" step="5" value={RATES.slow} inputmode="numeric" /></label>
+    <label>Normal <input class="st-normal" type="number" min="40" max="400" step="5" value={RATES.normal} inputmode="numeric" /></label>
+    <label>Fast <input class="st-fast" type="number" min="40" max="400" step="5" value={RATES.fast} inputmode="numeric" /></label>
+    <label>Pause at each blank line (seconds) <input class="st-pause" type="number" min="0" max="5" step="0.1" value="0.5" inputmode="decimal" /></label>
+    <label>Hook should be under (seconds) <input class="st-hookmax" type="number" min="1" max="10" step="0.5" value="3" inputmode="decimal" /></label>
+  </div>
+  <p class="st-msg" aria-live="polite"></p>
+  <div class="st-cards">
+    <div class="st-card"><span>Slow</span><b class="st-t-slow">0 s</b></div>
+    <div class="st-card st-main"><span>Normal</span><b class="st-t-normal">0 s</b></div>
+    <div class="st-card"><span>Fast</span><b class="st-t-fast">0 s</b></div>
+  </div>
+  <p class="st-words"></p>
+  <section class="panel">
+    <h2 class="st-h">Your hook</h2>
+    <p class="st-hook" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <h2 class="st-h">Where the time marks fall (normal pace)</h2>
+    <ul class="st-marks"></ul>
+    <p class="st-hint">The | shows the spot: the words before it are said by that second.</p>
+  </section>
+  <section class="panel">
+    <h2 class="st-h">How many words fit?</h2>
+    <p class="st-fit"></p>
+  </section>
+  <p class="st-fine">Typical English speaking rates are quoted at about 120 to 180 words a minute (public-speaking guidance such as Toastmasters suggests 125 to 150; audiobook narration is about 150 to 160). These are rules of thumb, not exact, so change the three rates to match your own voice: say a paragraph out loud against a timer and type your words a minute here. The 3-second hook is a creator rule of thumb, not an app rule. Your script is not uploaded or stored.</p>
+</div>
+
+<style is:inline>
+  .st { display: grid; gap: 14px; margin-bottom: 32px; }
+  .st .panel { display: grid; gap: 8px; padding: 16px; }
+  .st-in { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); box-sizing: border-box; }
+  .st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+  .st label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .st input[type=number] { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .st-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .st-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; display: grid; gap: 2px; }
+  .st-card span { font-size: 13px; color: var(--muted); } .st-card b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .st-main { border: 2px solid var(--accent); }
+  .st-words, .st-hint, .st-fine, .st-fit { color: var(--muted); font-size: 14px; margin: 0; }
+  .st-msg { margin: 0; font-weight: 600; }
+  .st-h { font-size: 18px; margin: 0; }
+  .st-hook { margin: 0; }
+  .st-marks { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .st-ok { color: #0a7a2f; font-weight: 700; } .st-bad { color: #a00; font-weight: 700; }
+</style>
+
+<script>
+  import { speakTime, fmtSecs, markers, hook, wordsFitting, MARKS } from '../../lib/creator/script-timer.ts';
+  const root = document.querySelector('.st') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = $<HTMLTextAreaElement>('.st-in');
+  const num = (s: string, d: number) => { const v = parseFloat($<HTMLInputElement>(s).value); return isFinite(v) && v > 0 ? v : d; };
+  const update = () => {
+    const text = inp.value, rates = { slow: num('.st-slow', 120), normal: num('.st-normal', 150), fast: num('.st-fast', 180) }, pause = Math.max(0, parseFloat($<HTMLInputElement>('.st-pause').value) || 0);
+    const t = (k: 'slow' | 'normal' | 'fast') => speakTime(text, rates[k], pause);
+    $('.st-t-slow').textContent = fmtSecs(t('slow').seconds); $('.st-t-normal').textContent = fmtSecs(t('normal').seconds); $('.st-t-fast').textContent = fmtSecs(t('fast').seconds);
+    const n = t('normal');
+    $('.st-msg').textContent = n.words ? '' : 'Type or paste a script to see how long it takes.';
+    $('.st-words').textContent = n.words ? `${n.words} words${n.breaks ? `, ${n.breaks} pause${n.breaks === 1 ? '' : 's'} at blank lines` : ''}. At ${rates.normal} words a minute that is ${(n.words / rates.normal * 60).toFixed(1)} s of talking${n.breaks ? ` plus ${(n.breaks * pause).toFixed(1)} s of pauses` : ''}.` : '';
+    const hookMax = num('.st-hookmax', 3), h = hook(text, rates.normal, hookMax), hk = $('.st-hook');
+    hk.replaceChildren();
+    if (!h.words) hk.textContent = 'Your first sentence is the hook. Add one to check it.';
+    else {
+      const b = document.createElement('b'); b.className = h.ok ? 'st-ok' : 'st-bad'; b.textContent = h.ok ? 'Quick enough. ' : 'A bit long. ';
+      hk.append(b, `"${h.sentence.length > 120 ? h.sentence.slice(0, 117) + '…' : h.sentence}" is ${h.words} words, about ${h.seconds.toFixed(1)} s at the normal pace.${h.ok ? '' : ` Try to get it under ${hookMax} s (about ${wordsFitting(hookMax, rates.normal)} words) so people do not scroll away.`}`);
+    }
+    const ul = $('.st-marks'); ul.replaceChildren();
+    const ms = markers(text, rates.normal);
+    for (const m of ms) { const li = document.createElement('li'); li.textContent = `${m.mark} s: word ${m.wordIndex}. …${m.context}…`; ul.append(li); }
+    const missing = MARKS.filter((m) => !ms.some((x) => x.mark === m));
+    if (n.words && missing.length) { const li = document.createElement('li'); li.textContent = `${missing.join(', ')} s: past the end of your script (it is ${fmtSecs(n.seconds)} long).`; ul.append(li); }
+    if (!n.words) { const li = document.createElement('li'); li.textContent = 'Nothing to mark yet.'; ul.append(li); }
+    $('.st-fit').textContent = MARKS.map((m) => `${m} s: about ${wordsFitting(m, rates.normal)} words`).join(' · ') + ` (at ${rates.normal} words a minute)`;
+  };
+  root.addEventListener('input', update);
+  update();
+</script>

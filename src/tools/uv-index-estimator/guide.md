@@ -12,7 +12,7 @@ order: 504
 icon: star
 works: offline
 updated: 2026-11-09
-related: [sun-position-calculator, air-quality-calculator, psychrometric-calculator, light-exposure-budget, insolation-calculator, weather-log]
+related: [sun-position-calculator, air-quality-calculator, psychrometric-calculator, light-exposure-budget, insolation-calculator, weather-log, sunscreen-calculator]
 sources:
   - "Madronich, S. (2007) Analytic formula for the clear-sky UV index. Photochemistry and Photobiology 83(6), 1537–1538 (the formula UVI = 12.5 μ^2.42 (Ω/300)^−1.23; editable on the page)."
   - "Sun position from the NOAA solar calculator equations after Meeus, J. (1998) Astronomical Algorithms, 2nd ed. (checked against Meeus examples 25.a and 28.b and against pvlib's NREL SPA)."

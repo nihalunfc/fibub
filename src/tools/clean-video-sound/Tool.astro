@@ -1,0 +1,124 @@
+---
+// #T2327 Clean sound: one step to clean the voice in a video: hum and hiss, voice EQ, gentle compression, loudness.
+// The picture is copied as it is. Everything runs on this device; nothing is uploaded.
+---
+<div class="tool-ui cvs">
+  <section class="panel">
+    <div class="cvs-drop">
+      <button type="button" class="btn cvs-open">Open a video</button>
+      <input class="cvs-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden />
+      <span class="cvs-name">Or drop it here. MP4, MOV or WebM with a voice in it. It stays on this device.</span>
+    </div>
+    <p class="note bad cvs-err" hidden></p>
+  </section>
+
+  <section class="panel cvs-set" hidden>
+    <div class="cvs-grid">
+      <label>Background noise (hiss, fan, room)
+        <select class="cvs-noise"><option value="0">Leave it</option><option value="8">Gentle</option><option value="12" selected>Normal</option><option value="18">Strong</option></select>
+      </label>
+      <label>Harsh S sounds
+        <select class="cvs-ess"><option value="0">Leave them</option><option value="0.3">A little</option><option value="0.5" selected>Normal</option><option value="0.9">Strong</option></select>
+      </label>
+      <label>Loudness
+        <select class="cvs-lufs"><option value="-14" selected>-14 LUFS (TikTok, Reels, Shorts)</option><option value="-16">-16 LUFS (podcast style)</option><option value="-18">-18 LUFS (quieter)</option></select>
+      </label>
+    </div>
+    <label class="cvs-check"><input class="cvs-hum" type="checkbox" checked /> Remove mains hum (50 or 60 Hz buzz) if there is any</label>
+    <label class="cvs-check"><input class="cvs-eq" type="checkbox" checked /> Voice EQ: cut rumble and mud, add clarity</label>
+    <label class="cvs-check"><input class="cvs-comp" type="checkbox" checked /> Gentle compression: even out loud and quiet words</label>
+    <div class="cvs-row">
+      <button type="button" class="btn cvs-go">Clean the sound</button>
+      <button type="button" class="btn secondary cvs-cancel" hidden>Cancel</button>
+    </div>
+    <p class="cvs-status" aria-live="polite"></p>
+    <progress class="cvs-prog" hidden></progress>
+  </section>
+
+  <section class="panel cvs-out" hidden>
+    <p class="cvs-report" aria-live="polite"></p>
+    <div class="cvs-row">
+      <button type="button" class="btn secondary cvs-a">▶ Listen to the original</button>
+      <button type="button" class="btn secondary cvs-b">▶ Listen to the cleaned sound</button>
+      <button type="button" class="btn secondary cvs-stop">Stop</button>
+    </div>
+    <div class="cvs-row">
+      <button type="button" class="btn cvs-save">Save the video with clean sound</button>
+    </div>
+    <p class="cvs-made" aria-live="polite"></p>
+  </section>
+  <p class="cvs-fine">The picture is copied without being re-encoded, so it keeps its quality. Only the sound is changed. Nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .cvs { display: grid; gap: 14px; margin-bottom: 32px; }
+  .cvs .panel { display: grid; gap: 12px; padding: 16px; }
+  .cvs [hidden] { display: none !important; }
+  .cvs-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .cvs-drop.over { border-color: var(--accent); }
+  .cvs-name, .cvs-fine, .cvs-status, .cvs-made { color: var(--muted); font-size: 14px; margin: 0; }
+  .cvs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .cvs label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .cvs label.cvs-check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .cvs select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .cvs-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cvs-prog { width: 100%; }
+  .cvs-report { margin: 0; font-weight: 600; }
+</style>
+
+<script>
+  import { saveBytes, player, baseName } from '../../lib/audio/browser.ts';
+  import { openSound, runChain } from '../../lib/creator/studio-voice-browser.ts';
+  import type { Sound } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.cvs') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const input = $<HTMLInputElement>('.cvs-file'), err = $('.cvs-err'), status = $('.cvs-status'), prog = $<HTMLProgressElement>('.cvs-prog');
+  let file: File | null = null, orig: Sound | null = null, clean: Sound | null = null, job: { cancel: () => void } | null = null, cancelled = false;
+  const pl = player();
+  const fail = (m: string) => { err.textContent = m; err.hidden = false; };
+  const busy = (b: boolean) => { $('.cvs-go').toggleAttribute('disabled', b); $('.cvs-cancel').hidden = !b; prog.hidden = !b; };
+  const open = async (f: File) => {
+    err.hidden = true; file = f; clean = null; orig = null; $('.cvs-out').hidden = true; $('.cvs-set').hidden = true; pl.stop();
+    $('.cvs-name').textContent = `${f.name}: reading the sound…`;
+    try { orig = await openSound(f); }
+    catch (e) { fail((e as Error).message === 'no-audio' ? 'This video has no sound to clean.' : 'This browser could not read the sound in that file. Try an MP4 or WebM.'); $('.cvs-name').textContent = f.name; return; }
+    $('.cvs-name').textContent = `${f.name}: ${(orig.chans[0].length / orig.rate).toFixed(1)} s of sound.`;
+    $('.cvs-set').hidden = false; status.textContent = '';
+  };
+  $('.cvs-go').addEventListener('click', async () => {
+    if (!orig) return;
+    err.hidden = true; cancelled = false; busy(true); $('.cvs-out').hidden = true; pl.stop(); status.textContent = 'Starting…';
+    try {
+      const r = runChain(orig, { noiseDb: +$<HTMLSelectElement>('.cvs-noise').value, hum: $<HTMLInputElement>('.cvs-hum').checked, eq: $<HTMLInputElement>('.cvs-eq').checked, deEss: +$<HTMLSelectElement>('.cvs-ess').value, compress: $<HTMLInputElement>('.cvs-comp').checked, target: +$<HTMLSelectElement>('.cvs-lufs').value }, (t) => (status.textContent = t + '…'));
+      job = r;
+      const { sound, report } = await r.promise;
+      if (cancelled) return;
+      clean = sound;
+      const hum = report.humHz ? `Removed ${report.humHz} Hz hum. ` : '';
+      $('.cvs-report').textContent = `${hum}Loudness went from ${isFinite(report.lufsIn) ? report.lufsIn.toFixed(1) : '?'} to ${report.lufsOut.toFixed(1)} LUFS, true peak ${report.truePeakOut.toFixed(1)} dB.${report.reached ? '' : ' The target could not be reached without distortion, so it stopped a little short.'}`;
+      $('.cvs-out').hidden = false; status.textContent = 'Done. Listen, then save.';
+    } catch { if (!cancelled) fail('The sound could not be cleaned. Try a shorter clip or another browser.'); status.textContent = ''; }
+    busy(false);
+  });
+  $('.cvs-cancel').addEventListener('click', () => { cancelled = true; job?.cancel(); busy(false); status.textContent = 'Cancelled.'; });
+  $('.cvs-a').addEventListener('click', () => { if (orig) pl.play(orig.chans, orig.rate); });
+  $('.cvs-b').addEventListener('click', () => { if (clean) pl.play(clean.chans, clean.rate); });
+  $('.cvs-stop').addEventListener('click', () => pl.stop());
+  $('.cvs-save').addEventListener('click', async () => {
+    if (!file || !clean) return;
+    const b = $<HTMLButtonElement>('.cvs-save'); b.disabled = true; prog.hidden = false; prog.removeAttribute('value'); $('.cvs-made').textContent = 'Putting the clean sound on the video…';
+    try {
+      const { addSound } = await import('../../lib/video/compose.ts');
+      const made = await addSound(file, clean, { mode: 'replace' }, (p) => { prog.max = 1; prog.value = p; });
+      saveBytes(made.bytes, `${baseName(file.name, 'video')}-clean.${made.ext}`, made.mime);
+      $('.cvs-made').textContent = `Saved as ${made.ext.toUpperCase()}. The picture was copied unchanged.${made.note.length ? ' ' + made.note.join(' ') : ''}`;
+    } catch (e) { $('.cvs-made').textContent = ''; fail((e as Error).message === 'no-audio-encoder' ? 'This browser cannot save the new sound into a video. Try Chrome, Edge or Safari.' : 'The video could not be saved. Try another browser.'); }
+    b.disabled = false; prog.hidden = true;
+  });
+  $('.cvs-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files?.[0]) open(input.files[0]); });
+  const drop = $('.cvs-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+</script>

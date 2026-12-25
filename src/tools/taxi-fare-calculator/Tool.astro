@@ -1,0 +1,143 @@
+---
+// #T2241 Taxi fare calculator
+import { OPTIONS, TRIP } from '../../lib/everyday/taxi-fare-calculator';
+const fields: [string, string][] = [['base', 'Base fare (flag fall)'], ['perDist', 'Per <span class="tfc-du">km</span>'], ['perMin', 'Per minute'], ['booking', 'Booking or service fee'], ['minimum', 'Minimum fare (0 = none)'], ['surge', 'Surge or night multiplier (1 = none)'], ['extras', 'Tolls and extras'], ['tipPct', 'Tip (%)']];
+---
+<div class="tool-ui tfc">
+  <section class="panel">
+    <h3>Your trip</h3>
+    <div class="tfc-grid">
+      <label>Distance in
+        <select data-k="unit"><option value="km" selected>Kilometres</option><option value="mi">Miles</option></select>
+      </label>
+      <label>Trip distance <input data-k="dist" inputmode="decimal" value={TRIP.dist} /></label>
+      <label>Minutes in the car <input data-k="mins" inputmode="decimal" value={TRIP.mins} /></label>
+      <label>People sharing the fare <input data-k="people" inputmode="decimal" value={TRIP.people} /></label>
+      <label>Money sign <input data-k="cur" value="$" maxlength="4" /></label>
+    </div>
+  </section>
+  <p class="tfc-note">The rates below are made-up examples, not any company's prices. Type the rates for your city: they are on the taxi's door or rate card, your city's taxi bylaw page, or the fare breakdown in a ride app's receipt.</p>
+  <div class="tfc-opts">
+    {OPTIONS.map((o, n) => (
+      <fieldset class="panel tfc-opt" data-o={n}>
+        <legend>Option {n + 1}</legend>
+        {n === 2 && <label class="tfc-chk"><input type="checkbox" data-f="on" checked /> Include this option</label>}
+        <label>Name <input data-f="name" value={o.name} maxlength="40" /></label>
+        <div class="tfc-grid">
+          {fields.map(([k, lab]) => <label><span set:html={lab} /> <input data-f={k} inputmode="decimal" value={(o as any)[k]} /></label>)}
+        </div>
+      </fieldset>
+    ))}
+  </div>
+  <section class="panel tfc-res" aria-live="polite">
+    <p class="tfc-big"></p>
+    <p class="tfc-sub"></p>
+    <div class="tfc-wrap"><table class="tfc-tbl"><thead><tr><th>Option</th><th>Total</th><th>Each</th><th class="tfc-pu">Per km</th></tr></thead><tbody></tbody></table></div>
+    <p class="tfc-be"></p>
+    <details><summary>Show the working</summary><ol class="tfc-work"></ol></details>
+  </section>
+  <div class="tfc-btns"><button type="button" class="tfc-copy">Copy result</button></div>
+  <p class="tfc-fine">How it adds up: base + distance × rate + minutes × rate, raised to the minimum fare if lower, times the surge, then the booking fee, tolls and extras, then the tip on the whole fare. Real meters may charge time only when the car is slow or stopped, and apps show a price up front that can differ: this is an estimate, so check your city's official rate card or the app. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .tfc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .tfc .panel { padding: 16px; }
+  .tfc h3 { font-size: 16px; margin: 0 0 10px; }
+  .tfc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .tfc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+  .tfc fieldset { margin: 0; min-width: 0; display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 12px; }
+  .tfc legend { font-weight: 700; padding: 0 6px; }
+  .tfc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .tfc label.tfc-chk { display: flex; gap: 8px; align-items: center; color: var(--ink); }
+  .tfc label.tfc-chk input { width: auto; min-height: 22px; min-width: 22px; }
+  .tfc input, .tfc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .tfc input:focus, .tfc select:focus { border-color: var(--accent); outline: none; }
+  .tfc-opt.off .tfc-grid, .tfc-opt.off > label:not(.tfc-chk) { opacity: .45; }
+  .tfc p { margin: 4px 0; overflow-wrap: anywhere; }
+  .tfc-big { font-size: 24px; font-weight: 700; }
+  .tfc-note, .tfc-fine { color: var(--muted); font-size: 13px; margin: 0 !important; }
+  .tfc-wrap { overflow-x: auto; margin: 8px 0; }
+  .tfc-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tfc-tbl th, .tfc-tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .tfc-tbl tr.best td { font-weight: 700; color: var(--accent); }
+  .tfc summary { cursor: pointer; font-weight: 600; }
+  .tfc-work { font-size: 14px; padding-left: 20px; }
+  .tfc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { fare, cheapest, breakEven } from '../../lib/everyday/taxi-fare-calculator';
+  import type { Option, Fare, Trip } from '../../lib/everyday/taxi-fare-calculator';
+  const root = document.querySelector('.tfc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const KEYS: [keyof Option, string, boolean][] = [['base', 'base fare', true], ['perDist', 'distance rate', true], ['perMin', 'per-minute rate', true], ['booking', 'booking fee', true], ['minimum', 'minimum fare', true], ['surge', 'surge multiplier', false], ['extras', 'tolls and extras', true], ['tipPct', 'tip', true]];
+  let last = '';
+  const run = () => {
+    const cur = el('cur').value;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const u = el('unit').value;
+    root.querySelectorAll('.tfc-du').forEach((s) => (s.textContent = u === 'mi' ? 'mile' : 'km'));
+    q('tfc-pu').textContent = u === 'mi' ? 'Per mile' : 'Per km';
+    const tb = root.querySelector('.tfc-tbl tbody') as HTMLElement;
+    const clear = (msg: string) => { q('tfc-big').textContent = msg; q('tfc-sub').textContent = ''; q('tfc-be').textContent = ''; tb.innerHTML = ''; q('tfc-work').innerHTML = ''; last = ''; };
+    const t: Trip = { dist: num(el('dist').value), mins: num(el('mins').value), people: num(el('people').value) };
+    if (!Number.isFinite(t.dist) || t.dist <= 0) return clear('Trip distance: type a number more than 0.');
+    if (!Number.isFinite(t.mins) || t.mins < 0) return clear('Minutes: type a number (0 or more).');
+    if (!Number.isFinite(t.people) || t.people < 1) return clear('People sharing: type 1 or more.');
+    if (t.dist > 2000 || t.mins > 3000) return clear('That trip is very long: check the distance and minutes.');
+    t.people = Math.floor(t.people);
+    const opts: Option[] = [];
+    for (const fs of root.querySelectorAll<HTMLElement>('.tfc-opt')) {
+      const on = fs.querySelector('[data-f="on"]') as HTMLInputElement | null;
+      fs.classList.toggle('off', !!on && !on.checked);
+      if (on && !on.checked) continue;
+      const g = (k: string) => fs.querySelector(`[data-f="${k}"]`) as HTMLInputElement;
+      const name = g('name').value.trim() || `Option ${+fs.dataset.o! + 1}`;
+      const o = { name } as Option;
+      for (const [k, label, zeroOk] of KEYS) {
+        const x = num(g(k).value);
+        if (!Number.isFinite(x) || x < 0 || (!zeroOk && x === 0)) return clear(`${name}, ${label}: type a number${zeroOk ? ' (0 or more)' : ' more than 0'}.`);
+        (o as any)[k] = x;
+      }
+      if (o.surge > 10) return clear(`${name}: a surge multiplier over 10 is unlikely; check it.`);
+      opts.push(o);
+    }
+    const fs: Fare[] = opts.map((o) => fare(o, t));
+    const b = cheapest(fs);
+    q('tfc-big').textContent = `${opts[b].name}: ${m(fs[b].total)}`;
+    const others = fs.map((f, i) => ({ f, i })).filter((x) => x.i !== b).sort((x, y) => x.f.total - y.f.total);
+    q('tfc-sub').textContent = `Cheapest for ${t.dist} ${u} and ${t.mins} minutes${t.people > 1 ? `, ${m(fs[b].perPerson)} each for ${t.people} people` : ''}.${others.length ? ` ${others.map((x) => `${opts[x.i].name} costs ${m(x.f.total - fs[b].total)} more`).join('; ')}.` : ''}`;
+    tb.innerHTML = '';
+    fs.forEach((f, i) => {
+      const tr = document.createElement('tr'); if (i === b) tr.className = 'best';
+      for (const c of [opts[i].name, m(f.total), m(f.perPerson), m(f.perDistUnit)]) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
+      tb.appendChild(tr);
+    });
+    q('tfc-be').textContent = '';
+    if (others.length) {
+      const o2 = others[0].i;
+      const d = breakEven(opts[b], opts[o2], t);
+      if (d !== null) q('tfc-be').textContent = `At the same speed, ${opts[b].name} and ${opts[o2].name} cost the same at about ${d} ${u}; ${d < t.dist ? `on trips shorter than that, ${opts[o2].name} is cheaper` : `on trips longer than that, ${opts[o2].name} is cheaper`}.`;
+    }
+    const w = q('tfc-work'); w.innerHTML = '';
+    fs.forEach((f, i) => {
+      const o = opts[i];
+      const li = document.createElement('li');
+      li.textContent = `${o.name}: ${m(o.base)} + ${t.dist} × ${m(o.perDist)} + ${t.mins} × ${m(o.perMin)} = ${m(f.meter)}${f.minUsed ? `, raised to the ${m(o.minimum)} minimum` : ''}${o.surge !== 1 ? `, × ${o.surge} surge = ${m(f.surged)}` : ''}${o.booking ? `, + ${m(o.booking)} booking` : ''}${o.extras ? `, + ${m(o.extras)} extras` : ''} = ${m(f.fare)}${o.tipPct ? `, + ${o.tipPct}% tip ${m(f.tip)}` : ''} = ${m(f.total)}.`;
+      w.appendChild(li);
+    });
+    last = `Taxi fare estimate for ${t.dist} ${u}, ${t.mins} min: ` + fs.map((f, i) => `${opts[i].name} ${m(f.total)}`).join('; ') + `. Cheapest: ${opts[b].name}.`;
+  };
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  const copyBtn = q('tfc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  run();
+</script>

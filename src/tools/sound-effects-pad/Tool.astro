@@ -1,0 +1,90 @@
+---
+// #T2365 Sound effects: 30 sound effects made by fibub's own code, with three sliders each. Play on pads, save as WAV or MP3.
+import { EFFECTS } from '../../lib/creator/sound-effects-pad.ts';
+const list = EFFECTS.map((e) => ({ id: e.id, name: e.name, about: e.about }));
+---
+<div class="tool-ui sfx" data-list={JSON.stringify(list)}>
+  <p class="sfx-free"><b>Made by fibub and free to use anywhere.</b> Every sound is made by fibub's own code from scratch (no recordings, no samples from anyone else). Use them in videos, streams, games and apps, also for money. No credit needed.</p>
+  <div class="sfx-pads" role="group" aria-label="Sound effects">
+    {list.map((e) => <button type="button" class="sfx-pad" data-id={e.id} aria-pressed="false">{e.name}</button>)}
+  </div>
+  <section class="panel sfx-edit">
+    <h2 class="sfx-h"><span class="sfx-name"></span></h2>
+    <p class="sfx-about"></p>
+    <div class="sfx-grid">
+      <label>Length <span class="sfx-lv"></span><input class="sfx-len" type="range" min="0.5" max="2" step="0.05" value="1" /></label>
+      <label>Pitch <span class="sfx-pv"></span><input class="sfx-pitch" type="range" min="0.5" max="2" step="0.05" value="1" /></label>
+      <label>Tone <span class="sfx-tv"></span><input class="sfx-tone" type="range" min="0" max="1" step="0.05" value="1" /></label>
+      <label>Volume <span class="sfx-vv"></span><input class="sfx-vol" type="range" min="0.1" max="1" step="0.05" value="1" /></label>
+    </div>
+    <div class="sfx-row">
+      <button type="button" class="btn sfx-play">▶ Play</button>
+      <button type="button" class="btn secondary sfx-wav">Save WAV</button>
+      <button type="button" class="btn secondary sfx-mp3">Save MP3</button>
+      <button type="button" class="btn secondary sfx-reset">Reset sliders</button>
+    </div>
+    <p class="sfx-info" aria-live="polite"></p>
+  </section>
+  <section class="panel">
+    <button type="button" class="btn secondary sfx-zip">Save all as a ZIP of WAV files</button>
+    <p class="sfx-info sfx-zipinfo" aria-live="polite"></p>
+  </section>
+  <p class="sfx-fine">Keys 1 to 9 and 0 play the first ten pads. Everything is made and played on this device. Nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .sfx { display: grid; gap: 14px; margin-bottom: 32px; }
+  .sfx .panel { display: grid; gap: 12px; padding: 16px; }
+  .sfx-free { margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .sfx-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr)); gap: 8px; }
+  .sfx-pad { font: inherit; font-size: 14px; font-weight: 600; min-height: 56px; padding: 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  .sfx-pad[aria-pressed=true] { border: 2px solid var(--accent); background: var(--accent); color: #fff; }
+  .sfx-pad.hit { transform: scale(.96); }
+  .sfx-h { font-size: 20px; margin: 0; }
+  .sfx-about, .sfx-info, .sfx-fine { color: var(--muted); font-size: 14px; margin: 0; }
+  .sfx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .sfx label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .sfx input[type=range] { width: 100%; min-height: 32px; }
+  .sfx-row { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+
+<script>
+  import { EFFECTS, DEFAULTS, byId, type Params } from '../../lib/creator/sound-effects-pad.ts';
+  import { saveBytes, saveZip, player, sizeText } from '../../lib/audio/browser.ts';
+  import { writeWav } from '../../lib/audio/pcm.ts';
+  const root = document.querySelector('.sfx') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const RATE = 44100, pl = player();
+  const sl = { len: $<HTMLInputElement>('.sfx-len'), pitch: $<HTMLInputElement>('.sfx-pitch'), tone: $<HTMLInputElement>('.sfx-tone'), vol: $<HTMLInputElement>('.sfx-vol') };
+  const pads = Array.from(root.querySelectorAll<HTMLButtonElement>('.sfx-pad'));
+  let cur = EFFECTS[0].id;
+  const params = (): Params => ({ len: +sl.len.value, pitch: +sl.pitch.value, tone: +sl.tone.value });
+  const render = (id = cur) => { const x = byId(id)!.make(RATE, params()), g = +sl.vol.value; return g === 1 ? x : x.map((v) => v * g); };
+  const labels = () => { $('.sfx-lv').textContent = (+sl.len.value).toFixed(2) + '×'; $('.sfx-pv').textContent = (+sl.pitch.value).toFixed(2) + '×'; $('.sfx-tv').textContent = Math.round(+sl.tone.value * 100) + '%'; $('.sfx-vv').textContent = Math.round(+sl.vol.value * 100) + '%'; };
+  const select = (id: string) => {
+    cur = id; const e = byId(id)!;
+    pads.forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.id === id)));
+    $('.sfx-name').textContent = e.name; $('.sfx-about').textContent = e.about; info();
+  };
+  const info = () => { const x = render(); $('.sfx-info').textContent = `${(x.length / RATE).toFixed(2)} s, ${sizeText(44 + x.length * 2)} as WAV.`; };
+  const play = (id = cur) => { const x = render(id); pl.play([x], RATE); };
+  pads.forEach((p) => p.addEventListener('click', () => { select(p.dataset.id!); play(); p.classList.add('hit'); setTimeout(() => p.classList.remove('hit'), 120); }));
+  Object.values(sl).forEach((s) => s.addEventListener('input', () => { labels(); info(); }));
+  $('.sfx-reset').addEventListener('click', () => { sl.len.value = String(DEFAULTS.len); sl.pitch.value = String(DEFAULTS.pitch); sl.tone.value = String(DEFAULTS.tone); sl.vol.value = '1'; labels(); info(); });
+  $('.sfx-play').addEventListener('click', () => play());
+  $('.sfx-wav').addEventListener('click', () => { saveBytes(writeWav([render()], RATE, 1, 16), `fibub-${cur}.wav`, 'audio/wav'); });
+  $('.sfx-mp3').addEventListener('click', async () => {
+    const b = $<HTMLButtonElement>('.sfx-mp3'); b.disabled = true;
+    try { const { encodeMp3 } = await import('../../lib/audio/encode.ts'); saveBytes(await encodeMp3({ rate: RATE, chans: [render()] }, 128, true), `fibub-${cur}.mp3`, 'audio/mpeg'); } catch { $('.sfx-info').textContent = 'The MP3 could not be made. Try the WAV.'; }
+    b.disabled = false;
+  });
+  $('.sfx-zip').addEventListener('click', async () => {
+    const files = EFFECTS.map((e) => ({ name: `fibub-${e.id}.wav`, bytes: writeWav([render(e.id)], RATE, 1, 16) }));
+    await saveZip(files, 'fibub-sound-effects.zip'); $('.sfx-zipinfo').textContent = `${files.length} sounds saved, with the slider settings above.`;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    const i = '1234567890'.indexOf(e.key); if (i >= 0 && !e.ctrlKey && !e.metaKey && !e.altKey) { select(EFFECTS[i].id); play(); }
+  });
+  labels(); select(cur);
+</script>

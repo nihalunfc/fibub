@@ -184,7 +184,7 @@ x + (x + 1) + (x + 7) + (x + 8) = 4x + 16 = 4(x + 4)
 
 </div>
 
-Check your algebra step by step with the [Symbolic algebra tool](/learn/symbolic-algebra/).
+Check your algebra step by step with the [Symbolic algebra tool](/science/symbolic-algebra/).
 
 <div class="keypoints">
 

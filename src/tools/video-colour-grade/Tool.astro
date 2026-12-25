@@ -1,0 +1,70 @@
+---
+// #T2316 Colour grade: one-tap looks, light and colour sliders and any .cube LUT on a whole video.
+// Shared page: src/components/video/FrameJob.astro; grade and LUT maths src/lib/video/fx.ts. Nothing is uploaded.
+import FrameJob from '../../components/video/FrameJob.astro';
+import { LOOKS } from '../../lib/video/fx.ts';
+const SL = [['exposure', 'Brightness (stops)', -2, 2, 0.05], ['contrast', 'Contrast', -1, 1, 0.02], ['saturation', 'Colour strength', -1, 1, 0.02], ['vibrance', 'Vibrance (dull colours only)', -1, 1, 0.02], ['temperature', 'Warm or cool', -1, 1, 0.02], ['tint', 'Green or magenta', -1, 1, 0.02], ['shadows', 'Shadows', -1, 1, 0.02], ['highlights', 'Highlights', -1, 1, 0.02]] as const;
+---
+<FrameJob cls="vcg" go="Grade the video" inputs={[{ key: 'v', label: 'Open a video', kind: 'video' }]}>
+  <label>Start from a look <select class="vcg-look">{Object.entries(LOOKS).map(([k, l]) => <option value={k}>{l.label}</option>)}</select></label>
+  {SL.map(([k, l, mn, mx, st]) => <label>{l} <input type="range" data-k={k} min={mn} max={mx} step={st} value="0" /></label>)}
+  <div class="wide vcg-lut">
+    <button type="button" class="btn secondary vcg-lutb">Add a .cube LUT</button>
+    <input type="file" class="vcg-lutf" accept=".cube,text/plain" hidden />
+    <span class="vcg-lutn">Optional: a 3D LUT from Premiere, Resolve, Final Cut or a LUT pack. It is applied after the sliders.</span>
+  </div>
+  <label class="vcg-lutsl" hidden>LUT strength <input type="range" data-k="lutAmt" min="0" max="1" step="0.05" value="1" /></label>
+  <label class="check"><input type="checkbox" data-k="split" checked /> Preview: show before (left) and after (right)</label>
+  <label>Quality <select data-k="res"><option value="1080" selected>Up to 1080p</option><option value="720">720p (faster)</option></select></label>
+</FrameJob>
+
+<style is:inline>
+  .vcg-lut { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .vcg-lutn { color: var(--muted); font-size: 14px; }
+</style>
+
+<script>
+  import { setupFrameJob } from '../../lib/video/framejob.ts';
+  import { sizeOf } from '../../lib/video/frames.ts';
+  import { LOOKS, applyGrade, gradeTables, parseCube, bakeLut, applyLut, withPixels, type Grade } from '../../lib/video/fx.ts';
+  const root = document.querySelector('.vcg') as HTMLElement;
+  const KEYS = ['exposure', 'contrast', 'saturation', 'vibrance', 'temperature', 'tint', 'shadows', 'highlights'] as const;
+  let lut: { n: number; t: Uint8ClampedArray } | null = null, lutName = '';
+  const job = setupFrameJob(root, {
+    inputs: [{ key: 'v', label: 'Open a video', kind: 'video' }],
+    suffix: 'graded',
+    plan: (s) => {
+      const v = s.videos.v!, short = Math.min(v.videoWidth, v.videoHeight), k = Math.min(1, +s.v.res / short, 1920 / Math.max(v.videoWidth, v.videoHeight));
+      const width = Math.round(v.videoWidth * k / 2) * 2, height = Math.round(v.videoHeight * k / 2) * 2;
+      const g: Grade = {}; for (const key of KEYS) g[key] = +s.v[key];
+      const tables = gradeTables(g), la = +s.v.lutAmt, split = s.checked.split;
+      return {
+        width, height, duration: v.duration, sources: [{ key: 'v' }], audio: { keep: 0 },
+        draw: (ctx, [f], _t, info) => {
+          if (!f) return;
+          const { w, h } = sizeOf(f); ctx.drawImage(f, 0, 0, w, h, 0, 0, width, height);
+          // The before/after split shows only in the page preview (scale below 1 or the preview canvas), never in the file.
+          const preview = (ctx.canvas as HTMLCanvasElement).classList?.contains('fj-canvas');
+          const cw = ctx.canvas.width, x0 = preview && split ? Math.floor(cw / 2) : 0;
+          withPixels(ctx, (p) => { applyGrade(p, g, tables); if (lut) applyLut(p, lut, la); }, x0, 0, cw - x0, ctx.canvas.height);
+          if (preview && split) { ctx.fillStyle = '#fff'; ctx.fillRect(width / 2 - 1 / info.scale, 0, 2 / info.scale, height); }
+        },
+      };
+    },
+    describe: (s, p) => p ? `${p.width} × ${p.height}, ${p.duration.toFixed(1)} s${lut ? `, LUT "${lutName}"` : ''}. Sound kept.` : '',
+  });
+  const set = (k: string, v: number) => { const el = root.querySelector(`[data-k="${k}"]`) as HTMLInputElement; el.value = String(v); };
+  (root.querySelector('.vcg-look') as HTMLSelectElement).addEventListener('change', (e) => {
+    const g = LOOKS[(e.target as HTMLSelectElement).value]?.grade ?? {};
+    for (const k of KEYS) set(k, g[k] ?? 0);
+    job.refresh();
+  });
+  const lf = root.querySelector('.vcg-lutf') as HTMLInputElement;
+  (root.querySelector('.vcg-lutb') as HTMLButtonElement).addEventListener('click', () => lf.click());
+  lf.addEventListener('change', async () => {
+    const f = lf.files?.[0]; if (!f) return;
+    try { const l = parseCube(await f.text()); lut = bakeLut(l); lutName = l.title || f.name; (root.querySelector('.vcg-lutn') as HTMLElement).textContent = `${f.name}: ${l.size}³ LUT loaded.`; (root.querySelector('.vcg-lutsl') as HTMLElement).hidden = false; job.setErr(''); }
+    catch (e) { lut = null; job.setErr(`That LUT could not be read: ${(e as Error).message}`); }
+    job.refresh();
+  });
+</script>

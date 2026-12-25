@@ -1,0 +1,140 @@
+---
+// #T2334 Video storyboard: a sheet of frames from a video, with timestamps, as a PNG or PDF.
+// Frames are decoded on this device with mediabunny; nothing is uploaded.
+---
+<div class="tool-ui vsb">
+  <section class="panel">
+    <div class="vsb-drop">
+      <button type="button" class="btn vsb-open">Open a video</button>
+      <input class="vsb-file" type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" hidden />
+      <span class="vsb-name">Or drop it here. MP4, MOV or WebM. It stays on this device.</span>
+    </div>
+    <p class="note bad vsb-err" hidden></p>
+  </section>
+
+  <section class="panel vsb-set" hidden>
+    <div class="vsb-grid">
+      <label>Pick frames
+        <select class="vsb-mode"><option value="count">A set number, evenly spaced</option><option value="every">One every few seconds</option></select>
+      </label>
+      <label class="vsb-count-l">How many frames <input class="vsb-count" type="number" min="1" max="120" step="1" value="12" inputmode="numeric" /></label>
+      <label class="vsb-every-l" hidden>One every (seconds) <input class="vsb-every" type="number" min="0.1" step="0.5" value="5" inputmode="decimal" /></label>
+      <label>Columns <select class="vsb-cols"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label>Frame size <select class="vsb-size"><option value="240">Small (240 px)</option><option value="320" selected>Medium (320 px)</option><option value="480">Large (480 px)</option></select></label>
+      <label>Title <input class="vsb-title" type="text" maxlength="80" /></label>
+    </div>
+    <label class="vsb-check"><input class="vsb-stamps" type="checkbox" checked /> Show the time under each frame</label>
+    <p class="vsb-plan" aria-live="polite"></p>
+  </section>
+
+  <section class="panel vsb-out" hidden>
+    <progress class="vsb-prog" max="1" value="0" hidden></progress>
+    <canvas class="vsb-canvas" aria-label="The storyboard"></canvas>
+    <div class="vsb-row">
+      <button type="button" class="btn vsb-png">Save PNG</button>
+      <button type="button" class="btn secondary vsb-pdf">Save PDF</button>
+      <button type="button" class="btn secondary vsb-stop" hidden>Stop</button>
+    </div>
+    <p class="vsb-info" aria-live="polite"></p>
+  </section>
+  <p class="vsb-fine">Frames are decoded by your browser on this device. Nothing is uploaded.</p>
+</div>
+
+<style is:inline>
+  .vsb { display: grid; gap: 14px; margin-bottom: 32px; }
+  .vsb .panel { display: grid; gap: 12px; padding: 16px; }
+  .vsb [hidden] { display: none !important; }
+  .vsb-drop { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; border: 2px dashed var(--line); border-radius: 12px; padding: 14px; }
+  .vsb-drop.over { border-color: var(--accent); }
+  .vsb-name, .vsb-fine, .vsb-plan, .vsb-info { color: var(--muted); font-size: 14px; margin: 0; }
+  .vsb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .vsb label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .vsb label.vsb-check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .vsb input[type=number], .vsb input[type=text], .vsb select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .vsb-canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .vsb-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .vsb-prog { width: 100%; }
+</style>
+
+<script>
+  import { frameTimes, stamp, layout, cellPos, MAX_FRAMES } from '../../lib/creator/video-storyboard.ts';
+  import { saveBytes, baseName } from '../../lib/audio/browser.ts';
+  const root = document.querySelector('.vsb') as HTMLElement;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const input = $<HTMLInputElement>('.vsb-file'), err = $('.vsb-err'), cv = $<HTMLCanvasElement>('.vsb-canvas'), prog = $<HTMLProgressElement>('.vsb-prog'), info = $('.vsb-info');
+  const mode = $<HTMLSelectElement>('.vsb-mode'), count = $<HTMLInputElement>('.vsb-count'), every = $<HTMLInputElement>('.vsb-every'), cols = $<HTMLSelectElement>('.vsb-cols'), size = $<HTMLSelectElement>('.vsb-size'), title = $<HTMLInputElement>('.vsb-title'), stamps = $<HTMLInputElement>('.vsb-stamps');
+  let file: File | null = null, duration = 0, aspect = 16 / 9, token = 0, timer = 0;
+  let thumbs: { t: number; c: HTMLCanvasElement }[] = [];
+  const plan = () => (mode.value === 'count' ? { mode: 'count' as const, count: +count.value || 1 } : { mode: 'every' as const, seconds: +every.value || 1 });
+  const times = () => frameTimes(duration, plan());
+
+  const draw = () => {
+    if (!thumbs.length) return;
+    const w = +size.value, L = layout(thumbs.length, +cols.value, aspect, w, stamps.checked), head = title.value.trim() ? 40 : 0;
+    cv.width = L.width; cv.height = L.height + head;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#000'; g.textBaseline = 'middle';
+    if (head) { g.font = '700 22px system-ui, sans-serif'; g.fillText(title.value.trim(), L.pad, L.pad / 2 + 12, L.width - L.pad * 2); }
+    thumbs.forEach((th, i) => {
+      const p = cellPos(i, L); g.drawImage(th.c, p.x, p.y + head, L.cellW, L.cellH);
+      g.strokeStyle = '#ccc'; g.lineWidth = 1; g.strokeRect(p.x + 0.5, p.y + head + 0.5, L.cellW - 1, L.cellH - 1);
+      if (stamps.checked) { g.fillStyle = '#000'; g.font = '600 14px system-ui, sans-serif'; g.fillText(stamp(th.t), p.x + 2, p.y + head + L.cellH + L.labelH / 2); }
+    });
+  };
+  const decode = async () => {
+    if (!file) return;
+    const my = ++token, ts = times(); if (!ts.length) return;
+    $('.vsb-plan').textContent = `${ts.length} frame${ts.length === 1 ? '' : 's'}${ts.length >= MAX_FRAMES ? ` (the most allowed is ${MAX_FRAMES})` : ''}, from ${stamp(ts[0])} to ${stamp(ts[ts.length - 1])}.`;
+    $('.vsb-out').hidden = false; prog.hidden = false; prog.value = 0; $('.vsb-stop').hidden = false; err.hidden = true;
+    thumbs = []; info.textContent = '';
+    try {
+      const M = await import('mediabunny');
+      const inp = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
+      const v = await inp.getPrimaryVideoTrack(); if (!v) throw new Error('none');
+      const w = +size.value, sink = new M.CanvasSink(v, { width: w, height: Math.max(1, Math.round(w / aspect)), fit: 'fill', poolSize: 2 });
+      let i = 0;
+      for await (const r of sink.canvasesAtTimestamps(ts)) {
+        if (my !== token) return;
+        const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w / aspect);
+        if (r) c.getContext('2d')!.drawImage(r.canvas as CanvasImageSource, 0, 0, c.width, c.height);
+        thumbs.push({ t: ts[i], c }); i++; prog.value = i / ts.length;
+        if (i % 4 === 0 || i === ts.length) draw();
+      }
+      draw(); info.textContent = `${cv.width} × ${cv.height} px sheet.`;
+    } catch { if (my === token) { err.textContent = 'This browser could not read the frames of that video. Try an MP4 or WebM, or another browser.'; err.hidden = false; } }
+    if (my === token) { prog.hidden = true; $('.vsb-stop').hidden = true; }
+  };
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(decode, 350); };
+  const open = async (f: File) => {
+    err.hidden = true; file = f; $('.vsb-name').textContent = `${f.name}: reading…`; $('.vsb-set').hidden = true; $('.vsb-out').hidden = true; token++;
+    try {
+      const { readInfo } = await import('../../lib/video/convert.ts');
+      const i = await readInfo(f); if (!i.video) throw new Error('none');
+      duration = i.duration; aspect = i.video.width / i.video.height;
+      title.value = baseName(f.name, 'Storyboard'); $('.vsb-name').textContent = `${f.name}: ${stamp(duration)}, ${i.video.width} × ${i.video.height}.`;
+      $('.vsb-set').hidden = false; decode();
+    } catch { err.textContent = 'This file could not be read as a video.'; err.hidden = false; $('.vsb-name').textContent = f.name; }
+  };
+  mode.addEventListener('change', () => { $('.vsb-count-l').hidden = mode.value !== 'count'; $('.vsb-every-l').hidden = mode.value !== 'every'; later(); });
+  for (const el of [count, every, size]) el.addEventListener('input', later);
+  for (const el of [cols, stamps, title]) el.addEventListener('input', draw);
+  $('.vsb-stop').addEventListener('click', () => { token++; prog.hidden = true; $('.vsb-stop').hidden = true; info.textContent = `Stopped after ${thumbs.length} frames.`; });
+  const blob = () => new Promise<Blob>((r, j) => cv.toBlob((b) => (b ? r(b) : j(new Error('png'))), 'image/png'));
+  $('.vsb-png').addEventListener('click', async () => { if (thumbs.length) saveBytes(await blob(), `${baseName(file!.name, 'video')}-storyboard.png`, 'image/png'); });
+  $('.vsb-pdf').addEventListener('click', async () => {
+    if (!thumbs.length) return;
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.create(), png = await doc.embedPng(new Uint8Array(await (await blob()).arrayBuffer()));
+    const W = 595, H = Math.round((W * cv.height) / cv.width), page = doc.addPage([W, H]);
+    page.drawImage(png, { x: 0, y: 0, width: W, height: H });
+    doc.setTitle(title.value.trim() || 'Storyboard'); doc.setCreator('fibub.com');
+    saveBytes(await doc.save(), `${baseName(file!.name, 'video')}-storyboard.pdf`, 'application/pdf');
+  });
+  $('.vsb-open').addEventListener('click', () => input.click());
+  input.addEventListener('change', () => { if (input.files?.[0]) open(input.files[0]); });
+  const drop = $('.vsb-drop');
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer?.files[0]; if (f) open(f); });
+</script>

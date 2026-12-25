@@ -13,7 +13,7 @@ order: 4261
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [voronoi-delaunay, algorithm-visualiser, big-o-plotter, graph-algorithms, spatial-trees, projective-geometry, travelling-salesman]
+related: [voronoi-delaunay, algorithm-visualiser, big-o-plotter, graph-algorithms, spatial-trees, projective-geometry, travelling-salesman, raster-graphics]
 sources:
   - "R. L. Graham, An efficient algorithm for determining the convex hull of a finite planar set, Information Processing Letters 1 (1972), 132-133. R. A. Jarvis, On the identification of the convex hull of a finite set of points in the plane, Information Processing Letters 2 (1973), 18-21. A. M. Andrew, Another efficient algorithm for convex hulls in two dimensions, Information Processing Letters 9 (1979), 216-219."
   - "T. M. Chan, Optimal output-sensitive convex hull algorithms in two and three dimensions, Discrete and Computational Geometry 16 (1996), 361-368. C. B. Barber, D. P. Dobkin and H. Huhdanpaa, The Quickhull algorithm for convex hulls, ACM Transactions on Mathematical Software 22 (1996), 469-483."

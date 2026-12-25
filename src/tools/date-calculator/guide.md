@@ -12,7 +12,7 @@ order: 2050
 icon: calendar
 works: offline
 updated: 2026-11-10
-related: [document-expiry, timestamp-converter, jet-lag-planner, citizenship-days, business-days-calculator, notice-period-calculator, event-countdown]
+related: [document-expiry, timestamp-converter, jet-lag-planner, citizenship-days, business-days-calculator, notice-period-calculator, event-countdown, life-in-weeks]
 sources:
   - "Business-day holidays are calculated from published rules, not copied lists: US federal holidays (5 U.S.C. 6103, observed on the Friday or Monday for weekend dates, per US OPM); Canada's federal statutory holidays (Canada Labour Code, Part III, with Victoria Day the Monday before 25 May); UK bank holidays for England and Wales (GOV.UK, with substitute days for New Year's Day, Christmas Day and Boxing Day); India's three fixed national holidays. Easter is the standard Gregorian computation. One-off days (such as a special royal bank holiday) and regional days are not included: add them as your own days off, and check the official source for the year you need."
   - "Gregorian calendar arithmetic; the month-end rule (31 January plus 1 month is 28 February) is the common convention used by spreadsheets and most date libraries. fibub's own working."

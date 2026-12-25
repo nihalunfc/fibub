@@ -1,0 +1,78 @@
+---
+// #T2330 Webcam recorder: record from your camera and microphone with a countdown, grid and mic meter. Nothing is uploaded.
+---
+<div class="tool-ui wcr">
+  <p class="note warn rec-none" hidden>This browser cannot record from a camera. Use a recent Chrome, Edge, Firefox or Safari, on a page opened with https.</p>
+  <section class="panel">
+    <div class="rec-row"><button type="button" class="btn rec-start">Turn on camera and microphone</button><span class="rec-status" aria-live="polite">Your browser will ask for permission. Nothing is uploaded.</span></div>
+    <p class="note bad rec-err" hidden></p>
+    <div class="rec-stage" hidden>
+      <div class="rec-view">
+        <video class="rec-video" playsinline muted></video>
+        <div class="rec-grid" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="rec-cd" hidden aria-live="assertive"></div>
+        <div class="rec-live" hidden><span></span> REC <b class="rec-timer">00:00</b></div>
+      </div>
+      <div class="rec-meter" title="Microphone level"><span>Mic</span><div class="rec-meter-track"><div class="rec-meter-bar"></div></div></div>
+    </div>
+  </section>
+  <section class="panel rec-controls" hidden>
+    <div class="rec-row">
+      <button type="button" class="btn rec-rec">● Record</button>
+      <button type="button" class="btn secondary rec-stop" hidden>■ Stop</button>
+      <button type="button" class="btn secondary rec-cancel" hidden>Cancel countdown</button>
+      <button type="button" class="btn secondary rec-off">Turn camera off</button>
+    </div>
+    <div class="rec-opts">
+      <label>Countdown <select class="rec-count"><option value="0">None</option><option value="3" selected>3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
+      <label>Quality <select class="rec-res"><option value="720">720p (HD, small files)</option><option value="1080" selected>1080p (Full HD)</option><option value="2160">4K (if the camera can)</option></select></label>
+      <label>Camera <select class="rec-cam"><option value="">Default camera</option></select></label>
+      <label>Microphone <select class="rec-mic"><option value="">Default microphone</option></select></label>
+    </div>
+    <label class="rec-check"><input class="rec-mirror" type="checkbox" checked /> Mirror the preview (like a selfie camera)</label>
+    <label class="rec-check"><input class="rec-mirror-saved" type="checkbox" /> Also flip the saved video (text in the picture will read backwards if you leave this off and mirror the preview)</label>
+    <label class="rec-check"><input class="rec-showgrid" type="checkbox" /> Show a rule-of-thirds grid (not recorded)</label>
+  </section>
+  <section class="panel rec-out" hidden>
+    <video class="rec-result" controls playsinline></video>
+    <p class="rec-res-info" aria-live="polite"></p>
+    <div class="rec-row"><a class="btn rec-dl" href="#" download>Download</a><button type="button" class="btn secondary rec-again">Record again</button></div>
+  </section>
+  <p class="rec-fine">The recording is made and kept by your browser on this device. Nothing is uploaded or stored by fibub.</p>
+</div>
+
+<style is:inline>
+  .wcr { display: grid; gap: 14px; margin-bottom: 32px; }
+  .wcr .panel { display: grid; gap: 12px; padding: 16px; }
+  .wcr [hidden] { display: none !important; }
+  .wcr .note { margin: 0; }
+  .wcr .rec-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .wcr .rec-status, .wcr .rec-fine, .wcr .rec-res-info { color: var(--muted); font-size: 14px; margin: 0; }
+  .wcr .rec-stage { display: grid; gap: 8px; }
+  .wcr .rec-view { position: relative; background: #000; border-radius: 12px; overflow: hidden; max-height: 70vh; }
+  .wcr .rec-video { width: 100%; max-height: 70vh; display: block; background: #000; object-fit: contain; }
+  .wcr .rec-grid { position: absolute; inset: 0; pointer-events: none; }
+  .wcr .rec-grid i { position: absolute; background: rgba(255,255,255,.55); }
+  .wcr .rec-grid i:nth-child(1) { left: 33.33%; top: 0; bottom: 0; width: 1px; }
+  .wcr .rec-grid i:nth-child(2) { left: 66.66%; top: 0; bottom: 0; width: 1px; }
+  .wcr .rec-grid i:nth-child(3) { top: 33.33%; left: 0; right: 0; height: 1px; }
+  .wcr .rec-grid i:nth-child(4) { top: 66.66%; left: 0; right: 0; height: 1px; }
+  .wcr .rec-cd { position: absolute; inset: 0; display: grid; place-items: center; font: 800 min(40vw, 180px)/1 system-ui, sans-serif; color: #fff; text-shadow: 0 2px 12px #000; background: rgba(0,0,0,.35); }
+  .wcr .rec-live { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; align-items: center; background: rgba(0,0,0,.65); color: #fff; padding: 4px 10px; border-radius: 999px; font: 700 13px system-ui, sans-serif; }
+  .wcr .rec-live span { width: 10px; height: 10px; border-radius: 50%; background: #e02424; }
+  .wcr .rec-timer { font-variant-numeric: tabular-nums; }
+  .wcr .rec-meter { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .wcr .rec-meter-track { flex: 1; height: 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .wcr .rec-meter-bar { height: 100%; width: 0; background: #0a7a2f; }
+  .wcr .rec-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .wcr label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .wcr label.rec-check { display: flex; align-items: flex-start; gap: 8px; color: var(--ink); }
+  .wcr select, .wcr textarea { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .wcr input[type=range] { width: 100%; min-height: 32px; }
+  .wcr .rec-result { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; }
+</style>
+
+<script>
+  import { initRecorder } from '../../lib/creator/webcam-recorder-browser.ts';
+  initRecorder(document.querySelector('.wcr') as HTMLElement);
+</script>

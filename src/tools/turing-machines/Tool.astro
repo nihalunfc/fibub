@@ -1,0 +1,164 @@
+---
+// #T2092 Turing machines: tape, head and state, typed rule tables, presets, busy beavers, space-time diagram, loop detection, halting-problem toy.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax tm">
+  <div class="ax-card">
+    <label>Ready-made machine <select class="tm-ex" aria-label="Ready-made machine"></select></label>
+    <p class="ax-help tm-exnote"></p>
+    <label style="display:block;margin-top:10px">Rules, one per line: state, symbol read, symbol written, move (L, R or S), next state
+      <textarea class="tm-rules" rows="9" spellcheck="false" autocapitalize="off" autocomplete="off" style="width:100%;font-family:ui-monospace,monospace;font-size:14px"></textarea></label>
+    <p class="ax-help">Write _ for a blank, * to match any other symbol. A state named halt, accept, reject or H stops the machine. Start with the first rule's state (or a line start: name). Lines starting with # are notes.</p>
+    <label style="display:block;margin-top:8px">Starting tape (the head starts on its first symbol) <input class="tm-input" type="text" value="" autocomplete="off" spellcheck="false" /></label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small tm-load">Load machine</button><label class="ax-check"><input type="checkbox" class="tm-detect" checked /> Look for loops</label></div>
+    <p class="ax-err tm-err" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="tm-cv" width="360" height="96" role="img" aria-label="The tape with the head"></canvas>
+    <p class="tm-tapetxt" aria-live="off"></p>
+    <p class="ax-help tm-rule"></p>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small tm-step">Step</button><button type="button" class="btn secondary small tm-play">Run</button><button type="button" class="btn secondary small tm-reset">Reset</button>
+      <label>Speed <select class="tm-speed" aria-label="Speed"><option value="2">2 steps a second</option><option value="10" selected>10 a second</option><option value="60">60 a second</option><option value="400">400 a second</option></select></label></div>
+    <div class="ax-row" style="margin-top:8px"><label>Step limit <input class="tm-limit" type="text" value="1000000" inputmode="numeric" style="width:12ch" /></label><button type="button" class="btn small tm-fast">Run fast to the limit</button><button type="button" class="btn secondary small tm-stop" hidden>Stop</button></div>
+    <dl class="ax-facts" style="margin-top:12px">
+      <div><dt>Steps</dt><dd class="tm-fs">0</dd></div><div><dt>State</dt><dd class="tm-fst">-</dd></div>
+      <div><dt>Non-blank cells</dt><dd class="tm-fo">0</dd></div><div><dt>Result</dt><dd class="tm-fr">not started</dd></div>
+    </dl>
+    <p class="tm-say" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Space-time diagram</h2>
+    <p class="ax-help">Each row is the tape at one moment, earliest at the top. Dark cells hold symbols; blank is white. Long runs are shown as 240 evenly spaced snapshots.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small tm-diag">Draw it for the steps run so far</button></div>
+    <canvas class="tm-dcv" width="360" height="200" role="img" aria-label="Space-time diagram of the tape" hidden></canvas>
+    <p class="ax-help tm-dsay"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary tm-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Busy beavers: how long can a small machine run?</h2>
+    <p class="ax-help">Among all n-state machines that start on a blank tape and do halt, which runs longest, and which leaves the most 1s? Load them from the list at the top.</p>
+    <div class="ax-scroll"><table class="tm-bbt"><tr><th>States</th><th>Most steps</th><th>Most 1s</th></tr><tr><td>1</td><td>1</td><td>1</td></tr><tr><td>2</td><td>6</td><td>4</td></tr><tr><td>3</td><td>21</td><td>6</td></tr><tr><td>4</td><td>107</td><td>13</td></tr><tr><td>5</td><td>47,176,870</td><td>4,098</td></tr><tr><td>6</td><td colspan="2">not known: only astronomically large lower bounds</td></tr></table></div>
+    <p class="ax-help">The values for 1 to 4 states were settled in the 1960s to 1980s; the 5-state values were proved in 2024 by the bbchallenge collaboration. Each new state makes the proof needed for "this one is the best" far harder, because some machines run for a long time and then halt, others never do, and no general method can tell which.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The halting problem: why no program can check every machine</h2>
+    <p class="ax-help">Suppose someone claims a program H that, for any machine and any input, correctly says whether it halts. Tap the grid to write down H's verdict for six machines run on their own description (H = halts, L = loops). Now build the contrary machine D: ask H about machine i on input i, then do the opposite (loop if H says halts, halt if H says loops). D's row is the opposite of the diagonal, so it differs from every listed machine in one column.</p>
+    <div class="ax-scroll"><table class="tm-diag-t"></table></div>
+    <p class="tm-hsay"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .tm-cv, .tm-dcv { display: block; width: 100%; max-width: 480px; height: auto; margin: 6px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .tm-dcv { image-rendering: pixelated; max-width: 520px; }
+  .tm-tapetxt { margin: 6px 0 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; color: var(--muted); }
+  .tm-say { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .tm-say:empty { display: none; }
+  .tm-bbt td, .tm-bbt th, .tm-diag-t td, .tm-diag-t th { padding: 5px 9px; text-align: center; white-space: nowrap; }
+  .tm-diag-t button { min-width: 34px; min-height: 34px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .tm-diag-t td.d button { border-color: var(--accent); }
+  .tm-diag-t td.flip { background: var(--warn-soft); font-weight: 700; }
+  .tm .bad { color: var(--bad); } .tm .good { color: var(--good); }
+</style>
+
+<script>
+  import * as T from '../../lib/sci/turing-machines';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.tm') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const rulesTa = q<HTMLTextAreaElement>('.tm-rules'), inputIn = q<HTMLInputElement>('.tm-input'), limitIn = q<HTMLInputElement>('.tm-limit'), detectCb = q<HTMLInputElement>('.tm-detect'), cv = q<HTMLCanvasElement>('.tm-cv'), speedSel = q<HTMLSelectElement>('.tm-speed');
+  const fmt = (n: number) => Math.round(n).toLocaleString('en');
+  let tm: T.TM | null = null, machine: T.Machine | null = null, timer: any = null, fastTimer: any = null, lastInput = '', diagData: T.Diagram | null = null;
+  const err = (m: string) => { const e = q('.tm-err'); e.textContent = m; e.hidden = !m; };
+
+  function load(): boolean {
+    stopAll(); const r = T.parseMachine(rulesTa.value, inputIn.value);
+    if (!r.machine) { err(r.errors.slice(0, 4).join(' ')); machine = null; tm = null; show(); return false; }
+    err(''); machine = r.machine; lastInput = inputIn.value; tm = new T.TM(machine, lastInput, detectCb.checked); diagData = null; q<HTMLCanvasElement>('.tm-dcv').hidden = true; q('.tm-dsay').textContent = ''; show(); return true;
+  }
+  function limit() { const v = Number(limitIn.value.replace(/[,\s_]/g, '')); if (!Number.isFinite(v) || v < 1) { err('Enter the step limit as a whole number, at least 1.'); return 1000000; } if (v > 2e9) { err('Step limit capped at 2,000,000,000.'); return 2e9; } err(''); return Math.floor(v); }
+  function drawTape(ctx: CanvasRenderingContext2D, pal: Palette, W: number) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, 96); if (!tm || !machine) return; const cells = 21, cw = W / cells, h = tm.pos;
+    ctx.font = `bold ${Math.round(cw * 0.55)}px ui-monospace, monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < cells; i++) { const p = h - 10 + i, sym = machine.symbols[tm.read(p)], x = i * cw, head = p === h; ctx.fillStyle = head ? pal.accent + '33' : pal.bg; ctx.fillRect(x + 1, 40, cw - 2, cw + 4); ctx.strokeStyle = head ? pal.accent : pal.ink; ctx.lineWidth = head ? 3 : 1.2; ctx.strokeRect(x + 1, 40, cw - 2, cw + 4); ctx.fillStyle = sym === T.BLANK ? pal.muted : pal.ink; ctx.fillText(sym === T.BLANK ? '·' : sym, x + cw / 2, 40 + (cw + 4) / 2 + 1); }
+    const hx = 10 * cw + cw / 2; ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.moveTo(hx, 36); ctx.lineTo(hx - 8, 22); ctx.lineTo(hx + 8, 22); ctx.fill(); ctx.font = 'bold 14px system-ui, sans-serif'; ctx.fillText(machine.states[tm.state], hx, 12);
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'left'; ctx.fillText(`cell ${h - 10}`, 2, 90); ctx.textAlign = 'right'; ctx.fillText(`cell ${h + 10}`, W - 2, 90);
+  }
+  function show() {
+    const pal = pagePalette(); drawTape(cv.getContext('2d')!, pal, 360);
+    if (!tm || !machine) { q('.tm-fs').textContent = '0'; q('.tm-fst').textContent = '-'; q('.tm-fo').textContent = '0'; q('.tm-fr').textContent = 'no machine'; q('.tm-say').textContent = ''; q('.tm-tapetxt').textContent = ''; q('.tm-rule').textContent = ''; return; }
+    q('.tm-fs').textContent = fmt(tm.steps); q('.tm-fst').textContent = machine.states[tm.state]; q('.tm-fo').textContent = fmt(tm.nonblank);
+    const st = tm.status; q('.tm-fr').textContent = st === 'running' ? 'running' : st === 'halted' ? 'halted' : st === 'stuck' ? 'stuck (no rule)' : 'loop found';
+    let win = ''; for (let p = tm.pos - 12; p <= tm.pos + 12; p++) { const c = machine.symbols[tm.read(p)]; win += p === tm.pos ? `[${c}]` : c; } q('.tm-tapetxt').textContent = `Tape near the head: ${win}`;
+    const sym = machine.symbols[tm.read(tm.pos)], t = tm.state * machine.S + tm.read(tm.pos);
+    q('.tm-rule').textContent = st === 'running' ? (machine.next[t] >= 0 ? `Next rule: in state ${machine.states[tm.state]} reading ${sym === T.BLANK ? 'a blank' : sym}, write ${machine.symbols[machine.write[t]] === T.BLANK ? 'a blank' : machine.symbols[machine.write[t]]}, move ${['left', 'stay', 'right'][machine.move[t] + 1]}, go to state ${machine.states[machine.next[t]]}.` : `No rule for state ${machine.states[tm.state]} reading ${sym === T.BLANK ? 'a blank' : sym}.`) : '';
+    const say = q('.tm-say'), w = tm.written(); say.classList.remove('bad', 'good');
+    if (st === 'halted') { say.textContent = `Halted in state ${machine.states[tm.state]} after ${fmt(tm.steps)} step${tm.steps === 1 ? '' : 's'} with ${fmt(tm.nonblank)} non-blank cell${tm.nonblank === 1 ? '' : 's'}. The tape reads ${w.length > 90 ? w.slice(0, 90) + '...' : w || '(all blank)'}.`; say.classList.add('good'); }
+    else if (st === 'stuck') { say.textContent = `Stopped after ${fmt(tm.steps)} steps without halting properly: there is no rule for state ${tm.stuck!.state} reading ${tm.stuck!.sym === T.BLANK ? 'a blank' : tm.stuck!.sym}. A missing rule halts the machine by accident; add one, or send it to a halt state on purpose.`; say.classList.add('bad'); }
+    else if (st === 'loop') { const l = tm.loop!; say.textContent = l.kind === 'exact' ? `Loop found: after ${fmt(tm.steps)} steps the state, head position and whole tape are exactly what they were ${fmt(l.period)} step${l.period === 1 ? '' : 's'} earlier, so the machine repeats forever and never halts.` : `Loop found: the same pattern repeats every ${fmt(l.period)} step${l.period === 1 ? '' : 's'}, each time ${l.shift} cell${l.shift === 1 ? '' : 's'} further ${l.kind}, over blank tape. It can never halt.`; say.classList.add('bad'); }
+    else say.textContent = '';
+    setButtons();
+  }
+  function setButtons() { const done = !tm || tm.status !== 'running'; (q('.tm-step') as HTMLButtonElement).disabled = done; (q('.tm-play') as HTMLButtonElement).disabled = done && !timer; (q('.tm-fast') as HTMLButtonElement).disabled = done || !!fastTimer; q('.tm-play').textContent = timer ? 'Pause' : 'Run'; q('.tm-stop').hidden = !fastTimer; }
+  function stopAll() { if (timer) { clearInterval(timer); timer = null; } if (fastTimer) { clearTimeout(fastTimer); fastTimer = null; } }
+  q('.tm-step').addEventListener('click', () => { if (!tm) { load(); } if (tm) { tm.run(1); show(); } });
+  q('.tm-play').addEventListener('click', () => {
+    if (timer) { clearInterval(timer); timer = null; setButtons(); return; } if (!tm && !load()) return; if (!tm || tm.status !== 'running') return;
+    const rate = +speedSel.value; let acc = 0; timer = setInterval(() => { acc += rate / 20; const k = Math.floor(acc); acc -= k; if (k > 0) tm!.run(k); if (tm!.status !== 'running' || tm!.steps >= limit()) { clearInterval(timer); timer = null; } show(); }, 50); setButtons();
+  });
+  q('.tm-reset').addEventListener('click', () => { load(); });
+  q('.tm-load').addEventListener('click', () => { load(); });
+  q('.tm-stop').addEventListener('click', () => { stopAll(); show(); finish(); });
+  q('.tm-fast').addEventListener('click', () => {
+    if (!tm && !load()) return; if (!tm || tm.status !== 'running') return; const lim = limit(); if (timer) { clearInterval(timer); timer = null; }
+    const chunk = () => { const left = lim - tm!.steps; if (left > 0 && tm!.status === 'running') tm!.run(Math.min(left, 3_000_000)); q('.tm-fs').textContent = fmt(tm!.steps); if (tm!.status === 'running' && tm!.steps < lim) { fastTimer = setTimeout(chunk, 0); setButtons(); } else { fastTimer = null; show(); if (tm!.status === 'running') { q('.tm-fr').textContent = 'step limit reached'; q('.tm-say').textContent = `Stopped at the step limit of ${fmt(lim)} steps. It has not halted yet, but that does not mean it never will. Raise the limit to keep going.`; } finish(); } };
+    q('.tm-fr').textContent = 'running...'; fastTimer = setTimeout(chunk, 0); setButtons();
+  });
+  function finish() { if (tm && tm.steps > 0) drawDiagram(); }
+  detectCb.addEventListener('change', load);
+
+  // ---------- diagram ----------
+  const dcv = q<HTMLCanvasElement>('.tm-dcv');
+  function drawDiagram() {
+    if (!tm || !machine || tm.steps < 1) { q('.tm-dsay').textContent = 'Run the machine for at least one step first.'; return; }
+    const d = (diagData = T.diagram(machine, lastInput, tm.steps)); paintDiagram(dcv.getContext('2d')!, pagePalette(), d); dcv.hidden = false;
+    q('.tm-dsay').textContent = `${fmt(d.rows.length)} snapshots of ${fmt(tm.steps)} steps; the tape visited ${fmt(d.maxPos - d.minPos + 1)} cell${d.maxPos === d.minPos ? '' : 's'}${d.bucket > 1 ? ` (${d.bucket} cells per column)` : ''}.`;
+  }
+  function paintDiagram(ctx: CanvasRenderingContext2D, pal: Palette, d: T.Diagram) {
+    const sc = Math.max(1, Math.min(20, Math.floor(360 / d.cols), Math.floor(360 / d.rows.length) || 1)), W = d.cols * sc, H = d.rows.length * sc; ctx.canvas.width = W; ctx.canvas.height = H; ctx.canvas.style.aspectRatio = `${W} / ${H}`;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); const cols = [pal.bg, pal.ink, pal.accent, pal.accent2, pal.good, pal.bad, pal.muted];
+    d.rows.forEach((row, r) => { for (let c = 0; c < d.cols; c++) if (row[c]) { ctx.fillStyle = cols[Math.min(row[c], cols.length - 1)]; ctx.fillRect(c * sc, r * sc, sc, sc); } });
+    if (d.bucket === 1 && sc >= 3) { ctx.strokeStyle = pal.bad; ctx.lineWidth = 1; d.heads.forEach((h, r) => ctx.strokeRect(h * sc + 0.5, r * sc + 0.5, sc - 1, sc - 1)); }
+  }
+  q('.tm-diag').addEventListener('click', drawDiagram);
+  q('.tm-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 900, 980);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText('Turing machine space-time diagram', 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText(tm ? `${fmt(tm.steps)} steps, ${machine!.states.length} states` : 'no machine', 16, 66); x.fillText('fibub.com', 790, 66);
+    if (diagData) { const t = document.createElement('canvas'); paintDiagram(t.getContext('2d')!, LIGHT, diagData); const k = Math.min(860 / t.width, 880 / t.height); x.imageSmoothingEnabled = false; x.drawImage(t, 20, 90, t.width * k, t.height * k); }
+    c.toBlob((b) => { if (b) save(b, 'turing-machine.png', 'image/png'); });
+  });
+
+  // ---------- halting problem toy ----------
+  const H0 = [[1, 0, 1, 1, 0, 0], [0, 0, 1, 0, 1, 1], [1, 1, 0, 0, 0, 1], [0, 1, 1, 1, 0, 0], [1, 0, 0, 1, 1, 0], [0, 1, 0, 1, 0, 1]]; const Hm = H0.map((r) => r.slice());
+  function drawH() {
+    const t = q('.tm-diag-t'); const head = `<tr><th></th>${Hm.map((_, j) => `<th>in ${j + 1}</th>`).join('')}</tr>`;
+    const rows = Hm.map((r, i) => `<tr><th>M${i + 1}</th>${r.map((v, j) => `<td class="${i === j ? 'd' : ''}"><button type="button" data-i="${i}" data-j="${j}" aria-label="H says machine ${i + 1} on input ${j + 1} ${v ? 'halts' : 'loops'}">${v ? 'H' : 'L'}</button></td>`).join('')}</tr>`).join('');
+    const dRow = `<tr><th>D</th>${Hm.map((r, j) => `<td class="flip">${r[j] ? 'L' : 'H'}</td>`).join('')}</tr>`;
+    t.innerHTML = head + rows + dRow;
+    q('.tm-hsay').textContent = `D does the opposite of H's verdict on the diagonal, so D differs from M1 in column 1, from M2 in column 2, and so on: it is none of the listed machines. If H could judge every machine, D would be one of them, and D run on its own description would halt exactly when H says it loops. That is a contradiction, so no such H exists.`;
+    t.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.i!, j = +b.dataset.j!; Hm[i][j] = 1 - Hm[i][j]; drawH(); }));
+  }
+  drawH();
+
+  // ---------- presets ----------
+  const exSel = q<HTMLSelectElement>('.tm-ex'); T.PRESETS.forEach((p, i) => exSel.add(new Option(p.name, String(i))));
+  const apply = (i: number) => { const p = T.PRESETS[i]; q('.tm-exnote').textContent = p.note; rulesTa.value = p.rules; inputIn.value = p.input; limitIn.value = String(p.limit); load(); };
+  exSel.addEventListener('change', () => apply(+exSel.value)); apply(0);
+  new MutationObserver(() => { show(); if (diagData) paintDiagram(dcv.getContext('2d')!, pagePalette(), diagData); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__tm = { get tm() { return tm; } };
+</script>

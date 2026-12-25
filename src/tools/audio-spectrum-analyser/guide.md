@@ -12,7 +12,7 @@ order: 3
 icon: chart
 works: offline
 updated: 2026-11-09
-related: [room-acoustics, decibel-distance, period-finder, standing-waves, harmonics-analyser, tuning-calculator, doppler-beats, fft-workbench, bird-song-spectrogram]
+related: [room-acoustics, decibel-distance, period-finder, standing-waves, harmonics-analyser, tuning-calculator, doppler-beats, fft-workbench, bird-song-spectrogram, fm-synthesis]
 sources:
   - "Fast Fourier transform (Cooley and Tukey, 1965), Hann, Hamming and Blackman windows, Welch's averaged periodogram (Welch, 1967) and parabolic peak interpolation: standard signal processing, written by fibub."
   - "Equal-tempered note names from f = 440 · 2^((n − 69)/12) (A4 adjustable)."

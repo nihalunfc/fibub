@@ -12,7 +12,7 @@ order: 3585
 icon: crop
 works: offline
 updated: 2026-12-07
-related: [image-resizer, collage-maker, screenshot-framer]
+related: [image-resizer, collage-maker, screenshot-framer, thumbnail-preview]
 sources:
   - "Instagram Help Center (help.instagram.com), Facebook Help Center and Meta Business Help Center (facebook.com/help), X Help Center (help.x.com), LinkedIn Help (linkedin.com/help), YouTube Help (support.google.com/youtube), Pinterest Help (help.pinterest.com): common recommended sizes, checked 2026-12-07. WhatsApp publishes no status size; 9:16 is the phone shape. Platforms change sizes often: check the platform."
 flow:
