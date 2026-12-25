@@ -1,0 +1,354 @@
+---
+// #T2056 Card shuffling: how many riffle shuffles mix a deck, perfect shuffles, slow shuffles, guessing games and the naive-swap bug.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cs">
+  <div class="ax-card">
+    <label>Ready-made example <select class="cs-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help cs-exnote"></p>
+    <div class="ax-seg cs-modes" style="margin-top:10px">
+      <button type="button" data-m="riffle" aria-pressed="true">Riffle</button><button type="button" data-m="faro" aria-pressed="false">Perfect</button><button type="button" data-m="slow" aria-pressed="false">Slow</button><button type="button" data-m="guess" aria-pressed="false">Guess</button><button type="button" data-m="bug" aria-pressed="false">Bug</button>
+    </div>
+  </div>
+
+  <div class="cs-p" data-p="riffle">
+    <div class="ax-card">
+      <div class="ax-grid"><label>Cards in the deck (2 to 120) <input class="cs-n" type="number" min="2" max="120" step="1" value="52" inputmode="numeric" /></label></div>
+      <p class="ax-err cs-err" hidden></p>
+      <p class="ax-help">Riffle shuffle = cut the deck in two and zip the halves together (the Gilbert-Shannon-Reeds model). The chart is the exact distance of the deck's order from a perfectly random one: 1 means easy to tell apart, 0 means perfectly mixed.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="cs-c1" width="720" height="420" role="img" aria-label="Distance from random against number of riffle shuffles"></canvas>
+      <dl class="ax-facts cs-facts" style="margin-top:12px"></dl>
+      <p class="cs-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png1">PNG</button><button type="button" class="btn secondary cs-csv1">CSV of distances</button></div>
+    </div>
+    <div class="ax-card">
+      <h3 style="margin:0 0 6px;font-size:1rem">Shuffle a deck yourself</h3>
+      <canvas class="cs-c2" width="720" height="300" role="img" aria-label="The deck, coloured by rising sequence"></canvas>
+      <p class="cs-deckmsg" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small cs-riff">Riffle once</button><button type="button" class="btn secondary small cs-riff2">Riffle twice</button><button type="button" class="btn secondary small cs-reset">New ordered deck</button></div>
+      <p class="ax-help">Each colour is one rising sequence: cards that are in increasing order from top to bottom. A deck of n cards after one riffle has at most 2; after k riffles at most 2^k.</p>
+    </div>
+  </div>
+
+  <div class="cs-p" data-p="faro" hidden>
+    <div class="ax-card">
+      <div class="ax-grid"><label>Cards (2 to 1000) <input class="cs-fn" type="number" min="2" max="1000" step="1" value="52" inputmode="numeric" /></label></div>
+      <div class="ax-seg" style="margin-top:8px"><button type="button" class="cs-out" aria-pressed="true">Out-shuffle</button><button type="button" class="cs-in" aria-pressed="false">In-shuffle</button></div>
+      <p class="ax-err cs-ferr" hidden></p>
+      <p class="ax-help">A perfect (faro) shuffle splits the deck exactly in half and weaves the halves one card at a time. Out: the top card stays on top. In: the top card goes second. Nothing is random, so repeating it must come back to the start.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="cs-c3" width="720" height="420" role="img" aria-label="Card order after each perfect shuffle"></canvas>
+      <dl class="ax-facts cs-ffacts" style="margin-top:12px"></dl>
+      <p class="cs-fmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png3">PNG</button></div>
+    </div>
+  </div>
+
+  <div class="cs-p" data-p="slow" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Shuffle <select class="cs-sm"><option value="riffle">Riffle</option><option value="top">Top to random</option><option value="overhand">Overhand</option><option value="transpose">Random swaps</option></select></label>
+        <label>Cards (2 to 100) <input class="cs-sn" type="number" min="2" max="100" step="1" value="52" inputmode="numeric" /></label>
+        <label>Shuffles (1 to 3000) <input class="cs-ss" type="number" min="1" max="3000" step="1" value="300" inputmode="numeric" /></label>
+        <label>Decks averaged (5 to 200) <input class="cs-sd" type="number" min="5" max="200" step="1" value="40" inputmode="numeric" /></label>
+        <label class="cs-pl">Overhand cut chance per card (0.01 to 1) <input class="cs-sp" type="number" min="0.01" max="1" step="any" value="0.1" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-err cs-serr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small cs-sgo">Run again</button></div>
+      <p class="ax-help cs-snote"></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="cs-c4" width="720" height="420" role="img" aria-label="How unmixed the deck looks against number of shuffles"></canvas>
+      <dl class="ax-facts cs-sfacts" style="margin-top:12px"></dl>
+      <p class="cs-smsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png4">PNG</button><button type="button" class="btn secondary cs-csv4">CSV</button></div>
+    </div>
+  </div>
+
+  <div class="cs-p" data-p="guess" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Riffle shuffles before the game (0 to 12) <input class="cs-gk" type="number" min="0" max="12" step="1" value="1" inputmode="numeric" /></label>
+        <label>Cards (5 to 100) <input class="cs-gn" type="number" min="5" max="100" step="1" value="52" inputmode="numeric" /></label>
+        <label>Games (50 to 3000) <input class="cs-gg" type="number" min="50" max="3000" step="1" value="1000" inputmode="numeric" /></label>
+      </div>
+      <p class="ax-err cs-gerr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small cs-ggo">Play again</button></div>
+      <p class="ax-help">The deck starts in order 1 to n and is riffled. The cards are turned over one at a time and you guess each next card before it is shown. A guesser who knows the deck started in order looks for the next card of a run. A guesser who just picks an unseen card scores about 4.5 whatever the deck is.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="cs-c5" width="720" height="420" role="img" aria-label="Average correct guesses against number of riffle shuffles"></canvas>
+      <canvas class="cs-c6" width="720" height="420" role="img" aria-label="Histogram of correct guesses" style="margin-top:14px"></canvas>
+      <dl class="ax-facts cs-gfacts" style="margin-top:12px"></dl>
+      <p class="cs-gmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png5">PNG</button></div>
+    </div>
+  </div>
+
+  <div class="cs-p" data-p="bug" hidden>
+    <div class="ax-card">
+      <div class="ax-grid"><label>Cards (3 to 52) <input class="cs-bn" type="number" min="3" max="52" step="1" value="3" inputmode="numeric" /></label></div>
+      <div class="ax-seg" style="margin-top:8px"><button type="button" class="cs-bnaive" aria-pressed="true">Naive swap</button><button type="button" class="cs-bfy" aria-pressed="false">Fisher-Yates</button></div>
+      <p class="ax-err cs-berr" hidden></p>
+      <p class="ax-help"><b>Naive swap</b>: for each position, swap with a position picked from the whole deck. <b>Fisher-Yates</b>: for each position from the end, swap with a position picked from the cards not yet fixed. Only Fisher-Yates gives every order the same chance.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="cs-c7" width="720" height="560" role="img" aria-label="Heatmap of how much more or less likely each card is to end in each place"></canvas>
+      <p class="ax-help">Each square is one card (row) landing in one place (column). Orange: more likely than fair, blue: less likely, white: fair.</p>
+      <dl class="ax-facts cs-bfacts" style="margin-top:12px"></dl>
+      <table class="cs-tab cs-btab" hidden><thead><tr><th>Order</th><th>Ways (of <span class="cs-btot"></span>)</th><th>Fair share</th></tr></thead><tbody class="cs-bcounts"></tbody></table>
+      <p class="cs-bmsg" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small cs-bsim">Simulate 100,000 shuffles</button></div>
+      <p class="cs-bsimmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png7">PNG</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .cs canvas { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cs-c1, .cs-c3, .cs-c4, .cs-c5, .cs-c6 { aspect-ratio: 720 / 420; }
+  .cs-c2 { aspect-ratio: 720 / 300; }
+  .cs-c7 { aspect-ratio: 720 / 560; }
+  .cs-msg, .cs-deckmsg, .cs-fmsg, .cs-smsg, .cs-gmsg, .cs-bmsg, .cs-bsimmsg, .cs-snote { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .cs .ax-seg button { min-height: 40px; }
+  .cs-modes { flex-wrap: wrap; }
+  .cs-facts dd, .cs-ffacts dd, .cs-sfacts dd, .cs-gfacts dd, .cs-bfacts dd { overflow-wrap: anywhere; }
+  .cs-tab { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin: 10px 0 0; }
+  .cs-tab th, .cs-tab td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .cs-p[hidden] { display: none; }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/card-shuffling';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.cs') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (x: number, d = 4) => (Number.isFinite(x) ? Number(x.toPrecision(d)).toString() : 'n/a');
+  const RED = '#d55e00', BLUE = '#0072b2', GREEN = '#009e73', OKABE = ['#0072b2', '#d55e00', '#009e73', '#cc79a7', '#e69f00', '#56b4e9', '#f0e442', '#555555'];
+  const facts = (el: HTMLElement, rows: string[][]) => { el.innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+  const show = (el: HTMLElement, msg: string | null) => { if (msg) { el.textContent = msg; el.hidden = false; } else el.hidden = true; };
+
+  type Ser = { x?: ArrayLike<number>; y: ArrayLike<number>; col: string; w?: number; dash?: boolean; dots?: boolean };
+  function chart(c: HTMLCanvasElement, ser: Ser[], o: { xl: string; yl: string; x0?: number; x1: number; y0: number; y1: number; bars?: number[]; barCol?: string; title?: string; legend?: [string, string][]; vlines?: [number, string][] }, pal: Palette) {
+    const W = c.width, H = c.height, g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const x0 = o.x0 ?? 0, L = 74, R = 16, T = o.title ? 40 : 16, B = 62, pw = W - L - R, ph = H - T - B, X = (v: number) => L + ((v - x0) / (o.x1 - x0)) * pw, Y = (v: number) => T + ph - ((v - o.y0) / (o.y1 - o.y0)) * ph;
+    g.font = '22px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const tk = (a: number, b: number) => { const raw = (b - a) / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!, out: number[] = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; };
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of tk(o.y0, o.y1)) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(sig(v, 3), L - 8, Y(v)); }
+    g.textAlign = 'center'; for (const v of tk(x0, o.x1)) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(sig(v, 3), X(v), T + ph + 20); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph);
+    g.fillStyle = pal.ink; g.fillText(o.xl, L + pw / 2, H - 26); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    if (o.title) { g.textAlign = 'left'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(o.title, L, 18); g.font = '22px system-ui, sans-serif'; }
+    g.save(); g.beginPath(); g.rect(L - 4, T - 4, pw + 8, ph + 8); g.clip();
+    if (o.bars) { const nb = o.bars.length; g.fillStyle = o.barCol || BLUE; g.globalAlpha = 0.8; o.bars.forEach((v, i) => { const a = X(x0 + (i / nb) * (o.x1 - x0)), b = X(x0 + ((i + 1) / nb) * (o.x1 - x0)); g.fillRect(a + 1, Y(v), Math.max(1, b - a - 2), Y(o.y0) - Y(v)); }); g.globalAlpha = 1; }
+    for (const [v, col] of o.vlines ?? []) { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([8, 8]); g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); }
+    for (const s of ser) {
+      g.strokeStyle = s.col; g.fillStyle = s.col; g.lineWidth = s.w ?? 2.5; g.setLineDash(s.dash ? [10, 8] : []); g.beginPath();
+      const m = s.y.length; for (let i = 0; i < m; i++) { const xv = s.x ? s.x[i] : i, yv = s.y[i]; if (i) g.lineTo(X(xv), Y(yv)); else g.moveTo(X(xv), Y(yv)); } g.stroke(); g.setLineDash([]);
+      if (s.dots) for (let i = 0; i < m; i++) { g.beginPath(); g.arc(X(s.x ? s.x[i] : i), Y(s.y[i]), 5, 0, 7); g.fill(); }
+    }
+    g.setLineDash([]); g.restore();
+    if (o.legend) { g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; let ly = T + 18; for (const [col, t] of o.legend) { g.fillStyle = col; g.fillRect(L + 12, ly - 5, 22, 10); g.fillStyle = pal.ink; g.fillText(t, L + 42, ly); ly += 26; } }
+  }
+  const png = (draw: (c: HTMLCanvasElement) => void, w: number, h: number, title: string, file: string) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    const t = document.createElement('canvas'); t.width = w; t.height = h; draw(t); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(title, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', w - 100, 40);
+    c.toBlob((b) => { if (b) save(b, file, 'image/png'); });
+  };
+  const csv = (rows: (string | number)[][], file: string) => save(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), file, 'text/csv');
+  const int = (s: string, a: number, b: number, name: string): number | string => { const v = Number(inp(s).value); return Number.isInteger(v) && v >= a && v <= b ? v : `${name}: a whole number from ${a} to ${b}.`; };
+  let seed = 1; const rand = () => C.rng(seed++ * 7919 + 13);
+
+  // ---------- riffle ----------
+  let tv: number[] = [], deck: number[] = [], kdone = 0, rn = 52, drand = C.rng(4);
+  function drawTV(c: HTMLCanvasElement, pal: Palette) {
+    const cut = 1.5 * Math.log2(rn);
+    chart(c, [{ x: tv.map((_, i) => i), y: tv, col: BLUE, w: 3, dots: true }], { xl: 'riffle shuffles', yl: 'distance from random', x1: tv.length - 1, y0: 0, y1: 1.05, title: `${rn} cards: exact distance after k shuffles`, vlines: cut <= tv.length - 1 ? [[cut, RED]] : [], legend: [[BLUE, 'total variation distance'], [RED, '3/2 log2 n (cutoff)']] }, pal);
+  }
+  function drawDeck(c: HTMLCanvasElement, pal: Palette) {
+    const g = c.getContext('2d')!, n = deck.length, cols = n <= 52 ? 13 : 20, rows = Math.ceil(n / cols), W = c.width, tw = W / cols, th = Math.min(tw * 1.25, c.height / rows); g.fillStyle = pal.bg; g.fillRect(0, 0, W, c.height);
+    const idx = C.sequenceIndex(deck); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.max(11, Math.min(22, tw * 0.42))}px system-ui, sans-serif`;
+    deck.forEach((card, p) => { const x = (p % cols) * tw, y = Math.floor(p / cols) * th; g.fillStyle = OKABE[idx[p] % OKABE.length]; g.fillRect(x + 2, y + 2, tw - 4, th - 4); g.fillStyle = idx[p] % OKABE.length === 6 ? '#000' : '#fff'; g.fillText(String(card), x + tw / 2, y + th / 2); });
+  }
+  function redrawRiffle() { const pal = pagePalette(); drawTV(q('.cs-c1'), pal); drawDeck(q('.cs-c2'), pal); }
+  function deckInfo() {
+    const r = C.risingSequences(deck), n = deck.length;
+    let t = `After ${kdone} riffle${kdone === 1 ? '' : 's'}: ${r} rising sequence${r === 1 ? '' : 's'}.`;
+    if (kdone === 0) t += ' The deck is in its starting order.';
+    else { const a = 2 ** kdone, p = C.aShuffleProb(n, a, r), ratio = p * C.factorial(n); t += ` Chance of exactly this order is ${sig(ratio, 3)} times a fair 1 in ${n}!${ratio === 0 ? ' (it could not have come from this many riffles)' : ''}.`; }
+    q('.cs-deckmsg').textContent = t;
+  }
+  const riffleDeck = (times: number) => { for (let i = 0; i < times; i++) { deck = C.riffle(deck, drand); kdone++; } redrawRiffle(); deckInfo(); };
+  function resetDeck(n: number, k = 0) { deck = C.identity(n); kdone = 0; drand = C.rng(seed * 31 + n); if (k) riffleDeck(k); else { redrawRiffle(); deckInfo(); } }
+  function runRiffle() {
+    const n = int('.cs-n', 2, 120, 'Cards'); const err = q('.cs-err');
+    if (typeof n === 'string') { show(err, n); return; } show(err, null); rn = n;
+    tv = C.tvAfterRiffles(n, 12); resetDeck(n);
+    const half = tv.findIndex((v) => v <= 0.5), tenth = tv.findIndex((v) => v <= 0.1), cut = 1.5 * Math.log2(n);
+    facts(q('.cs-facts'), [['Distance after 1, 2, 3 riffles', tv.slice(1, 4).map((v) => sig(v, 3)).join(', ')], ['First shuffle count with distance at most 1/2', half < 0 ? 'more than 12' : String(half)], ['First shuffle count with distance at most 0.1', tenth < 0 ? 'more than 12' : String(tenth)], ['Theory: cutoff near (3/2) log2 n', sig(cut, 3) + ' shuffles'], ['Possible orders', n <= 20 ? fmt(C.factorial(n)) : sig(C.factorial(n), 4)]]);
+    q('.cs-msg').textContent = half < 0 ? 'More than 12 riffles are needed for this size of deck.' : n === 52 ? `For 52 cards the distance stays close to 1 for four shuffles, then falls fast: 0.92 after 5, 0.61 after 6, 0.33 after 7 (Bayer and Diaconis, 1992: "seven shuffles suffice"). One or two riffles leave the deck very far from random. Each extra riffle after that halves the distance.` : `After ${half} riffles the distance is at most 1/2 and after ${tenth < 0 ? 'more than 12' : tenth} at most 0.1. Doubling the deck adds only about 1.5 shuffles: mixing needs about (3/2) log2 n.`;
+  }
+  q('.cs-n').addEventListener('change', runRiffle);
+  q('.cs-riff').addEventListener('click', () => riffleDeck(1)); q('.cs-riff2').addEventListener('click', () => riffleDeck(2)); q('.cs-reset').addEventListener('click', () => resetDeck(rn));
+  q('.cs-png1').addEventListener('click', () => png((c) => drawTV(c, LIGHT), 720, 420, 'Riffle shuffles: distance from a random deck', 'card-shuffling-riffle.png'));
+  q('.cs-csv1').addEventListener('click', () => csv([['shuffles', 'total_variation_distance'], ...tv.map((v, i) => [i, v.toFixed(8)])], 'card-shuffling-riffle.csv'));
+
+  // ---------- faro ----------
+  let fkind: 'out' | 'in' = 'out', fgrid: { n: number; rows: number[][] } | null = null;
+  const vir = (t: number) => { const s = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], x = Math.max(0, Math.min(1, t)) * 4, i = Math.min(3, Math.floor(x)), f = x - i; return s[i].map((v, k) => Math.round(v + (s[i + 1][k] - v) * f)); };
+  function drawFaro(c: HTMLCanvasElement, pal: Palette) {
+    if (!fgrid) return; const g = c.getContext('2d')!, { n, rows } = fgrid, W = c.width, H = c.height, L = 56, T = 14, B = 44, pw = W - L - 12, ph = H - T - B, cw = pw / n, rh = ph / rows.length;
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H); const img = g.createImageData(W, H); void img;
+    rows.forEach((row, r) => row.forEach((card, p) => { const [R, G, Bc] = vir((card - 1) / Math.max(1, n - 1)); g.fillStyle = `rgb(${R},${G},${Bc})`; g.fillRect(L + p * cw, T + r * rh, Math.ceil(cw), Math.ceil(rh) - (rh > 6 ? 1 : 0)); }));
+    g.font = '20px system-ui, sans-serif'; g.fillStyle = pal.muted; g.textBaseline = 'middle'; g.textAlign = 'right';
+    const stepR = Math.max(1, Math.ceil(rows.length / 10)); for (let r = 0; r < rows.length; r += stepR) g.fillText(String(r), L - 8, T + r * rh + rh / 2);
+    g.textAlign = 'center'; g.fillStyle = pal.ink; g.fillText('position in the deck (top to bottom)', L + pw / 2, H - 14); g.save(); g.translate(14, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText('shuffles', 0, 0); g.restore();
+  }
+  function runFaro() {
+    const n = int('.cs-fn', 2, 1000, 'Cards'), err = q('.cs-ferr'); if (typeof n === 'string') { show(err, n); return; } show(err, null);
+    const ord = C.faroOrder(n, fkind), rows: number[][] = []; let d = C.identity(n); const lim = Math.min(ord, 60); rows.push(d); for (let i = 0; i < lim; i++) { d = C.faro(d, fkind); rows.push(d); }
+    fgrid = { n, rows }; drawFaro(q('.cs-c3'), pagePalette());
+    const oo = C.faroOrder(n, 'out'), oi = C.faroOrder(n, 'in');
+    facts(q('.cs-ffacts'), [['Out-shuffles to restore the deck', String(oo)], ['In-shuffles to restore the deck', String(oi)], ['Rule', n % 2 === 0 ? `out: order of 2 modulo ${n - 1} = ${C.orderOfTwo(n - 1)}; in: order of 2 modulo ${n + 1} = ${C.orderOfTwo(n + 1)}` : `n is odd: positions double modulo ${n}: order of 2 modulo ${n} = ${C.orderOfTwo(n)}`], ['Shown', `${fkind === 'out' ? 'out' : 'in'}-shuffles, rows 0 to ${rows.length - 1}${ord > lim ? ' (first 60 of ' + ord + ')' : ''}`]]);
+    q('.cs-fmsg').textContent = n === 52 && fkind === 'out' ? 'Eight perfect out-shuffles bring 52 cards back to the start, so a perfect shuffle is the opposite of random: card magicians use it to control the deck. After 4 the deck looks scrambled, yet it is fully predictable.' : `Each colour is a card, so the stripes show where every card sits. After ${ord} ${fkind}-shuffle${ord === 1 ? '' : 's'} every card is back where it began${ord === 1 ? ' (with 2 cards an out-shuffle changes nothing)' : ''}.`;
+  }
+  q('.cs-fn').addEventListener('change', runFaro);
+  q('.cs-out').addEventListener('click', () => { fkind = 'out'; q('.cs-out').setAttribute('aria-pressed', 'true'); q('.cs-in').setAttribute('aria-pressed', 'false'); runFaro(); });
+  q('.cs-in').addEventListener('click', () => { fkind = 'in'; q('.cs-in').setAttribute('aria-pressed', 'true'); q('.cs-out').setAttribute('aria-pressed', 'false'); runFaro(); });
+  q('.cs-png3').addEventListener('click', () => png((c) => drawFaro(c, LIGHT), 720, 420, `Perfect ${fkind}-shuffles of ${fgrid?.n} cards`, 'card-shuffling-faro.png'));
+
+  // ---------- slow shuffles ----------
+  let slow: { m: C.Method; n: number; curve: number[]; bound?: number[]; exact?: number[]; steps: number } | null = null;
+  const NOTES: Record<string, string> = {
+    riffle: 'Riffle: cutoff near (3/2) log2 n shuffles (Bayer and Diaconis, 1992).',
+    top: 'Top to random: take the top card and push it into a random place. Needs about n ln n moves (Aldous and Diaconis, 1986); the grey line is a proven upper bound on the distance.',
+    overhand: 'Overhand: packets are slid from one hand to the other, so cards stay in small clumps. Theory says it needs on the order of n squared times log n shuffles (Pemantle, 1989), far more than a riffle.',
+    transpose: 'Random swaps: swap two random places each time. About (1/2) n ln n swaps are enough (Diaconis and Shahshahani, 1981); a swap is a tiny change, so it takes many.',
+  };
+  function drawSlow(c: HTMLCanvasElement, pal: Palette) {
+    if (!slow) return; const { curve, bound, exact, steps } = slow, ser: Ser[] = [{ y: curve, col: BLUE, w: 3 }], leg: [string, string][] = [[BLUE, 'looks-unmixed score (simulated)']];
+    if (bound) { ser.push({ y: bound.slice(0, steps + 1), col: pal.muted, w: 2.5, dash: true }); leg.push([pal.muted, 'proven bound on distance']); }
+    if (exact) { ser.push({ y: exact, col: RED, w: 2.5, dots: true }); leg.push([RED, 'exact distance']); }
+    chart(c, ser, { xl: 'shuffles', yl: 'how unmixed (1 = in order)', x1: steps, y0: 0, y1: 1.05, title: `${slow.n} cards`, legend: leg }, pal);
+  }
+  function runSlow() {
+    const n = int('.cs-sn', 2, 100, 'Cards'), steps = int('.cs-ss', 1, 3000, 'Shuffles'), decks = int('.cs-sd', 5, 200, 'Decks'), err = q('.cs-serr'), m = q<HTMLSelectElement>('.cs-sm').value as C.Method, p = Number(inp('.cs-sp').value);
+    for (const v of [n, steps, decks]) if (typeof v === 'string') { show(err, v); return; }
+    if (m === 'overhand' && !(p >= 0.01 && p <= 1)) { show(err, 'Cut chance: a number from 0.01 to 1.'); return; } show(err, null);
+    const N = n as number, S = steps as number, curve = C.mixCurve(N, m, S, decks as number, rand(), p);
+    slow = { m, n: N, curve, steps: S, bound: m === 'top' ? C.topToRandomBound(N, S) : undefined, exact: m === 'riffle' ? C.tvAfterRiffles(N, Math.min(S, 12)) : undefined };
+    drawSlow(q('.cs-c4'), pagePalette());
+    const thr = curve.findIndex((v, i) => i > 0 && v <= 0.15), rows: string[][] = [['First shuffle where the score is at most 0.15', thr < 0 ? `not within ${S}` : String(thr)]];
+    if (m === 'top') rows.push(['Expected time to be fully random', sig(C.topToRandomMean(N), 5) + ' moves'], ['n ln n', sig(N * Math.log(N), 4)]);
+    if (m === 'transpose') rows.push(['Theory (1/2) n ln n', sig(0.5 * N * Math.log(N), 4)]);
+    if (m === 'riffle') rows.push(['Theory (3/2) log2 n', sig(1.5 * Math.log2(N), 3)]);
+    facts(q('.cs-sfacts'), rows);
+    q('.cs-snote').textContent = NOTES[m]; q('.cs-pl').style.display = m === 'overhand' ? '' : 'none';
+    q('.cs-smsg').textContent = `The score blends two simple checks: how many neighbouring cards are still next to each other, and how far cards have moved. It is a quick look, not the exact distance. The score has a floor of about 0.05 from sampling noise, and it only sees coarse order, so it settles earlier than the true distance does.`;
+  }
+  ['.cs-sn', '.cs-ss', '.cs-sd', '.cs-sp'].forEach((s) => inp(s).addEventListener('change', runSlow));
+  q('.cs-sm').addEventListener('change', () => { const m = q<HTMLSelectElement>('.cs-sm').value; inp('.cs-ss').value = m === 'riffle' ? '15' : m === 'overhand' ? '400' : '400'; runSlow(); });
+  q('.cs-sgo').addEventListener('click', () => { seed++; runSlow(); });
+  q('.cs-png4').addEventListener('click', () => png((c) => drawSlow(c, LIGHT), 720, 420, 'How fast a shuffle mixes', 'card-shuffling-slow.png'));
+  q('.cs-csv4').addEventListener('click', () => { if (slow) csv([['shuffles', 'unmixed_score'], ...slow.curve.map((v, i) => [i, v.toFixed(6)])], 'card-shuffling-slow.csv'); });
+
+  // ---------- guessing ----------
+  let gm: { ks: number[]; avg: number[]; hist: number[]; k: number; n: number; games: number; rnd: number } | null = null;
+  function drawGuess(c5: HTMLCanvasElement, c6: HTMLCanvasElement, pal: Palette) {
+    if (!gm) return; const base = (() => { let h = 0; for (let i = 1; i <= gm.n; i++) h += 1 / i; return h; })();
+    chart(c5, [{ x: gm.ks, y: gm.avg, col: BLUE, w: 3, dots: true }, { x: [0, 12], y: [base, base], col: RED, w: 2.5, dash: true }], { xl: 'riffle shuffles before the game', yl: 'average correct guesses', x1: 12, y0: 0, y1: Math.max(5, ...gm.avg) * 1.1, title: 'A run-following guesser', legend: [[BLUE, 'follows runs'], [RED, 'random: H(n) = ' + sig(base, 3)]] }, pal);
+    const h = gm.hist, top = Math.max(...h) * 1.1 || 1; chart(c6, [], { xl: 'correct guesses in one game', yl: 'games', x1: h.length, y0: 0, y1: top, bars: h, barCol: BLUE, title: `After ${gm.k} riffle${gm.k === 1 ? '' : 's'}: how many right per game` }, pal);
+  }
+  function runGuess() {
+    const k = int('.cs-gk', 0, 12, 'Shuffles'), n = int('.cs-gn', 5, 100, 'Cards'), games = int('.cs-gg', 50, 3000, 'Games'), err = q('.cs-gerr');
+    for (const v of [k, n, games]) if (typeof v === 'string') { show(err, v); return; } show(err, null);
+    const K = k as number, N = n as number, G = games as number, r = rand(), play = (kk: number, smart: boolean) => { let d = C.identity(N); for (let i = 0; i < kk; i++) d = C.riffle(d, r); return C.guessGame(d, smart, r); };
+    const ks = Array.from({ length: 13 }, (_, i) => i), per = Math.max(60, Math.floor(G / 5)), avg = ks.map((kk) => { let s = 0; for (let i = 0; i < per; i++) s += play(kk, true); return s / per; });
+    const hist = new Array(N + 1).fill(0); let sum = 0, rs = 0; for (let i = 0; i < G; i++) { const h = play(K, true); hist[h]++; sum += h; } const rg = Math.min(G, 400); for (let i = 0; i < rg; i++) rs += play(K, false);
+    gm = { ks, avg, hist: hist.slice(0, Math.min(N + 1, Math.max(...hist.map((v, i) => (v ? i : 0))) + 2)), k: K, n: N, games: G, rnd: rs / rg }; drawGuess(q('.cs-c5'), q('.cs-c6'), pagePalette());
+    let H = 0; for (let i = 1; i <= N; i++) H += 1 / i;
+    facts(q('.cs-gfacts'), [[`Run-following guesser, ${K} riffle${K === 1 ? '' : 's'}: average correct`, `${sig(sum / G, 4)} of ${N}`], ['Picking any unseen card: average correct', sig(gm.rnd, 3) + ' (theory H(n) = ' + sig(H, 4) + ')'], ['Gain over guessing', K === 0 ? 'the deck is in order: everything right' : sig(sum / G / H, 3) + ' times as many']]);
+    q('.cs-gmsg').textContent = K <= 2 ? 'A badly shuffled deck gives itself away: two interleaved runs of consecutive cards, and the next card is nearly always the next of a run. This is how card tricks and card counters use a poor shuffle.' : K >= 8 ? 'The score has fallen to the 4.5 you would get from a perfectly mixed deck: there is nothing left to exploit.' : 'Each extra riffle doubles the number of runs, hiding the pattern, but a few correct guesses above 4.5 still give the shuffle away.';
+  }
+  ['.cs-gk', '.cs-gn', '.cs-gg'].forEach((s) => inp(s).addEventListener('change', runGuess)); q('.cs-ggo').addEventListener('click', () => { seed++; runGuess(); });
+  q('.cs-png5').addEventListener('click', () => { png((c) => drawGuess(c, document.createElement('canvas'), LIGHT), 720, 420, 'Guessing a riffled deck', 'card-shuffling-guess.png'); });
+
+  // ---------- naive vs Fisher-Yates ----------
+  let bug: { n: number; alg: 'naive' | 'fy'; M: number[][]; max: number; min: number } | null = null;
+  const div = (v: number, mx: number, pal: Palette) => { const t = Math.max(-1, Math.min(1, v / mx)), base = pal.bg === '#fff' || pal.bg === LIGHT.bg ? [255, 255, 255] : [20, 20, 20], tgt = t >= 0 ? [213, 94, 0] : [0, 114, 178], a = Math.abs(t); return `rgb(${base.map((b, i) => Math.round(b + (tgt[i] - b) * a)).join(',')})`; };
+  function drawBug(c: HTMLCanvasElement, pal: Palette) {
+    if (!bug) return; const g = c.getContext('2d')!, { n, M } = bug, W = c.width, H = c.height, L = 56, T = 14, B = 52, s = Math.min((W - L - 12) / n, (H - T - B) / n); g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const mx = bug.alg === 'fy' ? 0.25 : Math.max(1e-9, Math.max(Math.abs(bug.max), Math.abs(bug.min)));
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { g.fillStyle = div(M[a][b] * n - 1, mx, pal); g.fillRect(L + b * s, T + a * s, s + 0.5, s + 0.5); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, n * s, n * s);
+    if (n <= 12) { g.font = `${Math.min(20, s * 0.34)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = pal.ink; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) g.fillText(((M[a][b] * n - 1) * 100 >= 0 ? '+' : '') + ((M[a][b] * n - 1) * 100).toFixed(0), L + (b + 0.5) * s, T + (a + 0.5) * s); }
+    g.font = '20px system-ui, sans-serif'; g.fillStyle = pal.ink; g.textAlign = 'center'; g.fillText('place it ends in (1 = top)', L + (n * s) / 2, H - 16); g.save(); g.translate(16, T + (n * s) / 2); g.rotate(-Math.PI / 2); g.fillText('card (start place)', 0, 0); g.restore();
+    g.fillStyle = pal.muted; g.textAlign = 'right'; g.textBaseline = 'middle'; for (let a = 0; a < n; a += Math.max(1, Math.ceil(n / 8))) g.fillText(String(a + 1), L - 6, T + (a + 0.5) * s); g.textAlign = 'center'; for (let b = 0; b < n; b += Math.max(1, Math.ceil(n / 8))) g.fillText(String(b + 1), L + (b + 0.5) * s, T + n * s + 16);
+  }
+  function runBug() {
+    const n = int('.cs-bn', 3, 52, 'Cards'), err = q('.cs-berr'); if (typeof n === 'string') { show(err, n); return; } show(err, null);
+    const alg = q('.cs-bnaive').getAttribute('aria-pressed') === 'true' ? 'naive' : 'fy';
+    const M = alg === 'naive' ? C.naiveMatrix(n) : Array.from({ length: n }, () => new Array(n).fill(1 / n));
+    let mx = -1, mn = 1, mxa = '', mna = ''; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const v = M[a][b] * n - 1; if (v > mx) { mx = v; mxa = `card ${a + 1} in place ${b + 1}`; } if (v < mn) { mn = v; mna = `card ${a + 1} in place ${b + 1}`; } }
+    bug = { n, alg, M, max: mx, min: mn }; drawBug(q('.cs-c7'), pagePalette());
+    const rows: string[][] = [['Method', alg === 'naive' ? 'naive swap with any card' : 'Fisher-Yates'], ['Possible equally likely choices', alg === 'naive' ? (n <= 20 ? `${n}^${n} = ${fmt(n ** n)}` : `${n}^${n}`) : `${n}! orders`], ['Most over-likely', alg === 'naive' ? `${mxa}: ${(100 * mx).toFixed(1)}% more likely than fair` : 'none: every place is exactly fair'], ['Most under-likely', alg === 'naive' ? `${mna}: ${(-100 * mn).toFixed(1)}% less likely than fair` : 'none']];
+    facts(q('.cs-bfacts'), rows);
+    const tab = q('.cs-btab'); tab.hidden = !(alg === 'naive' && n <= 6);
+    if (alg === 'naive' && n <= 6) { const cnt = C.naiveCounts(n), tot = n ** n, fair = tot / C.factorial(n); q('.cs-btot').textContent = fmt(tot); q('.cs-bcounts').innerHTML = [...cnt].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 12).map(([k, v]) => `<tr><td>${k.split('').join(' ')}</td><td>${v}</td><td>${sig(fair, 4)}</td></tr>`).join(''); }
+    q('.cs-bmsg').textContent = alg === 'naive' ? `Swapping with any of the ${n} cards makes ${n}^${n} equally likely choices, but ${n}! orders. ${n ** n % C.factorial(n) !== 0 ? `${fmt(n ** n)} does not divide by ${fmt(C.factorial(n))}, so some orders must come up more often than others, whatever else you do.` : 'Here the numbers happen to divide, but the orders are still not all equally likely.'}` : 'Fisher-Yates makes n × (n-1) × ... × 1 = n! equally likely choices, one for each order: the heatmap is flat and white.';
+    q('.cs-bsimmsg').textContent = '';
+  }
+  ['naive', 'fy'].forEach((k) => q(k === 'naive' ? '.cs-bnaive' : '.cs-bfy').addEventListener('click', () => { q('.cs-bnaive').setAttribute('aria-pressed', String(k === 'naive')); q('.cs-bfy').setAttribute('aria-pressed', String(k === 'fy')); runBug(); }));
+  inp('.cs-bn').addEventListener('change', runBug);
+  q('.cs-bsim').addEventListener('click', () => {
+    if (!bug) return; const n = Math.min(bug.n, 5), r = rand(), cnt = new Map<string, number>(), R = 100000;
+    for (let i = 0; i < R; i++) { const a = C.identity(n); (bug.alg === 'naive' ? C.naiveShuffle : C.fisherYates)(a, r); const k = a.join(''); cnt.set(k, (cnt.get(k) ?? 0) + 1); }
+    const fair = R / C.factorial(n), v = [...cnt.values()], hi = Math.max(...v), lo = cnt.size < C.factorial(n) ? 0 : Math.min(...v);
+    q('.cs-bsimmsg').textContent = `${fmt(R)} shuffles of ${n} cards with ${bug.alg === 'naive' ? 'the naive swap' : 'Fisher-Yates'}: each of the ${C.factorial(n)} orders should come up about ${fmt(Math.round(fair))} times. Most common order: ${fmt(hi)} (${(100 * (hi / fair - 1)).toFixed(1)}% over fair). Least common: ${fmt(lo)} (${(100 * (lo / fair - 1)).toFixed(1)}%).${bug.n > 5 ? ' (Simulation uses the first 5 cards.)' : ''}`;
+  });
+  q('.cs-png7').addEventListener('click', () => png((c) => drawBug(c, LIGHT), 720, 560, 'Naive swap or Fisher-Yates: bias of each place', 'card-shuffling-bias.png'));
+
+  // ---------- modes and examples ----------
+  let mode = 'riffle';
+  function setMode(m: string) {
+    mode = m; root.querySelectorAll<HTMLElement>('.cs-p').forEach((p) => { p.hidden = p.dataset.p !== m; }); root.querySelectorAll('.cs-modes button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    ({ riffle: runRiffle, faro: runFaro, slow: runSlow, guess: runGuess, bug: runBug } as Record<string, () => void>)[m]();
+  }
+  root.querySelectorAll<HTMLElement>('.cs-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  const sv = (s: string, v: string | number) => { inp(s).value = String(v); };
+  const R = (n: number, k = 0) => () => { sv('.cs-n', n); setMode('riffle'); if (k) riffleDeck(k); };
+  const F = (n: number, kind: 'out' | 'in') => () => { sv('.cs-fn', n); fkind = kind; q('.cs-out').setAttribute('aria-pressed', String(kind === 'out')); q('.cs-in').setAttribute('aria-pressed', String(kind === 'in')); setMode('faro'); };
+  const S = (m: string, n: number, steps: number, p = 0.1) => () => { q<HTMLSelectElement>('.cs-sm').value = m; sv('.cs-sn', n); sv('.cs-ss', steps); sv('.cs-sp', p); setMode('slow'); };
+  const G = (k: number, n = 52) => () => { sv('.cs-gk', k); sv('.cs-gn', n); setMode('guess'); };
+  const B = (n: number, alg: 'naive' | 'fy') => () => { sv('.cs-bn', n); q('.cs-bnaive').setAttribute('aria-pressed', String(alg === 'naive')); q('.cs-bfy').setAttribute('aria-pressed', String(alg === 'fy')); setMode('bug'); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Seven shuffles for 52 cards', note: 'Bayer and Diaconis (1992): the exact distance from random falls from 0.92 (5 shuffles) to 0.33 (7) to 0.04 (10).', go: R(52) },
+    { name: 'A small deck of 10 cards', note: 'Fewer cards mix faster: about 3/2 log2 n shuffles.', go: R(10) },
+    { name: 'A big deck of 104 cards (two packs)', note: 'Doubling the deck costs only about 1.5 more shuffles.', go: R(104) },
+    { name: 'Broken: one or two riffles', note: 'After two riffles at most 4 rising sequences remain and the deck is nearly at distance 1: far from random.', go: R(52, 2) },
+    { name: 'Perfect out-shuffles: 8 restore 52', note: 'Nothing is random: 8 out-shuffles of 52 cards put every card back, because 2^8 = 256 = 5 x 51 + 1.', go: F(52, 'out') },
+    { name: 'Perfect in-shuffles: 52 needed', note: 'In-shuffles of 52 cards take 52 repeats, because 2 has order 52 modulo 53.', go: F(52, 'in') },
+    { name: 'Broken: 2 cards or 8 cards', note: 'For 8 cards an out-shuffle repeats after 3 and an in-shuffle after 6; for 2 cards an out-shuffle does nothing.', go: F(8, 'out') },
+    { name: 'Top to random: hundreds of moves', note: 'About n ln n moves: the grey proven bound says 52 cards need roughly 240 moves, far more than 7 riffles. The coarse blue score looks mixed much sooner.', go: S('top', 52, 500) },
+    { name: 'Random swaps: about (1/2) n ln n', note: 'Swapping two random places at a time looks mixed after roughly 100 to 200 swaps.', go: S('transpose', 52, 500) },
+    { name: 'Overhand: slow', note: 'Small packets keep cards in clumps: this crude score settles later than for a riffle, and theory says the exact distance takes thousands.', go: S('overhand', 52, 400, 0.03) },
+    { name: 'Guess a deck riffled once', note: 'Knowing the deck began in order, a guesser gets far more than 4.5 right.', go: G(1) },
+    { name: 'Guess a deck riffled four times', note: 'Four riffles still leave some pattern to exploit.', go: G(4) },
+    { name: 'Broken: naive swap of 3 cards', note: 'Swapping each card with any of 3 gives 27 equally likely paths onto 6 orders: 4,4,4,5,5,5. Not fair.', go: B(3, 'naive') },
+    { name: 'Broken: naive swap of 52 cards', note: 'With a full deck the bias is smaller per place but still plain on the heatmap.', go: B(52, 'naive') },
+    { name: 'Fisher-Yates of 6 cards: flat', note: 'Every card is equally likely to land in every place.', go: B(6, 'fy') },
+  ];
+  const sel = q<HTMLSelectElement>('.cs-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.cs-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => { if (mode === 'riffle') redrawRiffle(); else if (mode === 'faro') drawFaro(q('.cs-c3'), pagePalette()); else if (mode === 'slow') drawSlow(q('.cs-c4'), pagePalette()); else if (mode === 'guess') drawGuess(q('.cs-c5'), q('.cs-c6'), pagePalette()); else drawBug(q('.cs-c7'), pagePalette()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.cs-snote').textContent = NOTES.riffle; q('.cs-exnote').textContent = EX[0].note; EX[0].go();
+</script>

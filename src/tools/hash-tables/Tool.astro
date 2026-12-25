@@ -1,0 +1,255 @@
+---
+// #T2051 Hash tables: chaining, probing, cuckoo, Robin Hood, probes against load factor, birthday paradox, consistent hashing.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax ht">
+  <div class="ax-card">
+    <label>Ready-made example <select class="ht-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help ht-why"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>How collisions are handled <select class="ht-sch" aria-label="Collision method"></select></label>
+      <label>Slots (m, 4 to 64) <input class="ht-m" type="text" inputmode="numeric" value="16" /></label>
+      <label>Hash function <select class="ht-mode" aria-label="Hash function"><option value="good">Good: MurmurHash3 mixes every letter</option><option value="mod">Weak: key mod m (words: sum of letters)</option></select></label>
+    </div>
+    <p class="ax-help ht-note"></p>
+    <label class="ht-kl">Keys to insert (words or numbers, separated by spaces) <input class="ht-keys" type="text" value="apple banana cherry date elder fig grape" spellcheck="false" autocomplete="off" /></label>
+    <div class="ax-row ht-btns">
+      <button type="button" class="btn small ht-ins">Insert these keys</button>
+      <button type="button" class="btn secondary small ht-one">Insert one at a time</button>
+      <button type="button" class="btn secondary small ht-rnd">Add 5 random keys</button>
+      <button type="button" class="btn secondary small ht-clear">Empty the table</button>
+    </div>
+    <label class="ht-kl">Find a key <input class="ht-find" type="text" value="cherry" spellcheck="false" autocomplete="off" /></label>
+    <div class="ax-row ht-btns"><button type="button" class="btn small ht-fbtn">Find it</button></div>
+    <p class="ax-err ht-err" role="alert" hidden></p>
+    <p class="ht-res" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The table</h2>
+    <div class="ht-grid" aria-label="The hash table slots"></div>
+    <p class="ax-help ht-read" aria-live="polite">Tap a slot to read it. Small numbers under a key are how far it is from its home slot. Orange numbers are the order of the slots tried by the last insert or find.</p>
+    <dl class="ax-facts ht-facts"></dl>
+  </div>
+
+  <div class="ax-card">
+    <h2>Probes against load factor</h2>
+    <p class="ax-help">The load factor α is keys divided by slots. A probe is one slot looked at (for chaining, one key compared). Dots are measured on a table of about 1,000 slots, averaged over 8 runs of random keys; lines are the textbook formulas.</p>
+    <canvas class="ht-ch" role="img" aria-label="Probes against load factor, measured and theory" width="640" height="340"></canvas>
+    <p class="ax-help ht-chnote"></p>
+    <div class="ax-scroll"><table class="ht-tab"><thead><tr><th>α</th><th class="r">Found, measured</th><th class="r">Found, theory</th><th class="r">Not found, measured</th><th class="r">Not found, theory</th></tr></thead><tbody></tbody></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Birthday paradox: when do keys collide?</h2>
+    <div class="ax-grid"><label>Keys (n) <input class="bd-n" type="text" inputmode="numeric" value="23" /></label><label>Slots (m) <input class="bd-m" type="text" inputmode="numeric" value="365" /></label></div>
+    <dl class="ax-facts bd-facts"></dl>
+    <canvas class="bd-ch" role="img" aria-label="Chance of at least one collision against number of keys" width="640" height="260"></canvas>
+    <p class="ax-err bd-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Consistent hashing ring</h2>
+    <p class="ax-help">Servers and keys are hashed onto a circle; each key belongs to the next server clockwise. Each server appears at several places (virtual nodes) so the shares even out. When a server leaves, only its keys move.</p>
+    <div class="ax-grid"><label>Servers (2 to 10) <input class="rg-s" type="text" inputmode="numeric" value="5" /></label><label>Virtual nodes each (1 to 200) <input class="rg-v" type="text" inputmode="numeric" value="50" /></label><label>Keys (100 to 20,000) <input class="rg-k" type="text" inputmode="numeric" value="5000" /></label></div>
+    <canvas class="rg-cv" role="img" aria-label="The ring coloured by which server owns each arc" width="320" height="320"></canvas>
+    <dl class="ax-facts rg-facts"></dl>
+    <div class="ax-row ht-btns"><label class="rg-wl">Server that leaves <select class="rg-gone" aria-label="Server that leaves"></select></label><button type="button" class="btn small rg-go">Remove that server</button><button type="button" class="btn secondary small rg-back">Bring it back</button></div>
+    <p class="rg-res" aria-live="polite"></p>
+    <p class="ax-err rg-err" role="alert" hidden></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary ht-png">PNG of the probes chart</button><button type="button" class="btn secondary ht-copy">Copy summary</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .ht-kl { display: block; margin-top: 10px; }
+  .ht-kl input { width: 100%; max-width: 560px; }
+  .ht-btns { margin: 8px 0; align-items: end; }
+  .ht-res { margin: 8px 0; overflow-wrap: anywhere; min-height: 1.4em; }
+  .ht-grid { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+  .ht-grid h3 { flex: 1 0 100%; margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+  .ht-c { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; min-width: 42px; min-height: 52px; padding: 2px 3px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+  .ht-c i { font-style: normal; font-size: 10px; color: var(--muted); }
+  .ht-c b { font-size: 12px; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .ht-c sub { font-size: 10px; color: var(--muted); }
+  .ht-c.f { background: var(--surface); }
+  .ht-c.pr { outline: 2px solid var(--accent2, #c26a00); }
+  .ht-c.pl { outline: 3px solid var(--accent); }
+  .ht-c.kk { outline: 3px solid var(--bad); }
+  .ht-c.run { border-color: var(--accent); }
+  .ht-c em { font-style: normal; font-size: 10px; color: var(--accent2, #c26a00); font-weight: 700; }
+  .ht-ch, .bd-ch, .rg-cv { display: block; width: 100%; max-width: 680px; height: auto; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .rg-cv { max-width: 340px; }
+  .ht-tab td, .ht-tab th { padding: 5px 8px; white-space: nowrap; }
+  .rg-wl { flex: 0 1 200px; }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/hash-tables';
+  import { pagePalette, save } from '../../lib/report';
+  import { OKABE_ITO } from '../../lib/sci/plot';
+
+  const root = document.querySelector('.ht') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => $<HTMLInputElement>(s), sel = (s: string) => $<HTMLSelectElement>(s);
+  const err = (s: string) => { const e = $('.ht-err') as HTMLElement; e.hidden = !s; e.textContent = s; };
+  const row = (k: string, v: string, sub = '') => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`;
+  const f2 = (v: number) => (Number.isFinite(v) ? (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(2)) : 'n/a');
+  const pc = (v: number) => (v >= 0.9995 ? '99.9%+' : (v * 100).toFixed(v < 0.1 ? 2 : 1) + '%');
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+
+  type Ex = { id: string; name: string; scheme: H.Scheme; m: number; mode?: H.Mode; keys?: string; gen?: number; find?: string; why: string; broken?: boolean };
+  const W12 = 'apple banana cherry date elder fig grape honey iris jade kiwi lemon';
+  const EX: Ex[] = [
+    { id: 'chain', name: 'Separate chaining, 12 words in 11 slots', scheme: 'chain', m: 11, keys: W12, find: 'iris', why: 'A load factor above 1 is fine for chaining: lists just get a little longer (about 1 + α/2 comparisons to find a key).' },
+    { id: 'linear', name: 'Linear probing, 12 words in 16 slots', scheme: 'linear', m: 16, keys: W12, find: 'lemon', why: 'At load 0.75 you can see runs of full slots. A key landing anywhere in a run goes to its end, making the run longer: primary clustering.' },
+    { id: 'quad', name: 'Quadratic probing (triangular), 12 words in 16 slots', scheme: 'tri', m: 16, keys: W12, find: 'lemon', why: 'The jumps 1, 3, 6, 10 break up the runs. With a size of 16 (a power of two) the triangular sequence reaches every slot.' },
+    { id: 'double', name: 'Double hashing, 9 words in 13 slots', scheme: 'double', m: 13, keys: 'apple banana cherry date elder fig grape honey iris', find: 'grape', why: 'The second hash picks the step, so keys that start together then spread out. 13 is prime, so every step size reaches every slot.' },
+    { id: 'cuckoo', name: 'Cuckoo hashing, 6 words in 16 slots', scheme: 'cuckoo', m: 16, keys: 'apple banana cherry date elder fig', find: 'date', why: 'Two tables of 8. A find looks in exactly two places. Insert a seventh or eighth word to watch keys get kicked out and moved.' },
+    { id: 'robin', name: 'Robin Hood, 12 words in 16 slots', scheme: 'robin', m: 16, keys: W12, find: 'lemon', why: 'The same average as linear probing, but the longest search is shorter: the key that has travelled further keeps the slot. Compare the largest probe count with the linear example.' },
+    { id: 'badhash', name: 'Broken: a bad hash, keys ending in 0 with mod 10', scheme: 'chain', m: 10, mode: 'mod', keys: '10 20 30 40 50 60 70 80 90 100', find: '100', broken: true, why: 'Broken: every key is a multiple of 10, so key mod 10 is always 0. All ten keys land in one slot and the table is a plain list. The hash must use all of the key.' },
+    { id: 'full', name: 'Broken: linear probing nearly full (15 of 16)', scheme: 'linear', m: 16, keys: 'k1 k2 k3 k4 k5 k6 k7 k8 k9 k10 k11 k12 k13 k14 k15', find: 'zzz', broken: true, why: 'Broken: 15 keys form one run of 15 full slots. A search for a missing key that lands at the start of the run must walk the whole run. The formula ½(1 + 1/(1−α)²) blows up as α nears 1; try different keys under Find a key.' },
+    { id: 'sq', name: 'Broken: i-squared probing misses empty slots', scheme: 'quad', m: 16, mode: 'mod', keys: '16 32 48 64 80 96', find: '64', broken: true, why: 'Broken: all these keys start at slot 0. The squares 0, 1, 4, 9 mod 16 only visit four slots, so the fifth key is refused although most of the table is empty. Use a prime size, or triangular steps.' },
+    { id: 'cuckoo50', name: 'Broken: cuckoo hashing above half full', scheme: 'cuckoo', m: 32, gen: 32, find: 'key7', broken: true, why: 'Broken: two tables can hold the keys only while the load stays below 50% (as the table grows). Beyond that, kick-out chains loop, the table rehashes with new hash functions again and again, and some inserts give up.' },
+  ];
+  sel('.ht-ex').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  sel('.ht-sch').innerHTML = H.SCHEMES.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+
+  let t = new H.HT('linear', 16), queue: string[] = [], anim = 0, order = new Map<number, number[]>(), lastAct = new Map<number, string>(), rnd = 0;
+
+  function build() {
+    const m = Number(inp('.ht-m').value);
+    if (!Number.isInteger(m) || m < 4 || m > 64) { err('Slots: a whole number from 4 to 64.'); return false; }
+    const scheme = sel('.ht-sch').value as H.Scheme; if (scheme === 'cuckoo' && m % 2) { err('Cuckoo hashing needs an even number of slots (two equal tables).'); return false; }
+    err(''); if (t.scheme !== scheme || t.m !== m || t.mode !== (sel('.ht-mode').value as H.Mode)) { t = new H.HT(scheme, m, sel('.ht-mode').value as H.Mode); order = new Map(); lastAct = new Map(); rnd = 0; }
+    return true;
+  }
+  const parse = () => inp('.ht-keys').value.split(/[\s,;]+/).map((k) => k.trim().slice(0, 24)).filter(Boolean);
+
+  function render(slots: (string | null)[] = t.slots, hl: { slot: number; action: string }[] = []) {
+    const g = $('.ht-grid'); let h = '';
+    const hlmap = new Map<number, string>(); for (const x of hl) if (x.slot >= 0) hlmap.set(x.slot, x.action);
+    const cell = (i: number, body: string, full: boolean, extra = '') => `<button type="button" class="ht-c${full ? ' f' : ''}${extra}" data-i="${i}"><i>${i}</i>${body}</button>`;
+    const cls = (i: number) => { const a = hlmap.get(i) ?? lastAct.get(i); return a === 'place' || a === 'append' ? ' pl' : a === 'kick' || a === 'swap' ? ' kk' : a ? ' pr' : ''; };
+    const ord = (i: number) => { const o = order.get(i); return o && !hl.length ? `<em>${o.join(',')}</em>` : ''; };
+    if (t.scheme === 'chain') for (let i = 0; i < t.m; i++) h += cell(i, t.chains[i].map((k) => `<b title="${esc(k)}">${esc(k)}</b>`).join('') + ord(i), t.chains[i].length > 0, cls(i));
+    else if (t.scheme === 'cuckoo') { h += '<h3>Table 1 (first hash)</h3>'; for (let i = 0; i < t.r; i++) h += cell(i, slots[i] != null ? `<b>${esc(slots[i]!)}</b>` : '', slots[i] != null, cls(i)) ; h += '<h3>Table 2 (second hash)</h3>'; for (let i = t.r; i < t.m; i++) h += cell(i - t.r, slots[i] != null ? `<b>${esc(slots[i]!)}</b>` : '', slots[i] != null, cls(i)).replace('data-i="' + (i - t.r) + '"', 'data-i="' + i + '"'); }
+    else for (let i = 0; i < t.m; i++) { const k = slots[i]; const d = k != null ? (i - t.h1(k) + t.m) % t.m : 0; h += cell(i, k != null ? `<b title="${esc(k)}">${esc(k)}</b><sub>${d ? '+' + d : 'home'}</sub>${ord(i)}` : ord(i), k != null, cls(i)); }
+    g.innerHTML = h;
+  }
+  function note(msg: string) { $('.ht-res').textContent = msg; }
+  function setOrder(path: H.Step[]) { order = new Map(); lastAct = new Map(); path.forEach((s, i) => { if (s.slot < 0) return; const a = order.get(s.slot) || []; a.push(i + 1); order.set(s.slot, a); lastAct.set(s.slot, s.action); }); }
+  function facts() {
+    const s = t.successful(), a = t.load, th = H.theoryFor(t.scheme);
+    $('.ht-facts').innerHTML = row('Keys stored', String(t.n), `${t.used()} of ${t.m} ${t.scheme === 'chain' ? 'chains in use' : 'slots used'}`) + row('Load factor α', a.toFixed(3), 'keys ÷ slots') + row(t.scheme === 'chain' ? 'Longest chain' : 'Longest run', String(t.longest()), t.scheme === 'chain' ? 'keys in one slot' : 'full slots in a row') + row('Mean probes, key found', t.n ? f2(s.mean) : 'n/a', th && (a < 1 || t.scheme === 'chain') && Number.isFinite(th.S(a)) ? `theory ${f2(th.S(a))}` : '') + row('Most probes for one key', String(s.max)) + (t.scheme === 'cuckoo' ? row('Rehashes so far', String(t.rehashes), 'new hash functions') : '');
+    $('.ht-note').textContent = H.SCHEMES.find((x) => x.id === t.scheme)!.note;
+  }
+  function insertKeys(keys: string[], animate = false) {
+    if (!build()) return; if (!keys.length) { err('Type at least one key.'); return; }
+    let ok = 0, dup = 0, bad = 0, last: H.InsertResult | null = null, msg = '';
+    for (const k of keys) { const r = t.insert(k); last = r; if (r.status === 'ok') ok++; else if (r.status === 'dup') dup++; else { bad++; msg = r.note; } }
+    if (last) setOrder(last.path);
+    const parts = [`Inserted ${ok} key${ok === 1 ? '' : 's'}`]; if (dup) parts.push(`${dup} already there`); if (bad) parts.push(`${bad} could not be placed`);
+    if (keys.length === 1 && last) parts.push(`probes for this insert: ${last.probes}${last.kicks && t.scheme === 'cuckoo' ? `, ${last.kicks} kick${last.kicks === 1 ? '' : 's'}` : ''}${last.rehashes ? `, ${last.rehashes} rehash${last.rehashes === 1 ? '' : 'es'}` : ''}`);
+    note(parts.join('; ') + '.' + (msg ? ' ' + msg : ''));
+    clearInterval(anim);
+    if (animate && last && last.snaps.length > 1 && keys.length === 1) { let i = 0; anim = window.setInterval(() => { if (i >= last!.snaps.length) { clearInterval(anim); render(); facts(); return; } const st = last!.path[Math.min(i, last!.path.length - 1)]; render(last!.snaps[i], st ? [{ slot: st.slot, action: st.action }] : []); i++; }, 600); }
+    else render();
+    facts();
+  }
+  function find() {
+    if (!build()) return; const k = inp('.ht-find').value.trim(); if (!k) { note('Type a key to find.'); return; }
+    const r = t.lookup(k); setOrder(r.path); render(); clearInterval(anim);
+    note(r.found ? `"${k}" found after ${r.probes} probe${r.probes === 1 ? '' : 's'}.` : `"${k}" is not in the table: ${r.probes} probe${r.probes === 1 ? '' : 's'} to be sure${t.scheme === 'chain' ? ' (the keys in its chain were compared)' : t.scheme === 'cuckoo' ? ' (two places to look)' : ' (until an empty slot)'}.`);
+  }
+  function randKeys(n: number) { const a: string[] = []; for (let i = 0; i < n; i++) a.push('r' + (rnd++) + Math.floor(Math.random() * 90 + 10)); return a; }
+
+  // ---------- probes chart ----------
+  let meas: { a: number[]; S: number[]; U: number[] } | null = null, mt = 0, measId = 0;
+  const ALPHAS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95];
+  function runMeasure() {
+    clearTimeout(mt); const sc = sel('.ht-sch').value as H.Scheme, id = ++measId; $('.ht-chnote').textContent = 'Measuring…';
+    mt = window.setTimeout(() => { const m = sc === 'tri' || sc === 'cuckoo' ? 1024 : 1009; const r = H.measure(sc, m, ALPHAS, 8); if (id !== measId) return; meas = { a: ALPHAS, ...r }; chart(); }, 30);
+  }
+  function chart() {
+    if (!meas) return; const sc = sel('.ht-sch').value as H.Scheme, th = H.theoryFor(sc);
+    const cv = $<HTMLCanvasElement>('.ht-ch'), pal = pagePalette(), w = Math.max(260, Math.min(680, cv.parentElement!.clientWidth - 34)), h = Math.round(w * 0.56), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d); const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, w, h); c.font = '11.5px system-ui, sans-serif';
+    const L = 36, R = 10, T = 12, B = 34, pw = w - L - R, ph = h - T - B, ymax = 12, X = (a: number) => L + (a / 1) * pw, Y = (v: number) => T + (1 - Math.min(v, ymax) / ymax) * ph;
+    c.strokeStyle = pal.grid; c.fillStyle = pal.muted; c.textAlign = 'right'; c.textBaseline = 'middle'; for (let v = 0; v <= ymax; v += 2) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke(); c.fillText(String(v), L - 5, Y(v)); }
+    c.textAlign = 'center'; c.textBaseline = 'top'; for (let a = 0; a <= 1; a += 0.2) c.fillText(a.toFixed(1), X(a), T + ph + 5); c.fillText('load factor α (keys ÷ slots)', L + pw / 2, h - 15);
+    const curve = (fn: (a: number) => number, col: string) => { c.strokeStyle = col; c.lineWidth = 1.8; c.setLineDash([5, 4]); c.beginPath(); let pen = false; for (let a = 0.02; a <= 0.985; a += 0.005) { const v = fn(a); if (!Number.isFinite(v)) { pen = false; continue; } pen ? c.lineTo(X(a), Y(v)) : c.moveTo(X(a), Y(v)); pen = true; } c.stroke(); c.setLineDash([]); };
+    const dots = (vals: number[], col: string, sq: boolean) => { c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); let pen = false; meas!.a.forEach((a, i) => { if (!Number.isFinite(vals[i])) { pen = false; return; } pen ? c.lineTo(X(a), Y(vals[i])) : c.moveTo(X(a), Y(vals[i])); pen = true; }); c.stroke(); meas!.a.forEach((a, i) => { if (!Number.isFinite(vals[i])) return; if (sq) c.fillRect(X(a) - 4, Y(vals[i]) - 4, 8, 8); else { c.beginPath(); c.arc(X(a), Y(vals[i]), 4.5, 0, 7); c.fill(); } }); };
+    const c1 = OKABE_ITO[0], c2 = OKABE_ITO[1];
+    if (th) { curve(th.S, c1); curve(th.U, c2); }
+    dots(meas.S, c1, false); dots(meas.U, c2, true);
+    c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = c1; c.beginPath(); c.arc(L + 14, T + 10, 4.5, 0, 7); c.fill(); c.fillText('found (measured; dashed = theory)', L + 24, T + 10); c.fillStyle = c2; c.fillRect(L + 10, T + 22, 8, 8); c.fillText('not found (measured; dashed = theory)', L + 24, T + 26);
+    const cur = (t.n / t.m); if (cur > 0 && cur < 1) { c.strokeStyle = pal.muted; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(X(cur), T); c.lineTo(X(cur), T + ph); c.stroke(); c.setLineDash([]); }
+    const failed = meas.S.some((v) => !Number.isFinite(v));
+    $('.ht-chnote').textContent = (th ? th.label + '. ' : 'A cuckoo lookup always checks exactly two places. ') + (failed ? 'Where the dots stop, the table could not take that many keys at any size tried (cuckoo hashing with two tables needs α below 0.5, quadratic probing with i² below 0.5). ' : '') + 'Values above 12 run off the top; see the table.';
+    $('.ht-tab tbody').innerHTML = meas.a.map((a, i) => `<tr><td>${a}</td><td class="r">${f2(meas!.S[i])}</td><td class="r">${th ? f2(th.S(a)) : 'n/a'}</td><td class="r">${f2(meas!.U[i])}</td><td class="r">${th ? f2(th.U(a)) : 'n/a'}</td></tr>`).join('');
+  }
+
+  // ---------- birthday ----------
+  function birthday() {
+    const n = Number(inp('.bd-n').value.replace(/,/g, '')), m = Number(inp('.bd-m').value.replace(/,/g, '')), e = $('.bd-err') as HTMLElement;
+    if (!Number.isInteger(n) || !Number.isInteger(m) || n < 0 || m < 1 || m > 1e12 || n > 1e6) { e.hidden = false; e.textContent = 'Keys: a whole number from 0 to 1,000,000. Slots: a whole number from 1 to 1,000,000,000,000.'; return; }
+    e.hidden = true; const p = H.birthday(Math.min(n, 1e6), m), pa = H.birthdayApprox(n, m);
+    $('.bd-facts').innerHTML = row('Chance of a collision', pc(p), `exact: 1 − (1−1/m)(1−2/m)…`) + row('Quick formula', pc(pa), '1 − e^(−n(n−1)/2m)') + row('Keys for a 50% chance', m <= 5e7 ? String(H.birthdayN(m, 0.5)) : '≈ ' + Math.ceil(1.1774 * Math.sqrt(m)), 'about 1.18 √m') + row('Keys for a 99% chance', m <= 5e7 ? String(H.birthdayN(m, 0.99)) : '≈ ' + Math.ceil(3.0349 * Math.sqrt(m)), 'about 3.03 √m');
+    const cv = $<HTMLCanvasElement>('.bd-ch'), pal = pagePalette(), w = Math.max(260, Math.min(680, cv.parentElement!.clientWidth - 34)), hh = Math.round(w * 0.4), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * d); cv.height = Math.round(hh * d); const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, w, hh); c.font = '11.5px system-ui, sans-serif';
+    const L = 38, R = 10, T = 10, B = 30, pw = w - L - R, ph = hh - T - B, xmax = Math.max(3 * Math.sqrt(m), n * 1.1, 5), X = (v: number) => L + (v / xmax) * pw, Y = (q: number) => T + (1 - q) * ph;
+    c.strokeStyle = pal.grid; c.fillStyle = pal.muted; c.textAlign = 'right'; c.textBaseline = 'middle'; for (let q = 0; q <= 1; q += 0.25) { c.beginPath(); c.moveTo(L, Y(q)); c.lineTo(L + pw, Y(q)); c.stroke(); c.fillText(Math.round(q * 100) + '%', L - 5, Y(q)); }
+    c.textAlign = 'center'; c.textBaseline = 'top'; for (let i = 0; i <= 4; i++) c.fillText(String(Math.round((xmax * i) / 4)), X((xmax * i) / 4), T + ph + 5);
+    c.strokeStyle = OKABE_ITO[0]; c.lineWidth = 2.2; c.beginPath(); for (let i = 0; i <= 120; i++) { const x = (xmax * i) / 120, q = H.birthdayApprox(x, m); i ? c.lineTo(X(x), Y(q)) : c.moveTo(X(x), Y(q)); } c.stroke();
+    c.fillStyle = OKABE_ITO[1]; c.beginPath(); c.arc(X(Math.min(n, xmax)), Y(p), 5, 0, 7); c.fill(); c.fillStyle = pal.muted; c.fillText('number of keys', L + pw / 2, hh - 13);
+  }
+
+  // ---------- ring ----------
+  let servers: number[] = [0, 1, 2, 3, 4], goneS: number | null = null;
+  function ringRead() { const s = Number(inp('.rg-s').value), v = Number(inp('.rg-v').value), k = Number(inp('.rg-k').value.replace(/,/g, '')), e = $('.rg-err') as HTMLElement; if (!Number.isInteger(s) || s < 2 || s > 10) { e.hidden = false; e.textContent = 'Servers: a whole number from 2 to 10.'; return null; } if (!Number.isInteger(v) || v < 1 || v > 200) { e.hidden = false; e.textContent = 'Virtual nodes: a whole number from 1 to 200.'; return null; } if (!Number.isInteger(k) || k < 100 || k > 20000) { e.hidden = false; e.textContent = 'Keys: a whole number from 100 to 20,000.'; return null; } e.hidden = true; return { s, v, k }; }
+  function ring() {
+    const p = ringRead(); if (!p) return; const all = Array.from({ length: p.s }, (_, i) => i); if (goneS !== null && !all.includes(goneS)) goneS = null;
+    const live = goneS === null ? all : all.filter((x) => x !== goneS); servers = live;
+    sel('.rg-gone').innerHTML = live.map((x) => `<option value="${x}">Server ${x + 1}</option>`).join('');
+    const R = H.buildRing(live, p.v), load = H.ringLoad(R, p.k, live), mean = p.k / live.length, counts = [...load.values()], mx = Math.max(...counts), sd = Math.sqrt(counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length);
+    $('.rg-facts').innerHTML = live.map((s) => row(`Server ${s + 1}`, String(load.get(s) || 0), pc((load.get(s) || 0) / p.k))).join('') + row('Busiest ÷ average', (mx / mean).toFixed(2), 'closer to 1 is fairer') + row('Spread (std ÷ mean)', (sd / mean).toFixed(3), `about 1/√(virtual nodes) = ${(1 / Math.sqrt(p.v)).toFixed(3)}`);
+    const cv = $<HTMLCanvasElement>('.rg-cv'), pal = pagePalette(), S = 320, d = Math.min(2, window.devicePixelRatio || 1); cv.width = S * d; cv.height = S * d; const c = cv.getContext('2d')!; c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = pal.bg; c.fillRect(0, 0, S, S);
+    const ang = (pos: number) => (pos / 4294967296) * Math.PI * 2 - Math.PI / 2; c.lineWidth = 26;
+    for (let i = 0; i < R.length; i++) { const a0 = i === 0 ? ang(R[R.length - 1].pos) : ang(R[i - 1].pos), a1 = ang(R[i].pos); c.strokeStyle = OKABE_ITO[R[i].server % 8]; c.beginPath(); c.arc(S / 2, S / 2, 110, i === 0 && a0 > a1 ? a0 - Math.PI * 2 : a0, a1); c.stroke(); }
+    c.fillStyle = pal.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '13px system-ui, sans-serif'; c.fillText(`${live.length} servers`, S / 2, S / 2 - 8); c.fillText(`${R.length} nodes on the ring`, S / 2, S / 2 + 10);
+  }
+  $('.rg-go').addEventListener('click', () => { const p = ringRead(); if (!p) return; const all = Array.from({ length: p.s }, (_, i) => i), g = Number(sel('.rg-gone').value); if (goneS !== null) { $('.rg-res').textContent = 'One server has already left. Bring it back first.'; return; } const mv = H.moved(all, g, p.v, p.k); goneS = g; ring();
+    $('.rg-res').textContent = `Server ${g + 1} left. With the ring, ${mv.ring.toLocaleString()} of ${p.k.toLocaleString()} keys moved (${pc(mv.ring / p.k)}): only the ones it held, about 1/${p.s}. With "hash mod number of servers", ${mv.mod.toLocaleString()} keys moved (${pc(mv.mod / p.k)}): nearly everything.`; });
+  $('.rg-back').addEventListener('click', () => { goneS = null; $('.rg-res').textContent = ''; ring(); });
+  for (const s of ['.rg-s', '.rg-v', '.rg-k']) inp(s).addEventListener('input', () => { goneS = null; $('.rg-res').textContent = ''; later(ring); });
+
+  // ---------- events ----------
+  let tm = 0; const later = (fn: () => void) => { clearTimeout(tm); tm = window.setTimeout(fn, 300); };
+  const exOff = () => { sel('.ht-ex').selectedIndex = -1; $('.ht-why').textContent = ''; };
+  function reset() { clearInterval(anim); t = new H.HT(sel('.ht-sch').value as H.Scheme, Number(inp('.ht-m').value) || 16, sel('.ht-mode').value as H.Mode); order = new Map(); lastAct = new Map(); rnd = 0; }
+  function loadEx(id: string) {
+    const e = EX.find((x) => x.id === id)!; sel('.ht-ex').value = id; sel('.ht-sch').value = e.scheme; inp('.ht-m').value = String(e.m); sel('.ht-mode').value = e.mode ?? 'good';
+    const keys = e.gen ? Array.from({ length: e.gen }, (_, i) => 'key' + i).join(' ') : e.keys!; inp('.ht-keys').value = keys; inp('.ht-find').value = e.find ?? 'x'; $('.ht-why').textContent = e.why;
+    err(''); reset(); t = new H.HT(e.scheme, e.m, e.mode ?? 'good'); insertKeys(parse()); if (e.gen === undefined) { const first = $('.ht-res').textContent; find(); $('.ht-res').textContent = first + ' ' + $('.ht-res').textContent; } runMeasure();
+  }
+  sel('.ht-ex').addEventListener('change', (ev) => loadEx((ev.target as HTMLSelectElement).value));
+  for (const s of ['.ht-sch', '.ht-mode']) sel(s).addEventListener('change', () => { exOff(); if (!build()) return; reset(); render(); facts(); note('Table emptied: the method changed.'); runMeasure(); });
+  inp('.ht-m').addEventListener('input', () => later(() => { exOff(); if (!build()) return; reset(); render(); facts(); note('Table emptied: the size changed.'); }));
+  $('.ht-ins').addEventListener('click', () => { exOff(); insertKeys(parse()); });
+  $('.ht-one').addEventListener('click', () => { if (!build()) return; if (!queue.length) queue = parse(); const k = queue.shift()!; if (!k) { err('Type at least one key.'); return; } insertKeys([k], true); if (!queue.length) $('.ht-res').textContent += ' That was the last typed key.'; });
+  inp('.ht-keys').addEventListener('input', () => { queue = []; });
+  $('.ht-rnd').addEventListener('click', () => { exOff(); insertKeys(randKeys(5)); });
+  $('.ht-clear').addEventListener('click', () => { if (!build()) return; reset(); queue = []; render(); facts(); note('Emptied.'); });
+  $('.ht-fbtn').addEventListener('click', find);
+  inp('.ht-find').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') find(); });
+  $('.ht-grid').addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('.ht-c') as HTMLElement | null; if (!b) return; const i = Number(b.dataset.i);
+    if (t.scheme === 'chain') { const c = t.chains[i]; $('.ht-read').textContent = c.length ? `Slot ${i} holds ${c.length} key${c.length > 1 ? 's' : ''}: ${c.join(', ')}.` : `Slot ${i} is empty.`; return; }
+    const k = t.slots[i]; $('.ht-read').textContent = k == null ? `Slot ${i} is empty.` : t.scheme === 'cuckoo' ? `Slot ${i} (table ${i < t.r ? 1 : 2}) holds "${k}". Its places: slot ${t.cpos(k, 0)} in table 1 and slot ${t.cpos(k, 1)} in table 2.` : `Slot ${i} holds "${k}". Its home slot is ${t.h1(k)}${(i - t.h1(k) + t.m) % t.m ? `, so it is ${(i - t.h1(k) + t.m) % t.m} step${(i - t.h1(k) + t.m) % t.m > 1 ? 's' : ''} from home` : ' (it is at home)'}.`; });
+  for (const s of ['.bd-n', '.bd-m']) inp(s).addEventListener('input', () => later(birthday));
+  window.addEventListener('resize', () => { chart(); birthday(); });
+  new MutationObserver(() => { chart(); birthday(); ring(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  $('.ht-copy').addEventListener('click', async (ev) => { const b = ev.currentTarget as HTMLButtonElement; const txt = `Hash table (${t.scheme}): ${t.n} keys in ${t.m} slots, load ${t.load.toFixed(2)}, longest run or chain ${t.longest()}. fibub.com`; try { await navigator.clipboard.writeText(txt); b.textContent = 'Copied'; } catch { b.textContent = 'Select the text'; } setTimeout(() => (b.textContent = 'Copy summary'), 1500); });
+  $('.ht-png').addEventListener('click', () => $<HTMLCanvasElement>('.ht-ch').toBlob((b) => b && save(b, 'hash-table-probes.png', 'image/png')));
+  loadEx('linear'); birthday(); ring();
+</script>

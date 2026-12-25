@@ -1,0 +1,174 @@
+---
+// #T2243 Recipe cost calculator
+---
+<div class="tool-ui rc">
+  <section class="panel">
+    <h3>Ingredients</h3>
+    <p class="rc-note">For each ingredient: what the pack costs, how big the pack is, and how much the recipe uses. Units can differ (a 1.5 kg bag, 250 g used) as long as both are weights, both volumes or both counts.</p>
+    <div class="rc-rows"></div>
+    <button type="button" class="rc-add">Add an ingredient</button>
+  </section>
+  <section class="panel">
+    <h3>Batch and price</h3>
+    <div class="rc-grid">
+      <label>Servings or pieces the batch makes <input data-k="servings" inputmode="decimal" value="24" /></label>
+      <label>Other costs per batch (packaging, labels, energy) <input data-k="extras" inputmode="decimal" value="1.20" /></label>
+      <label>Markup on cost (%) <input data-k="markup" inputmode="decimal" value="150" /></label>
+      <label>Round the price up to <select data-k="round"><option value="0">No rounding</option><option value="0.05" selected>0.05</option><option value="0.1">0.10</option><option value="0.25">0.25</option><option value="0.5">0.50</option><option value="1">1.00</option><option value="5">5</option><option value="10">10</option></select></label>
+      <label>Currency sign (only for display) <input data-k="cur" maxlength="4" value="$" /></label>
+    </div>
+    <p class="rc-note">Markup is added on top of cost: 100% doubles the cost, 150% gives 2.5 times. Bake-sale and food-stall sellers often use 100% to 200%, but pick what covers your time and the stall fee.</p>
+  </section>
+  <section class="panel rc-res" aria-live="polite">
+    <p class="rc-big"></p>
+    <p class="rc-mean"></p>
+    <table class="rc-tbl"><thead><tr><th>Ingredient</th><th>Cost in batch</th></tr></thead><tbody></tbody></table>
+    <p class="rc-work"></p>
+    <div class="rc-btns">
+      <button type="button" class="rc-copy">Copy result</button>
+      <button type="button" class="rc-csv">Download CSV</button>
+      <button type="button" class="rc-print">Print</button>
+    </div>
+  </section>
+  <section class="panel rc-noprint">
+    <label class="rc-chk"><input type="checkbox" data-k="keep" /> Keep this recipe on this device for next time. It is saved only in this browser and never sent anywhere.</label>
+    <button type="button" class="rc-clear">Clear saved recipe</button>
+  </section>
+</div>
+
+<style is:inline>
+  .rc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .rc .panel { padding: 16px; }
+  .rc h3 { font-size: 16px; margin: 0 0 10px; }
+  .rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .rc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .rc input:not([type=checkbox]), .rc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .rc input:focus, .rc select:focus { border-color: var(--accent); outline: none; }
+  .rc-note { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .rc-rows { display: grid; gap: 10px; margin-bottom: 10px; }
+  .rc-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); }
+  .rc-row .rc-name { grid-column: 1 / -1; }
+  .rc-row .rc-err { grid-column: 1 / -1; color: var(--bad, #b00020); font-size: 13px; margin: 0; }
+  .rc-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .rc-mean { margin: 0 0 10px; }
+  .rc-work { color: var(--muted); font-size: 14px; }
+  .rc-tbl { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .rc-tbl th, .rc-tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--line); }
+  .rc-tbl td:last-child, .rc-tbl th:last-child { text-align: right; }
+  .rc-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rc .rc-chk { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; color: var(--ink); }
+  .rc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .rc button:hover { border-color: var(--accent); }
+  @media print {
+    body * { visibility: hidden; }
+    .rc-res, .rc-res * { visibility: visible; }
+    .rc-res { position: absolute; left: 0; top: 0; width: 100%; }
+    .rc-btns { display: none; }
+  }
+</style>
+
+<script>
+  import { UNITS, recipeCost, csv } from '../../lib/everyday/recipe-cost-calculator';
+  import type { Ingredient, Unit, Result } from '../../lib/everyday/recipe-cost-calculator';
+  const KEY = 'fibub-recipe-cost-v1';
+  const root = document.querySelector('.rc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const rowsBox = q('rc-rows');
+  const START: Ingredient[] = [
+    { name: 'Plain flour', packPrice: 2.5, packSize: 1.5, packUnit: 'kg', used: 250, usedUnit: 'g' },
+    { name: 'Butter', packPrice: 3.2, packSize: 250, packUnit: 'g', used: 125, usedUnit: 'g' },
+    { name: 'Sugar', packPrice: 1.8, packSize: 1, packUnit: 'kg', used: 200, usedUnit: 'g' },
+    { name: 'Eggs', packPrice: 3.6, packSize: 12, packUnit: 'each', used: 2, usedUnit: 'each' },
+    { name: 'Chocolate chips', packPrice: 2.75, packSize: 200, packUnit: 'g', used: 150, usedUnit: 'g' },
+  ];
+  const opts = Object.entries(UNITS).map(([k, u]) => `<option value="${k}">${u.label}</option>`).join('');
+  let last: { text: string; csv: string } | null = null;
+
+  const addRow = (r?: Partial<Ingredient>) => {
+    const d = document.createElement('div'); d.className = 'rc-row';
+    d.innerHTML = `<label class="rc-name">Ingredient <input data-r="name" maxlength="50" placeholder="e.g. flour" /></label>
+      <label>Pack price <input data-r="packPrice" inputmode="decimal" /></label>
+      <label>Pack size <input data-r="packSize" inputmode="decimal" /></label>
+      <label>Pack unit <select data-r="packUnit">${opts}</select></label>
+      <label>Amount used <input data-r="used" inputmode="decimal" /></label>
+      <label>Used unit <select data-r="usedUnit">${opts}</select></label>
+      <button type="button" class="rc-rm">Remove</button>
+      <p class="rc-err"></p>`;
+    const set = (k: string, v: string) => ((d.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value = v);
+    set('name', r?.name ?? ''); set('packPrice', r?.packPrice != null ? String(r.packPrice) : ''); set('packSize', r?.packSize != null ? String(r.packSize) : '');
+    set('packUnit', r?.packUnit ?? 'g'); set('used', r?.used != null ? String(r.used) : ''); set('usedUnit', r?.usedUnit ?? 'g');
+    (d.querySelector('.rc-rm') as HTMLElement).addEventListener('click', () => { d.remove(); run(); });
+    rowsBox.appendChild(d);
+  };
+  const readRows = (): Ingredient[] => Array.from(rowsBox.children).map((d) => {
+    const g = (k: string) => (d.querySelector(`[data-r="${k}"]`) as HTMLInputElement).value.trim();
+    const num = (k: string) => (g(k) === '' ? NaN : Number(g(k).replace(',', '.')));
+    return { name: g('name') || 'Ingredient', packPrice: num('packPrice'), packSize: num('packSize'), packUnit: g('packUnit') as Unit, used: num('used'), usedUnit: g('usedUnit') as Unit };
+  });
+  const money = (v: number) => el('cur').value + v.toFixed(2);
+  const save = () => {
+    try {
+      if (el('keep').checked) localStorage.setItem(KEY, JSON.stringify({ rows: readRows(), servings: el('servings').value, extras: el('extras').value, markup: el('markup').value, round: el('round').value, cur: el('cur').value }));
+      else localStorage.removeItem(KEY);
+    } catch { /* storage blocked: nothing kept */ }
+  };
+  const run = () => {
+    const items = readRows();
+    const servings = Number(el('servings').value), extras = el('extras').value.trim() === '' ? 0 : Number(el('extras').value), markup = Number(el('markup').value);
+    const big = q('rc-big'), tb = q('rc-tbl').querySelector('tbody')!;
+    tb.innerHTML = ''; q('rc-mean').textContent = ''; q('rc-work').textContent = ''; last = null;
+    const r = recipeCost(items, extras, servings, markup, Number(el('round').value));
+    Array.from(rowsBox.children).forEach((d, i) => { (d.querySelector('.rc-err') as HTMLElement).textContent = typeof r === 'string' ? '' : (r.lines[i]?.error ?? ''); });
+    if (typeof r === 'string') { big.textContent = r; return; }
+    if (!items.length) { big.textContent = 'Add an ingredient to start.'; return; }
+    const res = r as Result;
+    big.textContent = `${money(res.perServing)} per serving · sell at ${money(res.price)}`;
+    q('rc-mean').textContent = `The batch costs ${money(res.batch)} to make. Selling all ${servings} at ${money(res.price)} brings ${money(res.priceBatch)}, about ${money(res.priceBatch - res.batch)} over cost. Food cost is ${res.foodCostPct.toFixed(0)}% of the price (a ${res.marginPct.toFixed(0)}% margin).`;
+    res.lines.forEach((l, i) => {
+      const tr = document.createElement('tr');
+      const a = document.createElement('td'); a.textContent = items[i].name;
+      const b = document.createElement('td'); b.textContent = l.cost == null ? 'check units' : money(l.cost);
+      tr.append(a, b); tb.appendChild(tr);
+    });
+    for (const [a, b] of [['Other costs', res.extras], ['Batch cost', res.batch]] as [string, number][]) {
+      const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>';
+      (tr.children[0] as HTMLElement).textContent = a; (tr.children[1] as HTMLElement).textContent = money(b);
+      if (a === 'Batch cost') tr.style.fontWeight = '700';
+      tb.appendChild(tr);
+    }
+    const bad = res.lines.filter((l) => l.cost == null).length;
+    q('rc-work').textContent = `Working: each ingredient costs pack price ÷ pack size × amount used. Batch ${money(res.batch)} ÷ ${servings} servings = ${money(res.perServing)}; × (1 + ${markup}%) = ${money(res.perServing * (1 + markup / 100))}${Number(el('round').value) > 0 ? `, rounded up to ${money(res.price)}` : ''}.${bad ? ` ${bad} ingredient${bad > 1 ? 's are' : ' is'} left out until the units match.` : ''}`;
+    last = { text: `${big.textContent}. Batch cost ${money(res.batch)} for ${servings} servings.`, csv: csv(items, res, servings) };
+    save();
+  };
+  q('rc-add').addEventListener('click', () => { addRow(); run(); });
+  q('rc-print').addEventListener('click', () => window.print());
+  const copyBtn = q('rc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last.text); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  q('rc-csv').addEventListener('click', () => {
+    if (!last) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([last.csv], { type: 'text/csv' })); a.download = 'recipe-cost.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  q('rc-clear').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    el('keep').checked = false; el('servings').value = '24'; el('extras').value = '1.20'; el('markup').value = '150'; el('round').value = '0.05'; el('cur').value = '$';
+    rowsBox.innerHTML = ''; START.forEach((r) => addRow(r)); run();
+  });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  let kept: any = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { kept = null; }
+  if (kept && Array.isArray(kept.rows)) {
+    el('keep').checked = true;
+    for (const k of ['servings', 'extras', 'markup', 'round', 'cur']) if (kept[k] != null) el(k).value = kept[k];
+    kept.rows.forEach((r: Ingredient) => addRow(r));
+  } else START.forEach((r) => addRow(r));
+  run();
+</script>

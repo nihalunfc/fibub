@@ -13,7 +13,7 @@ order: 3982
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [number-patterns, integer-partitions, wallpaper-symmetry, graph-spectra, recurrence-explorer]
+related: [number-patterns, integer-partitions, wallpaper-symmetry, graph-spectra, recurrence-explorer, polyominoes]
 sources:
   - "Burnside's lemma (the Cauchy-Frobenius lemma): the number of orbits equals the average number of points fixed by a group element. Pólya, G. (1937), Kombinatorische Anzahlbestimmungen für Gruppen, Graphen und chemische Verbindungen, Acta Mathematica 68, 145-254."
   - "Checked against OEIS A000031 (binary necklaces), A000029 (binary bracelets), A047780 (cube faces up to rotation: 1, 2, 10, 57, 240) and the known counts 23 (cube corners, 2 colours), 218 (cube edges), 102 and 140 (3 by 3 black and white boards), 2,862 tic-tac-toe fills and 765 essentially different tic-tac-toe positions from 5,478 reachable boards, in tests/eqviz2/burnside-counting.mjs."

@@ -43,8 +43,15 @@ const load = (path: string) => {
   return cache.get(path)!;
 };
 const loadIndex = (bank: string): Promise<Index> => load(`/qbank/${bank}/index.js`);
+// The live site packs small topics into bundles (scripts/qbank-bundles.mjs); the bank's index says which. The dev
+// server has none, so every topic is then its own file.
+const bundlesOf = (bank: string): Promise<Record<string, string>> => import(/* @vite-ignore */ `/qbank/${bank}/index.js`).then((m) => m.bundles ?? {}, () => ({}));
+async function loadTopic(bank: string, topic: string) {
+  const b = (await bundlesOf(bank))[topic];
+  return b ? (await import(/* @vite-ignore */ `/qbank/${bank}/${b}`)).topics[topic] : load(`/qbank/${bank}/${topic}.js`);
+}
 async function loadTopics(bank: string, topics: string[]) {
-  const files = await Promise.all(topics.map((t) => load(`/qbank/${bank}/${t}.js`).catch(() => null)));
+  const files = await Promise.all(topics.map((t) => loadTopic(bank, t).catch(() => null)));
   const items: Item[] = [], gens: Item[] = [];
   files.forEach((f, i) => { if (!f) return; items.push(...topicItems(f, topics[i])); gens.push(...topicGens(f, topics[i])); });
   return { items, gens };

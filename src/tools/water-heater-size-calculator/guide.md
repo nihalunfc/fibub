@@ -12,7 +12,7 @@ order: 3235
 icon: sliders
 works: offline
 updated: 2026-12-05
-related: [heating-btu-calculator, electricity-cost, insulation-calculator, pool-heater-size, water-usage-calculator]
+related: [heating-btu-calculator, electricity-cost, insulation-calculator, pool-heater-size, water-usage-calculator, shower-cost-calculator]
 sources:
   - "US Department of Energy, Energy Saver, Sizing a New Water Heater (energy.gov/energysaver/sizing-new-water-heater, checked 2026-12-05): choose a first hour rating at least equal to the busiest hour; average gallons per use (shower 20, shave 2, hand dishwashing 3, automatic dishwasher 7, clothes washer 25 top-loader or 15 H-axis); for tankless, add the flow of the fixtures run together, assume 50 F (10 C) incoming water and 120 F (49 C) output (a 70 F rise); a 70 F rise is usually possible at about 5 gpm for gas and 2 gpm for electric units. Check the official source."
   - "Heat needed (BTU/h) = gallons per minute x 60 x 8.34 lb per gallon x temperature rise in F (1 BTU warms 1 lb of water by 1 F); 3,412 BTU/h = 1 kW. This is physics, not a DOE figure. The 92% gas efficiency is an editable example."
