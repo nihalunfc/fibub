@@ -10,6 +10,7 @@
 // and the numbers stay hidden for them, and a use needs a real tap, click or keypress (isTrusted), never one made by a script.
 // The counter repeats the name check on its side, for crawlers that never run this script.
 import { isBotUA } from '../lib/bots.mjs';
+import { sourceOf } from '../lib/sources.mjs';
 
 const tool = document.documentElement.dataset.tool || undefined;
 const path = location.pathname;
@@ -47,12 +48,16 @@ function show(key: 'site' | 'v' | 'u', n: number | undefined) {
 const post = (path: string, body: object) =>
   fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true, credentials: 'omit' });
 
+// Where this visit came from, as one word (google, bing, chatgpt, reddit, direct, ...; src/lib/sources.mjs).
+// Only the word is sent, never the address; the counter adds it to the day's whole-site total.
+const src = sourceOf(document.referrer, location.hostname);
+
 // Pages opened in the background by the browser (prerendering) are counted only once someone looks.
 // A bot (a crawler that runs scripts, such as a search engine rendering the page) asks for nothing:
 // the numbers stay hidden for it. Asking for the whole list of counts on every crawled page used up
 // the counter's free daily database reads (2026-12-10).
 const countView = () => (bot ? Promise.resolve(null)
-  : post('/api/hit', { p: path, t: tool }).then((r) => (r.ok ? r.json() : null)))
+  : post('/api/hit', { p: path, t: tool, s: src }).then((r) => (r.ok ? r.json() : null)))
   .then((c: { site: number; v?: number } | null) => {
     if (!c) return;
     show('site', c.site); show('v', c.v);

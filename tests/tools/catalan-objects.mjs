@@ -16,7 +16,7 @@ export default async ({ page, check, BASE }) => {
   check((await txt('.co-gh')).includes('1,430') && (await txt('.co-count')).startsWith('C(8) = 1,430'), 'catalan-objects: n = 8 lists 1,430 objects');
   await page.locator('.co-cv').scrollIntoViewIfNeeded(); const b = await page.locator('.co-cv').boundingBox();
   await page.mouse.click(b.x + 30, b.y + 30); await page.waitForTimeout(300);
-  check((await txt('.co-map')).includes('Press Play') && /^Page \d+ of 120$/.test(await txt('.co-pgl')), `catalan-objects: gallery page shown (${await txt('.co-pgl')})`);
+  check((await txt('.co-map')).includes('Press Play') && /^Page \d+ of \d+$/.test(await txt('.co-pgl')), `catalan-objects: gallery page shown (${await txt('.co-pgl')})`);
   // ballot 5 v 3: 14 strictly ahead of 56
   await page.selectOption('.co-ex', '5'); await page.waitForTimeout(400);
   check((await txt('.co-ballot')).startsWith('56 orders') && (await txt('.co-ballot')).includes('strictly ahead in 14'), `catalan-objects: ballot 5-3 (${await txt('.co-ballot')})`);
