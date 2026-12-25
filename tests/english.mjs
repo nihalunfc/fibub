@@ -40,7 +40,7 @@ ok('text check respects maxWords', !checkItem({ type: 'text', answer: ['T4'], ma
 ok('order check', checkItem({ type: 'order', answer: ['I think it is in room 204'] }, 'I think it is in room 204'));
 
 // Practice sets
-const courses = ['celpip', 'toefl'];
+const courses = ['celpip', 'toefl', 'confident-english'];
 for (const c of courses) {
   const setDir = new URL(`../public/learn-kit/${c}/sets/`, import.meta.url);
   const ids = new Set();
@@ -82,6 +82,33 @@ for (const c of courses) {
     ok(`${c}/${f}: has practice (a drill, timer or writing pad)`, /data-fig="(drill|speak|write)"/.test(md));
     ok(`${c}/${f}: has sources`, /\nsources:\n\s+- /.test(md));
     ok(`${c}/${f}: every image has alt text`, !/<img(?![^>]*alt=)/.test(md));
+  }
+}
+// Confident English: speaking lines, sound pairs, role plays and the level check
+{
+  const { plain, balanced, list, pairs } = await import('../public/learn-kit/english/marks.js');
+  const { startAt } = await import('../public/learn-kit/english/level-core.js');
+  eq('level: nothing right', startAt({}), 1);
+  eq('level: step 1 fine', startAt({ 1: 5, 2: 4, 3: 6 }), 2);
+  eq('level: steps 1 and 2 fine', startAt({ 1: 6, 2: 5, 3: 2 }), 3);
+  eq('level: all fine', startAt({ 1: 6, 2: 6, 3: 5 }), 4);
+  const kit = new URL('../public/learn-kit/confident-english/', import.meta.url), dir = new URL('../src/courses/confident-english/', import.meta.url);
+  const level = (await import(new URL('sets/level.js', kit))).default;
+  for (const s of [1, 2, 3]) ok(`level check: at least 6 questions for step ${s}`, level.items.filter((i) => i.step === s).length >= 6);
+  ok('level check: a result for every outcome', [1, 2, 3, 4].every((s) => level.result[s]?.title && level.result[s]?.text));
+  for (const f of readdirSync(new URL('talks/', kit))) {
+    const t = (await import(new URL(`talks/${f}`, kit))).default;
+    ok(`talk ${f}: two speakers, one of them you`, new Set(t.lines.map((l) => l.who)).size === 2 && t.lines.some((l) => l.who === t.me));
+    ok(`talk ${f}: every line has a name, text and hint`, t.lines.every((l) => l.name && l.text && l.cue && balanced(l.text)));
+  }
+  const syl = readFileSync(new URL('syllabus.ts', dir), 'utf8');
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const md = readFileSync(new URL(f, dir), 'utf8');
+    ok(`${f}: listed in the syllabus`, syl.includes(`'${f.replace(/\.md$/, '')}'`));
+    ok(`${f}: something to say aloud`, /data-fig="(shadow|roleplay|ladder|speak)"/.test(md));
+    for (const m of md.matchAll(/data-lines="([^"]*)"/g)) ok(`${f}: practice lines`, list(m[1]).length >= 3 && list(m[1]).every((l) => balanced(l) && plain(l).length > 1));
+    for (const m of md.matchAll(/data-pairs="([^"]*)"/g)) ok(`${f}: sound pairs`, pairs(m[1]).length >= 4 && pairs(m[1]).every((p) => p.length === 2 && p[0] !== p[1]));
+    for (const m of md.matchAll(/data-talk="([^"]*)"/g)) ok(`${f}: role play ${m[1]} exists`, existsSync(new URL(`talks/${m[1]}.js`, kit)));
   }
 }
 // Mock tests: each pattern draws a full paper (sets kept whole) from the CELPIP/TOEFL banks, many times.
