@@ -1,4 +1,4 @@
-// Pure maths for the phone plan compare tool (#T2237). No DOM. Money in any currency.
+// Pure maths for the phone plan compare tool (#T2260). No DOM. Money in any currency.
 // The visitor types every price; fibub stores no company names or real plan prices.
 export type Plan = {
   name: string;

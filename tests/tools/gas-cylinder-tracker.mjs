@@ -1,4 +1,4 @@
-// #T2235 Gas cylinder tracker
+// #T2258 Gas cylinder tracker
 export const path = '/everyday/gas-cylinder-tracker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/gas-cylinder-tracker/`); await page.waitForTimeout(300);

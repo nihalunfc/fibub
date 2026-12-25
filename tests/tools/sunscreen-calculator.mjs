@@ -1,4 +1,4 @@
-// #T2231 Sunscreen calculator
+// #T2254 Sunscreen calculator
 export const path = '/everyday/sunscreen-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/sunscreen-calculator/`); await page.waitForTimeout(300);

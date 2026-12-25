@@ -1,4 +1,4 @@
-// Pure maths for Life in weeks (#T2232). No DOM. Dates are 'YYYY-MM-DD' strings, worked in whole UTC days.
+// Pure maths for Life in weeks (#T2255). No DOM. Dates are 'YYYY-MM-DD' strings, worked in whole UTC days.
 // One row per year of age, 52 weeks per row (the 52-week grid made popular by Tim Urban's "Your Life in Weeks").
 // A row starts on a birthday; the leftover 1 or 2 days of each year join week 52.
 export const WEEKS_PER_ROW = 52;

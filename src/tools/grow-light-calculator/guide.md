@@ -1,8 +1,8 @@
 ---
 name: Grow light calculator
-num: 4534
+num: 4557
 shelf: everyday
-code: T2234
+code: T2257
 section: garden-pool
 title: "Grow light calculator: PPFD to DLI and how many hours to run it"
 summary: "Turn a grow light reading (PPFD, lux or foot-candles) into a daily light integral, then see how many hours a day your plant needs at that brightness."

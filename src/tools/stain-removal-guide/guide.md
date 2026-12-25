@@ -1,8 +1,8 @@
 ---
 name: Stain removal guide
-num: 4533
+num: 4556
 shelf: everyday
-code: T2233
+code: T2256
 section: moving-cleaning
 title: "Stain removal guide: how to get a stain out of clothes"
 summary: "Pick the stain and the fabric to get step-by-step removal, what never to do (hot water on blood, mixing bleach and ammonia) and a clear flag when only a dry cleaner should touch it."

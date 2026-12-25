@@ -1,4 +1,4 @@
-// #T2232 Life in weeks
+// #T2255 Life in weeks
 export const path = '/everyday/life-in-weeks/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/life-in-weeks/`); await page.waitForTimeout(300);

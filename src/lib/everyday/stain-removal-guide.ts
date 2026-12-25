@@ -1,4 +1,4 @@
-// Data and logic for the stain removal guide (#T2233). No DOM.
+// Data and logic for the stain removal guide (#T2256). No DOM.
 // Steps follow extension-service guides opened 2026-12-08: Mississippi State University Extension "Stain Removal" (P1400, msu),
 // Texas A&M AgriLife "Quick Stain Removal Guide" (tamu), New Mexico State University "Removing Clothing Stains" (C-502, nmsu),
 // Iowa State University Extension AnswerLine "Tips for Laundry Stain Removal" (isu), and Washington State Department of Health

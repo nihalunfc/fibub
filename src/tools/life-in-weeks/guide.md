@@ -1,8 +1,8 @@
 ---
 name: Life in weeks
-num: 4532
+num: 4555
 shelf: everyday
-code: T2232
+code: T2255
 section: lists-habits
 title: "Life in weeks: see your whole life as a grid of weeks"
 summary: "Draw your life as a grid of weeks, one row for each year: weeks lived filled in, weeks left empty, your milestones marked. Print it or save it as a picture."

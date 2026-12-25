@@ -1,8 +1,8 @@
 ---
 name: Sunscreen calculator
-num: 4531
+num: 4554
 shelf: everyday
-code: T2231
+code: T2254
 section: body-health
 title: "Sunscreen calculator: how much sunscreen to use and when to reapply"
 summary: "Work out how much sunscreen covers your body or face at the amount used to test SPF, in mL and teaspoons, when to put more on, and how many times a bottle lasts."

@@ -1,8 +1,8 @@
 ---
 name: Gas cylinder tracker
-num: 4535
+num: 4558
 shelf: everyday
-code: T2235
+code: T2258
 section: recipes
 title: "Gas cylinder tracker: how long an LPG cylinder lasts and when to book"
 summary: "Work out how many days your cooking gas cylinder lasts, the day it will run out, when to book the next refill, and what cooking gas costs a day and a meal."

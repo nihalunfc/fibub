@@ -1,4 +1,4 @@
-// #T2236 Daily delivery bill
+// #T2259 Daily delivery bill
 export const path = '/money/daily-delivery-bill/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/daily-delivery-bill/`); await page.waitForTimeout(300);

@@ -1,4 +1,4 @@
-// Pure maths for the grow light calculator (#T2234). No DOM.
+// Pure maths for the grow light calculator (#T2257). No DOM.
 // DLI (mol/m2/day) = PPFD (umol/m2/s) x hours x 3600 / 1,000,000 (Virginia Tech SPES-720).
 export const LUX_PER_FC = 10.764; // 1 foot-candle = 10.764 lux
 // PPFD (umol/m2/s) per lux, by light source. Approximate: lux meters weigh light by the human eye, plants do not.

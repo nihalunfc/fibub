@@ -1,4 +1,4 @@
-// #T2237 Phone plan compare
+// #T2260 Phone plan compare
 export const path = '/money/phone-plan-compare/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/money/phone-plan-compare/`); await page.waitForTimeout(300);

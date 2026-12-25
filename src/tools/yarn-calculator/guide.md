@@ -1,8 +1,8 @@
 ---
 name: Yarn calculator
-num: 4530
+num: 4553
 shelf: everyday
-code: T2230
+code: T2253
 section: sewing-crafts
 title: "Yarn calculator: how much yarn and how many skeins to buy"
 summary: "Estimate how much yarn a scarf, hat, socks, sweater or blanket needs from its size and the yarn weight, knitted or crocheted, and turn it into skeins to buy."

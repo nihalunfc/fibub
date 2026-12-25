@@ -1,4 +1,4 @@
-// #T2234 Grow light calculator
+// #T2257 Grow light calculator
 export const path = '/everyday/grow-light-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/grow-light-calculator/`); await page.waitForTimeout(300);

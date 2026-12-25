@@ -1,4 +1,4 @@
-// Pure maths for the daily delivery bill (#T2236). No DOM. Money in any currency.
+// Pure maths for the daily delivery bill (#T2259). No DOM. Money in any currency.
 // Each item is billed per unit (milk, newspaper, water cans) or as a monthly wage with leave (house help).
 export type Days = 'all' | 'mon-sat' | 'mon-fri';
 export const DAY_SETS: Record<Days, string> = { all: 'Every day', 'mon-sat': 'Monday to Saturday', 'mon-fri': 'Monday to Friday' };

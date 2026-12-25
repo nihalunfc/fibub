@@ -1,4 +1,4 @@
-// Pure maths for the gas cylinder tracker (#T2235). No DOM. Money in any currency.
+// Pure maths for the gas cylinder tracker (#T2258). No DOM. Money in any currency.
 export const KG_PER_LB = 0.45359237;
 // Energy in a kg of LPG, about 46 MJ = 12.8 kWh (lower heating value, rounded; propane and butane mixes are close).
 // fibub's rounded estimate, editable on the page.

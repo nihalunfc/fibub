@@ -1,4 +1,4 @@
-// #T2230 Yarn calculator
+// #T2253 Yarn calculator
 export const path = '/everyday/yarn-calculator/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/yarn-calculator/`); await page.waitForTimeout(300);

@@ -1,4 +1,4 @@
-// #T2233 Stain removal guide
+// #T2256 Stain removal guide
 export const path = '/everyday/stain-removal-guide/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/stain-removal-guide/`); await page.waitForTimeout(300);

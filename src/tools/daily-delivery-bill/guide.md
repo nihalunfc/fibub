@@ -1,8 +1,8 @@
 ---
 name: Daily delivery bill
-num: 4536
+num: 4559
 shelf: money
-code: T2236
+code: T2259
 section: budgeting
 title: "Daily delivery bill: monthly milk, newspaper and house help bill calculator"
 summary: "Work out the month's bill for milk, newspaper, water cans and house help: tap the days skipped or extra on a calendar and get each item's total and the month's total."

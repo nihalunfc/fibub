@@ -1,4 +1,4 @@
-// Pure maths for the sunscreen calculator (#T2231). No DOM. An estimate, not medical advice.
+// Pure maths for the sunscreen calculator (#T2254). No DOM. An estimate, not medical advice.
 // Body surface area: Mosteller RD, N Engl J Med 1987;317:1098: BSA (m²) = sqrt(height cm x weight kg / 3600).
 // Dose: SPF is tested at 2 mg of sunscreen per cm² of skin (DermNet NZ; ISO 24444 / US FDA test method).
 // Share of skin per body part: the "rule of nines" used to estimate burn areas (an approximation).

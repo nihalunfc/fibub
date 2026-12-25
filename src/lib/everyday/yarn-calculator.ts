@@ -1,4 +1,4 @@
-// Pure maths for the yarn calculator (#T2230). No DOM.
+// Pure maths for the yarn calculator (#T2253). No DOM.
 // Model: yarn length = fabric area x yarn per square inch. Yarn per square inch grows in step with the
 // stitch gauge (more, smaller stitches use more yarn per area), so it is K x stitches per 4 in.
 // Gauge mid-points are from the Craft Yarn Council Standard Yarn Weight System; K, the crochet factor,
