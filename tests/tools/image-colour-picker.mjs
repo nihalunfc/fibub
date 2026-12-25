@@ -3,7 +3,9 @@ export const path = '/everyday/image-colour-picker/';
 export default async ({ page, check, BASE }) => {
   await page.goto(`${BASE}/everyday/image-colour-picker/`); await page.waitForTimeout(500);
   const t = async (s) => (await page.textContent(`.cp ${s}`)).trim();
-  const tap = async (fx, fy) => { await page.locator('.cp .cp-cv').scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -200)); const b = await page.locator('.cp .cp-cv').boundingBox(); await page.mouse.click(b.x + b.width * fx, b.y + b.height * fy); };
+  const tap = async (fx, fy) => { await page.locator('.cp .cp-cv').scrollIntoViewIfNeeded(); let b = await page.locator('.cp .cp-cv').boundingBox();
+    // The canvas can be taller than the window: bring the tapped point to the middle of the screen first.
+    await page.evaluate((y) => window.scrollBy(0, y - innerHeight / 2), b.y + b.height * fy); b = await page.locator('.cp .cp-cv').boundingBox(); await page.mouse.click(b.x + b.width * fx, b.y + b.height * fy); };
   await tap(0.25, 0.25);
   check((await t('.cp-hex')) === '#1E90FF' && (await t('.cp-rgb')) === 'rgb(30, 144, 255)' && (await t('.cp-hsl')) === 'hsl(210, 100%, 56%)', 'image-colour-picker: tap on blue block -> #1E90FF, rgb(30, 144, 255), hsl(210, 100%, 56%)');
   await tap(0.75, 0.25);

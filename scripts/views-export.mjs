@@ -24,10 +24,10 @@ if (!process.argv.includes('--rebuild')) {
   const [from, to] = [day(7), day(1)];
   const got = await get(`/api/days?from=${from}&to=${to}`);
   for (const [d, t] of Object.entries(got)) {
-    write(join(DAYS, d.slice(0, 4), `${d}.json`), JSON.stringify({ date: d, site: t.site, pages: sortObj(t.pages), uses: sortObj(t.uses) }, null, 1) + '\n');
+    write(join(DAYS, d.slice(0, 4), `${d}.json`), JSON.stringify({ date: d, site: t.site, pages: sortObj(t.pages), uses: sortObj(t.uses), sources: sortObj(t.sources ?? {}) }, null, 1) + '\n');
   }
   const totals = await get('/api/counts');
-  write(join(DIR, 'totals.json'), JSON.stringify({ through: to, site: totals.site, pages: sortObj(totals.pages), uses: sortObj(totals.uses) }, null, 1) + '\n');
+  write(join(DIR, 'totals.json'), JSON.stringify({ through: to, site: totals.site, pages: sortObj(totals.pages), uses: sortObj(totals.uses), sources: sortObj(totals.sources ?? {}) }, null, 1) + '\n');
   // Which page belongs to which tool, so uses can sit next to that page's views in the tables.
   const tools = await get('/tools.json');
   const known = existsSync(join(DIR, 'tools.json')) ? JSON.parse(readFileSync(join(DIR, 'tools.json'), 'utf8')) : {};
@@ -42,5 +42,5 @@ const days = existsSync(DAYS)
 const toolPages = existsSync(join(DIR, 'tools.json')) ? JSON.parse(readFileSync(join(DIR, 'tools.json'), 'utf8')) : {};
 const totals = existsSync(join(DIR, 'totals.json')) ? JSON.parse(readFileSync(join(DIR, 'totals.json'), 'utf8')) : null;
 const tables = summarise(days, toolPages, totals);
-for (const [name, rows] of Object.entries(tables)) write(join(DIR, `${name}.csv`), toCsv(rows));
+for (const [name, rows] of Object.entries(tables)) if (rows.length) write(join(DIR, `${name}.csv`), toCsv(rows));
 console.log(`views-export: tables rebuilt from ${days.length} days`);
