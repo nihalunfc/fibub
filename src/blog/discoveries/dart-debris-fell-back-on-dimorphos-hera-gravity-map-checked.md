@@ -84,7 +84,7 @@ These run whenever the science tests are run.
 
 ## Check it yourself
 
-1. Open the [[collision-calculator]]. Type **580** in *Mass 1*, **6140** in *Velocity 1 before*, **3530000000** in *Mass 2*, **0** in *Velocity 2 before*, and press **Stick (0)**. *Body 2 after* reads **0.001009 m/s**, or 1.01 mm/s.
+1. Open the [[collision-calculator]]. Type **580** in *Mass 1*, **6140** in *Velocity 1 before*, **3530000000** in *Mass 2*, **0** in *Velocity 2 before*, and press **Stick (0)**. *Body 2 after* reads **0.00101 m/s**, or 1.01 mm/s.
 2. Open the [[two-body-orbit|Two-body orbit sandbox]] and set *Units* to **Planet scale**. For body 1 type mass **8.841e-14** and zeros elsewhere. For body 2 type mass **5.911e-16**, x **1.1829**, y **0**, vx **0** and vy **0.00017318**. The period is **11.92 hours**, the orbit before DART.
 3. Change that vy to **0.00017048**, which is 2.70 mm/s slower. The period falls to **11.39 hours**, 32 minutes less.
 4. Open [[gravity-corrections|Gravity survey corrections]] and set *Bouguer density* to **1440**. The *Simple Bouguer anomaly* line now quotes **0.06039 mGal per metre**, the pull of the debris.
