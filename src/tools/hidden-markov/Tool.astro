@@ -1,0 +1,239 @@
+---
+// #T2097 Hidden Markov models: forward, forward-backward, Viterbi trellis and Baum-Welch on typed or simulated data.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax hm">
+  <div class="ax-card">
+    <label class="hm-ex">Example
+      <select class="hm-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help hm-exn"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The model</h2>
+    <label>Preset <select class="hm-pre"></select></label>
+    <p class="ax-help hm-pn"></p>
+    <div class="hm-mats"></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small hm-norm">Make every row add up to 1</button></div>
+    <p class="hm-msg" hidden></p>
+    <p class="ax-help">Rows that do not add up to 1 are scaled to 1 for the calculation. The start row says how likely each hidden state is at the first step; the transition rows say where the hidden state goes next; the emission rows say what each state shows.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The observations</h2>
+    <div class="ax-grid">
+      <label>Length <output class="hm-o-t"></output><input class="hm-t" type="range" min="5" max="2000" step="5" value="40" /></label>
+      <label>Random seed <output class="hm-o-s"></output><input class="hm-seed" type="range" min="1" max="20" step="1" value="1" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small hm-sim">Simulate from the model</button></div>
+    <label style="margin-top:10px;display:block">Or type your own (symbols separated by spaces)
+      <textarea class="hm-obs" rows="2" spellcheck="false" aria-label="Observed symbols"></textarea></label>
+    <p class="hm-merr" hidden></p>
+    <p class="ax-help hm-on"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the model infers</h2>
+    <label class="hm-wl">Window start <output class="hm-o-w"></output><input class="hm-w" type="range" min="1" max="1" step="1" value="1" /></label>
+    <canvas class="hm-cv" role="img" aria-label="Posterior probability of each hidden state"></canvas>
+    <p class="ax-help">Coloured bands: the probability of each hidden state at each step, using all the data (forward-backward). Under them: the symbols seen, the true states if you simulated, and the single best path (Viterbi).</p>
+    <dl class="ax-facts hm-facts"></dl>
+    <p class="hm-over" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Viterbi trellis</h2>
+    <canvas class="hm-cv2" role="img" aria-label="Viterbi trellis"></canvas>
+    <p class="ax-help">Each column is a step, each row a hidden state. Grey lines are the possible moves; the thick line is the best path, found by keeping only the best way into every dot and tracing back from the end.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Learning the model (Baum-Welch)</h2>
+    <p class="ax-help">Forget the model above. Start from a random guess and let the Baum-Welch (EM) steps improve it using only the observations.</p>
+    <div class="ax-grid"><label>Random start <output class="hm-o-bs"></output><input class="hm-bs" type="range" min="1" max="12" step="1" value="1" /></label>
+      <label>Round shown <output class="hm-o-bi"></output><input class="hm-bi" type="range" min="0" max="0" step="1" value="0" /></label></div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small hm-learn">Learn</button></div>
+    <canvas class="hm-cv3" role="img" aria-label="Log-likelihood by round"></canvas>
+    <div class="hm-learned"></div>
+    <p class="hm-over hm-bwn" hidden></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary hm-png">PNG</button> <button type="button" class="btn secondary hm-csv">Posteriors CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .hm-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .hm label { display: block; }
+  .hm-obs { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .hm-cv, .hm-cv2, .hm-cv3 { display: block; max-width: 100%; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .hm-cv { touch-action: pan-y; }
+  .hm-msg, .hm-over, .hm-merr { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .hm-msg[hidden], .hm-over[hidden], .hm-merr[hidden], .hm-wl[hidden] { display: none; }
+  .hm-mats { display: grid; gap: 10px; margin-top: 10px; }
+  .hm-mat { overflow-x: auto; }
+  .hm-mat h3 { margin: 0 0 4px; font-size: 14px; }
+  .hm-grid { display: grid; gap: 4px; align-items: center; font-size: 12px; min-width: 0; }
+  .hm-grid span { color: var(--muted); overflow-wrap: anywhere; line-height: 1.1; }
+  .hm-grid input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 13px; padding: 6px 3px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); text-align: center; }
+  .ax-grid label:has(input[type=range]), .hm-wl, .hm-learned + * { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .ax-grid input[type=range], .hm-w { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+  .hm output { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hm-wl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 14px; color: var(--muted); }
+  .hm-facts { margin-top: 12px; }
+  .hm-learned { margin-top: 10px; font-size: 13px; overflow-x: auto; }
+  .hm-learned table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .hm-learned td, .hm-learned th { border: 1px solid var(--line); padding: 2px 5px; text-align: right; font-weight: 400; }
+  .hm-learned th { color: var(--muted); }
+</style>
+
+<script>
+  import * as H from '../../lib/sci/hidden-markov';
+  import { pagePalette, save } from '../../lib/report';
+  import { csv } from '../../lib/sci/num';
+
+  const root = document.querySelector('.hm') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const val = (s: string) => Number(inp(s).value);
+  type Ex = { id: string; name: string; note: string; pre: string; T?: number; seed?: number; typed?: string; bw?: number; sticky?: boolean; broken?: boolean };
+  const EX: Ex[] = [
+    { id: 'umbrella', name: 'Weather from umbrellas', note: 'Simulated weather you cannot see, umbrellas you can. The bands show the model\'s belief in rain at each step: it follows the umbrellas but stays calm when one step contradicts the run.', pre: 'weather', T: 40, seed: 2 },
+    { id: 'fever', name: 'Healthy or fever: the textbook Viterbi path', note: 'Observations normal, cold, dizzy. The best path is Healthy, Healthy, Fever with probability 0.01512. See the thick line in the trellis.', pre: 'fever', typed: 'normal cold dizzy' },
+    { id: 'cpg', name: 'CpG islands in DNA', note: 'A sequence of letters from a toy two-state model. The bands light up where the island state (C and G rich) is likely. The numbers are illustrative.', pre: 'cpg', T: 200, seed: 3 },
+    { id: 'die', name: 'Fair or loaded die', note: 'A classroom example about spotting when a biased die has been swapped in, from the rolls alone. The model never sees which die was used.', pre: 'die', T: 120, seed: 4 },
+    { id: 'pos', name: 'Parts of speech', note: 'Each word is emitted by a hidden word type. "runs" after "dog" is a verb, after "the" it is a noun: the neighbours decide.', pre: 'pos', typed: 'the dog runs a cat sees the runs' },
+    { id: 'learn', name: 'Learning a model with Baum-Welch', note: 'Press Learn. From a random start, the log-likelihood rises every round and the learned rows approach the true ones.', pre: 'weather', T: 1000, seed: 2, sticky: true, bw: 1 },
+    { id: 'underflow', name: 'Broken: raw probabilities underflow', broken: true, note: 'With 1500 steps the probability of the data is about 10 to the power minus 435, far below the smallest number a computer can store (about 10 to the minus 308), so the plain forward pass returns 0. The scaled pass (or logs) keeps the answer.', pre: 'weather', T: 1500, seed: 1 },
+    { id: 'local', name: 'Broken: Baum-Welch stuck on a plateau', broken: true, note: 'Start 4 gives both hidden states the same emissions. EM cannot tell them apart and stays on a plateau with a much lower log-likelihood. Press Learn, then try other starts.', pre: 'weather', T: 1500, seed: 2, sticky: true, bw: 4 },
+    { id: 'switch', name: 'Broken: label switching', broken: true, note: 'Start 1 reaches the same fit as start 3 but with the two states swapped: "state 1" in one run is "state 2" in the other (the note below the table says so). Hidden states have no built-in names, so compare what they emit, not their numbers.', pre: 'weather', T: 1500, seed: 2, sticky: true, bw: 1 },
+  ];
+  q('.hm-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+  q('.hm-pre').innerHTML = Object.entries(H.PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
+
+  let M: H.HMM = structuredClone(H.PRESETS.weather.model), truth: number[] | null = null, obs: number[] = [], timer = 0, bwRes: ReturnType<typeof H.baumWelch> | null = null, raf = 0, bwTrue: H.HMM = M;
+  let post: ReturnType<typeof H.posteriors> | null = null, vit: ReturnType<typeof H.viterbi> | null = null;
+  const SC = { light: ['#0072B2', '#D55E00', '#009E73', '#CC79A7'], dark: ['#56B4E9', '#E69F00', '#4fd1a0', '#e8a0cc'] };
+  const cols = () => (document.documentElement.dataset.theme === 'dark' || document.documentElement.classList.contains('red-mode') ? SC.dark : SC.light);
+  const fmt = (v: number) => (Math.abs(v) >= 0.01 || v === 0 ? String(Math.round(v * 1000) / 1000) : v.toExponential(1));
+  const WIN = 60;
+
+  function renderMats() {
+    const n = M.states.length, k = M.symbols.length, box = q('.hm-mats'); box.replaceChildren();
+    const mk = (title: string, rows: string[], cols2: string[], get: (i: number, j: number) => number, set: (i: number, j: number, v: number) => void) => {
+      const d = document.createElement('div'); d.className = 'hm-mat'; d.innerHTML = `<h3>${title}</h3>`; const g = document.createElement('div'); g.className = 'hm-grid'; g.style.gridTemplateColumns = `minmax(46px, auto) repeat(${cols2.length}, minmax(40px, 1fr))`; g.append(document.createElement('span'));
+      for (const c of cols2) { const s = document.createElement('span'); s.textContent = c; g.append(s); }
+      rows.forEach((r, i) => { const s = document.createElement('span'); s.textContent = r; g.append(s); cols2.forEach((c, j) => { const e = document.createElement('input'); e.type = 'number'; e.step = '0.01'; e.min = '0'; e.value = String(Math.round(get(i, j) * 10000) / 10000); e.setAttribute('aria-label', `${title}: ${r} to ${c}`); e.addEventListener('input', () => { const v = Number(e.value); if (Number.isFinite(v)) { set(i, j, Math.max(0, v)); later(); } }); g.append(e); }); });
+      d.append(g); box.append(d);
+    };
+    mk('Start (first step)', ['P'], M.states, (_, j) => M.pi[j], (_, j, v) => { M.pi[j] = v; });
+    mk('Transitions (row = from, column = to)', M.states, M.states, (i, j) => M.A[i][j], (i, j, v) => { M.A[i][j] = v; });
+    mk('Emissions (row = state, column = symbol shown)', M.states, M.symbols, (i, j) => M.B[i][j], (i, j, v) => { M.B[i][j] = v; });
+    void n; void k;
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { stopBw(); compute(); }, 90); };
+  function rowsOk() { return [M.pi, ...M.A, ...M.B].every((r) => Math.abs(r.reduce((a, b) => a + b, 0) - 1) < 1e-6); }
+  function parseObs(text: string): { ok: boolean; seq: number[]; err: string } {
+    const t = text.trim(); if (!t) return { ok: false, seq: [], err: 'Type some symbols, or press Simulate.' };
+    let toks = t.split(/[\s,]+/).filter(Boolean); if (toks.length === 1 && toks[0].length > 1 && M.symbols.every((s) => s.length === 1)) toks = toks[0].split('');
+    const lower = M.symbols.map((s) => s.toLowerCase()), seq: number[] = [];
+    for (const tk of toks) { const i = lower.indexOf(tk.toLowerCase()); if (i < 0) return { ok: false, seq: [], err: `"${tk}" is not one of the symbols: ${M.symbols.join(', ')}.` }; seq.push(i); }
+    return { ok: true, seq, err: '' };
+  }
+  function simulate() { const T = val('.hm-t'); q('.hm-o-t').textContent = String(T); const s = H.simulate(H.normalise(M), T, val('.hm-seed')); obs = s.obs; truth = s.states; inp('.hm-obs').value = obs.slice(0, 400).map((o) => M.symbols[o]).join(M.symbols.every((x) => x.length === 1) ? '' : ' ') + (obs.length > 400 ? ' ...' : ''); inp('.hm-obs').dataset.sim = '1'; q('.hm-merr').hidden = true; }
+  function readTyped() { const el = inp('.hm-obs'); if (el.dataset.sim === '1') return true; const r = parseObs(el.value), e = q('.hm-merr'); if (!r.ok) { e.textContent = r.err; e.hidden = false; return false; } e.hidden = true; obs = r.seq; truth = null; return true; }
+  function compute() {
+    q('.hm-o-t').textContent = String(val('.hm-t')); q('.hm-o-s').textContent = String(val('.hm-seed'));
+    const msg = q('.hm-msg'); msg.hidden = rowsOk(); if (!rowsOk()) { msg.textContent = 'Some rows do not add up to 1, so they are scaled to 1 for the calculation (press the button to make it permanent).'; }
+    if (!readTyped() || obs.length < 1) { post = null; vit = null; draw(); facts(); return; }
+    const m = H.normalise(M); post = H.posteriors(m, obs); vit = H.viterbi(m, obs);
+    const w = inp('.hm-w'); w.max = String(Math.max(1, obs.length - WIN + 1)); if (Number(w.value) > Number(w.max)) w.value = w.max; q('.hm-wl').hidden = obs.length <= WIN; q('.hm-o-w').textContent = w.value;
+    q('.hm-on').textContent = `${obs.length} observations.` + (truth ? ' The true hidden states are known (simulated) and are used only to score the result.' : ' Typed data has no known true states.');
+    draw(); facts();
+  }
+  function facts() {
+    const f = q('.hm-facts'), over = q('.hm-over:not(.hm-bwn)'); over.hidden = true; if (!post || !vit) { f.innerHTML = ''; return; }
+    const m = H.normalise(M), raw = H.forwardRaw(m, obs), rows: [string, string, string][] = [];
+    rows.push(['Log-likelihood', Number.isFinite(post.ll) ? post.ll.toFixed(3) : 'minus infinity', Number.isFinite(post.ll) ? `scaled forward pass (P = ${Math.exp(post.ll / Math.max(1, obs.length) ).toFixed(3)} per step)` : 'the data is impossible under this model']);
+    rows.push(['Plain forward probability', raw.p === 0 && Number.isFinite(post.ll) ? '0' : raw.p.toExponential(3), raw.p === 0 && Number.isFinite(post.ll) ? `underflowed at step ${raw.underflowAt}` : 'product of probabilities, no scaling']);
+    rows.push(['Best path (Viterbi) log P', Number.isFinite(vit.logp) ? vit.logp.toFixed(3) : 'minus infinity', 'log of the probability of the best single path']);
+    if (truth) { const a = vit.path.filter((x, i) => x === truth![i]).length / obs.length, b = post.gamma.filter((g, i) => g.indexOf(Math.max(...g)) === truth![i]).length / obs.length; rows.push(['Viterbi accuracy', (a * 100).toFixed(1) + '%', 'share of steps where the best path equals the truth']); rows.push(['Posterior accuracy', (b * 100).toFixed(1) + '%', 'most probable state at each step, all data used']); }
+    f.innerHTML = rows.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`).join('');
+    if (raw.p === 0 && Number.isFinite(post.ll)) { over.textContent = `Underflow: the plain forward probability is 0 from step ${raw.underflowAt} on, although the true value is e^${post.ll.toFixed(0)}. Scaling each step (or working with logarithms) avoids it; every number above this warning comes from the scaled pass.`; over.hidden = false; }
+  }
+  const cv = q<HTMLCanvasElement>('.hm-cv'), cv2 = q<HTMLCanvasElement>('.hm-cv2'), cv3 = q<HTMLCanvasElement>('.hm-cv3');
+  function setup(c: HTMLCanvasElement, w: number, h: number) { const dpr = Math.min(3, window.devicePixelRatio || 1); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx; }
+  const width = (c: HTMLCanvasElement) => Math.max(240, Math.min(560, (c.parentElement!.clientWidth || 340) - 34));
+  const winStart = () => Math.max(0, Number(inp('.hm-w').value) - 1);
+  function draw() {
+    const pal = pagePalette(), CL = cols(), W = width(cv), n = M.states.length; const ctx = setup(cv, W, 200); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, 200);
+    if (!post || !vit) { ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Simulate or type observations.', 10, 30); setup(cv2, W, 60); return; }
+    const s0 = winStart(), cnt = Math.min(WIN, obs.length - s0), X0 = 6, X1 = W - 6, bw = (X1 - X0) / cnt, top = 8, bandH = 100;
+    for (let t = 0; t < cnt; t++) { let y = top; for (let i = 0; i < n; i++) { const p = post.gamma[s0 + t][i], h = p * bandH; ctx.fillStyle = CL[i % 4]; ctx.globalAlpha = 0.85; ctx.fillRect(X0 + t * bw, y, Math.ceil(bw), h); y += h; } } ctx.globalAlpha = 1;
+    const rowY = top + bandH + 8, strip = (label: string, get: (t: number) => number, y: number) => { for (let t = 0; t < cnt; t++) { ctx.fillStyle = CL[get(s0 + t) % 4]; ctx.fillRect(X0 + t * bw, y, Math.ceil(bw) - (bw > 5 ? 1 : 0), 14); } ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(label, X0, y + 26); };
+    // symbols as small grey ticks of height by symbol index
+    const k = M.symbols.length; for (let t = 0; t < cnt; t++) { const o = obs[s0 + t], h = 4 + (14 * (o + 1)) / k; ctx.fillStyle = pal.muted; ctx.fillRect(X0 + t * bw + (bw > 5 ? 1 : 0), rowY + 18 - h, Math.max(1, Math.ceil(bw) - (bw > 5 ? 2 : 0)), h); } ctx.fillStyle = pal.ink; ctx.font = '11px system-ui, sans-serif'; ctx.fillText(`symbols seen (taller = later in the list: ${M.symbols.slice(0, 3).join(', ')}${k > 3 ? ', ...' : ''})`, X0, rowY + 30);
+    let y = rowY + 38; if (truth) { strip('true hidden state', (t) => truth![t], y); y += 32; } strip('Viterbi best path', (t) => vit!.path[t], y); y += 32;
+    n && M.states.forEach((s, i) => { const x = X0 + i * (W / n); ctx.fillStyle = CL[i % 4]; ctx.fillRect(x, y, 10, 10); ctx.fillStyle = pal.ink; ctx.fillText(s, x + 14, y + 9); });
+    cv.setAttribute('aria-label', `Posterior probability of ${M.states.join(' and ')} for steps ${s0 + 1} to ${s0 + cnt}`);
+    trellis(W, s0);
+  }
+  function trellis(W: number, s0: number) {
+    const pal = pagePalette(), CL = cols(), n = M.states.length, cnt = Math.min(12, obs.length - s0), H2 = 40 + n * 46, ctx = setup(cv2, W, H2); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H2); if (!vit) return;
+    const lx = 54, colW = (W - lx - 10) / Math.max(1, cnt - 1 || 1), X = (t: number) => (cnt === 1 ? lx + 20 : lx + t * colW), Y = (i: number) => 28 + i * 46, A = H.normalise(M).A;
+    ctx.font = '11px system-ui, sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'right'; M.states.forEach((s, i) => ctx.fillText(s.length > 8 ? s.slice(0, 7) + '.' : s, lx - 12, Y(i) + 4)); ctx.textAlign = 'center';
+    for (let t = 0; t < cnt; t++) ctx.fillText(M.symbols[obs[s0 + t]].slice(0, 5), X(t), H2 - 6);
+    for (let t = 0; t < cnt - 1; t++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (A[i][j] <= 0) continue; ctx.strokeStyle = pal.line; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(X(t), Y(i)); ctx.lineTo(X(t + 1), Y(j)); ctx.stroke(); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 3; ctx.beginPath(); for (let t = 0; t < cnt; t++) { const i = vit.path[s0 + t]; if (t) ctx.lineTo(X(t), Y(i)); else ctx.moveTo(X(t), Y(i)); } ctx.stroke();
+    for (let t = 0; t < cnt; t++) for (let i = 0; i < n; i++) { const on = vit.path[s0 + t] === i; ctx.beginPath(); ctx.arc(X(t), Y(i), on ? 8 : 5.5, 0, 7); ctx.fillStyle = on ? CL[i % 4] : pal.bg; ctx.fill(); ctx.strokeStyle = CL[i % 4]; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.textAlign = 'left'; ctx.fillStyle = pal.ink; ctx.fillText(`steps ${s0 + 1} to ${s0 + cnt}` + (obs.length > s0 + cnt ? ' (move the window start to see others)' : ''), lx - 40, 12);
+    cv2.setAttribute('aria-label', 'Viterbi trellis; best path ' + vit.path.slice(s0, s0 + cnt).map((i) => M.states[i]).join(', '));
+  }
+  // ---------- Baum-Welch ----------
+  function stopBw() { cancelAnimationFrame(raf); raf = 0; q('.hm-learn').textContent = 'Learn'; }
+  function learn() {
+    if (raf) { stopBw(); return; } if (!obs.length || !readTyped()) return; const m0 = H.randomModel(H.normalise(M), val('.hm-bs')); bwTrue = H.normalise(M);
+    q('.hm-learn').textContent = 'Stop'; const o = obs.slice(); let cur = m0; const lls: number[] = [], models: H.HMM[] = [];
+    const step = () => { for (let r = 0; r < 3; r++) { const s = H.baumWelchStep(cur, o); lls.push(s.ll); models.push(cur); cur = s.model; } bwRes = { model: cur, lls: [...lls], models: [...models] }; const b = inp('.hm-bi'); b.max = String(models.length - 1); b.value = String(models.length - 1); drawBw();
+      const done = lls.length >= 300 || (lls.length > 8 && Math.abs(lls[lls.length - 1] - lls[lls.length - 2]) < 1e-9); if (done) { models.push(cur); lls.push(H.forward(cur, o).ll); bwRes = { model: cur, lls: [...lls], models: [...models] }; b.max = String(models.length - 1); b.value = b.max; stopBw(); drawBw(); return; } raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+  }
+  function drawBw() {
+    q('.hm-o-bs').textContent = String(val('.hm-bs')); const bi = inp('.hm-bi'), box = q('.hm-learned'), note = q('.hm-bwn'); q('.hm-o-bi').textContent = bi.value;
+    const W = width(cv3), pal = pagePalette(), ctx = setup(cv3, W, bwRes ? 170 : 36); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, 170);
+    if (!bwRes) { ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Press Learn.', 10, 23); box.replaceChildren(); note.hidden = true; return; }
+    const ys = bwRes.lls, lo = Math.min(...ys), hi = Math.max(...ys, H.forward(bwTrue, obs).ll), X0 = 46, X1 = W - 10, Y0 = 14, Y1 = 140, X = (i: number) => X0 + (i / Math.max(1, ys.length - 1)) * (X1 - X0), Y = (v: number) => Y1 - ((v - lo) / Math.max(1e-9, hi - lo)) * (Y1 - Y0);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0); ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(hi.toFixed(0), X0 - 4, Y0 + 9); ctx.fillText(lo.toFixed(0), X0 - 4, Y1); ctx.textAlign = 'center'; ctx.fillText('round', (X0 + X1) / 2, 164);
+    const tl = H.forward(bwTrue, obs).ll; ctx.strokeStyle = pal.accent2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(X0, Y(tl)); ctx.lineTo(X1, Y(tl)); ctx.stroke(); ctx.setLineDash([]); ctx.textAlign = 'left'; ctx.fillStyle = pal.accent2; ctx.fillText('true model', X0 + 4, Y(tl) - 4);
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); ys.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)))); ctx.stroke(); const k = Number(bi.value); ctx.fillStyle = pal.accent; ctx.beginPath(); ctx.arc(X(k), Y(ys[k]), 5, 0, 7); ctx.fill();
+    const mdl = bwRes.models[k], mt = H.matchStates(mdl, bwTrue), T = (M2: number[][], rows: string[], head: string[], perm?: number[]) => `<table><tr><th></th>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r, i) => `<tr><th>${r}</th>${(perm ? M2[perm[i]] : M2[i]).map((v) => `<td>${fmt(v)}</td>`).join('')}</tr>`).join('')}</table>`;
+    box.innerHTML = `<p style="margin:4px 0">Round ${k}: log-likelihood ${ys[k].toFixed(2)}. Learned emissions (rows in the order the learner numbered its states):</p>${T(mdl.B, mdl.states.map((_, i) => 'state ' + (i + 1)), M.symbols)}<p style="margin:8px 0 4px">True emissions:</p>${T(bwTrue.B, M.states, M.symbols)}`;
+    const fin = k === ys.length - 1 && !raf; note.hidden = !(fin && (mt.swapped || ys[k] < tl - Math.max(5, Math.abs(tl) * 0.02)));
+    if (!note.hidden) note.textContent = mt.swapped && ys[k] >= tl - Math.max(5, Math.abs(tl) * 0.02) ? `Label switching: the learner's state ${mt.perm.map((p, i) => `${p + 1}`).join(', ')} match the true states in the order shown above. The fit is as good, but its states are numbered differently from yours.` : `Stuck: the final log-likelihood ${ys[k].toFixed(1)} is well below the true model's ${tl.toFixed(1)}. Baum-Welch only finds a local maximum; try another random start.`;
+  }
+  inp('.hm-bi').addEventListener('input', () => { stopBw(); drawBw(); });
+  inp('.hm-bs').addEventListener('input', () => { stopBw(); bwRes = null; drawBw(); });
+  q('.hm-learn').addEventListener('click', learn);
+  // ---------- events ----------
+  function setPreset(k: string) { M = structuredClone(H.PRESETS[k].model); q<HTMLSelectElement>('.hm-pre').value = k; q('.hm-pn').textContent = H.PRESETS[k].note; renderMats(); stopBw(); bwRes = null; }
+  q('.hm-pre').addEventListener('change', () => { setPreset(q<HTMLSelectElement>('.hm-pre').value); inp('.hm-obs').dataset.sim = ''; simulate(); compute(); drawBw(); });
+  q('.hm-sim').addEventListener('click', () => { stopBw(); bwRes = null; simulate(); compute(); drawBw(); });
+  inp('.hm-t').addEventListener('input', () => { q('.hm-o-t').textContent = String(val('.hm-t')); });
+  inp('.hm-t').addEventListener('change', () => { stopBw(); bwRes = null; simulate(); compute(); drawBw(); });
+  inp('.hm-seed').addEventListener('input', () => { q('.hm-o-s').textContent = String(val('.hm-seed')); stopBw(); bwRes = null; simulate(); compute(); drawBw(); });
+  inp('.hm-obs').addEventListener('input', () => { inp('.hm-obs').dataset.sim = ''; stopBw(); bwRes = null; clearTimeout(timer); timer = window.setTimeout(() => { compute(); drawBw(); }, 150); });
+  inp('.hm-w').addEventListener('input', () => { q('.hm-o-w').textContent = inp('.hm-w').value; draw(); });
+  q('.hm-norm').addEventListener('click', () => { M = H.normalise(M); renderMats(); compute(); });
+  q('.hm-png').addEventListener('click', () => cv.toBlob((b) => { if (b) save(b, 'hidden-markov.png', 'image/png'); }));
+  q('.hm-csv').addEventListener('click', () => { if (!post || !vit) return; const rows: (string | number)[][] = [['step', 'symbol', 'true_state', 'viterbi_state', ...M.states.map((s) => 'P(' + s + ')')]]; post.gamma.forEach((g, t) => rows.push([t + 1, M.symbols[obs[t]], truth ? M.states[truth[t]] : '', M.states[vit!.path[t]], ...g.map((v) => v.toFixed(6))])); save(new Blob([csv(rows)], { type: 'text/csv' }), 'posteriors.csv', 'text/csv'); });
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!; q('.hm-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note; stopBw(); bwRes = null;
+    setPreset(e.pre); if (e.sticky) { M.A = M.A.map((r, i) => r.map((_, j) => (i === j ? 0.9 : 0.1))); M.B = [[0.95, 0.05], [0.1, 0.9]]; renderMats(); }
+    inp('.hm-t').value = String(e.T ?? 40); inp('.hm-seed').value = String(e.seed ?? 1); inp('.hm-bs').value = String(e.bw ?? 1);
+    if (e.typed) { inp('.hm-obs').value = e.typed; inp('.hm-obs').dataset.sim = ''; } else simulate();
+    compute(); drawBw(); if (e.bw) learn();
+  }
+  q('.hm-exs').addEventListener('change', (ev) => applyExample((ev.target as HTMLSelectElement).value));
+  new MutationObserver(() => { draw(); drawBw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { draw(); drawBw(); });
+  applyExample('umbrella');
+</script>

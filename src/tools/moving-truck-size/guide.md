@@ -12,7 +12,7 @@ order: 4281
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [moving-box-calculator, planner, cleaning-schedule-maker]
+related: [moving-box-calculator, planner, cleaning-schedule-maker, moving-checklist]
 sources:
   - "Truck cargo space: U-Haul truck rentals page (uhaul.com/Truck-Rentals, opened and checked 2026-12-08): 10 ft 402 cu ft, 15 ft 764, 20 ft 1,016, 26 ft 1,682. Other companies differ: check the official source for the truck you book."
   - "The cubic feet per room or item and the 15% safety margin are fibub's own rough estimates, all editable on the page. Cubic feet are not weight: check the truck's load limit too."

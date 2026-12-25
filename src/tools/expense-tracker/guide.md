@@ -13,7 +13,7 @@ order: 3597
 icon: wallet
 works: offline
 updated: 2026-12-07
-related: [budget-calculator, subscription-tracker, net-worth, petty-cash-log]
+related: [budget-calculator, subscription-tracker, net-worth, petty-cash-log, daily-delivery-bill]
 sources:
   - "Totals are added in whole cents so sums such as 0.10 + 0.20 come out exactly. The CSV follows RFC 4180 quoting (IETF, checked 2026-12-07). Cells starting with = + - or @ get a leading apostrophe on export so spreadsheets do not run them as formulas."
 flow:

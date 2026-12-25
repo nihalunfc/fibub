@@ -12,7 +12,7 @@ order: 575
 icon: calculator
 works: offline
 updated: 2026-11-09
-related: [big-o-plotter, algorithm-visualiser, uncertainty-calculator, cache-simulator, toy-compiler, sig-fig-checker, scientific-notation-formatter, number-theory-toolkit]
+related: [big-o-plotter, algorithm-visualiser, uncertainty-calculator, cache-simulator, toy-compiler, sig-fig-checker, scientific-notation-formatter, number-theory-toolkit, computing-functions]
 sources:
   - "The IEEE 754 binary16, binary32 and binary64 formats and round-to-nearest, ties-to-even rounding (general computer science)."
   - "Checked against Python for 62 numbers in each format, including overflow, subnormal and halfway cases: bit patterns from numpy and struct, the correctly rounded float of each exact decimal (fractions.Fraction), exact stored values and rounding errors (Fraction), next up and down (np.nextafter), ULP (np.spacing) and the shortest round-trip decimal (numpy's repr)."

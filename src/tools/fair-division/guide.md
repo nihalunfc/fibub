@@ -13,7 +13,7 @@ order: 4105
 icon: scale
 works: offline
 updated: 2026-12-08
-related: [nash-equilibrium-solver, voting-systems, random-team-generator, secret-santa, combinatorics-calculator]
+related: [nash-equilibrium-solver, voting-systems, random-team-generator, secret-santa, combinatorics-calculator, apportionment]
 sources:
   - "Brams, S. J. and Taylor, A. D. (1996), Fair Division: From Cake-Cutting to Dispute Resolution: divide and choose, Selfridge-Conway, adjusted winner."
   - "Steinhaus, H. (1948), The problem of fair division, Econometrica 16: lone divider. Dubins and Spanier (1961): last diminisher / moving knife."

@@ -1,0 +1,153 @@
+---
+// #T2240 Shower cost calculator
+import { HEATERS, DEFAULTS as D } from '../../lib/everyday/shower-cost-calculator';
+---
+<div class="tool-ui scc">
+  <section class="panel">
+    <h3>Your shower</h3>
+    <div class="scc-grid">
+      <label>Flow measured in
+        <select data-k="funit"><option value="l" selected>Litres a minute</option><option value="g">US gallons a minute</option></select>
+      </label>
+      <label>Shower flow <input data-k="flow" inputmode="decimal" value={D.flow} /></label>
+      <label>Minutes a shower <input data-k="minutes" inputmode="decimal" value={D.minutes} /></label>
+      <label>Showers a week (whole home) <input data-k="perWeek" inputmode="decimal" value={D.perWeek} /></label>
+      <label>Water heated by
+        <select data-k="heater">{Object.entries(HEATERS).map(([k, v]) => <option value={k} selected={k === D.heater}>{v.name}</option>)}</select>
+      </label>
+    </div>
+    <details class="scc-more">
+      <summary>Water temperatures and heater efficiency</summary>
+      <div class="scc-grid">
+        <label>Temperatures in
+          <select data-k="tunit"><option value="c" selected>°C</option><option value="f">°F</option></select>
+        </label>
+        <label>Cold water from the mains <input data-k="coldC" inputmode="decimal" value={D.coldC} /></label>
+        <label>Water at the shower head <input data-k="showerC" inputmode="decimal" value={D.showerC} /></label>
+        <label>Heater efficiency (%; heat pump 300 means 3 times) <input data-k="eff" inputmode="decimal" value="90" /></label>
+      </div>
+    </details>
+  </section>
+  <section class="panel">
+    <h3>Your prices (edit them to match your bills)</h3>
+    <div class="scc-grid">
+      <label>Money sign <input data-k="cur" value="$" maxlength="4" /></label>
+      <label>Electricity (per kWh) <input data-k="elec" inputmode="decimal" value={D.elec} /></label>
+      <label>Gas price <input data-k="gas" inputmode="decimal" value={D.gas} /></label>
+      <label>Gas priced
+        <select data-k="gunit"><option value="kwh" selected>per kWh</option><option value="therm">per therm (29.3 kWh)</option></select>
+      </label>
+      <label>Water and sewer price <input data-k="water" inputmode="decimal" value={D.water} /></label>
+      <label>Water priced
+        <select data-k="wunit"><option value="l" selected>per 1,000 litres (m³)</option><option value="g">per 1,000 US gallons</option></select>
+      </label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Compare</h3>
+    <div class="scc-grid">
+      <label>Low-flow head flow (same unit) <input data-k="lowFlow" inputmode="decimal" value={D.lowFlow} /></label>
+      <label>Minutes shorter <input data-k="cut" inputmode="decimal" value={D.cut} /></label>
+    </div>
+  </section>
+  <section class="panel scc-res" aria-live="polite">
+    <p class="scc-big"></p>
+    <p class="scc-sub"></p>
+    <p class="scc-save"></p>
+    <details><summary>Show the working</summary><ol class="scc-work"></ol></details>
+  </section>
+  <div class="scc-btns"><button type="button" class="scc-copy">Copy result</button> <button type="button" class="scc-reset">Reset</button></div>
+  <p class="scc-fine">Heating energy is litres × 4.186 kJ per kg per °C × the temperature rise, then divided by the heater's efficiency (a heat pump gives about 3 units of heat for each unit of electricity). The starting flow (9 L/min), shower length, temperatures, efficiencies and prices are round estimates, not figures for your home: measure your flow with a bucket and a timer and use your bills. Low-flow: WaterSense labelled showerheads use at most 2.0 US gallons (7.6 litres) a minute, 20% below the US federal limit of 2.5 (EPA, checked 2026-12-08); check the official source where you live. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .scc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .scc .panel { padding: 16px; }
+  .scc h3 { font-size: 16px; margin: 0 0 10px; }
+  .scc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .scc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .scc input, .scc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .scc input:focus, .scc select:focus { border-color: var(--accent); outline: none; }
+  .scc-more { margin-top: 12px; }
+  .scc summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+  .scc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .scc-big { font-size: 24px; font-weight: 700; }
+  .scc-fine { color: var(--muted); font-size: 13px; margin: 0; }
+  .scc-work { font-size: 14px; padding-left: 20px; }
+  .scc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { HEATERS, DEFAULTS, calc, L_PER_USGAL, KWH_PER_THERM } from '../../lib/everyday/shower-cost-calculator';
+  import type { HeaterId, In } from '../../lib/everyday/shower-cost-calculator';
+  const root = document.querySelector('.scc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const r2 = (v: number) => String(Math.round(v * 100) / 100);
+  const r1 = (v: number) => String(Math.round(v * 10) / 10);
+  let funit = 'l', tunit = 'c';
+  let last = '';
+  const run = () => {
+    const cur = el('cur').value;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const n0 = (v: number) => Math.round(v).toLocaleString('en-US');
+    const clear = (msg: string) => { q('scc-big').textContent = msg; q('scc-sub').textContent = ''; q('scc-save').textContent = ''; q('scc-work').innerHTML = ''; last = ''; };
+    const v = (k: string) => num(el(k).value);
+    const names: [string, string, boolean][] = [['flow', 'Shower flow', false], ['minutes', 'Minutes a shower', false], ['perWeek', 'Showers a week', false], ['eff', 'Heater efficiency', false], ['elec', 'Electricity price', true], ['gas', 'Gas price', true], ['water', 'Water price', true], ['lowFlow', 'Low-flow head flow', true], ['cut', 'Minutes shorter', true]];
+    for (const [k, n, zeroOk] of names) { const x = v(k); if (!Number.isFinite(x) || x < 0 || (!zeroOk && x === 0)) return clear(`${n}: type a number${zeroOk ? ' (0 or more)' : ' more than 0'}.`); }
+    const toC = (x: number) => (tunit === 'f' ? ((x - 32) * 5) / 9 : x);
+    const cold = toC(v('coldC')), hot = toC(v('showerC'));
+    if (!Number.isFinite(cold) || !Number.isFinite(hot)) return clear('Temperatures: type a number.');
+    if (hot <= cold) return clear('The shower water must be warmer than the cold water (open "Water temperatures").');
+    if (hot > 60) return clear('Shower water above 60 °C (140 °F) scalds: check the temperature.');
+    const fl = (x: number) => (funit === 'g' ? x * L_PER_USGAL : x);
+    if (fl(v('flow')) > 40) return clear('Shower flow: over 40 litres (10.5 gallons) a minute is more than a shower gives; check the unit.');
+    if (v('minutes') > 240 || v('perWeek') > 500) return clear('Minutes or showers a week look too big: check the numbers.');
+    const gasKwh = el('gunit').value === 'therm' ? v('gas') / KWH_PER_THERM : v('gas');
+    const waterL = el('wunit').value === 'g' ? v('water') / L_PER_USGAL : v('water');
+    const i: In = { ...DEFAULTS, flow: fl(v('flow')), minutes: v('minutes'), perWeek: v('perWeek'), coldC: cold, showerC: hot, heater: el('heater').value as HeaterId, eff: v('eff') / 100, elec: v('elec'), gas: gasKwh, water: waterL, lowFlow: fl(v('lowFlow')), cut: v('cut') };
+    const r = calc(i), s = r.shower;
+    const fuel = HEATERS[i.heater].fuel === 'gas' ? 'gas' : 'electricity';
+    const lit = (x: number) => `${n0(x)} litres (${n0(x / L_PER_USGAL)} US gal)`;
+    q('scc-big').textContent = `${m(s.total)} a shower`;
+    q('scc-sub').textContent = `${lit(s.litres)} and ${r2(s.fuelKwh)} kWh of ${fuel}: ${m(s.energy)} to heat it and ${m(s.water)} for the water. ${m(r.week)} a week and ${m(r.year)} a year at ${i.perWeek} showers a week.`;
+    const low = i.lowFlow < i.flow ? `A low-flow head saves ${m(r.lowSave)} a year.` : 'Your head already flows at or below the low-flow figure.';
+    q('scc-save').textContent = `${low} ${i.cut > 0 ? `${r1(i.cut)} minutes shorter saves ${m(r.shortSave)} a year.` : ''} Both: ${m(r.bothSave)} and ${n0(r.bothLitres)} litres a year.`.replace(/\s+/g, ' ');
+    const w = q('scc-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    add(`Water: ${r2(i.flow)} L/min × ${i.minutes} min = ${r1(s.litres)} litres.`);
+    add(`Heat: ${r1(s.litres)} × 4.186 × (${r1(hot)} − ${r1(cold)} °C) ÷ 3,600 = ${r2(s.heatKwh)} kWh.`);
+    add(`${fuel === 'gas' ? 'Gas' : 'Electricity'} used: ${r2(s.heatKwh)} ÷ ${r2(i.eff)} = ${r2(s.fuelKwh)} kWh × ${r2(fuel === 'gas' ? i.gas : i.elec)} = ${m(s.energy)}.`);
+    add(`Water bill: ${r1(s.litres)} ÷ 1,000 × ${r2(i.water)} = ${m(s.water)}.`);
+    add(`Year: ${m(s.total)} × ${i.perWeek} × 52 weeks = ${m(r.year)} (${n0(r.litresYear)} litres, ${n0(r.kwhYear)} kWh).`);
+    last = `Shower cost: ${m(s.total)} a shower (${lit(s.litres)}, ${r2(s.fuelKwh)} kWh), ${m(r.year)} a year. ${q('scc-save').textContent}`;
+  };
+  el('heater').addEventListener('change', () => { el('eff').value = String(Math.round(HEATERS[el('heater').value as HeaterId].eff * 100)); });
+  el('funit').addEventListener('change', () => {
+    const nu = el('funit').value; if (nu === funit) return;
+    for (const k of ['flow', 'lowFlow']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = r1(nu === 'g' ? x / L_PER_USGAL : x * L_PER_USGAL); }
+    funit = nu;
+  });
+  el('tunit').addEventListener('change', () => {
+    const nu = el('tunit').value; if (nu === tunit) return;
+    for (const k of ['coldC', 'showerC']) { const x = num(el(k).value); if (Number.isFinite(x)) el(k).value = String(Math.round(nu === 'f' ? x * 9 / 5 + 32 : (x - 32) * 5 / 9)); }
+    tunit = nu;
+  });
+  root.addEventListener('input', run);
+  root.addEventListener('change', run);
+  q('scc-reset').addEventListener('click', () => {
+    const d = DEFAULTS;
+    const set: Record<string, string | number> = { funit: 'l', flow: d.flow, minutes: d.minutes, perWeek: d.perWeek, heater: d.heater, tunit: 'c', coldC: d.coldC, showerC: d.showerC, eff: 90, cur: '$', elec: d.elec, gas: d.gas, gunit: 'kwh', water: d.water, wunit: 'l', lowFlow: d.lowFlow, cut: d.cut };
+    for (const k in set) el(k).value = String(set[k]);
+    funit = 'l'; tunit = 'c';
+    run();
+  });
+  const copyBtn = q('scc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  run();
+</script>

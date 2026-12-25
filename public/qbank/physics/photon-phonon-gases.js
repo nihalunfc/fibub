@@ -247,13 +247,13 @@ export default {
       verify: (p) => (p.which === 'frequency' ? 2.8214 * C.kB * p.T / C.h / 1e12 : C.h * C.c / (4.9651 * C.kB * p.T) * 1e6) },
     { id: 'phgas-g04', type: 'nat', level: 3, exams: ['gate', 'net'], sub: 'adiabatic',
       make(r) {
-        const k = choose(r, [2, 8, 10, 27, 64, 1000]), T1 = choose(r, [300, 1000, 3000]), q = choose(r, ['temperature', 'pressure ratio']), grow = r() < 0.5;
-        const T2 = T1 * (grow ? k : 1 / k) ** (-1 / 3), v = q === 'temperature' ? T2 : (T2 / T1) ** 4;
-        return { q: `Blackbody radiation at $${T1}$ K is ${grow ? 'expanded' : 'compressed'} slowly and adiabatically so its volume ${grow ? 'grows' : 'shrinks'} by a factor of ${k}. ${q === 'temperature' ? 'The final temperature is ______ K.' : 'The ratio $P_{\\rm final}/P_{\\rm initial}$ is ______.'}`,
-          answer: sig(v, 4), tol: sig(v * 0.01, 2), k, T1, q, grow,
-          sol: `$S = \\tfrac43aVT^3$ fixed, so $T \\propto V^{-1/3}$: $T_2 = ${T1}\\times${grow ? `${k}^{-1/3}` : `${k}^{1/3}`} = ${sig(T2, 4)}$ K.${q === 'temperature' ? '' : ` $P \\propto T^4$, so the ratio is $${sig(v, 4)}$ (i.e. $PV^{4/3}$ is constant).`}` };
+        const k = choose(r, [2, 8, 10, 27, 64, 1000]), T1 = choose(r, [300, 1000, 3000]), ask = choose(r, ['temperature', 'pressure ratio']), grow = r() < 0.5;
+        const T2 = T1 * (grow ? k : 1 / k) ** (-1 / 3), v = ask === 'temperature' ? T2 : (T2 / T1) ** 4;
+        return { q: `Blackbody radiation at $${T1}$ K is ${grow ? 'expanded' : 'compressed'} slowly and adiabatically so its volume ${grow ? 'grows' : 'shrinks'} by a factor of ${k}. ${ask === 'temperature' ? 'The final temperature is ______ K.' : 'The ratio $P_{\\rm final}/P_{\\rm initial}$ is ______.'}`,
+          answer: sig(v, 4), tol: sig(v * 0.01, 2), k, T1, ask, grow,
+          sol: `$S = \\tfrac43aVT^3$ fixed, so $T \\propto V^{-1/3}$: $T_2 = ${T1}\\times${grow ? `${k}^{-1/3}` : `${k}^{1/3}`} = ${sig(T2, 4)}$ K.${ask === 'temperature' ? '' : ` $P \\propto T^4$, so the ratio is $${sig(v, 4)}$ (i.e. $PV^{4/3}$ is constant).`}` };
       },
-      verify: (p) => { const T2 = p.T1 * (p.grow ? p.k : 1 / p.k) ** (-1 / 3); return p.q === 'temperature' ? T2 : (T2 / p.T1) ** 4; } },
+      verify: (p) => { const T2 = p.T1 * (p.grow ? p.k : 1 / p.k) ** (-1 / 3); return p.ask === 'temperature' ? T2 : (T2 / p.T1) ** 4; } },
     { id: 'phgas-g05', type: 'nat', level: 3, exams: ['gate', 'net'], sub: 'Planck law',
       make(r) {
         const x1 = choose(r, [0.5, 1, 2, 2.821]), x2 = choose(r, [3, 4, 5, 8]);

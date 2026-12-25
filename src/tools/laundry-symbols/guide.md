@@ -12,7 +12,7 @@ order: 4285
 icon: search
 works: offline
 updated: 2026-12-08
-related: [cleaning-schedule-maker, moving-box-calculator]
+related: [cleaning-schedule-maker, moving-box-calculator, stain-removal-guide]
 sources:
   - "System: ISO 3758 textile care labelling (five basic symbols: wash tub, triangle, square, iron, circle) as used by GINETEX in Europe. Described from memory in fibub's own words and not re-opened on 2026-12-08; editions differ, so check the official source and the label on your garment."
   - "GINETEX care-labelling symbols are registered marks. The drawings on this page are fibub's own simple line art and are not copies of the official artwork."

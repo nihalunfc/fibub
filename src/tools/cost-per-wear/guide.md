@@ -14,7 +14,7 @@ order: 4146
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [unit-price, cost-per-use-calculator, car-depreciation, percentage-calculator]
+related: [unit-price, cost-per-use-calculator, car-depreciation, percentage-calculator, capsule-wardrobe-planner]
 sources:
   - "Plain arithmetic: net cost = price + care costs - resale value; cost per wear = net cost divided by the number of wears. Wears, resale and care are your own estimates; there are no outside rates."
 flow:

@@ -1,0 +1,158 @@
+---
+// #T2244 Emergency kit builder
+import { GUIDES } from '../../lib/everyday/emergency-kit-builder';
+const regions = Object.entries(GUIDES).map(([id, g]) => ({ id, name: g.name }));
+---
+<div class="tool-ui ek">
+  <section class="panel">
+    <h3>Your household</h3>
+    <div class="ek-grid">
+      <label>Guidance to follow <select data-k="region">{regions.map((r) => <option value={r.id}>{r.name}</option>)}</select></label>
+      <label>Days to cover <input data-k="days" inputmode="numeric" value="3" /></label>
+      <label>Adults <input data-k="adults" inputmode="numeric" value="2" /></label>
+      <label>Children <input data-k="children" inputmode="numeric" value="1" /></label>
+      <label>Babies (in nappies) <input data-k="infants" inputmode="numeric" value="0" /></label>
+      <label>Pets (dogs, cats) <input data-k="pets" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ek-rule"></p>
+    <details class="ek-more">
+      <summary>Change the amounts</summary>
+      <div class="ek-grid">
+        <label>Water per person per day (litres) <input data-k="lpp" inputmode="decimal" value="4" /></label>
+        <label>Water per pet per day (litres, estimate) <input data-k="lpet" inputmode="decimal" value="1" /></label>
+        <label>Nappies per baby per day (estimate) <input data-k="nappies" inputmode="decimal" value="8" /></label>
+      </div>
+      <p class="ek-note">The water per person comes from the guidance you picked. Pet water and nappies are fibub's estimates: a big dog drinks more than a cat, and a newborn uses more nappies than a toddler. Change them to fit.</p>
+    </details>
+  </section>
+  <section class="panel ek-res" aria-live="polite">
+    <p class="ek-big"></p>
+    <p class="ek-mean"></p>
+    <p class="ek-work"></p>
+    <button type="button" class="ek-copy">Copy result</button>
+  </section>
+  <section class="panel ek-sheet">
+    <h3 class="ek-title">Kit checklist</h3>
+    <p class="ek-src"></p>
+    <div class="ek-list"></div>
+    <p class="ek-prog"></p>
+    <div class="ek-btns ek-noprint">
+      <button type="button" class="ek-print">Print checklist</button>
+      <button type="button" class="ek-copylist">Copy list as text</button>
+    </div>
+  </section>
+  <section class="panel ek-noprint">
+    <label class="ek-chk"><input type="checkbox" data-k="keep" /> Keep my household and ticks on this device for next time. They are saved only in this browser and never sent anywhere.</label>
+    <button type="button" class="ek-clear">Clear saved list</button>
+  </section>
+  <p class="ek-fine">Replace food, water, batteries and medicines before they expire (Canada's guidance says at least once a year). This list follows public guidance but is not official advice for your area: check the official source and your local emergency service.</p>
+</div>
+
+<style is:inline>
+  .ek { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ek .panel { padding: 16px; }
+  .ek h3 { font-size: 16px; margin: 0 0 10px; }
+  .ek-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .ek label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ek input:not([type=checkbox]), .ek select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ek input:focus, .ek select:focus { border-color: var(--accent); outline: none; }
+  .ek-more { margin-top: 12px; }
+  .ek-more summary { cursor: pointer; color: var(--accent); margin-bottom: 10px; min-height: 32px; }
+  .ek-note, .ek-rule, .ek-src, .ek-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ek-big { font-size: 22px; font-weight: 700; margin: 0 0 6px; }
+  .ek-mean { margin: 0 0 8px; }
+  .ek-work { color: var(--muted); font-size: 14px; }
+  .ek-list h4 { margin: 12px 0 4px; font-size: 14px; }
+  .ek-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .ek-list li label { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 15px; }
+  .ek-list li input { width: 22px; height: 22px; flex: none; }
+  .ek-list li .q { font-weight: 600; }
+  .ek-list li.done span { color: var(--muted); text-decoration: line-through; }
+  .ek-prog { font-size: 14px; margin: 10px 0; }
+  .ek-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ek .ek-chk { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; color: var(--ink); }
+  .ek button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+  .ek button:hover { border-color: var(--accent); }
+  @media print {
+    body * { visibility: hidden; }
+    .ek-sheet, .ek-sheet * { visibility: visible; }
+    .ek-sheet { position: absolute; left: 0; top: 0; width: 100%; }
+    .ek-noprint { display: none !important; }
+  }
+</style>
+
+<script>
+  import { GUIDES, totals, problem, checklist, listText, round1 } from '../../lib/everyday/emergency-kit-builder';
+  import type { Household, Region, KitItem } from '../../lib/everyday/emergency-kit-builder';
+  const KEY = 'fibub-emergency-kit-v1';
+  const root = document.querySelector('.ek') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const FIELDS = ['region', 'days', 'adults', 'children', 'infants', 'pets', 'lpp', 'lpet', 'nappies'];
+  let ticks: Record<string, boolean> = {};
+  let items: KitItem[] = [];
+  let lastResult = '', lastList = '';
+  const num = (k: string) => { const v = el(k).value.trim(); return v === '' ? NaN : Number(v.replace(',', '.')); };
+
+  const read = (): Household => ({ adults: num('adults'), children: num('children'), infants: num('infants'), pets: num('pets'), days: num('days'), litresPerPerson: num('lpp'), litresPerPet: num('lpet'), nappiesPerDay: num('nappies') });
+  const save = () => {
+    try {
+      if (el('keep').checked) { const v: any = {}; for (const f of FIELDS) v[f] = el(f).value; localStorage.setItem(KEY, JSON.stringify({ v, ticks })); }
+      else localStorage.removeItem(KEY);
+    } catch { /* storage blocked: nothing kept */ }
+  };
+  const progress = () => { const done = items.filter((i) => ticks[i.name]).length; q('ek-prog').textContent = `${done} of ${items.length} packed.`; };
+  const run = () => {
+    const region = el('region').value as Region, g = GUIDES[region];
+    q('ek-rule').textContent = `${g.name}: ${g.rule}. Check the official source.`;
+    const h = read(), big = q('ek-big');
+    const p = problem(h);
+    lastResult = ''; lastList = '';
+    if (p) { big.textContent = p; q('ek-mean').textContent = ''; q('ek-work').textContent = ''; q('ek-list').innerHTML = ''; q('ek-prog').textContent = ''; return; }
+    const t = totals(h);
+    big.textContent = `${round1(t.water)} litres of water and ${t.meals} meals`;
+    q('ek-mean').textContent = `Enough for ${t.people} ${t.people === 1 ? 'person' : 'people'}${h.pets ? ` and ${h.pets} pet${h.pets > 1 ? 's' : ''}` : ''} for ${h.days} day${h.days > 1 ? 's' : ''} (${h.days * 24} hours). That is about ${round1(t.gallons)} US gallons, or ${Math.ceil(t.water / 1.5)} bottles of 1.5 L.`;
+    q('ek-work').textContent = `Working: ${t.people} people × ${round1(h.litresPerPerson)} L × ${h.days} days = ${round1(t.waterPeople)} L${h.pets ? ` + ${h.pets} pets × ${h.litresPerPet} L × ${h.days} days = ${round1(t.waterPets)} L` : ''}. Meals: ${h.adults + h.children} people (babies not counted) × ${h.days} days × 3 meals = ${t.meals}.${h.infants ? ` Nappies: ${h.infants} × ${h.days} days × ${h.nappiesPerDay} = ${t.nappies}.` : ''}`;
+    items = checklist(h, t);
+    const box = q('ek-list'); box.innerHTML = ''; let ul: HTMLElement | null = null, grp = '';
+    for (const it of items) {
+      if (it.group !== grp) { grp = it.group; const h4 = document.createElement('h4'); h4.textContent = grp; box.appendChild(h4); ul = document.createElement('ul'); box.appendChild(ul); }
+      const li = document.createElement('li'); if (ticks[it.name]) li.className = 'done';
+      li.innerHTML = '<label><input type="checkbox" /><span></span></label>';
+      const cb = li.querySelector('input') as HTMLInputElement, sp = li.querySelector('span') as HTMLElement;
+      cb.checked = !!ticks[it.name];
+      sp.textContent = it.name + (it.qty ? ': ' : '');
+      if (it.qty) { const b = document.createElement('b'); b.className = 'q'; b.textContent = it.qty; sp.appendChild(b); }
+      cb.addEventListener('change', (e) => { e.stopPropagation(); ticks[it.name] = cb.checked; li.classList.toggle('done', cb.checked); progress(); save(); });
+      ul!.appendChild(li);
+    }
+    q('ek-src').textContent = `Items named in public guidance from Canada (Get Prepared), the US (Ready.gov) and the UK (Be Ready), with your amounts filled in. Amounts follow: ${g.source}, checked 2026-12-08.`;
+    q('ek-title').textContent = `Kit checklist: ${t.people} ${t.people === 1 ? 'person' : 'people'}, ${h.days} days`;
+    progress();
+    lastResult = `${big.textContent} for ${q('ek-mean').textContent}`;
+    lastList = listText(h, t, items, region);
+    save();
+  };
+  el('region').addEventListener('change', () => { el('lpp').value = String(Math.round(GUIDES[el('region').value as Region].litres * 1000) / 1000); run(); });
+  for (const f of FIELDS) if (f !== 'region') el(f).addEventListener('input', run);
+  el('keep').addEventListener('change', save);
+  q('ek-print').addEventListener('click', () => window.print());
+  const copy = async (btn: HTMLButtonElement, text: string, label: string) => {
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { btn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { btn.textContent = label; }, 1500);
+  };
+  q('ek-copy').addEventListener('click', () => copy(q('ek-copy') as HTMLButtonElement, lastResult, 'Copy result'));
+  q('ek-copylist').addEventListener('click', () => copy(q('ek-copylist') as HTMLButtonElement, lastList, 'Copy list as text'));
+  q('ek-clear').addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+    el('keep').checked = false; ticks = {};
+    const d: Record<string, string> = { region: 'ca', days: '3', adults: '2', children: '1', infants: '0', pets: '0', lpp: '4', lpet: '1', nappies: '8' };
+    for (const f of FIELDS) el(f).value = d[f];
+    run();
+  });
+  let kept: any = null;
+  try { kept = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { kept = null; }
+  if (kept && kept.v) { el('keep').checked = true; for (const f of FIELDS) if (kept.v[f] != null) el(f).value = kept.v[f]; ticks = kept.ticks ?? {}; }
+  run();
+</script>

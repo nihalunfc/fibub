@@ -12,7 +12,7 @@ order: 4495
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [fertiliser-blend-calculator, solution-calculator, plant-spacing-calculator, aquarium-calculator]
+related: [fertiliser-blend-calculator, solution-calculator, plant-spacing-calculator, aquarium-calculator, grow-light-calculator]
 sources:
   - "EC to ppm uses the three common meter factors: 500 (NaCl scale), 640 (KCl scale) and 700 (442 scale). ppm = EC in mS/cm x factor. Standard conversions, widely published by meter makers; not re-opened on 2026-12-08, so check your meter's manual."
   - "Dose and dilution are fibub's own arithmetic: mL per litre = (target EC - water EC) / EC rise per 1 mL per litre; water to add = V x (EC now - target) / (target - water EC). The EC rise (default 0.5) is an editable example, not a standard: measure yours or read the nutrient label."
