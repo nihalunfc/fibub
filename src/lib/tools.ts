@@ -7,7 +7,15 @@ export type Tool = CollectionEntry<'tools'>;
 const components = import.meta.glob('../tools/*/Tool.astro', { eager: true }) as Record<string, { default: any }>;
 export const toolComponent = (id: string) => components[`../tools/${id}/Tool.astro`]?.default;
 
-export async function allTools() {
+// Every page's header asks for this list, so a real build works it out once and hands out copies. (Until
+// 2026-12-25 it was read, checked and sorted again for each of 7,000 pages.) The dev server reads it fresh.
+let once: Promise<Tool[]> | null = null;
+export async function allTools(): Promise<Tool[]> {
+  if (!import.meta.env.PROD) return loadTools();
+  return [...(await (once ??= loadTools()))];
+}
+
+async function loadTools() {
   const tools = await getCollection('tools');
   const ids = new Set(tools.map((t) => t.id));
   const nums = new Map<number, string>();
