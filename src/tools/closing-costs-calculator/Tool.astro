@@ -1,0 +1,110 @@
+---
+// #T2202 Closing costs calculator
+---
+<div class="tool-ui ccc">
+  <section class="panel">
+    <h3>The purchase</h3>
+    <div class="ccc-grid">
+      <label>Country
+        <select data-k="country"><option value="ca">Canada</option><option value="us">United States</option><option value="uk">United Kingdom</option></select>
+      </label>
+      <label>Home price <input data-k="price" inputmode="decimal" value="500000" /></label>
+      <label>Down payment (% of price) <input data-k="down" inputmode="decimal" value="20" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Closing costs (every line is an editable estimate)</h3>
+    <div class="ccc-items"></div>
+    <p class="ccc-taxlink"></p>
+  </section>
+  <section class="panel ccc-res" aria-live="polite">
+    <p class="ccc-big"></p>
+    <p class="ccc-sub"></p>
+    <p class="ccc-say"></p>
+    <details><summary>Show the working</summary><ol class="ccc-work"></ol></details>
+  </section>
+  <div class="ccc-btns"><button type="button" class="ccc-copy">Copy result</button> <button type="button" class="ccc-reset">Reset</button></div>
+  <p class="ccc-fine">Every starting figure is a round, typical estimate by fibub for a mid-priced home, not an official fee or a quote. Fees depend on your province, state or county, lender, lawyer and the home, so replace each one with the figure in your quote or the official source (your lender's loan estimate, your lawyer or solicitor, your government's tax page). Last looked at 2026-12-08. Nothing you type leaves this device.</p>
+</div>
+
+<style is:inline>
+  .ccc { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ccc .panel { padding: 16px; }
+  .ccc h3 { font-size: 16px; margin: 0 0 10px; }
+  .ccc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+  .ccc-items { display: grid; gap: 12px; }
+  .ccc label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ccc input, .ccc select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ccc input:focus, .ccc select:focus { border-color: var(--accent); outline: none; }
+  .ccc-item small { color: var(--muted); font-size: 12px; }
+  .ccc-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .ccc-big { font-size: 24px; font-weight: 700; }
+  .ccc-say, .ccc-fine { color: var(--muted); font-size: 13px; }
+  .ccc-fine, .ccc-taxlink { margin: 8px 0 0; }
+  .ccc-work { font-size: 14px; padding-left: 20px; }
+  .ccc button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+</style>
+
+<script>
+  import { COUNTRIES, calc } from '../../lib/everyday/closing-costs-calculator';
+  import type { Country } from '../../lib/everyday/closing-costs-calculator';
+  const root = document.querySelector('.ccc') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const q = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  let last = '';
+  const build = () => {
+    const c = COUNTRIES[el('country').value as Country];
+    const box = q('ccc-items'); box.innerHTML = '';
+    for (const it of c.items) {
+      const l = document.createElement('label'); l.className = 'ccc-item';
+      const t = document.createElement('span'); t.textContent = `${it.label} (${it.kind === 'fixed' ? c.cur : '% of ' + (it.kind === 'pctLoan' ? 'the loan' : 'the price')})`;
+      const i = document.createElement('input'); i.setAttribute('inputmode', 'decimal'); i.dataset.i = it.id; i.value = String(it.value);
+      const s = document.createElement('small'); s.textContent = it.hint;
+      l.append(t, i, s); box.appendChild(l);
+    }
+    const tl = q('ccc-taxlink');
+    tl.innerHTML = '';
+    const a = document.createElement('a');
+    const co = el('country').value;
+    if (co === 'ca') { a.href = '/money/land-transfer-tax-calculator/'; a.textContent = 'Work out your land transfer tax, then type it in as a percent of the price'; }
+    else if (co === 'uk') { a.href = '/money/stamp-duty-calculator/'; a.textContent = 'Work out your stamp duty, then type it in as a percent of the price'; }
+    else { a.href = '/money/mortgage-calculator/'; a.textContent = 'See the monthly payment for this loan in the mortgage calculator'; }
+    tl.appendChild(a);
+  };
+  const run = () => {
+    const country = el('country').value as Country;
+    const cur = COUNTRIES[country].cur;
+    const m = (v: number) => cur + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    const clear = (msg: string) => { q('ccc-big').textContent = ''; q('ccc-sub').textContent = ''; q('ccc-say').textContent = msg; q('ccc-work').innerHTML = ''; last = ''; };
+    const price = num(el('price').value), down = num(el('down').value);
+    if (!(price > 0) || price > 1e9) return clear('Type the home price (a number more than 0).');
+    if (!Number.isFinite(down) || down < 0 || down > 100) return clear('Type the down payment as a percent from 0 to 100.');
+    const vals: Record<string, number> = {};
+    for (const inp of Array.from(root.querySelectorAll('.ccc-items input')) as HTMLInputElement[]) {
+      const v = num(inp.value);
+      if (!Number.isFinite(v) || v < 0) return clear('Every closing cost needs a number, 0 or more.');
+      vals[inp.dataset.i!] = v;
+    }
+    const o = calc(country, price, down, vals);
+    q('ccc-big').textContent = `Cash to close: ${m(o.cash)}`;
+    q('ccc-sub').textContent = `Down payment ${m(o.down)} plus closing costs ${m(o.closing)} (${o.closingPct.toFixed(2)}% of the price). Loan: ${m(o.loan)}.`;
+    q('ccc-say').textContent = 'Keep a little extra for moving and repairs. These are estimates: ask your lender and lawyer for the real figures.';
+    const w = q('ccc-work'); w.innerHTML = '';
+    const add = (t: string) => { const li = document.createElement('li'); li.textContent = t; w.appendChild(li); };
+    add(`Down payment: ${m(price)} × ${down}% = ${m(o.down)}.`);
+    for (const l of o.lines) add(`${l.label}: ${m(l.amount)} (${l.how}).`);
+    add(`Closing costs added up: ${m(o.closing)}. Cash to close = ${m(o.down)} + ${m(o.closing)} = ${m(o.cash)}.`);
+    last = `Closing costs estimate: ${m(o.closing)} (${o.closingPct.toFixed(2)}% of ${m(price)}). Cash to close with ${down}% down: ${m(o.cash)}.`;
+  };
+  el('country').addEventListener('change', () => { build(); run(); });
+  root.addEventListener('input', run);
+  q('ccc-reset').addEventListener('click', () => { el('country').value = 'ca'; el('price').value = '500000'; el('down').value = '20'; build(); run(); });
+  const copyBtn = q('ccc-copy') as HTMLButtonElement;
+  copyBtn.addEventListener('click', async () => {
+    if (!last) return;
+    try { await navigator.clipboard.writeText(last); copyBtn.textContent = 'Copied'; } catch { copyBtn.textContent = 'Copy not allowed here'; }
+    setTimeout(() => { copyBtn.textContent = 'Copy result'; }, 1500);
+  });
+  build(); run();
+</script>

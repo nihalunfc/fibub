@@ -1,0 +1,111 @@
+---
+// #T2199 Cooking timeline
+---
+<div class="tool-ui ctp">
+  <section class="panel">
+    <h3>When do you eat?</h3>
+    <div class="ctp-row">
+      <label>Serving time <input class="ctp-serve" type="time" value="18:30" /></label>
+      <label>Oven clash if temperatures differ by more than (°) <input class="ctp-tol" inputmode="decimal" value="15" /></label>
+    </div>
+  </section>
+  <section class="panel">
+    <h3>Your dishes</h3>
+    <div class="ctp-dishes"></div>
+    <div class="ctp-btns"><button type="button" class="ctp-add">Add a dish</button></div>
+    <p class="ctp-small">Prep is the work before cooking. Rest is the time a dish sits after cooking (a roast under foil, a cake cooling). Tick "in the oven" for oven dishes and type the oven temperature in the same unit for all of them.</p>
+  </section>
+  <section class="panel ctp-res" aria-live="polite">
+    <p class="ctp-big ctp-head"></p>
+    <ol class="ctp-steps"></ol>
+    <p class="ctp-warn"></p>
+    <div class="ctp-btns"><button type="button" class="ctp-copy">Copy plan</button><button type="button" class="ctp-print">Print</button><span class="ctp-ok" aria-live="polite"></span></div>
+  </section>
+  <section class="panel">
+    <label class="ctp-ck"><input type="checkbox" class="ctp-keep" /> Keep this plan in this browser for next time</label>
+    <p class="ctp-small">Off by default. When ticked, your dishes and serving time are saved on this device only (never sent anywhere) so they are here on your next visit.</p>
+    <div class="ctp-btns"><button type="button" class="ctp-clear">Clear saved plan</button></div>
+  </section>
+  <p class="ctp-fine">Plain arithmetic: each dish is counted back from the serving time. Times before midnight say "day before". Nothing you type leaves this page unless you tick the box above, and then it stays in your browser.</p>
+</div>
+
+<style is:inline>
+  .ctp { display: grid; gap: 14px; margin-bottom: 32px; }
+  .ctp .panel { padding: 16px; }
+  .ctp h3 { font-size: 16px; margin: 0 0 10px; }
+  .ctp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .ctp label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .ctp .ctp-ck, .ctp .ctp-oven { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .ctp input:not([type="checkbox"]) { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .ctp input:focus { border-color: var(--accent); outline: none; }
+  .ctp-dish { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: grid; gap: 10px; }
+  .ctp-dish .ctp-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 120px), 1fr)); }
+  .ctp-res p, .ctp-steps li { overflow-wrap: anywhere; }
+  .ctp-big { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+  .ctp-steps { margin: 6px 0; padding-left: 20px; }
+  .ctp-steps li { margin: 3px 0; }
+  .ctp-steps li b { font-variant-numeric: tabular-nums; }
+  .ctp-warn { color: #b3261e; font-size: 14px; margin: 8px 0 0; }
+  html[data-theme=dark] .ctp-warn { color: #ff8a80; }
+  .ctp-small, .ctp-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .ctp button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; margin-right: 8px; }
+  .ctp .ctp-add, .ctp .ctp-copy { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .ctp-ok { font-size: 13px; color: var(--muted); }
+  @media print { .ctp .panel:not(.ctp-res), .ctp-btns, .ctp-fine { display: none; } }
+</style>
+
+<script>
+  import { plan, clock, hm, type Dish } from '../../lib/everyday/cooking-timeline-planner';
+  const KEY = 'fibub-cooking-plan-v1';
+  const root = document.querySelector('.ctp') as HTMLElement;
+  const q = (s: string) => root.querySelector(s) as HTMLInputElement;
+  const box = q('.ctp-dishes');
+  const num = (s: string) => (s.trim() === '' ? 0 : Number(s));
+  let text = '';
+  const addDish = (d: { name: string; prep: number; cook: number; rest: number; oven: boolean; temp: number }) => {
+    const w = document.createElement('div'); w.className = 'ctp-dish';
+    w.innerHTML = `<label>Dish name <input data-f="name" /></label>
+      <div class="ctp-row"><label>Prep (min) <input data-f="prep" inputmode="numeric" /></label><label>Cook (min) <input data-f="cook" inputmode="numeric" /></label><label>Rest (min) <input data-f="rest" inputmode="numeric" /></label><label>Oven temp <input data-f="temp" inputmode="numeric" /></label></div>
+      <label class="ctp-oven"><input type="checkbox" data-f="oven" /> In the oven</label>
+      <div class="ctp-btns"><button type="button" class="ctp-rm">Remove dish</button></div>`;
+    const f = (k: string) => w.querySelector(`[data-f="${k}"]`) as HTMLInputElement;
+    f('name').value = d.name; f('prep').value = String(d.prep); f('cook').value = String(d.cook); f('rest').value = String(d.rest); f('temp').value = d.temp ? String(d.temp) : ''; f('oven').checked = d.oven;
+    w.addEventListener('input', calc); w.addEventListener('change', calc);
+    (w.querySelector('.ctp-rm') as HTMLElement).addEventListener('click', () => { w.remove(); calc(); });
+    box.append(w);
+  };
+  const read = (): Dish[] => [...box.querySelectorAll('.ctp-dish')].map((w) => {
+    const f = (k: string) => w.querySelector(`[data-f="${k}"]`) as HTMLInputElement;
+    return { name: f('name').value, prep: num(f('prep').value), cook: num(f('cook').value), rest: num(f('rest').value), oven: f('oven').checked, temp: num(f('temp').value) };
+  });
+  const serveMin = () => { const [h, m] = q('.ctp-serve').value.split(':').map(Number); return h * 60 + m; };
+  function calc() {
+    const head = q('.ctp-head'), ol = q('.ctp-steps'), warn = q('.ctp-warn');
+    ol.innerHTML = ''; warn.textContent = ''; text = '';
+    const dishes = read();
+    const p = plan(dishes, serveMin(), num(q('.ctp-tol').value));
+    if (!p.ok) head.textContent = p.msg;
+    else {
+      head.textContent = `Start at ${clock(p.start)} (${hm(p.total)} before you eat)`;
+      for (const s of p.steps) { const li = document.createElement('li'); li.innerHTML = `<b></b> <span></span>`; (li.firstChild as HTMLElement).textContent = clock(s.at); (li.lastChild as HTMLElement).textContent = `${s.dish}: ${s.what}`; ol.append(li); }
+      warn.textContent = p.clashes.map((c) => `Oven clash: ${c.a} (${c.tempA || '?'}°) and ${c.b} (${c.tempB || '?'}°) both need the oven from ${clock(c.from)} to ${clock(c.to)} at different temperatures. Change the temperature, split the times or use another oven, grill or air fryer.`).join(' ');
+      text = `${head.textContent}\n` + p.steps.map((s) => `${clock(s.at)}  ${s.dish}: ${s.what}`).join('\n') + (warn.textContent ? `\n${warn.textContent}` : '');
+    }
+    if (q('.ctp-keep').checked) { try { localStorage.setItem(KEY, JSON.stringify({ serve: q('.ctp-serve').value, tol: q('.ctp-tol').value, dishes })); } catch {} }
+  }
+  const defaults = [
+    { name: 'Roast chicken', prep: 20, cook: 90, rest: 20, oven: true, temp: 200 },
+    { name: 'Roast potatoes', prep: 25, cook: 50, rest: 0, oven: true, temp: 220 },
+    { name: 'Green beans', prep: 10, cook: 8, rest: 0, oven: false, temp: 0 },
+  ];
+  let saved: any = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+  if (saved && Array.isArray(saved.dishes)) { q('.ctp-keep').checked = true; q('.ctp-serve').value = saved.serve || '18:30'; q('.ctp-tol').value = saved.tol || '15'; saved.dishes.forEach(addDish); } else defaults.forEach(addDish);
+  q('.ctp-add').addEventListener('click', () => { addDish({ name: '', prep: 10, cook: 20, rest: 0, oven: false, temp: 0 }); calc(); });
+  q('.ctp-serve').addEventListener('input', calc); q('.ctp-tol').addEventListener('input', calc);
+  q('.ctp-keep').addEventListener('change', () => { if (!q('.ctp-keep').checked) { try { localStorage.removeItem(KEY); } catch {} } calc(); });
+  q('.ctp-clear').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q('.ctp-keep').checked = false; q('.ctp-ok').textContent = 'Saved plan cleared.'; });
+  q('.ctp-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(text); q('.ctp-ok').textContent = 'Copied.'; } catch { q('.ctp-ok').textContent = 'Could not copy; select the text instead.'; } });
+  q('.ctp-print').addEventListener('click', () => window.print());
+  calc();
+</script>

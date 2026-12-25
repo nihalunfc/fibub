@@ -8,8 +8,8 @@ import Downloads from '../../components/Downloads.astro';
     <h2>Structure</h2>
     <div class="ax-grid">
       <label>Example <select class="pb-pre">
-        <option value="alumina">Square lattice of alumina rods in air (TM gap)</option>
-        <option value="holes">Triangular lattice of air holes in silicon (TE gap)</option>
+        <option value="alumina">Square lattice of alumina rods in air (gap for E along the rods)</option>
+        <option value="holes">Triangular lattice of air holes in silicon (gap for H along the rods)</option>
         <option value="siliconrods">Square lattice of silicon rods</option>
         <option value="uniform">Uniform medium (light lines)</option>
         <option value="bragg">1D Bragg stack (compare with the exact result)</option>
@@ -30,7 +30,8 @@ import Downloads from '../../components/Downloads.astro';
   <div class="ax-card">
     <h2>Calculation</h2>
     <div class="ax-grid">
-      <label class="pb-2d">Polarisation <select class="pb-pol"><option value="both">TM and TE</option><option value="TM">TM (E along the rods)</option><option value="TE">TE (H along the rods)</option></select></label>
+      <label class="pb-2d">Polarisation <select class="pb-pol"><option value="both">Both</option><option value="TM">E along the rods (TM here, TE in some papers)</option><option value="TE">H along the rods (TE here, TM in some papers)</option></select></label>
+      <p class="pb-2d" style="margin:2px 0 0;font-size:13px;color:var(--muted)">This page uses the photonic-crystal convention (Joannopoulos): <b>TM</b> is E along the rods (E<sub>z</sub>, H in the plane) and <b>TE</b> is H along the rods (H<sub>z</sub>, E in the plane). Waveguide and grating papers often use the opposite names, so check which field a paper means before comparing a gap. The field direction is printed beside every result here, because that is what cannot be misread.</p>
       <label>Plane waves: N <input class="pb-n" inputmode="numeric" value="6" /></label>
       <label>Bands <input class="pb-nb" inputmode="numeric" value="8" /></label>
       <label>k points per leg <input class="pb-nk" inputmode="numeric" value="16" /></label>
@@ -62,7 +63,7 @@ import Downloads from '../../components/Downloads.astro';
     <div class="ax-grid">
       <label>Wave vector <select class="pb-fk"></select></label>
       <label>Band number <input class="pb-fb" inputmode="numeric" value="1" /></label>
-      <label>Polarisation <select class="pb-fpol"><option value="TM">TM (shows Ez)</option><option value="TE">TE (shows Hz)</option></select></label>
+      <label>Polarisation <select class="pb-fpol"><option value="TM">E along the rods, shows Ez (TM here)</option><option value="TE">H along the rods, shows Hz (TE here)</option></select></label>
     </div>
     <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small pb-field">Show field</button><span class="ax-help pb-fstatus" style="margin:0" aria-live="polite"></span></div>
     <canvas class="ax-fig pb-f3" hidden style="margin-top:12px"></canvas>
@@ -165,7 +166,7 @@ import Downloads from '../../components/Downloads.astro';
     const f1 = chartFigure({ w: 720, h: 420, xLabel: `wave vector along ${lab.map((l: any) => l.label).join(' → ')}`, yLabel: 'Frequency ωa / 2πc', series, marks, xMin: 0, xMax: xmax, yMin: 0, legend: 'inside' }, 'Photonic band structure with the complete gaps marked by dashed lines');
     paintFig(0, f1);
     q('.pb-facts').replaceChildren(...facts.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
-    q('.pb-bhelp').textContent = `Dashed vertical lines mark the symmetry points ${lab.map((l: any) => l.label).join(', ')}; dashed horizontal lines mark complete gaps wider than 2 % (smaller ones are only listed above), where no mode of that polarisation exists at any wave vector on the path. Frequencies are in units of c/a.`;
+    q('.pb-bhelp').textContent = `Dashed vertical lines mark the symmetry points ${lab.map((l: any) => l.label).join(', ')}; dashed horizontal lines mark complete gaps wider than 2 % (smaller ones are only listed above), where no mode of that polarisation exists at any wave vector on the path. TM means E along the rods and TE means H along the rods, which is the photonic-crystal convention and the opposite of the names many waveguide papers use. Frequencies are in units of c/a.`;
     q('.pb-nhelp').textContent = `${(2 * Math.round(num(inp('.pb-n').value)) + 1) ** 2} plane waves per k point. Raise N until the gap edges stop moving in the fourth digit.`;
     const header = ['k_distance', ...res.flatMap((r) => r.path.bands.map((_: any, j: number) => `${r.pol}_band${j + 1}`))];
     csvText = csv([header, ...res[0].path.x.map((x: number, i: number) => [x, ...res.flatMap((r) => r.path.bands.map((b: number[]) => b[i]))])]);
@@ -227,7 +228,7 @@ import Downloads from '../../components/Downloads.astro';
       ctx.strokeStyle = pal.ink; ctx.strokeRect(L, T, W - L - R, H - T - B);
       ctx.fillStyle = pal.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText('radius r / a', (L + W - R) / 2, H - 6);
       ctx.save(); ctx.translate(14, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'top'; ctx.fillText('frequency ωa / 2πc', 0, 0); ctx.restore();
-      let lx = L + 10; out.forEach((o) => { ctx.globalAlpha = 0.55; ctx.fillStyle = cols[o.pol === 'TM' ? 0 : 1]; ctx.fillRect(lx, T + 8, 14, 10); ctx.globalAlpha = 1; ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(o.pol + ' gap', lx + 18, T + 6); lx += 80; });
+      let lx = L + 10; out.forEach((o) => { ctx.globalAlpha = 0.55; ctx.fillStyle = cols[o.pol === 'TM' ? 0 : 1]; ctx.fillRect(lx, T + 8, 14, 10); ctx.globalAlpha = 1; ctx.fillStyle = pal.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(o.pol + (o.pol === 'TM' ? ' (E\u2225rods)' : ' (H\u2225rods)') + ' gap', lx + 18, T + 6); lx += 130; });
     } };
   }
 

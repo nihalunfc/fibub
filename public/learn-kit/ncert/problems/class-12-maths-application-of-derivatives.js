@@ -39,7 +39,7 @@ export default tidyProblems({
   'c12m-appd-turn': {
     title: 'where a function turns from falling to rising',
     make(r) {
-      const [a, b, c] = choose(r, [[1, 6, 5], [2, 12, 1], [1, 10, 3], [3, 18, 2], [2, 8, 7], [1, 4, 9]]);
+      const a = choose(r, [1, 2, 3, 4]), x0 = choose(r, [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6]), b = 2 * a * x0, c = choose(r, [1, 2, 3, 5, 7, 9]);
       return { a, b, c, q: `<p>f(x) = ${a === 1 ? '' : a}x² − ${b}x + ${c}. For which value of x does f change from decreasing to increasing?</p>`, answer: b / (2 * a), tol: 0.01, unit: '',
         hint: 'Find where f′(x) = 0 and check the sign of f′ on each side.',
         solution: steps(`f′(x) = ${2 * a}x − ${b}.`, `f′ = 0 at x = ${b}/${2 * a} = ${n(b / (2 * a))}.`, `For x less than this, f′ < 0 (decreasing); for x more, f′ > 0 (increasing). Answer: <b>x = ${n(b / (2 * a))}</b>.`) };

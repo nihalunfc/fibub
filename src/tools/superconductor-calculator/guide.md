@@ -12,7 +12,7 @@ order: 10
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [band-structure, heat-capacity-fitter, hall-effect, physical-constants, coil-field-designer, quantum-statistics, ginzburg-landau, josephson-junctions]
+related: [band-structure, heat-capacity-fitter, hall-effect, physical-constants, coil-field-designer, quantum-statistics, ginzburg-landau, josephson-junctions, bcs-bec-crossover]
 sources:
   - "BCS theory (Bardeen, Cooper and Schrieffer, 1957): the weak-coupling gap equation, Δ₀ = 1.764 k_BT_c and the coherence length ħv_F/πΔ₀; London penetration depth; Pippard's mean free path correction; Ginzburg-Landau relations for κ, B_c, B_c1, B_c2 and the depairing current; Clogston-Chandrasekhar Pauli limit. Standard textbook results, for example Tinkham, M., Introduction to Superconductivity (1996)."
   - "Two-fluid (Gorter-Casimir) λ(T) and the empirical (1 − t²) law for critical fields: standard approximations, labelled as such on the page."

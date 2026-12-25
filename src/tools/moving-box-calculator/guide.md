@@ -12,7 +12,7 @@ order: 3243
 icon: check
 works: offline
 updated: 2026-12-05
-related: [planner, grocery-list-maker, cleaning-schedule-maker, group-maker, moving-truck-size]
+related: [planner, grocery-list-maker, cleaning-schedule-maker, group-maker, moving-truck-size, storage-unit-size]
 sources:
   - "Boxes per room, the light and heavy factors (0.7 and 1.4), tape (1 roll per 15 boxes), packing paper (0.5 lb per box), the furniture allowance per room and the 15% gap allowance are fibub's own rounded rules of thumb, not an industry standard. All are editable on the page."
   - "Box volumes of 1.5, 3 and 4.5 cubic feet and rental truck capacities of about 402, 764, 865, 1,016 and 1,682 cubic feet (10, 15, 17, 20 and 26 ft) are typical figures published by truck rental firms, written from general knowledge and not re-checked on 2026-12-05. Check with your mover or rental firm."

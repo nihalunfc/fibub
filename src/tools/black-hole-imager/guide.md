@@ -12,7 +12,7 @@ order: 3424
 icon: sliders
 works: offline
 updated: 2026-12-07
-related: [schwarzschild-orbits, spacetime-diagram, gw-chirp, tensor-calculator, curved-space-plotter]
+related: [schwarzschild-orbits, spacetime-diagram, gw-chirp, tensor-calculator, curved-space-plotter, black-hole-thermodynamics]
 sources:
   - "Method: Bardeen (1973), Timelike and null geodesics in the Kerr metric, in Black Holes (Les Houches); Carter (1968), Phys. Rev. 174, 1559 (constants of motion); Bardeen, Press and Teukolsky (1972), ApJ 178, 347 (ISCO); Luminet (1979), A&A 75, 228 (the image of a thin disk); Gralla, Lupsasca and Marolf (2020), Phys. Rev. D 101, 044032 (photon rings). Default masses and distances: Event Horizon Telescope Collaboration (2019), ApJ Letters 875, L6 (M87*) and GRAVITY Collaboration (2022), A&A 657, L12 (Sgr A*); change them freely. Checked against scipy's exact deflection integral and the Bardeen shadow curve."
 flow:

@@ -12,7 +12,7 @@ order: 4046
 icon: orbit
 works: offline
 updated: 2026-12-08
-related: [stellar-structure, blackbody-calculator, kerr-orbits, schwarzschild-orbits, magnitude-flux-converter]
+related: [stellar-structure, blackbody-calculator, kerr-orbits, schwarzschild-orbits, magnitude-flux-converter, tidal-disruption]
 sources:
   - "Thin disk and alpha viscosity: Shakura, N. I. and Sunyaev, R. A. (1973), A&A 24, 337. Relativistic flux: Novikov, I. D. and Thorne, K. S. (1973), in Black Holes (Les Houches); Page, D. N. and Thorne, K. S. (1974), ApJ 191, 499."
   - "Circular orbits and the ISCO of a Kerr hole: Bardeen, J. M., Press, W. H. and Teukolsky, S. A. (1972), ApJ 178, 347. Multicolour disk: Mitsuda, K. et al. (1984), PASJ 36, 741. Zones and opacities: Frank, J., King, A. and Raine, D. (2002), Accretion Power in Astrophysics, 3rd ed., Cambridge."

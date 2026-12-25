@@ -32,9 +32,9 @@ export default {
   'c8s-earth-pressure': {
     title: 'air pressure at a height',
     make(r) {
-      const k = choose(r, [1, 2, 3]), answer = 1013 / Math.pow(2, k);
+      const k = choose(r, [1, 2, 3, 4]), answer = 1013 / Math.pow(2, k);
       return { k, q: `<p>Air pressure halves for about every 5.5 km you go up. Sea-level pressure is 1013 hPa. What is the pressure at a height of ${5.5 * k} km?</p>`, answer, unit: 'hPa', tol: 0.02,
-        hint: 'Count how many 5.5 km steps there are, and halve that many times.', solution: steps(`${5.5 * k} ÷ 5.5 = ${k} halving${k > 1 ? 's' : ''}.`, `1013 ÷ 2^${k} = <b>${n(answer, 4)} hPa</b>.`) };
+        hint: 'Count how many 5.5 km steps there are, and halve that many times.', solution: steps(`${5.5 * k} ÷ 5.5 = ${k} halving${k === 1 ? '' : 's'}.`, `1013 ÷ 2^${k} = <b>${n(answer, 4)} hPa</b>.`) };
     },
     verify: (x) => { let p = 1013; for (let i = 0; i < x.k; i++) p /= 2; return p; },
   },

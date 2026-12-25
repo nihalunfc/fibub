@@ -14,7 +14,7 @@ order: 3624
 icon: sigma
 works: offline
 updated: 2026-12-07
-related: [series-lab, function-grapher, complex-plotter, numerical-methods, special-functions, continued-fractions]
+related: [series-lab, function-grapher, complex-plotter, numerical-methods, special-functions, continued-fractions, pade-summation]
 sources:
   - "Padé approximants: Baker and Graves-Morris, Padé Approximants (Cambridge University Press, 2nd edition, 1996); Bender and Orszag, Advanced Mathematical Methods for Scientists and Engineers, chapter 8. The closed form for e^x is Padé's own (1899)."
   - "Stieltjes series sum (-1)^k k! x^k, whose Padé approximants converge to the integral of e^-t/(1+xt) dt (0.5963473623 at x = 1): Bender and Orszag, section 8.5. Froissart doublets: Gilewicz and Pindor (1999)."

@@ -1,0 +1,94 @@
+---
+// #T2200 Block heater timer
+---
+<div class="tool-ui bht">
+  <section class="panel">
+    <h3>Tomorrow morning</h3>
+    <div class="bht-row">
+      <label>Outside temperature at start <input data-k="t" inputmode="decimal" value="-22" /></label>
+      <label>Temperature unit
+        <select data-k="unit"><option value="C">°C</option><option value="F">°F</option></select>
+      </label>
+      <label>Time you leave <input data-k="leave" type="time" value="07:30" /></label>
+    </div>
+    <p class="bht-small">Use the forecast low near the time you leave. The heater only warms the engine's coolant, so the car starts easier and warms up faster.</p>
+  </section>
+  <section class="panel bht-res" aria-live="polite">
+    <p class="bht-big bht-plug"></p>
+    <p class="bht-why"></p>
+    <p class="bht-use"></p>
+    <p class="bht-save"></p>
+    <p class="bht-season"></p>
+    <div class="bht-btns"><button type="button" class="bht-copy">Copy result</button><span class="bht-ok" aria-live="polite"></span></div>
+  </section>
+  <details class="panel">
+    <summary>Heater, price and the cut-offs (all estimates you can change)</summary>
+    <div class="bht-row">
+      <label>Heater power (watts, on its label) <input data-k="w" inputmode="decimal" value="600" /></label>
+      <label>Electricity price per kWh (your currency) <input data-k="p" inputmode="decimal" value="0.15" /></label>
+      <label>Plug in at or below <input data-k="c1" inputmode="decimal" value="-15" /></label>
+      <label>Hours of heating when it is that cold <input data-k="h1" inputmode="decimal" value="2" /></label>
+      <label>"Very cold" at or below <input data-k="c2" inputmode="decimal" value="-25" /></label>
+      <label>Hours of heating when very cold <input data-k="h2" inputmode="decimal" value="3" /></label>
+      <label>Hours plugged in if you leave it on all night <input data-k="o" inputmode="decimal" value="10" /></label>
+      <label>Cold mornings in a winter that need it <input data-k="d" inputmode="numeric" value="40" /></label>
+    </div>
+    <p class="bht-small">The cut-offs are in the unit chosen above. They are fibub's rule of thumb, not a standard: about 2 hours warms the coolant, and more adds little. Check your owner's manual and the official source (for example Natural Resources Canada's winter driving advice).</p>
+  </details>
+  <p class="bht-fine">Estimate only. Heaters that run all night mostly waste power once the engine is warm. Nothing you type leaves this page.</p>
+</div>
+
+<style is:inline>
+  .bht { display: grid; gap: 14px; margin-bottom: 32px; }
+  .bht .panel { padding: 16px; }
+  .bht h3 { font-size: 16px; margin: 0 0 10px; }
+  .bht-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+  .bht label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .bht input, .bht select { font: inherit; color: var(--ink); padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); width: 100%; min-width: 0; }
+  .bht input:focus, .bht select:focus { border-color: var(--accent); outline: none; }
+  .bht-res p { margin: 4px 0; overflow-wrap: anywhere; }
+  .bht-big { font-size: 22px; font-weight: 700; }
+  .bht-small, .bht-fine { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .bht summary { cursor: pointer; font-size: 14px; margin-bottom: 10px; }
+  .bht button { font: inherit; font-size: 14px; padding: 10px 14px; min-height: 44px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+  .bht-ok { margin-left: 10px; font-size: 13px; color: var(--muted); }
+</style>
+
+<script>
+  import { heater, clock, f2c, c2f } from '../../lib/everyday/block-heater-timer';
+  const root = document.querySelector('.bht') as HTMLElement;
+  const el = (k: string) => root.querySelector(`[data-k="${k}"]`) as HTMLInputElement;
+  const out = (c: string) => root.querySelector('.' + c) as HTMLElement;
+  const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const n = (v: number, d = 1) => v.toLocaleString('en-US', { maximumFractionDigits: d });
+  let text = '';
+  const calc = () => {
+    const F = el('unit').value === 'F', toC = (v: number) => (F ? f2c(v) : v);
+    const [hh, mm] = el('leave').value.split(':').map(Number);
+    const r = heater({ tempC: toC(num(el('t').value)), leave: hh * 60 + mm, watts: num(el('w').value), price: num(el('p').value) || 0, coldBelowC: toC(num(el('c1').value)), veryColdBelowC: toC(num(el('c2').value)), hours: num(el('h1').value), hoursVery: num(el('h2').value), overnightHours: num(el('o').value), coldDays: num(el('d').value) || 0 });
+    for (const c of ['bht-plug', 'bht-why', 'bht-use', 'bht-save', 'bht-season']) out(c).textContent = '';
+    if (!r.ok) { out('bht-plug').textContent = r.msg; text = ''; return; }
+    const unit = F ? '°F' : '°C', c1 = num(el('c1').value);
+    if (!r.needed) {
+      out('bht-plug').textContent = 'No need to plug in.';
+      out('bht-why').textContent = `It is warmer than your cut-off of ${n(c1)} ${unit}. The engine should start fine; a heater would only add to the bill.`;
+      text = out('bht-plug').textContent + ' ' + out('bht-why').textContent; return;
+    }
+    out('bht-plug').textContent = `Plug in at ${clock(r.plugAt)}`;
+    out('bht-why').textContent = `${n(r.hours)} hours before you leave at ${el('leave').value}. ${r.level === 'very' ? 'It is very cold, so a little longer.' : 'About 2 hours is enough for most cars.'} Put the plug on a timer set to that time.`;
+    out('bht-use').textContent = `Uses about ${n(r.kwh, 2)} kWh${num(el('p').value) > 0 ? `, about ${n(r.cost, 2)}` : ''}.`;
+    out('bht-save').textContent = `Plugged in all night (${n(num(el('o').value))} hours) it would use ${n(r.overnightKwh, 2)} kWh${num(el('p').value) > 0 ? ` (${n(r.overnightCost, 2)})` : ''}. The timer saves ${n(r.savedKwh, 2)} kWh${num(el('p').value) > 0 ? ` (${n(r.savedCost, 2)})` : ''} that morning.`;
+    out('bht-season').textContent = num(el('d').value) > 0 ? `Over ${n(num(el('d').value), 0)} cold mornings: about ${n(r.seasonSavedKwh, 0)} kWh${num(el('p').value) > 0 ? ` or ${n(r.seasonSavedCost, 0)}` : ''}.` : '';
+    text = [out('bht-plug').textContent, out('bht-why').textContent, out('bht-use').textContent, out('bht-save').textContent].join(' ');
+  };
+  el('unit').addEventListener('change', () => {
+    const toF = el('unit').value === 'F', cv = toF ? c2f : f2c;
+    for (const k of ['t', 'c1', 'c2']) { const v = num(el(k).value); if (Number.isFinite(v)) el(k).value = String(Math.round(cv(v))); }
+    calc();
+  });
+  root.querySelectorAll('input').forEach((e) => e.addEventListener('input', calc));
+  (root.querySelector('.bht-copy') as HTMLElement).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(text); out('bht-ok').textContent = 'Copied.'; } catch { out('bht-ok').textContent = 'Could not copy; select the text instead.'; }
+  });
+  calc();
+</script>

@@ -37,7 +37,8 @@ import '../../styles/astro.css';
       <label>Close gaps of up to (frames) <select class="ct-gap"><option value="0">0 (no gap closing)</option><option value="1" selected>1</option><option value="2">2</option></select></label>
       <label>Shortest track (spots) <input class="ct-ml" type="number" min="2" step="1" value="5" inputmode="numeric" /></label>
       <label>Pixel size (<input class="ct-u" type="text" value="µm" maxlength="6" style="width:4em;display:inline-block" /> per pixel) <input class="ct-px" type="number" min="0" step="any" value="0.5" inputmode="decimal" /></label>
-      <label>Time between frames (<input class="ct-tu" type="text" value="s" maxlength="6" style="width:4em;display:inline-block" />) <input class="ct-dt" type="number" min="0" step="any" value="2" inputmode="decimal" /></label>
+      <label>Time between frames, in the unit you type here (<input class="ct-tu" type="text" value="s" maxlength="6" style="width:4em;display:inline-block" aria-label="Unit of the time between frames" />) <input class="ct-dt" type="number" min="0" step="any" value="2" inputmode="decimal" /></label>
+      <p class="ct-unitnote" style="margin:2px 0 0;font-size:13px;color:var(--muted)"></p>
       <label class="ax-check"><input type="checkbox" class="ct-drift" /> Remove common drift before the statistics</label>
       <label class="ct-z3" hidden>Distance between z-slices (same unit as the pixel size) <input class="ct-zs" type="number" min="0" step="any" value="1" inputmode="decimal" /></label>
       <label class="ct-mc" hidden>Find spots in channel <select class="ct-dc"></select></label>
@@ -152,8 +153,18 @@ import '../../styles/astro.css';
   let events: DivEvent[] = [], coRows: CoRow[] = [], tracks2: Track3[] = [], spots2: Spot3[][] = [], det2Key = '', measKey = '';
   const fx = (v: number, d = 3) => (Number.isFinite(v) ? sig(v, d) : '–');
   const showErr = (m: string, c = '.ct-err') => { const e = q(c); e.textContent = m; e.hidden = !m; };
-  const u = () => inp('.ct-u').value.trim() || 'px', tu = () => inp('.ct-tu').value.trim() || 'frame';
+  const u = () => inp('.ct-u').value.trim() || 'px';
   const px = () => (num('.ct-px') > 0 ? num('.ct-px') : 1), dt = () => (num('.ct-dt') > 0 ? num('.ct-dt') : 1);
+  // Every speed, diffusion and duration on the page is labelled with this unit, and nothing else sets it:
+  // it is the unit YOU type beside the frame interval. With the box left empty we fall back to 'frame',
+  // which is only right when the interval is 1, so an empty box with any other interval says 'time unit'
+  // rather than quietly mislabelling the numbers.
+  const tu = () => inp('.ct-tu').value.trim() || (dt() === 1 ? 'frame' : 'time unit');
+  function unitNote() {
+    const e = q('.ct-unitnote'), typed = inp('.ct-tu').value.trim(), d = dt();
+    if (!typed) { e.innerHTML = `<b>Type the unit of the interval above</b> (s, min, h ...). Speeds will read \u201c${u()}/${tu()}\u201d until you do.`; return; }
+    e.textContent = `${sig(d, 4)} ${typed} per frame, so speeds read ${u()}/${typed}, diffusion ${u()}\u00b2/${typed}, and durations ${typed}.`;
+  }
   const zst = () => (num('.ct-zs') > 0 ? num('.ct-zs') : 1), zRatio = () => (Z > 1 ? zst() / px() : 1);
   const colour = (id: number) => OKABE_ITO[(id - 1) % 6];
   const dch = () => (C > 1 ? Number(inp('.ct-dc').value) || 0 : 0);
@@ -222,7 +233,11 @@ import '../../styles/astro.css';
       if (fr.length < 2) throw new Error('Tracking needs at least 2 frames. Open several pictures at once, or a multi-page TIFF.');
       if (fr.length * w * h > 150e6) throw new Error('That is too much for one page. Crop it or use fewer frames.');
       name = files[0].name.replace(/\.[^.]+$/, '');
-      if (cal.pixelSize) inp('.ct-px').value = String(+cal.pixelSize.toPrecision(6)); if (cal.unit) inp('.ct-u').value = cal.unit; if (cal.frameInterval) inp('.ct-dt').value = String(cal.frameInterval); if (cal.zSpacing) inp('.ct-zs').value = String(cal.zSpacing);
+      if (cal.pixelSize) inp('.ct-px').value = String(+cal.pixelSize.toPrecision(6)); if (cal.unit) inp('.ct-u').value = cal.unit; if (cal.zSpacing) inp('.ct-zs').value = String(cal.zSpacing);
+      // Every reader hands the frame interval over in SECONDS, so the time unit is set to match it here.
+      // Without this a unit left over from an earlier file (min, ms) would silently relabel every speed.
+      if (cal.frameInterval) { inp('.ct-dt').value = String(cal.frameInterval); const had = inp('.ct-tu').value.trim(); inp('.ct-tu').value = 's'; nts.push({ notes: [`The file gives ${sig(cal.frameInterval, 4)} s between frames, so the time unit is set to seconds${had && had !== 's' ? ` (it read \u201c${had}\u201d before)` : ''}.`] }); }
+      unitNote();
       fileNotes = withNotes('', ...nts); setStack(w, h, fr, lay ? '' : `${fr.length} frames of ${w} × ${h} pixels.`, lay);
     } catch (e) { showErr(e instanceof Error ? e.message : 'Could not read that file.'); q('.ct-info').textContent = ''; }
   }
@@ -317,7 +332,9 @@ import '../../styles/astro.css';
   }
   ['.ct-m', '.ct-d', '.ct-t', '.ct-b', '.ct-min', '.ct-ld', '.ct-gap', '.ct-ml', '.ct-dc', '.ct-c2', '.ct-cmd', '.ct-bgc', '.ct-div', '.ct-dd', '.ct-zs'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', () => { if (c === '.ct-dc' && planes.length) { showFrames(); detKey = ''; } if (c === '.ct-zs') { detKey = ''; } schedule(); }); });
   ['.ct-px', '.ct-dt', '.ct-drift'].forEach((c) => { q(c).addEventListener('input', schedule); q(c).addEventListener('change', schedule); });
-  ['.ct-u', '.ct-tu'].forEach((c) => q(c).addEventListener('input', () => frames.length && tracks.length && results()));
+  ['.ct-u', '.ct-tu'].forEach((c) => q(c).addEventListener('input', () => { unitNote(); frames.length && tracks.length && results(); }));
+  q('.ct-dt').addEventListener('input', unitNote);
+  unitNote();
 
   function render(c: HTMLCanvasElement, f: number, ov: boolean) {
     const sl = Number(inp('.ct-zsl').value) - 1, one = Z > 1 && inp('.ct-vm').value === 'slice';

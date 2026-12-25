@@ -72,4 +72,11 @@ export default async (check, h) => {
   h.rel('corrmatrix: the partial of a variable with itself is 1', partial(R, 1, 1, 2), 1, 1e-12);
   h.near('corrmatrix: BIO 164 04002 BMI and body fat, holding visceral fat, is -0.512037', partial(R, 0, 1, 2), -0.51203938, 1e-7);
   h.near('corrmatrix: and the cell that would make that partial zero is 0.624 x 0.895', 0.624 * 0.895, 0.55848, 1e-12);
+  // MNRAS stag1367 (recoiling black holes): the paper's null tests, p = 0.50 and 0.38, and a table whose link is all due to a third column.
+  h.near('corrmatrix: MNRAS stag1367 [O III] null test, r = -0.0028 with n = 58,090, p = 0.4998', pOf(-0.0028, 58090), 0.499778, 1e-5);
+  h.near('corrmatrix: MNRAS stag1367 [O II] null test, r = -0.0035 with n = 62,978, p = 0.3798', pOf(-0.0035, 62978), 0.379767, 1e-5);
+  const width = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75], speed = [200, 80, 180, 210, 280, 160, 220, 240, 270, 320, 250, 270], red = [-0.12, 0.12, -0.21, -0.19, -0.09, -0.22, -0.17, 0.25, 0.23, 0.36, 0.31, 0.09];
+  const Q = corrMatrix(['width', 'speed', 'redness'], [width, speed, red], 'pearson', 'none').r;
+  h.near('corrmatrix: the made-up width table has speed-redness r = 0.44400', Q[1][2], 0.443996, 1e-6);
+  h.near('corrmatrix: and holding width fixed leaves nothing', partial(Q, 1, 2, 0), 0, 1e-12);
 };

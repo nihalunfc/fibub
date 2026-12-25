@@ -1,0 +1,115 @@
+---
+// #T2236 Blood counts during chemotherapy: neutrophils (ANC), white cells, haemoglobin and platelets over time with CTCAE grades.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cbc">
+  <div class="ax-card">
+    <h2>Add a blood test</h2>
+    <p class="ax-help" style="margin-top:0">Copy the numbers from your full blood count. Counts can be in ×10⁹/L (the same as ×10³/µL, for example 4.5) or per µL (for example 4500).</p>
+    <div class="ax-grid">
+      <label>Date <input class="cbc-date" type="date" /></label>
+      <label>White cells (WBC) <input class="cbc-wbc" inputmode="decimal" placeholder="e.g. 3.2" /></label>
+      <label>Neutrophils <input class="cbc-neu" inputmode="decimal" placeholder="count, e.g. 1.4" /></label>
+      <label>or neutrophils + bands (%) <input class="cbc-pct" inputmode="decimal" placeholder="e.g. 45" /></label>
+      <label>Haemoglobin <input class="cbc-hb" inputmode="decimal" placeholder="e.g. 11.2" /></label>
+      <label>Haemoglobin unit <select class="cbc-hbu"><option value="gdl" selected>g/dL</option><option value="gl">g/L</option></select></label>
+      <label>Platelets <input class="cbc-plt" inputmode="decimal" placeholder="e.g. 180" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn cbc-add">Add</button><span class="cbc-msg ax-help" style="margin:0" aria-live="polite"></span></div>
+    <label style="margin-top:12px">Cycle start dates, to mark on the chart (optional) <input class="cbc-cyc" placeholder="2027-01-05, 2027-01-26" /></label>
+    <div class="ax-row" style="margin-top:12px">
+      <label class="ax-check"><input type="checkbox" class="cbc-keep" /> Remember my results on this device</label>
+      <button type="button" class="btn secondary small cbc-forget">Clear remembered results</button>
+      <button type="button" class="btn secondary small cbc-ex">Load an example</button>
+    </div>
+  </div>
+  <div class="ax-card cbc-out" hidden>
+    <h2>Results</h2>
+    <p class="ax-big cbc-big" aria-live="polite"></p>
+    <p class="cbc-plain"></p>
+    <div class="ax-grid"><label>Chart <select class="cbc-pick"><option value="anc" selected>Neutrophils (ANC)</option><option value="wbc">White cells</option><option value="hb">Haemoglobin</option><option value="plt">Platelets</option></select></label></div>
+    <canvas class="ax-fig cbc-fig" style="margin-top:10px"></canvas>
+    <div class="ax-scroll" style="margin-top:12px"><table class="cbc-tab"></table></div>
+    <p class="ax-help">Grades follow the US National Cancer Institute's CTCAE version 5.0 (0 normal, 1 mild, 2 moderate, 3 severe, 4 life-threatening), using common lower limits of normal (neutrophils 2.0, white cells 4.0, platelets 150 ×10⁹/L, haemoglobin 12 g/dL). Your lab's ranges and your team's thresholds for treatment may differ.</p>
+    <div class="ax-row" style="margin-top:12px"><button type="button" class="btn secondary small cbc-csv">Results (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cbc table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+  .cbc th, .cbc td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  .cbc th:first-child, .cbc td:first-child { text-align: left; }
+  .cbc td .ax-pill { margin-left: 4px; }
+</style>
+
+<script>
+  import { num, csv } from '../../lib/sci/num';
+  import { anc, gradeAnc, gradePlt, gradeHb, gradeWbc } from '../../lib/health/chemo';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, save, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  type Row = { date: string; wbc: number; anc: number; hb: number; plt: number };
+  const KEY = 'fibub-blood-counts-v1';
+  const root = document.querySelector<HTMLElement>('.cbc')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => num(q<HTMLInputElement>(c).value);
+  let rows: Row[] = [], fig: Figure | null = null, report: Section[] = [];
+  const pad = (n: number) => String(n).padStart(2, '0'), now = new Date();
+  q<HTMLInputElement>('.cbc-date').value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  try { const s = localStorage.getItem(KEY); if (s) { const x = JSON.parse(s); if (Array.isArray(x.rows)) { rows = x.rows; q<HTMLInputElement>('.cbc-cyc').value = x.cyc ?? ''; q<HTMLInputElement>('.cbc-keep').checked = true; } } } catch {}
+  const keep = () => { if (q<HTMLInputElement>('.cbc-keep').checked) try { localStorage.setItem(KEY, JSON.stringify({ rows, cyc: q<HTMLInputElement>('.cbc-cyc').value })); } catch {} };
+  const per = (x: number, big = 100) => (Number.isFinite(x) && x > big ? x / 1000 : x);
+  const f = (x: number, d = 1) => (Number.isFinite(x) ? x.toFixed(d) : '');
+  const pill = (g: number) => `<span class="ax-pill ${g >= 3 ? 'bad' : g === 2 ? 'warn' : g === 1 ? '' : 'good'}">G${g}</span>`;
+  const short = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+  function render() {
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    q('.cbc-out').hidden = !rows.length; if (!rows.length) { report = []; return; }
+    const last = rows[rows.length - 1], ga = gradeAnc(last.anc);
+    q('.cbc-big').textContent = Number.isFinite(last.anc) ? `Neutrophils ${f(last.anc)} ×10⁹/L on ${short(last.date)}` : `Latest test ${short(last.date)}`;
+    q('.cbc-plain').textContent = !Number.isFinite(last.anc) ? 'Add neutrophils (or white cells and the neutrophil %) to see the neutrophil count.' : ga >= 3 ? 'Severe neutropenia (grade 3 or 4): the body has few infection-fighting cells. Follow your team\'s advice, and call at once with a temperature of 38 °C (100.4 °F) or more.' : ga === 2 ? 'Moderate neutropenia (grade 2): take care to avoid infection and know your helpline number.' : ga === 1 ? 'Slightly below normal (grade 1).' : 'In the normal range.';
+    const t = q<HTMLTableElement>('.cbc-tab'); t.replaceChildren();
+    const hr = t.createTHead().insertRow(); ['Date', 'WBC', 'ANC', 'Hb (g/dL)', 'Platelets', ''].forEach((h) => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    const tb = t.createTBody();
+    rows.forEach((r, i) => {
+      const tr = tb.insertRow(); tr.insertCell().textContent = short(r.date);
+      for (const [x, g] of [[r.wbc, gradeWbc(r.wbc)], [r.anc, gradeAnc(r.anc)], [r.hb, gradeHb(r.hb)], [r.plt, gradePlt(r.plt)]] as [number, number][]) { const c = tr.insertCell(); c.innerHTML = Number.isFinite(x) ? `${f(x, x >= 100 ? 0 : 1)}${pill(g)}` : ''; }
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn secondary small'; b.textContent = 'Delete'; b.addEventListener('click', () => { rows.splice(i, 1); keep(); render(); }); tr.insertCell().append(b);
+    });
+    const pick = q<HTMLSelectElement>('.cbc-pick').value as 'anc' | 'wbc' | 'hb' | 'plt';
+    const lines: Record<string, { lab: string; marks: number[] }> = { anc: { lab: 'neutrophils (×10⁹/L)', marks: [2.0, 1.0, 0.5] }, wbc: { lab: 'white cells (×10⁹/L)', marks: [4.0, 2.0] }, hb: { lab: 'haemoglobin (g/dL)', marks: [12, 8] }, plt: { lab: 'platelets (×10⁹/L)', marks: [150, 50] } };
+    const t0 = Date.parse(rows[0].date), xs = rows.map((r) => (Date.parse(r.date) - t0) / 864e5);
+    const cyc = q<HTMLInputElement>('.cbc-cyc').value.split(/[,;\s]+/).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).map((d) => (Date.parse(d) - t0) / 864e5);
+    fig = chartFigure({ h: 240, xLabel: `days since ${short(rows[0].date)}`, yLabel: lines[pick].lab, yMin: 0, legend: 'none', series: [{ name: pick, x: xs, y: rows.map((r) => r[pick]), mode: 'both' }], marks: [...lines[pick].marks.map((m) => ({ kind: 'hline' as const, at: m, dash: [4, 3], label: String(m) })), ...cyc.map((c, i) => ({ kind: 'vline' as const, at: c, dash: [2, 3], label: `C${i + 1}` }))] }, 'Blood count over time');
+    paint(q<HTMLCanvasElement>('.cbc-fig'), fig, pagePalette());
+    report = [{ title: q('.cbc-big').textContent!, text: [q('.cbc-plain').textContent!], table: { head: ['Date', 'WBC', 'ANC', 'Hb (g/dL)', 'Platelets'], rows: rows.map((r) => [r.date, f(r.wbc), f(r.anc), f(r.hb), f(r.plt, 0)]) }, figure: fig, note: 'Grades: CTCAE v5.0. Not medical advice.' }];
+  }
+  q('.cbc-add').addEventListener('click', () => {
+    const msg = q('.cbc-msg'), date = q<HTMLInputElement>('.cbc-date').value;
+    if (!date) { msg.textContent = 'Choose the date of the test.'; return; }
+    const wbc = per(v('.cbc-wbc')), pct = v('.cbc-pct'); let neu = per(v('.cbc-neu'));
+    if (!Number.isFinite(neu) && Number.isFinite(wbc) && pct >= 0 && pct <= 100) neu = anc(wbc, pct);
+    let hb = v('.cbc-hb'); if (q<HTMLSelectElement>('.cbc-hbu').value === 'gl') hb /= 10;
+    const plt = per(v('.cbc-plt'), 5000);
+    if (![wbc, neu, hb, plt].some(Number.isFinite)) { msg.textContent = 'Type at least one result.'; return; }
+    if ((Number.isFinite(neu) && Number.isFinite(wbc) && neu > wbc) || hb > 25 || plt > 2000) { msg.textContent = 'A value looks wrong: check the units.'; return; }
+    rows = rows.filter((r) => r.date !== date); rows.push({ date, wbc, anc: neu, hb, plt });
+    msg.textContent = `Added ${short(date)}${Number.isFinite(neu) && !Number.isFinite(v('.cbc-neu')) ? ` (neutrophils worked out: ${f(wbc)} × ${pct} % = ${f(neu, 2)})` : ''}.`;
+    ['.cbc-wbc', '.cbc-neu', '.cbc-pct', '.cbc-hb', '.cbc-plt'].forEach((c) => (q<HTMLInputElement>(c).value = ''));
+    keep(); render();
+  });
+  q('.cbc-ex').addEventListener('click', () => {
+    rows = [{ date: '2027-01-04', wbc: 6.1, anc: 3.8, hb: 12.9, plt: 245 }, { date: '2027-01-15', wbc: 1.6, anc: 0.4, hb: 11.8, plt: 120 }, { date: '2027-01-25', wbc: 4.8, anc: 2.6, hb: 11.5, plt: 210 }, { date: '2027-02-05', wbc: 2.2, anc: 0.9, hb: 10.6, plt: 140 }, { date: '2027-02-15', wbc: 5.0, anc: 2.9, hb: 10.9, plt: 230 }];
+    q<HTMLInputElement>('.cbc-cyc').value = '2027-01-05, 2027-01-26'; render();
+  });
+  q('.cbc-pick').addEventListener('change', render); q('.cbc-cyc').addEventListener('input', () => { keep(); render(); });
+  q('.cbc-csv').addEventListener('click', () => save(new TextEncoder().encode(csv([['date', 'wbc_10e9_L', 'anc_10e9_L', 'hb_g_dL', 'platelets_10e9_L'], ...rows.map((r) => [r.date, f(r.wbc, 2), f(r.anc, 2), f(r.hb, 1), f(r.plt, 0)])])), 'blood-counts.csv', 'text/csv'));
+  q('.cbc-keep').addEventListener('change', () => { if (q<HTMLInputElement>('.cbc-keep').checked) keep(); else try { localStorage.removeItem(KEY); } catch {} });
+  q('.cbc-forget').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} q<HTMLInputElement>('.cbc-keep').checked = false; });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.cbc-fig'), fig, pagePalette()); });
+  render();
+  wireDownloads(q('.dl'), () => ({ title: 'Blood counts during treatment', file: 'blood-counts', sections: report }));
+</script>

@@ -1,0 +1,74 @@
+---
+// #T2231 CTS5: risk of late distant recurrence (years 5 to 10) after 5 years of endocrine therapy.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax cts">
+  <div class="ax-card">
+    <h2>At the time of diagnosis</h2>
+    <p class="cts-med">For study and teaching, not medical advice. Check with a qualified professional.</p>
+    <p class="ax-help" style="margin-top:0">CTS5 is for ER-positive early breast cancer, in people who have finished 5 years of hormone (endocrine) therapy with no recurrence.</p>
+    <div class="ax-grid">
+      <label>Age at diagnosis <input class="cts-age" inputmode="numeric" value="54" /></label>
+      <label>Tumour size (mm) <input class="cts-size" inputmode="decimal" value="12" /></label>
+      <label>Grade <select class="cts-grade"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+      <label>Lymph nodes with cancer <input class="cts-nodes" inputmode="numeric" value="0" /></label>
+    </div>
+    <p class="ax-err cts-err" hidden></p>
+  </div>
+  <div class="ax-card cts-out" hidden>
+    <h2>Late distant recurrence, years 5 to 10</h2>
+    <p class="ax-big cts-big" aria-live="polite"></p>
+    <p class="cts-plain"></p>
+    <div class="cts-icons" role="img"></div>
+    <dl class="ax-facts cts-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig cts-fig" style="margin-top:14px"></canvas>
+    <p class="ax-help">Risk groups from Dowsett et al. (2018): low under 5 %, intermediate 5 to 10 %, high over 10 %. The percentage is read from the published risk curve (see the guide). CTS5 was built in postmenopausal women; in premenopausal women it is less well tested.</p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .cts .cts-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .cts .cts-icons { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 420px; margin-top: 10px; }
+  .cts .cts-icons i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+  .cts .cts-icons i.ev { background: #D55E00; }
+</style>
+
+<script>
+  import { num } from '../../lib/sci/num';
+  import { cts5, CTS5_BASE } from '../../lib/sci/breast';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.cts')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => num(q<HTMLInputElement>(c).value);
+  let fig: Figure | null = null, report: Section[] = [];
+  function calc() {
+    const err = q('.cts-err');
+    try {
+      const age = v('.cts-age'), size = v('.cts-size'), grade = Number(q<HTMLSelectElement>('.cts-grade').value), nodes = v('.cts-nodes');
+      if (!(age >= 18 && age <= 100)) throw new Error('Give the age at diagnosis in years.');
+      if (!(size > 0 && size <= 200)) throw new Error('Give the tumour size in millimetres (1 cm = 10 mm).');
+      if (!(nodes >= 0 && Number.isInteger(nodes))) throw new Error('Nodes with cancer must be a whole number, 0 or more.');
+      const r = cts5(age, size, grade, nodes);
+      const word = r.group === 'low' ? 'Low risk' : r.group === 'intermediate' ? 'Intermediate risk' : 'High risk';
+      q('.cts-big').textContent = `${(r.risk * 100).toFixed(1)} %: ${word}`;
+      q('.cts-plain').textContent = `About ${Math.round(r.risk * 100)} in 100 people like this would have cancer come back in a distant part of the body between years 5 and 10, if they stopped hormone therapy at 5 years. ${r.group === 'low' ? 'With a low risk, the extra benefit of more years of hormone therapy is small.' : r.group === 'intermediate' ? 'With an intermediate risk, extending hormone therapy is a balance of benefit and side effects.' : 'With a high risk, extending hormone therapy is often discussed.'} ${r.capped ? 'CTS5 counts any tumour above 30 mm as 30 mm, as in the original paper, because the risk levelled off there.' : ''}`;
+      const n = Math.round(r.risk * 100); q('.cts-icons').replaceChildren(...Array.from({ length: 100 }, (_, i) => { const e = document.createElement('i'); if (i < n) e.className = 'ev'; return e; }));
+      q('.cts-icons').setAttribute('aria-label', `${n} of 100 dots marked`);
+      const fl: [string, string][] = [['CTS5 score', r.score.toFixed(3)], ['Risk group', word], ['Node group', ['none', '1 node', '2 or 3 nodes', '4 to 9 nodes', '10 or more'][r.nodes]], ['Risk, years 5 to 10', `${(r.risk * 100).toFixed(1)} %`]];
+      const dl = q('.cts-facts'); dl.replaceChildren(...fl.map(([k, x]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = x; d.append(dt, dd); return d; }));
+      const xs = Array.from({ length: 81 }, (_, i) => 1.5 + i * 0.05);
+      fig = chartFigure({ h: 240, xLabel: 'CTS5 score', yLabel: 'risk, years 5-10 (%)', yMin: 0, legend: 'none', series: [{ name: 'risk', x: xs, y: xs.map((x) => (1 - CTS5_BASE ** Math.exp(x)) * 100), mode: 'line', width: 2 }, { name: 'you', x: [r.score], y: [r.risk * 100], mode: 'points', marker: 'circle', size: 6 }], marks: [{ kind: 'vline', at: 3.13, dash: [4, 3], label: '3.13' }, { kind: 'vline', at: 3.86, dash: [4, 3], label: '3.86' }] }, 'Late distant recurrence risk against CTS5 score');
+      paint(q<HTMLCanvasElement>('.cts-fig'), fig, pagePalette());
+      report = [{ title: q('.cts-big').textContent!, text: [q('.cts-plain').textContent!], facts: fl, figure: fig, note: 'CTS5 (Dowsett et al. 2018). For study and teaching, not medical advice.' }];
+      err.hidden = true; q('.cts-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.cts-out').hidden = true; report = []; }
+  }
+  root.addEventListener('input', calc); root.addEventListener('change', calc);
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.cts-fig'), fig, pagePalette()); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'CTS5 late recurrence risk', file: 'cts5', sections: report }));
+</script>

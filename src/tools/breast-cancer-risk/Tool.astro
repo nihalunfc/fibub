@@ -1,0 +1,100 @@
+---
+// #T2230 Breast cancer risk (Gail model / NCI BCRAT): 5-year and lifetime risk of invasive breast cancer.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax gail">
+  <div class="ax-card">
+    <h2>First, is this model for you?</h2>
+    <p class="gail-med">For study and to talk with a doctor, not medical advice. The answers stay on your device.</p>
+    <div class="gail-ex">
+      <label class="ax-check"><input type="checkbox" class="gail-x1" /> I have had breast cancer, DCIS or LCIS</label>
+      <label class="ax-check"><input type="checkbox" class="gail-x2" /> I had radiotherapy to the chest before age 30 (for example for Hodgkin lymphoma)</label>
+      <label class="ax-check"><input type="checkbox" class="gail-x3" /> I or a close relative carry a BRCA1, BRCA2 or other high-risk gene change</label>
+    </div>
+    <p class="gail-stop" hidden>This model is not right for you: it underestimates risk in these situations. Ask your doctor about a high-risk clinic, genetic counselling, or models that use the full family history (such as CanRisk/BOADICEA).</p>
+  </div>
+
+  <div class="ax-card gail-in">
+    <h2>About you</h2>
+    <div class="ax-grid">
+      <label>Age (35 to 85) <input class="gail-age" inputmode="numeric" value="45" /></label>
+      <label>Race or ethnicity <select class="gail-race"></select></label>
+      <label>Age at first period <select class="gail-men"><option value="99">Unknown</option><option value="11">Under 12</option><option value="12" selected>12 or 13</option><option value="14">14 or older</option></select></label>
+      <label>Age at first live birth <select class="gail-fb"><option value="99">Unknown</option><option value="98">No births</option><option value="19">Under 20</option><option value="22">20 to 24</option><option value="27" selected>25 to 29</option><option value="30">30 or older</option></select></label>
+      <label>Mother, sisters or daughters with breast cancer <select class="gail-rel"><option value="99">Unknown</option><option value="0" selected>None</option><option value="1">One</option><option value="2">Two or more</option></select></label>
+      <label>Breast biopsies (any result) <select class="gail-bx"><option value="99">Unknown</option><option value="0" selected>None</option><option value="1">One</option><option value="2">Two or more</option></select></label>
+      <label class="gail-hypl" hidden>Atypical hyperplasia on any biopsy <select class="gail-hyp"><option value="99">Unknown</option><option value="0">No</option><option value="1">Yes</option></select></label>
+    </div>
+    <p class="ax-err gail-err" hidden></p>
+  </div>
+
+  <div class="ax-card gail-out" hidden>
+    <h2>Estimated risk of invasive breast cancer</h2>
+    <p class="ax-big gail-big" aria-live="polite"></p>
+    <p class="gail-plain"></p>
+    <div class="gail-icons" role="img"></div>
+    <div class="ax-legend"><span><i style="background:#D55E00"></i>your estimated risk</span><span><i style="background:var(--ink)"></i>average for your age and group</span></div>
+    <dl class="ax-facts gail-facts" style="margin-top:12px"></dl>
+    <p class="ax-help gail-note"></p>
+    <Downloads />
+  </div>
+</div>
+
+<style is:inline>
+  .gail .gail-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .gail .gail-ex { display: grid; gap: 8px; }
+  .gail .gail-stop { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .gail .gail-icons { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 420px; margin-top: 10px; }
+  .gail .gail-icons i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+  .gail .gail-icons i.avg { background: var(--ink); }
+  .gail .gail-icons i.you { background: #D55E00; }
+</style>
+
+<script>
+  import { RACES, gail } from '../../lib/sci/bcrat';
+  import { num } from '../../lib/sci/num';
+  import { wireDownloads, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.gail')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const s = (c: string) => Number(q<HTMLSelectElement>(c).value);
+  let report: Section[] = [];
+  q('.gail-race').append(...RACES.map((r) => { const o = document.createElement('option'); o.value = String(r.id); o.textContent = r.name; return o; }));
+  const pct = (x: number) => `${(x * 100).toFixed(1)} %`;
+
+  function calc() {
+    const err = q('.gail-err');
+    const stop = ['.gail-x1', '.gail-x2', '.gail-x3'].some((c) => q<HTMLInputElement>(c).checked);
+    q('.gail-stop').hidden = !stop; q('.gail-in').hidden = stop;
+    const bx = s('.gail-bx'); q('.gail-hypl').hidden = !(bx === 1 || bx === 2);
+    if (stop) { q('.gail-out').hidden = true; report = []; return; }
+    try {
+      const age = num(q<HTMLInputElement>('.gail-age').value);
+      if (!(age >= 35 && age <= 85 && Number.isInteger(age))) throw new Error('The model is checked for women aged 35 to 85: type a whole number of years.');
+      const men = s('.gail-men'), fb = s('.gail-fb');
+      if (fb < 98 && fb > age) throw new Error('Age at first birth cannot be after your current age.');
+      const r = gail({ age, race: s('.gail-race'), biopsies: bx, hyperplasia: (bx === 1 || bx === 2 ? s('.gail-hyp') : 99) as 0 | 1 | 99, menarche: men, firstBirth: fb, relatives: s('.gail-rel') });
+      if (typeof r === 'string') throw new Error(r);
+      const to = Math.min(90, age + 5);
+      q('.gail-big').textContent = `${pct(r.five)} over the next 5 years`;
+      const ratio = r.five / r.fiveAvg;
+      q('.gail-plain').textContent = `About ${Math.round(r.five * 1000)} in 1,000 women with your answers would be diagnosed with invasive breast cancer by age ${to}. For an average woman of the same age and group it is about ${Math.round(r.fiveAvg * 1000)} in 1,000, so your estimate is ${ratio >= 0.95 && ratio <= 1.05 ? 'about the same as average' : `${ratio.toFixed(1)} times the average`}.`;
+      // 100 dots for the lifetime risk: you and the average.
+      const you = Math.round(r.life * 100), avg = Math.round(r.lifeAvg * 100), icons = q('.gail-icons');
+      icons.replaceChildren(...Array.from({ length: 100 }, (_, i) => { const e = document.createElement('i'); if (i < Math.min(you, avg)) e.className = you >= avg ? 'avg' : 'you'; else if (i < Math.max(you, avg)) e.className = you >= avg ? 'you' : 'avg'; return e; }));
+      icons.setAttribute('aria-label', `Lifetime risk to age 90: about ${you} in 100 for you and ${avg} in 100 for the average.`);
+      const fl: [string, string][] = [
+        ['5-year risk', pct(r.five)], ['Average woman, 5 years', pct(r.fiveAvg)],
+        ['Lifetime risk (to age 90)', pct(r.life)], ['Average woman, lifetime', pct(r.lifeAvg)],
+        ['Relative risk (under 50)', r.rr[0].toFixed(2)], ['Relative risk (50 and over)', r.rr[1].toFixed(2)],
+      ];
+      const dl = q('.gail-facts'); dl.replaceChildren(...fl.map(([k, x]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = x; d.append(dt, dd); return d; }));
+      q('.gail-note').textContent = `The dots show the lifetime risk: ${you >= avg ? 'black dots are the average, orange dots your extra risk' : 'orange dots are your risk, black dots the rest of the average'}. In the US, a 5-year risk of 1.67 % or more has been used to offer medicines that lower risk (tamoxifen, raloxifene, aromatase inhibitors); ${r.five >= 0.0167 ? 'your estimate is above that line, so it may be worth asking about.' : 'your estimate is below that line.'} The model does not use breast density, weight, alcohol, or relatives beyond mother, sisters and daughters, and it was built mostly on US women: for South Asian women it is a rough guide only.`;
+      report = [{ title: q('.gail-big').textContent!, text: [q('.gail-plain').textContent!, q('.gail-note').textContent!], facts: fl, note: 'Gail model as run by the US National Cancer Institute (BCRAT). For study and to talk with a doctor, not medical advice.' }];
+      err.hidden = true; q('.gail-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.gail-out').hidden = true; report = []; }
+  }
+  root.addEventListener('input', calc); root.addEventListener('change', calc); calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Breast cancer risk (Gail model)', file: 'breast-cancer-risk', sections: report }));
+</script>

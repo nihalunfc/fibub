@@ -1,0 +1,256 @@
+---
+// #T2211 Fractional quantum Hall: Hall plateaus and the Jain sequence, Haldane pseudopotentials, exact diagonalisation of a
+// few electrons on the Haldane sphere (lowest Landau level), and Monte Carlo of the Laughlin state (energy, g(r)).
+// Everything runs in this page (the diagonalisation in a Web Worker); nothing is sent anywhere.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax fqh">
+  <div class="ax-card">
+    <h2>Fractions and Hall plateaus</h2>
+    <div class="ax-grid">
+      <label>Filling factor ν <select class="fq-nu"></select></label>
+      <label>Electron density (10¹¹ cm⁻²) <input class="fq-n" inputmode="decimal" value="1" /></label>
+      <label>Relative permittivity εr <input class="fq-eps" inputmode="decimal" value="12.9" /></label>
+    </div>
+    <p class="ax-help">The filling factor ν is the number of electrons per flux quantum. A clean two-dimensional electron gas (for example a GaAs quantum well, εr about 12.9) shows a Hall plateau at R = h/(νe²) for each fraction where the electrons form an incompressible liquid.</p>
+    <p class="ax-err fq-err" hidden></p>
+    <dl class="ax-facts fq-facts"></dl>
+    <canvas class="ax-fig fq-f1"></canvas>
+    <p class="ax-help">A sketch of the Hall resistance against field at this density: flat plateaus at h/(νe²) centred on B = nh/(νe), joined by the classical line B/(ne). Real plateau widths depend on disorder and temperature; they are drawn equal here.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Haldane pseudopotentials</h2>
+    <div class="ax-grid">
+      <label>Flux quanta 2S on the sphere <input class="fq-s2" inputmode="numeric" value="15" /></label>
+    </div>
+    <dl class="ax-facts fq-pfacts"></dl>
+    <canvas class="ax-fig fq-f2"></canvas>
+    <p class="ax-help">V_m is the Coulomb energy of two electrons with relative angular momentum m in the lowest Landau level. Electrons (fermions) use only odd m. The Laughlin 1/3 state is the exact zero-energy state of V₁ alone, which is why it describes the Coulomb ground state so well.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Exact diagonalisation on the Haldane sphere</h2>
+    <div class="ax-grid">
+      <label>State <select class="fq-state">
+        <option value="1/3">Laughlin 1/3</option><option value="1/5">Laughlin 1/5</option><option value="2/5">Jain 2/5</option><option value="2/3">Jain 2/3 (reverse flux)</option><option value="1">Filled level ν = 1</option><option value="custom">Your own 2S</option>
+      </select></label>
+      <label>Electrons N <input class="fq-en" inputmode="numeric" value="6" /></label>
+      <label>Flux 2S (own) <input class="fq-es2" inputmode="numeric" value="15" /></label>
+      <label>Interaction <select class="fq-int"><option value="coulomb">Coulomb</option><option value="v1">V₁ only (model)</option><option value="v13">V₁ and V₃ (model)</option></select></label>
+      <label>Levels <input class="fq-k" inputmode="numeric" value="10" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn fq-run">Diagonalise</button><span class="ax-help fq-eprog" aria-live="polite"></span></div>
+    <dl class="ax-facts fq-efacts"></dl>
+    <canvas class="ax-fig fq-f3"></canvas>
+    <p class="ax-help">Energies of the lowest states against their total angular momentum L (the sphere's version of momentum). An incompressible liquid has a single L = 0 ground state separated by a gap; the band of lowest excitations is the magnetoroton.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small fq-csv1">Download spectrum (CSV)</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Laughlin state Monte Carlo</h2>
+    <div class="ax-grid">
+      <label>Laughlin exponent m (ν = 1/m) <select class="fq-m"><option value="1">1 (ν = 1)</option><option value="3" selected>3 (ν = 1/3)</option><option value="5">5 (ν = 1/5)</option></select></label>
+      <label>Electrons N <input class="fq-mn" inputmode="numeric" value="20" /></label>
+      <label>Sweeps <input class="fq-sw" inputmode="numeric" value="4000" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn fq-mrun">Run Monte Carlo</button><button type="button" class="btn secondary fq-xrun">Extrapolate N → ∞</button><button type="button" class="btn secondary fq-mstop" hidden>Stop</button><span class="ax-help fq-mprog"></span></div>
+    <dl class="ax-facts fq-mfacts"></dl>
+    <canvas class="ax-fig fq-f4"></canvas>
+    <p class="ax-help">|Ψ|² of the Laughlin state is the Boltzmann weight of a classical two-dimensional plasma at coupling Γ = 2m (Laughlin's plasma analogy), so it can be sampled by Metropolis moves of the electrons on the sphere. g(r) is the chance of finding another electron at distance r, relative to a uniform liquid; it vanishes as r^(2m).</p>
+    <canvas class="ax-fig fq-f5" hidden></canvas>
+    <div class="ax-row"><button type="button" class="btn secondary small fq-copy">Copy result</button><button type="button" class="btn secondary small fq-csv2">Download g(r) (CSV)</button><button type="button" class="btn secondary small fq-csv3">Download extrapolation (CSV)</button></div>
+    <Downloads />
+  </div>
+</div>
+
+<script>
+  import * as F from '../../lib/sci/fractional-quantum-hall';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { num, sig, csv } from '../../lib/sci/num';
+  import { paint, wireDownloads, save, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.fqh')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const inp = (c: string) => q<HTMLInputElement>(c), sel = (c: string) => q<HTMLSelectElement>(c);
+  const fmt = (v: number, n = 4) => (Number.isFinite(v) ? sig(v, n) : '—');
+  const facts = (el: HTMLElement, rows: [string, string, string][]) => el.replaceChildren(...rows.map(([k, v, sm]) => { const d = document.createElement('div'); d.innerHTML = '<dt></dt><dd><small></small></dd>'; d.querySelector('dt')!.textContent = k; const dd = d.querySelector('dd')!; dd.insertBefore(document.createTextNode(v), dd.firstChild); dd.querySelector('small')!.textContent = sm; return d; }));
+  const err = (m: string) => { q('.fq-err').textContent = m; q('.fq-err').hidden = !m; };
+  const get = (c: string, name: string, lo: number, hi: number, hint: string, int = false): number => { const v = num(inp(c).value); if (!(v >= lo && v <= hi) || (int && !Number.isInteger(v))) throw new Error(`${name}: ${hint}`); return v; };
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  let figs: Figure[] = [], secs: Record<string, Section> = {}, copy: Record<string, string> = {}, csv1 = '', csv2 = '', csv3 = '';
+  const FIGS = ['.fq-f1', '.fq-f2', '.fq-f3', '.fq-f4', '.fq-f5'];
+  const draw = (i: number) => { if (figs[i]) paint(q<HTMLCanvasElement>(FIGS[i]), figs[i]); };
+
+  // ---------- fractions
+  const FR = [{ label: '1', nu: 1, note: 'integer' }, ...F.jain(4).map((f) => ({ label: f.label, nu: f.nu, note: `Jain, p* = ${f.pStar}` })), { label: '1/5', nu: 0.2, note: 'Laughlin m = 5' }, { label: '2/9', nu: 2 / 9, note: 'Jain with 4 flux' }].sort((a, b) => b.nu - a.nu);
+  sel('.fq-nu').replaceChildren(...FR.map((f) => { const o = document.createElement('option'); o.value = f.label; o.textContent = `${f.label} (${f.note})`; if (f.label === '1/3') o.selected = true; return o; }));
+  function updateFractions() {
+    let n: number, eps: number;
+    try { n = get('.fq-n', 'Density', 0.001, 1000, 'a number from 0.001 to 1000 (in units of 10¹¹ per cm²).') * 1e15; eps = get('.fq-eps', 'Permittivity', 1, 1000, 'a number from 1 to 1000.'); } catch (e) { err((e as Error).message); return; }
+    err('');
+    const f = FR.find((x) => x.label === sel('.fq-nu').value)!, B = F.fieldAtFilling(n, f.nu), l = F.magneticLength(B), Ec = F.coulombKelvin(B, eps);
+    const [p, qq] = f.label.split('/').map(Number);
+    const cf = !qq ? 'integer level' : Math.abs(qq - 2 * p) === 1 ? `p* = ${p / (qq - 2 * p)} (2 flux attached)` : Math.abs(qq - 4 * p) === 1 ? `p* = ${p / (qq - 4 * p)} (4 flux attached)` : '—';
+    const rows: [string, string, string][] = [
+      ['Hall resistance h/(νe²)', `${fmt(F.hallResistance(f.nu), 8)} Ω`, `R_K / ν with the von Klitzing constant R_K = ${fmt(F.R_K, 10)} Ω (exact in the SI)`],
+      ['Field at ν = ' + f.label, `${fmt(B, 4)} T`, 'B = n h / (ν e): where this density fills the fraction'],
+      ['Magnetic length ℓ', `${fmt(l * 1e9, 4)} nm`, '√(ħ/eB): the size of a cyclotron orbit in the lowest level'],
+      ['Coulomb scale e²/(4πεℓ)', `${fmt(Ec, 4)} K`, 'the energy unit of all interaction numbers below; fractional gaps are a few per cent of it'],
+      ['Composite fermions', cf, 'attaching 2 (or 4) flux quanta to each electron turns ν = p/(2p ± 1) into |p*| filled levels; negative p* means reverse flux'],
+    ];
+    facts(q('.fq-facts'), rows);
+    // schematic staircase
+    const fr = FR.filter((x) => x.nu <= 1 && x.nu >= 0.2), Bs = fr.map((x) => F.fieldAtFilling(n, x.nu)), Bmax = F.fieldAtFilling(n, 0.18);
+    const xs: number[] = [], ys: number[] = [];
+    for (let i = 0; i <= 1200; i++) {
+      const b = (Bmax * i) / 1200; let r = b / (n * F.E_CHARGE);
+      fr.forEach((x, k) => { if (Math.abs(b - Bs[k]) < 0.035 * Bs[k]) r = F.hallResistance(x.nu); });
+      xs.push(b); ys.push(r / 1000);
+    }
+    figs[0] = chartFigure({ w: 720, h: 330, legend: 'none', xLabel: 'Magnetic field B (T)', yLabel: 'Hall resistance (kΩ)', yMin: 0, series: [{ name: 'R_xy (sketch)', x: xs, y: ys, mode: 'line' }], marks: fr.filter((x) => ['1', '2/3', '2/5', '1/3', '1/5'].includes(x.label)).map((x) => ({ kind: 'hline' as const, at: F.hallResistance(x.nu) / 1000, dash: [2, 4], color: '#999999', label: x.label })) }, 'Sketch of Hall resistance plateaus against field');
+    draw(0);
+    copy.f = `ν = ${f.label}: ` + rows.map((r) => `${r[0]} ${r[1]}`).join('; ');
+    secs.f = { title: 'Fractions', figure: figs[0], facts: rows.map((r) => [r[0], r[1]] as [string, string]) };
+  }
+
+  // ---------- pseudopotentials
+  function updatePseudo() {
+    let S2: number; try { S2 = get('.fq-s2', '2S', 1, 400, 'a whole number from 1 to 400.', true); } catch (e) { err((e as Error).message); return; }
+    err('');
+    const ms = Array.from({ length: Math.min(S2, 15) + 1 }, (_, m) => m);
+    const vs = ms.map((m) => F.vSphere(S2, m)), vd = ms.map((m) => F.vDisc(m));
+    figs[1] = chartFigure({ w: 720, h: 300, legend: 'inside', xLabel: 'Relative angular momentum m', yLabel: 'V_m (e²/εℓ)', yMin: 0, series: [{ name: `sphere, 2S = ${S2}`, x: ms, y: vs, mode: 'points', marker: 'circle', size: 5 }, { name: 'plane (2S → ∞)', x: ms, y: vd, mode: 'points', marker: 'open-square', size: 5 }] }, 'Coulomb pseudopotentials');
+    draw(1);
+    const rows: [string, string, string][] = [1, 3, 5].filter((m) => m <= S2).map((m) => [`V${({ 1: '₁', 3: '₃', 5: '₅' } as Record<number, string>)[m]}`, `${fmt(vSafe(S2, m), 5)}`, `plane value ${fmt(F.vDisc(m), 5)}; sphere radius R = √S = ${fmt(Math.sqrt(S2 / 2), 4)} ℓ`] as [string, string, string]);
+    facts(q('.fq-pfacts'), rows);
+    secs.p = { title: 'Pseudopotentials', figure: figs[1], facts: rows.map((r) => [r[0], r[1]] as [string, string]) };
+  }
+  const vSafe = (S2: number, m: number) => F.vSphere(S2, m);
+
+  // ---------- exact diagonalisation (worker)
+  let worker: Worker | null = null, reqId = 0;
+  const NU: Record<string, { nu: number; shift: number; m: 0 | 3 | 5 }> = { '1/3': { nu: 1 / 3, shift: 3, m: 3 }, '1/5': { nu: 0.2, shift: 5, m: 5 }, '2/5': { nu: 0.4, shift: 4, m: 0 }, '2/3': { nu: 2 / 3, shift: 0, m: 0 }, '1': { nu: 1, shift: 1, m: 0 } };
+  function edParams() {
+    const st = sel('.fq-state').value, N = get('.fq-en', 'Electrons', 2, 14, 'a whole number from 2 to 14.', true);
+    let S2: number, nu: number, m: 0 | 3 | 5 = 0;
+    if (st === 'custom') { S2 = get('.fq-es2', '2S', 1, 30, 'a whole number from 1 to 30.', true); nu = N / (S2 + 1); }
+    else { const c = NU[st]; nu = c.nu; m = c.m; S2 = N / nu - c.shift; if (!Number.isInteger(Math.round(S2 * 1e9) / 1e9) || Math.abs(S2 - Math.round(S2)) > 1e-9) throw new Error(`For ${st}, N must make 2S = N/ν − ${c.shift} a whole number (try an even N for 2/5 and 2/3).`); S2 = Math.round(S2); inp('.fq-es2').value = String(S2); }
+    if (S2 + 1 < N) throw new Error('Too many electrons for 2S + 1 orbitals: lower N or raise 2S.');
+    if (S2 + 1 > 30) throw new Error('2S + 1 must be at most 30 orbitals here: lower N.');
+    const dim = F.sectorDim(N, S2, (N * S2) % 2);
+    if (dim > 20000) throw new Error(`The Lz = 0 sector has ${dim.toLocaleString('en')} states; the limit in the browser is 20 000. Lower N.`);
+    if (dim === 0) throw new Error('No states in this sector.');
+    const k = Math.round(get('.fq-k', 'Levels', 1, 30, 'a whole number from 1 to 30.', true));
+    const it = sel('.fq-int').value; const inter: F.Interaction = it === 'coulomb' ? { kind: 'coulomb' } : { kind: 'pseudo', V: it === 'v1' ? [0, 1] : [0, 1, 0, 1] };
+    return { N, S2, nu, m, dim, k, inter, it };
+  }
+  function runED() {
+    let p: ReturnType<typeof edParams>;
+    try { p = edParams(); } catch (e) { q('.fq-eprog').textContent = ''; facts(q('.fq-efacts'), [['Check the input', (e as Error).message, '']]); return; }
+    worker ??= new Worker(new URL('../../lib/sci/fractional-quantum-hall.worker.ts', import.meta.url), { type: 'module' });
+    const id = ++reqId; q('.fq-eprog').textContent = `Diagonalising ${p.dim.toLocaleString('en')} states…`;
+    worker.onmessage = (e: MessageEvent) => {
+      const d = e.data; if (d.id !== reqId) return; q('.fq-eprog').textContent = '';
+      if (d.error) { facts(q('.fq-efacts'), [['Error', d.error, '']]); return; }
+      const lv: F.Level[] = d.levels, E0 = lv[0].E, gap = lv.find((x) => x.E > E0 + 1e-8);
+      const rows: [string, string, string][] = [
+        ['Sector size', `${d.dim.toLocaleString('en')} states`, `N = ${p.N} electrons in 2S + 1 = ${p.S2 + 1} orbitals, total Lz = ${((p.N * p.S2) % 2) / 2}${d.lanczos ? '; Lanczos' : '; full diagonalisation'}`],
+        ['Ground state', `L = ${lv[0].L}`, lv[0].L === 0 ? 'a uniform (rotation-invariant) state, as an incompressible liquid should be' : 'not L = 0: this N and 2S do not give an incompressible state'],
+        ['Ground energy', `${fmt(E0, 7)}`, p.it === 'coulomb' ? 'electron-electron energy only, in e²/εℓ' : 'zero for the exact model ground state'],
+        ['Lowest excitation (neutral gap)', gap ? `${fmt(gap.E - E0, 4)} at L = ${gap.L}` : '— (raise Levels)', 'the energy to make the lowest excited state: the start of the magnetoroton'],
+      ];
+      if (p.it === 'coulomb') rows.push(['Energy per particle', `${fmt(d.perParticle, 6)}`, `with the uniform background, −N²/2R; density-corrected ${fmt(d.corrected, 6)} (×√(2Sν/N))`]);
+      if (Number.isFinite(d.overlap)) rows.push(['Overlap with Laughlin', fmt(d.overlap, 6), '|⟨Laughlin|ground state⟩|: 1 means identical']);
+      facts(q('.fq-efacts'), rows);
+      figs[2] = chartFigure({ w: 720, h: 320, legend: 'none', xLabel: 'Total angular momentum L', yLabel: 'E − E₀ (e²/εℓ)', series: [{ name: 'levels', x: lv.map((x) => x.L), y: lv.map((x) => x.E - E0), mode: 'points', marker: 'circle', size: 5 }] }, 'Energy spectrum on the sphere');
+      draw(2);
+      csv1 = csv([['L', 'E', 'E_minus_E0'], ...lv.map((x) => [x.L, x.E, x.E - E0])]);
+      copy.e = `ED N = ${p.N}, 2S = ${p.S2} (${sel('.fq-state').value}, ${p.it}): ` + rows.map((r) => `${r[0]} ${r[1]}`).join('; ');
+      secs.e = { title: 'Exact diagonalisation', figure: figs[2], facts: rows.map((r) => [r[0], r[1]] as [string, string]) };
+    };
+    worker.postMessage({ id, N: p.N, S2: p.S2, inter: p.inter, k: p.k, nu: p.nu, laughlinM: p.m });
+  }
+
+  // ---------- Monte Carlo
+  let mcBusy = false, mcStop = false, lastG: { r: number[]; g: number[] } | null = null;
+  async function runMC(N: number, m: number, sweeps: number, label: (f: number) => string): Promise<{ mean: number; err: number; corr: number; corrErr: number; acc: number; mc: F.MC } | null> {
+    const mc = F.mcInit(N, m, 1000 + N * 7 + m, 120), therm = Math.max(300, Math.round(sweeps / 5));
+    // run in slices of about 15 ms so the page stays responsive
+    let s = 0;
+    while (s < therm) { const t0 = performance.now(); while (s < therm && performance.now() - t0 < 15) { F.mcRun(mc, 1, false); s++; } q('.fq-mprog').textContent = label(s / (therm + sweeps)); await frame(); if (mcStop) return null; }
+    s = 0;
+    while (s < sweeps) { const t0 = performance.now(); while (s < sweeps && performance.now() - t0 < 15) { F.mcRun(mc, 1, true); s++; } q('.fq-mprog').textContent = label((therm + s) / (therm + sweeps)); await frame(); if (mcStop) break; }
+    const st = F.mcStats(mc), nu = 1 / m;
+    return { mean: st.mean, err: st.err, corr: F.densityCorrect(st.mean, N, mc.S2, nu), corrErr: F.densityCorrect(st.err, N, mc.S2, nu), acc: st.acceptance, mc };
+  }
+  const mcInputs = () => ({ m: Number(sel('.fq-m').value), N: Math.round(get('.fq-mn', 'Electrons', 3, 100, 'a whole number from 3 to 100.', true)), sw: Math.round(get('.fq-sw', 'Sweeps', 200, 1e6, 'a whole number from 200 to 1 000 000.', true)) });
+  const busy = (b: boolean) => { mcBusy = b; q('.fq-mrun').hidden = b; q('.fq-xrun').hidden = b; q('.fq-mstop').hidden = !b; };
+  async function mcOne() {
+    if (mcBusy) return; let p: ReturnType<typeof mcInputs>;
+    try { p = mcInputs(); } catch (e) { facts(q('.fq-mfacts'), [['Check the input', (e as Error).message, '']]); return; }
+    busy(true); mcStop = false;
+    const r = await runMC(p.N, p.m, p.sw, (f) => `${Math.round(f * 100)}%`);
+    busy(false); q('.fq-mprog').textContent = mcStop ? 'Stopped (showing what was measured).' : '';
+    if (!r || !(r.mc.eN > 0)) return;
+    const rows: [string, string, string][] = [
+      ['Energy per particle', `${fmt(r.mean, 6)} ± ${fmt(r.err, 2)}`, `Coulomb energy with the uniform background, N = ${p.N}, 2S = ${r.mc.S2} (units e²/εℓ)`],
+      ['Density-corrected', `${fmt(r.corr, 6)} ± ${fmt(r.corrErr, 2)}`, 'times √(2Sν/N), which makes the 1/N extrapolation smooth'],
+      ['Plasma coupling Γ', String(2 * p.m), 'Laughlin plasma analogy: the plasma is a liquid for Γ below about 140'],
+      ['Acceptance', fmt(r.acc, 3), 'share of Metropolis moves accepted (the step adapts during warm-up)'],
+    ];
+    if (p.m === 1) rows.push(['Exact for ν = 1', fmt(F.filledShellPerParticle(p.N), 6), 'filled level: the closed form Σ(2L+1)V_L − N/2R, for comparison']);
+    facts(q('.fq-mfacts'), rows);
+    lastG = F.mcG(r.mc); const cut = lastG.r.findIndex((x) => x > Math.min(8, 2 * r.mc.R)); const k = cut > 0 ? cut : lastG.r.length;
+    figs[3] = chartFigure({ w: 720, h: 320, legend: 'none', xLabel: 'Distance r (ℓ)', yLabel: 'g(r)', yMin: 0, series: [{ name: 'g(r)', x: lastG.r.slice(0, k), y: lastG.g.slice(0, k), mode: 'line' }], marks: [{ kind: 'hline', at: 1, dash: [4, 4], color: '#888888' }] }, 'Pair correlation function of the Laughlin state');
+    draw(3);
+    csv2 = csv([['r_over_l', 'g'], ...lastG.r.map((x, i) => [x, lastG!.g[i]])]);
+    copy.m = `Laughlin MC ν = 1/${p.m}, N = ${p.N}: ` + rows.map((x) => `${x[0]} ${x[1]}`).join('; ');
+    secs.m = { title: 'Laughlin Monte Carlo', figure: figs[3], facts: rows.map((x) => [x[0], x[1]] as [string, string]) };
+  }
+  async function mcExtrap() {
+    if (mcBusy) return; let p: ReturnType<typeof mcInputs>;
+    try { p = mcInputs(); } catch (e) { facts(q('.fq-mfacts'), [['Check the input', (e as Error).message, '']]); return; }
+    busy(true); mcStop = false;
+    const Ns = [8, 12, 16, 24, 32], xs: number[] = [], ys: number[] = [], es: number[] = [];
+    for (const [i, N] of Ns.entries()) { const r = await runMC(N, p.m, Math.min(p.sw, 4000), (f) => `N = ${N}: ${Math.round(((i + f) / Ns.length) * 100)}%`); if (!r) break; xs.push(1 / N); ys.push(r.corr); es.push(Math.max(r.corrErr, 1e-5)); }
+    busy(false); q('.fq-mprog').textContent = mcStop ? 'Stopped.' : '';
+    if (xs.length < 3) { facts(q('.fq-mfacts'), [['Extrapolation', 'needs at least 3 sizes', 'let it run longer']]); return; }
+    const fit = F.linFit(xs, ys, es.map((e) => 1 / (e * e)));
+    const rows: [string, string, string][] = [
+      ['Energy per particle, N → ∞', `${fmt(fit.a, 5)} ± ${fmt(fit.aErr, 2)}`, `straight-line fit of the density-corrected energy against 1/N (N = ${Ns.slice(0, xs.length).join(', ')})`],
+      ['Slope', fmt(fit.b, 3), 'finite-size correction per 1/N'],
+    ];
+    if (p.m === 1) rows.push(['Exact ν = 1', fmt(F.E_NU1, 6), '−√(π/8): exchange energy of the filled lowest level']);
+    facts(q('.fq-mfacts'), rows);
+    const xl = [0, Math.max(...xs)];
+    figs[4] = chartFigure({ w: 720, h: 300, legend: 'inside', xLabel: '1/N', yLabel: 'E per particle (e²/εℓ)', series: [{ name: 'Monte Carlo', x: xs, y: ys, yErr: es, mode: 'points', marker: 'circle', size: 5 }, { name: 'linear fit', x: xl, y: xl.map((x) => fit.a + fit.b * x), mode: 'line', dash: [5, 4] }] }, 'Finite-size extrapolation of the Laughlin energy');
+    q('.fq-f5').hidden = false; draw(4);
+    csv3 = csv([['N', 'inv_N', 'E_corrected', 'err'], ...xs.map((x, i) => [Ns[i], x, ys[i], es[i]])]);
+    copy.x = `Laughlin ν = 1/${p.m} extrapolated: ${fmt(fit.a, 5)} ± ${fmt(fit.aErr, 2)} e²/εℓ`;
+    secs.x = { title: 'Extrapolation', figure: figs[4], facts: rows.map((x) => [x[0], x[1]] as [string, string]) };
+  }
+
+  let timer = 0; const later = (f: () => void) => { clearTimeout(timer); timer = window.setTimeout(f, 250); };
+  sel('.fq-nu').addEventListener('change', updateFractions);
+  ['.fq-n', '.fq-eps'].forEach((c) => inp(c).addEventListener('input', () => later(updateFractions)));
+  inp('.fq-s2').addEventListener('input', () => later(updatePseudo));
+  sel('.fq-state').addEventListener('change', runED); sel('.fq-int').addEventListener('change', runED);
+  ['.fq-en', '.fq-k'].forEach((c) => inp(c).addEventListener('input', () => later(runED)));
+  inp('.fq-es2').addEventListener('input', () => { sel('.fq-state').value = 'custom'; later(runED); });
+  q('.fq-run').addEventListener('click', runED);
+  q('.fq-mrun').addEventListener('click', () => void mcOne()); q('.fq-xrun').addEventListener('click', () => void mcExtrap()); q('.fq-mstop').addEventListener('click', () => { mcStop = true; });
+  const allText = () => ['f', 'e', 'm', 'x'].map((k) => copy[k]).filter(Boolean).join('\n');
+  q('.fq-copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(allText()); q('.fq-copy').textContent = 'Copied'; } catch { q('.fq-copy').textContent = 'Copy failed'; } setTimeout(() => { q('.fq-copy').textContent = 'Copy result'; }, 1500); });
+  const dl = (c: string, f: () => string, name: string) => q(c).addEventListener('click', () => save(new Blob([f()], { type: 'text/csv' }), name, 'text/csv'));
+  dl('.fq-csv1', () => csv1, 'fqh-spectrum.csv'); dl('.fq-csv2', () => csv2, 'laughlin-g-of-r.csv'); dl('.fq-csv3', () => csv3, 'laughlin-extrapolation.csv');
+  document.addEventListener('fibub:theme', () => FIGS.forEach((_, i) => draw(i)));
+  wireDownloads(q('.dl'), () => ({ title: 'Fractional quantum Hall', subtitle: copy.e ?? '', file: 'fractional-quantum-hall', sections: ['f', 'p', 'e', 'm', 'x'].map((k) => secs[k]).filter(Boolean) }));
+  updateFractions(); updatePseudo(); runED(); void mcOne();
+</script>
+
+<style is:inline>
+  .fqh .ax-facts dd { font-size: 16px; }
+  .fqh .fq-f5 { margin-top: 10px; }
+</style>

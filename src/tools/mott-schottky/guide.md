@@ -12,7 +12,7 @@ order: 4188
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [impedance-fitter, cyclic-voltammetry, curve-fitter]
+related: [impedance-fitter, cyclic-voltammetry, curve-fitter, electric-double-layer]
 sources:
   - "Gelderman K, Lee L, Donne SW (2007) Flat-band potential of a semiconductor: using the Mott-Schottky equation. Journal of Chemical Education 84:685. Sze SM, Ng KK (2006) Physics of Semiconductor Devices, 3rd ed., Wiley, chapter 2 (depletion width and the Schottky relation). Slope, intercept, flat-band potential and N were checked against scipy.stats.linregress on the same data; the impedance-to-capacitance formulas against numpy complex arithmetic."
   - "Constants (CODATA 2018): e = 1.602176634e-19 C, k = 1.380649e-23 J/K, vacuum permittivity 8.8541878128e-14 F/cm. Drawings are fibub's own."

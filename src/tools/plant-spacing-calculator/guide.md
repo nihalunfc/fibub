@@ -14,7 +14,7 @@ order: 4164
 icon: ruler
 works: offline
 updated: 2026-12-08
-related: [garden-planner, raised-bed-calculator, mulch-calculator, lawn-seed-calculator]
+related: [garden-planner, raised-bed-calculator, mulch-calculator, lawn-seed-calculator, hydroponic-nutrient-calculator]
 sources:
   - "The grid is plain geometry: a square grid puts plants one spacing apart in rows and columns; a triangular grid puts rows 0.866 (the square root of 3 over 2) of a spacing apart with every other row shifted by half a spacing."
   - "The list of typical spacings (lettuce 8 in, tomatoes 24 in and so on) is rounded from common seed-packet and university extension guidance and was not re-checked on 2026-12-08. The packet or plant tag for your variety comes first; check the official source."

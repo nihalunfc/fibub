@@ -12,7 +12,7 @@ order: 3924
 icon: curve
 works: offline
 updated: 2026-12-08
-related: [fractal-explorer, percolation-simulator, random-walk-diffusion, pde-explorer, cellular-automata]
+related: [fractal-explorer, percolation-simulator, random-walk-diffusion, pde-explorer, cellular-automata, surface-growth]
 sources:
   - "Models: Witten and Sander, Diffusion-limited aggregation, a kinetic critical phenomenon, Physical Review Letters 47 (1981); Eden, A two-dimensional growth process (1961); Niemeyer, Pietronero and Wiesmann, Fractal dimension of dielectric breakdown, Physical Review Letters 52 (1984)."
   - "Checks: box counting gives log 8 / log 3 = 1.8928 for the Sierpinski carpet and 1 and 2 for a line and a filled square; DLA dimension about 1.71 (Meakin 1983 and later); Eden clusters are compact (dimension 2). Drawings are fibub's own."

@@ -21,7 +21,7 @@ ok(z.length === 1 && Math.abs(D.HC / z[0].x - 1790) < 30, `Drude ENZ wavelength 
   const E = 1e-5, lo = D.epsAt(M, E);
   h.rel('dielectric-function: wafer #14 d.c. resistivity 0.003255 ohm cm from sigma1', 1 / D.sigma1(lo[1], E), 0.0032554, 1e-4);
   // the paper's printed 5.13e18 cm^-3 comes back only with m* = m_e, not with its stated 0.39 m_e
-  h.rel('dielectric-function: wp 0.08405 eV is 5.124e18 cm-3 with m = m_e', D.plasmaFromDensity(5.124e18 * 1e6, 1), wp, 2e-5);
+  h.rel('dielectric-function: wp 0.08405 eV is 5.124e18 cm-3 with m = m_e', D.plasmaFromDensity(5.124e18 * 1e6, 1), wp, 1e-4); // 5.124e18 is rounded to 4 figures (±0.01 %), which moves wp by up to ±5e-5 relative: 2e-5 was tighter than the input allows
   h.rel('dielectric-function: the same wp needs 2.00e18 cm-3 at m* = 0.39 m_e', D.plasmaFromDensity(1.9984e18 * 1e6, 0.39), wp, 2e-4);
 }
 };

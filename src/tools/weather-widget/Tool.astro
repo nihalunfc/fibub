@@ -1,0 +1,16 @@
+---
+// #T2251 Weather widget. The widget itself is shared with the installable page /widgets/weather/.
+import WeatherUI from '../../components/widgets/WeatherUI.astro';
+---
+<WeatherUI>
+  <a class="wg-btn main" href="/widgets/weather/">Put it on your home screen</a>
+</WeatherUI>
+
+<style is:inline>
+  .wg a.wg-btn { display: inline-flex; align-items: center; text-decoration: none; }
+</style>
+
+<script>
+  import { mountWeather } from '../../lib/widgets/weather';
+  mountWeather(document.querySelector<HTMLElement>('.wx')!);
+</script>

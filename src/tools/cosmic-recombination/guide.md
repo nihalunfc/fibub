@@ -13,7 +13,7 @@ order: 4043
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [cosmology-calculator, matter-power-spectrum, blackbody-calculator, redshift-calculator, reionization]
+related: [cosmology-calculator, matter-power-spectrum, blackbody-calculator, redshift-calculator, reionization, cmb-acoustic-peaks, primordial-cooling]
 sources:
   - "Peebles, P. J. E. (1968), Recombination of the primeval plasma, The Astrophysical Journal 153, 1; Zeldovich, Y. B., Kurt, V. G. and Sunyaev, R. A. (1968), Recombination of hydrogen in the hot model of the universe, Zhurnal Eksperimental'noi i Teoreticheskoi Fiziki 55, 278."
   - "Seager, S., Sasselov, D. D. and Scott, D. (1999, 2000), A new calculation of the recombination epoch, The Astrophysical Journal 523, L1 and ApJS 128, 407 (RECFAST; the 1.125 case-B fudge factor); Pequignot, D., Petitjean, P. and Boisson, C. (1991), Total and effective radiative recombination coefficients, Astronomy and Astrophysics 251, 680."

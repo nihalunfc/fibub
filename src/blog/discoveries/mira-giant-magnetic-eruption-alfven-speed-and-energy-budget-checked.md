@@ -1,0 +1,93 @@
+---
+title: "ALMA sees a magnetic eruption on the red giant Mira: a field of at least 0.7 G gives an Alfvén speed near the 35 km/s launch speed"
+summary: "Radio images of Mira A's silicon monoxide masers show a loop of gas about 15 au across, thrown out by the star in 2023 or early 2024 and threaded by a magnetic field. With fibub's Magnetic reconnection tool we recomputed the paper's Alfvén speed (22 to 24 km/s against its 23) and its kinetic and magnetic energies, which come out the same size, as the paper argues."
+tools: [magnetic-reconnection, plasma-parameters, mhd-solver]
+updated: 2026-12-12
+published: 2026-12-13
+sources:
+  - "Vlemmings, W., Andriantsaralaza, M., Bojnordi Arbab, B., Khouri, T., Lankhaar, B., Planquart, L., De Beck, E., Del Palacio, S., Humphreys, E., Jadlovsky, D., Maercker, M., Olofsson, H., Saberi, M., Siebert, M., Unnikrishnan, R., Wedemeyer, S. and Wittkowski, M. (2026), A giant magnetic eruption from the asymptotic-giant-branch star Mira A, Astronomy & Astrophysics 716, A26, doi:10.1051/0004-6361/202662604. Licence CC BY 4.0, checked on the A&A article page, 2026-12-12 (published online 11 December 2026; no correction or retraction shown). Values used, read on that page: SiO v = 1, J = 5-4 maser at 215 GHz imaged on 10 August 2025; loop about 15 by 14 au; launch speed about 35 km/s; escape speed 30 to 37 km/s; distance about 100 pc and stellar radius 15 mas (about 1.5 au); field at least 0.7 G from linear polarisation, about 80 G from circular polarisation (thought by the authors to be an overestimate); mean density n(H2) above 2 × 10⁹ cm⁻³; ejection volume about 3 × 10⁴¹ cm³; mass at least 1.1 × 10⁻⁶ solar masses; Alfvén speed at least about 23 km/s; E_K = 1.4 × 10⁴⁰ erg, E_B above 0.6 × 10⁴⁰ erg and E_th above 1.0 × 10⁴⁰ erg; launched mid-2023 to early 2024."
+  - "Andriantsaralaza, M. et al. (2026), Periodic activity on the (sub)millimetre surface of the asymptotic giant branch star Mira A, A&A 716, A25, doi:10.1051/0004-6361/202661338 (CC BY 4.0): the hot spot whose thermal energy the eruption paper quotes."
+  - "News coverage: ScienceDaily, 11 December 2026. Not from the paper: the gas temperature of 0.2 eV (about 2300 K), the mass per particle of 2.33 u (molecular hydrogen with helium) or 2 u, and the 1.2 solar-mass star used for the escape-speed check are our assumptions."
+paper:
+  title: "A giant magnetic eruption from the asymptotic-giant-branch star Mira A"
+  authors: "Vlemmings W, Andriantsaralaza M, Bojnordi Arbab B, Khouri T, Lankhaar B, Planquart L, De Beck E, Del Palacio S, Humphreys E, Jadlovsky D et al."
+  journal: "Astronomy & Astrophysics"
+  year: 2026
+  doi: "10.1051/0004-6361/202662604"
+  url: "https://doi.org/10.1051/0004-6361/202662604"
+  licence: "CC BY 4.0"
+  reviewed: true
+---
+
+Mira, about 300 light-years away in the constellation Cetus, is a red giant near the end of its life. Stars like it shed most of their mass as a slow wind, and that wind seeds the galaxy with dust and the raw material for new stars and planets. The usual picture has the star's pulsations lift the gas and radiation pressure on fresh dust push it away. A paper in *Astronomy & Astrophysics* now adds a third player: the Atacama Large Millimeter/submillimeter Array (ALMA) caught a **loop of gas about 15 au across**, launched from Mira A in 2023 or early 2024 at about **35 km/s** and threaded by a magnetic field of **at least 0.7 gauss**. We used the [[magnetic-reconnection]] tool's plasma maths to check whether a field that weak can really drive the eruption; the [[plasma-parameters]] tool gives the same Alfvén speed with more detail on the gas, and the [[mhd-solver]] can follow how such a disturbance travels.
+
+## The paper in brief
+
+- **What was seen.** ALMA imaged the silicon monoxide (SiO) maser line at 215 GHz around Mira A in August 2025, at 1.5 to 2.6 au resolution. The maser gas forms a loop reaching about eight stellar radii, with a major axis of about 15 au. Its polarisation shows the gas is magnetised.
+- **The field.** The linear polarisation gives a lower limit of about **0.7 G**. Circular polarisation suggests about 80 G, which the authors consider an overestimate.
+- **The energy.** The eruption carries about **1.4 × 10⁴⁰ erg** of kinetic energy, and the field holds at least 0.6 × 10⁴⁰ erg in the same volume. A sub-millimetre hot spot seen on the star in June 2023 holds a similar thermal energy, and the authors link the two: a magnetic outburst at the surface that threw gas out, much like a coronal mass ejection on the Sun but far larger.
+- **Why it matters.** If AGB stars lose mass partly through such eruptions, magnetic activity is part of how dying stars enrich the galaxy.
+
+A companion paper follows the hot spots on Mira's millimetre surface over 19 ALMA epochs; we checked its brightness temperatures and spectral indices in [[blog:discoveries/mira-alma-hotspots-brightness-temperature-and-spectral-index-checked|a separate article]].
+
+## Checked with the tools
+
+Everything here is a **recomputation** from the paper's stated values with the tool's own equations. We did not reprocess any ALMA data.
+
+**Step 1: the Alfvén speed.** A magnetic field can only push gas around effectively if disturbances along it, Alfvén waves, travel at least as fast as the gas moves. The tool computes v_A = B / √(μ₀ρ). With B = 0.7 G and n(H₂) = 2 × 10⁹ cm⁻³, it gives **22.45 km/s** if each particle weighs 2.33 u (hydrogen molecules plus helium, **our assumption**) and **24.23 km/s** for pure H₂ at 2 u. The paper, which does not print its mass per particle, says "at least about 23 km/s": right between the two. The field needed for v_A to equal the 35 km/s launch speed is about **1.1 G**, so the 0.7 G lower limit sits within a factor of two of a field that can do the job on its own.
+
+<!-- fig:alfven -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 318" role="img" aria-label="At 0.7 G and 2e9 cm^-3 the Alfvén speed is 22.4 km/s; at 80 G it is 2565 km/s." xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Alfvén speed in the erupting gas around Mira</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Alfvén speed in the erupting gas around Mira</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--line)"/><text x="52" y="276" text-anchor="end" style="fill:var(--muted)">1</text><line x1="58" x2="546" y1="216.5" y2="216.5" style="stroke:var(--line)"/><text x="52" y="220.5" text-anchor="end" style="fill:var(--muted)">10</text><line x1="58" x2="546" y1="161" y2="161" style="stroke:var(--line)"/><text x="52" y="165" text-anchor="end" style="fill:var(--muted)">100</text><line x1="58" x2="546" y1="105.5" y2="105.5" style="stroke:var(--line)"/><text x="52" y="109.5" text-anchor="end" style="fill:var(--muted)">1000</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">10000</text><line x1="58" x2="58" y1="272" y2="276" style="stroke:var(--muted)"/><text x="58" y="289" text-anchor="middle" style="fill:var(--muted)">0.1</text><line x1="220.7" x2="220.7" y1="272" y2="276" style="stroke:var(--muted)"/><text x="220.7" y="289" text-anchor="middle" style="fill:var(--muted)">1</text><line x1="383.3" x2="383.3" y1="272" y2="276" style="stroke:var(--muted)"/><text x="383.3" y="289" text-anchor="middle" style="fill:var(--muted)">10</text><line x1="546" x2="546" y1="272" y2="276" style="stroke:var(--muted)"/><text x="546" y="289" text-anchor="middle" style="fill:var(--muted)">100</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--muted)"/><text x="302" y="310" text-anchor="middle" style="fill:var(--ink)">Magnetic field B (gauss)</text><text transform="translate(14 161) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Alfvén speed (km/s)</text><line x1="58" x2="546" y1="186.3" y2="186.3" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="542" y="181.3" text-anchor="end" style="fill:var(--muted)">launch speed 35 km/s</text><line x1="195.5" x2="195.5" y1="50" y2="272" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="199.5" y="62" text-anchor="start" style="fill:var(--muted)">0.7 G</text><line x1="530.2" x2="530.2" y1="50" y2="272" style="stroke:var(--muted);stroke-dasharray:4 4"/><text x="534.2" y="62" text-anchor="start" style="fill:var(--muted)">80 G</text><path d="M58 243.9L66.1 241.1L74.3 238.4L82.4 235.6L90.5 232.8L98.7 230L106.8 227.3L114.9 224.5L123.1 221.7L131.2 218.9L139.3 216.2L147.5 213.4L155.6 210.6L163.7 207.8L171.9 205.1L180 202.3L188.1 199.5L196.3 196.7L204.4 194L212.5 191.2L220.7 188.4L228.8 185.6L236.9 182.9L245.1 180.1L253.2 177.3L261.3 174.5L269.5 171.8L277.6 169L285.7 166.2L293.9 163.4L302 160.7L310.1 157.9L318.3 155.1L326.4 152.3L334.5 149.6L342.7 146.8L350.8 144L358.9 141.2L367.1 138.5L375.2 135.7L383.3 132.9L391.5 130.1L399.6 127.4L407.7 124.6L415.9 121.8L424 119L432.1 116.3L440.3 113.5L448.4 110.7L456.5 107.9L464.7 105.2L472.8 102.4L480.9 99.6L489.1 96.8L497.2 94.1L505.3 91.3L513.5 88.5L521.6 85.7L529.7 83L537.9 80.2L546 77.4" style="fill:none;stroke:var(--c-blog);stroke-width:2;stroke-linejoin:round"/><path d="M58 263.3L66.1 260.5L74.3 257.8L82.4 255L90.5 252.2L98.7 249.4L106.8 246.7L114.9 243.9L123.1 241.1L131.2 238.3L139.3 235.6L147.5 232.8L155.6 230L163.7 227.2L171.9 224.5L180 221.7L188.1 218.9L196.3 216.1L204.4 213.4L212.5 210.6L220.7 207.8L228.8 205L236.9 202.3L245.1 199.5L253.2 196.7L261.3 193.9L269.5 191.2L277.6 188.4L285.7 185.6L293.9 182.8L302 180.1L310.1 177.3L318.3 174.5L326.4 171.7L334.5 169L342.7 166.2L350.8 163.4L358.9 160.6L367.1 157.9L375.2 155.1L383.3 152.3L391.5 149.5L399.6 146.8L407.7 144L415.9 141.2L424 138.4L432.1 135.7L440.3 132.9L448.4 130.1L456.5 127.3L464.7 124.6L472.8 121.8L480.9 119L489.1 116.2L497.2 113.5L505.3 110.7L513.5 107.9L521.6 105.1L529.7 102.4L537.9 99.6L546 96.8" style="fill:none;stroke:var(--c-tools);stroke-width:2;stroke-linejoin:round;stroke-dasharray:5 4"/><circle cx="195.5" cy="197" r="5" style="fill:var(--ink);opacity:1"/><circle cx="530.2" cy="82.8" r="5" style="fill:var(--ink);opacity:1"/><line x1="58" x2="70" y1="36" y2="36" style="stroke:var(--c-blog);stroke-width:2"/><text x="74" y="40" style="fill:var(--muted)">n(H₂) = 2 × 10⁹ cm⁻³</text><line x1="228" x2="240" y1="36" y2="36" style="stroke:var(--c-tools);stroke-width:2;stroke-dasharray:5 4"/><text x="244" y="40" style="fill:var(--muted)">n(H₂) = 10¹⁰ cm⁻³</text><text class="fibub-mark" x="546" y="310" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 1. The Magnetic reconnection tool's Alfvén speed, B/√(μ₀ρ), for the paper's mean density and five times more (2.33 u per particle, our assumption). The 0.7 G lower limit gives about 22 km/s, close to the 35 km/s launch speed; the 80 G reading would give 2565 km/s, far faster than anything seen moving.</figcaption></figure>
+<!-- /fig:alfven -->
+
+**Step 2: which field reading is believable.** The same sum with the 80 G circular-polarisation reading gives an Alfvén speed of **2565 km/s**, about 70 times the launch speed and the 30 to 37 km/s escape speed. A field that strong would hold the gas rigidly and the magnetic energy in the ejection volume would be 7.6 × 10⁴³ erg, thousands of times the kinetic energy. That fits the authors' view that 80 G is an overestimate.
+
+**Step 3: the energies.** From the paper's own mass, speed, field and volume:
+
+| Quantity | Formula | Paper | Recomputed |
+|---|---|---|---|
+| Kinetic energy | ½ M v², M = 1.1 × 10⁻⁶ M☉, v = 35 km/s | 1.4 × 10⁴⁰ erg | 1.34 × 10⁴⁰ erg |
+| Magnetic energy | B² V / 8π, B = 0.7 G, V = 3 × 10⁴¹ cm³ | above 0.6 × 10⁴⁰ erg | 0.585 × 10⁴⁰ erg |
+| Gas mass | n μ m_u V | at least 1.1 × 10⁻⁶ M☉ | 1.00 (2 u) to 1.17 (2.33 u) × 10⁻⁶ M☉ |
+| Escape speed | √(2GM★/r), M★ = 1.2 M☉ (our assumption) | 30 to 37 km/s | 37.7 at 1 R★, 30.8 at 1.5 R★ |
+
+Both energies match to rounding. The mass also follows from the density and volume, which shows the paper's numbers hang together.
+
+<!-- fig:energy -->
+<figure class="blog-figure"><svg class="blog-fig" viewBox="0 0 560 318" role="img" aria-label="Kinetic: paper 1.4e+40, recomputed 1.34e+40 erg; Magnetic (0.7 G): paper 6.0e+39, recomputed 5.85e+39 erg" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:13px system-ui,sans-serif"><title>Energy of the ejection (units of 10⁴⁰ erg)</title><text x="58" y="18" style="fill:var(--ink);font-weight:600;font-size:14px">Energy of the ejection (units of 10⁴⁰ erg)</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--line)"/><text x="52" y="276" text-anchor="end" style="fill:var(--muted)">0</text><line x1="58" x2="546" y1="216.5" y2="216.5" style="stroke:var(--line)"/><text x="52" y="220.5" text-anchor="end" style="fill:var(--muted)">0.5</text><line x1="58" x2="546" y1="161" y2="161" style="stroke:var(--line)"/><text x="52" y="165" text-anchor="end" style="fill:var(--muted)">1</text><line x1="58" x2="546" y1="105.5" y2="105.5" style="stroke:var(--line)"/><text x="52" y="109.5" text-anchor="end" style="fill:var(--muted)">1.5</text><line x1="58" x2="546" y1="50" y2="50" style="stroke:var(--line)"/><text x="52" y="54" text-anchor="end" style="fill:var(--muted)">2</text><line x1="191.1" x2="191.1" y1="272" y2="276" style="stroke:var(--muted)"/><text x="191.1" y="289" text-anchor="middle" style="fill:var(--muted)">1</text><line x1="412.9" x2="412.9" y1="272" y2="276" style="stroke:var(--muted)"/><text x="412.9" y="289" text-anchor="middle" style="fill:var(--muted)">2</text><line x1="58" x2="546" y1="272" y2="272" style="stroke:var(--muted)"/><text x="302" y="310" text-anchor="middle" style="fill:var(--ink)">1 kinetic, 2 magnetic</text><text transform="translate(14 161) rotate(-90)" text-anchor="middle" style="fill:var(--ink)">Energy (10⁴⁰ erg)</text><circle cx="168.9" cy="116.6" r="6" style="fill:var(--c-blog);opacity:1"/><circle cx="390.7" cy="205.4" r="6" style="fill:var(--c-blog);opacity:1"/><circle cx="213.3" cy="123.3" r="6" style="fill:var(--c-tools);opacity:1"/><circle cx="435.1" cy="207.1" r="6" style="fill:var(--c-tools);opacity:1"/><circle cx="63" cy="36" r="4" style="fill:var(--c-blog)"/><text x="74" y="40" style="fill:var(--muted)">Paper</text><circle cx="125" cy="36" r="4" style="fill:var(--c-tools)"/><text x="136" y="40" style="fill:var(--muted)">Recomputed</text><text class="fibub-mark" x="546" y="310" text-anchor="end" style="fill:var(--ink);opacity:.5;font:600 11px system-ui,sans-serif">fibub.com</text></svg><figcaption>Figure 2. The paper's kinetic energy and its lower limit on the magnetic energy, against our recomputation from its own mass, speed, field and volume: ½Mv² gives 1.34 and B²V/8π gives 0.58 × 10⁴⁰ erg. The two are the same size, which is the paper's case that the field can drive the eruption.</figcaption></figure>
+<!-- /fig:energy -->
+
+**Step 4: the timescale.** At 22.45 km/s an Alfvén wave crosses one stellar radius (1.5 au) in about **116 days** and the whole 15 au loop in about **3.2 years**. The loop was launched 1.3 to 2 years before the August 2025 images, so it has had time to grow only part way across a field-dominated region, consistent with the paper's picture of an eruption still developing.
+
+## How we made the graphs
+
+The script `scripts/blog-figures/mira-giant-magnetic-eruption-alfven-speed-and-energy-budget-checked.mjs` imports `sheet` from `src/lib/sci/magnetic-reconnection.ts`, the function behind the tool's Plasma and current sheet panel, which takes the Alfvén speed and plasma beta from `src/lib/sci/phplasma.ts` (NRL Plasma Formulary). Figure 1 sweeps B from 0.1 to 100 G at two densities; the dots are the paper's two field values. Figure 2 compares the paper's energies with ½Mv² and B²V/8π. Every number in this article is printed by that script.
+
+## How we test the maths
+
+`tests/sci-tools/magnetic-reconnection.mjs` checks the tool against published reconnection results on every change: a plasmoid-regime rate of 0.0097 ± 0.0018 v_A from 2D MHD runs, the Sweet-Parker sheet thickness S^−1/2, and the η^3/5 and η^1/3 scalings of resistive tearing. New with this article, it also pins Mira: at 0.7 G and 2 × 10⁹ cm⁻³ the Alfvén speed must stay at 22.45 km/s (2.33 u) and 24.23 km/s (2 u).
+
+## Check it yourself
+
+On the [[magnetic-reconnection]] tool, in *Plasma and current sheet*:
+
+1. Set *Reconnecting field B (T)* to **7e-5** (0.7 G; 1 G is 10⁻⁴ T).
+2. Set *Density n (cm⁻³)* to **2e9**.
+3. Set *Electron temperature (eV)* and *Ion temperature (eV)* to **0.2**.
+4. Set *Sheet length L (m)* to **2.244e11** (1.5 au, one stellar radius) and *Ion mass (u)* to **2.33**.
+5. The facts list shows *Alfvén speed v_A* **22.45 km/s**, with plasma β = 0.0657, and *Alfvén time τ_A* **116 days**.
+6. Change *Ion mass (u)* to **2** and v_A rises to 24.23 km/s. Change the field to **0.008** (80 G) with the mass back at 2.33 and it reads 2565 km/s.
+7. Set *Sheet length L (m)* to **2.244e12** (15 au) and τ_A becomes **3.17 years**.
+
+## What researchers can use it for
+
+- **Sanity-check a field estimate:** turn a polarisation-based B and a maser density into an Alfvén speed and compare it with the measured outflow speed, as in Step 2.
+- **Energy budgets:** B²/8π times a volume against ½Mv² is a quick test of whether a field can power an observed ejection.
+- **Timescales:** the Alfvén crossing time of a loop tells you how fast a magnetically driven structure can change, to set the cadence of follow-up observations.
+
+## The fine print
+
+- The tool treats the gas as a plasma whose ions carry the field. Mira's maser gas is mostly neutral molecules; using the total density assumes the neutrals are dragged along with the few ions, the same assumption behind the paper's Alfvén speed. The tool's Spitzer resistivity, Lundquist number and reconnection rates assume full ionisation, so we do not quote them here.
+- **Our assumptions:** gas temperature 0.2 eV (it changes only β and the resistivity, not v_A), 2.33 or 2 u per particle, and a 1.2 M☉ star for the escape speed.
+- The paper's thermal energy, above 1.0 × 10⁴⁰ erg, belongs to the June 2023 hot spot (n ≈ 10¹² cm⁻³, T above 4200 K, under 1.9 × 0.7 au with a vertical scale of about 0.8 au). A box with those sides gives **0.31 × 10⁴⁰ erg**, about a third of the stated limit; the parts of the paper we read do not give the exact geometry or particle count behind its number, so we leave this one unconfirmed rather than call it an error.
+- Distances: the paper uses about 100 pc; news coverage quotes about 330 light-years, the same thing.

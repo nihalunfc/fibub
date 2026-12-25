@@ -1,0 +1,117 @@
+---
+// #T2224 Hazard ratio to absolute risk: turn a trial's hazard ratio into survival, absolute difference and NNT at a time.
+import '../../styles/astro.css';
+import Downloads from '../../components/Downloads.astro';
+---
+<div class="ax hra">
+  <div class="ax-card">
+    <h2>From a hazard ratio</h2>
+    <p class="hra-med">For study and teaching, not medical advice. Check with a qualified professional.</p>
+    <div class="ax-grid">
+      <label>Control group event-free at the time (%) <input class="hra-s0" inputmode="decimal" value="80" /></label>
+      <label>The time <input class="hra-time" value="5 years" maxlength="30" /></label>
+      <label>Hazard ratio (treated vs control) <input class="hra-hr" inputmode="decimal" value="0.75" /></label>
+      <label>95 % CI lower (optional) <input class="hra-lo" inputmode="decimal" value="0.62" /></label>
+      <label>95 % CI upper (optional) <input class="hra-hi" inputmode="decimal" value="0.91" /></label>
+    </div>
+    <p class="ax-help">Take the control group's survival (or event-free survival) at a time from the Kaplan-Meier curve or the paper's text, and the hazard ratio for the same outcome. A hazard ratio below 1 means fewer events with treatment.</p>
+    <p class="ax-err hra-err" hidden></p>
+  </div>
+
+  <div class="ax-card hra-out" hidden>
+    <h2>What it means at that time</h2>
+    <p class="ax-big hra-big" aria-live="polite"></p>
+    <p class="hra-plain"></p>
+    <div class="hra-icons" role="img"></div>
+    <div class="ax-legend hra-leg"></div>
+    <dl class="ax-facts hra-facts" style="margin-top:12px"></dl>
+    <canvas class="ax-fig hra-fig" style="margin-top:14px"></canvas>
+    <p class="ax-help">The curves assume a constant hazard (an exponential curve) through the control value, only to draw the picture. The numbers above need only proportional hazards: S<sub>treated</sub>(t) = S<sub>control</sub>(t)<sup>HR</sup>.</p>
+    <details style="margin-top:8px"><summary>Show the working</summary><div class="hra-wk"></div></details>
+    <Downloads />
+  </div>
+
+  <div class="ax-card">
+    <h2>The other way: hazard ratio from two survival values</h2>
+    <div class="ax-grid">
+      <label>Control event-free (%) <input class="hra-b0" inputmode="decimal" value="80" /></label>
+      <label>Treated event-free (%) <input class="hra-b1" inputmode="decimal" value="84.6" /></label>
+    </div>
+    <p class="ax-big hra-imp" aria-live="polite" style="margin-top:10px"></p>
+    <p class="ax-help">HR = ln(S<sub>treated</sub>) ÷ ln(S<sub>control</sub>). Useful when a paper gives only survival percentages at one time; it is exact only if hazards are proportional.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .hra .hra-med { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .hra .hra-icons { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 420px; margin-top: 10px; }
+  .hra .hra-icons i { aspect-ratio: 1; border-radius: 50%; background: var(--line); }
+  .hra .hra-icons i.ev { background: var(--ink); }
+  .hra .hra-icons i.ok { background: #009E73; }
+  .hra .hra-icons i.bad { background: #D55E00; }
+  .hra .hra-wk p { margin: 6px 0; font-size: 14px; }
+</style>
+
+<script>
+  import { num, sig } from '../../lib/sci/num';
+  import { hrToAbsolute, impliedHr, expCurve } from '../../lib/sci/survtools';
+  import { chartFigure } from '../../lib/sci/plot';
+  import { paint, pagePalette, wireDownloads, type Figure, type Section } from '../../lib/report';
+
+  const root = document.querySelector<HTMLElement>('.hra')!;
+  const q = <T extends HTMLElement = HTMLElement>(c: string) => root.querySelector(c) as T;
+  const v = (c: string) => num(q<HTMLInputElement>(c).value);
+  const pct = (x: number, d = 1) => (Number.isFinite(x) ? `${(x * 100).toFixed(d)} %` : '–');
+  const pts = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)} points` : '–');
+  const nn = (x: number) => (Number.isFinite(x) ? String(Math.ceil(x - 1e-9)) : '∞');
+  let fig: Figure | null = null, report: Section[] = [];
+
+  function facts(list: [string, string][]) {
+    const dl = q('.hra-facts'); dl.replaceChildren();
+    for (const [k, x] of list) { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = x; d.append(dt, dd); dl.append(d); }
+  }
+  function calc() {
+    const err = q('.hra-err');
+    try {
+      const s0 = v('.hra-s0') / 100, hr = v('.hra-hr'), lo = v('.hra-lo'), hi = v('.hra-hi');
+      if (!(s0 > 0 && s0 < 1)) throw new Error('Control event-free must be between 0 and 100 %, not including the ends.');
+      if (!(hr > 0)) throw new Error('The hazard ratio must be a number above 0.');
+      const hasCI = Number.isFinite(lo) || Number.isFinite(hi);
+      if (hasCI && !(lo > 0 && hi > 0 && lo <= hr && hr <= hi)) throw new Error('The interval needs both ends, above 0, with the lower end at or below the hazard ratio and the upper end at or above it.');
+      const time = q<HTMLInputElement>('.hra-time').value.trim(), at = time ? ` at ${time}` : '';
+      const r = hrToAbsolute(s0, hr), rl = hasCI ? hrToAbsolute(s0, lo) : null, rh = hasCI ? hrToAbsolute(s0, hi) : null;
+      const better = r.diff > 0;
+      q('.hra-big').textContent = `${pct(s0)} → ${pct(r.s1)} event-free${at}`;
+      q('.hra-plain').textContent = r.diff === 0 ? 'A hazard ratio of 1 means no difference.' : `Out of 100 people treated, about ${Math.abs(r.diff * 100).toFixed(1)} ${better ? 'more' : 'fewer'} would be event-free${at}. About ${nn(r.nnt)} people need treatment for one ${better ? 'to avoid the event' : 'more to have the event'}.`;
+      // 100 dots: events either way, events avoided (or caused), event-free either way.
+      const both = Math.round(Math.min(r.risk0, r.risk1) * 100), delta = Math.round(Math.abs(r.risk0 - r.risk1) * 100), icons = q('.hra-icons');
+      icons.replaceChildren(...Array.from({ length: 100 }, (_, i) => { const e = document.createElement('i'); if (i < both) e.className = 'ev'; else if (i < both + delta) e.className = better ? 'ok' : 'bad'; return e; }));
+      icons.setAttribute('aria-label', `Of 100 people: ${both} have the event either way, ${delta} ${better ? 'avoid it with treatment' : 'have it because of treatment'}, ${100 - both - delta} are event-free either way.`);
+      q('.hra-leg').innerHTML = `<span><i style="background:var(--ink)"></i>${both} event either way</span><span><i style="background:${better ? '#009E73' : '#D55E00'}"></i>${delta} ${better ? 'avoided by treatment' : 'caused by treatment'}</span><span><i style="background:var(--line)"></i>${100 - both - delta} event-free either way</span>`;
+      const ci = (a: number, b: number, f: (x: number) => string) => (hasCI ? ` (${f(Math.min(a, b))} to ${f(Math.max(a, b))})` : '');
+      const fl: [string, string][] = [
+        [`Treated event-free${at}`, pct(r.s1) + ci(rl!?.s1, rh!?.s1, (x) => pct(x))],
+        ['Absolute difference', pts(r.diff) + ci(rl!?.diff, rh!?.diff, pts)],
+        [`Event risk${at}`, `${pct(r.risk0)} control, ${pct(r.risk1)} treated`],
+        ['Relative risk reduction at that time', pct(r.rrr)],
+        [better ? 'Number needed to treat' : 'Number needed to harm', nn(r.nnt) + (hasCI && (lo < 1) === (hi < 1) ? ` (${nn(Math.min(rl!.nnt, rh!.nnt))} to ${nn(Math.max(rl!.nnt, rh!.nnt))})` : hasCI ? ' (interval runs through no effect)' : '')],
+        ['Hazard ratio', sig(hr, 3) + (hasCI ? ` (${sig(lo, 3)} to ${sig(hi, 3)})` : '')],
+      ];
+      facts(fl);
+      const T = 1, ts = Array.from({ length: 61 }, (_, i) => (i / 60) * 2 * T);
+      fig = chartFigure({ h: 260, xLabel: `time (1 = ${time || 'the time you gave'})`, yLabel: 'event-free (%)', yMin: 0, yMax: 100, legend: 'inside', series: [{ name: 'control', x: ts, y: expCurve(s0, T, 1, ts).map((x) => x * 100), mode: 'line', width: 2 }, { name: 'treated', x: ts, y: expCurve(s0, T, hr, ts).map((x) => x * 100), mode: 'line', width: 2 }], marks: [{ kind: 'vline', at: 1, dash: [4, 3], label: time || 't' }] }, 'Survival curves for control and treated groups');
+      paint(q<HTMLCanvasElement>('.hra-fig'), fig, pagePalette());
+      const wk = [`S treated = S control ^ HR = ${s0.toFixed(4)} ^ ${hr} = ${r.s1.toFixed(4)}`, `Difference = ${r.s1.toFixed(4)} − ${s0.toFixed(4)} = ${r.diff.toFixed(4)}`, `NNT = 1 ÷ |difference| = ${Number.isFinite(r.nnt) ? r.nnt.toFixed(2) : '∞'}, rounded up to ${nn(r.nnt)}`, hasCI ? `The interval puts each end of the hazard ratio's interval through the same formula.` : 'Add the interval of the hazard ratio to get intervals here.'];
+      q('.hra-wk').replaceChildren(...wk.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
+      report = [{ title: q('.hra-big').textContent!, text: [q('.hra-plain').textContent!], facts: fl, figure: fig, note: 'For study and teaching, not medical advice. Check with a qualified professional.' }];
+      err.hidden = true; q('.hra-out').hidden = false;
+    } catch (e) { err.textContent = (e as Error).message; err.hidden = false; q('.hra-out').hidden = true; report = []; }
+    const b0 = v('.hra-b0') / 100, b1 = v('.hra-b1') / 100;
+    q('.hra-imp').textContent = b0 > 0 && b0 < 1 && b1 > 0 && b1 < 1 ? `HR ≈ ${sig(impliedHr(b0, b1), 3)}` : 'Give both values between 0 and 100 %.';
+  }
+  let tm = 0;
+  root.addEventListener('input', () => { clearTimeout(tm); tm = window.setTimeout(calc, 200); });
+  document.addEventListener('fibub:theme', () => { if (fig) paint(q<HTMLCanvasElement>('.hra-fig'), fig, pagePalette()); });
+  calc();
+  wireDownloads(q('.dl'), () => ({ title: 'Hazard ratio to absolute risk', file: 'hazard-ratio-absolute-risk', sections: report }));
+</script>

@@ -60,26 +60,32 @@ const dRpoly = (c: { a: number; E: number; Lz: number; Q: number }, r: number) =
   return 4 * E * r * P - (2 * r - 2) * (r * r + (Lz - a * E) ** 2 + Q) - D * 2 * r;
 };
 export const radialPotential = Rpoly;
+// The same potential and its slope with w = 1 - E² as the unknown and divided by r³ and r², so every term stays near 1.
+// In the plain form a wide orbit (r of tens of thousands of M, E a few parts in 10⁵ below 1) loses the answer to rounding.
+interface Trial { a: number; w: number; Lz: number; Q: number }
+const trialK = (c: Trial) => (c.Lz - c.a * Math.sqrt(Math.max(0, 1 - c.w))) ** 2 + c.Q;
+const Rscaled = (c: Trial, r: number) => 2 - c.w * r - (c.a * c.a * c.w + c.Lz * c.Lz + c.Q) / r + 2 * trialK(c) / (r * r) - c.a * c.a * c.Q / r ** 3;
+const dRscaled = (c: Trial, r: number) => 6 - 4 * c.w * r - 2 * (c.a * c.a * c.w + c.Lz * c.Lz + c.Q) / r + 2 * trialK(c) / (r * r);
 
 function newton2(f: (x: number, y: number) => [number, number], x: number, y: number): [number, number] | null {
   for (let it = 0; it < 80; it++) {
     const [f1, f2] = f(x, y);
     if (!Number.isFinite(f1) || !Number.isFinite(f2)) return null;
     if (Math.abs(f1) + Math.abs(f2) < 1e-13) return [x, y];
-    const hx = 1e-6 * x, hy = 1e-6 * y, a = f(x + hx, y), b = f(x, y + hy);
+    const hx = 1e-6 * (x || 1e-3), hy = 1e-6 * y, a = f(x + hx, y), b = f(x, y + hy);
     const j11 = (a[0] - f1) / hx, j21 = (a[1] - f2) / hx, j12 = (b[0] - f1) / hy, j22 = (b[1] - f2) / hy, det = j11 * j22 - j12 * j21;
     if (!det || !Number.isFinite(det)) return null;
     let dx = (-f1 * j22 + f2 * j12) / det, dy = (-f2 * j11 + f1 * j21) / det;
-    // damped step: keep E in (0, 1.2) and l positive
+    // damped step: keep 1 - E² in range and l positive
     let lam = 1;
     const n0 = Math.abs(f1) + Math.abs(f2);
     for (let k = 0; k < 30; k++) {
       const xn = x + lam * dx, yn = y + lam * dy;
-      if (xn > 0 && xn < 1.5 && yn > 0) { const g = f(xn, yn); if (Math.abs(g[0]) + Math.abs(g[1]) < n0) break; }
+      if (xn > -1.25 && xn < 1 && yn > 0) { const g = f(xn, yn); if (Math.abs(g[0]) + Math.abs(g[1]) < n0) break; }
       lam /= 2;
     }
     x += lam * dx; y += lam * dy;
-    if (Math.abs(lam * dx) < 1e-15 * x && Math.abs(lam * dy) < 1e-15 * y) break;
+    if (Math.abs(lam * dx) <= 1e-15 * Math.abs(x) && Math.abs(lam * dy) <= 1e-15 * y) break;
   }
   const [f1, f2] = f(x, y); return Math.abs(f1) + Math.abs(f2) < 1e-8 ? [x, y] : null;
 }
@@ -95,25 +101,24 @@ export function constantsFor(a: number, rp: number, ra: number, incDeg: number):
   }
   if (circ) { // tilted circular orbit: start from the flat one at the same radius
     const cc = circular(rp, a, ci >= 0 ? 1 : -1);
-    if (cc) { const r0 = newton2((x, y) => { const c = { a, E: x, Lz: y * ci, Q: y * y * si * si }; return [Rpoly(c, rp), dRpoly(c, rp)]; }, cc.E, Math.abs(cc.L)); if (r0) return { a, E: r0[0], Lz: r0[1] * ci, Q: r0[1] * r0[1] * si * si, l: r0[1], rp, ra, inc: incDeg }; }
+    if (cc) { const r0 = newton2((w, y) => { const c = { a, w, Lz: y * ci, Q: y * y * si * si }; return [Rscaled(c, rp), dRscaled(c, rp)]; }, 1 - cc.E * cc.E, Math.abs(cc.L)); if (r0) return { a, E: Math.sqrt(1 - r0[0]), Lz: r0[1] * ci, Q: r0[1] * r0[1] * si * si, l: r0[1], rp, ra, inc: incDeg }; }
   }
   // Schwarzschild start, then walk the spin up in steps so Newton always starts close.
   const den = p * (p - 3 - e * e);
   if (!(den > 0)) return null;
-  let E = Math.sqrt(Math.max(1e-6, ((p - 2 - 2 * e) * (p - 2 + 2 * e)) / den)), l = p / Math.sqrt(p - 3 - e * e);
+  const w0 = Math.min(1 - 1e-6, ((1 - e * e) * (p - 4)) / den), l0 = p / Math.sqrt(p - 3 - e * e); // w = 1 - E²
   const steps = Math.max(1, Math.ceil(Math.abs(a) / 0.05));
-  let sol: [number, number] | null = [E, l];
+  let sol: [number, number] | null = [w0, l0];
   for (let k = 1; k <= steps; k++) {
     const ak = (a * k) / steps;
     sol = newton2((x, y) => {
-      const c = { a: ak, E: x, Lz: y * ci, Q: y * y * si * si };
-      return [Rpoly(c, rp), circ ? dRpoly(c, rp) : Rpoly(c, ra)];
+      const c = { a: ak, w: x, Lz: y * ci, Q: y * y * si * si };
+      return [Rscaled(c, rp), circ ? dRscaled(c, rp) : Rscaled(c, ra)];
     }, sol![0], sol![1]);
     if (!sol) return null;
   }
-  const [Es, ls] = sol!;
-  const c = { a, E: Es, Lz: ls * ci, Q: ls * ls * si * si };
-  return { a, E: Es, Lz: c.Lz, Q: c.Q, l: ls, rp, ra, inc: incDeg };
+  const [ws, ls] = sol!;
+  return { a, E: Math.sqrt(1 - ws), Lz: ls * ci, Q: ls * ls * si * si, l: ls, rp, ra, inc: incDeg };
 }
 
 // ------------------------------------------------------------------ frequencies

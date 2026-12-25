@@ -1,0 +1,21 @@
+{
+  "id": "/widgets/list/",
+  "name": "Lists widget · fibub",
+  "short_name": "Lists",
+  "description": "Your to do and to buy lists, kept only on this device.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/widgets/list/",
+  "scope": "/widgets/list/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "/widgets/list/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/widgets/list/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/widgets/list/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/widgets/list/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
