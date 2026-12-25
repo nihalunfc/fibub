@@ -1,3 +1,3 @@
-2026-12-24
-src/blog/discoveries/little-red-dots-globular-clusters-in-formation-number-density-lifetime-and-mass-loss-checked.md
-src/blog/discoveries/south-pole-telescope-cmb-lensing-map-sigma8-omega-m-0-6046-degeneracy-and-2-percent-error-checked.md
+2026-12-25
+src/blog/discoveries/runaway-black-holes-quasars-dust-velocity-correlation-0-13-line-width-and-half-merged-estimate-checked.md
+src/blog/discoveries/antarctic-ozone-recovery-trend-erased-by-2020-2023-ozone-holes-error-bars-and-detection-year-checked.md
