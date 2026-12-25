@@ -11,7 +11,7 @@ export function isoWeek(day) {
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 
-// days: [{ date, site, pages: {path: n}, uses: {toolId: n} }]; toolPages: {toolId: path}
+// days: [{ date, site, pages: {path: n}, uses: {toolId: n}, sources?: {word: n} }]; toolPages: {toolId: path}
 // totals: all-time counts from the live counters (they include views from before daily counting began).
 export function summarise(days, toolPages, totals) {
   const pageTool = Object.fromEntries(Object.entries(toolPages).map(([id, p]) => [p, id]));
@@ -31,6 +31,17 @@ export function summarise(days, toolPages, totals) {
       for (const [id, n] of Object.entries(day.uses ?? {})) { add(p, toolPages[id] ?? `tool:${id}`, 'uses', n); add(p, '(site)', 'uses', n); }
     }
     out[name] = [...m.values()].sort((a, b) => a.period.localeCompare(b.period) || (a.page === '(site)' ? -1 : b.page === '(site)' ? 1 : b.views - a.views || a.page.localeCompare(b.page)));
+  }
+  // Where visits came from (one word per source, whole site, counted from 2026-12-19): one table per period.
+  for (const [name, key] of [['daily', periods.daily], ['weekly', periods.weekly], ['monthly', periods.monthly]]) {
+    const m = new Map();
+    for (const day of days) {
+      for (const [source, n] of Object.entries(day.sources ?? {})) {
+        const k = `${key(day.date)}\t${source}`;
+        (m.get(k) ?? m.set(k, { period: key(day.date), source, views: 0 }).get(k)).views += n;
+      }
+    }
+    out[`sources-${name}`] = [...m.values()].sort((a, b) => a.period.localeCompare(b.period) || b.views - a.views || a.source.localeCompare(b.source));
   }
   if (totals) {
     const rows = new Map([['(site)', { page: '(site)', tool: '', views: totals.site, uses: Object.values(totals.uses).reduce((s, n) => s + n, 0) }]]);
