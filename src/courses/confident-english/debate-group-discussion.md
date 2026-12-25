@@ -40,7 +40,29 @@ A **motion** is the sentence you argue about: *This house believes that homework
 
 In the last lesson of Module 6 you learned Opinion, Reason, Example. A debate point adds one more step: **Link**. Bring it back to the motion. Watch the paragraph grow.
 
-<figure class="fig" data-fig="@lang-peel-steps"><figcaption>Point, explain, example, link. It works in speech exactly as it works in writing.</figcaption></figure>
+<div class="steps" data-fig="@lang-peel-steps">
+
+<div class="step">
+
+**Point:** say what you think, in one sentence.
+
+</div>
+<div class="step">
+
+**Explain:** say why. Listen for *because* or *when*.
+
+</div>
+<div class="step">
+
+**Example:** one real case that people can picture.
+
+</div>
+<div class="step">
+
+**Link:** bring it back to the motion: *This shows that ...*
+
+</div>
+</div>
 
 Two strong points are better than five weak ones. Number them: ***I have two reasons. Firstly, ... Secondly, ...***
 
