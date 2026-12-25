@@ -1297,7 +1297,7 @@ const GEO_ITEMS = [
     "The slope is (11 − 3) ÷ (6 − 2) = 2. The line is y − 3 = 2(x − 2). Setting y = 0 gives −3 = 2(x − 2), so x − 2 = −1.5 and x = <b>0.5</b>.", "Finding the y-intercept (−1) instead of the x-intercept, or using the slope 1/2.", 0.001),
   nt("geo-647", 3, "the diagonal of a cube", "A cube has edges of length 6. To the nearest tenth, what is the length of the longest diagonal, which joins two opposite corners and passes through the inside of the cube?", 10.4, () => 6 * Math.sqrt(3),
     "The diagonal of the cube is √(6<sup>2</sup> + 6<sup>2</sup> + 6<sup>2</sup>) = 6√3 ≈ <b>10.4</b>.", "Giving the diagonal of a face, 6√2 ≈ 8.5.", 0.05),
-  nt("geo-648", 3, "a wire bent into a circle", "A wire 60 centimetres long is bent into a circle with no overlap. To the nearest tenth, what is the area enclosed, in square centimetres?", 286.5, () => (30 / PI) ** 2 * PI,
+  nt("geo-648", 3, "a wire bent into a circle", "A wire 60 centimetres long is bent into a circle with no overlap. To the nearest tenth, what is the area enclosed, in square centimetres?", 286.5, () => (30 / Math.PI) ** 2 * Math.PI,
     "The circumference is 60, so 2πr = 60 and r = 30 ÷ π. The area is π × (30 ÷ π)<sup>2</sup> = 900 ÷ π ≈ <b>286.5</b>.", "Bending the wire into a square instead (area 225), or using 60 as the radius.", 0.05),
   nt("geo-649", 2, "angles in a ratio", "The two acute angles of a right triangle are in the ratio 4 : 5. What is the measure of the smaller acute angle, in degrees?", 40, () => (90 * 4) / (4 + 5),
     "The two acute angles of a right triangle add up to 90°. The ratio parts add up to 4 + 5 = 9, so one part is 10° and the smaller angle is 4 × 10° = <b>40</b>°.", "Using 180° as the total, which gives 80°, or dividing 90 by 4 (22.5)."),
