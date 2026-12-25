@@ -1,0 +1,207 @@
+---
+// #T2091 Compressed sensing: sparse recovery from few random measurements, L1 vs least squares vs OMP, phase transition, single-pixel camera.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax cs">
+  <div class="ax-card">
+    <label>Ready-made example <select class="cs-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help cs-exnote"></p>
+    <div class="ax-grid" style="margin-top:10px">
+      <label>The hidden signal <select class="cs-sig" aria-label="Kind of signal"><option value="sparse">A few spikes</option><option value="cosine">A few cosine waves</option><option value="comp">Compressible (spikes, sizes fall away)</option><option value="dense">Dense (not sparse at all)</option></select></label>
+      <label>Assume it is sparse in <select class="cs-basis" aria-label="Assumed basis"><option value="spikes">spikes (plain samples)</option><option value="cosine">cosine waves</option></select></label>
+      <label>Length n <select class="cs-n" aria-label="Signal length"><option>32</option><option selected>64</option><option>128</option></select></label>
+      <label>Measurement matrix <select class="cs-mat" aria-label="Measurement matrix"><option value="gauss">Random Gaussian numbers</option><option value="bernoulli">Random plus or minus 1</option><option value="random-samples">Pick m samples at random</option><option value="even-samples">Pick m evenly spaced samples</option><option value="blocks">Average blocks of neighbours</option></select></label>
+    </div>
+    <label style="display:block;margin-top:10px">Non-zero entries k = <b class="cs-kv">5</b> <input class="cs-k" type="range" min="1" max="24" step="1" value="5" style="width:100%" /></label>
+    <label style="display:block;margin-top:6px">Measurements m = <b class="cs-mv">28</b> <input class="cs-m" type="range" min="4" max="64" step="1" value="28" style="width:100%" /></label>
+    <label style="display:block;margin-top:6px">Noise on the measurements = <b class="cs-nv">0</b>% <input class="cs-noise" type="range" min="0" max="20" step="1" value="0" style="width:100%" /></label>
+    <label class="cs-lamw" style="display:block;margin-top:6px" hidden>LASSO penalty = <b class="cs-lv">5</b>% of its largest useful value <input class="cs-lam" type="range" min="1" max="40" step="1" value="5" style="width:100%" /></label>
+    <div class="ax-row" style="margin-top:10px"><button type="button" class="btn small cs-new">New random draw</button></div>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-seg cs-meth" role="group" aria-label="Method to show"><button type="button" data-m="ls" aria-pressed="false">Least squares</button><button type="button" data-m="l1" aria-pressed="true">L1 (basis pursuit)</button><button type="button" data-m="omp" aria-pressed="false">Greedy (OMP)</button></div>
+    <canvas class="cs-cv" width="640" height="280" role="img" aria-label="True and recovered coefficients"></canvas>
+    <p class="ax-help cs-legend"></p>
+    <canvas class="cs-tcv" width="640" height="200" role="img" aria-label="True and recovered signal" hidden></canvas>
+    <p class="cs-say" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="cs-tbl"></table></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary cs-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Why L1 finds spikes: the picture in two dimensions</h2>
+    <p class="ax-help">One measurement of a two-number signal: the answer must lie on a line. The true signal is the single spike (0, 1) on the vertical axis. Each method picks the point on the line with the smallest "size". Grow a ball of that size until it just touches the line. The L2 ball is round and touches at a generic point; the L1 ball is a diamond with corners on the axes, so it usually touches at a corner, where one coordinate is zero.</p>
+    <div class="ax-seg cs-pseg" role="group" aria-label="Size measure p"><button type="button" data-p="0.5" aria-pressed="false">p = 0.5</button><button type="button" data-p="1" aria-pressed="true">p = 1 (L1)</button><button type="button" data-p="1.5" aria-pressed="false">p = 1.5</button><button type="button" data-p="2" aria-pressed="false">p = 2 (L2)</button></div>
+    <label style="display:block;margin-top:8px">Direction of the measurement: angle = <b class="cs-av">70</b>° <input class="cs-ang" type="range" min="1" max="179" step="1" value="70" style="width:100%" /></label>
+    <canvas class="cs-2d" width="360" height="360" role="img" aria-label="Lp ball touching a line"></canvas>
+    <p class="cs-2say" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>When does it work? The phase transition</h2>
+    <p class="ax-help">Each square is a fraction of 6 random signals of length 64 recovered exactly (error under 1%). Across: measurements as a share of the length, δ = m/n. Up: spikes as a share of the measurements, ρ = k/m. Recovery works in the lower right and fails in the upper left, with a sharp edge between. Small n blurs the edge a little.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small cs-pt1">Draw the map (L1)</button><button type="button" class="btn secondary small cs-pt2">Draw the map (greedy OMP)</button></div>
+    <canvas class="cs-pcv" width="360" height="360" role="img" aria-label="Phase transition map" hidden></canvas>
+    <p class="cs-psay" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Single-pixel camera toy</h2>
+    <p class="ax-help">A camera with one light sensor takes m readings, each of the whole 16 × 16 picture seen through a random pattern of plus and minus ones. Can the picture be rebuilt from fewer than 256 readings? It can when the picture is sparse in the basis you assume.</p>
+    <div class="ax-grid">
+      <label>Picture <select class="cs-pic" aria-label="Picture"><option value="stars">Ten bright pixels</option><option value="blocks" selected>Rectangles</option><option value="smile">A round face</option></select></label>
+      <label>Assume sparse in <select class="cs-pb" aria-label="Basis for the picture"><option value="pixels">pixels</option><option value="haar" selected>Haar wavelets (blocky pieces)</option></select></label>
+    </div>
+    <label style="display:block;margin-top:8px">Readings m = <b class="cs-pmv">110</b> of 256 <input class="cs-pm" type="range" min="20" max="240" step="2" value="110" style="width:100%" /></label>
+    <canvas class="cs-spc" width="340" height="150" role="img" aria-label="Original, least squares and L1 pictures"></canvas>
+    <p class="cs-spsay" aria-live="polite"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .cs-cv, .cs-tcv { display: block; width: 100%; max-width: 640px; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cs-2d, .cs-pcv { display: block; width: 100%; max-width: 420px; aspect-ratio: 1; height: auto; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .cs-spc { display: block; width: 100%; max-width: 480px; height: auto; margin: 10px auto 0; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .cs-meth button { min-height: 40px; }
+  .cs-say, .cs-2say, .cs-psay, .cs-spsay { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .cs-say:empty, .cs-psay:empty { display: none; }
+  .cs-tbl td, .cs-tbl th { white-space: nowrap; text-align: right; padding: 4px 8px; }
+  .cs-tbl td:first-child { text-align: left; }
+  .cs .bad { color: var(--bad); } .cs .good { color: var(--good); }
+</style>
+
+<script>
+  import * as C from '../../lib/sci/compressed-sensing';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.cs') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const sigSel = q<HTMLSelectElement>('.cs-sig'), basisSel = q<HTMLSelectElement>('.cs-basis'), nSel = q<HTMLSelectElement>('.cs-n'), matSel = q<HTMLSelectElement>('.cs-mat');
+  const kIn = q<HTMLInputElement>('.cs-k'), mIn = q<HTMLInputElement>('.cs-m'), noiseIn = q<HTMLInputElement>('.cs-noise'), lamIn = q<HTMLInputElement>('.cs-lam');
+  const cv = q<HTMLCanvasElement>('.cs-cv'), tcv = q<HTMLCanvasElement>('.cs-tcv');
+  let method: C.Method = 'l1', seed = 3, out: C.TrialOut | null = null, trial: C.Trial | null = null;
+  const pct = (e: number) => (e < 1e-4 ? '< 0.01%' : (100 * e).toFixed(e < 0.1 ? 2 : 1) + '%');
+  const NAME: Record<C.Method, string> = { ls: 'Least squares', l1: 'L1 (basis pursuit)', omp: 'Greedy (OMP)' };
+
+  function params(): C.Trial {
+    const n = +nSel.value, s = sigSel.value;
+    return { n, m: Math.min(n, +mIn.value), k: Math.min(+kIn.value, n), kind: s === 'comp' ? 'compressible' : s === 'dense' ? 'dense' : 'sparse', basis: basisSel.value as C.Basis, signalBasis: s === 'cosine' ? 'cosine' : 'spikes', mat: matSel.value as C.MatKind, noise: +noiseIn.value / 100, lambda: +lamIn.value / 100, seed };
+  }
+  function syncLabels() {
+    const n = +nSel.value; mIn.max = String(n); if (+mIn.value > n) mIn.value = String(n); kIn.max = String(Math.min(24, n / 2));
+    if (+kIn.value > +kIn.max) kIn.value = kIn.max;
+    q('.cs-kv').textContent = kIn.value; q('.cs-mv').textContent = mIn.value; q('.cs-nv').textContent = noiseIn.value; q('.cs-lv').textContent = lamIn.value; q('.cs-lamw').toggleAttribute('hidden', +noiseIn.value === 0);
+  }
+  function stems(ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette, s: ArrayLike<number>, e: ArrayLike<number>, color: string) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); const n = s.length; let mx = 0.5; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(s[i]), Math.abs(e[i])); mx *= 1.1;
+    const pl = 36, pr = 8, pt = 10, pb = 24, pw = W - pl - pr, ph = H - pt - pb, y0 = pt + ph / 2, X = (i: number) => pl + ((i + 0.5) / n) * pw, Y = (v: number) => y0 - (v / mx) * (ph / 2);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pl, y0); ctx.lineTo(W - pr, y0); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(mx.toFixed(1), pl - 4, pt + 8); ctx.fillText((-mx).toFixed(1), pl - 4, pt + ph); ctx.fillText('0', pl - 4, y0 + 4); ctx.textAlign = 'center'; ctx.fillText('position (or frequency) number', pl + pw / 2, H - 6);
+    const w = Math.max(1.2, Math.min(4, pw / n / 2));
+    ctx.strokeStyle = color; ctx.lineWidth = w; for (let i = 0; i < n; i++) if (Math.abs(e[i]) > mx * 0.004) { ctx.beginPath(); ctx.moveTo(X(i), y0); ctx.lineTo(X(i), Y(e[i])); ctx.stroke(); }
+    ctx.strokeStyle = pal.ink; ctx.fillStyle = pal.bg; ctx.lineWidth = 1.6; for (let i = 0; i < n; i++) if (Math.abs(s[i]) > 1e-9) { ctx.beginPath(); ctx.arc(X(i), Y(s[i]), Math.max(2.5, w + 1), 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  function curve(ctx: CanvasRenderingContext2D, W: number, H: number, pal: Palette, a: ArrayLike<number>, b: ArrayLike<number>, color: string) {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H); const n = a.length; let mx = 0.1; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(a[i]), Math.abs(b[i])); const X = (i: number) => 10 + (i / (n - 1)) * (W - 20), Y = (v: number) => H / 2 - (v / (mx * 1.1)) * (H / 2 - 12);
+    ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(10, H / 2); ctx.lineTo(W - 10, H / 2); ctx.stroke();
+    const line = (v: ArrayLike<number>, c: string, lw: number, dash: number[]) => { ctx.setLineDash(dash); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); for (let i = 0; i < n; i++) (i ? ctx.lineTo(X(i), Y(v[i])) : ctx.moveTo(X(i), Y(v[i]))); ctx.stroke(); ctx.setLineDash([]); };
+    line(a, pal.ink, 2.4, []); line(b, color, 2, [6, 4]);
+  }
+  function draw() {
+    if (!out || !trial) return; const pal = pagePalette(), color = method === 'l1' ? pal.accent : method === 'omp' ? pal.good : pal.accent2;
+    stems(cv.getContext('2d')!, 640, 280, pal, out.s, out.est[method], color);
+    q('.cs-legend').textContent = `Black rings: the true ${trial.basis === 'cosine' ? 'cosine-wave coefficients' : 'values'}. Coloured sticks: what ${NAME[method]} recovered.`;
+    const showT = trial.basis === 'cosine' || trial.signalBasis === 'cosine'; tcv.hidden = !showT;
+    if (showT) { const rec = trial.basis === 'cosine' ? C.mulV(C.dctMatrix(trial.n), out.est[method]) : out.est[method]; curve(tcv.getContext('2d')!, 640, 200, pal, out.x, rec, color); }
+  }
+  function compute() {
+    syncLabels(); trial = params(); out = C.runTrial(trial);
+    const t = trial, th = C.thumb(t.n, t.k), ok = out.err.l1 < 0.02 && t.noise === 0;
+    const row = (mt: C.Method) => { const e = out!.err[mt], sp = mt === 'ls' ? '(dense)' : `${C.support(out!.est[mt], 0.05).length} found`; return `<tr><td>${NAME[mt]}</td><td>${pct(e)}</td><td>${sp}</td><td class="${e < 0.02 ? 'good' : e < 0.1 ? '' : 'bad'}">${e < 0.02 ? 'recovered' : e < 0.1 ? 'close' : 'failed'}</td></tr>`; };
+    q('.cs-tbl').innerHTML = `<tr><th>Method</th><th>Error</th><th>Non-zeros</th><th>Verdict</th></tr>${row('ls')}${row('l1')}${row('omp')}`;
+    const hint = t.kind === 'sparse' ? `Rule of thumb: about 2k ln(n/k) = ${th.toFixed(0)} random measurements are needed for k = ${t.k}; you have m = ${t.m}${t.m < th ? ', below it, so failure is expected' : ', above it'}.` : t.kind === 'compressible' ? 'The entries are not exactly zero, so recovery can only be approximate; the error is about the size of the tail left out.' : 'This signal has no sparse structure, so there is nothing for the methods to find.';
+    const warn = t.basis !== t.signalBasis ? ' The signal is sparse in one basis but the methods are told to look in the other, so it looks dense to them.' : t.mat === 'blocks' || t.mat === 'even-samples' ? ' This matrix is not random: ' + (t.mat === 'blocks' ? 'averaging neighbours hides where in a block a spike sat.' : 'a spike between the sampled positions is never seen.') : t.mat === 'random-samples' && t.basis === 'spikes' && t.signalBasis === 'spikes' ? ' Picking raw samples of a spiky signal misses most spikes: the measurement basis and the sparsity basis are the same, which is the worst pairing.' : '';
+    q('.cs-say').textContent = (t.noise > 0 ? `With noise, L1 means LASSO followed by a least-squares refit on the entries it kept. ` : '') + hint + warn;
+    void ok; draw();
+  }
+  q('.cs-meth').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => { method = b.dataset.m as C.Method; q('.cs-meth').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
+  [sigSel, basisSel, nSel, matSel].forEach((e) => e.addEventListener('change', compute));
+  [kIn, mIn, noiseIn, lamIn].forEach((e) => e.addEventListener('input', compute));
+  q('.cs-new').addEventListener('click', () => { seed = (seed * 13 + 5) % 9973; compute(); });
+  function setMethod(m: C.Method) { method = m; q('.cs-meth').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.m === m))); }
+  q('.cs-png').addEventListener('click', () => {
+    if (!out || !trial) return; const c = document.createElement('canvas'); c.width = 1200; c.height = 640; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 640);
+    const t = document.createElement('canvas'); t.width = 640; t.height = 280; stems(t.getContext('2d')!, 640, 280, LIGHT, out.s, out.est[method], LIGHT.accent); x.drawImage(t, 20, 90, 1160, 508);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 28px system-ui, sans-serif'; x.fillText(`${NAME[method]}: n = ${trial.n}, k = ${trial.k}, m = ${trial.m}, error ${pct(out.err[method])}`, 20, 44); x.fillStyle = '#5c5c5c'; x.font = '18px system-ui, sans-serif'; x.fillText('Black rings: true values. Coloured sticks: recovered. fibub.com', 20, 74);
+    c.toBlob((b) => { if (b) save(b, 'compressed-sensing.png', 'image/png'); });
+  });
+
+  // ---------- two dimensions ----------
+  let pP = 1; const ang = q<HTMLInputElement>('.cs-ang'), c2 = q<HTMLCanvasElement>('.cs-2d');
+  function draw2d() {
+    const pal = pagePalette(), W = 360, ctx = c2.getContext('2d')!, phi = (+ang.value * Math.PI) / 180, a: [number, number] = [Math.cos(phi), Math.sin(phi)], y = a[1], sol = C.lpOnLine(phi, y, pP), R = 1.7, X = (v: number) => W / 2 + (v / R) * (W / 2 - 8), Y = (v: number) => W / 2 - (v / R) * (W / 2 - 8);
+    q('.cs-av').textContent = ang.value; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, W / 2); ctx.lineTo(W, W / 2); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, W); ctx.stroke();
+    const ball = C.lpBall(pP, sol.r); ctx.fillStyle = pal.accent + '22'; ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); ball.forEach(([bx, by], i) => (i ? ctx.lineTo(X(bx), Y(by)) : ctx.moveTo(X(bx), Y(by)))); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; const d = [-a[1], a[0]]; ctx.beginPath(); ctx.moveTo(X(y * a[0] - 4 * d[0]), Y(y * a[1] - 4 * d[1])); ctx.lineTo(X(y * a[0] + 4 * d[0]), Y(y * a[1] + 4 * d[1])); ctx.stroke();
+    ctx.fillStyle = pal.ink; ctx.beginPath(); ctx.arc(X(0), Y(1), 6, 0, 7); ctx.fill(); ctx.fillStyle = pal.bad; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(sol.x[0]), Y(sol.x[1]), 6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('true spike (0, 1)', X(0) + 10, Y(1) - 8); ctx.fillText('x1', W - 20, W / 2 - 6); ctx.fillText('x2', W / 2 + 6, 14);
+    const sparse = Math.min(Math.abs(sol.x[0]), Math.abs(sol.x[1])) < 0.02, right = Math.abs(sol.x[0]) < 0.02 && Math.abs(sol.x[1] - 1) < 0.02;
+    q('.cs-2say').textContent = `Smallest point on the line (red): (${(sol.x[0] + 0).toFixed(2).replace('-0.00', '0.00')}, ${sol.x[1].toFixed(2)}). ` + (right ? 'It is the true spike: recovery worked.' : sparse ? 'It has a zero coordinate (sparse) but it is the wrong spike: this measurement direction cannot tell the two spikes apart in the L1 sense.' : 'Both coordinates are non-zero: a smeared answer that is not the true spike.') + (pP === 1 && !sol.unique ? ' At 45° the line is parallel to a side of the diamond, so a whole side of points ties and the answer is not unique.' : '') + (pP < 1 ? ' Below p = 1 the "ball" is pinched in at the axes, which favours sparse answers even more, but the problem is no longer convex and is hard to solve in general.' : '');
+  }
+  q('.cs-pseg').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => { pP = +b.dataset.p!; q('.cs-pseg').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw2d(); }));
+  ang.addEventListener('input', draw2d);
+
+  // ---------- phase transition ----------
+  const pc = q<HTMLCanvasElement>('.cs-pcv'); let grid: number[][] = [], gridMeth = 'l1', busy = false; const NP = 64, D = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], RH = D;
+  const viridis = (t: number) => { const s = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], p = Math.min(0.9999, Math.max(0, t)) * 4, i = Math.floor(p), f = p - i; return `rgb(${s[i].map((v, j) => Math.round(v + (s[i + 1][j] - v) * f)).join(',')})`; };
+  function drawGrid() {
+    const pal = pagePalette(), ctx = pc.getContext('2d')!, W = 360, L = 40, B = 34, cw = (W - L - 8) / 9, ch = (W - B - 8) / 9; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const v = grid[i]?.[j]; ctx.fillStyle = v === undefined ? pal.grid : viridis(v); ctx.fillRect(L + i * cw, 8 + (8 - j) * ch, cw - 1, ch - 1); }
+    ctx.fillStyle = pal.muted; for (let i = 0; i < 9; i += 2) ctx.fillText(D[i].toFixed(1), L + (i + 0.5) * cw, W - B + 14); for (let j = 0; j < 9; j += 2) { ctx.textAlign = 'right'; ctx.fillText(RH[j].toFixed(1), L - 4, 8 + (8 - j + 0.5) * ch + 4); ctx.textAlign = 'center'; }
+    ctx.fillText('δ = m / n (measurements)', L + (W - L) / 2 - 4, W - 6); ctx.save(); ctx.translate(11, W / 2 - 10); ctx.rotate(-Math.PI / 2); ctx.fillText('ρ = k / m (spikes)', 0, 0); ctx.restore();
+  }
+  function runMap(meth: 'l1' | 'omp') {
+    if (busy) return; busy = true; gridMeth = meth; grid = []; pc.hidden = false; q('.cs-psay').textContent = 'Running...'; drawGrid(); let i = 0;
+    const step = () => { const m = Math.max(2, Math.round(D[i] * NP)); grid.push(RH.map((rho) => C.successRate(NP, m, Math.max(1, Math.round(rho * m)), 6, meth, 11))); drawGrid(); i++; if (i < 9) setTimeout(step, 0); else { busy = false; q('.cs-psay').textContent = `Done (${meth === 'l1' ? 'L1' : 'greedy OMP'}). Tap a square to read it. Yellow = always recovered, purple = never.`; } };
+    setTimeout(step, 0);
+  }
+  q('.cs-pt1').addEventListener('click', () => runMap('l1')); q('.cs-pt2').addEventListener('click', () => runMap('omp'));
+  pc.addEventListener('click', (e) => { if (busy || grid.length < 9) return; const b = pc.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 360, y = ((e.clientY - b.top) / b.height) * 360, L = 40, B = 34, cw = (360 - L - 8) / 9, ch = (360 - B - 8) / 9, i = Math.floor((x - L) / cw), j = 8 - Math.floor((y - 8) / ch); if (i < 0 || i > 8 || j < 0 || j > 8) return; const m = Math.max(2, Math.round(D[i] * NP)), k = Math.max(1, Math.round(RH[j] * m)); q('.cs-psay').textContent = `n = 64, m = ${m} (δ = ${D[i].toFixed(1)}), k = ${k} (ρ = ${RH[j].toFixed(1)}): ${(100 * grid[i][j]).toFixed(0)}% of 6 trials recovered (${gridMeth === 'l1' ? 'L1' : 'OMP'}).`; });
+
+  // ---------- single pixel ----------
+  const picSel = q<HTMLSelectElement>('.cs-pic'), pbSel = q<HTMLSelectElement>('.cs-pb'), pmIn = q<HTMLInputElement>('.cs-pm'); let spLast: ReturnType<typeof C.singlePixel> | null = null;
+  function drawSP() {
+    const pal = pagePalette(), img = C.makePic(picSel.value as C.Pic, 16), m = +pmIn.value; q('.cs-pmv').textContent = String(m);
+    const r = (spLast = C.singlePixel(img, 16, m, pbSel.value as 'pixels' | 'haar', 2)); const ctx = c2sp.getContext('2d')!; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, 340, 150);
+    const panel = (v: Float64Array, ox: number, label: string) => { let lo = 0, hi = 1; for (const x of img) hi = Math.max(hi, x); for (let i = 0; i < 256; i++) { const g = Math.max(0, Math.min(1, (v[i] - lo) / (hi - lo))), c = Math.round((pal.bg === '#ffffff' ? 255 : 0) * 0 + (pal.bg === '#ffffff' ? 255 - 255 * g : 255 * g)); ctx.fillStyle = `rgb(${c},${c},${c})`; ctx.fillRect(ox + (i % 16) * 6.5, 20 + Math.floor(i / 16) * 6.5, 6.6, 6.6); } ctx.strokeStyle = pal.line; ctx.strokeRect(ox, 20, 104, 104); ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(label, ox + 52, 14); };
+    panel(img, 4, 'Original'); panel(r.ls, 118, 'Least squares'); panel(r.l1, 232, 'L1');
+    ctx.fillStyle = pal.muted; ctx.font = '12px system-ui, sans-serif'; ctx.fillText(`error ${pct(r.errLS)}`, 170, 140); ctx.fillText(`error ${pct(r.errL1)}`, 284, 140);
+    const k = r.k, th = C.thumb(256, k);
+    q('.cs-spsay').textContent = `In ${pbSel.value === 'haar' ? 'Haar wavelets' : 'pixels'} this picture has ${k} non-zero entries out of 256. Rule of thumb: about 2k ln(256/k) = ${th.toFixed(0)} readings; you took ${m}${m >= th ? '' : ' (fewer, so failure is expected)'}. Least squares error ${pct(r.errLS)}, L1 error ${pct(r.errL1)}.${r.errL1 > 0.1 && pbSel.value === 'pixels' && picSel.value !== 'stars' ? ' This picture is not sparse in pixels, so the L1 answer fails.' : ''}${picSel.value === 'smile' && pbSel.value === 'haar' ? ' A curved outline is not blocky: many wavelet coefficients are needed, so it takes many more readings.' : ''}`;
+  }
+  const c2sp = q<HTMLCanvasElement>('.cs-spc'); [picSel, pbSel].forEach((e) => e.addEventListener('change', drawSP)); pmIn.addEventListener('input', () => { clearTimeout((pmIn as any)._t); (pmIn as any)._t = setTimeout(drawSP, 120); q('.cs-pmv').textContent = pmIn.value; });
+
+  // ---------- examples ----------
+  type ExSet = { sig?: string; basis?: string; n?: number; k: number; m: number; mat?: string; noise?: number; lam?: number; method?: C.Method; seed?: number };
+  const set = (o: ExSet) => () => { sigSel.value = o.sig ?? 'sparse'; basisSel.value = o.basis ?? 'spikes'; nSel.value = String(o.n ?? 64); matSel.value = o.mat ?? 'gauss'; kIn.value = String(o.k); mIn.value = String(o.m); noiseIn.value = String(o.noise ?? 0); lamIn.value = String(o.lam ?? 5); seed = o.seed ?? 3; setMethod(o.method ?? 'l1'); compute(); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Five spikes from 28 measurements', note: 'A signal of 64 numbers with 5 spikes, seen through 28 random combinations. The L1 method finds the spikes exactly.', go: set({ k: 5, m: 28 }) },
+    { name: 'Why least squares smears', note: 'Same measurements, but least squares picks the smallest-energy answer that fits: it spreads the spikes over every position and gets about 80% of the signal wrong.', go: set({ k: 5, m: 28, method: 'ls' }) },
+    { name: 'Greedy matching pursuit', note: 'OMP picks the position that matches the leftover best, fits, and repeats k times. Fast, and exact here.', go: set({ k: 5, m: 28, method: 'omp' }) },
+    { name: 'Smooth signal from random samples', note: 'The signal is a sum of 4 cosine waves, and only 24 of its 64 samples, picked at random, are measured. Looking for sparsity in cosine waves (not spikes) recovers the whole curve.', go: set({ sig: 'cosine', basis: 'cosine', k: 4, m: 24, mat: 'random-samples' }) },
+    { name: 'Plus or minus one matrix', note: 'Each measurement adds or subtracts every entry. This works as well as Gaussian numbers and is the kind a single-pixel camera uses.', go: set({ k: 5, m: 28, mat: 'bernoulli' }) },
+    { name: 'Noise and the LASSO', note: 'With 5% noise exact recovery is impossible; LASSO trades fit against sparsity (penalty slider) and the error stays near the noise level.', go: set({ k: 5, m: 32, noise: 5, lam: 5 }) },
+    { name: 'A compressible signal', note: 'Not exactly sparse, but a few large entries and a long tail of small ones, like natural images in a wavelet basis. The big entries are found; the tail is lost.', go: set({ sig: 'comp', k: 5, m: 32 }) },
+    { name: 'Broken: too few measurements', note: 'Six spikes from 10 measurements, below the rule of thumb 2k ln(n/k) = 28. Many different sparse signals fit the data, so every method fails.', go: set({ k: 6, m: 10 }) },
+    { name: 'Broken: sparse in the wrong basis', note: 'The signal is 4 cosine waves, but we look for spikes. In the spike basis it is dense, so recovery fails although the signal is simple.', go: set({ sig: 'cosine', basis: 'spikes', k: 4, m: 24 }) },
+    { name: 'Broken: averaging neighbours', note: 'A non-random matrix that averages blocks of neighbours cannot tell where in the block a spike sat, so recovery fails however good the algorithm.', go: set({ k: 5, m: 28, mat: 'blocks' }) },
+    { name: 'Broken: evenly spaced samples', note: 'Looking at every other position sees only the spikes that happen to land there; the rest are invisible.', go: set({ k: 5, m: 28, mat: 'even-samples' }) },
+    { name: 'Broken: a dense signal', note: 'A signal with no zeros has no hidden simplicity. Fewer measurements than unknowns cannot pin it down.', go: set({ sig: 'dense', k: 5, m: 28 }) },
+  ];
+  const exSel = q<HTMLSelectElement>('.cs-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.cs-exnote').textContent = e.note; e.go(); });
+  q('.cs-exnote').textContent = EX[0].note; EX[0].go(); draw2d(); drawSP();
+  new MutationObserver(() => { draw(); draw2d(); drawSP(); if (grid.length === 9) drawGrid(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__cs = { get out() { return out; }, get trial() { return trial; }, get sp() { return spLast; } };
+</script>

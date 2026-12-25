@@ -1,0 +1,373 @@
+---
+// #T2059 Polyominoes: counts, gallery, symmetry, holes, sliding tilings, and an exact-cover tiling puzzle.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax pl">
+  <div class="ax-card">
+    <label>Ready-made example <select class="pl-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help pl-exnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Count and look at them</h2>
+    <div class="ax-grid">
+      <label>Squares in each shape: <b class="pl-nv">5</b> <input class="pl-n" type="range" min="1" max="10" value="5" aria-label="Squares per shape" /></label>
+      <div><span class="ax-help">Show</span><div class="ax-seg pl-kind" role="group" aria-label="Which shapes to show"><button type="button" data-v="free" aria-pressed="true">Free</button><button type="button" data-v="one" aria-pressed="false">One-sided</button><button type="button" data-v="fixed" aria-pressed="false">Fixed</button></div></div>
+    </div>
+    <p class="ax-help pl-kinddoc"></p>
+    <canvas class="pl-gal" width="360" height="200" role="img" aria-label="Gallery of polyominoes. Tap one to select it."></canvas>
+    <p class="ax-help pl-galnote"></p>
+    <div class="ax-scroll"><table class="pl-tbl"></table></div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small pl-more">Count n = 9 and 10 (a few seconds)</button></div>
+    <p class="pl-cost" aria-live="polite"></p>
+    <p class="pl-lam" aria-live="polite"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>The shape you tapped</h2>
+    <p class="ax-help pl-selhelp">Tap a shape in the gallery.</p>
+    <canvas class="pl-sel" width="360" height="110" role="img" aria-label="The selected shape in all its different orientations"></canvas>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>Squares</dt><dd class="pl-s-n">-</dd></div><div><dt>Fixed orientations</dt><dd class="pl-s-fix">-</dd></div>
+      <div><dt>Sides (flip needed?)</dt><dd class="pl-s-side">-</dd></div><div><dt>Symmetry</dt><dd class="pl-s-sym">-</dd></div>
+      <div><dt>Holes</dt><dd class="pl-s-hole">-</dd></div><div><dt>Slides to tile the plane</dt><dd class="pl-s-tile">-</dd></div>
+    </dl>
+    <canvas class="pl-tile" width="360" height="200" role="img" aria-label="A patch of the plane tiled by sliding copies of the selected shape"></canvas>
+    <p class="pl-tilenote" aria-live="polite"></p>
+    <div class="ax-row"><button type="button" class="btn secondary small pl-tcount">Which shapes slide-tile? (n = 1 to 8)</button></div>
+    <div class="ax-scroll"><table class="pl-ttbl"></table></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Tiling puzzle</h2>
+    <div class="ax-grid">
+      <label>Width <input class="pl-w" type="text" inputmode="numeric" value="10" /></label>
+      <label>Height <input class="pl-h" type="text" inputmode="numeric" value="6" /></label>
+      <label>Pieces <select class="pl-set" aria-label="Piece set"><option value="pent">The 12 pentominoes</option><option value="tet">The 5 tetrominoes</option><option value="T">T-tetromino only</option><option value="dom">Dominoes only</option><option value="L3">L-trominoes only</option><option value="custom">My own choice</option></select></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px">
+      <label class="ax-check"><input type="checkbox" class="pl-reuse" /> Use any piece as many times as I like</label>
+    </div>
+    <details class="pl-pick"><summary>Choose pieces</summary>
+      <label>Size <select class="pl-psize" aria-label="Squares per piece"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option></select></label>
+      <div class="pl-plist"></div>
+    </details>
+    <p class="ax-err pl-err" hidden></p>
+    <div class="ax-row" style="margin-top:10px"><div class="ax-seg pl-mode" role="group" aria-label="What a tap does"><button type="button" data-v="place" aria-pressed="true">Place pieces</button><button type="button" data-v="edit" aria-pressed="false">Edit board</button></div></div>
+    <p class="ax-help pl-modenote"></p>
+    <div class="pl-tray" role="group" aria-label="Pieces you can place"></div>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn secondary small pl-rot">Turn</button><button type="button" class="btn secondary small pl-flip">Flip</button><button type="button" class="btn secondary small pl-clear">Clear my pieces</button><canvas class="pl-hold" width="64" height="64" aria-label="The piece you are holding"></canvas></div>
+    <canvas class="pl-board" width="360" height="216" role="img" aria-label="The board. Tap a square to place the held piece, or to remove a piece or square."></canvas>
+    <p class="pl-bnote" aria-live="polite"></p>
+    <div class="ax-row" style="margin-top:6px"><button type="button" class="btn small pl-solve">Show a solution</button><button type="button" class="btn secondary small pl-next">Next solution</button><button type="button" class="btn secondary small pl-count">Count all solutions</button><button type="button" class="btn secondary small pl-stop">Stop</button></div>
+    <p class="pl-res" aria-live="polite"></p>
+    <dl class="ax-facts" style="margin-top:8px">
+      <div><dt>Squares on the board</dt><dd class="pl-f-area">-</dd></div><div><dt>Squares in the pieces</dt><dd class="pl-f-pa">-</dd></div>
+      <div><dt>Solutions found</dt><dd class="pl-f-tot">-</dd></div><div><dt>Turned or flipped board counts as the same</dt><dd class="pl-f-dis">-</dd></div>
+    </dl>
+    <p class="ax-help pl-colour"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary pl-png">PNG</button><button type="button" class="btn secondary pl-copy">Copy result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .pl canvas { display: block; width: 100%; height: auto; margin: 8px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .pl .pl-gal { max-width: 420px; cursor: pointer; } .pl .pl-sel { max-width: 420px; } .pl .pl-tile { max-width: 420px; } .pl .pl-board { max-width: 520px; cursor: pointer; }
+  .pl .pl-hold { width: 56px; height: 56px; margin: 0 0 0 8px; }
+  .pl .pl-kinddoc, .pl .pl-galnote, .pl .pl-cost, .pl .pl-lam, .pl .pl-tilenote, .pl .pl-bnote, .pl .pl-res, .pl .pl-colour { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .pl .pl-cost:empty, .pl .pl-lam:empty, .pl .pl-tilenote:empty, .pl .pl-bnote:empty, .pl .pl-res:empty, .pl .pl-colour:empty { display: none; }
+  .pl .ax-seg button { min-height: 44px; }
+  .pl-tbl td, .pl-tbl th, .pl-ttbl td, .pl-ttbl th { text-align: right; padding: 4px 8px; white-space: nowrap; }
+  .pl-tbl tr.pl-cur td { font-weight: 700; }
+  .pl-tray, .pl-plist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .pl .pl-pc { min-width: 44px; min-height: 44px; padding: 3px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; color: var(--ink); }
+  .pl .pl-pc[aria-pressed=true] { border-color: var(--accent); }
+  .pl .pl-pc.used { opacity: .35; }
+  .pl .pl-pc svg { display: block; }
+  .pl details { margin-top: 8px; }
+</style>
+
+<script>
+  import * as P from '../../lib/sci/polyominoes';
+  import { pagePalette, save } from '../../lib/report';
+
+  type Cell = P.Cell;
+  const root = document.querySelector('.pl') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const fmt = (n: number) => n.toLocaleString('en');
+  const COLS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#8c564b', '#7f7f7f', '#b2182b', '#5e3c99', '#1b7837', '#bf812d'];
+
+  // ---------- counts and gallery ----------
+  let n = 5, kind: 'free' | 'one' | 'fixed' = 'free', sel: Cell[] | null = null, selFree: P.FreeShape | null = null, rects: { x: number; y: number; w: number; h: number; cells: Cell[] }[] = [];
+  const cn = q<HTMLInputElement>('.pl-n'), gal = q<HTMLCanvasElement>('.pl-gal');
+  const cap = { free: 9, one: 7, fixed: 6 };
+  function listShapes(): Cell[][] {
+    const c = P.census(n);
+    if (kind === 'free') return c.shapes.map((s) => s.cells);
+    const out: Cell[][] = [];
+    for (const s of c.shapes) { const seen = new Set<string>(); for (let t = 0; t < (kind === 'one' ? 4 : 8); t++) { const o = P.transform(s.cells, t), k = P.keyOf(o); if (!seen.has(k)) { seen.add(k); out.push(o); } } }
+    return out;
+  }
+  const classOf = (cells: Cell[]) => { const sy = P.symmetryOf(cells); return { sy, holes: P.holeCount(cells) }; };
+  function drawGallery() {
+    const pal = pagePalette(), ctx = gal.getContext('2d')!, W = 360;
+    q('.pl-nv').textContent = String(n);
+    const c = P.census(n);
+    q('.pl-kinddoc').textContent = kind === 'free' ? 'Free: turning and flipping are both allowed, so two shapes that match after any turn or flip count once.' : kind === 'one' ? 'One-sided: turning is allowed but flipping over is not, so a shape and its mirror image count separately (unless it is its own mirror image).' : 'Fixed: no turning and no flipping, so every orientation counts separately.';
+    rects = [];
+    if (n > cap[kind]) {
+      gal.height = 60; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, 60); ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.fillText('Too many to draw: counts only for n = ' + n + '.', 10, 34);
+      q('.pl-galnote').textContent = `${kind === 'free' ? fmt(c.free) : kind === 'one' ? fmt(c.oneSided) : fmt(c.fixed)} ${kind === 'free' ? 'free' : kind === 'one' ? 'one-sided' : 'fixed'} polyominoes with ${n} squares. Lower the size, or pick "Free", to see the shapes.`; return;
+    }
+    let shapes = listShapes(); const total = shapes.length, LIM = 420; if (shapes.length > LIM) shapes = shapes.slice(0, LIM);
+    const s = n <= 4 ? 16 : n <= 5 ? 13 : n <= 6 ? 10 : n <= 7 ? 8 : 6, pad = Math.max(4, s * 0.6);
+    let x = 4, y = 4, rowH = 0; const place = shapes.map((cells) => { const w = (Math.max(...cells.map((a) => a[1])) + 1) * s, h = (Math.max(...cells.map((a) => a[0])) + 1) * s; if (x + w + 4 > W) { x = 4; y += rowH + pad; rowH = 0; } const r = { x, y, w, h, cells }; x += w + pad; rowH = Math.max(rowH, h); return r; });
+    const H = y + rowH + 6; gal.height = H; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
+    const selKey = sel ? P.keyOf(sel) : '';
+    for (const r of place) {
+      rects.push(r); const { sy, holes } = classOf(r.cells), isSel = kind === 'free' ? selKey && P.keyOf(r.cells) === selKey : sel && P.keyOf(canon(r.cells)) === P.keyOf(canon(sel));
+      if (isSel) { ctx.fillStyle = pal.accent + '33'; ctx.fillRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); }
+      ctx.fillStyle = holes ? pal.bad : sy.stab > 1 ? pal.accent2 : pal.ink;
+      for (const [a, b] of r.cells) ctx.fillRect(r.x + b * s + 0.5, r.y + a * s + 0.5, s - 1, s - 1);
+    }
+    q('.pl-galnote').textContent = `${fmt(total)} shapes${total > LIM ? ` (showing the first ${LIM})` : ''}. Orange: has some symmetry. Red: has a hole. Tap one to look closer.`;
+  }
+  const canon = (cells: Cell[]) => { let best = '', bc = cells; for (let t = 0; t < 8; t++) { const o = P.transform(cells, t), k = P.keyOf(o); if (!best || k < best) { best = k; bc = o; } } return bc; };
+  gal.addEventListener('click', (e) => {
+    const b = gal.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * gal.width, y = ((e.clientY - b.top) / b.height) * gal.height;
+    let best: typeof rects[0] | null = null, bd = 1e9; for (const r of rects) { const dx = Math.max(r.x - x, 0, x - r.x - r.w), dy = Math.max(r.y - y, 0, y - r.y - r.h), d = dx * dx + dy * dy; if (d < bd) { bd = d; best = r; } }
+    if (best && bd < 100) select(best.cells);
+  });
+  function select(cells: Cell[]) {
+    sel = cells; const key = P.keyOf(canon(cells)); selFree = P.census(cells.length).shapes.find((s) => P.keyOf(s.cells) === key) || null;
+    drawGallery(); drawSelected();
+  }
+  function drawSelected() {
+    const pal = pagePalette(), cv = q<HTMLCanvasElement>('.pl-sel'), ctx = cv.getContext('2d')!, W = 360;
+    if (!sel || !selFree) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, cv.height); ['.pl-s-n', '.pl-s-fix', '.pl-s-side', '.pl-s-sym', '.pl-s-hole', '.pl-s-tile'].forEach((k) => (q(k).textContent = '-')); drawTiling(null); return; }
+    const f = selFree, ors = P.orientations(f.cells), m = f.cells.length, md = Math.max(f.w, f.h), cellS = Math.max(5, Math.min(24, Math.floor(150 / md))), box = md * cellS, per = box + 12, perRow = Math.max(1, Math.floor((W - 8) / per)), rowsN = Math.ceil(ors.length / perRow);
+    cv.height = rowsN * per + 8; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, cv.height);
+    ors.forEach((o, k) => { const x = 8 + (k % perRow) * per, y = 8 + Math.floor(k / perRow) * per; ctx.fillStyle = f.holes ? pal.bad : pal.accent; for (const [a, b] of o) ctx.fillRect(x + b * cellS + 0.5, y + a * cellS + 0.5, cellS - 1, cellS - 1); });
+    q('.pl-s-n').textContent = String(m); q('.pl-s-fix').textContent = String(f.fixed);
+    q('.pl-s-side').textContent = f.chiral ? 'flip needed: 2 mirror versions' : 'same on both sides';
+    q('.pl-s-sym').textContent = f.sym; q('.pl-s-hole').textContent = f.holes ? `${f.holes} hole${f.holes > 1 ? 's' : ''}` : 'none';
+    const lat = P.latticeTilings(f.cells); q('.pl-s-tile').textContent = lat.length ? `yes (${lat.length} way${lat.length > 1 ? 's' : ''})` : f.holes ? 'no (a hole can never be filled)' : 'no (needs turning or flipping, or never tiles)';
+    q('.pl-selhelp').textContent = `Selected: one of the ${P.census(m).free} free ${m}-squares; its ${f.fixed} fixed orientation${f.fixed > 1 ? 's are' : ' is'} drawn below.`;
+    drawTiling(f.cells, lat);
+  }
+  function drawTiling(cells: Cell[] | null, lat: P.Lattice[] = []) {
+    const pal = pagePalette(), cv = q<HTMLCanvasElement>('.pl-tile'), ctx = cv.getContext('2d')!, W = 360, Hh = 200; cv.width = W; cv.height = Hh; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, Hh);
+    const note = q('.pl-tilenote');
+    if (!cells) { note.textContent = ''; cv.hidden = true; return; } cv.hidden = false;
+    if (!lat.length) { ctx.fillStyle = pal.muted; ctx.font = '14px system-ui, sans-serif'; ctx.fillText('No lattice of slid copies tiles the plane.', 12, 100); note.textContent = P.holeCount(cells) ? 'A shape with a hole can never tile: another copy would have to fill the hole, and every copy is bigger than the hole.' : 'Copies slid without turning cannot fill the plane. Many such shapes still tile when turned or flipped (all of the pentominoes do); there is no general test for that.'; return; }
+    const L = lat[0], s = 12, cols = Math.floor(W / s), rows = Math.floor(Hh / s);
+    const ids = new Map<string, number>(); const grid: number[][] = [];
+    for (let r = 0; r < rows; r++) { grid.push([]); for (let c = 0; c < cols; c++) { const [i, j] = P.tileAt(cells, L, r - 8, c - 14); const k = i + ',' + j; if (!ids.has(k)) ids.set(k, ids.size); grid[r].push(ids.get(k)!); } }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const [i, j] = P.tileAt(cells, L, r - 8, c - 14); ctx.fillStyle = COLS[(((i % 2) + 2) % 2 + 2 * (((j % 2) + 2) % 2)) % 4 + (L.b % 2 ? 4 : 0)] + 'cc'; ctx.fillRect(c * s, r * s, s, s); }
+    ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const id = grid[r][c]; if (c + 1 < cols && grid[r][c + 1] !== id) { ctx.beginPath(); ctx.moveTo((c + 1) * s, r * s); ctx.lineTo((c + 1) * s, (r + 1) * s); ctx.stroke(); } if (r + 1 < rows && grid[r + 1][c] !== id) { ctx.beginPath(); ctx.moveTo(c * s, (r + 1) * s); ctx.lineTo((c + 1) * s, (r + 1) * s); ctx.stroke(); } }
+    note.textContent = `Copies slid by (0, ${L.a}) and (${L.d}, ${L.b}) (rows, columns) fill the plane with no gaps and no overlaps. The pattern repeats every ${cells.length} squares.${lat.length > 1 ? ` There ${lat.length === 2 ? 'is one more' : 'are ' + (lat.length - 1) + ' more'} way${lat.length === 2 ? '' : 's'}.` : ''}`;
+  }
+  q('.pl-tcount').addEventListener('click', () => {
+    const rows: string[] = [];
+    for (let m = 1; m <= 8; m++) { const c = P.census(m), t = c.shapes.filter((s) => P.tilesByTranslation(s.cells)).length, hf = c.shapes.filter((s) => !s.holes).length; rows.push(`<tr><td>${m}</td><td>${fmt(c.free)}</td><td>${fmt(hf)}</td><td>${fmt(t)}</td><td>${((100 * t) / c.free).toFixed(0)}%</td></tr>`); }
+    q('.pl-ttbl').innerHTML = `<tr><th>Squares</th><th>Free</th><th>No hole</th><th>Slide-tile</th><th>Share</th></tr>${rows.join('')}`;
+  });
+  // counts table
+  const refF = P.A001168, refO = P.A000988, refR = P.A000105;
+  function table(upto: number) {
+    const rows: string[] = []; let last = 0;
+    for (let m = 1; m <= upto; m++) { const c = P.census(m), ratio = last ? (c.fixed / last).toFixed(3) : '-'; last = c.fixed; const ok = c.fixed === refF[m - 1] && c.oneSided === refO[m - 1] && c.free === refR[m - 1]; rows.push(`<tr class="${m === n ? 'pl-cur' : ''}"><td>${m}</td><td>${fmt(c.fixed)}</td><td>${fmt(c.oneSided)}</td><td>${fmt(c.free)}</td><td>${fmt(c.holeFree)}</td><td>${ratio}</td><td>${ok ? 'matches' : 'differs'}</td></tr>`); }
+    q('.pl-tbl').innerHTML = `<tr><th>n</th><th>Fixed</th><th>One-sided</th><th>Free</th><th>No hole</th><th>Fixed ratio</th><th>OEIS</th></tr>${rows.join('')}`;
+  }
+  let tableTo = 8;
+  function counts() {
+    table(Math.max(tableTo, n));
+    const t0 = performance.now(), fx = P.fixedPolyominoes(n, false), ms = performance.now() - t0;
+    q('.pl-cost').textContent = `Counting the ${fmt(fx.count)} fixed polyominoes with ${n} squares took ${fmt(fx.nodes)} steps (${Math.max(1, Math.round(ms))} ms). Each extra square multiplies the work by about 4: counting every shape exhaustively cannot go much beyond n = 20 or so, even with the best known programs.`;
+    const g = P.growth(P.A001168.slice(0, Math.max(2, Math.min(10, tableTo))));
+    const last = g[g.length - 1];
+    q('.pl-lam').textContent = `Growth rate: a(n+1)/a(n) climbs towards a limit λ. The last ratio here is ${last.ratio.toFixed(3)} (n = ${last.n} to ${last.n + 1}); correcting for the 1/n term gives about ${last.corrected.toFixed(2)}. The published value is λ ≈ ${P.LAMBDA} (Jensen, 2003).`;
+  }
+  q('.pl-more').addEventListener('click', () => { tableTo = 10; counts(); });
+  cn.addEventListener('input', () => { n = +cn.value; sel = null; selFree = null; counts(); drawGallery(); drawSelected(); });
+  root.querySelectorAll('.pl-kind button').forEach((b) => b.addEventListener('click', () => { kind = (b as HTMLElement).dataset.v as typeof kind; root.querySelectorAll('.pl-kind button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawGallery(); }));
+
+  // ---------- tiling puzzle ----------
+  let bw = 10, bh = 6, hole: boolean[] = [], set: P.Piece[] = [], reuse = false, mode: 'place' | 'edit' = 'place', held = -1, heldT = 0;
+  let placed: { piece: number; cells: number[] }[] = [];
+  let solver: { prep: P.Prepared; mapPiece: number[]; baseHole: boolean[]; syms: number[][]; sigs: Set<string>; first: boolean; breakX: boolean } | null = null;
+  let shown: { piece: number[]; copy: number[] } | null = null, running = 0, countState = { total: 0, sigs: new Set<string>(), done: false, breakX: false, time: 0 };
+  const bcv = q<HTMLCanvasElement>('.pl-board'), pieceCache = new Map<number, P.Piece[]>();
+  const sizeList = (m: number) => { if (!pieceCache.has(m)) pieceCache.set(m, P.piecesOfSize(m)); return pieceCache.get(m)!; };
+  const pieceKey = (p: P.Piece) => p.cells.length + ':' + P.keyOf(p.cells);
+  const colourOf = (p: P.Piece) => { const m = p.cells.length; if (m === 5) return COLS[Math.max(0, P.PENTOMINO_NAMES.indexOf(p.id))]; const l = sizeList(m); return COLS[(l.findIndex((x) => pieceKey(x) === pieceKey(p)) * 5 + m) % 12]; };
+  const labelOf = (p: P.Piece) => (p.cells.length === 5 ? p.id : p.name.length > 2 && /-/.test(p.name) && p.cells.length <= 4 ? p.name[0] : p.cells.length === 1 ? '1' : p.cells.length === 2 ? '2' : p.name.replace(/^\d+-/, ''));
+  function svgOf(cells: Cell[], col: string, sz = 30) { const h = Math.max(...cells.map((a) => a[0])) + 1, w = Math.max(...cells.map((a) => a[1])) + 1, s = Math.floor(sz / Math.max(w, h)); return `<svg width="${w * s}" height="${h * s}" aria-hidden="true">${cells.map(([a, b]) => `<rect x="${b * s}" y="${a * s}" width="${s - 1}" height="${s - 1}" fill="${col}"/>`).join('')}</svg>`; }
+  function setPreset(v: string) {
+    const by = (m: number, f: (p: P.Piece) => boolean = () => true) => sizeList(m).filter(f);
+    set = v === 'pent' ? by(5) : v === 'tet' ? by(4) : v === 'T' ? by(4, (p) => p.name === 'T-tetromino') : v === 'dom' ? by(2) : v === 'L3' ? by(3, (p) => p.name === 'L-tromino') : set;
+    q<HTMLSelectElement>('.pl-set').value = v; fillPick(); resetSolver(true);
+  }
+  function fillPick() {
+    const m = +q<HTMLSelectElement>('.pl-psize').value, list = sizeList(m), keys = new Set(set.map(pieceKey)), box = q('.pl-plist');
+    box.innerHTML = list.map((p, i) => `<label class="pl-pc" style="cursor:pointer"><input type="checkbox" data-i="${i}" ${keys.has(pieceKey(p)) ? 'checked' : ''} aria-label="${p.name}" />${svgOf(p.cells, colourOf(p), 28)}<span>${labelOf(p)}</span></label>`).join('');
+    box.querySelectorAll('input').forEach((el) => el.addEventListener('change', () => {
+      const p = list[+(el as HTMLInputElement).dataset.i!], k = pieceKey(p), has = set.some((x) => pieceKey(x) === k);
+      if ((el as HTMLInputElement).checked && !has) set.push(p); else if (!(el as HTMLInputElement).checked) set = set.filter((x) => pieceKey(x) !== k);
+      set.sort((a, b) => a.cells.length - b.cells.length); q<HTMLSelectElement>('.pl-set').value = 'custom'; resetSolver(true);
+    }));
+  }
+  function readSize() {
+    const w = Math.round(Number(q<HTMLInputElement>('.pl-w').value)), h = Math.round(Number(q<HTMLInputElement>('.pl-h').value)), err = q('.pl-err');
+    if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) { err.textContent = 'Enter whole numbers for width and height (1 to 16).'; err.hidden = false; return false; }
+    err.hidden = true; if (w > 16 || h > 16) { err.textContent = 'The board is limited to 16 by 16 here; using the largest that fits.'; err.hidden = false; }
+    const W = Math.min(16, w), H = Math.min(16, h); if (W !== bw || H !== bh || hole.length !== W * H) { bw = W; bh = H; hole = new Array(W * H).fill(false); placed = []; }
+    return true;
+  }
+  function usedIdx() { return new Set(placed.map((p) => p.piece)); }
+  function resetSolver(keepPlaced = false) {
+    running++; solver = null; shown = null; countState = { total: 0, sigs: new Set(), done: false, breakX: false, time: 0 };
+    if (!keepPlaced) placed = [];
+    placed = placed.filter((p) => p.piece < set.length && p.cells.every((c) => c < bw * bh && !hole[c]));
+    if (held >= set.length) held = -1;
+    tray(); refresh();
+  }
+  function tray() {
+    const used = usedIdx(), box = q('.pl-tray');
+    const html = set.map((p, i) => `<button type="button" class="pl-pc ${!reuse && used.has(i) ? 'used' : ''}" data-i="${i}" aria-pressed="${held === i}" aria-label="Piece ${p.name}">${svgOf(p.cells, colourOf(p), 30)}<span>${labelOf(p)}</span></button>`).join('') || '<span class="ax-help">No pieces chosen. Open "Choose pieces".</span>';
+    if (box.dataset.h === html) return; // unchanged: keep the same buttons so a tap that follows typing is not lost
+    box.dataset.h = html; box.innerHTML = html;
+    box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { held = held === +(b as HTMLElement).dataset.i! ? -1 : +(b as HTMLElement).dataset.i!; heldT = 0; mode = 'place'; syncMode(); tray(); drawHold(); }));
+  }
+  function heldCells(): Cell[] | null { return held >= 0 && set[held] ? P.transform(set[held].cells, heldT) : null; }
+  function drawHold() { const cv = q<HTMLCanvasElement>('.pl-hold'), ctx = cv.getContext('2d')!, pal = pagePalette(); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, 64, 64); const c = heldCells(); if (!c) return; const s = Math.floor(56 / Math.max(5, ...c.map((a) => Math.max(a[0], a[1]) + 1))) || 8; ctx.fillStyle = colourOf(set[held]); for (const [a, b] of c) ctx.fillRect(4 + b * s, 4 + a * s, s - 1, s - 1); }
+  q('.pl-rot').addEventListener('click', () => { heldT = (heldT & 4) | (((heldT & 3) + 1) & 3); drawHold(); });
+  q('.pl-flip').addEventListener('click', () => { heldT ^= 4; drawHold(); });
+  q('.pl-clear').addEventListener('click', () => { placed = []; resetSolver(true); });
+  function syncMode() { root.querySelectorAll('.pl-mode button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === mode))); q('.pl-modenote').textContent = mode === 'place' ? 'Pick a piece below, turn or flip it, then tap the board. Tap a placed piece to take it back.' : 'Tap a square to cut it out of the board (or put it back).'; }
+  root.querySelectorAll('.pl-mode button').forEach((b) => b.addEventListener('click', () => { mode = (b as HTMLElement).dataset.v as typeof mode; syncMode(); }));
+  function cellSize() { return Math.min(360 / bw, 540 / bh); }
+  function drawBoard() {
+    const pal = pagePalette(), s = cellSize(); bcv.width = Math.round(bw * s); bcv.height = Math.round(bh * s); const ctx = bcv.getContext('2d')!;
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, bcv.width, bcv.height);
+    for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const i = r * bw + c; if (hole[i]) { ctx.fillStyle = pal.muted; ctx.fillRect(c * s, r * s, s, s); ctx.fillStyle = pal.bg; ctx.fillRect(c * s + 2, r * s + 2, s - 4, s - 4); ctx.strokeStyle = pal.muted; ctx.beginPath(); ctx.moveTo(c * s + 3, r * s + 3); ctx.lineTo((c + 1) * s - 3, (r + 1) * s - 3); ctx.stroke(); } else { ctx.fillStyle = (r + c) % 2 ? pal.grid : pal.bg; ctx.fillRect(c * s, r * s, s, s); } }
+    const paint = (cells: number[], p: P.Piece, copyIdx: number) => {
+      ctx.fillStyle = colourOf(p) + 'dd'; for (const i of cells) ctx.fillRect((i % bw) * s + 0.5, Math.floor(i / bw) * s + 0.5, s - 1, s - 1);
+      ctx.strokeStyle = pal.ink; ctx.lineWidth = 2; const set1 = new Set(cells);
+      for (const i of cells) { const r = Math.floor(i / bw), c = i % bw; if (!set1.has(i + 1) || c === bw - 1) { ctx.beginPath(); ctx.moveTo((c + 1) * s, r * s); ctx.lineTo((c + 1) * s, (r + 1) * s); ctx.stroke(); } if (!set1.has(i - 1) || c === 0) { ctx.beginPath(); ctx.moveTo(c * s, r * s); ctx.lineTo(c * s, (r + 1) * s); ctx.stroke(); } if (!set1.has(i + bw)) { ctx.beginPath(); ctx.moveTo(c * s, (r + 1) * s); ctx.lineTo((c + 1) * s, (r + 1) * s); ctx.stroke(); } if (!set1.has(i - bw)) { ctx.beginPath(); ctx.moveTo(c * s, r * s); ctx.lineTo((c + 1) * s, r * s); ctx.stroke(); } }
+      const mid = cells.map((i) => [Math.floor(i / bw), i % bw]).reduce((a, b) => [a[0] + b[0] / cells.length, a[1] + b[1] / cells.length], [0, 0]); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.font = `bold ${Math.max(9, s * 0.45)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const t = labelOf(p).slice(0, 2); ctx.lineWidth = 3; ctx.strokeText(t, (mid[1] + 0.5) * s, (mid[0] + 0.5) * s); ctx.fillText(t, (mid[1] + 0.5) * s, (mid[0] + 0.5) * s); void copyIdx;
+    };
+    placed.forEach((p, k) => paint(p.cells, set[p.piece], k));
+    if (shown && solver) { const groups = new Map<number, number[]>(); shown.copy.forEach((cp, i) => { if (cp >= 0) { if (!groups.has(cp)) groups.set(cp, []); groups.get(cp)!.push(i); } }); for (const [cp, cells] of groups) paint(cells, solver.prep.pieces[shown.piece[cells[0]]], cp); }
+  }
+  function openCells() { let a = 0; for (let i = 0; i < bw * bh; i++) if (!hole[i]) a++; return a; }
+  function problem() {
+    const used = reuse ? new Set<number>() : usedIdx(), blocked = hole.slice(); placed.forEach((p) => p.cells.forEach((c) => (blocked[c] = true)));
+    const idx: number[] = []; const pieces = set.filter((_, i) => { if (used.has(i)) return false; idx.push(i); return true; });
+    return { board: { w: bw, h: bh, hole: blocked } as P.Board, pieces, idx, blocked };
+  }
+  function refresh() {
+    const open = openCells(), pa = set.reduce((a, p) => a + p.cells.length, 0), prob = problem();
+    const freeArea = prob.blocked.filter((x) => !x).length, remain = prob.pieces.reduce((a, p) => a + p.cells.length, 0);
+    q('.pl-f-area').textContent = String(open); q('.pl-f-pa').textContent = reuse ? 'any number' : String(pa);
+    q('.pl-f-tot').textContent = countState.total || shown ? fmt(countState.total || (solver?.prep.dlx.solutions ?? 0)) : '-'; q('.pl-f-dis').textContent = countState.done && countState.sigs.size ? fmt(countState.sigs.size) : '-';
+    let note = ''; const bn = q('.pl-bnote');
+    if (!set.length) note = 'Choose some pieces first.';
+    else if (!reuse && freeArea !== remain) note = `The board has ${freeArea} squares left to cover but the pieces left have ${remain}: ${freeArea > remain ? 'the pieces are too few to cover it' : 'the pieces are too many to fit'}, so no tiling exists. (${open} board squares, ${pa} in the pieces.)`;
+    else if (reuse && !P.canMakeArea(prob.pieces.map((p) => p.cells.length), freeArea)) note = `${freeArea} squares cannot be made by adding up piece sizes, so no tiling exists.`;
+    else if (placed.length) note = `${placed.length} piece${placed.length > 1 ? 's' : ''} placed by you; the solver works around them.`;
+    bn.textContent = note;
+    const cc = prob.pieces.length ? P.colourCheck(prob.board, prob.pieces, reuse) : null;
+    q('.pl-colour').textContent = cc ? 'Chessboard colouring: ' + cc.message : '';
+    solveBlocked = !!(!set.length || (!reuse && freeArea !== remain) || (reuse && !P.canMakeArea(prob.pieces.map((p) => p.cells.length), freeArea)) || (cc && cc.impossible));
+    drawBoard();
+  }
+  let solveBlocked = false;
+  bcv.addEventListener('click', (e) => {
+    const b = bcv.getBoundingClientRect(), s = cellSize(), c = Math.floor(((e.clientX - b.left) / b.width) * bcv.width / s), r = Math.floor(((e.clientY - b.top) / b.height) * bcv.height / s);
+    if (r < 0 || c < 0 || r >= bh || c >= bw) return; const i = r * bw + c;
+    if (mode === 'edit') { hole[i] = !hole[i]; placed = placed.filter((p) => !p.cells.includes(i)); resetSolver(true); return; }
+    const at = placed.findIndex((p) => p.cells.includes(i));
+    if (at >= 0) { placed.splice(at, 1); resetSolver(true); return; }
+    const hc = heldCells(); if (!hc) { q('.pl-bnote').textContent = 'Pick a piece from the row below first.'; return; }
+    const mr = hc.reduce((a, x) => a + x[0], 0) / hc.length, mc = hc.reduce((a, x) => a + x[1], 0) / hc.length;
+    let anchor = hc[0], bd = 1e9; for (const x of hc) { const d = (x[0] - mr) ** 2 + (x[1] - mc) ** 2; if (d < bd) { bd = d; anchor = x; } }
+    const cells = hc.map(([a, bb]) => (r + a - anchor[0]) * bw + (c + bb - anchor[1])), inside = hc.every(([a, bb]) => { const rr = r + a - anchor[0], cc = c + bb - anchor[1]; return rr >= 0 && cc >= 0 && rr < bh && cc < bw; });
+    const taken = new Set<number>(); placed.forEach((p) => p.cells.forEach((x) => taken.add(x)));
+    if (!inside || cells.some((x) => hole[x] || taken.has(x))) { q('.pl-bnote').textContent = 'That piece does not fit there: it leaves the board, or overlaps a cut-out square or another piece.'; return; }
+    if (!reuse && usedIdx().has(held)) { q('.pl-bnote').textContent = 'That piece is already on the board. Tap it on the board to take it back.'; return; }
+    placed.push({ piece: held, cells }); resetSolver(true);
+  });
+  // solver
+  function startSolver(): boolean {
+    const prob = problem(); if (solveBlocked) { q('.pl-res').textContent = q('.pl-bnote').textContent || q('.pl-colour').textContent || 'No tiling is possible.'; return false; }
+    if (!prob.pieces.length || prob.blocked.every((x) => x)) { q('.pl-res').textContent = 'Everything is already covered.'; return false; }
+    const bx = P.canBreakSymmetry(prob.board, prob.pieces, reuse) >= 0 && !placed.length;
+    const prep = P.prepare(prob.board, prob.pieces, reuse, bx);
+    solver = { prep, mapPiece: prob.idx, baseHole: prob.blocked, syms: P.boardSymmetries({ w: bw, h: bh, hole }), sigs: new Set(), first: true, breakX: bx };
+    return true;
+  }
+  const solved = (rows: number[]) => { const g = P.gridOf(solver!.prep, rows); return g; };
+  function stepSolve(token: number, mode2: 'one' | 'count') {
+    if (token !== running || !solver) return;
+    const d = solver.prep.dlx, t0 = performance.now(); let more = true;
+    if (mode2 === 'one') more = d.run(3e5); else { while (performance.now() - t0 < 60 && more) more = d.run(2e4); }
+    if (mode2 === 'one') {
+      if (lastRows) { shown = solved(lastRows); q('.pl-res').textContent = `Solution ${fmt(d.solutions)} shown.`; refreshBoardOnly(); return; }
+      if (d.state === 'done') { q('.pl-res').textContent = d.solutions ? `That was the last one: ${fmt(d.solutions)} solutions in all.` : `No tiling exists: the search tried every way (${fmt(d.nodes)} steps) and none covers the board.`; if (!d.solutions) shown = null; refreshBoardOnly(); return; }
+      q('.pl-res').textContent = `Searching... ${fmt(d.nodes)} steps`; setTimeout(() => stepSolve(token, mode2), 0); return;
+    }
+    const k = solver.breakX ? 4 : 1; countState.total = d.solutions * k; countState.sigs = solver.sigs; countState.breakX = solver.breakX;
+    if (more) { q('.pl-res').textContent = `Counting... ${fmt(countState.total)} so far (${fmt(d.nodes)} steps). Press Stop to end early.`; q('.pl-f-tot').textContent = fmt(countState.total) + '+'; setTimeout(() => stepSolve(token, mode2), 0); return; }
+    const capped = d.state !== 'done'; countState.done = !capped;
+    q('.pl-f-tot').textContent = fmt(countState.total) + (capped ? '+' : ''); q('.pl-f-dis').textContent = solver.sigs.size && !capped ? fmt(solver.sigs.size) : '-';
+    q('.pl-res').textContent = capped ? `At least ${fmt(countState.total)} ways (counting stopped at the limit).` : countState.total === 0 ? `No tiling exists: every way was tried (${fmt(d.nodes)} steps).` : `${fmt(countState.total)} ways to tile the board${solver.sigs.size ? `, or ${fmt(solver.sigs.size)} if turning or flipping the whole board does not count as different` : ''}. The search took ${fmt(d.nodes)} steps.`;
+  }
+  let lastRows: number[] | null = null;
+  function refreshBoardOnly() { q('.pl-f-tot').textContent = String(solver?.prep.dlx.solutions ?? '-'); drawBoard(); }
+  function hookSolutions() {
+    const d = solver!.prep.dlx, syms = solver!.syms, sigs = solver!.sigs; lastRows = null;
+    d.onSolution = (rows) => { lastRows = rows; if (sigs.size < 60000) { const g = P.gridOf(solver!.prep, rows); const full = g.copy.slice(); placed.forEach((p, k) => p.cells.forEach((c) => (full[c] = 1000 + k))); sigs.add(P.canonicalSignature(full, syms)); } };
+  }
+  q('.pl-solve').addEventListener('click', () => { running++; if (!startSolver()) { shown = null; drawBoard(); return; } hookSolutions(); shown = null; solver!.prep.dlx.limit = 1; lastRows = null; q('.pl-res').textContent = 'Searching...'; const tok = running; setTimeout(() => stepSolve(tok, 'one'), 0); });
+  q('.pl-next').addEventListener('click', () => { if (!solver || !shown) { q<HTMLButtonElement>('.pl-solve').click(); return; } running++; const tok = running; lastRows = null; const d = solver.prep.dlx; if (d.state === 'done') { q('.pl-res').textContent = `That was the last one: ${fmt(d.solutions)} solutions in all.`; return; } d.limit = d.solutions + 1; q('.pl-res').textContent = 'Searching...'; setTimeout(() => stepSolve(tok, 'one'), 0); });
+  q('.pl-count').addEventListener('click', () => { running++; shown = null; if (!startSolver()) { drawBoard(); return; } hookSolutions(); solver!.prep.dlx.limit = 2e6; countState = { total: 0, sigs: solver!.sigs, done: false, breakX: solver!.breakX, time: 0 }; const tok = running; q('.pl-res').textContent = 'Counting...'; drawBoard(); setTimeout(() => stepSolve(tok, 'count'), 0); });
+  q('.pl-stop').addEventListener('click', () => { running++; q('.pl-res').textContent = `Stopped after ${fmt(countState.total)} solutions found so far.`; });
+  // controls
+  q<HTMLSelectElement>('.pl-set').addEventListener('change', (e) => { const v = (e.target as HTMLSelectElement).value; if (v === 'custom') return; setPreset(v); });
+  q<HTMLSelectElement>('.pl-psize').addEventListener('change', fillPick);
+  q<HTMLInputElement>('.pl-reuse').addEventListener('change', (e) => { reuse = (e.target as HTMLInputElement).checked; resetSolver(true); });
+  ['.pl-w', '.pl-h'].forEach((s) => q(s).addEventListener('change', () => { if (readSize()) resetSolver(); }));
+  // downloads
+  q('.pl-png').addEventListener('click', () => { const c = document.createElement('canvas'), W = 720, H = Math.round((720 * bcv.height) / bcv.width) + 70, x = c.getContext('2d')!; c.width = W; c.height = H; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(bcv, 0, 60, W, H - 70); x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(`Polyomino tiling: ${bw} by ${bh}`, 12, 36); x.fillStyle = '#5c5c5c'; x.font = '15px system-ui, sans-serif'; x.fillText('fibub.com', W - 90, 36); c.toBlob((b) => { if (b) save(b, 'polyomino-tiling.png', 'image/png'); }); });
+  q('.pl-copy').addEventListener('click', () => { const t = `Board ${bw} x ${bh}, ${set.length} pieces. ${q('.pl-res').textContent} ${q('.pl-bnote').textContent}`.trim(); navigator.clipboard?.writeText(t).catch(() => {}); q('.pl-copy').textContent = 'Copied'; setTimeout(() => (q('.pl-copy').textContent = 'Copy result'), 1200); });
+  q('.pl-copy').textContent = 'Copy result';
+
+  // ---------- examples ----------
+  const setN = (v: number, k: typeof kind = 'free') => { n = v; cn.value = String(v); kind = k; root.querySelectorAll('.pl-kind button').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.v === k))); sel = null; selFree = null; if (v >= 9) tableTo = Math.max(tableTo, v); counts(); drawGallery(); drawSelected(); };
+  const board = (w: number, h: number, preset: string, o: { reuse?: boolean; holes?: number[]; run?: 'one' | 'count' } = {}) => { q<HTMLInputElement>('.pl-w').value = String(w); q<HTMLInputElement>('.pl-h').value = String(h); bw = w; bh = h; hole = new Array(w * h).fill(false); (o.holes || []).forEach((i) => (hole[i] = true)); placed = []; reuse = !!o.reuse; q<HTMLInputElement>('.pl-reuse').checked = reuse; mode = 'place'; syncMode(); held = -1; setPreset(preset); drawHold(); if (o.run === 'one') q<HTMLButtonElement>('.pl-solve').click(); if (o.run === 'count') q<HTMLButtonElement>('.pl-count').click(); };
+  const pickShape = (m: number, f: (s: P.FreeShape) => boolean) => { const s = P.census(m).shapes.find(f); if (s) select(s.cells); };
+  const removePiece = (name: string) => { set = set.filter((p) => p.id !== name); q<HTMLSelectElement>('.pl-set').value = 'custom'; fillPick(); resetSolver(true); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'The 12 pentominoes: free shapes with 5 squares', note: 'Turning and flipping allowed, 12 different shapes. Tap one to see its symmetry and whether copies slide together to tile the plane.', go: () => { setN(5); pickShape(5, (s) => s.cells.length === 5 && s.w === 3 && s.h === 3 && s.stab === 1); } },
+    { name: 'Fixed, one-sided and free: 19, 7 and 5 tetrominoes', note: 'Fixed counts every orientation (19), one-sided allows turning only (7: the L and S shapes come in two mirror versions), free allows both (5).', go: () => setN(4, 'fixed') },
+    { name: 'Hexominoes: 35 free shapes', note: 'Free hexominoes number 35, one-sided 60, fixed 216. The counts never match a simple formula: nobody knows one.', go: () => setN(6) },
+    { name: 'Heptomino with a hole: the first one that has one', note: 'At 7 squares one shape (of 108) wraps around an empty square. A shape with a hole can never tile the plane: nothing but a copy could fill the hole, and every copy is bigger than it.', go: () => { setN(7); pickShape(7, (s) => s.holes > 0); } },
+    { name: 'Growth: 36,446 fixed decominoes, ratio near 4', note: 'The count of fixed shapes multiplies by about 3.7 here and tends to λ ≈ 4.06, so counting every shape exhaustively gets hopeless quickly.', go: () => setN(10, 'free') },
+    { name: 'The 12 pentominoes in a 6 by 10 box', note: 'Each of the 12 once, covering all 60 squares. Press "Next solution" for another.', go: () => board(10, 6, 'pent', { run: 'one' }) },
+    { name: 'Count the 6 by 10 solutions: 2,339', note: 'The famous count: 2,339 ways, or 9,356 counting every turned and flipped board. It takes a few seconds in your browser.', go: () => board(10, 6, 'pent', { run: 'count' }) },
+    { name: 'Other pentomino rectangles: 3 by 20 has 2 ways', note: 'The 3 by 20 box has only 2 solutions; 4 by 15 has 368 and 5 by 12 has 1,010. Press Count.', go: () => board(20, 3, 'pent', { run: 'count' }) },
+    { name: '8 by 8 with the middle 2 by 2 cut out: 65 ways', note: 'The 12 pentominoes fill the 60 remaining squares in 65 different ways (520 counting every turned and flipped board).', go: () => board(8, 8, 'pent', { holes: [27, 28, 35, 36], run: 'count' }) },
+    { name: 'Which shapes slide to tile the plane?', note: 'Only 9 of the 12 pentominoes tile by sliding copies alone; F, T and U need turning. Tap shapes above, then press "Which shapes slide-tile?".', go: () => { setN(5); pickShape(5, (s) => s.w * s.h === 6 && s.stab === 1 && P.tilesByTranslation(s.cells)); q<HTMLButtonElement>('.pl-tcount').click(); } },
+    { name: 'Broken: take one piece out of the 6 by 10 box', note: 'Remove the X pentomino and the pieces cover 55 squares, the box has 60. Area mismatch: no search is needed, and none could succeed.', go: () => { board(10, 6, 'pent'); removePiece('X'); q<HTMLButtonElement>('.pl-solve').click(); } },
+    { name: 'Broken: chessboard with two opposite corners removed', note: 'Dominoes always cover one black and one white square. The board lost two squares of the same colour, so no domino tiling exists, however many dominoes you try.', go: () => board(8, 8, 'dom', { reuse: true, holes: [0, 63], run: 'one' }) },
+    { name: 'Broken: T-tetrominoes in a 4 by 6 box', note: 'The area (24) divides by 4 and the colouring check passes, yet no tiling exists: the search proves it. Colouring only proves things impossible, never possible.', go: () => board(6, 4, 'T', { reuse: true, run: 'one' }) },
+  ];
+  const exSel = q<HTMLSelectElement>('.pl-ex'); EX.forEach((e, i) => exSel.add(new Option(e.name, String(i))));
+  exSel.addEventListener('change', () => { const e = EX[+exSel.value]; q('.pl-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => { drawGallery(); drawSelected(); drawBoard(); drawHold(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  // start
+  readSize(); setPreset('pent'); counts(); drawGallery(); drawSelected(); syncMode(); tray(); refresh(); q('.pl-exnote').textContent = EX[0].note; EX[0].go();
+  (window as any).__pl = { get held() { return held; }, get n() { return n; }, get sel() { return sel; }, get placed() { return placed; }, get set() { return set; } };
+</script>

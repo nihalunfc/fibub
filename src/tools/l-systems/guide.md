@@ -13,7 +13,7 @@ order: 4109
 icon: sliders
 works: offline
 updated: 2026-12-08
-related: [fractal-builder, fractal-explorer, mandelbrot-anatomy, phyllotaxis, equation-atlas]
+related: [fractal-builder, fractal-explorer, mandelbrot-anatomy, phyllotaxis, equation-atlas, space-filling-curves]
 sources:
   - "Lindenmayer, A. (1968), Mathematical models for cellular interactions in development, Journal of Theoretical Biology 18, 280-315: the rewriting idea and the algae example A to AB, B to A."
   - "Prusinkiewicz, P. and Lindenmayer, A. (1990), The Algorithmic Beauty of Plants, Springer: the turtle interpretation, bracketed rules, random rules, the plant and fern examples. The book is free to read on the algorithmicbotany.org site."

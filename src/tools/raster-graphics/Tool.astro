@@ -1,0 +1,262 @@
+---
+// #T2055 Raster graphics: lines, circles, polygon fill, flood fill, supersampling and triangles on a zoomed pixel grid.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax rg">
+  <div class="ax-card">
+    <label>Ready-made example <select class="rg-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help rg-exnote"></p>
+    <div class="ax-seg rg-modes" role="group" aria-label="What to draw" style="margin-top:8px"></div>
+    <label style="display:block;margin-top:10px">Grid size <span class="rg-nv"></span><input class="rg-n" type="range" min="8" max="40" value="20" aria-label="Grid size" style="width:100%" /></label>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="rg-cv" width="720" height="720" role="img" aria-label="Zoomed pixel grid"></canvas>
+    <p class="ax-help rg-help"></p>
+    <div class="rg-ctl rg-line">
+      <div class="ax-grid"><label>Method <select class="rg-lalg" aria-label="Line method"><option value="bresenham">Bresenham (integers only)</option><option value="dda">DDA (rounds a running y)</option><option value="wu">Xiaolin Wu (antialiased)</option><option value="both">Bresenham against DDA</option></select></label></div>
+    </div>
+    <div class="rg-ctl rg-circle">
+      <div class="ax-grid"><label>Shape <select class="rg-ckind" aria-label="Circle or ellipse"><option value="circle">Circle</option><option value="ellipse">Ellipse</option></select></label>
+      <label><span class="rg-rxl">Radius</span> <span class="rg-rxv"></span><input class="rg-rx" type="range" min="1" max="19" value="7" style="width:100%" aria-label="Radius" /></label>
+      <label class="rg-ryw">Radius up <span class="rg-ryv"></span><input class="rg-ry" type="range" min="1" max="19" value="5" style="width:100%" aria-label="Vertical radius" /></label></div>
+    </div>
+    <div class="rg-ctl rg-poly">
+      <div class="ax-grid"><label>Shape <select class="rg-pre" aria-label="Polygon"></select></label><label>Fill rule <select class="rg-rule" aria-label="Fill rule"><option value="evenodd">Even-odd</option><option value="nonzero">Nonzero winding</option><option value="both">Show both (differences in orange)</option></select></label></div>
+    </div>
+    <div class="rg-ctl rg-flood">
+      <div class="ax-grid"><label>Connectivity <select class="rg-conn" aria-label="Connectivity"><option value="4">4-connected (sides only)</option><option value="8">8-connected (sides and corners)</option></select></label><label>Tap does <select class="rg-tool" aria-label="Tap does"><option value="wall">Draw or erase walls</option><option value="seed">Place the seed</option></select></label></div>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small rg-clear">Clear walls</button></div>
+      <label style="display:block;margin-top:8px">Cells filled so far <span class="rg-fsv"></span><input class="rg-fs" type="range" min="0" max="0" value="0" style="width:100%" aria-label="Fill progress" /></label>
+    </div>
+    <div class="rg-ctl rg-super">
+      <div class="ax-grid"><label>Shape <select class="rg-sshape" aria-label="Shape"><option value="disc">Disc</option><option value="tri">Triangle</option><option value="line">Thin sloped line</option></select></label><label>Samples per pixel <select class="rg-sn" aria-label="Samples per pixel"><option value="1">1 (one sample, centre)</option><option value="2">4 (2 by 2)</option><option value="4">16 (4 by 4)</option></select></label>
+      <label>Turn <span class="rg-sav"></span><input class="rg-sa" type="range" min="0" max="180" value="20" style="width:100%" aria-label="Turn" /></label></div>
+    </div>
+    <div class="rg-ctl rg-tri">
+      <div class="ax-grid"><label>Triangles <select class="rg-tpre" aria-label="Triangles"></select></label><label>Edge rule <select class="rg-trule" aria-label="Rule for pixels exactly on an edge"><option value="topleft">Top-left rule</option><option value="inclusive">Inclusive (draw if on an edge)</option><option value="strict">Strict (skip if on an edge)</option></select></label></div>
+      <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="rg-bary" checked /> Barycentric colours (red, green, blue corners)</label>
+    </div>
+    <dl class="ax-facts rg-facts" style="margin-top:12px"></dl>
+    <p class="rg-msg" aria-live="polite"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary rg-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2 class="rg-th">Step by step</h2>
+    <p class="ax-help rg-tnote"></p>
+    <div class="ax-scroll"><table class="rg-tbl"></table></div>
+  </div>
+</div>
+
+<style is:inline>
+  .rg-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .rg-ctl { margin-top: 10px; }
+  .rg-ctl[hidden] { display: none; }
+  .rg-msg { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .rg-msg:empty { display: none; }
+  .rg-tbl td, .rg-tbl th { text-align: right; padding: 3px 8px; white-space: nowrap; }
+  .rg-nv, .rg-rxv, .rg-ryv, .rg-fsv, .rg-sav { font-weight: 700; }
+  .rg-modes button[aria-pressed=true] { background: var(--accent); color: #fff; }
+</style>
+
+<script>
+  import * as R from '../../lib/sci/raster-graphics';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.rg') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const g = (s: string) => q<HTMLInputElement>(s);
+  const cv = q<HTMLCanvasElement>('.rg-cv');
+  type Mode = 'line' | 'circle' | 'poly' | 'flood' | 'super' | 'tri';
+  const MODES: [Mode, string][] = [['line', 'Lines'], ['circle', 'Circles'], ['poly', 'Polygon fill'], ['flood', 'Flood fill'], ['super', 'Supersampling'], ['tri', 'Triangles']];
+  let mode: Mode = 'line', N = 20;
+  let line: R.Pt[] = [[1, 2], [18, 9]], circ = { c: [10, 10] as R.Pt }, contours: R.Pt[][] = [], walls = new Uint8Array(N * N), seed: R.Pt = [3, 3], tri: R.Pt[] = [[2, 2], [16, 4], [6, 15]], tpre = 'one', inspect: R.Pt | null = null, spre = 0;
+  const f = (v: number, d = 2) => (Number.isInteger(v) ? String(v) : v.toFixed(d));
+  const ph = (id: string, s: string) => { const el = q(id); el.hidden = s !== mode; };
+
+  MODES.forEach(([m, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.m = m; b.addEventListener('click', () => setMode(m)); q('.rg-modes').append(b); });
+  function setMode(m: Mode) { mode = m; q('.rg-modes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m))); (['line', 'circle', 'poly', 'flood', 'super', 'tri'] as Mode[]).forEach((k) => ph('.rg-' + k, k)); inspect = null; refresh(); }
+  // ---------- presets for polygons and triangles ----------
+  const snap = (v: number) => Math.round(v * 2) / 2;
+  const POLY: Record<string, { name: string; make: (n: number) => R.Pt[][]; rule: string }> = {
+    star: { name: 'Pentagram (self-crossing)', make: (n) => [R.regularStar(n / 2, n / 2 + 0.5, 0.46 * n).map(([x, y]) => [snap(x), snap(y)] as R.Pt)], rule: 'both' },
+    arrow: { name: 'Concave arrow', make: (n) => [[[0.1, 0.4], [0.5, 0.4], [0.5, 0.15], [0.92, 0.5], [0.5, 0.85], [0.5, 0.6], [0.1, 0.6]].map(([x, y]) => [snap(x * n), snap(y * n)] as R.Pt)], rule: 'evenodd' },
+    bow: { name: 'Bow tie (crosses once)', make: (n) => [[[0.12, 0.15], [0.88, 0.85], [0.88, 0.15], [0.12, 0.85]].map(([x, y]) => [snap(x * n), snap(y * n)] as R.Pt)], rule: 'both' },
+    same: { name: 'Square inside a square, same direction', make: (n) => [[[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], [[0.33, 0.33], [0.67, 0.33], [0.67, 0.67], [0.33, 0.67]]].map((c) => c.map(([x, y]) => [snap(x * n), snap(y * n)] as R.Pt)), rule: 'both' },
+    opp: { name: 'Square inside a square, opposite direction', make: (n) => [[[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], [[0.33, 0.67], [0.67, 0.67], [0.67, 0.33], [0.33, 0.33]]].map((c) => c.map(([x, y]) => [snap(x * n), snap(y * n)] as R.Pt)), rule: 'both' },
+  };
+  Object.entries(POLY).forEach(([id, p]) => q<HTMLSelectElement>('.rg-pre').add(new Option(p.name, id)));
+  const TRI: Record<string, { name: string; make: (n: number) => R.Pt[] }> = {
+    one: { name: 'One triangle', make: (n) => [[0.1, 0.1], [0.85, 0.2], [0.3, 0.85]].map(([x, y]) => [snap(x * n), snap(y * n)] as R.Pt) },
+    thin: { name: 'A thin sliver', make: (n) => { const b = Math.floor(0.3 * n); return [[0.05 * n, b + 0.6], [0.95 * n, b + 0.9], [0.05 * n, b + 0.9]] as R.Pt[]; } },
+    pair: { name: 'Two triangles sharing an edge (a square)', make: (n) => { const a = Math.round(n * 0.2), b = Math.round(n * 0.8); return [[a, a], [b, a], [b, b], [a, b]]; } },
+  };
+  Object.entries(TRI).forEach(([id, p]) => q<HTMLSelectElement>('.rg-tpre').add(new Option(p.name, id)));
+  const tris = (): [R.Pt, R.Pt, R.Pt][] => (tpre === 'pair' ? [[tri[0], tri[1], tri[2]], [tri[0], tri[2], tri[3]]] : [[tri[0], tri[1], tri[2]]]);
+  function loadPoly(id: string, rule?: string) { g('.rg-pre').value = id; contours = POLY[id].make(N); g('.rg-rule').value = rule ?? POLY[id].rule; }
+  function loadTri(id: string) { g('.rg-tpre').value = id; tpre = id; tri = TRI[id].make(N); inspect = null; }
+  // ---------- geometry of the picture ----------
+  const clampI = (v: number) => Math.max(0, Math.min(N - 1, v));
+  function resize(n: number) {
+    const o = N; N = n; g('.rg-n').value = String(n);
+    if (o !== n) { const k = n / o; line = line.map(([x, y]) => [clampI(Math.round(x * k)), clampI(Math.round(y * k))] as R.Pt); circ.c = [clampI(Math.round(circ.c[0] * k)), clampI(Math.round(circ.c[1] * k))]; contours = contours.map((c) => c.map(([x, y]) => [snap(x * k), snap(y * k)] as R.Pt)); tri = tri.map(([x, y]) => [snap(x * k), snap(y * k)] as R.Pt); walls = new Uint8Array(n * n); seed = [clampI(Math.round(seed[0] * k)), clampI(Math.round(seed[1] * k))]; }
+    g('.rg-rx').max = String(Math.floor(n / 2) - 1); g('.rg-ry').max = String(Math.floor(n / 2) - 1);
+  }
+  // ---------- compute and draw ----------
+  type Out = { fill?: Uint8Array; fill2?: Uint8Array; alpha?: Float32Array; cols?: Map<number, [number, number, number]>; rings?: Set<number>; marks?: { gap: Set<number>; twice: Set<number> } };
+  let facts: [string, string][] = [], msg = '', table = '', tnote = '', th = 'Step by step', info: Record<string, unknown> = {};
+  function ideal(): R.Pt[] { return mode === 'line' ? [[line[0][0] + 0.5, line[0][1] + 0.5], [line[1][0] + 0.5, line[1][1] + 0.5]] : []; }
+  function superShape(): { inside: (x: number, y: number) => boolean; name: string } {
+    const sh = g('.rg-sshape').value, a = (+g('.rg-sa').value * Math.PI) / 180, c = N / 2, ca = Math.cos(a), sa = Math.sin(a);
+    if (sh === 'disc') return { name: 'disc', inside: (x, y) => (x - c) ** 2 + (y - c) ** 2 < (0.36 * N) ** 2 };
+    if (sh === 'tri') { const R0 = 0.42 * N, v = [0, 1, 2].map((k) => [c + R0 * Math.cos(a + (2 * Math.PI * k) / 3), c + R0 * Math.sin(a + (2 * Math.PI * k) / 3)]); return { name: 'triangle', inside: (x, y) => { const e = (i: number) => R.edgeFn(v[i][0], v[i][1], v[(i + 1) % 3][0], v[(i + 1) % 3][1], x, y); const s = [e(0), e(1), e(2)]; return s.every((t) => t >= 0) || s.every((t) => t <= 0); } }; }
+    return { name: 'line', inside: (x, y) => Math.abs((x - c) * sa - (y - c) * ca) < 0.6 && Math.abs((x - c) * ca + (y - c) * sa) < 0.45 * N };
+  }
+  function compute(): Out {
+    const out: Out = {}; facts = []; msg = ''; table = ''; tnote = ''; info = {};
+    if (mode === 'line') {
+      const [a, b] = line, alg = g('.rg-lalg').value, br = R.bresenham(a[0], a[1], b[0], b[1]), dd = R.ddaLine(a[0], a[1], b[0], b[1]);
+      const dx = Math.abs(b[0] - a[0]), dy = Math.abs(b[1] - a[1]); info = { br, dd };
+      const set = (L: { x: number; y: number }[]) => { const m = new Uint8Array(N * N); L.forEach((p) => { if (p.x >= 0 && p.y >= 0 && p.x < N && p.y < N) m[p.y * N + p.x] = 1; }); return m; };
+      if (alg === 'bresenham') { out.fill = set(br); th = 'Bresenham, one pixel at a time'; tnote = `Along the longer side (${Math.max(dx, dy)} steps) the decision variable d starts at 2·${Math.min(dx, dy)} − ${Math.max(dx, dy)} = ${2 * Math.min(dx, dy) - Math.max(dx, dy)}. If d > 0 the other coordinate steps and d changes by 2(${Math.min(dx, dy)} − ${Math.max(dx, dy)}) = ${2 * (Math.min(dx, dy) - Math.max(dx, dy))}; otherwise d changes by 2·${Math.min(dx, dy)} = ${2 * Math.min(dx, dy)}. Only integers, no division.`; table = `<tr><th>Step</th><th>Pixel</th><th>d</th><th>Next</th></tr>` + br.slice(0, 22).map((p, i) => `<tr><td>${i}</td><td>(${p.x}, ${p.y})</td><td>${p.d}</td><td>${p.up ? 'step across' : 'straight'}</td></tr>`).join('') + (br.length > 22 ? `<tr><td colspan="4">... ${br.length - 22} more</td></tr>` : ''); }
+      else if (alg === 'dda') { out.fill = set(dd); th = 'DDA, one pixel at a time'; tnote = `The DDA adds a fixed step (${f(Math.max(dx, dy) ? (dx >= dy ? (b[1] - a[1]) / (b[0] - a[0]) : (b[0] - a[0]) / (b[1] - a[1])) : 0, 3)}) to the shorter coordinate for every unit of the longer one and rounds the result: decimals at every step.`; table = `<tr><th>Step</th><th>Exact other coordinate</th><th>Pixel</th></tr>` + dd.slice(0, 22).map((p, i) => `<tr><td>${i}</td><td>${f(p.fy ?? 0, 3)}</td><td>(${p.x}, ${p.y})</td></tr>`).join('') + (dd.length > 22 ? `<tr><td colspan="3">... ${dd.length - 22} more</td></tr>` : ''); }
+      else if (alg === 'wu') { const w = R.wuLine(a[0], a[1], b[0], b[1]); out.alpha = new Float32Array(N * N); w.forEach((p) => { if (p.x >= 0 && p.y >= 0 && p.x < N && p.y < N) out.alpha![p.y * N + p.x] = p.a; }); th = 'Xiaolin Wu: two pixels per step'; tnote = 'For each step along the longer side the line sits between two pixels; they share the ink in proportion: 1 − f and f, where f is how far past the first pixel the exact line is. Each step adds up to 1.'; table = `<tr><th>Pixel</th><th>Ink</th></tr>` + w.slice(0, 24).map((p) => `<tr><td>(${p.x}, ${p.y})</td><td>${p.a.toFixed(3)}</td></tr>`).join('') + (w.length > 24 ? `<tr><td colspan="2">... ${w.length - 24} more</td></tr>` : ''); }
+      else { out.fill = set(br); const diff = new Uint8Array(N * N), only = dd.filter((p) => !br.some((s) => s.x === p.x && s.y === p.y)); only.forEach((p) => { if (p.x >= 0 && p.y >= 0 && p.x < N && p.y < N) diff[p.y * N + p.x] = 1; }); out.fill2 = diff; th = 'Bresenham against DDA'; tnote = 'Blue: Bresenham. Orange: pixels only the DDA chose. They differ only where the exact line is exactly halfway between two pixels: Bresenham rounds down, the DDA rounds half up.'; table = `<tr><th></th><th>Pixels</th></tr><tr><td>Bresenham</td><td>${br.length}</td></tr><tr><td>DDA</td><td>${dd.length}</td></tr><tr><td>Only the DDA drew</td><td>${only.length}</td></tr>`; }
+      facts = [['From', `(${a[0]}, ${a[1]})`], ['To', `(${b[0]}, ${b[1]})`], ['Pixels', String(br.length)], ['Slope', dx === 0 && a[0] === b[0] ? (a[1] === b[1] ? 'a point' : 'vertical') : f((b[1] - a[1]) / (b[0] - a[0]), 3)], ['DDA differs from Bresenham', `${R.lineDifference(br, dd)} pixel${R.lineDifference(br, dd) === 1 ? '' : 's'}`]];
+      let worst = 0; const x0 = a[0], y0 = a[1], X = b[0] - x0, Y = b[1] - y0; for (const p of br) { const t = Math.abs(X) >= Math.abs(Y) ? (X ? (p.x - x0) / X : 0) : (p.y - y0) / Y; const ex = x0 + X * t, ey = y0 + Y * t; worst = Math.max(worst, Math.hypot(p.x - ex, p.y - ey)); }
+      msg = `Furthest a Bresenham pixel centre sits from the exact line (measured along the step direction): ${worst.toFixed(2)} pixel.`; (info as any).worst = worst;
+    } else if (mode === 'circle') {
+      const rx = +g('.rg-rx').value, ry = +g('.rg-ry').value, ell = g('.rg-ckind').value === 'ellipse', [cx, cy] = circ.c;
+      const pts = ell ? R.midpointEllipse(cx, cy, rx, ry) : R.midpointCircle(cx, cy, rx); out.fill = new Uint8Array(N * N); pts.forEach(([x, y]) => { if (x >= 0 && y >= 0 && x < N && y < N) out.fill![y * N + x] = 1; });
+      let worst = 0; for (const [x, y] of pts) worst = Math.max(worst, ell ? Math.abs(Math.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) - 1) * Math.min(rx, ry) : Math.abs(Math.hypot(x - cx, y - cy) - rx));
+      facts = [['Centre', `(${cx}, ${cy})`], ['Pixels', String(pts.length)], ['Furthest from the curve', worst.toFixed(2) + ' px'], ['Cut off by the edge', String(pts.filter(([x, y]) => x < 0 || y < 0 || x >= N || y >= N).length)]]; info = { pts, worst };
+      if (!ell) { const st = R.midpointCircleSteps(rx); th = 'Midpoint circle: the first octant'; tnote = `Start at (0, ${rx}) with d = 1 − r = ${1 - rx}. If d < 0 the next pixel is straight across and d grows by 2x + 3; otherwise it steps down one row and d grows by 2(x − y) + 5. One octant is enough: the other seven come by symmetry (x, y), (y, x) and the signs.`; table = `<tr><th>x</th><th>y</th><th>d</th><th>Next</th></tr>` + st.map((s) => `<tr><td>${s.x}</td><td>${s.y}</td><td>${s.d}</td><td>${s.d < 0 ? 'across' : 'across and down'}</td></tr>`).join(''); msg = `Every pixel is within ${worst.toFixed(2)} of the true radius ${rx}.`; }
+      else { th = 'Midpoint ellipse'; tnote = 'Region 1 (where the curve is flatter than 45°) steps in x; region 2 (steeper) steps in y. The decision values are quarter-integers, exact in binary arithmetic.'; table = `<tr><th></th><th>Value</th></tr><tr><td>Radii</td><td>${rx} across, ${ry} up</td></tr><tr><td>Pixels</td><td>${pts.length}</td></tr>`; msg = ''; }
+    } else if (mode === 'poly') {
+      const rule = g('.rg-rule').value, eo = R.scanlineFill(contours, N, N, 'evenodd'), nz = R.scanlineFill(contours, N, N, 'nonzero'), ce = eo.reduce((a, b) => a + b, 0), cn = nz.reduce((a, b) => a + b, 0);
+      if (rule === 'evenodd') out.fill = eo; else if (rule === 'nonzero') out.fill = nz; else { out.fill = eo; const d = new Uint8Array(N * N); for (let i = 0; i < d.length; i++) d[i] = nz[i] && !eo[i] ? 1 : 0; out.fill2 = d; }
+      const cxy: R.Pt = [contours[0].reduce((s, p) => s + p[0], 0) / contours[0].length, contours[0].reduce((s, p) => s + p[1], 0) / contours[0].length], w = R.winding(contours[0], cxy[0], cxy[1]);
+      facts = [['Even-odd fills', `${ce} pixels`], ['Nonzero fills', `${cn} pixels`], ['They differ on', `${cn - ce} pixels`], ['Winding at the middle', String(Math.abs(w))]]; info = { ce, cn };
+      th = 'How the scanline fill works'; tnote = 'For each row, at the pixel centre height, find where the edges cross it and sort them left to right. Even-odd: fill between crossing 1 and 2, 3 and 4, and so on. Nonzero: add +1 or −1 for each crossing by edge direction, and fill while the total is not zero.';
+      const row = Math.floor(N / 2), yc = row + 0.5, xs: [number, number][] = []; for (const poly of contours) for (let i = 0; i < poly.length; i++) { const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length]; if (ay !== by && ((ay <= yc && by > yc) || (by <= yc && ay > yc))) xs.push([ax + ((yc - ay) * (bx - ax)) / (by - ay), by > ay ? 1 : -1]); } xs.sort((a, b) => a[0] - b[0]); let wsum = 0;
+      table = `<tr><th>Row ${row}: crossing x</th><th>Direction</th><th>Count</th><th>Winding</th></tr>` + xs.map((x, i) => { wsum += x[1]; return `<tr><td>${x[0].toFixed(2)}</td><td>${x[1] > 0 ? 'down' : 'up'}</td><td>${i + 1}</td><td>${wsum}</td></tr>`; }).join('') || '<tr><td>no crossings in this row</td></tr>';
+      msg = ce !== cn ? `Self-overlap: even-odd leaves ${cn - ce} pixels empty that nonzero fills (orange in "show both").` : 'Here the two rules agree: no part of the outline is covered twice.';
+    } else if (mode === 'flood') {
+      const conn = +g('.rg-conn').value as 4 | 8, order = R.floodFill(walls, N, N, seed[0], seed[1], conn), fsl = g('.rg-fs'); fsl.max = String(order.length); if (+fsl.value > order.length || fsl.dataset.auto !== '0') fsl.value = String(order.length);
+      const k = +fsl.value; out.fill = new Uint8Array(N * N); for (let i = 0; i < k; i++) out.fill[order[i]] = 1; q('.rg-fsv').textContent = `${k} of ${order.length}`;
+      const edge = order.some((c) => { const x = c % N, y = (c - x) / N; return x === 0 || y === 0 || x === N - 1 || y === N - 1; }), wc = walls.reduce((a, b) => a + b, 0);
+      const other = R.floodFill(walls, N, N, seed[0], seed[1], conn === 4 ? 8 : 4); facts = [['Seed', `(${seed[0]}, ${seed[1]})`], ['Cells filled', String(order.length)], ['Wall cells', String(wc)], [conn === 4 ? 'The 8-connected fill would reach' : 'The 4-connected fill would reach', `${other.length} cells`]]; info = { n4: R.floodFill(walls, N, N, seed[0], seed[1], 4).length, n8: R.floodFill(walls, N, N, seed[0], seed[1], 8).length, edge };
+      th = 'Flood fill'; tnote = 'Starting at the seed, repeatedly fill the neighbours that are free. 4-connected uses the 4 sides; 8-connected adds the 4 diagonal corners, which lets the fill slip between two walls that only touch at a corner.';
+      table = `<tr><th></th><th>Cells</th></tr><tr><td>4-connected</td><td>${(info as any).n4}</td></tr><tr><td>8-connected</td><td>${(info as any).n8}</td></tr>`;
+      msg = order.length === 0 ? 'The seed is on a wall: nothing to fill.' : conn === 8 && (info as any).n8 > (info as any).n4 ? `Leak: the 8-connected fill spread to ${(info as any).n8} cells, the 4-connected one stays at ${(info as any).n4}. A wall made of diagonal cells has gaps at the corners.` : edge ? 'The fill reaches the edge of the grid, so this region is not closed.' : 'The fill stayed inside the walls.';
+    } else if (mode === 'super') {
+      const n = +g('.rg-sn').value, sh = superShape(), ref = R.coverage(sh.inside, N, N, 32), cov = R.coverage(sh.inside, N, N, n); out.alpha = cov;
+      const errs = [1, 2, 4].map((m) => R.meanAbsError(R.coverage(sh.inside, N, N, m), ref)); info = { errs, grey: R.countJaggedEdgePixels(cov) };
+      facts = [['Samples per pixel', String(n * n)], ['In-between greys', String(R.countJaggedEdgePixels(cov))], ['Average error', errs[[1, 2, 4].indexOf(n)].toFixed(4)]];
+      th = 'Error against a 1,024-sample reference'; tnote = 'Each pixel is the fraction of its sample points inside the shape. One sample (the centre) gives only black or white: jaggies. More samples give more shades along the edge; the error shrinks roughly in proportion to the edge length times the sample spacing.';
+      table = `<tr><th>Samples per pixel</th><th>Average error</th></tr>` + [1, 4, 16].map((s, i) => `<tr><td>${s}</td><td>${errs[i].toFixed(4)}</td></tr>`).join(''); msg = '';
+    } else {
+      const T = tris(), rule = g('.rg-trule').value as R.TriRule, cols: [number, number, number][] = [[213, 40, 40], [0, 150, 90], [30, 70, 200]], bary = g('.rg-bary').checked;
+      out.fill = new Uint8Array(N * N); out.cols = new Map(); out.rings = new Set(); const px: R.TriPixel[] = [];
+      T.forEach((t) => R.rasterTriangle(t, N, N, rule).forEach((p) => { px.push(p); const k = p.j * N + p.i; out.fill![k] = 1; if (bary) out.cols!.set(k, [0, 1, 2].map((c) => Math.round(p.l[0] * cols[0][c] + p.l[1] * cols[1][c] + p.l[2] * cols[2][c])) as [number, number, number]); if (p.edge) out.rings!.add(k); }));
+      const cnt = R.drawCounts(T, N, N, rule), inc = R.drawCounts(T, N, N, 'inclusive'); const gap = new Set<number>(), twice = new Set<number>(); for (let i = 0; i < cnt.length; i++) { if (cnt[i] >= 2) twice.add(i); if (cnt[i] === 0 && inc[i] > 0) gap.add(i); } out.marks = { gap, twice };
+      const area2 = T.map((t) => Math.abs(R.edgeFn(t[0][0], t[0][1], t[1][0], t[1][1], t[2][0], t[2][1])) / 2); info = { px: px.length, twice: twice.size, gap: gap.size, area: area2.reduce((a, b) => a + b, 0) };
+      facts = [['Pixels drawn', String(new Set(px.map((p) => p.j * N + p.i)).size)], ['True area', f(area2.reduce((a, b) => a + b, 0), 2)], ['Centres exactly on an edge', String(px.filter((p) => p.edge).length)], ['Drawn twice', String(twice.size)], ['Gaps on a shared edge', String(gap.size)]];
+      th = 'Edge functions at a pixel'; tnote = 'For a pixel centre p, the edge function of edge a→b is (b−a)×(p−a): positive on the inside side. A centre is inside when all three are ≥ 0, and each divided by the triangle\'s doubled area is a barycentric weight (they add up to 1). A centre exactly on an edge (weight 0) is where the rule matters. Tap a pixel to see its numbers.';
+      if (inspect) { const t = T[0], [i, j] = inspect, x = i + 0.5, y = j + 0.5; let [a, b, c] = t; let ar = R.edgeFn(a[0], a[1], b[0], b[1], c[0], c[1]); if (ar < 0) { [b, c] = [c, b]; ar = -ar; } const w = [R.edgeFn(b[0], b[1], c[0], c[1], x, y), R.edgeFn(c[0], c[1], a[0], a[1], x, y), R.edgeFn(a[0], a[1], b[0], b[1], x, y)]; const inside = w.every((v) => v >= 0);
+        table = `<tr><th>Pixel (${i}, ${j}), centre (${x}, ${y})</th><th>Edge function</th><th>Weight</th></tr>` + w.map((v, k) => `<tr><td>${['opposite corner 1', 'opposite corner 2', 'opposite corner 3'][k]}</td><td>${f(v, 3)}</td><td>${ar ? f(v / ar, 4) : '-'}</td></tr>`).join('') + `<tr><td colspan="3">${!ar ? 'Zero area: nothing to draw.' : inside ? (w.some((v) => v === 0) ? 'On an edge: the rule decides.' : 'Inside: all three are positive.') : 'Outside: at least one is negative.'}</td></tr>`; }
+      else table = '<tr><td>Tap a pixel to see its three edge functions.</td></tr>';
+      msg = px.length === 0 ? 'No pixel centre is inside this triangle: it is drawn as nothing at all, although it has area.' : twice.size ? `${twice.size} pixels on the shared edge are drawn twice (a blend or a stencil would count them twice).` : gap.size ? `${gap.size} pixels on the shared edge are drawn by neither triangle: a visible seam.` : tpre === 'pair' ? 'Every pixel of the square is drawn exactly once.' : '';
+    }
+    return out;
+  }
+  let out: Out = {};
+  function render(ctx: CanvasRenderingContext2D, W: number, pal: Palette) {
+    const c = W / N, k = W / 360, hex = (s: string): [number, number, number] => { if (s[0] !== '#') return [128, 128, 128]; if (s.length === 4) s = '#' + [...s.slice(1)].map((d) => d + d).join(''); const v = parseInt(s.slice(1, 7), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); const ac = hex(pal.accent), a2 = hex(pal.accent2), ink = hex(pal.ink);
+    const cell = (i: number, j: number, col: string) => { ctx.fillStyle = col; ctx.fillRect(i * c, j * c, c + 0.5, c + 0.5); };
+    if (mode === 'flood') for (let i = 0; i < walls.length; i++) if (walls[i]) cell(i % N, Math.floor(i / N), pal.ink);
+    if (out.alpha) for (let i = 0; i < out.alpha.length; i++) if (out.alpha[i] > 0) cell(i % N, Math.floor(i / N), `rgba(${ink[0]},${ink[1]},${ink[2]},${out.alpha[i]})`);
+    if (out.fill) for (let i = 0; i < out.fill.length; i++) if (out.fill[i]) { const col = out.cols?.get(i); cell(i % N, Math.floor(i / N), col ? `rgb(${col[0]},${col[1]},${col[2]})` : `rgba(${ac[0]},${ac[1]},${ac[2]},0.82)`); }
+    if (out.fill2) for (let i = 0; i < out.fill2.length; i++) if (out.fill2[i]) cell(i % N, Math.floor(i / N), `rgba(${a2[0]},${a2[1]},${a2[2]},0.9)`);
+    if (out.marks) { out.marks.twice.forEach((i) => cell(i % N, Math.floor(i / N), `rgba(${a2[0]},${a2[1]},${a2[2]},0.95)`)); ctx.strokeStyle = pal.bad; ctx.lineWidth = 2 * k; out.marks.gap.forEach((i) => { const x = (i % N) * c, y = Math.floor(i / N) * c; ctx.strokeRect(x + 1, y + 1, c - 2, c - 2); ctx.beginPath(); ctx.moveTo(x + 2, y + 2); ctx.lineTo(x + c - 2, y + c - 2); ctx.moveTo(x + c - 2, y + 2); ctx.lineTo(x + 2, y + c - 2); ctx.stroke(); }); }
+    if (out.rings) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 1.6 * k; out.rings.forEach((i) => { ctx.beginPath(); ctx.arc(((i % N) + 0.5) * c, (Math.floor(i / N) + 0.5) * c, c * 0.18, 0, 7); ctx.stroke(); }); }
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= N; i++) { ctx.moveTo(i * c, 0); ctx.lineTo(i * c, W); ctx.moveTo(0, i * c); ctx.lineTo(W, i * c); } ctx.stroke();
+    const P = (p: R.Pt) => [p[0] * c, p[1] * c], handle = (x: number, y: number, col: string) => { ctx.fillStyle = col; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(x, y, 6 * k, 0, 7); ctx.fill(); ctx.stroke(); };
+    ctx.lineWidth = 1.6 * k; ctx.strokeStyle = pal.bad;
+    if (mode === 'line') { const [p, q2] = ideal().map(P); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke(); handle(p[0], p[1], pal.good); handle(q2[0], q2[1], pal.accent2); }
+    if (mode === 'circle') { const rx = +g('.rg-rx').value, ry = g('.rg-ckind').value === 'ellipse' ? +g('.rg-ry').value : rx; ctx.beginPath(); ctx.ellipse((circ.c[0] + 0.5) * c, (circ.c[1] + 0.5) * c, rx * c, ry * c, 0, 0, 7); ctx.stroke(); handle((circ.c[0] + 0.5) * c, (circ.c[1] + 0.5) * c, pal.good); }
+    if (mode === 'poly') { contours.forEach((poly) => { ctx.beginPath(); poly.forEach((p, i) => (i ? ctx.lineTo(p[0] * c, p[1] * c) : ctx.moveTo(p[0] * c, p[1] * c))); ctx.closePath(); ctx.stroke(); }); contours.forEach((poly) => poly.forEach((p, i) => handle(p[0] * c, p[1] * c, i === 0 ? pal.good : pal.accent2))); }
+    if (mode === 'tri') { tris().forEach((t) => { ctx.beginPath(); t.forEach((p, i) => (i ? ctx.lineTo(p[0] * c, p[1] * c) : ctx.moveTo(p[0] * c, p[1] * c))); ctx.closePath(); ctx.stroke(); }); const cs = [pal.bad, pal.good, pal.accent, pal.accent2]; tri.forEach((p, i) => handle(p[0] * c, p[1] * c, cs[i])); if (inspect) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.4 * k; ctx.strokeRect(inspect[0] * c + 1, inspect[1] * c + 1, c - 2, c - 2); } }
+    if (mode === 'flood') { ctx.fillStyle = pal.good; ctx.beginPath(); ctx.arc((seed[0] + 0.5) * c, (seed[1] + 0.5) * c, Math.max(4 * k, c * 0.28), 0, 7); ctx.fill(); }
+    if (mode === 'super') { const sh = superShape(), m = 300; ctx.fillStyle = pal.bad; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const px = (i / m) * N, py = (j / m) * N, v = sh.inside(px, py); if (v !== sh.inside(px + N / m, py) || v !== sh.inside(px, py + N / m)) ctx.fillRect(px * c, py * c, 1.6 * k, 1.6 * k); } }
+  }
+  function refresh() {
+    q('.rg-nv').textContent = `${N} by ${N}`;
+    const ell = g('.rg-ckind').value === 'ellipse'; q('.rg-ryw').hidden = !ell; q('.rg-rxl').textContent = ell ? 'Radius across' : 'Radius'; q('.rg-rxv').textContent = g('.rg-rx').value; q('.rg-ryv').textContent = g('.rg-ry').value; q('.rg-sav').textContent = `${g('.rg-sa').value}°`;
+    out = compute();
+    q('.rg-facts').innerHTML = facts.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); q('.rg-msg').textContent = msg; q('.rg-th').textContent = th; q('.rg-tnote').textContent = tnote; q('.rg-tbl').innerHTML = table;
+    const help: Record<Mode, string> = { line: 'Drag the green or orange dot (or tap) to move an end of the line. The red line is the exact line; each blue square is a pixel the method chose.', circle: 'Drag the green dot to move the centre; use the sliders for the radius. The red outline is the exact curve.', poly: 'Drag the corners. Pixels are filled when their centre is inside, by the rule you choose.', flood: 'Tap squares to draw or erase walls (drag to paint), or switch the tap to place the green seed. The slider replays the fill order.', super: 'The red outline is the exact shape. Each pixel shows the share of its samples inside the shape. Turn the shape with the slider.', tri: 'Drag the corners (green, blue, red, ...). Dots in a pixel mean its centre is exactly on an edge. Tap an empty pixel to see its edge functions.' };
+    q('.rg-help').textContent = help[mode]; draw();
+  }
+  const draw = () => render(cv.getContext('2d')!, 720, pagePalette());
+  // ---------- dragging ----------
+  function handles(): R.Pt[] { return mode === 'line' ? line.map(([x, y]) => [x + 0.5, y + 0.5] as R.Pt) : mode === 'circle' ? [[circ.c[0] + 0.5, circ.c[1] + 0.5]] : mode === 'poly' ? contours.flat() : mode === 'tri' ? tri : []; }
+  let dragIx = -1, paint = 1;
+  const at = (e: PointerEvent): R.Pt => { const b = cv.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * N, ((e.clientY - b.top) / b.height) * N]; };
+  function moveHandle(i: number, [x, y]: R.Pt) {
+    if (mode === 'line') line[i] = [clampI(Math.floor(x)), clampI(Math.floor(y))];
+    else if (mode === 'circle') circ.c = [clampI(Math.floor(x)), clampI(Math.floor(y))];
+    else if (mode === 'poly') { let k = i; for (const c of contours) { if (k < c.length) { c[k] = [Math.max(0, Math.min(N, snap(x))), Math.max(0, Math.min(N, snap(y)))]; break; } k -= c.length; } }
+    else if (mode === 'tri') tri[i] = [Math.max(0, Math.min(N, snap(x))), Math.max(0, Math.min(N, snap(y)))];
+  }
+  cv.addEventListener('pointerdown', (e) => {
+    const p = at(e); cv.setPointerCapture(e.pointerId); dragIx = -1;
+    if (mode === 'flood') { const i = Math.floor(p[0]), j = Math.floor(p[1]); if (i < 0 || j < 0 || i >= N || j >= N) return; if (g('.rg-tool').value === 'seed') { seed = [i, j]; } else { paint = walls[j * N + i] ? 0 : 1; walls[j * N + i] = paint; dragIx = -2; } g('.rg-fs').dataset.auto = '1'; refresh(); return; }
+    if (mode === 'super') return;
+    const hs = handles(); let best = -1, bd = 1.6; hs.forEach((h, i) => { const d = Math.hypot(h[0] - p[0], h[1] - p[1]); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { dragIx = best; moveHandle(best, p); refresh(); return; }
+    if (mode === 'tri') { inspect = [clampI(Math.floor(p[0])), clampI(Math.floor(p[1]))]; refresh(); return; }
+    if (mode === 'line') { const d0 = Math.hypot(hs[0][0] - p[0], hs[0][1] - p[1]), d1 = Math.hypot(hs[1][0] - p[0], hs[1][1] - p[1]); dragIx = d0 < d1 ? 0 : 1; moveHandle(dragIx, p); refresh(); }
+  });
+  cv.addEventListener('pointermove', (e) => { if (dragIx === -1 || !(e.buttons || e.pressure)) return; const p = at(e); if (dragIx === -2) { const i = Math.floor(p[0]), j = Math.floor(p[1]); if (i >= 0 && j >= 0 && i < N && j < N && walls[j * N + i] !== paint) { walls[j * N + i] = paint; g('.rg-fs').dataset.auto = '1'; refresh(); } return; } moveHandle(dragIx, p); refresh(); });
+  const up = () => { dragIx = -1; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  // ---------- controls ----------
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('rg-ex')) return; if (t.classList.contains('rg-n')) { resize(+g('.rg-n').value); } if (t.classList.contains('rg-fs')) { t.dataset.auto = '0'; } refresh(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('rg-ex')) return; if (t.classList.contains('rg-pre')) loadPoly(g('.rg-pre').value); if (t.classList.contains('rg-tpre')) loadTri(g('.rg-tpre').value); if (t.classList.contains('rg-conn')) g('.rg-fs').dataset.auto = '1'; refresh(); });
+  q('.rg-clear').addEventListener('click', () => { walls = new Uint8Array(N * N); g('.rg-fs').dataset.auto = '1'; refresh(); });
+  q('.rg-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!, pal = pagePalette(); x.fillStyle = pal.bg; x.fillRect(0, 0, 900, 980);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, pal); x.drawImage(t, 0, 80);
+    x.fillStyle = pal.ink; x.font = 'bold 26px system-ui, sans-serif'; x.fillText('Raster graphics: ' + (MODES.find((m) => m[0] === mode)![1]), 16, 38); x.fillStyle = pal.muted; x.font = '16px system-ui, sans-serif'; x.fillText(`${N} by ${N} pixels`, 16, 66); x.fillText('fibub.com', 790, 66);
+    c.toBlob((b) => { if (b) save(b, `raster-${mode}.png`, 'image/png'); });
+  });
+  // ---------- examples ----------
+  const diamond = (n: number, cx: number, cy: number, r: number) => { const w = new Uint8Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (Math.abs(x - cx) + Math.abs(y - cy) === r) w[y * n + x] = 1; return w; };
+  const box = (n: number, a: number, b: number) => { const w = new Uint8Array(n * n); for (let y = a; y <= b; y++) for (let x = a; x <= b; x++) if (x === a || x === b || y === a || y === b) w[y * n + x] = 1; return w; };
+  const go = (m: Mode, n: number, fn: () => void) => () => { resize(n); fn(); g('.rg-fs').dataset.auto = '1'; setMode(m); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Bresenham line: integers only', note: 'The decision variable d starts at 2dy − dx. Look at the table: every row is just an addition, and the sign of d says whether the line has drifted far enough to step to the next row.', go: go('line', 20, () => { line = [[1, 2], [18, 9]]; g('.rg-lalg').value = 'bresenham'; }) },
+    { name: 'A steep line: roles of x and y swap', note: 'For a line steeper than 45° the same algorithm runs along y instead, one pixel per row.', go: go('line', 20, () => { line = [[14, 18], [8, 1]]; g('.rg-lalg').value = 'bresenham'; }) },
+    { name: 'DDA against Bresenham', note: 'They agree except where the exact line passes exactly halfway between two pixels: the DDA rounds half up, Bresenham keeps the lower pixel (orange squares).', go: go('line', 20, () => { line = [[1, 3], [17, 11]]; g('.rg-lalg').value = 'both'; }) },
+    { name: 'Xiaolin Wu: antialiased line', note: 'Instead of one pixel per column, two neighbouring pixels share the ink in proportion to how close the exact line is to each. The jaggies fade.', go: go('line', 20, () => { line = [[1, 2], [18, 9]]; g('.rg-lalg').value = 'wu'; }) },
+    { name: 'Midpoint circle, radius 7', note: 'One octant is computed with the decision variable d; the other seven come from symmetry. No square roots, no trigonometry.', go: go('circle', 20, () => { circ.c = [10, 10]; g('.rg-ckind').value = 'circle'; g('.rg-rx').value = '7'; }) },
+    { name: 'Midpoint ellipse', note: 'Two regions: where the curve is flatter than 45° the loop steps in x, where it is steeper it steps in y.', go: go('circle', 24, () => { circ.c = [12, 12]; g('.rg-ckind').value = 'ellipse'; g('.rg-rx').value = '10'; g('.rg-ry').value = '6'; }) },
+    { name: 'Scanline fill of a concave arrow', note: 'The table shows the crossings on the middle row. Even-odd and nonzero agree because the outline never covers itself.', go: go('poly', 20, () => loadPoly('arrow', 'evenodd')) },
+    { name: 'Broken: even-odd leaves a pentagram\'s centre empty', note: 'The pentagram\'s outline winds twice round its middle, so even-odd counts 2 crossings (even: outside) and leaves a hole; nonzero fills it. Orange squares are what even-odd misses.', go: go('poly', 24, () => loadPoly('star', 'both')) },
+    { name: 'Nested squares: same direction', note: 'Both squares go the same way round, so the winding number inside the small one is 2 (nonzero: filled) while even-odd cuts a hole. Switch to "opposite direction" and nonzero cuts a hole too.', go: go('poly', 20, () => loadPoly('same', 'both')) },
+    { name: 'Flood fill inside a solid box', note: 'The fill stays inside, 4- or 8-connected, because the box walls have no gaps at the corners.', go: go('flood', 16, () => { walls = box(16, 3, 12); seed = [7, 7]; g('.rg-conn').value = '4'; g('.rg-tool').value = 'wall'; }) },
+    { name: 'Broken: 8-connected fill leaks through a diagonal wall', note: 'The diamond is a closed loop for 4-connected fill, but its cells touch only at corners. Switch Connectivity to 8-connected and the fill slips through every corner.', go: go('flood', 16, () => { walls = diamond(16, 8, 8, 5); seed = [8, 8]; g('.rg-conn').value = '8'; g('.rg-tool').value = 'wall'; }) },
+    { name: 'Supersampling a disc: 1, 4 or 16 samples', note: 'With 1 sample per pixel the edge is a staircase of black and white. Switch to 4 and 16 samples and the error table shows it shrinking.', go: go('super', 16, () => { g('.rg-sshape').value = 'disc'; g('.rg-sn').value = '1'; }) },
+    { name: 'Triangle with barycentric colours', note: 'Each pixel centre inside gets weights (w0, w1, w2) from the edge functions and the colour is the blend of the three corner colours. Tap a pixel for its numbers.', go: go('tri', 20, () => loadTri('one')) },
+    { name: 'Broken: a thin triangle misses every pixel centre', note: 'The sliver has real area but sits between two rows of pixel centres, so nothing is drawn. Real renderers either accept this or use conservative rasterisation.', go: go('tri', 20, () => loadTri('thin')) },
+    { name: 'Broken: two triangles on a shared edge, strict rule', note: 'A pixel centre exactly on the diagonal is "inside" neither triangle under the strict rule, so a seam of gaps appears (red crosses). Change the rule to inclusive and those pixels are drawn twice; top-left draws each exactly once.', go: go('tri', 16, () => { loadTri('pair'); g('.rg-trule').value = 'strict'; }) },
+  ];
+  const sel = q<HTMLSelectElement>('.rg-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  const run = (i: number) => { q('.rg-exnote').textContent = EX[i].note; g('.rg-trule').value = 'topleft'; EX[i].go(); };
+  sel.addEventListener('change', () => run(+sel.value));
+  loadPoly('star'); loadTri('one'); run(0);
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__rg = { get mode() { return mode; }, get info() { return info; }, get N() { return N; }, get walls() { return walls; } };
+</script>

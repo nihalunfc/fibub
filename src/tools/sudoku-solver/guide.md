@@ -13,7 +13,7 @@ order: 3555
 icon: table
 works: offline
 updated: 2026-12-07
-related: [kaprekar-magic-square, logic-gates, times-tables-practice]
+related: [kaprekar-magic-square, logic-gates, times-tables-practice, backtracking, sliding-puzzles]
 sources:
   - "Sudoku rules: each row, column and 3x3 box holds the numbers 1 to 9 once. Test puzzles from the well-known examples on Wikipedia's Sudoku page and Arto Inkala's published puzzle, checked 2026-12-07."
 flow:

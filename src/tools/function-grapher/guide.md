@@ -12,7 +12,7 @@ order: 541
 icon: curve
 works: offline
 updated: 2026-12-07
-related: [fractal-explorer, numerical-methods, symbolic-algebra, plot-maker, calibration-curve, matrix-calculator, ode-solver, fourier-visualiser, geometry-construction, curve-fitter, complex-plotter, inequality-plotter, surface-plotter, equation-atlas, calculus-of-variations, spline-curves]
+related: [fractal-explorer, numerical-methods, symbolic-algebra, plot-maker, calibration-curve, matrix-calculator, ode-solver, fourier-visualiser, geometry-construction, curve-fitter, complex-plotter, inequality-plotter, surface-plotter, equation-atlas, calculus-of-variations, spline-curves, signed-distance-fields]
 sources:
   - "Standard numerical methods (bisection, golden-section search, marching squares, orthographic projection); no outside data."
   - "Checked against Python numpy and scipy: polynomial roots and crossings (numpy.roots), curve lengths (scipy quad and ellipe), crossings (brentq) and maxima (minimize_scalar)."
