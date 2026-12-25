@@ -1,0 +1,231 @@
+---
+// #T2096 JPEG compression: blocks, DCT, quantisation, zigzag, chroma subsampling, size against quality.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax jp">
+  <div class="ax-card">
+    <label class="jp-ex">Example
+      <select class="jp-exs" aria-label="Example"></select>
+    </label>
+    <p class="ax-help jp-exn"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Picture and quality</h2>
+    <div class="ax-grid">
+      <label>Picture
+        <select class="jp-src">
+          <option value="photo">Photo-like scene</option><option value="texture">Detailed texture</option><option value="gradient">Smooth gradient</option><option value="edge">Sharp edge, line and circle</option><option value="text">Text and line art</option><option value="colour">Hard colour edges</option><option value="file">My own image (below)</option>
+        </select></label>
+      <label>JPEG quality <output class="jp-o-q"></output><input class="jp-q" type="range" min="1" max="100" step="1" value="75" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:10px">
+      <label class="ax-check"><input type="checkbox" class="jp-sub" checked /> 4:2:0 colour subsampling</label>
+      <label class="btn secondary small jp-open">Open an image<input class="jp-file" type="file" accept="image/*" hidden /></label>
+    </div>
+    <p class="ax-help">Your image stays on this device and is shrunk to at most 160 pixels on its longest side so every step stays instant. Subsampling keeps brightness at full detail but stores colour at half width and height, as most JPEG files do.</p>
+    <p class="jp-msg" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <div class="ax-row"><div class="ax-seg jp-view" role="group" aria-label="View">
+      <button type="button" data-v="split" aria-pressed="true">Original | JPEG</button>
+      <button type="button" data-v="diff" aria-pressed="false">Difference</button>
+      <button type="button" data-v="y" aria-pressed="false">Brightness Y</button>
+      <button type="button" data-v="cb" aria-pressed="false">Blue Cb</button>
+      <button type="button" data-v="cr" aria-pressed="false">Red Cr</button>
+    </div></div>
+    <label class="jp-splitl">Split position <input class="jp-split" type="range" min="0" max="100" step="1" value="50" /></label>
+    <canvas class="jp-cv" role="img" aria-label="Original and compressed picture"></canvas>
+    <p class="jp-read" aria-live="polite">Tap the picture to pick an 8 by 8 block to inspect below.</p>
+    <dl class="ax-facts jp-facts"></dl>
+    <p class="jp-over" hidden></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Inside one block</h2>
+    <p class="ax-help jp-bn"></p>
+    <div class="jp-blk"><figure><canvas class="jp-bo" width="64" height="64"></canvas><figcaption>Original</figcaption></figure><figure><canvas class="jp-br" width="64" height="64"></canvas><figcaption>After JPEG</figcaption></figure><figure><canvas class="jp-bas" width="200" height="200" role="img" aria-label="The 64 basis patterns; ringed ones are used by this block"></canvas><figcaption>64 patterns (ringed = kept)</figcaption></figure></div>
+    <div class="ax-seg jp-tv" role="group" aria-label="Table">
+      <button type="button" data-t="dct" aria-pressed="true">DCT values</button>
+      <button type="button" data-t="q" aria-pressed="false">Quantiser</button>
+      <button type="button" data-t="qc" aria-pressed="false">Kept numbers</button>
+      <button type="button" data-t="zz" aria-pressed="false">Zigzag</button>
+    </div>
+    <div class="jp-tbl" role="region" aria-label="Coefficient table" tabindex="0"></div>
+    <p class="ax-help jp-tn"></p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Size against quality</h2>
+    <canvas class="jp-cv2" role="img" aria-label="Quality against size and error"></canvas>
+    <p class="ax-help">Each dot is one quality (5, 10, 20 ... 100). Left to right the file gets bigger and the picture closer to the original (PSNR, in decibels: higher is closer). Size is an estimate of the entropy-coded data, without file headers.</p>
+  </div>
+
+  <div class="ax-card">
+    <h2>Saving again and again</h2>
+    <div class="ax-row"><button type="button" class="btn small jp-gen">Save 10 times at this quality</button></div>
+    <canvas class="jp-cv3" role="img" aria-label="PSNR after each save"></canvas>
+    <div class="jp-gens"></div>
+    <p class="ax-help jp-gn"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary jp-png">PNG of the JPEG result</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .jp-ex { display: flex; flex-direction: column; font-weight: 600; }
+  .jp-cv, .jp-cv2, .jp-cv3 { display: block; max-width: 100%; margin: 10px auto 0; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: manipulation; }
+  .jp-cv { cursor: crosshair; image-rendering: pixelated; }
+  .jp-read { margin: 8px 0 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .jp-msg, .jp-over { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+  .jp-msg[hidden], .jp-over[hidden] { display: none; }
+  .jp-splitl { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .jp-splitl input, .ax-grid input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ax-grid label:has(input[type=range]) { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; }
+  .ax-grid input[type=range] { grid-column: 1 / -1; }
+  .jp output { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .jp-open { cursor: pointer; }
+  .jp-facts { margin-top: 12px; }
+  .jp-blk { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin: 8px 0 12px; }
+  .jp-blk figure { margin: 0; font-size: 12px; color: var(--muted); }
+  .jp-blk canvas { display: block; border: 1px solid var(--line); image-rendering: pixelated; }
+  .jp-bo, .jp-br { width: 96px; height: 96px; }
+  .jp-bas { width: 200px; height: 200px; }
+  .jp-tbl { margin-top: 10px; overflow-x: auto; }
+  .jp-tbl table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; width: 100%; }
+  .jp-tbl td { border: 1px solid var(--line); text-align: right; padding: 3px 2px; min-width: 0; }
+  .jp-tbl td.z { color: var(--muted); } .jp-tbl td.nz { font-weight: 700; background: var(--bg); }
+  .jp-tbl p { margin: 0; font-size: 13px; overflow-wrap: anywhere; line-height: 1.6; }
+  .jp-gens { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .jp-gens canvas { display: block; border: 1px solid var(--line); width: 150px; height: auto; image-rendering: pixelated; }
+</style>
+
+<script>
+  import * as J from '../../lib/sci/jpeg-compression';
+  import { pagePalette, save } from '../../lib/report';
+
+  const root = document.querySelector('.jp') as HTMLElement;
+  const q = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as T;
+  const qa = (s: string) => Array.from(root.querySelectorAll(s)) as HTMLElement[];
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  type Ex = { id: string; name: string; note: string; src: J.Preset; quality: number; sub?: boolean; view?: string; broken?: boolean; block?: [number, number]; gen?: boolean };
+  const EX: Ex[] = [
+    { id: 'photo75', name: 'A photo at quality 75: the usual setting', note: 'About 24 times smaller than raw 24-bit pixels, and hard to tell apart from the original. Drag the split bar and look for differences.', src: 'photo', quality: 75 },
+    { id: 'q95', name: 'Quality 95: nearly invisible changes', note: 'More coefficients survive, so the file is more than twice the size of quality 75. The difference view is almost black.', src: 'photo', quality: 95, view: 'diff' },
+    { id: 'texture', name: 'Fine texture costs bits', note: 'Detail and noise make many coefficients large, so the same quality needs more than twice the bits per pixel of the smooth scene.', src: 'texture', quality: 75 },
+    { id: 'grad', name: 'A smooth gradient compresses best', note: 'Nearly every block is just a brightness and a slope, so almost all 64 coefficients are zero.', src: 'gradient', quality: 50 },
+    { id: 'colour', name: 'Colour subsampling at hard colour edges', note: 'Colour is stored at half resolution, so thin red and blue stripes blur into each other. Untick 4:2:0 to compare: the file grows by about 80% for the sharper colour.', src: 'colour', quality: 75, view: 'diff' },
+    { id: 'block10', name: 'Broken: quality 10 shows the 8 by 8 blocks', broken: true, note: 'Each block is coded alone and most of its coefficients are thrown away, so neighbouring blocks no longer agree and a grid of squares appears, worst in smooth areas.', src: 'photo', quality: 8 },
+    { id: 'gibbs', name: 'Broken: ringing near a sharp edge', broken: true, note: 'A hard step needs many high-frequency patterns. Quantising them away makes the edge overshoot and ripple (the Gibbs effect). The difference view shows halos on both sides.', src: 'edge', quality: 20, view: 'diff', block: [8, 1] },
+    { id: 'text', name: 'Broken: sharp text and line art do worse', broken: true, note: 'Thin black lines are all edges. At the same quality the file is more than twice as big as the photo and the picture is noticeably less accurate (lower PSNR). PNG or GIF suit this kind of picture better.', src: 'text', quality: 40, view: 'diff' },
+    { id: 'resave', name: 'Broken: saving again with shifted blocks', broken: true, note: 'Press "Save 10 times". With the 8 by 8 grid lined up the second save changes almost nothing; if the picture is shifted a few pixels between saves (a crop, a resize) the error builds up with every save.', src: 'photo', quality: 50, gen: true },
+  ];
+  q('.jp-exs').innerHTML = EX.map((e) => `<option value="${e.id}">${e.name}</option>`).join('');
+
+  const SIDE = 128; let W = SIDE, H = SIDE, img: Uint8ClampedArray = J.preset('photo'), res: J.Result | null = null, view = 'split', tview = 'dct', sel: [number, number] = [5, 6], timer = 0, curveKey = '', curveData: ReturnType<typeof J.curve> | null = null;
+  let gen: { a: ReturnType<typeof J.generations>; s: ReturnType<typeof J.generations> } | null = null;
+  const val = (s: string) => Number(inp(s).value);
+
+  function loadPreset(k: J.Preset) { W = H = SIDE; img = J.preset(k, W, H); }
+  function recompute() {
+    q('.jp-o-q').textContent = String(val('.jp-q')); res = J.compress(img, W, H, val('.jp-q'), inp('.jp-sub').checked); gen = null; q('.jp-gens').replaceChildren(); q('.jp-gn').textContent = ''; drawGen();
+    const key = W + 'x' + H + inp('.jp-sub').checked + img[0] + img[img.length >> 1] + img[W * 4 * 5 + 40]; if (key !== curveKey) { curveData = J.curve(img, W, H, inp('.jp-sub').checked); curveKey = key; }
+    draw(); facts(); block(); chart();
+  }
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(recompute, 40); };
+  const cv = q<HTMLCanvasElement>('.jp-cv'); let S = 320;
+  function setup(c: HTMLCanvasElement, w: number, h: number) { const dpr = Math.min(3, window.devicePixelRatio || 1); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px'; const ctx = c.getContext('2d')!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx; }
+  const toCanvas = (rgba: Uint8ClampedArray, w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d')!.putImageData(new ImageData(rgba as unknown as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0); return c; };
+  const grey = (a: Float64Array) => { const o = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const v = Math.max(0, Math.min(255, a[i])); o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = v; o[i * 4 + 3] = 255; } return o; };
+  function draw() {
+    if (!res) return; const pal = pagePalette(), avail = (cv.parentElement!.clientWidth || 340) - 34; S = Math.max(240, Math.min(512, avail)); const sc = S / W, SH = Math.round(H * sc), ctx = setup(cv, S, SH);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, S, SH); ctx.imageSmoothingEnabled = false;
+    q('.jp-splitl').toggleAttribute('hidden', view !== 'split');
+    if (view === 'split') {
+      const o = toCanvas(img, W, H), c = toCanvas(res.rgba, W, H), x = Math.round((val('.jp-split') / 100) * S);
+      ctx.drawImage(c, 0, 0, S, SH); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, x, SH); ctx.clip(); ctx.drawImage(o, 0, 0, S, SH); ctx.restore();
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, 0, 2, SH); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(4, 4, 60, 18); ctx.fillRect(S - 44, 4, 40, 18); ctx.fillStyle = '#fff'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Original', 8, 17); ctx.fillText('JPEG', S - 40, 17);
+    } else if (view === 'diff') {
+      const d = new Uint8ClampedArray(W * H * 4); for (let i = 0; i < W * H; i++) { const v = (Math.abs(img[i * 4] - res.rgba[i * 4]) + Math.abs(img[i * 4 + 1] - res.rgba[i * 4 + 1]) + Math.abs(img[i * 4 + 2] - res.rgba[i * 4 + 2])) / 3 * 5; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255 - Math.min(255, v); d[i * 4 + 3] = 255; }
+      ctx.drawImage(toCanvas(d, W, H), 0, 0, S, SH); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(4, 4, 150, 18); ctx.fillStyle = '#fff'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Difference x5 (dark = more)', 8, 17);
+    } else { const P = res.planes; ctx.drawImage(toCanvas(grey(view === 'y' ? P.y : view === 'cb' ? P.cb : P.cr), W, H), 0, 0, S, SH); }
+    ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 2; ctx.strokeRect(sel[0] * 8 * sc + 1, sel[1] * 8 * sc + 1, 8 * sc - 2, 8 * sc - 2);
+    cv.setAttribute('aria-label', `Picture at JPEG quality ${val('.jp-q')}`);
+  }
+  const KB = (b: number) => (b < 1024 ? Math.round(b) + ' bytes' : (b / 1024).toFixed(2) + ' KB');
+  function facts() {
+    if (!res) return; const r = res, over = q('.jp-over'); over.hidden = true;
+    q('.jp-facts').innerHTML = `<div><dt>Estimated size</dt><dd>${KB(r.bytes)}<small>${(r.bpp).toFixed(2)} bits per pixel</small></dd></div><div><dt>Smaller than raw by</dt><dd>${r.ratio.toFixed(1)} times<small>raw = 24 bits per pixel</small></dd></div><div><dt>PSNR</dt><dd>${Number.isFinite(r.psnr) ? r.psnr.toFixed(1) + ' dB' : 'identical'}<small>higher = closer to the original</small></dd></div><div><dt>Coefficients kept</dt><dd>${((r.nonzero / (r.blocks * 63)) * 100).toFixed(1)}%<small>non-zero AC numbers</small></dd></div>`;
+    const qv = val('.jp-q'); if (qv < 25) { over.textContent = `At quality ${qv} the blocks show: each 8 by 8 square keeps only a few coefficients, so neighbouring squares stop agreeing. Look for a grid in smooth areas.`; over.hidden = false; }
+    else if (r.psnr < 28) { over.textContent = 'This picture loses a lot at this quality (PSNR under 28 dB): sharp edges, text and fine texture are hard for JPEG. Raise the quality or use PNG.'; over.hidden = false; }
+  }
+  function blockData() {
+    if (!res) return null; const bw = res.luma.bw, bx = Math.min(sel[0], bw - 1), by = Math.min(sel[1], res.luma.bh - 1), P = res.planes, blk = new Float64Array(64), rec = new Float64Array(64);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const X = Math.min(W - 1, bx * 8 + x), Y = Math.min(H - 1, by * 8 + y); blk[y * 8 + x] = P.y[Y * W + X]; rec[y * 8 + x] = res.luma.recon[Y * W + X]; }
+    const co = J.dct8(Array.from(blk, (v) => v - 128)), o = (by * bw + bx) * 64, qq = res.luma.q.slice(o, o + 64); return { bx, by, blk, rec, co, qq };
+  }
+  function block() {
+    const d = blockData(); if (!d || !res) return; const pal = pagePalette();
+    for (const [sel2, a] of [['.jp-bo', d.blk], ['.jp-br', d.rec]] as const) { const c = q<HTMLCanvasElement>(sel2), x = c.getContext('2d')!, im = x.createImageData(8, 8); for (let i = 0; i < 64; i++) { const v = Math.max(0, Math.min(255, a[i])); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } c.width = 8; c.height = 8; x.putImageData(im, 0, 0); }
+    const c = q<HTMLCanvasElement>('.jp-bas'), ctx = c.getContext('2d')!; c.width = 200; c.height = 200; ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, 200, 200);
+    for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { const b = J.basis(u, v), x0 = u * 25, y0 = v * 25; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const g = Math.round(127.5 + 127.5 * b[y * 8 + x] / 1.0); ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.fillRect(x0 + 1 + x * 3, y0 + 1 + y * 3, 3, 3); } if (d.qq[v * 8 + u] !== 0) { ctx.strokeStyle = '#d55e00'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 0.5, y0 + 0.5, 24, 24); } }
+    q('.jp-bn').textContent = `Block column ${d.bx + 1}, row ${d.by + 1} (brightness only). The 64 pixels become 64 numbers, one per pattern. Top-left is the plain average, the patterns toward the lower right are finer detail.`;
+    const qt = res.qL, f = (v: number, i: number) => tview === 'dct' ? Math.round(v).toString() : tview === 'q' ? String(qt[i]) : String(d.qq[i]);
+    if (tview === 'zz') {
+      const seq = J.ZIGZAG.map((i) => d.qq[i]); let last = 0; for (let i = 63; i >= 0; i--) if (seq[i] !== 0) { last = i; break; }
+      q('.jp-tbl').innerHTML = `<p>${seq.slice(0, last + 1).map((v) => (v === 0 ? '<span style="color:var(--muted)">0</span>' : `<b>${v}</b>`)).join(' ')} <span style="color:var(--accent)">EOB</span></p>`;
+      q('.jp-tn').textContent = `Read in zigzag order from the top-left, the block ends after ${last + 1} of 64 numbers; the other ${63 - last} are an unbroken run of zeros that costs only one end-of-block code. Runs of zeros are what make JPEG small.`;
+    } else {
+      const vals = tview === 'dct' ? d.co : tview === 'q' ? Float64Array.from(qt) : Float64Array.from(d.qq);
+      q('.jp-tbl').innerHTML = '<table>' + Array.from({ length: 8 }, (_, r) => '<tr>' + Array.from({ length: 8 }, (_, cc) => { const i = r * 8 + cc, z = d.qq[i] === 0; return `<td class="${z ? 'z' : 'nz'}">${f(vals[i], i)}</td>`; }).join('') + '</tr>').join('') + '</table>';
+      const nzc = d.qq.filter((v) => v !== 0).length;
+      q('.jp-tn').textContent = tview === 'dct' ? 'DCT values: how much of each pattern the block contains (after subtracting 128 from every pixel). Bold = still non-zero after quantising.' : tview === 'q' ? `The quantiser at quality ${val('.jp-q')}: every DCT value is divided by the number in its cell and rounded. Big numbers (bottom right) crush fine detail.` : `After dividing by the quantiser and rounding, ${nzc} of 64 numbers are non-zero. This is all that is stored for the block (the first is the DC value, coded as a step from the previous block).`;
+    }
+  }
+  qa('.jp-tv button').forEach((b) => b.addEventListener('click', () => { tview = b.dataset.t!; qa('.jp-tv button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); block(); }));
+  function chart() {
+    if (!curveData || !res) return; const pal = pagePalette(), w = Math.max(240, Math.min(512, (q('.jp-cv2').parentElement!.clientWidth || 340) - 34)), h = 210, ctx = setup(q<HTMLCanvasElement>('.jp-cv2'), w, h);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h); const xs = curveData.map((c) => c.bpp), ys = curveData.map((c) => c.psnr), X0 = 36, Y0 = 10, X1 = w - 10, Y1 = h - 28, xm = Math.max(...xs, res.bpp) * 1.05, ylo = Math.floor(Math.min(...ys, res.psnr) - 1), yhi = Math.ceil(Math.max(...ys.filter(Number.isFinite), res.psnr) + 1);
+    const X = (v: number) => X0 + (v / xm) * (X1 - X0), Y = (v: number) => Y1 - ((v - ylo) / (yhi - ylo)) * (Y1 - Y0);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0); ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(yhi), X0 - 4, Y0 + 9); ctx.fillText(String(ylo), X0 - 4, Y1); ctx.textAlign = 'center'; ctx.fillText('bits per pixel', (X0 + X1) / 2, h - 4); ctx.fillText('0', X0, Y1 + 12); ctx.fillText(xm.toFixed(1), X1, Y1 + 12); ctx.save(); ctx.translate(10, (Y0 + Y1) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('PSNR (dB)', 0, 0); ctx.restore();
+    ctx.strokeStyle = pal.accent; ctx.lineWidth = 2; ctx.beginPath(); curveData.forEach((c, i) => { const x = X(c.bpp), y = Y(Number.isFinite(c.psnr) ? c.psnr : yhi); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke(); ctx.fillStyle = pal.accent; curveData.forEach((c) => { ctx.beginPath(); ctx.arc(X(c.bpp), Y(Number.isFinite(c.psnr) ? c.psnr : yhi), 3, 0, 7); ctx.fill(); });
+    ctx.fillStyle = pal.accent2; ctx.beginPath(); ctx.arc(X(res.bpp), Y(res.psnr), 6, 0, 7); ctx.fill(); ctx.textAlign = 'left'; ctx.fillStyle = pal.ink; ctx.fillText(`quality ${val('.jp-q')}`, Math.min(X(res.bpp) + 8, X1 - 60), Y(res.psnr) + 16);
+    q('.jp-cv2').setAttribute('aria-label', `PSNR against bits per pixel; quality ${val('.jp-q')} is ${res.bpp.toFixed(2)} bits per pixel at ${res.psnr.toFixed(1)} dB`);
+  }
+  function drawGen() {
+    const cvg = q<HTMLCanvasElement>('.jp-cv3'), pal = pagePalette(), w = Math.max(240, Math.min(512, (cvg.parentElement!.clientWidth || 340) - 34)), h = gen ? 190 : 40, ctx = setup(cvg, w, h); ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, w, h);
+    if (!gen) { ctx.fillStyle = pal.muted; ctx.font = '13px system-ui, sans-serif'; ctx.fillText('Press the button to save 10 times.', 10, 25); return; }
+    const all = [...gen.a.psnr, ...gen.s.psnr], lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1), X0 = 34, X1 = w - 10, Y0 = 10, Y1 = h - 28, X = (i: number) => X0 + (i / 9) * (X1 - X0), Y = (v: number) => Y1 - ((v - lo) / (hi - lo)) * (Y1 - Y0);
+    ctx.strokeStyle = pal.line; ctx.strokeRect(X0 + 0.5, Y0 + 0.5, X1 - X0, Y1 - Y0); ctx.fillStyle = pal.muted; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(hi), X0 - 4, Y0 + 9); ctx.fillText(String(lo), X0 - 4, Y1); ctx.textAlign = 'center'; for (let i = 0; i < 10; i += 3) ctx.fillText(String(i + 1), X(i), Y1 + 12); ctx.fillText('save number', (X0 + X1) / 2, h - 4);
+    for (const [ps, col] of [[gen.a.psnr, pal.accent], [gen.s.psnr, pal.accent2]] as const) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ps.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)))); ctx.stroke(); }
+    ctx.textAlign = 'left'; ctx.fillStyle = pal.accent; ctx.fillText('blocks lined up', X0 + 6, Y0 + 24); ctx.fillStyle = pal.accent2; ctx.fillText('shifted between saves', X0 + 6, Y0 + 38);
+  }
+  function runGen() {
+    const qv = val('.jp-q'); gen = { a: J.generations(img, W, H, qv, 10, false), s: J.generations(img, W, H, qv, 10, true) }; drawGen();
+    const mk = (r: Uint8ClampedArray, cap: string) => { const f = document.createElement('figure'); f.style.margin = '0'; const c = toCanvas(r, W, H); c.style.width = '150px'; c.style.height = 'auto'; f.append(c, cap); return f; };
+    q('.jp-gens').replaceChildren(mk(gen.a.rgba, `Save 10, lined up: ${gen.a.psnr[9].toFixed(1)} dB`), mk(gen.s.rgba, `Save 10, shifted: ${gen.s.psnr[9].toFixed(1)} dB`));
+    q('.jp-gn').textContent = `Lined up, the 10th save is ${gen.a.psnr[9].toFixed(2)} dB from the original, the same as the 1st (${gen.a.psnr[0].toFixed(2)} dB): the blocks quantise to the same numbers again. Shifted by a few pixels each time, it falls to ${gen.s.psnr[9].toFixed(2)} dB, because every save quantises a different set of blocks. (The shifted picture is moved a little each time, so the image drifts; PSNR compares it with the original moved the same way.)`;
+  }
+  q('.jp-gen').addEventListener('click', runGen);
+  // ---------- events ----------
+  cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(), bx = Math.floor((((ev.clientX - r.left) / r.width) * W) / 8), by = Math.floor((((ev.clientY - r.top) / r.height) * H) / 8); sel = [Math.max(0, Math.min(Math.ceil(W / 8) - 1, bx)), Math.max(0, Math.min(Math.ceil(H / 8) - 1, by))]; q('.jp-read').textContent = `Block column ${sel[0] + 1}, row ${sel[1] + 1} selected (yellow square). See it below under "Inside one block".`; draw(); block(); });
+  qa('.jp-view button').forEach((b) => b.addEventListener('click', () => { view = b.dataset.v!; qa('.jp-view button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw(); }));
+  inp('.jp-split').addEventListener('input', () => draw());
+  inp('.jp-q').addEventListener('input', () => { q('.jp-o-q').textContent = String(val('.jp-q')); later(); });
+  inp('.jp-sub').addEventListener('change', recompute);
+  q('.jp-src').addEventListener('change', () => { const v = q<HTMLSelectElement>('.jp-src').value; if (v === 'file') { q<HTMLInputElement>('.jp-file').click(); return; } loadPreset(v as J.Preset); recompute(); });
+  inp('.jp-file').addEventListener('change', async () => {
+    const f = inp('.jp-file').files?.[0], msg = q('.jp-msg'); msg.hidden = true; if (!f) return;
+    try { const bm = await createImageBitmap(f), s = Math.min(1, 160 / Math.max(bm.width, bm.height)); W = Math.max(8, Math.round(bm.width * s)); H = Math.max(8, Math.round(bm.height * s)); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(bm, 0, 0, W, H); img = x.getImageData(0, 0, W, H).data as unknown as Uint8ClampedArray; q<HTMLSelectElement>('.jp-src').value = 'file'; sel = [0, 0]; recompute(); }
+    catch { msg.textContent = 'That file could not be opened as a picture. Try a JPEG, PNG, GIF or WebP image.'; msg.hidden = false; }
+  });
+  q('.jp-png').addEventListener('click', () => { if (!res) return; toCanvas(res.rgba, W, H).toBlob((b) => { if (b) save(b, 'jpeg-result.png', 'image/png'); }); });
+  function applyExample(id: string) {
+    const e = EX.find((x) => x.id === id)!; q('.jp-exn').innerHTML = (e.broken ? '<span class="ax-pill warn">Broken case</span> ' : '') + e.note;
+    q<HTMLSelectElement>('.jp-src').value = e.src; loadPreset(e.src); inp('.jp-q').value = String(e.quality); inp('.jp-sub').checked = e.sub !== false; view = e.view ?? 'split'; qa('.jp-view button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === (e.view ?? 'split')))); sel = e.block ?? [5, 6]; recompute(); if (e.gen) runGen();
+  }
+  q('.jp-exs').addEventListener('change', (ev) => applyExample((ev.target as HTMLSelectElement).value));
+  new MutationObserver(() => { draw(); block(); chart(); drawGen(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  window.addEventListener('resize', () => { draw(); chart(); drawGen(); });
+  applyExample('photo75');
+</script>

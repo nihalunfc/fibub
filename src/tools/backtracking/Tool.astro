@@ -1,0 +1,279 @@
+---
+// #T2095 Backtracking: depth-first search with pruning on n-queens, knight's tours, subset sum and graph colouring.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax bt">
+  <div class="ax-card">
+    <label>Ready-made example <select class="bt-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help bt-note"></p>
+    <div class="ax-seg bt-modes" style="margin-top:10px" role="group" aria-label="Puzzle"><button type="button" data-m="queens" aria-pressed="true">Queens</button><button type="button" data-m="knight" aria-pressed="false">Knight's tour</button><button type="button" data-m="subset" aria-pressed="false">Subset sum</button><button type="button" data-m="colour" aria-pressed="false">Colouring</button></div>
+  </div>
+
+  <div class="ax-card bt-p" data-p="queens">
+    <div class="ax-grid"><label>Queens on an n by n board (1 to 14) <input class="bt-qn" type="number" min="1" max="14" step="1" value="6" inputmode="numeric" /></label></div>
+    <div class="ax-row" style="margin-top:8px">
+      <div class="ax-seg bt-qprune" role="group" aria-label="Pruning"><button type="button" data-v="1" aria-pressed="true">Prune at once</button><button type="button" data-v="0" aria-pressed="false">Check at the end</button></div>
+      <div class="ax-seg bt-qall" role="group" aria-label="How many"><button type="button" data-v="0" aria-pressed="true">First solution</button><button type="button" data-v="1" aria-pressed="false">All solutions</button></div>
+    </div>
+    <p class="ax-help">Queens go on one row at a time. <b>Prune at once</b> refuses a square that is attacked, so whole branches are never explored. <b>Check at the end</b> places all n queens anywhere and only then looks for attacks: the slow way.</p>
+  </div>
+
+  <div class="ax-card bt-p" data-p="knight" hidden>
+    <div class="ax-grid"><label>Rows (1 to 10) <input class="bt-kr" type="number" min="1" max="10" step="1" value="8" inputmode="numeric" /></label><label>Columns (1 to 10) <input class="bt-kc" type="number" min="1" max="10" step="1" value="8" inputmode="numeric" /></label>
+      <label>Move order <select class="bt-km"><option value="warnsdorff">Warnsdorff rule (with backtracking)</option><option value="pure">Warnsdorff rule, never backtrack</option><option value="plain">Plain backtracking (fixed order)</option></select></label>
+      <label>Step limit <select class="bt-ks"><option value="200000">200,000</option><option value="3000000" selected>3 million</option><option value="20000000">20 million</option></select></label></div>
+    <label class="ax-check" style="margin-top:8px"><input type="checkbox" class="bt-kclosed" /> Closed tour (the last square must be a knight's move from the first)</label>
+    <p class="ax-help">Tap a square on the board to choose where the knight starts. <b>Warnsdorff's rule</b>: always go to the square with the fewest onward moves.</p>
+  </div>
+
+  <div class="ax-card bt-p" data-p="subset" hidden>
+    <label>Positive whole numbers, separated by commas (up to 16)<input class="bt-sn" type="text" value="3, 34, 4, 12, 5, 2" spellcheck="false" autocomplete="off" style="width:100%" /></label>
+    <div class="ax-grid" style="margin-top:8px"><label>Target sum <input class="bt-st" type="number" min="1" step="1" value="9" inputmode="numeric" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="bt-ssort" /> Largest first</label><label class="ax-check"><input type="checkbox" class="bt-sprune" checked /> Prune (stop when the sum is too big or cannot reach the target)</label>
+      <div class="ax-seg bt-sall" role="group" aria-label="How many"><button type="button" data-v="0" aria-pressed="false">First solution</button><button type="button" data-v="1" aria-pressed="true">All solutions</button></div></div>
+  </div>
+
+  <div class="ax-card bt-p" data-p="colour" hidden>
+    <label>Graph as edges, such as a-b, b-c, c-a <input class="bt-gt" type="text" value="a-b, b-c, c-a, c-d" spellcheck="false" autocomplete="off" style="width:100%" /></label>
+    <div class="ax-grid" style="margin-top:8px"><label>Colours k (1 to 6) <input class="bt-gk" type="number" min="1" max="6" step="1" value="3" inputmode="numeric" /></label></div>
+    <div class="ax-row" style="margin-top:8px"><label class="ax-check"><input type="checkbox" class="bt-gprune" checked /> Prune (refuse a colour a neighbour already has)</label>
+      <div class="ax-seg bt-gall" role="group" aria-label="How many"><button type="button" data-v="0" aria-pressed="false">First colouring</button><button type="button" data-v="1" aria-pressed="true">Count all</button></div></div>
+  </div>
+
+  <p class="ax-err bt-err" hidden></p>
+
+  <div class="ax-card">
+    <h3>What the search did</h3>
+    <dl class="ax-facts bt-facts"></dl>
+    <p class="bt-msg" aria-live="polite"></p>
+    <p class="ax-help bt-why"></p>
+  </div>
+
+  <div class="ax-card">
+    <h3>Watch it try</h3>
+    <canvas class="bt-board" width="720" height="440" role="img" aria-label="The board during the search"></canvas>
+    <div class="bt-rp">
+      <div class="ax-row"><button type="button" class="btn secondary small bt-first">Start</button><button type="button" class="btn secondary small bt-back">Back</button><button type="button" class="btn small bt-next">Next</button><button type="button" class="btn secondary small bt-play">Play</button></div>
+      <input class="bt-slider" type="range" min="0" max="0" value="0" aria-label="Search step" style="width:100%;margin-top:8px" />
+      <p class="bt-pos" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="ax-card bt-treecard">
+    <h3>The tree of tries</h3>
+    <canvas class="bt-tree" width="720" height="360" role="img" aria-label="The search tree"></canvas>
+    <p class="ax-help bt-treenote"></p>
+    <div class="ax-legend"><span><i style="background:var(--muted)"></i>a try that was allowed</span><span><i style="background:var(--bad)"></i>a try rejected at once (pruned)</span><span><i style="background:var(--warn)"></i>allowed, then every option failed (dead end)</span><span><i style="background:var(--good)"></i>solution (green path)</span></div>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bt-png">Tree PNG</button></div>
+  </div>
+
+  <div class="ax-card bt-qtab">
+    <h3>How many queens solutions are there?</h3>
+    <p class="ax-help">Counts for n = 1 to 14 from the same search, written with bitmasks so that even 14 queens (about 27 million tries) takes a second.</p>
+    <div class="ax-row"><button type="button" class="btn secondary small bt-count">Count n = 1 to 14</button></div>
+    <div class="ax-scroll"><table class="bt-tab bt-ctab" hidden><thead><tr><th>n</th><th>Solutions</th><th>Different up to turning and flipping</th><th>Queens placed</th></tr></thead><tbody></tbody></table></div>
+    <p class="ax-help bt-cnote"></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary bt-csv" hidden>CSV</button></div>
+  </div>
+</div>
+
+<style is:inline>
+  .bt canvas { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .bt-board { aspect-ratio: 720 / 440; }
+  .bt-tree { aspect-ratio: 720 / 360; }
+  .bt-msg, .bt-pos { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .bt-rp { margin-top: 10px; }
+  .bt .btn, .bt .ax-seg button { min-height: 40px; }
+  .bt-modes { flex-wrap: wrap; }
+  .bt-tab { border-collapse: collapse; font-size: 14px; width: 100%; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .bt-tab th, .bt-tab td { padding: 4px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+  .bt [hidden] { display: none; }
+</style>
+
+<script>
+  import * as B from '../../lib/sci/backtracking';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.bt') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const fmt = (n: number | bigint) => n.toLocaleString('en');
+  const facts = (rows: string[][]) => { q('.bt-facts').innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+  const seg = (sel: string) => q(sel).querySelector('[aria-pressed=true]')!.getAttribute('data-v')!;
+  const setSeg = (sel: string, v: string) => q(sel).querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)));
+  const err = (s: string | null) => { const e = q('.bt-err'); e.textContent = s ?? ''; e.hidden = !s; };
+  const big = (n: number) => { let f = 1n; for (let i = 2n; i <= BigInt(n); i++) f *= i; return f; };
+  const choose = (a: number, b: number) => { let r = 1n; for (let i = 0; i < b; i++) r = (r * BigInt(a - i)) / BigInt(i + 1); return r; };
+
+  type Ex = { name: string; mode: string; set: () => void; note: string };
+  const setv = (sel: string, v: string | number) => { inp(sel).value = String(v); };
+  const EX: Ex[] = [
+    { name: '4 queens: the smallest case with answers', mode: 'queens', set: () => { setv('.bt-qn', 4); setSeg('.bt-qall', '1'); setSeg('.bt-qprune', '1'); }, note: 'Two solutions in a tree of only 16 queens placed. Pruned tries are red crosses.' },
+    { name: '6 queens: first solution', mode: 'queens', set: () => { setv('.bt-qn', 6); setSeg('.bt-qall', '0'); setSeg('.bt-qprune', '1'); }, note: 'The search backs up many times before the first solution (green path).' },
+    { name: '8 queens: all 92', mode: 'queens', set: () => { setv('.bt-qn', 8); setSeg('.bt-qall', '1'); setSeg('.bt-qprune', '1'); }, note: '92 solutions, 12 different ones once rotations and reflections are treated as the same. The whole tree is 2,056 placements.' },
+    { name: 'Knight\'s tour 8 by 8 with Warnsdorff', mode: 'knight', set: () => { setv('.bt-kr', 8); setv('.bt-kc', 8); q<HTMLSelectElement>('.bt-km').value = 'warnsdorff'; inp('.bt-kclosed').checked = false; }, note: 'Always stepping to the square with the fewest onward moves finds a tour in 64 steps with no backtracking from a corner.' },
+    { name: 'Knight\'s tour 5 by 5 (plain)', mode: 'knight', set: () => { setv('.bt-kr', 5); setv('.bt-kc', 5); q<HTMLSelectElement>('.bt-km').value = 'plain'; inp('.bt-kclosed').checked = false; }, note: 'Open tour on a 5 by 5 board from a corner by plain backtracking: thousands of steps. Closed tours are impossible here: both sides are odd.' },
+    { name: 'Closed knight\'s tour 8 by 8', mode: 'knight', set: () => { setv('.bt-kr', 8); setv('.bt-kc', 8); q<HTMLSelectElement>('.bt-km').value = 'warnsdorff'; inp('.bt-kclosed').checked = true; }, note: 'A closed tour ends a knight\'s move from where it began, so it is a cycle.' },
+    { name: 'Subset sum: reach 9 from 3, 34, 4, 12, 5, 2', mode: 'subset', set: () => { setv('.bt-sn', '3, 34, 4, 12, 5, 2'); setv('.bt-st', 9); inp('.bt-ssort').checked = false; inp('.bt-sprune').checked = true; setSeg('.bt-sall', '1'); }, note: 'Pruning stops as soon as a partial sum passes the target or the numbers left cannot reach it.' },
+    { name: 'Subset sum: 12 numbers, pruning on', mode: 'subset', set: () => { setv('.bt-sn', '11, 23, 7, 19, 3, 31, 5, 17, 13, 29, 2, 41'); setv('.bt-st', 60); inp('.bt-ssort').checked = true; inp('.bt-sprune').checked = true; setSeg('.bt-sall', '1'); }, note: 'Compare the number of tries with the 8,191 a search with no pruning would make (untick Prune to see it).' },
+    { name: 'Colouring: a triangle with a tail, 3 colours', mode: 'colour', set: () => { setv('.bt-gt', 'a-b, b-c, c-a, c-d'); setv('.bt-gk', 3); inp('.bt-gprune').checked = true; setSeg('.bt-gall', '1'); }, note: 'There are 12 proper colourings: 6 for the triangle, and 2 choices for the tail.' },
+    { name: 'Colouring: the Petersen graph with 3 colours', mode: 'colour', set: () => { setv('.bt-gt', B.PETERSEN); setv('.bt-gk', 3); inp('.bt-gprune').checked = true; setSeg('.bt-gall', '1'); }, note: '120 proper 3-colourings.' },
+    { name: 'Broken: 2 queens and 3 queens have no solution', mode: 'queens', set: () => { setv('.bt-qn', 3); setSeg('.bt-qall', '1'); setSeg('.bt-qprune', '1'); }, note: 'The whole tree is explored and nothing works: n = 2 and n = 3 are the only sizes with no solution (apart from none at all).' },
+    { name: 'Broken: plain backtracking on 8 by 8 never finishes', mode: 'knight', set: () => { setv('.bt-kr', 8); setv('.bt-kc', 8); q<HTMLSelectElement>('.bt-km').value = 'plain'; inp('.bt-kclosed').checked = false; q<HTMLSelectElement>('.bt-ks').value = '3000000'; }, note: 'A fixed move order gets stuck deep in the tree and backs up through millions of tries. Switch to Warnsdorff and it finishes in 64 steps.' },
+    { name: 'Broken: no knight\'s tour on 4 by 4', mode: 'knight', set: () => { setv('.bt-kr', 4); setv('.bt-kc', 4); q<HTMLSelectElement>('.bt-km').value = 'plain'; inp('.bt-kclosed').checked = false; }, note: 'The search proves it: every path from this start is tried, and none visits all 16 squares.' },
+    { name: 'Broken: K4 cannot be coloured with 3 colours', mode: 'colour', set: () => { setv('.bt-gt', 'a-b, a-c, a-d, b-c, b-d, c-d'); setv('.bt-gk', 3); inp('.bt-gprune').checked = true; setSeg('.bt-gall', '0'); }, note: 'Four vertices that all touch each other need four colours; the search exhausts every try.' },
+    { name: 'Broken: 7 queens with no pruning', mode: 'queens', set: () => { setv('.bt-qn', 7); setSeg('.bt-qall', '0'); setSeg('.bt-qprune', '0'); }, note: 'Without pruning, the search places queens anywhere and only checks at the end: hundreds of thousands of tries for what pruning does in a few hundred.' },
+  ];
+  const sel = q<HTMLSelectElement>('.bt-ex'); sel.innerHTML = EX.map((e, i) => `<option value="${i}">${e.name.replace(/&/g, '&amp;')}</option>`).join('');
+
+  let mode = 'queens', rpCount = 0, rpDraw: (k: number) => void = () => {}, rpK = 0, timer = 0, ktStart = 0, lastTree: { t: B.TNode; hi: Set<B.TNode>; complete: boolean } | null = null, countRows: string[][] = [];
+  const stopPlay = () => { if (timer) { clearInterval(timer); timer = 0; q('.bt-play').textContent = 'Play'; } };
+  function setReplay(count: number, draw: (k: number) => void, start: number) { stopPlay(); rpCount = count; rpDraw = draw; const s = q<HTMLInputElement>('.bt-slider'); s.max = String(count); goK(start); }
+  function goK(k: number) { rpK = Math.max(0, Math.min(rpCount, k)); q<HTMLInputElement>('.bt-slider').value = String(rpK); rpDraw(rpK); }
+  q('.bt-first').addEventListener('click', () => { stopPlay(); goK(0); }); q('.bt-back').addEventListener('click', () => { stopPlay(); goK(rpK - 1); }); q('.bt-next').addEventListener('click', () => { stopPlay(); goK(rpK + 1); });
+  q('.bt-slider').addEventListener('input', () => { stopPlay(); goK(Number(q<HTMLInputElement>('.bt-slider').value)); });
+  q('.bt-play').addEventListener('click', () => { if (timer) { stopPlay(); return; } if (rpK >= rpCount) goK(0); q('.bt-play').textContent = 'Pause'; const step = Math.max(1, Math.ceil(rpCount / 300)); timer = window.setInterval(() => { if (rpK >= rpCount) { stopPlay(); return; } goK(rpK + step); }, 120); });
+
+  function ctx(c: HTMLCanvasElement, pal: Palette) { const g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, c.width, c.height); g.textAlign = 'center'; g.textBaseline = 'middle'; return g; }
+  function msg(c: HTMLCanvasElement, pal: Palette, t: string) { const g = ctx(c, pal); g.fillStyle = pal.muted; g.font = '22px system-ui, sans-serif'; g.fillText(t, c.width / 2, c.height / 2); }
+
+  // ---------- tree ----------
+  function drawTree() {
+    const c = q<HTMLCanvasElement>('.bt-tree'), pal = pagePalette();
+    if (!lastTree) { msg(c, pal, 'No tree for this puzzle'); return; }
+    const { t, hi } = lastTree; let leaf = 0, maxd = 0; const pos = new Map<B.TNode, [number, number]>();
+    const lay = (n: B.TNode, d: number): number => { maxd = Math.max(maxd, d); let x: number; if (!n.kids.length) x = leaf++; else { const xs = n.kids.map((k) => lay(k, d + 1)); x = (xs[0] + xs[xs.length - 1]) / 2; } pos.set(n, [x, d]); return x; };
+    lay(t, 0); const sx = Math.min(36, 690 / Math.max(1, leaf)), sy = Math.min(60, 320 / Math.max(1, maxd)); c.width = 720; c.height = Math.max(160, Math.min(520, maxd * sy + 50));
+    const g = ctx(c, pal), ox = (c.width - sx * (leaf - 1)) / 2, X = (n: B.TNode) => ox + pos.get(n)![0] * sx, Y = (n: B.TNode) => 24 + pos.get(n)![1] * sy, r = Math.max(1.5, Math.min(8, sx * 0.4));
+    const edges = (n: B.TNode) => n.kids.forEach((k) => { g.strokeStyle = hi.has(n) && hi.has(k) ? pal.good : pal.line; g.lineWidth = hi.has(n) && hi.has(k) ? 2.5 : 1; g.beginPath(); g.moveTo(X(n), Y(n)); g.lineTo(X(k), Y(k)); g.stroke(); edges(k); });
+    edges(t);
+    const nodes = (n: B.TNode) => {
+      const x = X(n), y = Y(n); g.lineWidth = Math.max(1, r / 3);
+      if (n.status === 'pruned') { g.strokeStyle = pal.bad; g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); g.stroke(); }
+      else if (n.status === 'goal') { g.fillStyle = pal.good; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r * 1.3, y); g.lineTo(x, y + r * 1.3); g.lineTo(x - r * 1.3, y); g.closePath(); g.fill(); }
+      else if (n.status === 'dead') { g.strokeStyle = pal.warn; g.fillStyle = pal.bg; g.beginPath(); g.rect(x - r, y - r, 2 * r, 2 * r); g.fill(); g.stroke(); }
+      else { g.fillStyle = n.status === 'root' ? pal.ink : hi.has(n) ? pal.good : pal.muted; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      n.kids.forEach(nodes);
+    };
+    nodes(t);
+    q('.bt-treenote').textContent = lastTree.complete ? `The whole tree: ${countNodes(t) - 1} tries drawn. Each level is one more queen, number or vertex.` : 'The tree is too big to draw in full: the first part of the search is shown.';
+  }
+  const countNodes = (t: B.TNode): number => 1 + t.kids.reduce((s, k) => s + countNodes(k), 0);
+  function setTree(res: B.SearchResult) { lastTree = res.tree ? { t: res.tree, hi: res.first ? B.pathNodes(res.tree, res.first.path) : new Set(), complete: res.treeComplete && !res.capped } : null; q('.bt-treecard').hidden = false; drawTree(); }
+
+  // ---------- queens ----------
+  function drawQueens(n: number, st: number[], k: number, ev: B.Ev[]) {
+    const c = q<HTMLCanvasElement>('.bt-board'), pal = pagePalette(), g = ctx(c, pal), s = Math.min(c.height - 20, 400) / n, ox = (c.width - s * n) / 2, oy = 10;
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) { g.fillStyle = (r + col) % 2 ? pal.line : pal.grid; g.fillRect(ox + col * s, oy + r * s, s, s); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(ox, oy, s * n, s * n);
+    if (st.length < n) { const r = st.length; for (let col = 0; col < n; col++) { let bad = false; for (let i = 0; i < r; i++) if (st[i] === col || Math.abs(st[i] - col) === r - i) bad = true; if (bad) { g.strokeStyle = pal.bad; g.lineWidth = 2; const x = ox + col * s + s / 2, y = oy + r * s + s / 2, d = s * 0.18; g.beginPath(); g.moveTo(x - d, y - d); g.lineTo(x + d, y + d); g.moveTo(x + d, y - d); g.lineTo(x - d, y + d); g.stroke(); } } }
+    const e = k > 0 ? ev[k - 1] : null; st.forEach((col, r) => { g.fillStyle = e && e.kind === 2 ? pal.good : pal.ink; g.beginPath(); g.arc(ox + col * s + s / 2, oy + r * s + s / 2, s * 0.32, 0, 7); g.fill(); g.fillStyle = pal.bg; g.font = `bold ${Math.max(10, s * 0.34)}px system-ui, sans-serif`; g.fillText('♛', ox + col * s + s / 2, oy + r * s + s / 2 + 1); });
+    q('.bt-pos').textContent = k === 0 ? 'Empty board. Press Next to watch the search.' : `Step ${k} of ${ev.length}: ${e!.kind === 2 ? 'a solution' : e!.kind === 0 ? 'placed a queen' : 'took one back (backtracking)'}; ${st.length} queen${st.length === 1 ? '' : 's'} on the board.`;
+  }
+  function runQueens() {
+    const n = Math.floor(Number(inp('.bt-qn').value)); if (!(n >= 1 && n <= 14)) { err('Queens: a whole number from 1 to 14.'); return; } err(null);
+    const prune = seg('.bt-qprune') === '1', all = seg('.bt-qall') === '1';
+    let res: B.SearchResult | null = null, fast: ReturnType<typeof B.queensCount> | null = null;
+    if (prune && all && n > 9) fast = B.queensCount(n); else res = B.search(B.queensProblem(n, prune), { all, maxNodes: 2.5e6 });
+    const sols = fast ? fast.solutions : res!.solutions, pl = fast ? fast.placements : res!.placements, ms = fast ? fast.ms : res!.ms;
+    const uniq = all && !res?.capped && prune ? B.queensUnique(n) : null; const brute = BigInt(n) ** BigInt(n);
+    facts([['Solutions found', fmt(sols) + (res?.capped ? '+' : '')], ['Queens placed (tree nodes)', fmt(pl)], ['Squares tested', fast ? fmt(fast.expanded * n) : fmt(res!.tests)], ['Dead ends', fast ? 'n/a' : fmt(res!.deadEnds)], ['Time', `${ms} ms`], ['Different up to turning and flipping', uniq === null ? 'n/a' : String(uniq)], [`Brute force: ${n}^${n} boards`, fmt(brute)], [`One queen per row and column: ${n}!`, fmt(big(n))], [`Any ${n} of ${n * n} squares`, fmt(choose(n * n, n))]]);
+    q('.bt-msg').textContent = res?.capped ? `Gave up after ${fmt(res.placements)} placements: without pruning the search is hopelessly slow. Switch Prune on.` : sols === 0 ? `No solution exists for n = ${n}: the whole tree was searched.` : all ? `${fmt(sols)} solutions in all.` : `First solution: columns ${res!.first!.stack.map((c) => c + 1).join(', ')} (one per row).`;
+    q('.bt-why').textContent = n === 1 ? 'One queen alone is trivially safe.' : n <= 3 ? 'Queens attack along rows, columns and diagonals. On a board this small the third queen always has no safe square, so the search runs out of choices.' : prune ? 'Each rejected square removes everything beneath it from the search, which is the whole idea of backtracking.' : 'Nothing is rejected until the board is full, so the tree has n^n leaves.';
+    if (res) { setTree(res); const ev = res.events; q('.bt-board').hidden = false; setReplay(ev.length, (k) => { const st = k === 0 ? [] : ev[k - 1].stack; drawQueens(n, st, k, ev); }, res.first ? Math.max(0, ev.findIndex((e) => e.kind === 2) + 1) : ev.length); }
+    else { lastTree = null; drawTree(); q('.bt-treenote').textContent = 'The tree is too large to draw for this size; counts come from a fast bitmask search.'; setReplay(0, () => { drawQueens(n, [], 0, []); q('.bt-pos').textContent = 'No replay for the fast count.'; }, 0); }
+  }
+
+  // ---------- knight ----------
+  function knightStack(ev: Int16Array, k: number) { const st: number[] = []; for (let i = 0; i < k; i++) { if (ev[i] >= 0) st.push(ev[i]); else st.pop(); } return st; }
+  function drawKnight(m: number, n: number, st: number[], k: number, tr: B.TourResult) {
+    const c = q<HTMLCanvasElement>('.bt-board'), pal = pagePalette(), g = ctx(c, pal), s = Math.min(400 / m, 640 / n), ox = (c.width - s * n) / 2, oy = (c.height - s * m) / 2;
+    for (let r = 0; r < m; r++) for (let col = 0; col < n; col++) { g.fillStyle = (r + col) % 2 ? pal.line : pal.grid; g.fillRect(ox + col * s, oy + r * s, s, s); }
+    const P = (v: number) => [ox + (v % n) * s + s / 2, oy + Math.floor(v / n) * s + s / 2];
+    g.strokeStyle = pal.accent; g.lineWidth = Math.max(2, s / 10); g.lineJoin = 'round'; g.beginPath(); st.forEach((v, i) => { const [x, y] = P(v); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+    const sv = P(ktStart); g.strokeStyle = pal.good; g.lineWidth = 3; g.strokeRect(ox + (ktStart % n) * s + 2, oy + Math.floor(ktStart / n) * s + 2, s - 4, s - 4);
+    if (tr.found && st.length === m * n && k >= tr.nEvents && closedFlag) { g.strokeStyle = pal.good; g.setLineDash([6, 6]); g.beginPath(); const [x1, y1] = P(st[st.length - 1]); g.moveTo(x1, y1); g.lineTo(sv[0], sv[1]); g.stroke(); g.setLineDash([]); }
+    g.font = `${Math.max(9, Math.min(20, s * 0.34))}px system-ui, sans-serif`; st.forEach((v, i) => { const [x, y] = P(v); g.fillStyle = pal.bg; g.beginPath(); g.arc(x, y, Math.max(5, s * 0.22), 0, 7); g.fill(); g.strokeStyle = pal.accent; g.lineWidth = 1.5; g.stroke(); g.fillStyle = pal.ink; if (s >= 30) g.fillText(String(i + 1), x, y + 1); });
+    if (st.length) { const [x, y] = P(st[st.length - 1]); g.fillStyle = pal.accent2; g.beginPath(); g.arc(x, y, Math.max(4, s * 0.13), 0, 7); g.fill(); }
+    q('.bt-pos').textContent = `Step ${k} of ${tr.nEvents}${tr.eventsComplete ? '' : '+'}: ${st.length} of ${m * n} squares visited${k > 0 ? (tr.nEvents && k <= tr.nEvents && tr.events[k - 1] < 0 ? ' (just backed up)' : '') : ''}.`;
+  }
+  let closedFlag = false;
+  function runKnight() {
+    const m = Math.floor(Number(inp('.bt-kr').value)), n = Math.floor(Number(inp('.bt-kc').value)); if (!(m >= 1 && m <= 10 && n >= 1 && n <= 10)) { err('Knight: rows and columns must be whole numbers from 1 to 10.'); return; } err(null);
+    if (ktStart >= m * n) ktStart = 0; closedFlag = inp('.bt-kclosed').checked;
+    const how = q<HTMLSelectElement>('.bt-km').value as 'plain' | 'warnsdorff' | 'pure', lim = Number(q<HTMLSelectElement>('.bt-ks').value);
+    const tr = B.knightTour(m, n, ktStart, how, closedFlag, lim); lastTree = null; q('.bt-treecard').hidden = true;
+    const closedOk = B.closedTourExists(m, n), openOk = B.openTourExists(m, n);
+    facts([['Result', tr.found ? 'Tour found' : tr.capped ? 'Gave up (step limit)' : how === 'pure' ? 'Stuck: no tour this way' : 'No tour from this square'], ['Squares visited (steps)', fmt(tr.steps)], ['Times backed up', fmt(tr.backtracks)], ['Time', `${tr.ms} ms`], ['Closed tours exist on this board?', closedOk ? 'Yes (Schwenk)' : 'No (Schwenk)'], ['Open tours exist on this board?', openOk ? 'Yes' : 'No']]);
+    q('.bt-msg').textContent = tr.found ? `${closedFlag ? 'Closed tour' : 'Tour'} of all ${m * n} squares found${tr.backtracks ? ` after backing up ${fmt(tr.backtracks)} times` : ' without backing up'}.` : tr.capped ? `Gave up after ${fmt(tr.steps)} steps. The search was lost in a dead-end part of the tree; try the Warnsdorff rule or a larger limit.` : how === 'pure' ? 'The knight reached a square with no unvisited neighbour before covering the board: the rule is a guide, not a guarantee, so it needs backtracking as a safety net.' : `The whole search was finished: no ${closedFlag ? 'closed ' : ''}tour starts at this square (${fmt(tr.steps)} steps tried).`;
+    q('.bt-why').textContent = closedFlag && !closedOk ? 'Schwenk\'s theorem (1991): a board m by n (m at most n) has a closed tour unless m and n are both odd, m is 1, 2 or 4, or m is 3 and n is 4, 6 or 8.' : !openOk && m * n > 1 ? 'On this board no knight\'s tour of either kind exists (Cull and De Curtins, 1978: not 1 by n, 2 by n, 3 by 3, 3 by 5, 3 by 6 or 4 by 4).' : 'Plain backtracking explores moves in a fixed order and can spend millions of steps in a doomed corner; Warnsdorff\'s rule (1823) visits the hardest-to-reach squares first.';
+    let best = 0, bi = 0, d = 0; for (let i = 0; i < tr.nEvents; i++) { d += tr.events[i] >= 0 ? 1 : -1; if (d > best) { best = d; bi = i + 1; } }
+    q('.bt-board').hidden = false; setReplay(tr.nEvents, (k) => drawKnight(m, n, knightStack(tr.events, k), k, tr), tr.found ? tr.nEvents : bi);
+  }
+  q('.bt-board').addEventListener('click', (ev) => {
+    if (mode !== 'knight') return; const c = q<HTMLCanvasElement>('.bt-board'), r = c.getBoundingClientRect(), m = Number(inp('.bt-kr').value), n = Number(inp('.bt-kc').value);
+    const px = ((ev as MouseEvent).clientX - r.left) * (c.width / r.width), py = ((ev as MouseEvent).clientY - r.top) * (c.height / r.height), s = Math.min(400 / m, 640 / n), ox = (c.width - s * n) / 2, oy = (c.height - s * m) / 2;
+    const col = Math.floor((px - ox) / s), row = Math.floor((py - oy) / s); if (col >= 0 && col < n && row >= 0 && row < m) { ktStart = row * n + col; runKnight(); }
+  });
+
+  // ---------- subset sum ----------
+  function parseNums(): number[] | string {
+    const parts = inp('.bt-sn').value.split(/[,\s]+/).filter(Boolean); if (!parts.length) return 'Type some positive whole numbers.'; if (parts.length > 16) return 'Up to 16 numbers please.';
+    const v = parts.map(Number); if (v.some((x) => !Number.isInteger(x) || x < 1 || x > 1e6)) return 'Use positive whole numbers up to 1,000,000, separated by commas.'; return v;
+  }
+  function runSubset() {
+    const p = parseNums(); if (typeof p === 'string') { err(p); return; } const target = Math.floor(Number(inp('.bt-st').value)); if (!(target >= 1 && target <= 1e7)) { err('Target: a positive whole number.'); return; } err(null);
+    const nums = inp('.bt-ssort').checked ? p.slice().sort((a, b) => b - a) : p, prune = inp('.bt-sprune').checked, all = seg('.bt-sall') === '1', found: number[][] = [];
+    const res = B.search(B.subsetProblem(nums, target, prune), { all, maxNodes: 2.5e6, onSolution: (s) => { if (found.length < 12) found.push(s.pick.slice()); } });
+    const full = 2 ** (nums.length + 1) - 2;
+    facts([['Solutions found', fmt(res.solutions) + (res.capped ? '+' : '')], ['Tries made (tree nodes)', fmt(res.placements)], ['Tries with no pruning', fmt(full)], ['Saved by pruning', prune ? `${Math.max(0, Math.round((1 - res.placements / full) * 100))}%` : 'pruning is off'], ['Time', `${res.ms} ms`]]);
+    q('.bt-msg').textContent = res.solutions === 0 ? `No subset adds up to ${target}: the whole tree was searched.` : found.map((f) => f.map((i) => nums[i]).join(' + ') + ' = ' + target).join('   |   ') + (res.solutions > found.length ? '   | …' : '');
+    q('.bt-why').textContent = 'Each number is either taken or skipped. With pruning, a branch stops when the sum already passes the target or when even taking every number left could not reach it.';
+    setTree(res); const ev = res.events;
+    const draw = (k: number) => { const c = q<HTMLCanvasElement>('.bt-board'), pal = pagePalette(), g = ctx(c, pal), st = k === 0 ? [] : ev[k - 1].stack, sum = st.reduce((a, i) => a + nums[i], 0), w = Math.min(70, 680 / nums.length);
+      nums.forEach((v, i) => { const x = (c.width - w * nums.length) / 2 + i * w, on = st.includes(i); g.fillStyle = on ? pal.accent : pal.grid; g.fillRect(x + 3, 100, w - 6, 70); g.fillStyle = on ? pal.bg : pal.ink; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(String(v), x + w / 2, 135); });
+      const bw = 640, bx = 40; g.fillStyle = pal.grid; g.fillRect(bx, 250, bw, 30); g.fillStyle = sum > target ? pal.bad : sum === target ? pal.good : pal.accent; g.fillRect(bx, 250, bw * Math.min(1, sum / Math.max(sum, target)) * (sum > target ? 1 : sum / target), 30); g.fillStyle = pal.ink; g.fillRect(bx + (sum > target ? bw * target / sum : bw) - 2, 244, 3, 42); g.font = '22px system-ui, sans-serif'; g.fillText(`sum ${sum}  (target ${target})`, c.width / 2, 320);
+      q('.bt-pos').textContent = k === 0 ? 'No numbers taken yet.' : `Step ${k} of ${ev.length}: ${ev[k - 1].kind === 2 ? 'target reached' : ev[k - 1].kind === 0 ? 'took or skipped a number' : 'backed up'}; sum ${sum}.`; };
+    setReplay(ev.length, draw, res.first ? ev.findIndex((e) => e.kind === 2) + 1 : ev.length);
+  }
+
+  // ---------- colouring ----------
+  const PAL6 = ['#0072b2', '#e69f00', '#009e73', '#cc79a7', '#d55e00', '#56b4e9'];
+  function runColour() {
+    let g: B.Graph; try { g = B.parseGraph(inp('.bt-gt').value); } catch (e: any) { err(e.message); return; } const k = Math.floor(Number(inp('.bt-gk').value)); if (!(k >= 1 && k <= 6)) { err('Colours: a whole number from 1 to 6.'); return; } err(null);
+    const prune = inp('.bt-gprune').checked, all = seg('.bt-gall') === '1', V = g.names.length;
+    const res = B.search(B.colouringProblem(g, k, prune), { all, maxNodes: 2.5e6 }), ev = res.events, full = (k ** (V + 1) - 1) / (k - 1 || 1);
+    facts([['Proper colourings found', fmt(res.solutions) + (res.capped ? '+' : '')], ['Tries made (tree nodes)', fmt(res.placements)], ['Tries with no pruning', k === 1 ? String(V) : fmt(Math.round(full) - 1)], ['Vertices / edges', `${V} / ${g.adj.reduce((s, a) => s + a.length, 0) / 2}`], ['Time', `${res.ms} ms`]]);
+    q('.bt-msg').textContent = res.solutions === 0 ? `No proper colouring with ${k} colour${k === 1 ? '' : 's'} exists: every try was explored.` : res.first ? `First colouring: ${res.first.stack.map((c, i) => `${g.names[i]}=${c + 1}`).join(', ')}.` : '';
+    q('.bt-why').textContent = `Vertices are coloured in the order they first appear. A colour is refused at once if an already-coloured neighbour has it. With all ${k} colours allowed, the number of colourings is the chromatic polynomial of the graph at k.`;
+    setTree(res);
+    const pos = g.names.map((_, i) => [360 + 170 * Math.cos((2 * Math.PI * i) / V - Math.PI / 2), 220 + 170 * Math.sin((2 * Math.PI * i) / V - Math.PI / 2)]);
+    const draw = (kk: number) => { const c = q<HTMLCanvasElement>('.bt-board'), pal = pagePalette(), gg = ctx(c, pal), st = kk === 0 ? [] : ev[kk - 1].stack; gg.lineWidth = 2; gg.strokeStyle = pal.muted; g.adj.forEach((a, i) => a.forEach((j) => { if (j > i) { gg.beginPath(); gg.moveTo(pos[i][0], pos[i][1]); gg.lineTo(pos[j][0], pos[j][1]); gg.stroke(); } }));
+      g.names.forEach((nm, i) => { const col = st[i]; gg.fillStyle = col === undefined ? pal.bg : PAL6[col]; gg.beginPath(); gg.arc(pos[i][0], pos[i][1], 26, 0, 7); gg.fill(); gg.strokeStyle = pal.ink; gg.lineWidth = 2; gg.stroke(); gg.fillStyle = col === undefined ? pal.ink : '#fff'; gg.font = 'bold 22px system-ui, sans-serif'; gg.fillText(col === undefined ? nm : `${nm}${col + 1}`, pos[i][0], pos[i][1] + 1); });
+      q('.bt-pos').textContent = kk === 0 ? 'No vertex coloured yet.' : `Step ${kk} of ${ev.length}${res.eventsComplete ? '' : '+'}: ${ev[kk - 1].kind === 2 ? 'a proper colouring' : ev[kk - 1].kind === 0 ? 'coloured a vertex' : 'backed up'}; ${st.length} of ${V} vertices coloured. Numbers are colour numbers.`; };
+    setReplay(ev.length, draw, res.first ? ev.findIndex((e) => e.kind === 2) + 1 : ev.length);
+  }
+
+  // ---------- plumbing ----------
+  function show(m2: string) { mode = m2; root.querySelectorAll('.bt-p').forEach((p) => ((p as HTMLElement).hidden = p.getAttribute('data-p') !== m2)); setSeg('.bt-modes', m2); q('.bt-qtab').hidden = m2 !== 'queens'; }
+  function run() { stopPlay(); q('.bt-treecard').hidden = false; ({ queens: runQueens, knight: runKnight, subset: runSubset, colour: runColour } as Record<string, () => void>)[mode](); }
+  function load(i: number) { const e = EX[i]; show(e.mode); e.set(); ktStart = 0; q('.bt-note').textContent = e.note; run(); }
+  sel.addEventListener('change', () => load(Number(sel.value)));
+  q('.bt-modes').addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('button'); if (!b) return; show(b.dataset.m!); q('.bt-note').textContent = ''; run(); });
+  for (const s of ['.bt-qprune', '.bt-qall', '.bt-sall', '.bt-gall']) q(s).addEventListener('click', (ev) => { const b = (ev.target as HTMLElement).closest('button'); if (!b) return; setSeg(s, b.dataset.v!); q('.bt-note').textContent = ''; run(); });
+  for (const s of ['.bt-qn', '.bt-kr', '.bt-kc', '.bt-sn', '.bt-st', '.bt-gt', '.bt-gk']) inp(s).addEventListener('change', () => { q('.bt-note').textContent = ''; ktStart = 0; run(); });
+  for (const s of ['.bt-km', '.bt-ks', '.bt-kclosed', '.bt-ssort', '.bt-sprune', '.bt-gprune']) q(s).addEventListener('change', () => { q('.bt-note').textContent = ''; run(); });
+  q('.bt-png').addEventListener('click', () => { q<HTMLCanvasElement>('.bt-tree').toBlob((b) => { if (b) save(b, 'backtracking-tree.png', 'image/png'); }); });
+  new MutationObserver(() => { drawTree(); rpDraw(rpK); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.bt-count').addEventListener('click', () => {
+    q('.bt-cnote').textContent = 'Counting…';
+    setTimeout(() => {
+      const rows: string[][] = [['n', 'solutions', 'unique', 'queens placed']]; let html = '', allOk = true;
+      for (let n = 1; n <= 14; n++) { const c = B.queensCount(n), u = B.queensUnique(n); if (c.solutions !== B.QUEENS_A000170[n] || u !== B.QUEENS_A002562[n]) allOk = false; rows.push([String(n), String(c.solutions), String(u), String(c.placements)]); html += `<tr><td>${n}</td><td>${fmt(c.solutions)}</td><td>${fmt(u)}</td><td>${fmt(c.placements)}</td></tr>`; }
+      q('.bt-ctab tbody').innerHTML = html; q('.bt-ctab').hidden = false; q('.bt-csv').hidden = false; countRows = rows;
+      q('.bt-cnote').textContent = allOk ? 'These match the published counts (OEIS A000170 and A002562). The numbers are not smooth: n = 6 has fewer solutions than n = 5.' : 'The counts differ from the published ones.';
+    }, 20);
+  });
+  q('.bt-csv').addEventListener('click', () => save(new Blob([countRows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), 'n-queens-counts.csv', 'text/csv'));
+  load(0);
+</script>

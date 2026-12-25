@@ -12,7 +12,7 @@ order: 542
 icon: sigma
 works: offline
 updated: 2026-11-09
-related: [plot-maker, uncertainty-calculator, matrix-calculator, function-grapher, numerical-methods, ode-solver, lagrangian-helper, dimensional-analysis, number-theory-toolkit, constant-finder, groebner-bases]
+related: [plot-maker, uncertainty-calculator, matrix-calculator, function-grapher, numerical-methods, ode-solver, lagrangian-helper, dimensional-analysis, number-theory-toolkit, constant-finder, groebner-bases, automatic-differentiation]
 sources:
   - "Methods: standard algebra and calculus rules (sum, product, quotient and chain rules; power rule, partial fractions, substitution and integration by parts), Yun's square-free factorisation and Kronecker's factor search, written for fibub."
   - "Checked against sympy 1.x on 88 expressions: values, simplify, expand, factor_list, diff and integrate (up to a constant), plus exact values, definite integrals and printing."

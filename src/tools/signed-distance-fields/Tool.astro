@@ -1,0 +1,252 @@
+---
+// #T2054 Signed distance fields: exact 2D shapes, combining, smooth min, offset, onion, repeat, sphere tracing, marching squares and checks of |grad d| = 1.
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax sdf">
+  <div class="ax-card">
+    <label>Ready-made example <select class="sdf-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help sdf-exnote"></p>
+  </div>
+
+  <div class="ax-card">
+    <canvas class="sdf-cv" width="720" height="720" role="img" aria-label="Distance field: blue outside, orange inside, black line where the distance is zero"></canvas>
+    <p class="ax-help">Blue is outside the shape, orange inside, and the bands are equal steps of distance (0.1 units). Tap or drag the picture to move the ray's start point (the green dot).</p>
+    <div class="ax-row" style="margin-top:6px">
+      <label class="ax-check"><input type="checkbox" class="sdf-bands" checked /> Distance bands</label>
+      <label class="ax-check"><input type="checkbox" class="sdf-contour" checked /> Zero line</label>
+      <label class="ax-check"><input type="checkbox" class="sdf-arrows" /> Gradient arrows</label>
+      <label class="ax-check"><input type="checkbox" class="sdf-eik" /> Check |∇d| = 1</label>
+      <label class="ax-check"><input type="checkbox" class="sdf-tru" /> Compare with true distance</label>
+      <label class="ax-check"><input type="checkbox" class="sdf-march" checked /> Ray march</label>
+    </div>
+    <p class="ax-help sdf-legend"></p>
+    <p class="sdf-verdict" aria-live="polite"></p>
+    <dl class="ax-facts" style="margin-top:10px">
+      <div><dt>Length of the zero line</dt><dd class="sdf-fper">0</dd></div>
+      <div><dt>Where |∇d| is not 1</dt><dd class="sdf-feik">0%<small>off by more than 0.1</small></dd></div>
+      <div><dt>d against true distance</dt><dd class="sdf-ftru">not checked<small>tick the compare box</small></dd></div>
+    </dl>
+    <p class="ax-err sdf-err" hidden></p>
+    <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary sdf-png">PNG</button></div>
+  </div>
+
+  <div class="ax-card">
+    <h2>Sphere tracing (ray marching)</h2>
+    <p class="ax-help">From the green dot, step along the ray by the distance d at the current point: the circle of that radius touches no shape, so the step is always safe. Stop when d is almost zero.</p>
+    <div class="ax-grid">
+      <label>Ray direction <span class="sdf-angv"></span><input class="sdf-ang" type="range" min="-180" max="180" value="0" step="1" aria-label="Ray direction in degrees" style="width:100%" /></label>
+      <label>Steps shown <span class="sdf-stv"></span><input class="sdf-st" type="range" min="0" max="64" value="64" aria-label="Steps shown" style="width:100%" /></label>
+    </div>
+    <div class="ax-row" style="margin-top:8px"><button type="button" class="btn secondary small sdf-aim">Aim at shape A</button></div>
+    <p class="sdf-trace" aria-live="polite"></p>
+    <div class="ax-scroll"><table class="sdf-steps"></table></div>
+  </div>
+
+  <div class="ax-card sdf-ed" data-k="A"></div>
+  <div class="ax-card sdf-ed" data-k="B"></div>
+
+  <div class="ax-card">
+    <h2>Combine and change</h2>
+    <div class="ax-grid">
+      <label>Combine A and B <select class="sdf-op" aria-label="How to combine"><option value="union">Union: min(a, b)</option><option value="intersect">Intersection: max(a, b)</option><option value="subtract">Subtraction: A minus B, max(a, -b)</option><option value="smooth">Smooth union (smooth min)</option></select></label>
+      <label>Smoothness k <span class="sdf-kv"></span><input class="sdf-k" type="range" min="0.01" max="1" step="0.01" value="0.3" style="width:100%" aria-label="Smoothness k" /></label>
+      <label>Offset (round) <span class="sdf-offv"></span><input class="sdf-off" type="range" min="-0.3" max="0.4" step="0.01" value="0" style="width:100%" aria-label="Offset" /></label>
+      <label>Onion thickness <span class="sdf-onv"></span><input class="sdf-on" type="range" min="0" max="0.25" step="0.01" value="0" style="width:100%" aria-label="Onion thickness" /></label>
+      <label>Repeat every <span class="sdf-repv"></span><input class="sdf-rep" type="range" min="0" max="2" step="0.05" value="0" style="width:100%" aria-label="Repeat period" /></label>
+    </div>
+    <p class="ax-help">Offset subtracts a number from d: the shape grows (or shrinks) and its corners round off, still an exact distance outside. Onion keeps a shell of that thickness around the outline. Repeat tiles the plane (0 is off); it is only exact when each shape fits inside its own cell.</p>
+    <label class="ax-check"><input type="checkbox" class="sdf-fix" /> When a shape is stretched, multiply by the smaller stretch (safe)</label>
+  </div>
+
+  <div class="ax-card">
+    <h2>What the checks mean</h2>
+    <p class="ax-help">A true distance field has slope 1 everywhere (the eikonal equation |∇d| = 1), apart from kinks where two nearest points tie. Most operations keep that. Exceptions: smooth min makes it smaller in the blend; stretching one axis only breaks it; and max (intersection, subtraction) keeps slope 1 but is too small near the corners, which only the comparison with the brute-force true distance shows. A field that is never bigger than the true distance is a lower bound: ray marching stays safe but slows down.</p>
+  </div>
+</div>
+
+<style is:inline>
+  .sdf-cv { display: block; width: 100%; max-width: 560px; aspect-ratio: 1; margin: 0 auto; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); touch-action: none; cursor: crosshair; }
+  .sdf-verdict, .sdf-trace { margin: 8px 0 0; overflow-wrap: anywhere; }
+  .sdf-verdict:empty, .sdf-trace:empty { display: none; }
+  .sdf-steps td, .sdf-steps th { text-align: right; padding: 3px 8px; white-space: nowrap; }
+  .sdf-ed h2 { margin: 0 0 10px; font-size: 17px; }
+  .sdf-ed .ax-grid { margin-bottom: 6px; }
+  .sdf-ed input[type=text] { width: 100%; }
+  .sdf-ed [hidden] { display: none !important; }
+  .sdf-ed output, .sdf sdfv { font-weight: 700; }
+</style>
+
+<script>
+  import * as D from '../../lib/sci/signed-distance-fields';
+  import { pagePalette, save, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.sdf') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const cv = q<HTMLCanvasElement>('.sdf-cv');
+  const BOX: D.Box = [-1.5, -1.5, 1.5, 1.5], EXT: D.Box = [-2.4, -2.4, 2.4, 2.4], N = 240;
+  const f2 = (v: number) => (Math.abs(v) < 1e-9 ? '0.00' : v.toFixed(2));
+  // ---------- shape editors ----------
+  const KEYS = ['A', 'B'] as const;
+  const kindOpts = (Object.keys(D.SHAPES) as D.ShapeKind[]).map((k) => `<option value="${k}">${D.SHAPES[k].name}</option>`).join('');
+  const slider = (cls: string, lab: string, min: number, max: number, step: number, val: number) => `<label class="${cls}-l">${lab} <span class="${cls}-v"></span><input class="${cls}" type="range" min="${min}" max="${max}" step="${step}" value="${val}" style="width:100%" aria-label="${lab}" /></label>`;
+  KEYS.forEach((k) => {
+    const el = q(`.sdf-ed[data-k="${k}"]`), c = (s: string) => `sdf-${k}-${s}`;
+    el.innerHTML = `<h2>Shape ${k}</h2>${k === 'B' ? `<label class="ax-check"><input type="checkbox" class="${c('on')}" /> Use shape B</label>` : ''}
+      <div class="ax-grid ${c('body')}"><label>Shape <select class="${c('kind')}" aria-label="Shape ${k}">${kindOpts}</select></label>
+      ${slider(c('x'), 'Left-right', -1.5, 1.5, 0.01, 0)}${slider(c('y'), 'Up-down', -1.5, 1.5, 0.01, 0)}${slider(c('rot'), 'Turn (degrees)', -180, 180, 1, 0)}
+      ${slider(c('p1'), 'p1', 0, 1, 0.01, 0.5)}${slider(c('p2'), 'p2', 0, 1, 0.01, 0.5)}${slider(c('p3'), 'p3', 0, 1, 0.01, 0.5)}
+      <label class="${c('fl')}">Formula f(x, y) = 0 <input class="${c('f')}" type="text" value="x^4 + y^4 - 0.3" spellcheck="false" aria-label="Formula" /></label>
+      ${slider(c('sx'), 'Stretch across', 0.25, 3, 0.05, 1)}${slider(c('sy'), 'Stretch up', 0.25, 3, 0.05, 1)}</div>`;
+  });
+  const E = (k: string, s: string) => q<HTMLInputElement>(`.sdf-${k}-${s}`);
+  const shapeFromDom = (k: 'A' | 'B'): D.Shape => ({ kind: (E(k, 'kind') as unknown as HTMLSelectElement).value as D.ShapeKind, x: +E(k, 'x').value, y: +E(k, 'y').value, rot: +E(k, 'rot').value, p1: +E(k, 'p1').value, p2: +E(k, 'p2').value, p3: +E(k, 'p3').value, sx: +E(k, 'sx').value, sy: +E(k, 'sy').value, f: E(k, 'f').value });
+  function syncEditor(k: 'A' | 'B') {
+    const kind = (E(k, 'kind') as unknown as HTMLSelectElement).value as D.ShapeKind, info = D.SHAPES[kind];
+    (['p1', 'p2', 'p3'] as const).forEach((p, i) => {
+      const spec = info.p[i], inp = E(k, p), lab = q(`.sdf-${k}-${p}-l`); lab.hidden = !spec;
+      if (spec) { inp.min = String(spec.min); inp.max = String(spec.max); inp.step = String(spec.step); lab.firstChild!.textContent = spec.label + ' '; }
+    });
+    q(`.sdf-${k}-fl`).hidden = kind !== 'formula';
+    (['x', 'y', 'rot', 'p1', 'p2', 'p3', 'sx', 'sy'] as const).forEach((p) => { const o = q(`.sdf-${k}-${p}-v`); if (o) o.textContent = f2(+E(k, p).value); if (p === 'rot' || ((p === 'p2' || p === 'p3') && ['polygon', 'star'].includes(kind) && ((p === 'p2' && kind === 'polygon') || (p === 'p3' && kind === 'star')))) o.textContent = String(Math.round(+E(k, p).value)); });
+    if (k === 'B') q(`.sdf-B-body`).hidden = !E('B', 'on').checked;
+  }
+  const g = (s: string) => q<HTMLInputElement>(s);
+  function scene(): D.Scene { return { A: shapeFromDom('A'), B: E('B', 'on').checked ? shapeFromDom('B') : null, op: g('.sdf-op').value as D.Op, k: +g('.sdf-k').value, off: +g('.sdf-off').value, onion: +g('.sdf-on').value, rep: +g('.sdf-rep').value, fix: g('.sdf-fix').checked }; }
+  // ---------- state ----------
+  let ray = { x: -1.3, y: 0.9 }, F: ((x: number, y: number) => number) | null = null, grid: Float32Array | null = null, segs: number[] = [], eikN: Float32Array | null = null, truR: Float32Array | null = null, trace: D.Trace | null = null, info: { verdict?: Verdict2; eikFail: number; perimeter: number } = { eikFail: 0, perimeter: 0 };
+  type Verdict2 = ReturnType<typeof D.verdict>;
+  let pending = 0;
+  const schedule = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; update(); }); };
+  function labels() {
+    KEYS.forEach(syncEditor);
+    q('.sdf-kv').textContent = f2(+g('.sdf-k').value); q('.sdf-offv').textContent = f2(+g('.sdf-off').value); q('.sdf-onv').textContent = +g('.sdf-on').value ? f2(+g('.sdf-on').value) : 'off'; q('.sdf-repv').textContent = +g('.sdf-rep').value ? f2(+g('.sdf-rep').value) : 'off';
+    q('.sdf-angv').textContent = `${Math.round(+g('.sdf-ang').value)}°`;
+  }
+  function update() {
+    labels();
+    const sc = scene(), r = D.sceneSdf(sc), err = q('.sdf-err');
+    if (!r.fn) { err.textContent = r.error; err.hidden = false; return; } err.hidden = true;
+    F = r.fn; grid = D.sampleGrid(F, BOX, N); segs = D.marchingSquares(grid, BOX, N);
+    const h = (BOX[2] - BOX[0]) / N; eikN = D.gradientNorm(grid, N, h);
+    let bad = 0; for (let i = 0; i < eikN.length; i++) if (Math.abs(eikN[i] - 1) > 0.1) bad++;
+    info.eikFail = bad / eikN.length; info.perimeter = D.segLength(segs);
+    q('.sdf-fper').textContent = segs.length ? f2(info.perimeter) + ' units' : 'none in view';
+    q('.sdf-feik').innerHTML = `${(100 * info.eikFail).toFixed(info.eikFail > 0 && info.eikFail < 0.1 ? 1 : 0)}%<small>of the view, off by more than 0.1</small>`;
+    // comparison with brute-force true distance
+    truR = null; info.verdict = undefined;
+    if (g('.sdf-tru').checked) {
+      const eg = D.sampleGrid(F, EXT, 220), es = D.marchingSquares(eg, EXT, 220), M = 80, rr = new Float32Array((M + 1) * (M + 1)); let cnt = 0;
+      if (es.length) { for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const x = BOX[0] + ((BOX[2] - BOX[0]) * i) / M, y = BOX[1] + ((BOX[3] - BOX[1]) * j) / M, t = D.distToSegs(x, y, es), d = Math.abs(F(x, y)); rr[j * (M + 1) + i] = t < 0.04 ? NaN : d / t; if (t >= 0.04) cnt++; } }
+      if (es.length && cnt) { truR = rr; info.verdict = D.verdict(rr); } else { truR = null; }
+      const v = info.verdict, el = q('.sdf-ftru');
+      el.innerHTML = v ? `${v.kind === 'exact' ? 'exact' : v.kind === 'lower' ? 'lower bound' : 'too big'}<small>d ÷ true distance from ${v.min.toFixed(2)} to ${v.max.toFixed(2)}</small>` : 'no shape in view<small>nothing to compare</small>';
+      q('.sdf-verdict').textContent = !v ? 'There is no zero line in the view, so there is no true distance to compare with.' : v.kind === 'exact' ? 'The field matches the true distance to the zero line everywhere sampled: an exact signed distance field.' : v.kind === 'lower' ? `A lower bound: it is never more than ${v.max.toFixed(2)} times the true distance and falls to ${v.min.toFixed(2)} of it in places (pink). Ray marching stays safe but takes more steps.` : `It overestimates the true distance, up to ${v.max.toFixed(2)} times (pink). A ray marcher can step through the surface here.`;
+    } else { q('.sdf-ftru').innerHTML = 'not checked<small>tick the compare box</small>'; q('.sdf-verdict').textContent = ''; }
+    q('.sdf-legend').textContent = (g('.sdf-eik').checked ? 'Dark patches: |∇d| is not 1 there. ' : '') + (g('.sdf-tru').checked ? 'Pink patches: d differs from the true distance by more than 3%. ' : '') + (g('.sdf-arrows').checked ? 'Arrows point the way d grows (away from the shape); they turn red where their length is not 1.' : '');
+    doTrace(); draw();
+  }
+  function doTrace() {
+    if (!F) return; const el = q('.sdf-trace'), tb = q('.sdf-steps'); const ang = +g('.sdf-ang').value;
+    let truth: ((x: number, y: number) => number) | undefined;
+    if (g('.sdf-march').checked) {
+      const eg = D.sampleGrid(F, EXT, 160), es = D.marchingSquares(eg, EXT, 160); if (es.length) truth = (x, y) => D.distToSegs(x, y, es);
+      trace = D.sphereTrace(F, ray.x, ray.y, ang, { truth, maxSteps: 64 });
+    } else trace = null;
+    const st = g('.sdf-st'); if (trace) { st.max = String(trace.steps); if (+st.value > trace.steps || st.dataset.auto !== '0') { st.value = String(trace.steps); } }
+    q('.sdf-stv').textContent = trace ? `${st.value} of ${trace.steps}` : '';
+    if (!trace) { el.textContent = 'Ray marching is switched off.'; tb.innerHTML = ''; return; }
+    const msg: Record<string, string> = { hit: 'hit the surface', escaped: 'escaped without touching anything', max: 'ran out of steps (64) before reaching the surface', inside: 'overshot: a step landed inside the shape', 'start-inside': 'started inside the shape (negative distance)' };
+    el.textContent = `Ray ${msg[trace.status]} after ${trace.steps} step${trace.steps === 1 ? '' : 's'}, travelling ${f2(trace.travelled)} units.` + (truth ? (trace.unsafe ? ` ${trace.unsafe} step${trace.unsafe === 1 ? ' was' : 's were'} longer than the true distance to the surface: unsafe.` : ' Every step was within the true distance: safe.') : '');
+    tb.innerHTML = `<tr><th>Step</th><th>x</th><th>y</th><th>d</th></tr>` + trace.pts.slice(0, 12).map((p, i) => `<tr><td>${i}</td><td>${p[0].toFixed(3)}</td><td>${p[1].toFixed(3)}</td><td>${p[2].toFixed(3)}</td></tr>`).join('') + (trace.pts.length > 12 ? `<tr><td colspan="4">... ${trace.pts.length - 12} more</td></tr>` : '');
+  }
+  // ---------- drawing ----------
+  const hex = (s: string): [number, number, number] => { if (s[0] !== '#') return [128, 128, 128]; if (s.length === 4) s = '#' + [...s.slice(1)].map((d) => d + d).join(''); const v = parseInt(s.slice(1, 7), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  function render(ctx: CanvasRenderingContext2D, W: number, pal: Palette, extras: boolean) {
+    if (!F || !grid) return; const S = W / 3, X = (x: number) => (x - BOX[0]) * S, Y = (y: number) => (BOX[3] - y) * S, k = W / 360;
+    const bg = hex(pal.bg), dark = bg[0] < 128, outC: [number, number, number] = dark ? [86, 180, 233] : [0, 114, 178], inC: [number, number, number] = dark ? [240, 170, 60] : [213, 120, 0];
+    const bad = hex(pal.bad), ink = hex(pal.ink), pink: [number, number, number] = [204, 121, 167];
+    const img = new ImageData(N + 1, N + 1), w = N + 1, bands = g('.sdf-bands').checked, eik = g('.sdf-eik').checked, M = 80;
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const d = grid[j * w + i], base = d < 0 ? inC : outC, band = bands ? 0.5 + 0.5 * Math.cos((d * 2 * Math.PI) / 0.1) : 0.5, fade = 0.35 + 0.65 * Math.exp(-1.3 * Math.abs(d)), t = (0.18 + 0.62 * band) * fade + 0.1;
+      let r = bg[0] * (1 - t) + base[0] * t, gg = bg[1] * (1 - t) + base[1] * t, b = bg[2] * (1 - t) + base[2] * t;
+      if (eik && eikN && Math.abs(eikN[j * w + i] - 1) > 0.1) { r = r * 0.35 + ink[0] * 0.65; gg = gg * 0.35 + ink[1] * 0.65; b = b * 0.35 + ink[2] * 0.65; }
+      if (truR && extras !== undefined) { const ii = Math.min(M, Math.round((i / N) * M)), jj = Math.min(M, Math.round((j / N) * M)), rv = truR[jj * (M + 1) + ii]; if (Number.isFinite(rv) && Math.abs(rv - 1) > 0.03) { r = r * 0.3 + pink[0] * 0.7; gg = gg * 0.3 + pink[1] * 0.7; b = b * 0.3 + pink[2] * 0.7; } }
+      const o = ((N - j) * w + i) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+    }
+    const off = document.createElement('canvas'); off.width = off.height = w; off.getContext('2d')!.putImageData(img, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, W); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, -S * 3 / N / 2, -S * 3 / N / 2, W + W / N, W + W / N);
+    if (g('.sdf-contour').checked) { ctx.strokeStyle = pal.ink; ctx.lineWidth = 2.4 * k; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i < segs.length; i += 4) { ctx.moveTo(X(segs[i]), Y(segs[i + 1])); ctx.lineTo(X(segs[i + 2]), Y(segs[i + 3])); } ctx.stroke(); }
+    if (g('.sdf-arrows').checked) {
+      const n = 9, h = 1e-3; ctx.lineWidth = 1.6 * k;
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const x = BOX[0] + (3 * (i + 0.5)) / n, y = BOX[1] + (3 * (j + 0.5)) / n, gx = (F(x + h, y) - F(x - h, y)) / (2 * h), gy = (F(x, y + h) - F(x, y - h)) / (2 * h), m = Math.hypot(gx, gy);
+        if (!Number.isFinite(m) || m < 1e-9) continue; const L = (3 / n) * 0.42 * Math.min(1.6, m), ux = gx / m, uy = gy / m, ax = X(x - (ux * L) / 2), ay = Y(y - (uy * L) / 2), bx = X(x + (ux * L) / 2), by = Y(y + (uy * L) / 2);
+        ctx.strokeStyle = Math.abs(m - 1) > 0.1 ? pal.bad : pal.ink; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        const a = Math.atan2(by - ay, bx - ax), hs = 5 * k; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx - hs * Math.cos(a - 0.5), by - hs * Math.sin(a - 0.5)); ctx.lineTo(bx - hs * Math.cos(a + 0.5), by - hs * Math.sin(a + 0.5)); ctx.fill();
+      }
+    }
+    void bad;
+    if (trace && extras) {
+      const m = Math.min(trace.pts.length - 1, +g('.sdf-st').value), pts = trace.pts.slice(0, m + 1);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, W); ctx.clip();
+      ctx.lineWidth = 1.3 * k; ctx.strokeStyle = pal.accent2; pts.forEach((p, i) => { if (i < pts.length - 1 || trace!.status === 'hit' || trace!.status === 'inside') { const r = Math.abs(p[2]); if (r > 0 && r < 6) { ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), r * S, 0, 7); ctx.stroke(); } } });
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.ink; ctx.lineWidth = 2 * k; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.stroke();
+      ctx.fillStyle = pal.ink; pts.forEach((p) => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 2.6 * k, 0, 7); ctx.fill(); });
+      const last = pts[pts.length - 1]; if (m === trace.steps && (trace.status === 'hit' || trace.status === 'inside')) { ctx.fillStyle = trace.status === 'hit' ? pal.good : pal.bad; ctx.beginPath(); ctx.arc(X(last[0]), Y(last[1]), 5 * k, 0, 7); ctx.fill(); }
+      ctx.restore();
+    }
+    if (extras) { ctx.fillStyle = pal.good; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2 * k; ctx.beginPath(); ctx.arc(X(ray.x), Y(ray.y), 6 * k, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  function draw() { render(cv.getContext('2d')!, 720, pagePalette(), true); }
+  // ---------- events ----------
+  root.addEventListener('input', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('sdf-ex') || t.classList.contains('sdf-file')) return; if (t.classList.contains('sdf-st')) { t.dataset.auto = '0'; labelsOnly(); draw(); return; } if (t.classList.contains('sdf-ang')) g('.sdf-st').dataset.auto = '1'; schedule(); });
+  root.addEventListener('change', (e) => { const t = e.target as HTMLElement; if (t.classList.contains('sdf-ex')) return; schedule(); });
+  function labelsOnly() { if (trace) q('.sdf-stv').textContent = `${g('.sdf-st').value} of ${trace.steps}`; }
+  let drag = false;
+  const place = (e: PointerEvent) => { const b = cv.getBoundingClientRect(); ray = { x: BOX[0] + ((e.clientX - b.left) / b.width) * 3, y: BOX[3] - ((e.clientY - b.top) / b.height) * 3 }; ray.x = Math.round(ray.x * 100) / 100; ray.y = Math.round(ray.y * 100) / 100; g('.sdf-st').dataset.auto = '1'; schedule(); };
+  cv.addEventListener('pointerdown', (e) => { drag = true; cv.setPointerCapture(e.pointerId); place(e); });
+  cv.addEventListener('pointermove', (e) => { if (drag) place(e); });
+  cv.addEventListener('pointerup', () => { drag = false; }); cv.addEventListener('pointercancel', () => { drag = false; });
+  q('.sdf-aim').addEventListener('click', () => { const a = shapeFromDom('A'); g('.sdf-ang').value = String(Math.round((Math.atan2(a.y - ray.y, a.x - ray.x) * 180) / Math.PI)); schedule(); });
+  q('.sdf-png').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = 900; c.height = 980; const x = c.getContext('2d')!, pal = pagePalette(); x.fillStyle = pal.bg; x.fillRect(0, 0, 900, 980);
+    const t = document.createElement('canvas'); t.width = t.height = 900; render(t.getContext('2d')!, 900, pal, true); x.drawImage(t, 0, 80);
+    x.fillStyle = pal.ink; x.font = 'bold 26px system-ui, sans-serif'; x.fillText('Signed distance field', 16, 38); x.fillStyle = pal.muted; x.font = '16px system-ui, sans-serif';
+    x.fillText(`${D.SHAPES[scene().A.kind].name}${scene().B ? ' and ' + D.SHAPES[scene().B!.kind].name.toLowerCase() : ''}, zero line ${f2(info.perimeter)} long`, 16, 66); x.fillText('fibub.com', 790, 66);
+    c.toBlob((b) => { if (b) save(b, 'signed-distance-field.png', 'image/png'); });
+  });
+  // ---------- examples ----------
+  type Pre = { A: Partial<D.Shape>; Ak?: D.ShapeKind; B?: (Partial<D.Shape> & { kind: D.ShapeKind }) | null; op?: D.Op; k?: number; off?: number; onion?: number; rep?: number; fix?: boolean; show?: string[]; ray?: [number, number, number] };
+  function apply(p: Pre) {
+    const setShape = (key: 'A' | 'B', s: (Partial<D.Shape> & { kind?: D.ShapeKind }) | null) => {
+      if (key === 'B') E('B', 'on').checked = !!s; const sh = { ...D.defaultShape(s?.kind ?? 'circle', 0, 0), ...(s || {}) };
+      (E(key, 'kind') as unknown as HTMLSelectElement).value = sh.kind; syncEditor(key);
+      (['x', 'y', 'rot', 'p1', 'p2', 'p3', 'sx', 'sy'] as const).forEach((n) => { E(key, n).value = String(sh[n]); }); E(key, 'f').value = sh.f;
+    };
+    setShape('A', p.A as Partial<D.Shape> & { kind: D.ShapeKind }); setShape('B', p.B ?? null);
+    g('.sdf-op').value = p.op ?? 'union'; g('.sdf-k').value = String(p.k ?? 0.3); g('.sdf-off').value = String(p.off ?? 0); g('.sdf-on').value = String(p.onion ?? 0); g('.sdf-rep').value = String(p.rep ?? 0); g('.sdf-fix').checked = !!p.fix;
+    const sh = new Set(p.show ?? ['bands', 'contour', 'march']);
+    (['bands', 'contour', 'arrows', 'eik', 'tru', 'march'] as const).forEach((n) => { g('.sdf-' + n).checked = sh.has(n); });
+    const r = p.ray ?? [-1.3, 0.9, -35]; ray = { x: r[0], y: r[1] }; g('.sdf-ang').value = String(r[2]); g('.sdf-st').dataset.auto = '1'; update();
+  }
+  const EX: { name: string; note: string; p: Pre }[] = [
+    { name: 'Circle: distance bands and a ray', note: 'd = distance to the centre minus the radius: negative inside, zero on the circle. The ray starts at the green dot and each circle is a safe step. Drag the dot to try other starts.', p: { A: { kind: 'circle', p1: 0.6 }, ray: [-1.4, 0.8, -25] } },
+    { name: 'Rounded box with a circle: union', note: 'Union is min(a, b). Outside the shapes it is the exact distance. Tick "compare with true distance": inside the overlap it is only a lower bound.', p: { A: { kind: 'rbox', x: -0.35, p1: 0.6, p2: 0.4, p3: 0.2 }, B: { kind: 'circle', x: 0.5, y: 0.2, p1: 0.45 }, op: 'union', show: ['bands', 'contour', 'tru', 'march'], ray: [-1.4, 1.1, -30] } },
+    { name: 'Smooth min: two blobs merge (k slider)', note: 'smooth min bends the field so the blobs melt together. It is not a true distance: |∇d| drops below 1 in the blend (dark patch), but it is still a good shape. Slide k.', p: { A: { kind: 'circle', x: -0.45, y: -0.1, p1: 0.45 }, B: { kind: 'circle', x: 0.45, y: 0.15, p1: 0.4 }, op: 'smooth', k: 0.5, show: ['bands', 'contour', 'eik', 'march'], ray: [-1.4, 1.1, -30] } },
+    { name: 'Star with onion layers', note: 'Onion turns the filled star into a shell of thickness 0.06: |d| - t. Because the star corners are exact, the shell keeps even thickness.', p: { A: { kind: 'star', p1: 0.9, p2: 0.45, p3: 5 }, onion: 0.06, ray: [-1.4, 0.2, 0] } },
+    { name: 'Hexagon with offset: rounded corners', note: 'Offset subtracts a number from d. Positive grows the shape and rounds its corners: the zero line is now at distance 0.2 from the hexagon.', p: { A: { kind: 'polygon', p1: 0.6, p2: 6 }, off: 0.2, ray: [1.3, 1.1, -135] } },
+    { name: 'Triangle: exact polygon distance', note: 'The polygon formula tracks the nearest edge or corner, so rays stop cleanly. Watch the circles shrink as the ray nears the surface: that is why ray marching slows near a grazing edge.', p: { A: { kind: 'triangle', p1: 0.8, p2: 1.2 }, ray: [-1.4, -1, 25] } },
+    { name: 'Repeat: a lattice of circles', note: 'Folding space with x - c * round(x / c) copies a shape for free. Exact while each shape fits inside its own cell.', p: { A: { kind: 'circle', p1: 0.25 }, rep: 0.8, ray: [-1.4, 0.4, 0] } },
+    { name: 'Typed formula: x^4 + y^4 = 0.3', note: 'A typed curve f = 0 gets the estimate f / |∇f|, which is right only close to the curve. Tick the compare box: it drifts away from the true distance farther out.', p: { A: { kind: 'formula', f: 'x^4 + y^4 - 0.3' }, show: ['bands', 'contour', 'tru', 'march'], ray: [-1.4, 0.9, -30] } },
+    { name: 'Broken: intersection gives a bound, not a distance', note: 'Intersection is max(a, b). Near the two corners of the lens both distances are positive, and the real distance is hypot(a, b), bigger than max. Pink shows where it is off; |∇d| is still 1, so the slope check cannot see it.', p: { A: { kind: 'circle', x: -0.5, p1: 0.9 }, B: { kind: 'circle', x: 0.5, p1: 0.9 }, op: 'intersect', show: ['bands', 'contour', 'tru', 'march'], ray: [0, 1.4, -90] } },
+    { name: 'Broken: subtraction is also only a bound', note: 'A minus B is max(a, -b). Next to the cut-out the field is smaller than the true distance (pink): safe for ray marching but slow, and wrong for outlines or glow.', p: { A: { kind: 'box', p1: 0.8, p2: 0.6 }, B: { kind: 'circle', x: 0.45, y: 0.3, p1: 0.45 }, op: 'subtract', show: ['bands', 'contour', 'tru', 'march'], ray: [-1.4, 1.2, -25] } },
+    { name: 'Broken: stretch a circle without correcting', note: 'The circle is squashed to 40% height but d is not scaled. Tick "Check |∇d| = 1": it is wrong everywhere off the axes, and a ray coming from above takes steps that are too long (here the ray leaps over the ellipse and escapes).', p: { A: { kind: 'circle', p1: 0.5, sy: 0.4 }, show: ['bands', 'contour', 'eik', 'tru', 'march'], ray: [0.15, 1.3, -90] } },
+    { name: 'Same stretch with the safe factor', note: 'Multiplying by the smaller stretch (0.4) makes the field a lower bound again: no overshoot, but more steps. This is the usual fix; an exact distance to an ellipse needs a harder formula.', p: { A: { kind: 'circle', p1: 0.5, sy: 0.4 }, fix: true, show: ['bands', 'contour', 'tru', 'march'], ray: [0.15, 1.3, -90] } },
+    { name: 'Broken: repeat with a shape bigger than its cell', note: 'Circles of radius 0.55 repeated every 0.8 overlap, but each cell only sees its own copy, so the field is cut off at the cell borders and rays can poke through the seams.', p: { A: { kind: 'circle', p1: 0.55 }, rep: 0.8, show: ['bands', 'contour', 'tru', 'march'], ray: [-1.4, 0.4, 0] } },
+  ];
+  const sel = q<HTMLSelectElement>('.sdf-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.sdf-exnote').textContent = e.note; apply(e.p); });
+  q('.sdf-exnote').textContent = EX[0].note; apply(EX[0].p);
+  new MutationObserver(() => draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  (window as any).__sdf = { get info() { return info; }, get trace() { return trace; }, get segs() { return segs.length; }, get scene() { return scene(); } };
+</script>

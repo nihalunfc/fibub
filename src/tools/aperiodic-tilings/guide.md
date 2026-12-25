@@ -13,7 +13,7 @@ order: 3440
 icon: star
 works: offline
 updated: 2026-12-07
-related: [poincare-disk, fourier-visualiser, exotic-algebra, number-patterns, equation-atlas, four-d-viewer, continued-fractions, wallpaper-symmetry]
+related: [poincare-disk, fourier-visualiser, exotic-algebra, number-patterns, equation-atlas, four-d-viewer, continued-fractions, wallpaper-symmetry, polyominoes]
 sources:
   - "Penrose tilings by the multigrid (pentagrid) method: N. G. de Bruijn (1981), Algebraic theory of Penrose's non-periodic tilings of the plane, Indagationes Mathematicae 84. Inflation of Robinson triangles: R. Penrose and R. M. Robinson; Ammann-Beenker tiling: R. Ammann, F. P. M. Beenker (1982) Algebraic theory of non-periodic tilings of the plane by two simple building blocks."
   - "The hat: D. Smith, J. S. Myers, C. S. Kaplan and C. Goodman-Strauss (2023), An aperiodic monotile, arXiv:2303.10798 (a 13-sided polykite of 8 kites). The patches on this page are found by a computer search of the kite grid, not copied from the paper."

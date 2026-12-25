@@ -1,0 +1,330 @@
+---
+// #T2058 Swarm intelligence: particle swarm optimisation on 2D test functions, and ant colony optimisation (double bridge, graph shortest path).
+import '../../styles/astro.css';
+---
+<div class="tool-ui ax si">
+  <div class="ax-card">
+    <label>Ready-made example <select class="si-ex" aria-label="Ready-made example"></select></label>
+    <p class="ax-help si-exnote"></p>
+    <div class="ax-seg si-modes" style="margin-top:10px">
+      <button type="button" data-m="pso" aria-pressed="true">Particles</button><button type="button" data-m="bridge" aria-pressed="false">Double bridge</button><button type="button" data-m="graph" aria-pressed="false">Ants on a graph</button>
+    </div>
+  </div>
+
+  <div class="si-p" data-p="pso">
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Function <select class="si-fn"></select></label>
+        <label>Particles (2 to 200) <input class="si-n" type="number" min="2" max="200" step="1" value="30" inputmode="numeric" /></label>
+        <label>Inertia w (0 to 2) <input class="si-w" type="number" min="0" max="2" step="any" value="0.72" inputmode="decimal" /></label>
+        <label>Pull to own best c1 (0 to 4) <input class="si-k1" type="number" min="0" max="4" step="any" value="1.49" inputmode="decimal" /></label>
+        <label>Pull to swarm best c2 (0 to 4) <input class="si-k2" type="number" min="0" max="4" step="any" value="1.49" inputmode="decimal" /></label>
+        <label>Iterations (1 to 500) <input class="si-it" type="number" min="1" max="500" step="1" value="100" inputmode="numeric" /></label>
+        <label>Speed limit (share of box, 0 = none) <input class="si-vm" type="number" min="0" max="1" step="any" value="0" inputmode="decimal" /></label>
+        <label>Box from <input class="si-lo" type="number" step="any" value="-5" inputmode="decimal" /></label>
+        <label>Box to <input class="si-hi" type="number" step="any" value="5" inputmode="decimal" /></label>
+      </div>
+      <input class="si-ws" type="range" min="0" max="2" step="0.01" value="0.72" aria-label="Inertia" style="width:100%;margin-top:8px" />
+      <label class="si-fl" hidden style="margin-top:8px"><span>f(x, y) =</span> <input class="si-f" spellcheck="false" autocapitalize="off" autocomplete="off" value="(x^2 + y - 11)^2 + (x + y^2 - 7)^2" /></label>
+      <p class="ax-err si-err" hidden></p>
+      <p class="ax-help"><b>w</b> is how much of its old velocity a particle keeps. <b>c1</b> pulls it back to the best place it has found itself, <b>c2</b> to the best place the whole swarm has found. The minimum of the function is what the swarm is looking for.</p>
+      <p class="si-stab" aria-live="polite"></p>
+    </div>
+    <div class="ax-card">
+      <canvas class="si-c1" width="640" height="640" role="img" aria-label="Map of the function with the swarm of particles"></canvas>
+      <p class="ax-help">Dark is low, light is high. Orange dots: particles with their velocity. Blue dots: each particle's own best. Yellow star: the swarm's best.</p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small si-play">Play</button><button type="button" class="btn secondary small si-step">One step</button><button type="button" class="btn secondary small si-new">New swarm</button></div>
+      <input class="si-t" type="range" min="0" max="100" step="1" value="0" aria-label="Iteration shown" style="width:100%;margin-top:8px" />
+      <dl class="ax-facts si-facts" style="margin-top:12px"></dl>
+      <canvas class="si-c2" width="720" height="420" role="img" aria-label="Best value found against iteration, swarm and random search" style="margin-top:12px"></canvas>
+      <canvas class="si-c3" width="720" height="420" role="img" aria-label="Size of the swarm against iteration" style="margin-top:12px"></canvas>
+      <p class="si-msg" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small si-many">Run 100 swarms</button></div>
+      <p class="si-many-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary si-png1">PNG of the map</button><button type="button" class="btn secondary si-png2">PNG of the chart</button><button type="button" class="btn secondary si-csv1">CSV</button></div>
+    </div>
+  </div>
+
+  <div class="si-p" data-p="bridge" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Ants (10 to 5000) <input class="si-ba" type="number" min="10" max="5000" step="1" value="300" inputmode="numeric" /></label>
+        <label>Long branch is how many times the short one (1 to 10) <input class="si-br" type="number" min="1" max="10" step="any" value="2" inputmode="decimal" /></label>
+        <label>Pull of the pheromone, alpha (0 to 6) <input class="si-bal" type="number" min="0" max="6" step="any" value="2" inputmode="decimal" /></label>
+        <label>Pull of shortness, beta (0 to 10) <input class="si-bbe" type="number" min="0" max="10" step="any" value="0" inputmode="decimal" /></label>
+        <label>Evaporation per step, rho (0 to 1) <input class="si-brho" type="number" min="0" max="1" step="any" value="0.02" inputmode="decimal" /></label>
+        <label>Head start on the long branch (0 to 1000) <input class="si-bh" type="number" min="0" max="1000" step="any" value="0" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-err si-berr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small si-bgo">New colony</button></div>
+      <p class="ax-help">One ant leaves the nest every step and picks a branch with chance proportional to (pheromone + 10)^alpha divided by length^beta. When it arrives it lays pheromone of 1 / length. The short branch gets its pheromone back sooner, so it wins. Beta lets ants see the length directly; leave it at 0 to see the shortcut found by pheromone alone.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="si-c4" width="720" height="360" role="img" aria-label="Nest, food and two branches; line width shows pheromone"></canvas>
+      <input class="si-bt" type="range" min="0" max="100" step="1" value="100" aria-label="Time shown" style="width:100%;margin-top:8px" />
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small si-bplay">Play</button></div>
+      <p class="ax-help">Line width is the pheromone on each branch. The straight branch is the short one. Dots are ants on their way.</p>
+      <canvas class="si-c5" width="720" height="420" role="img" aria-label="Share of ants on the short branch over time" style="margin-top:12px"></canvas>
+      <canvas class="si-c6" width="720" height="420" role="img" aria-label="Histogram of the share on the short branch over 200 colonies" style="margin-top:12px"></canvas>
+      <dl class="ax-facts si-bfacts" style="margin-top:12px"></dl>
+      <p class="si-bmsg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary si-png4">PNG of the bridge</button><button type="button" class="btn secondary si-png5">PNG of the chart</button><button type="button" class="btn secondary si-csv4">CSV</button></div>
+    </div>
+  </div>
+
+  <div class="si-p" data-p="graph" hidden>
+    <div class="ax-card">
+      <div class="ax-grid">
+        <label>Nodes (8 to 40) <input class="si-gn" type="number" min="8" max="40" step="1" value="24" inputmode="numeric" /></label>
+        <label>Graph number (1 to 999) <input class="si-gs" type="number" min="1" max="999" step="1" value="5" inputmode="numeric" /></label>
+        <label>Ants per round (1 to 200) <input class="si-ga" type="number" min="1" max="200" step="1" value="20" inputmode="numeric" /></label>
+        <label>Rounds (1 to 500) <input class="si-gr" type="number" min="1" max="500" step="1" value="100" inputmode="numeric" /></label>
+        <label>Pheromone pull, alpha (0 to 6) <input class="si-gal" type="number" min="0" max="6" step="any" value="1" inputmode="decimal" /></label>
+        <label>Shortness pull, beta (0 to 10) <input class="si-gbe" type="number" min="0" max="10" step="any" value="1" inputmode="decimal" /></label>
+        <label>Evaporation, rho (0 to 1) <input class="si-grho" type="number" min="0" max="1" step="any" value="0.1" inputmode="decimal" /></label>
+      </div>
+      <p class="ax-err si-gerr" hidden></p>
+      <div class="ax-row" style="margin-top:8px"><button type="button" class="btn small si-ggo">Run colony</button><button type="button" class="btn secondary small si-gnew">New graph</button></div>
+      <p class="ax-help">Ants walk from the green node on the left to the red node on the right, never revisiting a node. After each round all trails fade by rho and every ant that arrived adds 1 / (its path length) to the edges it used. A thicker line means more pheromone.</p>
+    </div>
+    <div class="ax-card">
+      <canvas class="si-c7" width="640" height="460" role="img" aria-label="Graph with pheromone drawn as line width and the best path highlighted"></canvas>
+      <input class="si-gt" type="range" min="1" max="100" step="1" value="100" aria-label="Round shown" style="width:100%;margin-top:8px" />
+      <p class="ax-help">Blue lines: pheromone. Black: the shortest path (found by Dijkstra's algorithm). Orange: the best path the ants have found so far.</p>
+      <canvas class="si-c8" width="720" height="420" role="img" aria-label="Path length against round" style="margin-top:12px"></canvas>
+      <dl class="ax-facts si-gfacts" style="margin-top:12px"></dl>
+      <p class="si-gmsg" aria-live="polite"></p>
+      <div class="ax-row"><button type="button" class="btn small si-gmany">Run 50 colonies</button></div>
+      <p class="si-gmany-msg" aria-live="polite"></p>
+      <div class="dl"><span class="dl-l">Download</span><button type="button" class="btn secondary si-png7">PNG of the graph</button><button type="button" class="btn secondary si-png8">PNG of the chart</button><button type="button" class="btn secondary si-csv7">CSV</button></div>
+    </div>
+  </div>
+</div>
+
+<style is:inline>
+  .si canvas { display: block; width: 100%; max-width: 640px; height: auto; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .si-c1 { aspect-ratio: 1 / 1; }
+  .si-c2, .si-c3, .si-c5, .si-c6, .si-c8 { aspect-ratio: 720 / 420; }
+  .si-c4 { aspect-ratio: 720 / 360; }
+  .si-c7 { aspect-ratio: 640 / 460; }
+  .si-msg, .si-many-msg, .si-bmsg, .si-gmsg, .si-gmany-msg, .si-stab { margin: 10px 0 0; overflow-wrap: anywhere; }
+  .si .ax-seg button { min-height: 40px; }
+  .si-modes { flex-wrap: wrap; }
+  .si-facts dd, .si-bfacts dd, .si-gfacts dd { overflow-wrap: anywhere; }
+  .si-fl { display: flex; gap: 8px; align-items: center; }
+  .si-fl input { flex: 1; min-width: 0; }
+  .si-p[hidden] { display: none; }
+</style>
+
+<script>
+  import * as S from '../../lib/sci/swarm-intelligence';
+  import { parse, compile, variables } from '../../lib/sci/expr';
+  import { pagePalette, save, LIGHT, type Palette } from '../../lib/report';
+
+  const root = document.querySelector('.si') as HTMLElement;
+  const q = <E extends HTMLElement = HTMLElement>(s: string) => root.querySelector(s) as E;
+  const inp = (s: string) => q<HTMLInputElement>(s);
+  const num = (s: string) => Number(inp(s).value);
+  const fmt = (n: number) => n.toLocaleString('en');
+  const sig = (x: number, d = 4) => (Number.isFinite(x) ? (Math.abs(x) < 1e-3 && x !== 0 ? x.toExponential(2) : Number(x.toPrecision(d)).toString()) : 'n/a');
+  const RED = '#d55e00', BLUE = '#0072b2', GREEN = '#009e73', YEL = '#e8c500';
+  const facts = (el: HTMLElement, rows: string[][]) => { el.innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+  const show = (el: HTMLElement, msg: string | null) => { if (msg) { el.textContent = msg; el.hidden = false; } else el.hidden = true; };
+  const vir = (t: number) => { const s = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]], x = Math.max(0, Math.min(1, t)) * 4, i = Math.min(3, Math.floor(x)), f = x - i; return s[i].map((v, k) => Math.round(v + (s[i + 1][k] - v) * f)); };
+  let seed = 1; const rand = () => S.rng(seed++ * 7919 + 29);
+
+  type Ser = { x?: ArrayLike<number>; y: ArrayLike<number>; col: string; w?: number; dash?: boolean };
+  function chart(c: HTMLCanvasElement, ser: Ser[], o: { xl: string; yl: string; x1: number; y0: number; y1: number; title?: string; legend?: [string, string][]; bars?: number[]; barCol?: string; vline?: number }, pal: Palette) {
+    const W = c.width, H = c.height, g = c.getContext('2d')!; g.fillStyle = pal.bg; g.fillRect(0, 0, W, H);
+    const L = 74, R = 16, T = o.title ? 40 : 16, B = 62, pw = W - L - R, ph = H - T - B, X = (v: number) => L + (v / o.x1) * pw, Y = (v: number) => T + ph - ((v - o.y0) / (o.y1 - o.y0 || 1)) * ph;
+    g.font = '22px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const tk = (a: number, b: number) => { const raw = (b - a) / 5 || 1, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map((m) => m * p).find((v) => v >= raw)!, out: number[] = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(Number(v.toPrecision(10))); return out; };
+    g.strokeStyle = pal.grid; g.fillStyle = pal.muted; g.lineWidth = 1; g.textAlign = 'right';
+    for (const v of tk(o.y0, o.y1)) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.fillText(String(Number(v.toPrecision(3))), L - 8, Y(v)); }
+    g.textAlign = 'center'; for (const v of tk(0, o.x1)) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(String(Number(v.toPrecision(3))), X(v), T + ph + 20); }
+    g.strokeStyle = pal.ink; g.lineWidth = 1.5; g.strokeRect(L, T, pw, ph);
+    g.fillStyle = pal.ink; g.fillText(o.xl, L + pw / 2, H - 26); g.save(); g.translate(18, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.yl, 0, 0); g.restore();
+    if (o.title) { g.textAlign = 'left'; g.font = 'bold 22px system-ui, sans-serif'; g.fillText(o.title, L, 18); g.font = '22px system-ui, sans-serif'; }
+    g.save(); g.beginPath(); g.rect(L - 4, T - 4, pw + 8, ph + 8); g.clip();
+    if (o.bars) { const nb = o.bars.length; g.fillStyle = o.barCol || BLUE; g.globalAlpha = 0.8; o.bars.forEach((v, i) => { const a = X((i / nb) * o.x1), b = X(((i + 1) / nb) * o.x1); g.fillRect(a + 1, Y(v), Math.max(1, b - a - 2), Y(o.y0) - Y(v)); }); g.globalAlpha = 1; }
+    if (o.vline !== undefined) { g.strokeStyle = pal.muted; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(X(o.vline), T); g.lineTo(X(o.vline), T + ph); g.stroke(); }
+    for (const s of ser) { g.strokeStyle = s.col; g.lineWidth = s.w ?? 2.5; g.setLineDash(s.dash ? [10, 8] : []); g.beginPath(); let pen = false; const m = s.y.length; for (let i = 0; i < m; i++) { const yv = s.y[i]; if (!Number.isFinite(yv)) { pen = false; continue; } const px = X(s.x ? s.x[i] : i), py = Y(yv); if (pen) g.lineTo(px, py); else g.moveTo(px, py); pen = true; } g.stroke(); }
+    g.setLineDash([]); g.restore();
+    if (o.legend) { g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; let ly = T + 18; for (const [col, t] of o.legend) { g.fillStyle = col; g.fillRect(L + 12, ly - 5, 22, 10); g.fillStyle = pal.ink; g.fillText(t, L + 42, ly); ly += 26; } }
+  }
+  function pngOut(draw: (c: HTMLCanvasElement) => void, w: number, h: number, title: string, file: string) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h + 60; const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, w, h + 60);
+    const t = document.createElement('canvas'); t.width = w; t.height = h; draw(t); x.drawImage(t, 0, 60);
+    x.fillStyle = '#0a0a0a'; x.font = 'bold 24px system-ui, sans-serif'; x.fillText(title, 16, 38); x.fillStyle = '#5c5c5c'; x.font = '16px system-ui, sans-serif'; x.fillText('fibub.com', w - 100, 40);
+    c.toBlob((b) => { if (b) save(b, file, 'image/png'); });
+  }
+  const csv = (rows: (string | number)[][], file: string) => save(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }), file, 'text/csv');
+
+  // ---------- particle swarm ----------
+  type Fx = { id: string; name: string; f: (x: number, y: number) => number; min: number | null };
+  let fx: Fx = S.FUNCS[0], run: S.PsoRun | null = null, rs: number[] = [], tShow = 0, timer = 0, bg: HTMLCanvasElement | null = null, opts: S.PsoOpts | null = null, hasOwn = false;
+  const fsel = q<HTMLSelectElement>('.si-fn'); S.FUNCS.forEach((f) => fsel.add(new Option(f.name, f.id))); fsel.add(new Option('Your own f(x, y)', 'own'));
+  function readF(): string | null {
+    if (fsel.value !== 'own') { const f = S.FUNCS.find((x) => x.id === fsel.value)!; fx = { id: f.id, name: f.name, f: f.f, min: f.min }; return null; }
+    try { const nd = parse(inp('.si-f').value), vs = variables(nd), bad = vs.filter((v) => v !== 'x' && v !== 'y'); if (bad.length) return `Use only x and y (found ${bad[0]}).`; if (!vs.length) return 'The formula needs x or y in it.'; const fn = compile(nd, ['x', 'y']); const t = fn([0.3, 0.7]); if (typeof t !== 'number') return 'Could not read that formula.'; fx = { id: 'own', name: 'your formula', f: (x, y) => fn([x, y]), min: null }; return null; } catch (e) { return e instanceof Error ? e.message : 'Could not read that formula.'; }
+  }
+  function readOpts(): S.PsoOpts | string { const o = { n: num('.si-n'), w: num('.si-w'), c1: num('.si-k1'), c2: num('.si-k2'), iters: num('.si-it'), lo: num('.si-lo'), hi: num('.si-hi'), vmax: num('.si-vm') }; return S.checkPso(o) ?? o; }
+  function buildBg(lo: number, hi: number) {
+    const N = 110, c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d')!, img = g.createImageData(N, N), vals = new Float64Array(N * N); let mn = Infinity, mx = -Infinity;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = fx.f(lo + ((i + 0.5) / N) * (hi - lo), hi - ((j + 0.5) / N) * (hi - lo)); vals[j * N + i] = v; if (Number.isFinite(v)) { if (v < mn) mn = v; if (v > mx) mx = v; } }
+    const span = Math.log1p(mx - mn) || 1;
+    for (let k = 0; k < N * N; k++) { const v = vals[k], p = k * 4; if (!Number.isFinite(v)) { img.data[p] = img.data[p + 1] = img.data[p + 2] = 128; img.data[p + 3] = 255; continue; } const [r, gg, b] = vir(Math.log1p(v - mn) / span); img.data[p] = r; img.data[p + 1] = gg; img.data[p + 2] = b; img.data[p + 3] = 255; }
+    g.putImageData(img, 0, 0); bg = c;
+  }
+  function drawMap(c: HTMLCanvasElement) {
+    if (!run || !opts || !bg) return; const g = c.getContext('2d')!, W = c.width, { lo, hi } = opts, X = (x: number) => ((x - lo) / (hi - lo)) * W, Y = (y: number) => W - ((y - lo) / (hi - lo)) * W;
+    g.imageSmoothingEnabled = true; g.drawImage(bg, 0, 0, W, W); const fr = run.frames[tShow], n = run.n; let out = 0;
+    g.lineWidth = 2; for (let i = 0; i < n; i++) { const x = fr[6 * i], y = fr[6 * i + 1], vx = fr[6 * i + 2], vy = fr[6 * i + 3]; if (x < lo || x > hi || y < lo || y > hi) out++; g.strokeStyle = 'rgba(255,255,255,0.8)'; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + vx), Y(y + vy)); g.stroke(); }
+    for (let i = 0; i < n; i++) { g.fillStyle = BLUE; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(fr[6 * i + 4]), Y(fr[6 * i + 5]), 4, 0, 7); g.fill(); g.stroke(); }
+    for (let i = 0; i < n; i++) { g.fillStyle = RED; g.strokeStyle = '#000'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(fr[6 * i]), Y(fr[6 * i + 1]), 6, 0, 7); g.fill(); g.stroke(); }
+    const sx = X(run.gx[tShow]), sy = Y(run.gy[tShow]); g.fillStyle = YEL; g.strokeStyle = '#000'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 6 : 14, a = (k * Math.PI) / 5 - Math.PI / 2; g.lineTo(sx + r * Math.cos(a), sy + r * Math.sin(a)); } g.closePath(); g.fill(); g.stroke();
+    (c as any).__out = out;
+  }
+  const lg = (v: number, mn: number) => Math.log10(Math.max(v - mn, 1e-16));
+  function drawCharts(c2: HTMLCanvasElement, c3: HTMLCanvasElement, pal: Palette) {
+    if (!run || !opts) return; const mn = fx.min, logy = mn !== null, n = run.best.length - 1, f = (v: number) => (logy ? lg(v, mn!) : v);
+    const sw = run.best.map(f), rd = rs.map(f), all = [...sw, ...rd].filter(Number.isFinite), y0 = Math.floor(Math.min(...all, logy ? -1 : 0)), y1 = Math.ceil(Math.max(...all, y0 + 1));
+    chart(c2, [{ y: rd, col: pal.muted, w: 2.5, dash: true }, { y: sw, col: BLUE, w: 3 }], { xl: 'iteration', yl: logy ? 'log10 (best value found)' : 'best value found', x1: n, y0, y1, title: logy ? 'Best value above the minimum (lower is better)' : 'Best value found (lower is better)', vline: tShow, legend: [[BLUE, 'swarm'], [pal.muted, 'random search, same evaluations']] }, pal);
+    const sp = run.spread.map((v) => Math.log10(Math.max(v, 1e-16))), a = Math.floor(Math.min(...sp.filter(Number.isFinite), 0)), b = Math.ceil(Math.max(...sp.filter(Number.isFinite), 1));
+    chart(c3, [{ y: sp, col: RED, w: 3 }], { xl: 'iteration', yl: 'log10 (swarm spread)', x1: n, y0: a, y1: b, title: 'How spread out the particles are', vline: tShow }, pal);
+  }
+  function infoPso() {
+    if (!run || !opts) return; const t = tShow, b = run.best[t], gx = run.gx[t], gy = run.gy[t], out = (q<HTMLCanvasElement>('.si-c1') as any).__out ?? 0;
+    facts(q('.si-facts'), [['Iteration', `${t} of ${run.best.length - 1}`], ['Best value found', sig(b, 6)], ['At', `x = ${sig(gx, 5)}, y = ${sig(gy, 5)}`], ['Function evaluations so far', fmt(run.n * (t + 1))], ['Known minimum', fx.min === null ? 'not known for your formula' : `${fx.min}${fx.id === 'himmelblau' ? ' (four places)' : ''}`], ['Particles outside the box', String(out)]]);
+  }
+  function stability() {
+    const o = opts!, lim = S.stableLimit(o.w), st = S.isStable(o.w, o.c1, o.c2);
+    q('.si-stab').textContent = st ? `Stable settings: w is under 1 and c1 + c2 = ${sig(o.c1 + o.c2, 3)} is under the limit ${sig(lim, 3)} for this w (Poli, 2009), so the swarm contracts.` : o.w >= 1 ? `Unstable: with w = ${sig(o.w, 3)} (1 or more) particles keep their speed or speed up, so the swarm spreads out and flies off the box.` : `Possibly unstable: c1 + c2 = ${sig(o.c1 + o.c2, 3)} is over the limit ${sig(lim, 3)} for w = ${sig(o.w, 3)}, so the swarm's spread may grow.`;
+  }
+  function pso(newSeed = false) {
+    const err = q('.si-err'); const e1 = readF(); if (e1) { show(err, e1); return; } const o = readOpts(); if (typeof o === 'string') { show(err, o); return; }
+    show(err, null); if (newSeed) seed++; opts = o; stopPso(); run = S.runPSO(fx.f, o, rand());
+    if (!Number.isFinite(run.best[0]) && !run.best.some(Number.isFinite)) { show(err, 'The formula gives no usable number inside the box. Try another box or formula.'); run = null; return; }
+    rs = S.randomSearchCurve(fx.f, o, 15, rand()); tShow = 0; (q('.si-t') as HTMLInputElement).max = String(o.iters); inp('.si-t').value = '0'; buildBg(o.lo, o.hi); stability(); redrawPso();
+    const fin = run.best.at(-1)!, m = fx.min ?? 0, good = fx.min !== null && fin - m < 1e-3;
+    q('.si-msg').textContent = fx.min === null ? `After ${o.iters} iterations the best value found is ${sig(fin, 5)}. For a formula with no known minimum, try several swarms to see whether they agree.` : good ? `The swarm found a point within 0.001 of the minimum. Random search with the same ${fmt(run.evals)} evaluations reached ${sig(rs.at(-1)!, 3)}.` : `The swarm stopped at ${sig(fin, 4)}, not at the minimum ${fx.min}: it settled on a local minimum or ran out of iterations. Press "New swarm" a few times, or run 100 swarms to see how often this happens.`;
+  }
+  function redrawPso() { drawMap(q('.si-c1')); drawCharts(q('.si-c2'), q('.si-c3'), pagePalette()); infoPso(); }
+  function stopPso() { if (timer) { clearInterval(timer); timer = 0; } q('.si-play').textContent = 'Play'; }
+  const setT = (t: number) => { tShow = Math.max(0, Math.min(run!.best.length - 1, t)); inp('.si-t').value = String(tShow); redrawPso(); };
+  q('.si-play').addEventListener('click', () => { if (timer) { stopPso(); return; } if (!run) { pso(); if (!run) return; } if (tShow >= run.best.length - 1) setT(0); q('.si-play').textContent = 'Pause'; timer = window.setInterval(() => { if (!run || tShow >= run.best.length - 1) { stopPso(); return; } setT(tShow + 1); }, 90); });
+  q('.si-step').addEventListener('click', () => { if (!run) pso(); if (run) { stopPso(); setT(tShow + 1); } });
+  q('.si-new').addEventListener('click', () => pso(true)); inp('.si-t').addEventListener('input', () => { stopPso(); if (run) setT(Number(inp('.si-t').value)); });
+  const sync = (s: string, o: string) => inp(s).addEventListener('input', () => { inp(o).value = inp(s).value; });
+  inp('.si-ws').addEventListener('input', () => { inp('.si-w').value = inp('.si-ws').value; pso(); });
+  ['.si-n', '.si-w', '.si-k1', '.si-k2', '.si-it', '.si-vm', '.si-lo', '.si-hi', '.si-f'].forEach((s) => inp(s).addEventListener('change', () => { inp('.si-ws').value = inp('.si-w').value; pso(); })); void sync;
+  fsel.addEventListener('change', () => { const f = S.FUNCS.find((x) => x.id === fsel.value); q('.si-fl').hidden = fsel.value !== 'own'; if (f) { inp('.si-lo').value = String(f.lo); inp('.si-hi').value = String(f.hi); } pso(); });
+  q('.si-many').addEventListener('click', () => {
+    const e1 = readF(), o = readOpts(); if (e1 || typeof o === 'string') { show(q('.si-err'), e1 ?? (o as string)); return; }
+    if (fx.min === null) { q('.si-many-msg').textContent = 'A typed formula has no known minimum to compare with, so only the median best value is shown.'; }
+    const t0 = performance.now(), r = S.psoSuccess({ id: fx.id, name: fx.name, f: fx.f, lo: o.lo, hi: o.hi, min: fx.min, at: [], note: '' }, o, 100, 1e-3, rand());
+    q('.si-many-msg').textContent = fx.min === null ? `100 swarms: median best value ${sig(r.median, 5)}, best ${sig(Math.min(...r.finals), 5)}, worst ${sig(Math.max(...r.finals), 5)}.` : `100 swarms of ${o.n} particles for ${o.iters} iterations: ${Math.round(100 * r.rate)} of 100 ended within 0.001 of the minimum. Median best value ${sig(r.median, 4)}. (${Math.round(performance.now() - t0)} ms)`;
+  });
+  q('.si-png1').addEventListener('click', () => pngOut((c) => drawMap(c), 640, 640, `Swarm on ${fx.name}, iteration ${tShow}`, 'swarm-map.png'));
+  q('.si-png2').addEventListener('click', () => pngOut((c) => drawCharts(c, document.createElement('canvas'), LIGHT), 720, 420, `Best value, ${fx.name}`, 'swarm-best.png'));
+  q('.si-csv1').addEventListener('click', () => { if (run) csv([['iteration', 'best_value', 'random_search_best', 'swarm_spread', 'best_x', 'best_y'], ...run.best.map((v, i) => [i, v, rs[i], run!.spread[i], run!.gx[i], run!.gy[i]])], 'swarm-iterations.csv'); });
+
+  // ---------- double bridge ----------
+  let br: { o: S.BridgeOpts; r: S.BridgeRun; shares: number[]; mean: number; wins: number } | null = null, bt = 0, btimer = 0;
+  function bridgeOpts(): S.BridgeOpts | string { const o = { ants: num('.si-ba'), ratio: num('.si-br'), alpha: num('.si-bal'), beta: num('.si-bbe'), rho: num('.si-brho'), head: num('.si-bh') }; return S.checkBridge(o) ?? o; }
+  function drawBridge(c: HTMLCanvasElement, pal: Palette) {
+    if (!br) return; const g = c.getContext('2d')!, W = c.width, H = c.height, { r, o } = br, t = Math.min(bt, r.tauS.length - 1), nest = [60, H / 2], food = [W - 60, H / 2], len = Math.hypot(food[0] - nest[0], 0);
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H); const sag = Math.min(H / 2 - 50, 50 + 20 * Math.max(0, o.ratio - 1)), pt = (branch: 0 | 1, u: number): [number, number] => [nest[0] + len * u, nest[1] + (branch === 1 ? sag * 4 * u * (1 - u) : 0)];
+    const wid = (tau: number) => 2 + Math.min(26, tau * (o.rho > 0 ? 1.2 : 0.35)); const tauS = r.tauS[t], tauL = r.tauL[t];
+    for (const b of [0, 1] as const) { g.strokeStyle = b === 0 ? BLUE : RED; g.globalAlpha = 0.55; g.lineWidth = wid(b === 0 ? tauS : tauL); g.lineCap = 'round'; g.beginPath(); for (let k = 0; k <= 40; k++) { const [x, y] = pt(b, k / 40); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); g.globalAlpha = 1; }
+    g.fillStyle = pal.ink; for (const [x, y, s] of [[nest[0], nest[1], 'Nest'], [food[0], food[1], 'Food']] as const) { g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.font = '20px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = pal.ink; g.fillText(s, x, y + 34); }
+    const trav = [10, Math.round(10 * o.ratio)]; g.fillStyle = '#000'; for (let i = 0; i < o.ants; i++) { const c0 = r.choice[i], d = t - i; if (d >= 0 && d < trav[c0]) { const [x, y] = pt(c0 as 0 | 1, d / trav[c0]); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } }
+    g.font = '20px system-ui, sans-serif'; g.textAlign = 'left'; g.fillStyle = BLUE; g.fillText(`short branch: pheromone ${sig(tauS, 3)}`, 90, 26); g.fillStyle = RED; g.fillText(`long branch: pheromone ${sig(tauL, 3)}`, 90, H - 14);
+  }
+  function drawBridgeCharts(c5: HTMLCanvasElement, c6: HTMLCanvasElement, pal: Palette) {
+    if (!br) return; const { r, o } = br;
+    chart(c5, [{ y: r.running, col: BLUE, w: 3 }, { x: [0, o.ants], y: [0.5, 0.5], col: pal.muted, dash: true, w: 2 }], { xl: 'ants sent', yl: 'share on the short branch', x1: o.ants, y0: 0, y1: 1.02, title: 'One colony', legend: [[BLUE, 'share of ants so far taking the short branch']] }, pal);
+    const bins = 20, h = new Array(bins).fill(0); for (const s of br.shares) h[Math.min(bins - 1, Math.floor(s * bins))]++;
+    chart(c6, [], { xl: 'share of the second half of the ants on the short branch', yl: 'colonies', x1: 1, y0: 0, y1: Math.max(...h) * 1.1 || 1, bars: h, barCol: BLUE, title: `${br.shares.length} colonies` }, pal);
+  }
+  function runBridgeAll(newSeed = false) {
+    const err = q('.si-berr'), o = bridgeOpts(); if (typeof o === 'string') { show(err, o); return; } show(err, null); if (newSeed) seed++; stopB();
+    const r = S.runBridge(o, rand()), st = S.bridgeStats(o, 200, rand()); br = { o, r, shares: st.shares, mean: st.mean, wins: st.shortWins }; bt = r.tauS.length - 1; (q('.si-bt') as HTMLInputElement).max = String(bt); inp('.si-bt').value = String(bt);
+    drawBridge(q('.si-c4'), pagePalette()); drawBridgeCharts(q('.si-c5'), q('.si-c6'), pagePalette());
+    facts(q('.si-bfacts'), [['This colony: share of ants on the short branch', `${(100 * r.shortShare).toFixed(1)} %`], ['Over 200 colonies: average share', `${(100 * st.mean).toFixed(1)} %`], ['Colonies where the short branch wins', `${(100 * st.shortWins).toFixed(0)} %`], ['Time for a short trip', '10 steps'], ['Time for a long trip', `${Math.round(10 * o.ratio)} steps`]]);
+    q('.si-bmsg').textContent = o.head > 0 && o.rho === 0 ? 'Broken: there is already a trail on the long branch and nothing evaporates, so every ant that follows it makes it stronger. The colony is locked in on the first path found, even though it is not the shortest.' : o.ratio === 1 ? 'Both branches are the same length, so neither is better: each colony commits to one of them at random (positive feedback), and the histogram has two humps near 0 and 1.' : o.alpha === 0 && o.beta === 0 ? 'With no pull from pheromone (alpha = 0) the ants choose at random: half and half.' : o.alpha === 0 ? 'Without pheromone the ants pick branches by their length alone (beta): the short one is favoured but nothing is learned.' : st.shortWins > 0.8 ? 'Ants that took the short branch return sooner, so its trail strengthens first. Others follow the stronger trail: the colony finds the shortcut without any ant knowing both routes (Goss et al., 1989).' : 'The short branch does not always win here: the colony often locks into one branch before the advantage shows.';
+  }
+  function stopB() { if (btimer) { clearInterval(btimer); btimer = 0; } q('.si-bplay').textContent = 'Play'; }
+  q('.si-bgo').addEventListener('click', () => runBridgeAll(true)); ['.si-ba', '.si-br', '.si-bal', '.si-bbe', '.si-brho', '.si-bh'].forEach((s) => inp(s).addEventListener('change', () => runBridgeAll()));
+  inp('.si-bt').addEventListener('input', () => { stopB(); bt = Number(inp('.si-bt').value); drawBridge(q('.si-c4'), pagePalette()); });
+  q('.si-bplay').addEventListener('click', () => { if (btimer) { stopB(); return; } if (!br) runBridgeAll(); if (!br) return; const end = br.r.tauS.length - 1; if (bt >= end) bt = 0; q('.si-bplay').textContent = 'Pause'; btimer = window.setInterval(() => { bt = Math.min(end, bt + Math.max(1, Math.round(end / 100))); inp('.si-bt').value = String(bt); drawBridge(q('.si-c4'), pagePalette()); if (bt >= end) stopB(); }, 60); });
+  q('.si-png4').addEventListener('click', () => pngOut((c) => drawBridge(c, LIGHT), 720, 360, 'Double bridge: pheromone on each branch', 'swarm-bridge.png'));
+  q('.si-png5').addEventListener('click', () => pngOut((c) => drawBridgeCharts(c, document.createElement('canvas'), LIGHT), 720, 420, 'Double bridge: share on the short branch', 'swarm-bridge-share.png'));
+  q('.si-csv4').addEventListener('click', () => { if (br) csv([['ant', 'branch', 'share_short_so_far'], ...Array.from(br.r.choice, (c, i) => [i + 1, c === 0 ? 'short' : 'long', br!.r.running[i].toFixed(5)])], 'swarm-bridge.csv'); });
+
+  // ---------- ants on a graph ----------
+  let gr: { g: S.Graph; opt: { len: number; path: number[] }; run: S.AcoRun; o: S.AcoOpts } | null = null, gt = 1;
+  function graphOpts(): S.AcoOpts | string { const o = { ants: num('.si-ga'), iters: num('.si-gr'), alpha: num('.si-gal'), beta: num('.si-gbe'), rho: num('.si-grho') }; return S.checkAco(o) ?? o; }
+  function graphIn(): S.Graph | string { const n = num('.si-gn'), s = num('.si-gs'); if (!Number.isInteger(n) || n < 8 || n > 40) return 'Nodes: a whole number from 8 to 40.'; if (!Number.isInteger(s) || s < 1 || s > 999) return 'Graph number: a whole number from 1 to 999.'; return S.makeGraph(n, s); }
+  function drawGraph(c: HTMLCanvasElement, pal: Palette) {
+    if (!gr) return; const { g: G, opt, run: rn } = gr, g = c.getContext('2d')!, W = c.width, H = c.height, X = (x: number) => 20 + x * (W - 40), Y = (y: number) => 20 + y * (H - 40), t = Math.min(gt, rn.taus.length) - 1, tau = rn.taus[t], mx = Math.max(...tau);
+    g.fillStyle = pal.bg; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+    G.edges.forEach((e, k) => { g.strokeStyle = BLUE; g.globalAlpha = 0.25 + 0.6 * (tau[k] / mx); g.lineWidth = 1 + 16 * Math.sqrt(tau[k] / mx); g.beginPath(); g.moveTo(X(G.x[e.a]), Y(G.y[e.a])); g.lineTo(X(G.x[e.b]), Y(G.y[e.b])); g.stroke(); }); g.globalAlpha = 1;
+    const trace = (p: number[], col: string, w: number, dash: boolean) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash ? [10, 8] : []); g.beginPath(); p.forEach((v, i) => { if (i) g.lineTo(X(G.x[v]), Y(G.y[v])); else g.moveTo(X(G.x[v]), Y(G.y[v])); }); g.stroke(); g.setLineDash([]); };
+    trace(opt.path, pal.ink, 3, true); const bestAt = rn.best[t]; if (Number.isFinite(bestAt)) { /* the best path is only stored for the end; show it once the shown round has found it */ if (bestAt <= rn.bestLen + 1e-12) trace(rn.bestPath, RED, 3, false); }
+    for (let i = 0; i < G.n; i++) { g.fillStyle = i === G.src ? GREEN : i === G.dst ? RED : pal.ink; g.beginPath(); g.arc(X(G.x[i]), Y(G.y[i]), i === G.src || i === G.dst ? 11 : 5, 0, 7); g.fill(); }
+  }
+  function drawGraphChart(c: HTMLCanvasElement, pal: Palette) {
+    if (!gr) return; const { run: rn, opt } = gr, n = rn.best.length, vals = [...rn.best, ...rn.mean, opt.len].filter(Number.isFinite), y1 = Math.min(Math.max(...vals) * 1.05, opt.len * 6);
+    chart(c, [{ y: rn.mean.map((v) => Math.min(v, y1)), col: pal.muted, w: 2.5 }, { y: rn.best, col: RED, w: 3 }, { x: [0, n], y: [opt.len, opt.len], col: pal.ink, dash: true, w: 2 }], { xl: 'round', yl: 'path length', x1: n - 1, y0: 0, y1, title: 'Path length (lower is better)', vline: gt - 1, legend: [[pal.muted, 'average of the round'], [RED, 'best so far'], [pal.ink, 'shortest possible']] }, pal);
+  }
+  function runGraph(newSeed = false) {
+    const err = q('.si-gerr'), G = graphIn(); if (typeof G === 'string') { show(err, G); return; } const o = graphOpts(); if (typeof o === 'string') { show(err, o); return; } show(err, null); if (newSeed) seed++;
+    const opt = S.dijkstra(G), rn = S.runACO(G, o, rand()); gr = { g: G, opt, run: rn, o }; gt = o.iters; (q('.si-gt') as HTMLInputElement).max = String(o.iters); inp('.si-gt').value = String(o.iters);
+    drawGraph(q('.si-c7'), pagePalette()); drawGraphChart(q('.si-c8'), pagePalette());
+    const last = rn.mean.at(-1)!, conv = Number.isFinite(last) && last <= opt.len * 1.05;
+    facts(q('.si-gfacts'), [['Shortest possible (Dijkstra)', `${sig(opt.len, 5)} over ${opt.path.length - 1} edges`], ['Best path found by the ants', Number.isFinite(rn.bestLen) ? `${sig(rn.bestLen, 5)} (${(100 * (rn.bestLen / opt.len - 1)).toFixed(1)} % above the shortest)` : 'none reached the target'], ['Average path of the last round', Number.isFinite(last) ? sig(last, 5) : 'n/a'], ['Ants that reached the target in the last round', `${rn.done.at(-1)} of ${o.ants}`], ['Colony converged (average within 5 %)', conv ? 'yes' : 'no']]);
+    q('.si-gmsg').textContent = o.alpha === 0 && o.beta === 0 ? 'Broken as an optimiser: with alpha = 0 and beta = 0 the ants ignore everything and just wander, like random search. The average path stays long.' : o.rho === 0 && conv === false ? 'Without evaporation the first good-looking path gets reinforced for ever and the colony cannot change its mind: it can lock onto a path that is not the shortest.' : o.beta >= 4 ? 'A very large beta makes ants nearly greedy: they chase the shortest next edge, which can lead away from the target, so the pheromone has little to say.' : conv ? 'The pheromone on the best route has grown while the others faded, so most ants now take it.' : 'The colony has not settled on the shortest path yet: try more rounds, more ants or a different evaporation.';
+    q('.si-gmany-msg').textContent = '';
+  }
+  q('.si-ggo').addEventListener('click', () => runGraph(true)); q('.si-gnew').addEventListener('click', () => { inp('.si-gs').value = String(1 + Math.floor(Math.random() * 999)); runGraph(); });
+  ['.si-gn', '.si-gs', '.si-ga', '.si-gr', '.si-gal', '.si-gbe', '.si-grho'].forEach((s) => inp(s).addEventListener('change', () => runGraph()));
+  inp('.si-gt').addEventListener('input', () => { gt = Number(inp('.si-gt').value); drawGraph(q('.si-c7'), pagePalette()); drawGraphChart(q('.si-c8'), pagePalette()); });
+  q('.si-gmany').addEventListener('click', () => { const G = graphIn(), o = graphOpts(); if (typeof G === 'string' || typeof o === 'string') { show(q('.si-gerr'), (typeof G === 'string' ? G : o) as string); return; } const rate = S.acoSuccess(G, o, 50, rand()); q('.si-gmany-msg').textContent = `${Math.round(100 * rate)} of 50 colonies converged on a path within 5 % of the shortest by the last round.`; });
+  q('.si-png7').addEventListener('click', () => pngOut((c) => drawGraph(c, LIGHT), 640, 460, 'Ant colony on a graph', 'swarm-graph.png'));
+  q('.si-png8').addEventListener('click', () => pngOut((c) => drawGraphChart(c, LIGHT), 720, 420, 'Ant colony: path length by round', 'swarm-graph-length.png'));
+  q('.si-csv7').addEventListener('click', () => { if (gr) csv([['round', 'best_so_far', 'average_of_round', 'ants_arrived'], ...gr.run.best.map((v, i) => [i + 1, v, gr!.run.mean[i], gr!.run.done[i]])], 'swarm-graph.csv'); });
+
+  // ---------- modes and examples ----------
+  let mode = 'pso';
+  function setMode(m: string) {
+    mode = m; stopPso(); stopB(); root.querySelectorAll<HTMLElement>('.si-p').forEach((p) => { p.hidden = p.dataset.p !== m; }); root.querySelectorAll('.si-modes button').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.m === m)));
+    if (m === 'pso') pso(); else if (m === 'bridge') runBridgeAll(); else runGraph();
+  }
+  root.querySelectorAll<HTMLElement>('.si-modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.m!)));
+  const sv = (s: string, v: string | number) => { inp(s).value = String(v); };
+  const P = (id: string, n = 30, w = 0.72, c1 = 1.49, c2 = 1.49, it = 100, vm = 0) => () => { const f = S.FUNCS.find((x) => x.id === id); fsel.value = id; q('.si-fl').hidden = true; if (f) { sv('.si-lo', f.lo); sv('.si-hi', f.hi); } sv('.si-n', n); sv('.si-w', w); sv('.si-ws', w); sv('.si-k1', c1); sv('.si-k2', c2); sv('.si-it', it); sv('.si-vm', vm); setMode('pso'); };
+  const B = (ants: number, ratio: number, alpha: number, beta: number, rho: number, head: number) => () => { sv('.si-ba', ants); sv('.si-br', ratio); sv('.si-bal', alpha); sv('.si-bbe', beta); sv('.si-brho', rho); sv('.si-bh', head); setMode('bridge'); };
+  const G = (n: number, gs: number, ants: number, iters: number, a: number, b: number, rho: number) => () => { sv('.si-gn', n); sv('.si-gs', gs); sv('.si-ga', ants); sv('.si-gr', iters); sv('.si-gal', a); sv('.si-gbe', b); sv('.si-grho', rho); setMode('graph'); };
+  const EX: { name: string; note: string; go: () => void }[] = [
+    { name: 'Sphere: the easy case', note: 'One smooth bowl: the swarm collapses onto the minimum in a few dozen iterations.', go: P('sphere') },
+    { name: 'Rosenbrock: a curved valley', note: 'The valley is found at once but its floor is nearly flat, so the last digits take longest.', go: P('rosenbrock', 30, 0.72, 1.49, 1.49, 200) },
+    { name: 'Himmelblau: four equal minima', note: 'Four holes of the same depth: different swarms pick different ones.', go: P('himmelblau') },
+    { name: 'Ackley: a hole in a flat plain', note: 'The plain gives little guidance; the swarm needs enough particles to fall in.', go: P('ackley') },
+    { name: 'Rastrigin with a big swarm', note: 'With 60 particles in two dimensions the swarm usually finds the true minimum among about 100 local ones.', go: P('rastrigin', 60) },
+    { name: 'Broken: a small swarm stuck on Rastrigin', note: '5 particles settle early into a local minimum, and everyone agrees on the wrong answer. Run 100 swarms to see how often.', go: P('rastrigin', 5) },
+    { name: 'Broken: too much inertia (w = 1.3)', note: 'With w above 1 particles keep more speed each step than they had: the swarm spreads out and flies off the box.', go: P('sphere', 30, 1.3, 1.49, 1.49) },
+    { name: 'Your own function', note: 'Type any f(x, y) in the box: here Himmelblau written out. Other examples: (x-1)^2 + (y+2)^2, or sin(x)*cos(y) + 0.1*(x^2+y^2).', go: () => { fsel.value = 'own'; q('.si-fl').hidden = false; inp('.si-f').value = 'sin(x)*cos(y) + 0.1*(x^2 + y^2)'; sv('.si-lo', -6); sv('.si-hi', 6); sv('.si-n', 30); sv('.si-w', 0.72); sv('.si-ws', 0.72); sv('.si-k1', 1.49); sv('.si-k2', 1.49); sv('.si-it', 100); sv('.si-vm', 0); setMode('pso'); } },
+    { name: 'Double bridge: the colony finds the shorter branch', note: 'The long branch is twice as long. Ants that took the short one come back sooner, so its trail grows first (Goss et al., 1989).', go: B(300, 2, 2, 0, 0.02, 0) },
+    { name: 'Equal branches: a coin flip', note: 'Neither branch is better: each colony picks one at random and sticks to it, so the histogram has two humps.', go: B(1000, 1, 2, 0, 0.02, 0) },
+    { name: 'Broken: no evaporation locks the first path', note: 'A trail of 30 is already on the long branch and nothing evaporates, so the colony never finds the shortcut.', go: B(300, 2, 2, 0, 0, 30) },
+    { name: 'Evaporation lets the colony escape', note: 'The same head start, but with 5 % evaporation the old trail fades and the shortcut wins.', go: B(300, 2, 2, 0, 0.05, 30) },
+    { name: 'Ants on a graph: shortest path', note: 'Pheromone plus a little length information (alpha = 1, beta = 1, rho = 0.1) usually settles on the shortest path.', go: G(24, 5, 20, 100, 1, 1, 0.1) },
+    { name: 'Broken: ants with no information', note: 'alpha = 0 and beta = 0: the ants wander at random, the same as random search.', go: G(24, 5, 20, 100, 0, 0, 0.1) },
+    { name: 'Broken: strong pull and no evaporation', note: 'alpha = 3 and rho = 0: the first path that looks good is reinforced for ever.', go: G(24, 5, 20, 100, 3, 0, 0) },
+  ];
+  const sel = q<HTMLSelectElement>('.si-ex'); EX.forEach((e, i) => sel.add(new Option(e.name, String(i))));
+  sel.addEventListener('change', () => { const e = EX[+sel.value]; q('.si-exnote').textContent = e.note; e.go(); });
+  new MutationObserver(() => { const pal = pagePalette(); if (mode === 'pso') drawCharts(q('.si-c2'), q('.si-c3'), pal); else if (mode === 'bridge') { drawBridge(q('.si-c4'), pal); drawBridgeCharts(q('.si-c5'), q('.si-c6'), pal); } else { drawGraph(q('.si-c7'), pal); drawGraphChart(q('.si-c8'), pal); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  q('.si-exnote').textContent = EX[0].note; EX[0].go();
+</script>

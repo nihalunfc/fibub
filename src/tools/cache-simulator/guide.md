@@ -12,7 +12,7 @@ order: 576
 icon: table
 works: offline
 updated: 2026-11-09
-related: [float-inspector, big-o-plotter, algorithm-visualiser, toy-compiler]
+related: [float-inspector, big-o-plotter, algorithm-visualiser, toy-compiler, hash-tables]
 sources:
   - "Cache organisation, LRU and FIFO replacement, the compulsory/capacity/conflict classification (Hill) and the AMAT formula are standard computer architecture, as in Hennessy and Patterson's textbooks."
   - "Checked against a separate Python simulator written for this tool: hits, the three kinds of miss, level 2 hits and misses and total cycles agree on 56 runs (7 traces × 8 one- and two-level designs covering direct-mapped, 2, 4 and 8-way and fully associative caches with LRU, FIFO and random replacement), plus hand-worked cases."
