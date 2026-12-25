@@ -13,12 +13,12 @@
     "new-tool": "node scripts/new-tool.mjs"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.6.0",
+    "@astrojs/sitemap": "3.7.6",
     "@breezystack/lamejs": "1.2.7",
     "astro": "5.18.2",
     "astronomy-engine": "2.1.19",
     "bcryptjs": "^3.0.3",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "gpt-tokenizer": "^4.1.2",
     "jsqr": "^1.4.0",
     "libheif-js": "^1.23.5",
