@@ -51,4 +51,6 @@ export default async (check) => {
   const vs = H.tTwo(moments(6, 1832, 395), moments(44, 1520, 349), true);
   check('hyp: corner vowel /u/ F2 by tokens (t 15.4495, d 0.8794)', near(vt.t, 15.449525, 1e-5) && Math.round(vt.df) === 515 && near(vt.d, 0.879401, 1e-5) && vt.p < 1e-40);
   check('hyp: the same effect size by speakers is not significant (p 0.11457)', near(vs.p, 0.114572, 1e-5) && near(vs.d, vt.d, 0.02));
+  // Pinned by the blog article on AI chats and false beliefs: 190 v 144 switchers out of 576 (rounded from 33 % and 25 %). By hand, 2 × 23² / 167 + 2 × 23² / 409.
+  check('hyp: 190 v 144 of 576: chi-square 8.922, p 0.0028', near(H.chiIndep([[190, 386], [144, 432]], false).chi2, (2 * 23 ** 2) / 167 + (2 * 23 ** 2) / 409, 1e-9) && near(H.chiIndep([[190, 386], [144, 432]], false).p, 0.0028174, 1e-6));
 };
