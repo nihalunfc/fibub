@@ -13,4 +13,6 @@ export default async (check) => {
   near('1 m, 1 s deep-water rule of thumb ≈ 0.49 kW/m (g = 9.80665)', sea(1, 1) / 1000, 0.4903, 1e-4);
   // Without losses, energy flux is the same at every depth (shoaling keeps E × Cg fixed).
   { const t = transform(8.33, 1.16, 780, 20); near('power kept after shoaling to 20 m', wave(8.33, 20, t.H2).P, wave(8.33, 780, 1.16).P, 1e-6); }
+  // Pinned by the blog article on SWOT's first tsunami map (Roger et al. 2026, NHESS 26: 943): 3,000 m of water.
+  { const w = wave(132, 3000), l = wave(586, 3000); near('tsunami tail, 132 s in 3,000 m: 20.0 km long', w.L / 1000, 20.016, 1e-3); near('its group speed 120.28 m/s', w.Cg, 120.28, 0.01); near('tsunami front, 586 s: group speed 168.53 m/s', l.Cg, 168.53, 0.01); near('long-wave limit 617.5 km/h', wave(1e5, 3000).C * 3.6, Math.sqrt(G * 3000) * 3.6, 0.01); }
 };

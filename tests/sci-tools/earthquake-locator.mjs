@@ -37,4 +37,6 @@ export default async (check) => {
   check('quake: Mw (IASPEI) for 1e18 N·m is 5.93; fault 10×5 km, 0.5 m, 30 GPa is 5.85', near(momentMagnitude(1e18), 5.9333333, 1e-6) && near(momentMagnitude(seismicMoment(30e9, 50e6, 0.5)), 5.850040842261134, 1e-12) && rel(momentFromMw(5.85004084226), 7.5e17, 1e-9));
   check('quake: great circle 1° of latitude is 111.19 km; destination goes back', near(gcDistance(0, 0, 1, 0), 111.19492664, 1e-6) && (() => { const [a, b] = gcDestination(45, 10, 63, 250); return near(gcDistance(45, 10, a, b), 250, 1e-9); })());
   check('quake: time parsing and formatting', parseTime('12:00:09.79') === 43209.79 && parseTime('1:05.5') === 65.5 && Number.isNaN(parseTime('-')) && fmtTime(43204.99113, true) === '12:00:04.99' && fmtTime(59.999, true) === '00:01:00.00' && fmtTime(12.345, false) === '12.35');
+  // Pinned by the same article: its 95 km × 48 km fault with 1.7 m of slip at an assumed 30 GPa.
+  check('quake: 95 × 48 km, 1.7 m, 30 GPa is Mw 7.511', near(momentMagnitude(seismicMoment(30e9, 95e3 * 48e3, 1.7)), 7.51102, 1e-4));
 };
