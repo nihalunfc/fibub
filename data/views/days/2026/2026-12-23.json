@@ -419,5 +419,6 @@
   "tomography": 1,
   "virtual-microscope": 1,
   "zernike-fitter": 1
- }
+ },
+ "sources": {}
 }
