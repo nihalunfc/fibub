@@ -25,6 +25,9 @@
 //   GET  /api/prices                                            today's gold, silver, platinum and palladium spot
 //        prices and currency rates for the Collecting tools. The Worker fetches a public, CC0-licensed daily
 //        rate file (github.com/fawazahmed0/exchange-api); nothing about the visitor is sent or kept.
+//   GET  /api/fuel/qc, /api/fuel/uk/<square>                    live pump prices for Pump prices (#T2386): Quebec's
+//        official station file, or one square (about 22 by 21 km) of the UK's Fuel Finder prices through the public
+//        API of fuelcosts.co.uk. Passed on as they are; the services see only fibub's Worker, never the visitor.
 //
 // The counts live in one Durable Object with its own small SQLite database. Cloudflare creates it on
 // the first deploy from the migration in wrangler.jsonc, so there is nothing to set up by hand.
@@ -41,6 +44,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { isBotUA } from '../src/lib/bots.mjs';
 import { packOf, readPack } from '../src/lib/cardpack.mjs';
+import { LAT_STEP, LON_STEP, UK } from '../src/lib/pump/prices';
 import { SOURCES } from '../src/lib/sources.mjs';
 const SOURCE_SET = new Set(SOURCES);
 
@@ -263,6 +267,31 @@ async function prices(): Promise<Response> {
   return json({ error: 'price feed unavailable' }, 503, 'public, max-age=300');
 }
 
+// Live pump prices. Cloudflare keeps each answer for 5 minutes, so the sources are asked at most once per square and
+// 5 minutes from each Cloudflare location. The body is passed straight on, unread, which costs almost no CPU time.
+// FuelCosts.co.uk welcomes automated use with a clear name (its terms, section 4, read 2026-12-27).
+const FUEL_AGENT = 'fibub-pump-prices/1.0 (+https://fibub.com/vehicles/pump-prices/)';
+function fuelSource(path: string): string | null {
+  if (path === '/api/fuel/qc') return 'https://regieessencequebec.ca/stations.geojson.gz';
+  const m = path.match(/^\/api\/fuel\/uk\/(\d{3})_(-?\d{1,2})$/);
+  if (!m) return null;
+  const a = +m[1], b = +m[2];
+  if (a < UK.a0 || a > UK.a1 || b < UK.b0 || b > UK.b1) return null;
+  // 10 miles from the middle of a square reaches past its corners everywhere in the UK.
+  const lat = ((a + 0.5) * LAT_STEP).toFixed(2), lon = ((b + 0.5) * LON_STEP).toFixed(2);
+  return `https://fuelcosts.co.uk/api/stations?lat=${lat}&lon=${lon}&radius=10&perPage=500&sort=distance`;
+}
+async function fuel(source: string): Promise<Response> {
+  try {
+    const res = await fetch(source, { headers: { 'User-Agent': FUEL_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
+    if (res.ok && res.body) {
+      return new Response(res.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
+    }
+    await res.body?.cancel();
+  } catch { /* answered below */ }
+  return json({ error: 'price source unavailable' }, 503);
+}
+
 // Share cards (/og/<tool>.png and /og/blog/<article>.png), taken out of the packs that scripts/card-packs.mjs
 // writes. Cloudflare's cache keeps each card for a day, so most requests don't open a pack.
 async function card(req: Request, env: Env, url: URL): Promise<Response> {
@@ -293,6 +322,10 @@ export default {
       }
     }
     if (url.pathname === '/api/prices' && req.method === 'GET') return prices();
+    if (url.pathname.startsWith('/api/fuel/') && req.method === 'GET') {
+      const source = fuelSource(url.pathname);
+      return source ? edge(new Request(url.origin + url.pathname), ctx, () => fuel(source)) : json({ error: 'unknown area' }, 400);
+    }
     const counter = env.COUNTER.get(env.COUNTER.idFromName('fibub'));
     const bot = isBotUA(req.headers.get('User-Agent'));
 

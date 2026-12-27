@@ -22,3 +22,4 @@ Always check the top `code:` on origin/main as well, and re-run `node scripts/ch
 | T2238-T2245, T2253-T2260 | 4538-4545, 4553-4560 | Everyday tools list Q (thread "Build everyday fibub tools list Q") | 2026-12-08 17:00 | PR open |
 | T2300-T2366 | 4600-4666 | Creator video, image and AI tools (thread "List video and image tools for creators", plan /mnt/project-files/fibub/ideas/creator-build-plan.md) | 2026-12-19 20:05 | building |
 | T2370-T2385 | 4670-4685 | Everyday tools list R (thread "Resume building new fibub tools"): 16 tools for renting, homes, money, family care, jobs and code | claimed 2026-12-25 06:40 UTC |
+| T2386 | 4686 | "Build live fuel price finder" thread: pump-prices | claimed 2026-12-27 19:50 UTC |
