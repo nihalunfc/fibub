@@ -1,0 +1,240 @@
+---
+// #T2386 Pump prices: the petrol and diesel prices stations near you are charging now, in the UK (Fuel Finder) and
+// Quebec (Régie de l'énergie). Prices come live through fibub's Worker (/api/fuel/): all of Quebec at once, or the
+// UK squares (about 22 km wide) around the spot. The location itself never leaves the device. Engine: src/lib/pump/.
+import '../../styles/astro.css';
+---
+<div class="ax pp">
+  <div class="ax-card">
+    <h2>Where are you filling up?</h2>
+    <div class="ax-row">
+      <button type="button" class="btn pp-gps">Use my location</button>
+      <span class="ax-help">or</span>
+    </div>
+    <label class="pp-searchl">Type a UK or Quebec town or postcode
+      <input class="pp-q" type="search" autocomplete="off" placeholder="e.g. Leeds, SW1A 1AA, Laval, H2X" />
+    </label>
+    <div class="pp-sugg" role="group" aria-label="Matching places"></div>
+    <div class="ax-grid pp-opts">
+      <label>Fuel <select class="pp-fuel"></select></label>
+      <label>Within <select class="pp-r"></select></label>
+      <label>Sort by
+        <select class="pp-sort">
+          <option value="cheap">Cheapest price</option>
+          <option value="near">Nearest</option>
+          <option value="best">Cheapest with the drive</option>
+        </select>
+      </label>
+    </div>
+    <div class="ax-grid pp-opts pp-drive" hidden>
+      <label>Litres you will buy <input class="pp-l" type="number" inputmode="decimal" min="1" max="1000" value="40" /></label>
+      <label><span class="pp-ecol">Your car's mpg (UK)</span> <input class="pp-eco" type="number" inputmode="decimal" min="1" max="200" value="40" /></label>
+    </div>
+    <p class="ax-help pp-status" aria-live="polite">Your exact location stays on this device. Covers the UK and Quebec.</p>
+    <p class="ax-err pp-err" role="alert" hidden></p>
+  </div>
+
+  <div class="ax-card pp-out" hidden>
+    <h2 class="pp-h">Prices nearby</h2>
+    <p class="pp-sum" aria-live="polite"></p>
+    <ol class="pp-list"></ol>
+    <div class="ax-row">
+      <button type="button" class="btn secondary small pp-more" hidden>Show more</button>
+      <button type="button" class="btn secondary small pp-again">Refresh prices</button>
+    </div>
+    <p class="ax-help pp-src"></p>
+  </div>
+</div>
+
+<style is:inline>
+  .pp-searchl { display: grid; gap: 4px; margin-top: 10px; }
+  .pp-sugg { display: grid; gap: 4px; margin-top: 6px; }
+  .pp-sugg:empty { display: none; }
+  .pp-sugg button { text-align: left; font: inherit; font-size: 15px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: pointer; }
+  .pp-sugg button small { color: var(--muted); margin-left: 6px; }
+  .pp-opts { margin-top: 12px; }
+  .pp-sum { margin: 0 0 8px; }
+  .pp-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+  .pp-list > li { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .pp-list b { font-size: 16px; overflow-wrap: anywhere; }
+  .pp-list .p { font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .pp-list .p small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .pp-list .m, .pp-list .o { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+  .pp-list .d { color: var(--muted); font-size: 14px; text-align: right; white-space: nowrap; }
+  .pp-list .w { grid-column: 1 / -1; }
+  .pp-list .links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; margin-top: 4px; }
+  .pp-list .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+</style>
+
+<script>
+  import { metres, bearing } from '../../lib/parking/rules';
+  import { FUELS, ago, fillCost, mpgToL100, outcode, parseQC, parseUK, regionAt, squares, type Region, type Station } from '../../lib/pump/prices';
+
+  const root = document.querySelector('.pp') as HTMLElement;
+  const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
+  const q = $<HTMLInputElement>('.pp-q'), sugg = $<HTMLElement>('.pp-sugg');
+  const fuelSel = $<HTMLSelectElement>('.pp-fuel'), rSel = $<HTMLSelectElement>('.pp-r'), sortSel = $<HTMLSelectElement>('.pp-sort');
+  const drive = $<HTMLElement>('.pp-drive'), litres = $<HTMLInputElement>('.pp-l'), eco = $<HTMLInputElement>('.pp-eco');
+  const status = $<HTMLElement>('.pp-status'), err = $<HTMLElement>('.pp-err');
+  const out = $<HTMLElement>('.pp-out'), list = $<HTMLOListElement>('.pp-list'), more = $<HTMLButtonElement>('.pp-more');
+  const MILE = 1.609344;
+
+  type Row = { s: Station; km: number; p: number; at?: string; cost: ReturnType<typeof fillCost> | null };
+  let region: Region = new URLSearchParams(location.search).get('c') === 'canada' ? 'qc' : 'uk';
+  let spot: { lat: number; lon: number; label: string } | null = null;
+  let shown = 20, turn = 0;
+  const FRESH = 5 * 60_000;
+  const kept = new Map<string, { at: number; stations: Station[]; synced: string }>();
+
+  const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+  const showErr = (m: string) => { err.textContent = m; err.hidden = !m; };
+  const dist = (km: number) => (region === 'uk' ? `${(km / MILE).toFixed(1)} mi` : `${km.toFixed(1)} km`);
+  const unit = () => (region === 'uk' ? 'p' : '¢');
+  const money = (n: number) => (region === 'uk' ? '£' : '$') + n.toFixed(2);
+  const fuelName = (id: string) => FUELS[region].find((f) => f.id === id)?.name ?? id;
+
+  // Fuel names, distances and the economy unit follow the country of the spot.
+  function setRegion(r: Region) {
+    region = r;
+    fuelSel.innerHTML = FUELS[r].map((f) => `<option value="${f.id}">${f.name}</option>`).join('');
+    rSel.innerHTML = (r === 'uk' ? [1, 2, 3, 5, 10] : [2, 5, 10, 20, 50]).map((n) => `<option value="${r === 'uk' ? n * MILE : n}"${n === (r === 'uk' ? 3 : 5) ? ' selected' : ''}>${n} ${r === 'uk' ? (n === 1 ? 'mile' : 'miles') : 'km'}</option>`).join('');
+    $<HTMLElement>('.pp-ecol').textContent = r === 'uk' ? "Your car's mpg (UK)" : "Your car's L/100 km";
+    eco.value = r === 'uk' ? '40' : '8';
+  }
+  setRegion(region);
+
+  async function feed(path: string): Promise<{ stations: Station[]; synced: string }> {
+    const old = kept.get(path);
+    if (old && Date.now() - old.at < FRESH) return old;
+    const r = await fetch(`/api/fuel/${path}`);
+    if (!r.ok) throw new Error('down');
+    const j = await r.json();
+    if (!Array.isArray(j?.stations ?? j?.features)) throw new Error('down');
+    const d = { at: Date.now(), ...(path === 'qc' ? parseQC(j) : parseUK(j)) };
+    kept.set(path, d);
+    return d;
+  }
+
+  let found: Station[] = [], synced = '';
+  async function load() {
+    if (!spot) return;
+    const mine = ++turn;
+    showErr('');
+    status.textContent = 'Getting the latest prices…';
+    try {
+      const parts = await Promise.all((region === 'qc' ? ['qc'] : squares(spot.lat, spot.lon, +rSel.value).map((k) => `uk/${k}`)).map(feed));
+      if (mine !== turn) return;
+      // Neighbouring squares overlap, so each station is kept once.
+      found = [...new Map(parts.flatMap((p) => p.stations).map((s) => [s.id, s])).values()];
+      synced = parts.map((p) => p.synced).filter(Boolean).sort()[0] ?? '';
+    } catch {
+      if (mine !== turn) return;
+      status.textContent = '';
+      out.hidden = true;
+      showErr(navigator.onLine === false ? 'You are offline. Live prices need the internet.' : 'The live prices are not answering right now. Please try again in a few minutes.');
+      return;
+    }
+    status.textContent = '';
+    render();
+  }
+
+  function render() {
+    if (!spot) return;
+    const f = fuelSel.value, max = +rSel.value, best = sortSel.value === 'best';
+    drive.hidden = !best;
+    const l = +litres.value, e = +eco.value, okDrive = l > 0 && e > 0;
+    if (best) showErr(okDrive ? '' : 'Type the litres and your car\'s fuel use as numbers above zero.'); else showErr('');
+    const per100 = region === 'uk' ? mpgToL100(e) : e;
+    const rows: Row[] = [];
+    let without = 0;
+    for (const s of found) {
+      const km = metres(spot.lat, spot.lon, s.lat, s.lon) / 1000;
+      if (km > max) continue;
+      const pr = s.prices[f];
+      if (!pr) { without++; continue; }
+      rows.push({ s, km, p: pr.p, at: pr.at, cost: best && okDrive ? fillCost(pr.p, l, km, per100) : null });
+    }
+    // Only price and distance decide the order, never the brand.
+    rows.sort(sortSel.value === 'near' ? (a, b) => a.km - b.km : best && okDrive ? (a, b) => a.cost!.total - b.cost!.total || a.km - b.km : (a, b) => a.p - b.p || a.km - b.km);
+    out.hidden = false;
+    $<HTMLElement>('.pp-h').textContent = `${fuelName(f)} near ${spot.label}`;
+    const ps = rows.map((r) => r.p), lo = Math.min(...ps), hi = Math.max(...ps);
+    const near = dist(max).replace('.0', '');
+    $<HTMLElement>('.pp-sum').innerHTML = rows.length
+      ? `<b>${rows.length}</b> station${rows.length === 1 ? '' : 's'} within ${near}, from <b>${lo.toFixed(1)}${unit()}</b> to <b>${hi.toFixed(1)}${unit()}</b> a litre.${hi > lo ? ` The gap is worth ${money(((hi - lo) * 40) / 100)} on 40 litres.` : ''}${without ? ` ${without} more list no price for this fuel.` : ''}`
+      : `No station within ${near} lists a price for this fuel${without ? ` (${without} sell other fuels)` : ''}. Try a wider distance.`;
+    list.innerHTML = rows.slice(0, shown).map((r) => {
+      const { s } = r, others = FUELS[region].filter((x) => x.id !== f && s.prices[x.id]).map((x) => `${x.name} ${s.prices[x.id].p.toFixed(1)}`).join(' · ');
+      const old = r.at && Date.now() - Date.parse(r.at) > 14 * 86_400_000;
+      const sub = [s.brand && !s.name.toLowerCase().includes(s.brand.toLowerCase()) ? s.brand : '', s.addr, s.code].filter(Boolean).join(', ');
+      return `<li><b>${esc(s.name)}</b><span class="p">${r.p.toFixed(1)}<small>${unit()}/L</small></span>
+        <span class="m">${esc(sub)}</span><span class="d">${dist(r.km)} ${bearing(spot!.lat, spot!.lon, s.lat, s.lon).name}</span>
+        ${r.cost ? `<span class="w">${money(r.cost.total)} in all: ${money(r.cost.fill)} of fuel and ${money(r.cost.drive)} to drive there and back</span>` : ''}
+        ${s.tags.length || old ? `<span class="w pills">${s.tags.map((t) => `<span class="ax-pill${/closed|Members/.test(t) ? ' warn' : ''}">${esc(t)}</span>`).join('')}${old ? '<span class="ax-pill warn">Old price, check first</span>' : ''}</span>` : ''}
+        ${r.at ? `<span class="m w">Price set by the station ${ago(r.at)}</span>` : ''}
+        ${others ? `<span class="o w">${esc(others)}</span>` : ''}
+        <span class="links w"><a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions</a><a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=18/${s.lat}/${s.lon}" target="_blank" rel="noopener">Open map</a></span></li>`;
+    }).join('');
+    more.hidden = rows.length <= shown;
+    more.textContent = `Show more (${rows.length - shown} left)`;
+    const time = synced ? new Date(synced).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    $<HTMLElement>('.pp-src').innerHTML = (region === 'uk'
+      ? `${time ? `Prices synced ${time}. ` : ''}Stations report to the government's Fuel Finder within 30 minutes of a change. Data: Fuel Finder, Open Government Licence v3.0, via <a href="https://fuelcosts.co.uk" target="_blank" rel="noopener">FuelCosts.co.uk</a>. Wrong price? <a href="https://www.fuel-finder.service.gov.uk/motorist/price-report" target="_blank" rel="noopener">Report it to Fuel Finder</a>.`
+      : `${time ? `Prices as of ${time}. ` : ''}Stations must report each change to the province. Data: <a href="https://regieessencequebec.ca/" target="_blank" rel="noopener">Régie de l'énergie, Gouvernement du Québec</a>. Wrong price? Report it on that page.`) + ' The price on the pump is the one you pay.';
+  }
+
+  const reset = () => { shown = 20; };
+  function setSpot(lat: number, lon: number, label: string) {
+    const r = regionAt(lat, lon);
+    if (!r) { status.textContent = ''; showErr('That spot is outside the UK and Quebec. Elsewhere no free, open source lists the price at each pump, so this tool does not guess.'); return; }
+    if (r !== region) setRegion(r);
+    spot = { lat, lon, label };
+    sugg.innerHTML = '';
+    reset();
+    load().then(() => { if (!out.hidden && window.innerWidth < 700) out.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  }
+
+  $<HTMLButtonElement>('.pp-gps').addEventListener('click', () => {
+    showErr('');
+    if (!navigator.geolocation) { showErr('This browser cannot share your location. Type a town or postcode instead.'); return; }
+    status.textContent = 'Asking your device for your location…';
+    navigator.geolocation.getCurrentPosition(
+      (p) => setSpot(p.coords.latitude, p.coords.longitude, 'you'),
+      () => { status.textContent = ''; showErr('Location was blocked or not found. Allow location for this site, or type a town or postcode instead.'); },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 },
+    );
+  });
+
+  // Towns and postcode areas come from a list on fibub (no outside search service).
+  type Places = { codes: Record<string, [number, number]>; towns: [string, number, number, string][] };
+  let places: Places | null = null, asked: Promise<Places | null> | null = null;
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\s]+/g, ' ');
+  const loadPlaces = () => (asked ??= fetch('/pump/places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((p) => { places = p; if (!p) asked = null; return p; }));
+  q.addEventListener('focus', () => { loadPlaces(); });
+  q.addEventListener('input', async () => {
+    const v = q.value.trim();
+    if (v.length < 2) { sugg.innerHTML = ''; return; }
+    const all = await loadPlaces();
+    if (q.value.trim() !== v) return;
+    if (!all) { sugg.innerHTML = '<p class="ax-help">The place list did not load. Try again, or use your location.</p>'; return; }
+    const code = outcode(v), at = code ? all.codes[code] : null, n = plain(v);
+    const hits: [string, number, number, string, string][] = at ? [[code!, at[0], at[1], 'postcode area', '']] : [];
+    const first = all.towns.filter((t) => plain(t[0]).startsWith(n)), rest = all.towns.filter((t) => plain(t[0]).includes(' ' + n));
+    for (const t of [...first, ...rest].slice(0, 7)) hits.push([t[0], t[1], t[2], t[3] === 'uk' ? 'UK' : 'Quebec', '']);
+    sugg.innerHTML = hits.map((h) => `<button type="button" data-a="${h[1]}" data-o="${h[2]}" data-n="${esc(h[0])}">${esc(h[0])}<small>${h[3]}</small></button>`).join('')
+      || '<p class="ax-help">No match in the UK or Quebec. Try a bigger town nearby or the first half of the postcode.</p>';
+  });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter') (sugg.querySelector('button') as HTMLButtonElement | null)?.click(); });
+  sugg.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null;
+    if (!b) return;
+    q.value = b.dataset.n!;
+    setSpot(+b.dataset.a!, +b.dataset.o!, b.dataset.n!);
+  });
+
+  for (const s of [fuelSel, sortSel]) s.addEventListener('change', () => { reset(); drive.hidden = sortSel.value !== 'best'; if (!out.hidden) render(); });
+  rSel.addEventListener('change', () => { reset(); load(); });
+  for (const i of [litres, eco]) i.addEventListener('input', () => { if (!out.hidden) render(); });
+  more.addEventListener('click', () => { shown += 20; render(); });
+  $<HTMLButtonElement>('.pp-again').addEventListener('click', () => { load(); });
+</script>
