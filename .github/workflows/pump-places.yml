@@ -1,0 +1,33 @@
+# Place names and postcode areas for Pump prices (#T2386), from GeoNames (CC BY 4.0). They hardly ever change, so
+# this runs by hand or when the script changes. The prices themselves are never stored here: the site's Worker
+# fetches them live (/api/fuel/).
+name: Pump price places
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: [scripts/pump-places.mjs, .github/workflows/pump-places.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          mkdir -p geo
+          for c in GB CA; do curl -fsSL --retry 4 -o $c.zip https://download.geonames.org/export/zip/$c.zip; unzip -qo $c.zip $c.txt -d geo; done
+          curl -fsSL --retry 4 -o cities.zip https://download.geonames.org/export/dump/cities500.zip; unzip -qo cities.zip -d geo
+          node scripts/pump-places.mjs geo
+          git add public/pump
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git -c user.name="fibub data" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Pump prices: place names from GeoNames"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin HEAD:"${GITHUB_REF_NAME}"

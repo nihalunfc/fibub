@@ -12,7 +12,7 @@ order: 1718
 icon: calculator
 works: offline
 updated: 2026-11-16
-related: [percentage-calculator, budget-calculator, firewood-calculator, heat-pump-cost, fuel-economy-converter, towing-capacity-calculator, ebike-range-calculator, carpool-cost-split]
+related: [pump-prices, percentage-calculator, budget-calculator, firewood-calculator, heat-pump-cost, fuel-economy-converter, towing-capacity-calculator, ebike-range-calculator, carpool-cost-split]
 sources:
   - "Conversions: 1 mile = 1.609344 km, 1 US gallon = 3.785411784 L, 1 UK (imperial) gallon = 4.54609 L (international standard definitions)."
 flow:
@@ -25,6 +25,8 @@ flow:
 ## What it does
 
 Enter how far you are going, how much fuel your vehicle uses and what fuel costs, and the page tells you the fuel for the trip and the money it will cost. It understands the four ways the world measures fuel economy and both gallons, so you can use the figures exactly as they appear on your dashboard, in your manual or at the pump. It works for a car, a motorbike or a truck.
+
+To see what each station near you charges right now in the UK or Quebec, use [[pump-prices]].
 
 A second box converts between the four economy units, handy when comparing a UK car with a US one. If the trip shares the cost, the [[percentage-calculator]] helps with rounding up a fair extra for the driver, and the [[budget-calculator|budget planner]] with the month's travel.
 
