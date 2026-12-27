@@ -16,4 +16,10 @@ export default async (check) => {
   const Lnu = (4 * Math.PI * dl * dl * u.si_nu) / 1.4332 ** (1 - 0.39);
   check('radio luminosity: log L_nu = 24.242 W/Hz at rest 4.30 GHz and nu L_nu = 7.5e40 erg/s',
     Math.abs(Math.log10(Lnu) - 24.242) < 1e-3 && Math.abs((nuRest * Lnu * 1e7) / 7.51e40 - 1) < 3e-3);
+  // New with the EMBER little red dot article (z = 10.361, H0 67.4, Om 0.315, no radiation).
+  const em = cosmology({ H0: 67.4, Om: 0.315, OL: 0.685, Or: 0 }, 10.361), mUV = -20.16 + em.distMod - 2.5 * Math.log10(11.361);
+  check('magnitude converter: M_UV -20.16 at z = 10.361 is AB 27.415, 39.28 nJy at 1.6473 micrometres; age 450 Myr',
+    Math.abs(mUV - 27.415) < 1e-3 && Math.abs(toJy(27.415, 'ab', 1.6473, null) * 1e9 - 39.28) < 0.02 && Math.abs(em.ageZ - 0.4499) < 1e-4);
+  check('magnitude converter: an H-gamma flux of 17.8e-20 over a rest width of 21.4 A at z = 10.361 is a 59.4 nJy continuum',
+    Math.abs(toJy(17.8e-20 / (21.4 * 11.361), 'cgs_lam', 4.933, null) * 1e9 - 59.43) < 0.05);
 };
