@@ -88,7 +88,7 @@ The script `scripts/blog-figures/ember-most-distant-little-red-dot-redshift-10-3
 
 ## How we test the maths
 
-`tests/sci.mjs` checks that magnitude 0 in the AB system is **3,631 Jy** and that converting a flux there and back returns the same number. `tests/sci-tools/magnitude-flux-converter.mjs` holds a radio source to its published brightness. This article adds two checks: magnitude 27.415 at 1.6473 µm is **39.28 nJy**, and the paper's Hγ flux and width give **59.4 nJy** at 4.933 µm.
+`tests/sci.mjs` checks that magnitude 0 in the AB system is **3,631 Jy** and that converting a flux there and back returns the same number. `tests/sci-tools/magnitude-flux-converter.mjs` holds a radio source to its published brightness. This article adds two checks: magnitude 27.415 at 1.6473 µm is **39.27 nJy**, and the paper's Hγ flux and width give **59.4 nJy** at 4.933 µm.
 
 ## Check it yourself
 
