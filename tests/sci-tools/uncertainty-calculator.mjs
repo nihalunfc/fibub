@@ -37,4 +37,8 @@ export default async (check) => {
   const lapse = compile(parse('g * (h - 77) / 1000'), ['g', 'h']);
   const adj = propagate(lapse, [{ name: 'g', dist: 'normal', value: -5, spread: 1 }, { name: 'h', dist: 'normal', value: 810, spread: 60 }], 0.6827);
   check('Camp Century height correction: -3.665 +- 0.792 C, 86 % from the lapse rate', near(adj.y, -3.665, 1e-9) && near(adj.uc, Math.hypot(0.733, 0.3), 1e-6) && near(adj.rows[0].share, 0.8565, 1e-3));
+  // New with the East Greenland whales article: yearly change between two log-normal survey estimates.
+  const wv = variables(parse('(b - a) / 9')), wf = compile(parse('(b - a) / 9'), wv), W = { a: [7.9237, 0.4425], b: [8.7594, 0.307] };
+  const wr = propagate(wf, wv.map((n) => ({ name: n, value: W[n][0], spread: W[n][1], dist: 'normal' })));
+  check('minke whale change 2015 to 2024 is 0.093 +- 0.060 a year', Math.abs(wr.y - 0.0929) < 1e-4 && Math.abs(wr.uc - 0.0598) < 1e-4);
 };

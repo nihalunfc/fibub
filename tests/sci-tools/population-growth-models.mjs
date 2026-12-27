@@ -31,4 +31,7 @@ export default async (check) => {
   check('leslie: 29 daily classes, one breeding day, λ = R0^(1/29) = 1.241717 and T = 29', close(w.lambda, 532.8 ** (1 / 29), 1e-9) && close(w.T, 29, 1e-6) && close(w.R0, 532.8));
   const F60 = new Array(60).fill(0), P60 = new Array(60).fill(0.98); F60[59] = 5; P60[59] = 0.5;
   check('leslie: 60 classes with a plus group solve without error, λ^60 (1 − 0.5/λ) = 5 × 0.98^59', (() => { const z = leslie(F60, P60); return close(z.lambda ** 60 * (1 - 0.5 / z.lambda), 5 * 0.98 ** 59, 1e-8); })());
+  // New with the East Greenland whales article: 11.8 % a year from 7 humpbacks, and the time to reach 150.
+  const rMax = Math.log(1.118);
+  check('growth: 7 whales at 11.8 % a year are 46.6 after 17 years and reach 150 after 27.5', Math.abs(expN(7, rMax, 17) - 46.624) < 1e-3 && Math.abs(expTime(7, rMax, 150) - 27.476) < 1e-3);
 };
