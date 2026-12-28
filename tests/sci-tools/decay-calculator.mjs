@@ -1,7 +1,7 @@
 // #99 Decay calculator. The core decay maths is pinned in tests/sci.mjs (F-18 at 370 MBq and the half-life
 // identity). Added with /blog/discoveries/copper-67-64-accelerator-production-decay-losses/: the copper-67 and
 // copper-64 production run of Nagai et al. (2025), Front. Nucl. Med. 5: 1657125, with recommended half-lives.
-import { decay, timeTo, specific, halfLifeS, nuclide } from '../../src/lib/sci/decay.ts';
+import { decay, timeTo, countFactor, specific, halfLifeS, nuclide } from '../../src/lib/sci/decay.ts';
 export default async (check) => {
   const near = (a, b, rel) => Math.abs(a - b) <= rel * Math.abs(b);
   const h67 = halfLifeS(61.83, 'h'), h64 = halfLifeS(12.701, 'h'), h65 = halfLifeS(243.93, 'd');
@@ -17,4 +17,9 @@ export default async (check) => {
   // decay correction then differs by 36 %.
   const niRef = halfLifeS(2.5175, 'h'), niPaper = halfLifeS(0.11, 'd');
   check('copper run: Ni-65 rounded to 0.11 d is 4.9 % high and shifts a one-day correction by 36 %', near(niPaper / niRef - 1, 0.04865, 2e-3) && near(decay(1, 86400, niPaper) / decay(1, 86400, niRef) - 1, 0.358823, 1e-4));
+  // 2026-12-28: supernova dust on the Moon, Costello et al. (2026), PRL 137, 071005 (CC BY). Times in Myr.
+  check('moon dust: Fe-60 (2.62 Myr) keeps 0.54417 after 2.3 Myr and 0.14496 after 7.3 Myr', near(decay(1, 2.3, 2.62), 0.54417, 1e-4) && near(decay(1, 7.3, 2.62), 0.14496, 1e-4));
+  check('moon dust: 1 % is left after 17.41 Myr (Fe-60) and 531.5 Myr (Pu-244, 80 Myr)', near(timeTo(1, 0.01, 2.62), 17.407, 1e-4) && near(timeTo(1, 0.01, 80), 531.51, 1e-4));
+  const rain = (T) => 246 * T * countFactor(T, 80);
+  check('moon dust: Pu-244 left today is 2136 (two bursts), 2356 (10 Myr rain), 14196 (80 Myr rain) atoms/cm2', near(1700 * decay(1, 2.3, 80) + 500 * decay(1, 7.3, 80), 2135.8, 1e-4) && near(rain(10), 2356.4, 1e-4) && near(rain(80), 14196, 1e-4));
 };
