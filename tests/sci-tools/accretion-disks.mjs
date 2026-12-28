@@ -2,7 +2,8 @@
 //  - arXiv:2504.21207 ("The inner structure and thermodynamics of a thin accretion disc"), Sec. 2.3: "the Novikov-Thorne value of 0.18 for a spin of 0.9375" (radiative efficiency).
 //  - Papavasileiou, Kosmas and Kosmas (2025), A&A, doi 10.1051/0004-6361/202451798, Eqs. 1-3 and 8: the ISCO runs from 1 r_g (prograde, spin 0.998 is about 1.24) to 9 r_g
 //    (retrograde, maximal spin) and is 6 r_g for no spin; the temperature scale T0 = (3 G M Mdot / (8 pi sigma r_g^3))^(1/4) equals T_in r_in^(3/4) of the multicolour disk.
-import { efficiency, disk, G, MSUN, SIGMA, rg, eddington, C, YR } from '../../src/lib/sci/accretion-disks.ts';
+import { efficiency, disk, spectrum, G, MSUN, SIGMA, rg, eddington, C, YR } from '../../src/lib/sci/accretion-disks.ts';
+import { cosmology } from '../../src/lib/sci/cosmo.ts';
 import { isco } from '../../src/lib/sci/kerr-orbits.ts';
 
 export default async (check, h) => {
@@ -24,4 +25,10 @@ export default async (check, h) => {
   { const d = disk({ mSun: 10 ** 9.95, mdot: 10 ** 2.29 * (MSUN / YR), spin: 0, rout: 2000, profile: 'nt', fcol: 1, alpha: 0.1, X: 0.7 });
     h.rel('accretion-disks: S5 0014+813 with the paper inputs radiates 0.5675 L_Edd (paper quotes log lambda > -0.033)', d.lum / d.ledd, 0.5675, 2e-3);
     h.rel('accretion-disks: and eta Mdot c^2 there is 6.315e47 erg/s', d.lacc, 6.315e47, 2e-3); }
+
+  // 2026-12-28: Wolf et al. (2026), A&A 715 A356 (CC BY), the quasar at z = 8.129: log M 8.56, log L_bol 46.08.
+  h.near('accretion-disks: efficiency at spin 0.998 is 0.32099', efficiency(0.998), 0.32099, 1e-4);
+  { const M = 10 ** 8.56, d = disk({ mSun: M, ledd: 10 ** 46.08 / eddington(M), spin: 0, rout: 1e4, profile: 'nt', fcol: 1, alpha: 0.1, X: 0.7 });
+    h.near('accretion-disks: z = 8.13 quasar disk at 1450 A is 45.70 in log nu L_nu (measured 45.59)', Math.log10(spectrum(d, 1, [C / 1450e-8]).nuLnu[0]), 45.702, 5e-3); }
+  h.near('cosmology: age at z = 8.129 is 0.6259 Gyr (paper: about 630 Myr)', cosmology({ H0: 67.66, Om: 0.3111, OL: 0.6889, Or: 0 }, 8.129).ageZ, 0.62593, 2e-4);
 };
