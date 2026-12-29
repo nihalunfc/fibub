@@ -1,6 +1,6 @@
 // Meteor rates you can expect to see: the shower's ZHR corrected for the radiant's altitude and the
 // sky's limiting magnitude (IMO): HR = ZHR × sin(h) / r^(6.5 − LM).
-import { SHOWERS, night, observer, altAzJ2000, altAzBody, times, type Night } from './sky';
+import { SHOWERS, showerPeak, night, observer, altAzJ2000, altAzBody, times, type Night } from './sky';
 import { type Place } from './place';
 
 export type Shower = (typeof SHOWERS)[number];
@@ -22,10 +22,11 @@ export function meteorNight(place: Place, iso: string, sh: Shower, lm: number) {
   return { night: n, hours, best };
 }
 
-/** The next peak date on or after `from` (by month and day). */
+/** The next peak on or after `from`: the moment the Sun reaches the shower's solar longitude. */
 export function nextPeak(sh: Shower, from: Date) {
-  const y = from.getUTCFullYear();
-  const at = (yy: number) => Date.UTC(yy, sh.m - 1, sh.d);
-  return new Date(at(y) + 864e5 >= from.getTime() ? at(y) : at(y + 1));
+  const y = from.getUTCFullYear(), p = showerPeak(sh, y);
+  return p.getTime() >= from.getTime() ? p : showerPeak(sh, y + 1);
 }
+/** Evening date (at the place) of the night the peak falls in: the noon-to-noon day that holds the peak. */
+export const peakNight = (peak: Date, lon: number) => isoDay(peak.getTime() + (lon / 15 - 12) * 3600e3);
 export const isoDay = (t: number) => new Date(t).toISOString().slice(0, 10);

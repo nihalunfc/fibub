@@ -212,22 +212,29 @@ export function bestObjects(place: Place, n: Night, gear: Gear, minAlt = 30, max
 // ---- Events in a month ----
 export type SkyEvent = { date: Date; kind: 'moon' | 'meteor' | 'eclipse' | 'planet' | 'season'; title: string; detail: string };
 
-// Major meteor showers. Peak dates move by about a day from year to year; the International Meteor
-// Organization (imo.net) publishes the exact times each year. ZHR = meteors an hour under a perfect dark sky;
+// Major meteor showers. lam = solar longitude of the peak (degrees, J2000), from the International Meteor
+// Organization's 2027 calendar (imo.net): the Earth passes that point of its orbit at a slightly different time each
+// year, so showerPeak() works out the date; m and d are only the usual date. ZHR = meteors an hour under a perfect dark sky;
 // r = population index (how much faster the count grows per magnitude of darker sky), from the IMO calendar.
 export const SHOWERS = [
-  { name: 'Quadrantids', m: 1, d: 3, zhr: 110, radiant: [230, 49], r: 2.1 },
-  { name: 'Lyrids', m: 4, d: 22, zhr: 18, radiant: [272, 33], r: 2.1 },
-  { name: 'Eta Aquariids', m: 5, d: 6, zhr: 50, radiant: [338, -1], r: 2.4 },
-  { name: 'Southern Delta Aquariids', m: 7, d: 30, zhr: 25, radiant: [340, -16], r: 3.2 },
-  { name: 'Perseids', m: 8, d: 12, zhr: 100, radiant: [48, 58], r: 2.2 },
-  { name: 'Draconids', m: 10, d: 8, zhr: 10, radiant: [262, 54], r: 2.6 },
-  { name: 'Orionids', m: 10, d: 21, zhr: 20, radiant: [95, 16], r: 2.5 },
-  { name: 'Northern Taurids', m: 11, d: 12, zhr: 5, radiant: [58, 22], r: 2.3 },
-  { name: 'Leonids', m: 11, d: 17, zhr: 15, radiant: [152, 22], r: 2.5 },
-  { name: 'Geminids', m: 12, d: 14, zhr: 150, radiant: [112, 33], r: 2.6 },
-  { name: 'Ursids', m: 12, d: 22, zhr: 10, radiant: [217, 76], r: 3.0 },
+  { name: 'Quadrantids', m: 1, d: 3, lam: 283.15, zhr: 80, radiant: [230, 49], r: 2.1 },
+  { name: 'Lyrids', m: 4, d: 22, lam: 32.32, zhr: 18, radiant: [272, 33], r: 2.1 },
+  { name: 'Eta Aquariids', m: 5, d: 6, lam: 45.5, zhr: 50, radiant: [338, -1], r: 2.4 },
+  { name: 'Southern Delta Aquariids', m: 7, d: 30, lam: 128, zhr: 25, radiant: [340, -16], r: 3.2 },
+  { name: 'Perseids', m: 8, d: 12, lam: 140.0, zhr: 100, radiant: [48, 58], r: 2.2 },
+  { name: 'Draconids', m: 10, d: 8, lam: 195.4, zhr: 10, radiant: [262, 54], r: 2.6 },
+  { name: 'Orionids', m: 10, d: 21, lam: 208, zhr: 20, radiant: [95, 16], r: 2.5 },
+  { name: 'Northern Taurids', m: 11, d: 12, lam: 230, zhr: 5, radiant: [58, 22], r: 2.3 },
+  { name: 'Leonids', m: 11, d: 17, lam: 235.27, zhr: 15, radiant: [152, 22], r: 2.5 },
+  { name: 'Geminids', m: 12, d: 14, lam: 262.2, zhr: 150, radiant: [112, 33], r: 2.6 },
+  { name: 'Ursids', m: 12, d: 22, lam: 270.7, zhr: 10, radiant: [217, 76], r: 3.0 },
 ] as const;
+
+/** When the Sun reaches a shower's J2000 solar longitude in a given year: the time of the peak. */
+export function showerPeak(sh: { m: number; d: number; lam: number }, year: number): Date {
+  // astronomy-engine works in longitudes of date, which run ahead of J2000 by precession (0.01397 degrees a year).
+  return A.SearchSunLongitude((sh.lam + 0.0139697 * (year + (sh.m - 0.5) / 12 - 2000) + 360) % 360, new Date(Date.UTC(year, sh.m - 1, sh.d) - 10 * 24 * HOUR), 20)!.date;
+}
 
 export function monthEvents(place: Place, year: number, month: number): SkyEvent[] {
   const obs = observer(place);
@@ -266,7 +273,7 @@ export function monthEvents(place: Place, year: number, month: number): SkyEvent
     if (inMonth(t)) ev.push({ date: t, kind: 'planet', title: `${b} at opposition`, detail: 'Closest and brightest for the year, up all night.' });
   }
   for (const sh of SHOWERS) if (sh.m === month) {
-    const peak = new Date(Date.UTC(year, month - 1, sh.d, 6));
+    const peak = showerPeak(sh, year);
     const illum = A.Illumination(A.Body.Moon, peak).phase_fraction;
     ev.push({ date: peak, kind: 'meteor', title: `${sh.name} meteor shower peak (around)`, detail: `Up to ${sh.zhr} an hour under dark skies; the Moon is ${Math.round(illum * 100)}% lit${illum > 0.6 ? ', so expect fewer' : ''}. Best after midnight.` });
   }

@@ -11,7 +11,7 @@ ads: false
 order: 3613
 icon: sigma
 works: offline
-updated: 2026-12-07
+updated: 2026-12-29
 related: [complex-plotter, number-theory-toolkit, series-lab, special-functions, riemann-surfaces]
 sources:
   - "Euler-Maclaurin summation for zeta(s), the functional equation, Riemann-Siegel theta and Hardy's Z function: Edwards, Riemann's Zeta Function (1974), chapters 6 and 7; NIST DLMF chapter 25."
@@ -26,7 +26,7 @@ flow:
 
 ## What it does
 
-The Riemann zeta function ζ(s) = 1 + 1/2ˢ + 1/3ˢ + … is the bridge between the whole numbers and the primes. Written for complex s it has a famous pattern: apart from the "trivial" zeros at −2, −4, −6 …, every zero that anybody has found lies on the vertical line where the real part of s is 1/2, the **critical line**. Whether that is always true is the Riemann hypothesis, the best known open problem in mathematics.
+The Riemann zeta function ζ(s) = 1 + 1/2ˢ + 1/3ˢ + … is the bridge between the whole numbers and the primes. Written for complex s it has a famous pattern: apart from the "trivial" zeros at −2, −4, −6 …, every zero that anybody has found lies on the vertical line where the real part of s is 1/2, the **critical line**. That this is always true is the Riemann hypothesis, one of the best known statements in mathematics.
 
 This tool has five views. **Critical line** draws Hardy's Z(t), a real function with the same size as ζ(1/2 + it), so every sign change is a zero, and lists the zeros it finds (the first is t = 14.134725). Orange ticks are Gram points, where a handy rule of thumb says the zeros should be. **Spiral** draws the curve ζ(σ + it) in the plane: at σ = 1/2 it keeps passing through the origin. **Colour map** colours the complex plane by the angle and size of ζ(s) so zeros, the pole at s = 1 and the strip itself are visible. **Primes** rebuilds the staircase ψ(x) = Σ ln p over prime powers up to x from the zeros, using Riemann's explicit formula, and you choose how many zeros. **Series** shows the partial sums of 1 + 2⁻ˢ + 3⁻ˢ + … so you can see where they stop working. It does not prove anything and works for t up to about 300 in the plots (the colour map and the readouts go higher). Use it with [[complex-plotter]] for any other complex function, [[number-theory-toolkit]] for primes and [[series-lab]] for convergence of other series.
 
@@ -59,7 +59,7 @@ Pick **The first zeros** and slide over the first dip: the readout gives t ≈ 1
 
 ## FAQs
 
-**Is the Riemann hypothesis proved?** No. The tool only shows zeros on the line; billions have been checked by others, but that is not a proof.
+**Is the Riemann hypothesis proved?** A proof made with AI, about 17 million lines of computer-checked code, was announced in November 2026, and mathematicians are still working to understand it (as of 29 December 2026). This tool cannot settle it: it only shows zeros on the line. Others have checked more than 12 trillion zeros, but a check of that kind is not a proof.
 
 **How accurate are the zeros?** About 10 digits. They match the published tables (14.134725141734693 …) in the site's tests.
 
