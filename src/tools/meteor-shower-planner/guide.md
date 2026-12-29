@@ -11,12 +11,12 @@ ads: true
 order: 70
 icon: star
 works: offline
-updated: 2026-11-08
+updated: 2026-12-29
 related: [sky-events-calendar, dark-sky-calendar, sky-tonight, observing-log, light-pollution-calculator, object-altitude, star-trail-exposure, observing-session]
 sources:
   - "Sun, Moon and planet positions: astronomy-engine by Don Cross (MIT licence), accurate to about an arcminute."
   - "City coordinates and time zones: public geographic facts, typed by fibub."
-  - "Meteor shower dates, rates and radiants: typical values from the International Meteor Organization's shower calendar, rounded."
+  - "Meteor shower dates, rates and radiants: International Meteor Organization, 2027 Meteor Shower Calendar (peak solar longitudes, checked 2026-12-29); rates are typical values, rounded."
   - "Rate formula: the standard IMO correction for radiant altitude and limiting magnitude."
 flow:
   - { icon: pointer, label: "Your place" }
@@ -39,7 +39,7 @@ Check the Moon and darkness across the year with the [[dark-sky-calendar]], and 
 
 ## How it works
 
-For each half hour from sunset to sunrise, the planner finds the radiant's altitude h and uses the International Meteor Organization's formula: HR = ZHR × sin(h) / r^(6.5 − LM), where LM is your limiting magnitude and r the shower's population index, which says how many more faint meteors there are than bright ones. Rates count only once the Sun is 12° below the horizon. Peak dates, ZHRs and population indices are typical values from the IMO's calendar; the exact peak moves by up to a day from year to year.
+For each half hour from sunset to sunrise, the planner finds the radiant's altitude h and uses the International Meteor Organization's formula: HR = ZHR × sin(h) / r^(6.5 − LM), where LM is your limiting magnitude and r the shower's population index, which says how many more faint meteors there are than bright ones. Rates count only once the Sun is 12° below the horizon. Each peak is set by the Sun's position along the sky (its solar longitude) from the IMO's calendar, so the planner works out the date and hour for every year: for the Quadrantids it gives 4 January 2027, about 03:30 UTC, but 3 January 2026, about 21:20 UTC. ZHRs and population indices are typical values from the same calendar. The planner uses the peak rate all night; the Quadrantids are strong for only about four hours, so their real rate drops away from the peak time.
 
 ## Worked example
 

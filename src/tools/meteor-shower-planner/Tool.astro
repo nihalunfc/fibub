@@ -19,7 +19,7 @@ import Downloads from '../../components/Downloads.astro';
         <option value="3">City (3.0)</option>
       </select></label>
     </div>
-    <p class="ax-help">Your sky is the faintest star you can see overhead. Peak dates move by about a day from year to year: check the International Meteor Organization's calendar (imo.net) for the exact time.</p>
+    <p class="ax-help">Your sky is the faintest star you can see overhead. Peak times are worked out for each year from where the Earth is on its orbit; the real peak can come a few hours early or late. The International Meteor Organization's calendar (imo.net) has the latest forecast.</p>
   </div>
 
   <div class="ax-card ms-out" hidden>
@@ -46,7 +46,7 @@ import Downloads from '../../components/Downloads.astro';
 
 <script>
   import { SHOWERS, A } from '../../lib/astro/sky';
-  import { meteorNight, nextPeak, isoDay, type Shower } from '../../lib/astro/meteors';
+  import { meteorNight, nextPeak, peakNight, isoDay, type Shower } from '../../lib/astro/meteors';
   import { darkNight } from '../../lib/astro/darkness';
   import { getSky, onSky } from '../../lib/astro/state';
   import { fmtTime, fmtDay } from '../../lib/astro/place';
@@ -75,9 +75,10 @@ import Downloads from '../../components/Downloads.astro';
   function calc() {
     const { place } = getSky(), tz = place.tz, sh: Shower = SHOWERS[Number(sel.value)], lm = Number(q<HTMLSelectElement>('.ms-lm').value);
     const peak = nextPeak(sh, new Date(Date.now() - 2 * 864e5));
-    // The peak night is the one that runs into the morning of the peak date; the table shows two nights either side.
-    const N = { iso: isoDay(peak.getTime() - 864e5), ...meteorNight(place, isoDay(peak.getTime() - 864e5), sh, lm) };
-    const around = [-3, -2, -1, 0, 1].map((k) => { const iso = isoDay(peak.getTime() + k * 864e5); return { iso, d: darkNight(place, iso) }; });
+    // The peak night is the night at your place nearest the moment of the peak; the table shows two nights either side.
+    const pn = peakNight(peak, place.lon), pn0 = Date.parse(pn + 'T00:00:00Z');
+    const N = { iso: pn, ...meteorNight(place, pn, sh, lm) };
+    const around = [-2, -1, 0, 1, 2].map((k) => { const iso = isoDay(pn0 + k * 864e5); return { iso, d: darkNight(place, iso) }; });
     q('.ms-out').hidden = false;
     q('.ms-title').textContent = `${sh.name}, ${peak.getUTCFullYear()}`;
     const evening = (iso: string) => fmtDay(new Date(iso + 'T12:00:00Z'), 'UTC', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -86,7 +87,7 @@ import Downloads from '../../components/Downloads.astro';
     const lit = Math.round(N.night.moonIllum * 100);
     const moonUpAtBest = N.best.moonAlt > 0;
     const facts: [string, string, string?][] = [
-      ['Peak night', `${evening(N.iso)} into ${nextDay(N.iso)}`, 'activity rises and falls over a few nights; most showers are strongest within a day of the peak'],
+      ['Peak night', `${evening(N.iso)} into ${nextDay(N.iso)}`, `expected peak ${fmtDay(peak, tz, { month: 'short', day: 'numeric' })}, ${fmtTime(peak, tz)} your place's time${sh.name === 'Quadrantids' ? '; this shower is strong for only about 4 hours, so rates far from that time are lower than shown' : ''}`],
       ['ZHR at peak', String(sh.zhr), 'meteors an hour with the radiant overhead under a perfect sky'],
       ['Population index r', String(sh.r), 'higher means more faint meteors, so dark skies matter more'],
       ['Moon', `${lit} % lit, ${N.night.moonName.toLowerCase()}`, moonUpAtBest ? 'up at the best time: expect fewer meteors' : 'down at the best time'],
@@ -100,9 +101,9 @@ import Downloads from '../../components/Downloads.astro';
     const nightRows = around.map((n) => [`${evening(n.iso)}–${nextDay(n.iso)}`, `${Math.round(n.d.illum * 100)} %`, n.d.darkH > 0 ? hm(n.d.moonFreeH) : 'no true dark']);
     table(q<HTMLTableElement>('.ms-nights'), ['Night', 'Moon lit', 'Dark, no Moon'], nightRows, 2);
     const yearRows = SHOWERS.map((s) => {
-      const p = nextPeak(s, new Date(Date.now() - 2 * 864e5)), iso = isoDay(p.getTime() - 864e5);
+      const p = nextPeak(s, new Date(Date.now() - 2 * 864e5)), iso = peakNight(p, place.lon);
       const n = meteorNight(place, iso, s, lm);
-      return { t: p.getTime(), row: [s.name, fmtDay(p, 'UTC', { month: 'short', day: 'numeric', year: 'numeric' }), String(s.zhr), `${Math.round(A.Illumination(A.Body.Moon, p).phase_fraction * 100)} %`, n.best.rate >= 0.5 ? rate(n.best.rate) : '–'] };
+      return { t: p.getTime(), row: [s.name, fmtDay(p, tz, { month: 'short', day: 'numeric', year: 'numeric' }), String(s.zhr), `${Math.round(A.Illumination(A.Body.Moon, p).phase_fraction * 100)} %`, n.best.rate >= 0.5 ? rate(n.best.rate) : '–'] };
     }).sort((a, b) => a.t - b.t).map((x) => x.row);
     table(q<HTMLTableElement>('.ms-year'), ['Shower', 'Peak', 'ZHR', 'Moon lit', 'Best here'], yearRows);
     const t0 = N.hours[0].time.getTime();

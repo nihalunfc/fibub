@@ -37,4 +37,7 @@ near(P.li(1e6) - 78498, 129.549, 0.01, 'li(10^6) - pi'); near(P.li(1000), 177.60
 const G = P.goldbach(2000); eq(G.g[5], 2, 'g(10)'); eq(G.g[50], 6, 'g(100)'); eq(G.g[500], 28, 'g(1000)'); ok(Array.from(G.g).slice(2).every((v) => v >= 1), 'Goldbach holds to 2000'); eq(P.goldbachOne(100, G.isP), 6, 'direct count of 100');
 // 12. Singular series: S(30) = 2 * 4/3, S(2^k) = 1; Hardy-Littlewood at 1000 is 26.8 against 28
 near(P.singular(30), 8 / 3, 1e-12, 'S(30)'); near(P.singular(1024), 1, 1e-12, 'S(1024)'); ok(Math.abs(P.goldbachHL(1000) - 28) < 3, 'HL Goldbach near 28');
+// 13. |pi(x) - li(x)| < sqrt(x) ln x / (8 pi) from x = 2657 on (Johnston 2022, Ramanujan J. 59, 1307): fails just below 2657, holds on both sides of every prime to 10^6
+{ const lim = (x) => (Math.sqrt(x) * Math.log(x)) / (8 * Math.PI); let c = 0, bad = 0, low = 0; for (const p of P.primesUpTo(1e6)) { const l = P.li(p), b = lim(p); if (Math.abs(c - l) >= b) p <= 2657 ? (low = p) : bad++; c++; if (Math.abs(c - l) >= b && p >= 2657) bad++; }
+  eq(low, 2657, 'the limit fails just below 2657'); eq(bad, 0, 'the limit holds from 2657 to 10^6'); }
 console.log(`prime-races: ${n} checks passed`);
