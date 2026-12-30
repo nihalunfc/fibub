@@ -1,0 +1,312 @@
+---
+// Homepage design v3, "tools first" (nihal, 2026-12-30): fibub is a tools site before it is a place to learn.
+// Search with suggestions, the 20 most needed tools, 20 categories, then science, what people use on fibub
+// and every shelf. Learning and the blog come last. The tools and categories are in src/data/popular.ts.
+// `preview` is set on /home/v3/, where it is shown with a note and kept out of search engines.
+import Base from '../../layouts/Base.astro';
+import { SITE, SHELVES } from '../../site';
+import { ICONS } from '../../lib/icons';
+import { allTools, bySubject, toolUrl } from '../../lib/tools';
+import { homeTools } from '../../lib/categories';
+import { siteLd } from '../../lib/seo';
+import { siteTotals } from '../../lib/totals';
+import { siteHeadline } from '../../lib/headline';
+import changelog from '../../data/changelog.json';
+import viewsCsv from '../../../data/views/all-time.csv?raw';
+const { preview = false } = Astro.props as { preview?: boolean };
+
+const live = (await allTools()).filter((t) => t.data.status === 'live');
+const { popular, categories, byId } = await homeTools();
+const { stats } = await siteTotals();
+const { counts } = await siteHeadline();
+const learnCounts = counts.filter((c) => c.label !== 'tools');
+const shelves = SHELVES.map((s) => ({ shelf: s, count: live.filter((t) => t.data.shelf === s.id).length })).filter((s) => s.count);
+const science = bySubject('science', live).filter((s) => s.id);
+const fmtN = (n: number) => n.toLocaleString('en');
+
+// The newest live tools, from the change log (newest first).
+const fresh = [...new Set((changelog as { tools: string[] }[]).flatMap((c) => c.tools))].filter((id) => byId.has(id)).slice(0, 4).map((id) => byId.get(id)!);
+// Most used on fibub, written in at build time from the published counts; the script refreshes it live.
+const viewRows = viewsCsv.trim().split('\n').slice(1).map((l) => l.split(',')).map(([, t, v, u]) => ({ t, v: +v, u: +u }));
+const topBuilt = viewRows.filter((r) => r.t && byId.has(r.t)).sort((x, y) => y.u - x.u || y.v - x.v).slice(0, 10);
+---
+<Base title={SITE.name} ld={siteLd()} noindex={preview}>
+  <slot name="note" />
+  <section class="hero" id="find">
+    <h1>Free online tools that keep your files private</h1>
+    <p class="lead">PDF, image, video, audio, spreadsheets and calculators. No sign-up, no upload: everything runs on your device.</p>
+    <label class="find">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" set:html={ICONS.search} />
+      <span class="visually-hidden">Find a tool</span>
+      <input type="search" placeholder="What do you need to do?" autocomplete="off" enterkeyhint="search" />
+    </label>
+  </section>
+
+  <section class="hits" aria-label="Search results" hidden>
+    <div class="sg" role="group" aria-label="Suggestions" hidden></div>
+    <p class="hits-n" role="status"></p>
+    <ul class="ix hits-list"></ul>
+    <p class="empty" hidden>No tool matches that yet. <a href="/contact/">Suggest it</a>.</p>
+  </section>
+
+  <section class="mine" hidden aria-labelledby="mine-h">
+    <div class="mine-h">
+      <h2 id="mine-h">My tools</h2>
+      <div class="mine-act">
+        <button type="button" class="link focus-btn"></button>
+        <button type="button" class="link mine-clear">Clear</button>
+      </div>
+    </div>
+    <ul class="ix mine-list"></ul>
+    <p class="note">Starred tools are saved only in this browser, never sent anywhere.</p>
+  </section>
+
+  <div class="dir">
+    <section aria-labelledby="pop-h">
+      <div class="sec-h"><h2 id="pop-h">Popular tools</h2><a href="/tools/">All {fmtN(live.length)} tools</a></div>
+      <ul class="pop">
+        {popular.map((p) => (
+          <li><a href={toolUrl(p.tool)}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[p.tool.data.icon]} />
+            <span>{p.label}</span>
+          </a></li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="cat-h">
+      <div class="sec-h"><h2 id="cat-h">Browse by category</h2></div>
+      <ul class="cats">
+        {categories.map((c) => (
+          <li class="cat">
+            <a class="cat-a" href={c.url}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[c.icon]} />
+              <b>{c.name}</b><small>{c.count}<span> tools</span></small>
+            </a>
+            <ul>{c.top.map(([label, id]) => byId.has(id) && <li><a href={toolUrl(byId.get(id)!)}>{label}</a></li>)}</ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="sci-h">
+      <div class="sec-h"><h2 id="sci-h">Science and engineering</h2><a href="/science/">All science tools</a></div>
+      <ul class="chips">{science.map((s) => <li><a href={s.url}>{s.name} <small>{s.count}</small></a></li>)}</ul>
+    </section>
+
+    <section class="top" hidden={!topBuilt.length} aria-labelledby="top-h">
+      <div class="sec-h"><h2 id="top-h">Most used on fibub</h2><a href="/stats/">All stats</a></div>
+      <ol class="top-list">{topBuilt.map((r) => <li><a href={toolUrl(byId.get(r.t)!)}>{byId.get(r.t)!.data.name}</a><span class="n"><b>{fmtN(r.u)}</b> {r.u === 1 ? 'use' : 'uses'}</span><span class="n"><b>{fmtN(r.v)}</b> {r.v === 1 ? 'view' : 'views'}</span></li>)}</ol>
+    </section>
+
+    <section aria-labelledby="sh-h">
+      <div class="sec-h"><h2 id="sh-h">Every shelf</h2></div>
+      <ul class="chips">{shelves.map(({ shelf, count }) => <li id={shelf.id}><a href={`/${shelf.id}/`}>{shelf.name} <small>{fmtN(count)}</small></a></li>)}</ul>
+      <p class="fresh">New: {fresh.map((t, i) => <>{i > 0 && ', '}<a href={toolUrl(t)}>{t.data.name}</a></>)}. <a href="/changes/">Change log</a></p>
+      <p class="fresh inst-hide">Use fibub like an app: <a href="/app/" data-install>install it</a> on your phone or computer, and the tools you open work offline.</p>
+    </section>
+
+    <section class="learn" data-door="learn" aria-labelledby="learn-h">
+      <div class="sec-h"><h2 id="learn-h">Learn, also free</h2><a href="/learn/">Open Learn</a></div>
+      <p class="learn-n">{learnCounts.map((c, i) => <>{i > 0 && ', '}<b>{fmtN(c.value)}</b> {c.label}</>)}.</p>
+      <ul class="chips">
+        <li><a href="/learn/school/">School</a></li>
+        <li><a href="/learn/courses/">Courses</a></li>
+        <li><a href="/learn/exam-prep/">Exam prep</a></li>
+        <li><a href="/learn/experiments/">Experiments</a></li>
+        <li><a href="/learn/languages/">Languages</a></li>
+        <li><a href="/blog/">Blog and guides</a></li>
+      </ul>
+    </section>
+
+    <section class="nums" aria-labelledby="nums-h">
+      <h2 id="nums-h" class="visually-hidden">fibub in numbers</h2>
+      <ul>
+        <li class="total"><b>{live.length}</b><span>free tools, open source</span></li>
+        <li class="site-views" data-counter hidden title="Every page opened on fibub, counted as a running total. Nothing about you is kept."><b data-count="site"></b><span>page views so far</span></li>
+        {stats.map((s) => <li>{s.href ? <a href={s.href}><b>{fmtN(s.value)}</b><span>{s.label}</span></a> : <><b>{fmtN(s.value)}</b><span>{s.label}</span></>}</li>)}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero { max-width: 720px; margin: 0 auto; padding: 12px 0 0; text-align: center; }
+  .hero h1 { margin: 0 auto 8px; font-size: clamp(25px, 4.6vw, 38px); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+  .hero .lead { margin: 0 auto 16px; max-width: 580px; font-size: 16px; line-height: 1.5; text-wrap: balance; }
+  .hero .find { max-width: none; height: 54px; border: 2px solid var(--accent); text-align: left; }
+  .hero .find input { font-size: 17px; }
+
+  .hits, .mine { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .hits-n { margin: 10px 0 2px; font-size: 13.5px; color: var(--muted); }
+  .mine { margin-top: 22px; padding: 4px 16px 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .mine-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  .mine-h h2 { margin: 12px 0 4px; font-size: 18px; }
+  .mine-act { display: flex; gap: 14px; }
+  .link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .note { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; padding: 0; }
+  .empty { color: var(--muted); }
+
+  .dir > section { margin-top: 36px; }
+  .dir > section:first-child { margin-top: 28px; }
+  .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .sec-h h2 { margin: 0; font-size: 20px; }
+  .sec-h a { font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .sec-h a:hover { text-decoration: underline; }
+  .dir ul { list-style: none; margin: 0; padding: 0; }
+
+  /* Popular: 20 one-tap jobs, five across on computers, two on phones. */
+  .pop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .pop a { display: flex; align-items: center; gap: 10px; height: 100%; min-height: 56px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14.5px; font-weight: 600; line-height: 1.25; text-decoration: none; }
+  .pop a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .pop svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+
+  /* Categories: the name opens the category, the four jobs under it open a tool. */
+  .cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .cat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .cat-a { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+  .cat-a svg { width: 22px; height: 22px; color: var(--accent); }
+  .cat-a b { font-size: 15.5px; line-height: 1.25; }
+  .cat-a small { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .cat-a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  .cat ul { display: grid; margin-top: 6px; padding-left: 32px; }
+  .cat li a { display: block; padding: 3px 0; color: var(--muted); font-size: 14px; text-decoration: none; }
+  .cat li a:hover { color: var(--accent); text-decoration: underline; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .chips a:hover { border-color: var(--accent); }
+  .chips small { color: var(--muted); font-weight: 500; }
+  .fresh { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+
+  .top-list { list-style: none; margin: 0; padding: 0; counter-reset: top; display: grid; grid-template-columns: 1fr; column-gap: 40px; }
+  @media (min-width: 840px) { .top-list { grid-auto-flow: column; grid-template-rows: repeat(5, auto); grid-template-columns: 1fr 1fr; } }
+  .top-list :global(li) { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 4px 14px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); counter-increment: top; }
+  .top-list :global(li)::before { content: counter(top); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .top-list :global(a) { color: var(--ink); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-list :global(a:hover) { text-decoration: underline; text-underline-offset: 3px; }
+  .top-list :global(.n) { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  :global(html:not(.red-mode)) .learn { --lc: var(--c-learn); }
+  .learn { padding-top: 24px; border-top: 1px solid var(--line); }
+  .learn .sec-h a { color: var(--lc, var(--accent)); }
+  .learn .chips a:hover { border-color: var(--lc, var(--accent)); }
+  .learn-n { margin: -4px 0 12px; font-size: 14.5px; color: var(--muted); }
+  .learn-n b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .nums { padding: 16px 0; border-top: 1px solid var(--line); }
+  .nums ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px 20px; }
+  .nums li, .nums a { display: grid; align-content: start; gap: 2px; }
+  .nums a { color: inherit; text-decoration: none; }
+  .nums a:hover span { text-decoration: underline; }
+  .nums b { font-size: 20px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .nums span { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+
+  @media (max-width: 900px) { .pop { grid-template-columns: repeat(4, minmax(0, 1fr)); } .cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) {
+    .hits :global(.sg-q:nth-of-type(n+6)) { display: none; }
+    .hero { padding-top: 0; }
+    .hero .lead { font-size: 15px; margin-bottom: 14px; }
+    .dir > section { margin-top: 26px; }
+    .dir > section:first-child { margin-top: 20px; }
+    .pop, .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .pop a { min-height: 48px; padding: 6px 10px; gap: 8px; font-size: 14px; }
+    /* On phones a category is one tap target; its four jobs are on the page it opens. */
+    .cat { padding: 0; border-radius: 10px; }
+    .cat ul { display: none; }
+    .cat-a { min-height: 58px; padding: 8px 10px; gap: 2px 8px; grid-template-columns: 20px minmax(0, 1fr); }
+    .cat-a svg { width: 20px; height: 20px; grid-row: 1 / 3; }
+    .cat-a b { font-size: 14px; align-self: end; }
+    .cat-a small { grid-column: 2; align-self: start; font-size: 12px; }
+    .chips { gap: 6px; }
+    .chips a { padding: 4px 12px; font-size: 13.5px; }
+    .nums ul { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* Only my tools, or searching: everything else steps aside. */
+  :global(body.focus) .dir, :global(body.searching) .dir { display: none; }
+</style>
+
+<script>
+  import { myTools, focusOn, setFocus, setMyTools, myEntries } from '../../scripts/site';
+  import { loadIndex, search, sure, showHints, arrowKeys, row, type Found } from '../../scripts/find';
+  const mine = document.querySelector<HTMLElement>('.mine')!, list = mine.querySelector<HTMLElement>('.mine-list')!;
+  const focusBtn = mine.querySelector<HTMLButtonElement>('.focus-btn')!;
+  const input = document.querySelector<HTMLInputElement>('.hero .find input')!;
+  const hits = document.querySelector<HTMLElement>('.hits')!, hitList = hits.querySelector<HTMLElement>('.hits-list')!;
+  const sg = hits.querySelector<HTMLElement>('.sg')!;
+  const hitN = hits.querySelector<HTMLElement>('.hits-n')!, empty = hits.querySelector<HTMLElement>('.empty')!;
+  const total = Number(document.querySelector('.nums .total b')!.textContent);
+  const topBox = document.querySelector<HTMLElement>('.top')!, topList = topBox.querySelector<HTMLElement>('.top-list')!;
+  const searching = () => input.value.trim() !== '';
+  let found: Found = { hits: [] };
+
+  // The focus flag is known at once, so the page never flashes everything first.
+  const layout = () => {
+    document.body.classList.toggle('focus', focusOn() && !searching());
+    document.body.classList.toggle('searching', searching());
+  };
+  layout();
+
+  async function show() {
+    layout();
+    const entries = myTools().length ? await myEntries() : [];
+    list.replaceChildren(...entries.map((e) => row(e, { star: true, pinned: true })));
+    mine.hidden = !entries.length || searching();
+    focusBtn.textContent = focusOn() ? `Show everything (${total} tools)` : 'Show only my tools';
+  }
+  show();
+  document.addEventListener('fibub:mytools', show);
+  document.addEventListener('fibub:focus', show);
+  focusBtn.addEventListener('click', () => setFocus(!focusOn()));
+  mine.querySelector('.mine-clear')!.addEventListener('click', () => { setFocus(false); setMyTools([]); });
+
+  // Search: suggestions first, then tools from every shelf, best first, even in "only my tools".
+  const MAX = 60;
+  async function find() {
+    const q = input.value, index = await loadIndex();
+    if (q !== input.value) return; // a newer keystroke is on its way
+    found = search(index, q);
+    const ids = myTools(), n = found.hits.length;
+    showHints(sg, input, found.fixed);
+    hitList.replaceChildren(...found.hits.slice(0, MAX).map((e) => row(e, { star: true, pinned: ids.includes(e.id), place: true, q })));
+    hits.hidden = !searching();
+    empty.hidden = n > 0;
+    hitN.hidden = !n;
+    hitN.textContent = found.close ? 'No exact match. The closest tools:'
+      : `${found.fixed ? `Showing results for "${found.fixed}": ` : ''}${n > MAX ? `${MAX} best matches of ${n}. Add a word to narrow it down.` : `${n} tool${n === 1 ? '' : 's'}`}`;
+    show();
+  }
+  input.addEventListener('input', find);
+  // Enter opens a tool only when the search can mean one tool; otherwise the list stays, to choose from.
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const one = sure(found, input.value);
+    if (one) location.href = one.u; else if (matchMedia('(pointer: coarse)').matches) input.blur(); // puts the keyboard away
+  });
+  arrowKeys(input, hitList);
+  document.addEventListener('fibub:mytools', () => { if (searching()) find(); });
+  input.addEventListener('focus', () => loadIndex(), { once: true });
+  // Coming back from a tool, the browser puts the search back in the box: show its results again.
+  addEventListener('pageshow', () => { if (searching()) find(); });
+
+  // Most used: refreshed from the counter; the list written in at build time stays if it does not answer.
+  (async () => {
+    try {
+      const [res, index] = await Promise.all([fetch('/api/top'), loadIndex()]);
+      if (!res.ok) return;
+      const { top } = (await res.json()) as { top: { t: string; v: number; u: number }[] };
+      const byId = new Map(index.map((e) => [e.id, e]));
+      const items = top.filter((r) => byId.has(r.t)).map((r) => {
+        const e = byId.get(r.t)!, li = document.createElement('li'), a = document.createElement('a');
+        a.href = e.u; a.textContent = e.n;
+        const mk = (n: number, word: string) => { const s = document.createElement('span'), b = document.createElement('b'); s.className = 'n'; b.textContent = n.toLocaleString('en'); s.append(b, ` ${word}`); return s; };
+        li.append(a, mk(r.u, r.u === 1 ? 'use' : 'uses'), mk(r.v, r.v === 1 ? 'view' : 'views'));
+        return li;
+      });
+      if (!items.length) return;
+      topList.replaceChildren(...items);
+      topBox.hidden = false;
+    } catch { /* counter unreachable */ }
+  })();
+</script>

@@ -1,0 +1,66 @@
+---
+// A category that gathers tools from several shelves and sections (/tools/image/, /tools/video/, /tools/audio/,
+// /tools/csv/). Categories with one natural home open that subject's page instead (src/data/popular.ts).
+import Base from '../../layouts/Base.astro';
+import { homeTools, type CategoryView } from '../../lib/categories';
+import { toolUrl } from '../../lib/tools';
+import { collectionLd } from '../../lib/seo';
+import { ICONS } from '../../lib/icons';
+export async function getStaticPaths() {
+  const { categories } = await homeTools();
+  return categories.filter((c) => c.own).map((c) => ({ params: { cat: c.id }, props: { cat: c, all: categories } }));
+}
+const { cat, all } = Astro.props as { cat: CategoryView; all: CategoryView[] };
+const title = /tools$/.test(cat.name) ? cat.name : `${cat.name} tools`;
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const short = (x: string) => (x.length <= 96 ? x : x.slice(0, x.lastIndexOf(' ', 93)) + '…');
+const desc = `${cat.count} free ${title.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase())} that run in your browser. ${cat.blurb} No sign-up, and nothing is uploaded.`;
+---
+<Base title={title} docTitle={`Free ${title.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase())} online, no sign-up | fibub`} description={desc} ld={collectionLd(title, desc, cat.url, [{ name: 'Home', url: '/' }, { name: 'Tools', url: '/tools/' }, { name: title, url: cat.url }])}>
+  <div class="crumbs"><a href="/">Home</a> / <a href="/tools/">Tools</a> / {cat.name}</div>
+  <h1>{title}</h1>
+  <p class="lead">{cat.blurb} {cat.count} free tools, with no sign-up. Your files stay on your device.</p>
+  <label class="find ct-find"><span class="visually-hidden">Find a tool on this page</span><input type="search" placeholder={`Filter these ${cat.count} tools`} autocomplete="off" /></label>
+  <nav class="jump" aria-label="Sections">{cat.groups.map((g) => <a href={`#${slug(g.name)}`}>{g.name}</a>)}</nav>
+  <div class="secs">
+    {cat.groups.map((g) => (
+      <section class="sec" id={slug(g.name)}>
+        <h2>{g.name} <small>{g.tools.length}</small></h2>
+        <ul class="ix">
+          {g.tools.map((t) => (
+            <li class="ti" data-id={t.id}>
+              <a href={toolUrl(t)}><span class="nm">{t.data.name}</span><span class="sm">{short(t.data.summary)}</span></a>
+              <span class="num">#{t.data.code}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+  <p class="ct-empty" hidden>Nothing here matches that. Try the search on the <a href="/">home page</a>, or <a href="/contact/">suggest a tool</a>.</p>
+  <h2>Other categories</h2>
+  <ul class="ct-more">{all.filter((c) => c.id !== cat.id).map((c) => <li><a href={c.url}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={ICONS[c.icon]} />{c.name}</a></li>)}</ul>
+</Base>
+<style is:inline>
+  .ct-find { margin-bottom: 14px; }
+  .jump, .ct-more { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
+  .jump a, .ct-more a { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; }
+  .jump a:hover, .ct-more a:hover { border-color: var(--ink); }
+  .ct-more svg { width: 16px; height: 16px; color: var(--accent); }
+  .secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 40px; align-items: start; }
+  .sec h2 { display: flex; align-items: baseline; gap: 8px; font-size: 18px; margin: 24px 0 4px; padding-bottom: 8px; border-bottom: 2px solid var(--ink); }
+  .sec h2 small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .ct-empty { color: var(--muted); }
+</style>
+<script>
+  const input = document.querySelector<HTMLInputElement>('.ct-find input')!;
+  const rows = [...document.querySelectorAll<HTMLElement>('.secs .ti')].map((el) => ({ el, text: (el.textContent || '').toLowerCase() }));
+  const empty = document.querySelector<HTMLElement>('.ct-empty')!;
+  input.addEventListener('input', () => {
+    const ws = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const r of rows) { const ok = ws.every((w) => r.text.includes(w)); r.el.hidden = !ok; if (ok) shown++; }
+    document.querySelectorAll<HTMLElement>('.secs .sec').forEach((s) => (s.hidden = !s.querySelector('.ti:not([hidden])')));
+    empty.hidden = shown > 0;
+  });
+</script>

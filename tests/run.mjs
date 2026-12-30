@@ -946,7 +946,17 @@ try {
   await page.fill('.find input', 'zip');
   await page.waitForSelector('.hits-list .ti');
   const shown = await page.$$eval('.hits-list .ti .nm', (els) => els.map((e) => e.textContent));
-  check(shown[0] === 'ZIP checker' && !shown.includes('Image resizer'), `home search "zip" -> ${shown.join(', ')}`);
+  check(shown.slice(0, 3).includes('ZIP maker') && shown.slice(0, 3).includes('ZIP checker') && !shown.includes('Image resizer'), `home search "zip" -> ${shown.join(', ')}`);
+  // Suggestions (nihal, 2026-12-30): "pdf" offers the PDF category and longer searches, and Enter keeps the list open.
+  await page.fill('.find input', 'pdf');
+  await page.waitForSelector('.hits .sg:not([hidden]) .sg-cat');
+  check((await page.getAttribute('.hits .sg-cat', 'href')) === '/documents/pdf/' && (await page.locator('.hits .sg-q').count()) >= 5, 'home search "pdf": offers PDF tools and longer searches');
+  await page.press('.find input', 'Enter');
+  await page.waitForTimeout(300);
+  check(new URL(page.url()).pathname === '/' && (await page.locator('.hits-list .ti').count()) > 10, 'home search "pdf": Enter keeps the list of PDF tools instead of opening one');
+  await page.click('.hits .sg-q >> text="merge pdf"');
+  await page.waitForFunction(() => document.querySelector('.hits-list .ti .nm')?.textContent === 'Merge Documents', null, { timeout: 5000 }).catch(() => {});
+  check((await page.textContent('.hits-list .ti .nm')) === 'Merge Documents', 'home search: tapping "merge pdf" searches for it');
   check(!(await page.isVisible('.dir')), 'home search: the shelf index steps aside while searching');
   await page.fill('.find input', 'sky astronomy');
   await page.waitForTimeout(150);
@@ -3589,7 +3599,7 @@ try {
   check(await phone.isVisible('#all-tools .at-sj[open] .at-item'), 'phone menu: opening a subject lists its tools with their numbers');
   await phone.fill('.at-search', 'loan');
   await phone.waitForSelector('.at-results .ti');
-  check((await phone.textContent('.at-results .ti .nm')) === 'Loan payoff planner' && !(await phone.isVisible('.at-browse')), 'phone menu: search finds any tool and hides the shelves');
+  check((await phone.$$eval('.at-results .ti .nm', (els) => els.slice(0, 3).map((e) => e.textContent))).includes('Loan payoff planner') && !(await phone.isVisible('.at-browse')), 'phone menu: search finds any tool and hides the shelves');
   await phone.fill('.at-search', '');
   await phone.mouse.wheel(0, 0);
   await phone.evaluate(() => window.scrollTo(0, 400));

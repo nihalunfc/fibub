@@ -1,6 +1,6 @@
 // Runs on every page: the tool list (☰ Tools) and "My tools", the list of tools a person has
 // bookmarked. My tools is kept only in this browser (localStorage) and can be cleared from the list.
-import { loadIndex, rank, row, type Entry } from './find';
+import { loadIndex, search as searchTools, sure, showHints, arrowKeys, row, type Entry, type Found } from './find';
 const KEY = 'fibub-mytools-v1';
 
 export function myTools(): string[] {
@@ -85,7 +85,8 @@ if (btn && panel) {
   const empty = panel.querySelector<HTMLElement>('.at-empty')!;
   const focusBtn = panel.querySelector<HTMLButtonElement>('.at-focus')!;
   const total = Number(panel.dataset.total);
-  let hits: Entry[] = [];
+  const sg = panel.querySelector<HTMLElement>('.at-sg')!, note = panel.querySelector<HTMLElement>('.at-close-n')!;
+  let found: Found = { hits: [] };
 
   const open = (show: boolean) => {
     panel.hidden = !show;
@@ -108,16 +109,23 @@ if (btn && panel) {
   const searching = () => search.value.trim() !== '';
   async function find() {
     const q = search.value;
-    hits = searching() ? rank(await loadIndex(), q) : [];
+    const list = await loadIndex();
     if (q !== search.value) return; // a newer keystroke is on its way
-    results.replaceChildren(...hits.slice(0, 40).map((e) => row(e, { place: true })));
+    found = searchTools(list, q);
+    const { hits } = found;
+    showHints(sg, search, found.fixed);
+    note.hidden = !hits.length || !(found.fixed || found.close);
+    note.textContent = found.fixed ? `Showing results for "${found.fixed}"` : 'No exact match. The closest tools:';
+    results.replaceChildren(...hits.slice(0, 40).map((e) => row(e, { place: true, q })));
     results.hidden = !searching();
     empty.hidden = !searching() || hits.length > 0;
     browse.hidden = searching() || (focusOn() && myTools().length > 0);
     renderMine();
   }
   search.addEventListener('input', find);
-  search.addEventListener('keydown', (e) => { if (e.key === 'Enter' && hits[0]) location.href = hits[0].u; });
+  // Enter opens a tool only when the search can mean one tool; otherwise the list stays, to choose from.
+  search.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const one = sure(found, search.value); if (one) location.href = one.u; });
+  arrowKeys(search, results);
 
   async function renderMine() {
     const list = await myEntries();

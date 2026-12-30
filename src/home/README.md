@@ -8,6 +8,7 @@ smaller changes to a design. Never delete or overwrite an old version: copy it t
 |---|---|---|
 | v1 | `v1/` | The original: tool count, search, My tools, a block per shelf listing its tools. |
 | v2 | `v2/` | "Three doors": intro and search, then Learn, Tools and News panels, most used tools, site in numbers. |
+| v3 | `v3/` | "Tools first": search with suggestions, 20 popular tools, 20 categories, science, most used, shelves, then Learn. Its lists are in `src/data/popular.ts`. |
 
 ## See any version
 Every version is online at `/home/<version>/` (for example fibub.com/home/v1/), with a note on top.

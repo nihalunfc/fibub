@@ -223,6 +223,7 @@ html.red-mode .ico-btn.red-btn[aria-pressed=true] { background: #2b0000; color: 
 .ti .nm { font-weight: 600; }
 .ti a:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
 .ti .sm { font-size: 13.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ti .sm b { color: var(--ink); font-weight: 600; }
 .ti .num { font-size: 12px; margin: 0; }
 .pin { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); opacity: .45; cursor: pointer; border-radius: 8px; padding: 0; }
 .pin svg { width: 18px; height: 18px; }
@@ -233,6 +234,14 @@ html.red-mode .ico-btn.red-btn[aria-pressed=true] { background: #2b0000; color: 
 .find:focus-within { border-color: var(--accent); }
 .find svg { width: 18px; height: 18px; flex: none; }
 .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; color: var(--ink); height: 100%; }
+/* Search suggestions (showHints in src/scripts/find.ts): categories as filled chips, longer searches as outlines. */
+.sg { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.sg-cat, .sg-q { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.25; text-align: left; text-decoration: none; cursor: pointer; }
+.sg-cat { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.sg-cat small { color: var(--accent); font-size: 12.5px; }
+.sg-q:hover, .sg-cat:hover { border-color: var(--ink); }
+.at-sg .sg-q:nth-of-type(n+5) { display: none; }
+.at-close-n { margin: 6px 0; font-size: 13.5px; color: var(--muted); }
 .nav-wait { margin: 8px 4px; color: var(--muted); font-size: 14px; }
 /* The wait text lives in CSS, so pages carry no "Loading…" text for search engines or readers without scripts. */
 .nav-wait:empty::after { content: "Loading…"; }
