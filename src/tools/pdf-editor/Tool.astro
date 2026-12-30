@@ -1,0 +1,508 @@
+---
+// #T2387 PDF editor: tap a line of text already in a PDF and change it. Letters are taken out of the page itself
+// (src/lib/docs/pdfedit.ts), not covered up. The page picture after each change is the real edited page.
+---
+<div class="tool-ui pe" data-state="empty">
+  <label class="pe-drop">
+    <input class="pe-file visually-hidden" type="file" accept=".pdf,application/pdf" />
+    <strong>Choose a PDF to edit</strong>
+    <span>or drop it here. It stays on your device.</span>
+  </label>
+  <p class="note bad pe-err" role="alert" hidden></p>
+
+  <div class="pe-work" hidden>
+    <div class="panel pe-bar" role="toolbar" aria-label="Editing tools">
+      <div class="pe-modes">
+        <button type="button" class="btn pe-mode" data-m="edit" aria-pressed="true">Change text</button>
+        <button type="button" class="btn secondary pe-mode" data-m="text" aria-pressed="false">Add text</button>
+        <button type="button" class="btn secondary pe-mode" data-m="pic" aria-pressed="false">Add picture</button>
+        <button type="button" class="btn secondary pe-mode" data-m="cover" aria-pressed="false">Erase area</button>
+        <button type="button" class="btn secondary pe-mode" data-m="mark" aria-pressed="false">Highlight</button>
+        <button type="button" class="btn secondary pe-undo" disabled>Undo</button>
+        <span class="pe-zoom" role="group" aria-label="Page size on screen"><button type="button" class="pe-out" aria-label="Smaller" disabled>−</button><output class="pe-pct" aria-live="polite">100%</output><button type="button" class="pe-in" aria-label="Larger">+</button></span>
+      </div>
+      <p class="pe-hint" role="status" aria-live="polite"></p>
+      <input class="pe-picfile visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-label="Picture to add" />
+    </div>
+
+    <div class="pv-pages pe-pages"></div>
+
+    <section class="panel pe-done" aria-label="Save">
+      <p class="pe-count" role="status" aria-live="polite">No changes yet.</p>
+      <div class="pe-btns">
+        <button type="button" class="btn pe-save">Download edited PDF</button>
+        <button type="button" class="btn secondary pe-other">Choose another PDF</button>
+      </div>
+      <p class="note good pe-saved" role="status" hidden></p>
+    </section>
+  </div>
+
+  <form class="pe-card" hidden aria-label="Edit text">
+    <label>Text <textarea class="pe-text" rows="1" spellcheck="false" autocomplete="off"></textarea></label>
+    <div class="pe-row">
+      <label>Font <select class="pe-font"><option value="own">Same as now</option><option value="sans">Sans (Helvetica)</option><option value="serif">Serif (Times)</option><option value="mono">Typewriter (Courier)</option></select></label>
+      <label>Size <input class="pe-size" type="number" min="2" max="300" step="any" inputmode="decimal" /></label>
+      <label>Colour <input class="pe-color" type="color" /></label>
+    </div>
+    <div class="pe-row pe-row2">
+      <label class="pe-check pe-bi"><input class="pe-bold" type="checkbox" /> Bold</label>
+      <label class="pe-check pe-bi"><input class="pe-ital" type="checkbox" /> Italic</label>
+      <span class="pe-move" role="group" aria-label="Move the text">Move
+        <button type="button" data-d="-1,0" aria-label="Left">←</button><button type="button" data-d="1,0" aria-label="Right">→</button><button type="button" data-d="0,-1" aria-label="Up">↑</button><button type="button" data-d="0,1" aria-label="Down">↓</button>
+      </span>
+    </div>
+    <p class="pe-tip" role="status" aria-live="polite"></p>
+    <div class="pe-btns">
+      <button type="submit" class="btn pe-ok">Apply</button>
+      <button type="button" class="btn secondary pe-del">Delete text</button>
+      <button type="button" class="btn secondary pe-cancel">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<style is:inline>
+  .pe { display: grid; gap: 14px; margin-bottom: 32px; }
+  .pe [hidden] { display: none !important; }
+  .pe-drop { display: grid; place-items: center; gap: 4px; text-align: center; padding: 36px 16px; border: 2px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: var(--bg); }
+  .pe-drop strong { font-size: 19px; color: var(--accent); }
+  .pe-drop span { color: var(--muted); font-size: 14px; }
+  .pe-drop.over, .pe-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+  .pe:not([data-state="empty"]) .pe-drop { display: none; }
+  .pe-work, .pe-done { display: grid; gap: 12px; min-width: 0; }
+  .pe-bar { display: grid; gap: 8px; }
+  .pe-modes, .pe-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 640px) { .pe-bar { padding: 10px; } .pe-bar .btn, .pe-card .btn { padding: 8px 11px; font-size: 15px; } .pe-modes, .pe-card .pe-btns { gap: 6px; } }
+  .pe-hint, .pe-count, .pe-tip { margin: 0; font-size: 14.5px; }
+  .pe-tip:empty { display: none; }
+  .pe-line { position: absolute; padding: 0; border: 0; border-radius: 2px; background: transparent; outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); cursor: text; }
+  .pe-line:hover, .pe-line:focus-visible { background: color-mix(in srgb, var(--accent) 16%, transparent); outline: 2px solid var(--accent); }
+  .pe-line.changed { outline: 1.5px solid var(--accent); }
+  .pe:not([data-mode="edit"]) .pe-line { pointer-events: none; outline: 0; }
+  .pe:is([data-mode="cover"], [data-mode="mark"]) .pv-layer { cursor: crosshair; touch-action: none; }
+  .pe:is([data-mode="text"], [data-mode="pic"]) .pv-layer { cursor: copy; }
+  .pe-body { width: 100%; height: 100%; }
+  .pe .pv-item[data-kind="text"] .pv-grip { display: none; }
+  .pe-rubber { position: absolute; background: color-mix(in srgb, var(--accent) 25%, transparent); outline: 1.5px dashed var(--accent); pointer-events: none; }
+  .pe-card { position: absolute; z-index: 5; display: grid; gap: 8px; width: min(100%, 460px); padding: 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); cursor: auto; touch-action: auto; box-sizing: border-box; }
+  .pe-card label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); min-width: 0; }
+  .pe-card textarea, .pe-card select, .pe-card input[type="number"] { font: inherit; font-size: 16px; color: var(--ink); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); width: 100%; min-width: 0; box-sizing: border-box; }
+  .pe-card textarea { resize: vertical; }
+  .pe-card input[type="color"] { width: 48px; height: 38px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .pe-row { display: grid; grid-template-columns: 1fr 76px 56px; gap: 8px; align-items: start; }
+  .pe-row select, .pe-row input[type="number"], .pe-row input[type="color"] { height: 40px; }
+  .pe-row2 { display: flex; flex-wrap: wrap; align-items: center; }
+  .pe-card label.pe-check { display: flex; gap: 6px; align-items: center; color: var(--ink); }
+  .pe-move { font-size: 14px; color: var(--muted); }
+  .pe-zoom { display: inline-flex; align-items: center; gap: 4px; font-size: 14.5px; }
+  .pe-pct { min-width: 44px; text-align: center; }
+  .pe-zoom button:disabled { opacity: .4; }
+  .pe-pages.zoomed { overflow-x: auto; justify-items: start; padding-bottom: 330px; }
+  .pe-pages.zoomed .pv-page { max-width: none; }
+  @media (min-width: 641px) and (min-height: 640px) { .pe-bar { position: sticky; top: 60px; z-index: 6; } }
+  .pe-zoom button, .pe-move button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+  .pv-pages { display: grid; gap: 14px; justify-items: center; }
+  .pv-page { position: relative; background: #fff; box-shadow: 0 0 0 1px var(--line); max-width: 100%; margin-top: 18px; }
+  .pv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pv-layer { position: absolute; inset: 0; }
+  .pv-num { position: absolute; left: 6px; top: -1px; transform: translateY(-100%); font-size: 12px; color: var(--muted); }
+  .pv-item { position: absolute; cursor: move; outline: 1.5px dashed var(--accent); touch-action: none; user-select: none; }
+  .pv-item:focus-visible { outline-style: solid; outline-width: 2px; }
+  .pv-x { position: absolute; top: -12px; right: -12px; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 16px/1 system-ui, sans-serif; cursor: pointer; padding: 0; }
+  .pv-grip { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 4px; background: var(--accent); border: 2px solid var(--surface); cursor: nwse-resize; touch-action: none; }
+</style>
+
+<script>
+  import { openPdfJs, showPages, mountItem, downloadBytes, readFile, outName, type Item, type PageView } from '../../lib/docs/pdfview';
+  import type { Edit, Line, Mat, PageFont, Picture, Rgb } from '../../lib/docs/pdfedit';
+
+  const root = document.querySelector<HTMLElement>('.pe')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
+  const kit = () => import('../../lib/docs/pdfedit');
+  const stamp = () => import('../../lib/docs/stamp');
+  // Fetch everything early so the tool keeps working offline once the page is open.
+  idle(() => { void Promise.all([kit(), stamp(), import('../../lib/compress/pdf').then((m) => m.warmUp())]).catch(() => {}); });
+
+  type Mode = 'edit' | 'text' | 'pic' | 'cover' | 'mark';
+  /** What the visitor asked for; the instructions for the PDF (Edit) are worked out from it. */
+  interface Want { edit: Edit; words?: string; line?: string; size: number; font: string; color?: Rgb; dx: number; dy: number; box?: { fx: number; fy: number; fw: number; fh: number }; }
+  interface PageInfo { lines: Line[]; vp: any; }
+
+  let bytes: Uint8Array | null = null, fileName = 'document.pdf', doc: any = null, src: any = null, K: Awaited<ReturnType<typeof kit>>;
+  let views: PageView[] = [], wants: Want[] = [], past: Want[][] = [], nextId = 1, mode: Mode = 'edit', picture: { pic: Picture; ratio: number } | null = null, session = 0;
+  const info = new Map<number, Promise<PageInfo>>(), turns = new Map<number, number>();
+  let used: Map<string, Set<number>> | null = null;
+  const err = (m = '') => { const e = $('.pe-err'); e.textContent = m; e.hidden = !m; };
+  const HINT: Record<Mode, string> = {
+    edit: 'Tap any line of text on the page to change it.', text: 'Tap the page where the new text should start.', pic: 'Tap the page where the picture should go.',
+    cover: 'Drag over an area to erase it. Text under it is removed; pictures are only covered.', mark: 'Drag over words to highlight them.',
+  };
+  function setMode(m: Mode) {
+    mode = m; root.dataset.mode = m; closeCard(); $('.pe-hint').textContent = HINT[m];
+    root.querySelectorAll<HTMLElement>('.pe-mode').forEach((b) => { const on = b.dataset.m === m; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('secondary', !on); });
+  }
+
+  /* ---------- reading pages ---------- */
+  function pageInfo(i: number): Promise<PageInfo> {
+    if (!info.has(i)) info.set(i, (async () => {
+      const page = await doc.getPage(i + 1), tc = await page.getTextContent(), vp = page.getViewport({ scale: 1 });
+      let glyphs: any[] = []; try { glyphs = K.scanPage(src.getPage(i)).glyphs; } catch { /* unusual page: text gets covered instead */ }
+      return { lines: K.buildLines(tc.items, glyphs), vp };
+    })());
+    return info.get(i)!;
+  }
+  /** Letters each embedded font is known to hold: the ones this PDF already uses. */
+  function usedCodes(page: number) {
+    used ??= new Map();
+    const n = src.getPageCount(), list = [page, ...Array.from({ length: Math.min(n, 30) }, (_, i) => i)];
+    for (const i of list) {
+      if (used.has('page' + i)) continue; used.set('page' + i, new Set());
+      try { for (const g of K.scanPage(src.getPage(i)).glyphs) { let s = used.get(g.font.key); if (!s) used.set(g.font.key, (s = new Set())); s.add(g.code); } } catch { /* skip */ }
+    }
+    return used;
+  }
+  const frac = (vp: any, q: { x: number; y: number }[]) => {
+    const p = q.map((a) => vp.convertToViewportPoint(a.x, a.y)), xs = p.map((a: number[]) => a[0]), ys = p.map((a: number[]) => a[1]);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return { fx: x / vp.width, fy: y / vp.height, fw: (Math.max(...xs) - x) / vp.width, fh: (Math.max(...ys) - y) / vp.height };
+  };
+  /** Page directions for something placed upright on the shown page, whatever way the page is turned. */
+  const upright = (vp: any, x: number, y: number) => {
+    const o = vp.convertToPdfPoint(x, y), r = vp.convertToPdfPoint(x + 1, y), u = vp.convertToPdfPoint(x, y - 1);
+    return { o, r: [r[0] - o[0], r[1] - o[1]], u: [u[0] - o[0], u[1] - o[1]] };
+  };
+  const boxQuad = (vp: any, b: { fx: number; fy: number; fw: number; fh: number }) =>
+    [[b.fx, b.fy], [b.fx + b.fw, b.fy], [b.fx + b.fw, b.fy + b.fh], [b.fx, b.fy + b.fh]].map(([x, y]) => { const p = vp.convertToPdfPoint(x * vp.width, y * vp.height); return { x: p[0], y: p[1] }; });
+
+  /** Paper colour round a box, and the ink colour in it, read from the page picture. */
+  function sample(v: PageView, b: { fx: number; fy: number; fw: number; fh: number }): { paper: Rgb; ink: Rgb } {
+    const W = v.canvas.width, H = v.canvas.height, x = Math.max(0, Math.floor(b.fx * W) - 2), y = Math.max(0, Math.floor(b.fy * H) - 2);
+    const w = Math.max(1, Math.min(W - x, Math.ceil(b.fw * W) + 4)), h = Math.max(1, Math.min(H - y, Math.ceil(b.fh * H) + 4));
+    const d = v.canvas.getContext('2d')!.getImageData(x, y, w, h).data, seen = new Map<number, number[]>();
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      if (i > 1 && j > 1 && i < w - 2 && j < h - 2) continue;
+      const k = (j * w + i) * 4, key = ((d[k] >> 3) << 10) | ((d[k + 1] >> 3) << 5) | (d[k + 2] >> 3), s = seen.get(key) ?? [0, 0, 0, 0];
+      s[0]++; s[1] += d[k]; s[2] += d[k + 1]; s[3] += d[k + 2]; seen.set(key, s);
+    }
+    const top = [...seen.values()].sort((a, c) => c[0] - a[0])[0], paper = [1, 2, 3].map((i) => top[i] / top[0]);
+    let far = 0, ink = [0, 0, 0];
+    for (let k = 0; k < d.length; k += 4) { const r = Math.abs(d[k] - paper[0]) + Math.abs(d[k + 1] - paper[1]) + Math.abs(d[k + 2] - paper[2]); if (r > far) { far = r; ink = [d[k], d[k + 1], d[k + 2]]; } }
+    return { paper: paper.map((c) => c / 255) as Rgb, ink: ink.map((c) => c / 255) as Rgb };
+  }
+  const toHex = (c: Rgb) => '#' + c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('');
+  const fromHex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
+
+  /* ---------- showing pages ---------- */
+  /** Draw a page again with its edits. What you see is the edited PDF itself. */
+  async function redraw(i: number) {
+    const turn = (turns.get(i) ?? 0) + 1, mine = session; turns.set(i, turn);
+    const stale = () => turns.get(i) !== turn || mine !== session;
+    const list = wants.filter((w) => w.edit.page === i).map((w) => w.edit), v = views[i];
+    const d = await openPdfJs(await K.previewPage(src, i, list));
+    try {
+      if (stale()) return;
+      const page = await d.getPage(1), vp = page.getViewport({ scale: v.canvas.width / v.wPt }), c = document.createElement('canvas');
+      c.width = v.canvas.width; c.height = v.canvas.height;
+      await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
+      if (!stale()) { v.canvas.getContext('2d')!.drawImage(c, 0, 0); v.el.dataset.edits = String(list.length); v.el.dataset.turn = String(turn); }
+    } finally { void d.destroy?.(); }
+  }
+  async function overlay(i: number) {
+    const mine = session, { lines, vp } = await pageInfo(i), v = views[i]; if (mine !== session) return;
+    v.layer.querySelectorAll('.pe-line, .pv-item').forEach((n) => n.remove());
+    lines.forEach((l, n) => {
+      const key = `${i}:${n}`, w = wants.find((x) => x.line === key), b = w?.box ?? frac(vp, l.quad), el = document.createElement('button');
+      el.type = 'button'; el.className = 'pe-line' + (w ? ' changed' : ''); el.dataset.line = key; el.title = w?.words ?? l.text;
+      el.setAttribute('aria-label', 'Change text: ' + ((w ? w.words : l.text) || 'deleted line'));
+      Object.assign(el.style, { left: b.fx * 100 + '%', top: b.fy * 100 + '%', width: b.fw * 100 + '%', height: b.fh * 100 + '%' });
+      el.addEventListener('click', () => { if (mode === 'edit') openLine(i, key, l); });
+      v.layer.append(el);
+    });
+    for (const w of wants.filter((x) => x.edit.page === i && !x.line)) mountPlaced(v, vp, w);
+  }
+  const remember = () => { past.push(wants.map((w) => ({ ...w, edit: { ...w.edit }, box: w.box && { ...w.box } }))); if (past.length > 60) past.shift(); };
+  function changed(i: number) {
+    $<HTMLButtonElement>('.pe-undo').disabled = !past.length; $('.pe-saved').hidden = true;
+    const pages = new Set(wants.map((w) => w.edit.page)).size;
+    $('.pe-count').textContent = wants.length ? `${wants.length} change${wants.length === 1 ? '' : 's'} on ${pages} page${pages === 1 ? '' : 's'}.` : 'No changes yet.';
+    void overlay(i); redraw(i).catch(() => err('This page could not be drawn with that change. Press Undo and try another way.'));
+  }
+  $('.pe-undo').addEventListener('click', () => {
+    closeCard(); const before = wants, prev = past.pop(); if (!prev) return; wants = prev;
+    const touched = new Set([...before, ...prev].map((w) => w.edit.page)); for (const i of touched) changed(i);
+  });
+
+  /* ---------- things placed on a page: new text, pictures, erased areas, highlights ---------- */
+  function settle(w: Want, vp: any) {
+    const b = w.box!, e = w.edit;
+    if (e.kind === 'cover' || e.kind === 'mark') e.cover!.quad = boxQuad(vp, b);
+    else if (e.pm) { const a = upright(vp, b.fx * vp.width, (b.fy + b.fh) * vp.height), W = b.fw * vp.width, H = b.fh * vp.height; e.pm = [a.r[0] * W, a.r[1] * W, a.u[0] * H, a.u[1] * H, a.o[0], a.o[1]]; }
+    else { const s = w.size, a = upright(vp, b.fx * vp.width, b.fy * vp.height + s); e.m = [a.r[0] * s, a.r[1] * s, a.u[0] * s, a.u[1] * s, a.o[0], a.o[1]]; }
+  }
+  async function eraseUnder(w: Want) {
+    if (w.edit.kind !== 'cover') return;
+    const { lines, vp } = await pageInfo(w.edit.page), b = w.box!;
+    w.edit.erase = lines.flatMap((l) => l.glyphs).filter((g) => {
+      const mx = g.w / 2, my = 0.3, p = vp.convertToViewportPoint(g.m[0] * mx + g.m[2] * my + g.m[4], g.m[1] * mx + g.m[3] * my + g.m[5]), x = p[0] / vp.width, y = p[1] / vp.height;
+      return x > b.fx && x < b.fx + b.fw && y > b.fy && y < b.fy + b.fh;
+    }).map((g) => g.id);
+  }
+  function mountPlaced(v: PageView, vp: any, w: Want) {
+    const body = document.createElement('div'); body.className = 'pe-body';
+    const it = { id: w.edit.id, page: v.index, kind: w.edit.kind, ...w.box! } as Item;
+    let timer = 0, moved = false, saved = false;
+    const el = mountItem(v, it, body, {
+      free: w.edit.kind !== 'pic', fixedRatio: w.edit.kind === 'pic', label: { text: 'Added text', pic: 'Picture', cover: 'Erased area', mark: 'Highlight', line: '' }[w.edit.kind],
+      onChange: () => {
+        if (!saved) { remember(); saved = true; } moved = true;
+        w.box = { fx: it.fx, fy: it.fy, fw: it.fw, fh: it.fh }; settle(w, vp);
+        clearTimeout(timer); timer = window.setTimeout(async () => { saved = false; await eraseUnder(w); $<HTMLButtonElement>('.pe-undo').disabled = false; await redraw(v.index); }, 180);
+      },
+      onRemove: () => { remember(); wants = wants.filter((x) => x.edit.id !== w.edit.id); closeCard(); changed(v.index); },
+    });
+    if (w.edit.kind === 'text') el.addEventListener('click', (e) => { if (!moved && !(e.target as HTMLElement).closest('.pv-x')) openText(v, vp, w.box!.fx, w.box!.fy, w); moved = false; });
+  }
+  async function place(v: PageView, kind: 'pic' | 'cover' | 'mark', box: NonNullable<Want['box']>) {
+    const { vp } = await pageInfo(v.index), edit: Edit = { id: nextId++, page: v.index, kind, erase: [] };
+    if (kind === 'pic') { edit.pic = picture!.pic; edit.pm = [1, 0, 0, 1, 0, 0]; }
+    else edit.cover = { quad: [], color: kind === 'mark' ? [1, 0.93, 0.35] : sample(v, box).paper };
+    const w: Want = { edit, size: 0, font: '', dx: 0, dy: 0, box }; settle(w, vp); await eraseUnder(w);
+    remember(); wants.push(w); changed(v.index);
+  }
+
+  /* ---------- the edit card ---------- */
+  const card = $<HTMLFormElement>('.pe-card'), text = $<HTMLTextAreaElement>('.pe-text'), font = $<HTMLSelectElement>('.pe-font'), size = $<HTMLInputElement>('.pe-size'), color = $<HTMLInputElement>('.pe-color'), bold = $<HTMLInputElement>('.pe-bold'), ital = $<HTMLInputElement>('.pe-ital');
+  let build: (() => Want | null) | null = null, onDelete: () => void = () => {}, dx = 0, dy = 0, tip = '', back: HTMLElement | null = null;
+  function closeCard() { card.hidden = true; build = null; root.append(card); }
+  function openCard(v: PageView, fy: number, fh: number, fx: number) {
+    card.hidden = false; v.layer.append(card);
+    const W = v.layer.clientWidth; card.style.width = Math.min(460, W, $('.pe-pages').clientWidth) + 'px'; const cw = card.offsetWidth; card.style.left = Math.max(0, Math.min(fx * W, W - cw)) + 'px'; card.style.top = `calc(${(fy + fh) * 100}% + 8px)`;
+    v.el.style.zIndex = '4'; views.forEach((x) => { if (x !== v) x.el.style.zIndex = ''; });
+    text.rows = Math.min(6, text.value.split('\n').length); update();
+    text.focus({ preventScroll: true }); text.select(); card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function update() {
+    const own = font.value === 'own'; root.querySelectorAll<HTMLElement>('.pe-bi').forEach((e) => { e.hidden = own; });
+    tip = ''; build?.(); $('.pe-tip').textContent = tip;
+  }
+  card.addEventListener('input', update);
+  card.addEventListener('pointerdown', (e) => e.stopPropagation());
+  card.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { closeCard(); back?.focus(); } else if (e.key === 'Enter' && !e.shiftKey && e.target === text && card.dataset.kind === 'line') { e.preventDefault(); card.requestSubmit(); } });
+  $('.pe-cancel').addEventListener('click', () => { closeCard(); back?.focus(); });
+  $('.pe-del').addEventListener('click', () => onDelete());
+  let nudged = false;
+  root.querySelectorAll<HTMLElement>('.pe-move button').forEach((b) => b.addEventListener('click', () => {
+    const [x, y] = b.dataset.d!.split(',').map(Number); dx += x; dy += y; if (!build) return;
+    const keep = build; if (!nudged) { remember(); nudged = true; } commit(keep()!, false);
+  }));
+  function commit(w: Want, note = true) {
+    if (note && !nudged) remember();
+    const i = wants.findIndex((x) => x.edit.id === w.edit.id || (w.line && x.line === w.line));
+    if (i < 0) wants.push(w); else wants[i] = w;
+    if (note) { nudged = false; closeCard(); }
+    changed(w.edit.page);
+  }
+  card.addEventListener('submit', (e) => {
+    e.preventDefault(); if (!build) return;
+    const w = build(); if (!w) { $('.pe-tip').textContent = tip || 'Type some text first.'; return; } commit(w);
+  });
+
+  function fillWords(e: Edit, words: string, o: { font: string; bold: boolean; ital: boolean; color: Rgb; m: Mat; rtl?: boolean; width?: number }) {
+    e.text = words; e.color = o.color; e.family = (o.font === 'own' ? 'sans' : o.font) as Edit['family']; e.bold = o.bold; e.italic = o.ital; e.m = o.m; e.pic = undefined; e.pm = undefined; e.runs = undefined;
+  }
+  /** Width in letter heights with the standard fonts, or null when they lack a letter. */
+  function stdWidth(e: Edit): number | null {
+    try { return Math.max(...e.text!.split('\n').map((l) => measure(e, l))); } catch { return null; }
+  }
+  const fontCache = new Map<string, any>(); let ruler: any = null;
+  function measure(e: Edit, l: string) { const f = fontCache.get(K.stdName(e.family!, !!e.bold, !!e.italic)); f.encodeText(l); return f.widthOfTextAtSize(l, 1); }
+  const ruled = (t: string, f: PageFont) => { const e = { text: t, family: f.family, bold: f.bold, italic: f.italic, color: [0, 0, 0] } as Edit; return stdWidth(e) ?? K.textPicture(t, e as any).w; };
+  function asPicture(e: Edit, rtlRight?: number) {
+    const p = K.textPicture(e.text!, { family: e.family!, bold: !!e.bold, italic: !!e.italic, color: e.color! }), m = e.m!, off = rtlRight === undefined ? 0 : rtlRight - p.w, dn = p.h - p.up;
+    e.pic = { bytes: p.bytes, type: 'png' };
+    e.pm = [m[0] * p.w, m[1] * p.w, m[2] * p.h, m[3] * p.h, m[4] + m[0] * off - m[2] * dn, m[5] + m[1] * off - m[3] * dn];
+    return p.w;
+  }
+
+  async function openLine(page: number, key: string, l: Line) {
+    const v = views[page], { vp } = await pageInfo(page), old = wants.find((w) => w.line === key), b = frac(vp, l.quad), first = l.glyphs.find((g) => g.font.char.get(g.code)?.trim()) ?? l.glyphs[0];
+    const seen = sample(v, b), st = first ? first.font : { family: 'sans', bold: false, italic: false } as PageFont;
+    const covered = !l.glyphs.length || l.glyphs.some((g) => g.hidden), paper = old?.edit.cover?.color ?? seen.paper;
+    back = v.layer.querySelector(`[data-line="${key}"]`); nudged = false; card.dataset.kind = 'line';
+    text.value = old ? old.words ?? '' : l.text; dx = old?.dx ?? 0; dy = old?.dy ?? 0; size.value = String(Number((old?.size || l.size).toFixed(1)));
+    font.options[0].hidden = font.options[0].disabled = !first || covered || l.rtl; font.value = old?.font || (font.options[0].disabled ? st.family : 'own');
+    bold.checked = old?.edit.bold ?? st.bold; ital.checked = old?.edit.italic ?? st.italic;
+    color.value = toHex(old?.color ?? (covered || !first?.color ? seen.ink : first.color));
+    const startColor = old?.edit.runs || !old ? toHex(covered || !first?.color ? seen.ink : first.color) : '';
+    const flat = Math.hypot(l.m[0], l.m[1]) || 1, D = upright(vp, 0, 0);
+    build = () => {
+      const words = text.value.replace(/\s*\n\s*/g, ' ').replace(/\s+$/, ''), sz = Number(size.value) > 0 ? Number(size.value) : l.size, same = Math.abs(sz - Number(l.size.toFixed(1))) < 0.001, k = same ? 1 : sz / l.size;
+      const edit: Edit = { id: old?.edit.id ?? nextId++, page, kind: 'line', erase: l.glyphs.map((g) => g.id) }, w: Want = { edit, line: key, size: sz, font: font.value, dx, dy, box: b, words, color: fromHex(color.value) };
+      if (covered) edit.cover = { quad: l.quad, color: paper };
+      const sx = D.r[0] * dx - D.u[0] * dy, sy = D.r[1] * dx - D.u[1] * dy;
+      if (!words) { edit.text = ''; return w; }
+      // Standard fonts: letters as tall as they are wide, whatever stretch the old font had.
+      const s = l.size * k, ux = l.m[0] / flat, uy = l.m[1] / flat, up = Math.hypot(l.m[2], l.m[3]) || 1;
+      const m: Mat = [ux * s, uy * s, (l.m[2] / up) * s, (l.m[3] / up) * s, l.m[4] + sx, l.m[5] + sy];
+      fillWords(edit, words, { font: font.value, bold: bold.checked, ital: ital.checked, color: fromHex(color.value), m });
+      let wide = 0;
+      const plan = font.value === 'own' && first ? K.planLine(l, words, { used: (f) => usedCodes(page).get(f.key), stdWidth: (t, f) => ruled(t, f), scale: k, shift: [sx, sy], color: color.value === startColor ? undefined : fromHex(color.value), ink: seen.ink }) : null;
+      if (plan) {
+        edit.erase = plan.erase; edit.runs = plan.runs; edit.textAt = plan.textAt; edit.anchor = plan.anchor; edit.text = undefined; edit.m = undefined; wide = plan.width;
+        if (plan.std) {
+          const f = plan.std.font; Object.assign(edit, { text: plan.std.text, m: plan.std.m, family: f.family, bold: f.bold, italic: f.italic, color: plan.std.color });
+          if (stdWidth(edit) === null) asPicture(edit);
+          tip = `The font in this PDF does not include "${plan.missing}", so "${plan.std.text.length > 40 ? plan.std.text.slice(0, 40) + '…' : plan.std.text}" will use the closest standard font. `;
+        }
+      } else if (font.value === 'own' && first) {
+        const r = K.encodeOwn(words, first.font, usedCodes(page).get(first.font.key));
+        if ('codes' in r) {
+          const m = first.m; edit.runs = [{ glyph: first.id, codes: r.codes, tc: first.tc, color: edit.color!, m: [m[0] * k, m[1] * k, m[2] * k, m[3] * k, l.m[4] + sx, l.m[5] + sy] }]; edit.text = undefined;
+          wide = K.ownWidth(r.codes, first.font, first.tc) * Math.hypot(m[0], m[1]) * k;
+        } else { edit.family = st.family; edit.bold = st.bold; edit.italic = st.italic; tip = `The font in this PDF does not include "${r.missing}", so this line will use the closest standard font. `; }
+      }
+      if (!edit.runs) {
+        const n = l.rtl ? null : stdWidth(edit);
+        if (n === null) { wide = asPicture(edit, l.rtl ? l.width / s : undefined) * s; tip = 'These letters are not in the standard PDF fonts, so the line will be drawn as a sharp picture. '; } else wide = n * s;
+      }
+      if (covered) tip += 'This text sits on a picture or cannot be taken apart, so the old words are covered with the page colour instead of removed. ';
+      const q = l.quad.map((p) => ({ x: p.x + sx, y: p.y + sy }));
+      const e2 = (p: { x: number; y: number }) => ({ x: p.x + ux * (wide - l.width), y: p.y + uy * (wide - l.width) });
+      if (!l.rtl) w.box = frac(vp, [q[0], e2(q[1]), e2(q[2]), q[3]]);
+      if (!l.rtl && (w.box!.fx + w.box!.fw > 1.001 || w.box!.fy < -0.001)) tip += 'The new text runs off the page: shorten it or use a smaller size.';
+      else if (!l.rtl && wide > l.width * 1.03 + 2) tip += 'The new text is longer than the old. Check it does not run into what comes next.';
+      return w;
+    };
+    onDelete = () => { text.value = ''; const w = build!(); if (w) commit(w); };
+    $('.pe-del').hidden = false; openCard(v, b.fy, b.fh, b.fx);
+  }
+
+  function openText(v: PageView, vp: any, fx: number, fy: number, old?: Want) {
+    card.dataset.kind = 'text'; nudged = false; back = null; text.value = old?.edit.text ?? ''; dx = 0; dy = 0;
+    font.options[0].hidden = font.options[0].disabled = true; font.value = old?.font || 'sans'; size.value = String(old?.size ?? 12);
+    bold.checked = !!old?.edit.bold; ital.checked = !!old?.edit.italic; color.value = toHex(old?.edit.color ?? [0, 0, 0]);
+    const id = old?.edit.id ?? nextId++;
+    build = () => {
+      const words = text.value.replace(/\s+$/, ''); if (!words) return null;
+      const s = Number(size.value) > 0 ? Number(size.value) : 12, edit: Edit = { id, page: v.index, kind: 'text', erase: [] }, w: Want = { edit, size: s, font: font.value, dx: 0, dy: 0 };
+      fillWords(edit, words, { font: font.value, bold: bold.checked, ital: ital.checked, color: fromHex(color.value), m: [1, 0, 0, 1, 0, 0] });
+      const n = stdWidth(edit), rows = words.split('\n').length, X = fx + dx / vp.width, Y = fy + dy / vp.height;
+      w.box = { fx: X, fy: Y, fw: 0.05, fh: (s * 1.25 * rows) / vp.height }; settle(w, vp);
+      let wide = n ?? 0; if (n === null) { wide = asPicture(edit); tip = 'These letters are not in the standard PDF fonts, so the text will be drawn as a sharp picture. '; }
+      w.box.fw = (wide * s) / vp.width; if (n === null) w.box.fh = (K.textPicture(words, { family: 'sans', bold: false, italic: false, color: [0, 0, 0] }).h * s) / vp.height;
+      if (w.box.fx + w.box.fw > 1.001) tip += 'The text runs off the page: press Enter for a new line or use a smaller size.';
+      return w;
+    };
+    onDelete = () => { remember(); wants = wants.filter((x) => x.edit.id !== id); closeCard(); changed(v.index); };
+    $('.pe-del').hidden = !old; openCard(v, fy, (Number(size.value) * 1.25) / vp.height, fx);
+  }
+
+  /* ---------- zoom: small print is hard to tap on a phone ---------- */
+  let zoom = 1;
+  function setZoom(z: number) {
+    zoom = z; closeCard(); const host = $('.pe-pages'), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    host.classList.toggle('zoomed', z > 1); $('.pe-pct').textContent = Math.round(z * 100) + '%'; $<HTMLButtonElement>('.pe-out').disabled = z <= 1; $<HTMLButtonElement>('.pe-in').disabled = z >= 3;
+    for (const v of views) {
+      const w0 = Number(v.el.dataset.w ||= String(v.el.clientWidth)); v.el.style.width = w0 * z + 'px'; v.el.style.height = Math.round((w0 * z * v.hPt) / v.wPt) + 'px';
+      const r = v.el.getBoundingClientRect(); if (!v.el.dataset.drawn) continue;
+      v.el.dataset.soft = '1'; if (r.bottom > -600 && r.top < innerHeight + 600) sharpen(v, dpr);
+    }
+  }
+  /** Draw a page again at the zoomed size, up to what a phone can hold. */
+  function sharpen(v: PageView, dpr: number) {
+    delete v.el.dataset.soft; const w = Math.round(Math.min(Number(v.el.dataset.w) * zoom * dpr, 2600)); if (Math.abs(w - v.canvas.width) < 2) return;
+    const old = document.createElement('canvas'); old.width = v.canvas.width; old.height = v.canvas.height; old.getContext('2d')!.drawImage(v.canvas, 0, 0);
+    v.canvas.width = w; v.canvas.height = Math.round((w * v.hPt) / v.wPt); v.canvas.getContext('2d')!.drawImage(old, 0, 0, v.canvas.width, v.canvas.height);
+    void redraw(v.index).catch(() => {});
+  }
+  let calm = 0;
+  addEventListener('scroll', () => { clearTimeout(calm); calm = window.setTimeout(() => { for (const v of views) if (v.el.dataset.soft) { const r = v.el.getBoundingClientRect(); if (r.bottom > -300 && r.top < innerHeight + 300) sharpen(v, Math.min(window.devicePixelRatio || 1, 2)); } }, 150); }, { passive: true });
+  $('.pe-in').addEventListener('click', () => setZoom(Math.min(3, zoom + 0.5))); $('.pe-out').addEventListener('click', () => setZoom(Math.max(1, zoom - 0.5)));
+
+  /* ---------- tapping and dragging on a page ---------- */
+  let rubber: { v: PageView; el: HTMLElement; x0: number; y0: number } | null = null;
+  const spot = (v: PageView, e: MouseEvent) => { const r = v.layer.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)), W: r.width, H: r.height }; };
+  const onPage = (e: Event) => { const t = e.target as HTMLElement; if (t.closest('.pv-item, .pe-card')) return null; const l = t.closest('.pv-layer'); return l ? views.find((v) => v.layer === l) ?? null : null; };
+  root.addEventListener('click', async (e) => {
+    const v = onPage(e); if (!v) return;
+    if (mode === 'edit' && !(e.target as HTMLElement).closest('.pe-line')) {
+      // A near miss counts: open the closest line within a fingertip.
+      let best: HTMLElement | null = null, far = 24;
+      v.layer.querySelectorAll<HTMLElement>('.pe-line').forEach((l) => { const r = l.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (d < far) { far = d; best = l; } });
+      (best as HTMLElement | null)?.click(); return;
+    }
+    if (mode !== 'text' && mode !== 'pic') return;
+    const p = spot(v, e), { vp } = await pageInfo(v.index);
+    if (mode === 'text') openText(v, vp, p.x, Math.max(0, p.y - 9 / vp.height));
+    else if (picture) {
+      let fw = Math.min(0.35, 1 - p.x), fh = (fw * vp.width) / picture.ratio / vp.height; if (fh > 1 - p.y) { fh = Math.max(0.03, 1 - p.y); fw = (fh * vp.height * picture.ratio) / vp.width; }
+      await place(v, 'pic', { fx: p.x, fy: p.y, fw, fh }); setMode('edit'); $('.pe-hint').textContent = 'Drag the picture to move it, pull its corner to resize it.';
+    }
+  });
+  root.addEventListener('pointerdown', (e) => {
+    if (mode !== 'cover' && mode !== 'mark') return; const v = onPage(e); if (!v) return;
+    const p = spot(v, e), el = document.createElement('div'); el.className = 'pe-rubber'; v.layer.append(el); rubber = { v, el, x0: p.x, y0: p.y };
+    v.layer.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  root.addEventListener('pointermove', (e) => {
+    if (!rubber) return; const p = spot(rubber.v, e);
+    Object.assign(rubber.el.style, { left: Math.min(p.x, rubber.x0) * 100 + '%', top: Math.min(p.y, rubber.y0) * 100 + '%', width: Math.abs(p.x - rubber.x0) * 100 + '%', height: Math.abs(p.y - rubber.y0) * 100 + '%' });
+  });
+  root.addEventListener('pointerup', (e) => {
+    if (!rubber) return; const { v, el, x0, y0 } = rubber, p = spot(v, e); rubber = null; el.remove();
+    const box = { fx: Math.min(p.x, x0), fy: Math.min(p.y, y0), fw: Math.abs(p.x - x0), fh: Math.abs(p.y - y0) };
+    if (box.fw * p.W > 5 && box.fh * p.H > 5) void place(v, mode as 'cover' | 'mark', box);
+  });
+  root.addEventListener('pointercancel', () => { rubber?.el.remove(); rubber = null; });
+  root.querySelectorAll<HTMLElement>('.pe-mode').forEach((b) => b.addEventListener('click', () => { if (b.dataset.m === 'pic') $<HTMLInputElement>('.pe-picfile').click(); else setMode(b.dataset.m as Mode); }));
+  $<HTMLInputElement>('.pe-picfile').addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement, f = inp.files?.[0]; inp.value = ''; if (!f) return; err();
+    try {
+      // Draw it once so its turn (phone photos) and type (WebP) are always right.
+      const bmp = await createImageBitmap(f), k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      const jpg = f.type === 'image/jpeg', blob = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('picture'))), jpg ? 'image/jpeg' : 'image/png', 0.92));
+      picture = { pic: { bytes: new Uint8Array(await blob.arrayBuffer()), type: jpg ? 'jpg' : 'png' }, ratio: c.width / c.height }; setMode('pic');
+    } catch { err('That picture could not be opened. Use a JPG, PNG or WebP file.'); }
+  });
+
+  /* ---------- open and save ---------- */
+  function reset() { session++; info.clear(); turns.clear(); used = null; wants = []; past = []; closeCard(); $('.pe-count').textContent = 'No changes yet.'; $('.pe-saved').hidden = true; $<HTMLButtonElement>('.pe-undo').disabled = true; }
+  async function open(f: File) {
+    err(); reset(); const mine = session;
+    try {
+      const b = await readFile(f); K = await kit();
+      const { loadForEdit } = await stamp();
+      doc = await openPdfJs(b); src = await loadForEdit(b); bytes = b; fileName = f.name;
+      if (!ruler) { ruler = await src.constructor.create(); for (const fam of ['sans', 'serif', 'mono'] as const) for (const x of [0, 1, 2, 3]) { const n = K.stdName(fam, !!(x & 1), !!(x & 2)); fontCache.set(n, await ruler.embedFont(n)); } }
+      root.dataset.state = 'ready'; $('.pe-work').hidden = false; views = []; setZoom(1); setMode('edit'); root.scrollIntoView({ block: 'start' });
+      views = await showPages(doc, $('.pe-pages'));
+      // Text boxes are added when a page comes near the screen, so long PDFs open quickly.
+      const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); const i = views.findIndex((v) => v.el === e.target); if (i >= 0 && mine === session) void overlay(i); } }, { rootMargin: '600px 0px' });
+      views.forEach((v) => io.observe(v.el));
+      const start = await Promise.all(views.slice(0, 5).map((v) => pageInfo(v.index)));
+      if (mine === session && start.every((p) => !p.lines.length)) $('.pe-hint').textContent = 'No text was found here: this looks like a scan, where the words are part of a picture. Use Erase area to cover the old words, then Add text.';
+    } catch (e: any) {
+      root.dataset.state = 'empty'; $('.pe-work').hidden = true;
+      err(/password|encrypt/i.test(String(e?.message || e?.name)) ? 'This PDF is locked with a password. Unlock it in the program that made it, then come back.' : 'That file could not be opened as a PDF.');
+    }
+  }
+  $<HTMLInputElement>('.pe-file').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) void open(f); });
+  const drop = $('.pe-drop');
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = (e as DragEvent).dataTransfer?.files?.[0]; if (f) void open(f); });
+  $('.pe-other').addEventListener('click', () => { reset(); root.dataset.state = 'empty'; $('.pe-work').hidden = true; $<HTMLInputElement>('.pe-file').value = ''; $('.pe-pages').textContent = ''; views = []; bytes = null; doc = src = null; root.scrollIntoView({ block: 'start' }); });
+  $('.pe-save').addEventListener('click', async () => {
+    if (!bytes) return; err();
+    if (!card.hidden) card.requestSubmit();
+    const note = $('.pe-saved'), btn = $<HTMLButtonElement>('.pe-save');
+    if (!wants.length) { note.hidden = false; note.textContent = 'Nothing has changed yet. Tap a line of text to change it.'; return; }
+    btn.disabled = true;
+    try {
+      const out = await K.saveEdited(bytes, wants.map((w) => w.edit)); downloadBytes(out, outName(fileName, '-edited'));
+      note.hidden = false; note.textContent = `Saved ${outName(fileName, '-edited')}. Open it and check it before you send it. Your original file is not changed.`;
+    } catch { err('The edited PDF could not be saved. Undo the last change and try again.'); }
+    btn.disabled = false;
+  });
+</script>
