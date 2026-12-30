@@ -12,7 +12,7 @@ order: 1705
 icon: pencil
 works: offline
 updated: 2026-11-14
-related: [sign-pdf, compress-file, organise-pdf, redact-pdf, scan-to-pdf, watermark-pdf, pdf-crop, pdf-form-builder]
+related: [pdf-editor, sign-pdf, compress-file, organise-pdf, redact-pdf, scan-to-pdf, watermark-pdf, pdf-crop, pdf-form-builder]
 sources:
   - "Form fields are read and written with pdf-lib (MIT); page pictures use pdf.js (Apache 2.0). Both run in your browser. No figures or rules."
 flow:
@@ -28,7 +28,7 @@ Open a PDF and fibub looks for its form fields. If it finds any, each one gets a
 
 Everything happens in your browser. Your PDF, and what you type into it, are never uploaded, and the page keeps working with no internet once it is open. Nothing you type is saved after you close the page.
 
-When the form needs your signature too, use [[sign-pdf]] on the filled copy; to make a big filled-in file smaller for email, use the [[compress-file|file compressor]].
+To change words already printed in the PDF, use the [[pdf-editor]]. When the form needs your signature too, use [[sign-pdf]] on the filled copy; to make a big filled-in file smaller for email, use the [[compress-file|file compressor]].
 
 ## How to use it
 

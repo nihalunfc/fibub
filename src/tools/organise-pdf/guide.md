@@ -12,7 +12,7 @@ order: 1701
 icon: scissors
 works: offline
 updated: 2026-11-10
-related: [merge-documents, file-converter, compress-file, page-numbers, watermark-pdf, extract-pdf-images, password-protect-pdf, pdf-crop]
+related: [merge-documents, pdf-editor, file-converter, compress-file, page-numbers, watermark-pdf, extract-pdf-images, password-protect-pdf, pdf-crop]
 sources:
   - "Pages are copied with pdf-lib and previewed with PDF.js (both open source). Nothing else is used."
 flow:
@@ -28,7 +28,7 @@ New: drag a page card onto another to reorder it (or use the arrows), pick pages
 
 Organise PDF is a small page desk. Add one PDF or several, and every page shows as a picture. Move pages, turn them, delete the ones you do not want, then save everything as one PDF, split it into parts, or pull out only the pages you picked.
 
-Your files stay in your browser. They are never uploaded, so it is fine for contracts, statements and forms, and it keeps working with no internet once the page has loaded. To join whole files, including photos, in one step use [[merge-documents]]. Shrink the result with [[compress-file]], or add numbers with [[page-numbers]] and a stamp with [[watermark-pdf]].
+Your files stay in your browser. They are never uploaded, so it is fine for contracts, statements and forms, and it keeps working with no internet once the page has loaded. To change the text on a page, use the [[pdf-editor]]. To join whole files, including photos, in one step use [[merge-documents]]. Shrink the result with [[compress-file]], or add numbers with [[page-numbers]] and a stamp with [[watermark-pdf]].
 
 ## How to use it
 
