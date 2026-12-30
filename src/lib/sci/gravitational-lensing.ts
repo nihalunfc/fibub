@@ -324,8 +324,34 @@ export function lensResiduals(s: LensFitState, imgs: ObsImage[], useFlux: boolea
   return r.map((v) => (Number.isFinite(v) ? v : 1e6));
 }
 
+/** The exact image of source (bx, by) nearest to a starting point: damped Newton on beta(theta) = beta_s. Null if it does not settle. */
+export function imageNear(ls: Lens[], bx: number, by: number, x: number, y: number): [number, number] | null {
+  for (let i = 0; i < 60; i++) {
+    const b = beta(ls, x, y), rx = b[0] - bx, ry = b[1] - by, r = Math.hypot(rx, ry);
+    if (r < 1e-10) return [x, y];
+    const A = jac(ls, x, y, 1e-6), det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+    const dx = -(A[1][1] * rx - A[0][1] * ry) / det, dy = -(-A[1][0] * rx + A[0][0] * ry) / det, step = Math.hypot(dx, dy);
+    if (!Number.isFinite(step)) return null;
+    let k = Math.min(1, (0.1 * Math.max(Math.hypot(x, y), 0.1)) / step);
+    for (let t = 0; t < 10; t++) { const c = beta(ls, x + k * dx, y + k * dy); if (Math.hypot(c[0] - bx, c[1] - by) < r) break; k /= 2; }
+    x += k * dx; y += k * dy;
+  }
+  return null;
+}
+/** As lensResiduals, but with the model's true image positions instead of the linearised ones. The linear form is wrong near a critical
+ * curve (two images close to merging), where it can call a model good that puts its images tens of mas away. */
+export function exactResiduals(s: LensFitState, imgs: ObsImage[], useFlux: boolean): number[] {
+  const ls = lensFromState(s), r = lensResiduals(s, imgs, useFlux), at: ([number, number] | null)[] = imgs.map((im) => imageNear(ls, s.bx, s.by, im.x, im.y));
+  const width = useFlux ? 3 : 2, slot = (i: number) => (useFlux && i > 0 ? 2 + (i - 1) * width : i * 2); // where image i's two numbers sit
+  at.forEach((p, i) => {
+    const sg = imgs[i].sigma ?? 0.003, twin = p && at.some((o, j) => j < i && o && Math.hypot(o[0] - p[0], o[1] - p[1]) < 1e-6); // two observed images may not share one model image
+    if (p && !twin) { r[slot(i)] = (p[0] - imgs[i].x) / sg; r[slot(i) + 1] = (p[1] - imgs[i].y) / sg; } else { r[slot(i)] = r[slot(i) + 1] = 0.1 / sg; }
+  });
+  return r;
+}
+
 /** Fit an elliptical power law plus external shear (and the unlensed source position) to observed image positions, and optionally flux ratios.
- * Levenberg-Marquardt from several starting angles; the lens centre is held at start.xl, start.yl unless 'xl', 'yl' are free.
+ * Levenberg-Marquardt from several starting angles on the linearised offsets, then, if the true image positions disagree with them, again on the true positions; the lens centre is held at start.xl, start.yl unless 'xl', 'yl' are free.
  * Needs at least as many numbers (2 per image, plus flux ratios) as free parameters. */
 export function fitLensToImages(imgs: ObsImage[], o: LensFitOptions): LensFitResult | string {
   const n = imgs.length;
@@ -339,9 +365,9 @@ export function fitLensToImages(imgs: ObsImage[], o: LensFitOptions): LensFitRes
   const rE = mean((i) => Math.hypot(i.x - cx, i.y - cy));
   const base: LensFitState = { theta: rE, q: 0.8, phi: 0, slope: 2, gamma: 0.05, phig: 0, bx: cx, by: cy, xl: cx, yl: cy, ...(o.start ?? {}) };
   const clamp = (k: LensFitParam, v: number) => Math.min(LF_BOUNDS[k][1], Math.max(LF_BOUNDS[k][0], v));
-  const solve = (st0: LensFitState) => {
+  const solve = (st0: LensFitState, resid = lensResiduals) => {
     let s = { ...st0 };
-    const f = (t: LensFitState) => lensResiduals(t, imgs, useFlux), chi = (r: number[]) => r.reduce((a, v) => a + v * v, 0);
+    const f = (t: LensFitState) => resid(t, imgs, useFlux), chi = (r: number[]) => r.reduce((a, v) => a + v * v, 0);
     let r = f(s), c = chi(r), lam = 1e-2, converged = false, it = 0;
     const steps: Record<LensFitParam, number> = { theta: 1e-5, q: 1e-5, phi: 1e-4, slope: 1e-5, gamma: 1e-5, phig: 1e-4, bx: 1e-6, by: 1e-6, xl: 1e-6, yl: 1e-6 };
     const jacobian = (t: LensFitState, r0: number[]) => names.map((k) => { const t2 = { ...t, [k]: t[k] + steps[k] * (k === 'phi' || k === 'phig' ? 1 : 1) }; const r1 = f(t2); return r1.map((v, i) => (v - r0[i]) / steps[k]); });
@@ -368,12 +394,22 @@ export function fitLensToImages(imgs: ObsImage[], o: LensFitOptions): LensFitRes
   for (const ph of [0, 45, 90, 135]) for (const pg of [0, 90]) starts.push({ ...base, phi: o.start?.phi ?? ph, phig: o.start?.phig ?? pg });
   const tried = (o.start?.phi !== undefined && o.start?.phig !== undefined ? [starts[0]] : starts);
   let best: ReturnType<typeof solve> | null = null;
-  for (const st of tried) { const sol = solve(st); if (!best || sol.c < best.c) best = sol; }
+  const sols = tried.map((st) => solve(st));
+  for (const sol of sols) if (!best || sol.c < best.c) best = sol;
+  // The linearised answer is kept when the model's true images agree with it; otherwise refit on the true images, also from each start with the source where the rays meet on average.
+  const chiExact = (t: LensFitState) => exactResiduals(t, imgs, useFlux).reduce((a, v) => a + v * v, 0);
+  let resid = lensResiduals;
+  if (chiExact(best!.s) > 1.2 * best!.c + 1e-3) {
+    resid = exactResiduals;
+    const traced = tried.map((st) => { const l = lensFromState(st), b = imgs.map((i) => beta(l, i.x, i.y)); return { ...st, bx: names.includes('bx') ? b.reduce((a, v) => a + v[0], 0) / n : st.bx, by: names.includes('by') ? b.reduce((a, v) => a + v[1], 0) / n : st.by }; });
+    best = null;
+    for (const st of [...sols.map((x) => x.s), ...traced]) { const sol = solve(st, exactResiduals); if (!best || sol.c < best.c) best = sol; }
+  }
   const s = best!.s;
   // errors from the Gauss-Newton covariance
   const err: Partial<Record<LensFitParam, number>> = {};
-  const r0 = lensResiduals(s, imgs, useFlux);
-  const J = names.map((k) => { const h = 1e-6; const r1 = lensResiduals({ ...s, [k]: s[k] + h }, imgs, useFlux); return r1.map((v, i) => (v - r0[i]) / h); });
+  const r0 = resid(s, imgs, useFlux);
+  const J = names.map((k) => { const h = 1e-6; const r1 = resid({ ...s, [k]: s[k] + h }, imgs, useFlux); return r1.map((v, i) => (v - r0[i]) / h); });
   const Aint = names.map((_, i) => names.map((__, j) => J[i].reduce((a, v, k) => a + v * J[j][k], 0)));
   const inv = names.length ? invertMat(Aint) : null;
   if (inv) names.forEach((k, i) => { err[k] = Math.sqrt(Math.max(inv[i][i], 0)); });

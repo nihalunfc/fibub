@@ -11,7 +11,7 @@ ads: true
 order: 3427
 icon: telescope
 works: offline
-updated: 2026-12-08
+updated: 2026-12-30
 related: [cosmology-calculator, redshift-calculator, rotation-curve-fitter, schwarzschild-orbits, fisher-forecast, weak-lensing]
 sources:
   - "Schneider, P., Ehlers, J. and Falco, E. E. (1992), Gravitational Lenses, Springer; Narayan, R. and Bartelmann, M. (1996), Lectures on gravitational lensing, arXiv:astro-ph/9606001 (lens equation, Fermat potential, SIS and point lens)."
@@ -58,7 +58,7 @@ For zl = 0.5, zs = 2, H0 = 70 and Ωm = 0.3 the distances are 1259.1, 1726.6 and
 
 The lens table has an EPL row: an elliptical power law (Tessore and Metcalf 2015) with Einstein radius θE, axis ratio q, angle and slope γ′ (density proportional to r to the power −γ′; 2 is isothermal and then it is the SIE). Add a shear row for external shear. The deflection is exact (hypergeometric series) and agrees with a numerical integral of the convergence to better than 1e-8.
 
-"Fit a lens to observed images" takes image positions (x, y, optional σ and flux, in arcseconds from the lens galaxy) and finds the EPL, shear and unlensed source position that put every image on one source. It minimises the offset between each image and its model position (linearised through the Jacobian, so no image search is needed in the loop) and tries several starting angles. Four images with a fixed slope leave one degree of freedom; tick "fit the flux ratios" or the slope when you have the fluxes. Uncertainties come from the curvature of χ² and assume your σ. "Use this model above" loads the result into the lens table. A mock quad of θE 1.3″, q 0.7, slope 2.1 and shear 0.06 is fitted back to 1e-6.
+"Fit a lens to observed images" takes image positions (x, y, optional σ and flux, in arcseconds from the lens galaxy) and finds the EPL, shear and unlensed source position that put every image on one source. It minimises the offset between each image and its model position (linearised through the Jacobian, so no image search is needed in the loop) and tries several starting angles. Where that shortcut fails, as it does when two images are close to merging, it fits again with the model's true image positions. Four images with a fixed slope leave one degree of freedom; tick "fit the flux ratios" or the slope when you have the fluxes. Uncertainties come from the curvature of χ² and assume your σ. "Use this model above" loads the result into the lens table. A mock quad of θE 1.3″, q 0.7, slope 2.1 and shear 0.06 is fitted back to 1e-6.
 
 ## Limits
 
