@@ -19,6 +19,7 @@ import Downloads from '../../components/Downloads.astro';
       <label title="Coupling of Sy Sy between neighbours">Jy <input class="sc-p" data-k="Jy" inputmode="decimal" value="1" /></label>
       <label title="Coupling of Sz Sz between neighbours">Jz <input class="sc-p" data-k="Jz" inputmode="decimal" value="1" /></label>
       <label title="Next-nearest-neighbour couplings, as a fraction of Jx, Jy, Jz">J2 (ratio) <input class="sc-p" data-k="J2" inputmode="decimal" value="0" /></label>
+      <label title="Neighbour bonds alternate between (1 + δ) and (1 − δ) times Jx, Jy, Jz, starting strong">Alternation δ <input class="sc-p" data-k="alt" inputmode="decimal" value="0" /></label>
       <label title="Field along x: breaks Sz conservation">hx <input class="sc-p" data-k="hx" inputmode="decimal" value="0" /></label>
       <label title="Field along z on every site">hz <input class="sc-p" data-k="hz" inputmode="decimal" value="0" /></label>
       <label title="Single-ion anisotropy D (Sz)^2, spin 1 only matters">D <input class="sc-p" data-k="D" inputmode="decimal" value="0" /></label>
@@ -54,7 +55,7 @@ import Downloads from '../../components/Downloads.astro';
   <div class="ax-card">
     <h2>Sweep one parameter</h2>
     <div class="ax-grid">
-      <label>Parameter <select class="sw-p"><option>Jz</option><option>Jx</option><option>Jy</option><option>J2</option><option>hx</option><option>hz</option><option>D</option><option>hd</option></select></label>
+      <label>Parameter <select class="sw-p"><option>Jz</option><option>Jx</option><option>Jy</option><option>J2</option><option value="alt">alternation δ</option><option>hx</option><option>hz</option><option>D</option><option>hd</option></select></label>
       <label>From <input class="sw-a" inputmode="decimal" value="-1" /></label>
       <label>To <input class="sw-b" inputmode="decimal" value="2" /></label>
       <label>Points <input class="sw-n" inputmode="numeric" value="13" /></label>
@@ -110,7 +111,7 @@ import Downloads from '../../components/Downloads.astro';
   const pre = sel('.sc-pre');
   pre.replaceChildren(...S.PRESETS.map((p, i) => new Option(p.name, String(i))), new Option('My own chain', 'own'));
   let unit: 'S' | 'sigma' = 'S';
-  const KEYS = ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const;
+  const KEYS = ['Jx', 'Jy', 'Jz', 'J2', 'alt', 'hx', 'hz', 'D', 'hd'] as const;
   function setUnit(u: 'S' | 'sigma') {
     if (u === unit) return; const f = (k: (typeof KEYS)[number]) => S.SIGMA_FACTOR[k];
     for (const k of KEYS) { const v = num(pin(k).value); if (pin(k).value.trim() !== '' && Number.isFinite(v)) pin(k).value = String(+(u === 'sigma' ? v / f(k) : v * f(k)).toPrecision(12)); }
@@ -120,14 +121,14 @@ import Downloads from '../../components/Downloads.astro';
     if (S.PRESETS[i].S === 1 && unit === 'sigma') { unit = 'S'; sel('.sc-unit').value = 'S'; unitNote(); }
     const p = S.PRESETS[i], m = S.modelFrom(p.S, p.L, p.periodic, p.p);
     sel('.sc-S').value = String(p.S); inp('.sc-L').value = String(p.L); sel('.sc-bc').value = p.periodic ? '1' : '0';
-    const md = unit === 'sigma' ? S.toSigma(m) : m; for (const k of KEYS) pin(k).value = String(+md[k].toPrecision(12));
+    const md = unit === 'sigma' ? S.toSigma(m) : m; for (const k of KEYS) pin(k).value = String(+(md[k] ?? 0).toPrecision(12));
     inp('.sc-ratio').checked = p.id === 'chaos'; inp('.sc-sec').value = '';
     inp('.sc-site').value = '1';
     q('.sc-note').textContent = p.note;
   }
   function readModel(): S.Model {
     const m = S.modelFrom(Number(sel('.sc-S').value) as 0.5 | 1, Math.round(num(inp('.sc-L').value)), sel('.sc-bc').value === '1', {});
-    for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) { const v = num(pin(k).value); if (pin(k).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for ${k}.`); m[k] = v; }
+    for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'alt', 'hx', 'hz', 'D', 'hd'] as const) { const v = num(pin(k).value); if (pin(k).value.trim() === '' || !Number.isFinite(v)) throw new Error(`Type a number for ${k === 'alt' ? 'the alternation δ' : k}.`); m[k] = v; }
     if (unit === 'sigma') { if (m.S !== 0.5) throw new Error('Pauli-matrix units are for spin 1/2: switch the spin or choose spin operators.'); const ms = S.fromSigma(m), bad2 = S.validate(ms); if (bad2) throw new Error(bad2); return ms; }
     const bad = S.validate(m); if (bad) throw new Error(bad);
     return m;
@@ -175,7 +176,7 @@ import Downloads from '../../components/Downloads.astro';
     q('.sc-out').hidden = false;
     const kind = m.S === 1 ? 'spin-1' : 'spin-1/2';
     q('.sc-big').textContent = `${m.L} ${kind} sites, ${m.periodic ? 'periodic' : 'open'}: E0 = ${fmt(a.e0, 7)}  (${fmt(a.e0PerSite, 6)} per site)`;
-    const heis = m.S === 0.5 && m.periodic && m.Jx === 1 && m.Jy === 1 && m.Jz === 1 && !m.J2 && !m.hx && !m.hz && !m.hd && !m.D;
+    const heis = m.S === 0.5 && m.periodic && m.Jx === 1 && m.Jy === 1 && m.Jz === 1 && !m.J2 && !m.alt && !m.hx && !m.hz && !m.hd && !m.D;
     const f: [string, string, string?][] = [
       ['Space used', `${a.dim} states`, a.sector],
       ['Method', a.method, a.converged ? 'converged' : 'not fully converged: result may be slightly off'],

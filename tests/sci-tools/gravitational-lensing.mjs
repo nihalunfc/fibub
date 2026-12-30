@@ -43,4 +43,14 @@ export default async (check, h) => {
     hh('gl: 1/D_L = theta_E pi_E + 1/D_S gives back 5.26 kpc', 1 / (th * piE + 1 / 8.57), 5.26, 1e-3);
     const d = L.distances(0.0000012282, 0.0000020011, { H0: 70, Om: 0.3 });
     hh('gl: Galactic distances typed as tiny redshifts give the same theta_E', L.einsteinPoint(0.56, d) * 1e3, th, 1e-3); }
+
+  // New with /blog/discoveries/fuzzy-dark-matter-granules-gravitational-lens-hs-0810-2554-image-positions-checked/ (ApJL 1008, L58):
+  // the radio images of HS 0810+2554 (Hartley et al. 2019), two of them close to merging, where the linearised fit used to land 159 mas off.
+  { const free = ['theta', 'q', 'phi', 'gamma', 'phig', 'bx', 'by'], start = { xl: 0.474, yl: 0.135 };
+    const one = L.fitLensToImages([{ x: 0, y: 0 }, { x: 0.0875, y: -0.1618 }, { x: 0.8405, y: -0.1763 }, { x: 0.5851, y: 0.5799 }], { free, start });
+    const two = L.fitLensToImages([{ x: 0.0258, y: -0.0472 }, { x: 0.2034, y: -0.2534 }, { x: 0.7179, y: -0.3001 }, { x: 0.6406, y: 0.5522 }], { free, start });
+    hh('gl: HS 0810+2554 radio spot 1 fits to 1.33 mas', one.rms * 1000, 1.33, 0.02); hh('gl: its Einstein radius is 0.4771 arcsec', one.state.theta, 0.4771, 2e-4);
+    hh('gl: radio spot 2 fits to 2.94 mas', two.rms * 1000, 2.94, 0.03);
+    const s = { theta: 1.3, q: 0.7, phi: 35, slope: 2, gamma: 0.06, phig: 100, bx: 0.08, by: -0.05, xl: 0, yl: 0 }, ls = L.lensFromState(s), im = L.findImages(ls, s.bx, s.by, 3, 300);
+    check('gl: imageNear returns each image findImages finds', im.length >= 4 && im.filter((i) => Math.hypot(i.x, i.y) > 0.1).every((i) => { const p = L.imageNear(ls, s.bx, s.by, i.x + 0.01, i.y - 0.01); return p && Math.hypot(p[0] - i.x, p[1] - i.y) < 1e-6; })); }
 };

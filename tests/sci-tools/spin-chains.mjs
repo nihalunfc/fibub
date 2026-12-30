@@ -26,4 +26,11 @@ export default async (check, h2) => {
     const per16 = e(16, true) / 16, bethe = 0.25 - Math.log(2);
     check(`spin-chains: 16-site ring per site ${per16.toFixed(6)} sits below 1/4 - ln 2 and within 0.8 % of it`, per16 < bethe && (bethe - per16) / Math.abs(bethe) < 0.008);
   }
+  // New with /blog/discoveries/sodium-superoxide-nao2-one-dimensional-spin-chain-34-k-spin-gap-checked/ (PRB 114, 274405): alternating bonds.
+  { const gap = (L, alt, periodic = true) => analyse(modelFrom(0.5, L, periodic, { Jx: 1, Jy: 1, Jz: 1, alt }), { k: 1, spinGap: true }).spinGap;
+    h2.near('spin-chains: fully alternating ring is separate pairs, gap exactly 2 J', gap(8, 1), 2, 1e-9);
+    h2.near('spin-chains: alternation 0 leaves the even 14-site ring unchanged', gap(14, 0), 0.30711, 1e-5);
+    h2.near('spin-chains: ring gap does not care which bond is the strong one', gap(10, -0.11), gap(10, 0.11), 1e-9);
+    h2.near('spin-chains: open 4 sites, alternation 0.2: E0 matches the exact formula', analyse(modelFrom(0.5, 4, false, { Jx: 1, Jy: 1, Jz: 1, alt: 0.2 }), { k: 1 }).e0, -(2 * 1.2 + 0.8) / 4 - 0.5 * Math.sqrt(4 * 1.2 ** 2 - 2 * 1.2 * 0.8 + 0.8 ** 2), 1e-9);
+    h2.near('spin-chains: 16-site ring, alternation 0.11, gap 0.41501 J (58 K at J = 140 K)', gap(16, 0.11), 0.41501, 1e-5); }
 };

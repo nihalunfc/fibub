@@ -116,6 +116,8 @@ export function rng(seed: number) {
 export type Model = {
   S: 0.5 | 1; L: number; periodic: boolean;
   Jx: number; Jy: number; Jz: number; J2: number; hx: number; hz: number; D: number; hd: number;
+  /** Bond alternation: neighbour bonds are (1 + alt), (1 - alt), (1 + alt), ... times Jx, Jy, Jz, starting strong at sites 1-2. */
+  alt?: number;
 };
 export const MAX_L = { half: 16, one: 10 };
 export function validate(m: Model): string {
@@ -124,6 +126,8 @@ export function validate(m: Model): string {
   if (m.S === 0.5 && m.L > MAX_L.half) return `Spin 1/2 chains are limited to ${MAX_L.half} sites in the browser.`;
   if (m.S === 1 && m.L > MAX_L.one) return `Spin 1 chains are limited to ${MAX_L.one} sites in the browser.`;
   for (const k of ['Jx', 'Jy', 'Jz', 'J2', 'hx', 'hz', 'D', 'hd'] as const) if (!Number.isFinite(m[k])) return `Type a number for ${k}.`;
+  if (m.alt !== undefined && !Number.isFinite(m.alt)) return 'Type a number for the bond alternation.';
+  if (m.alt && m.periodic && m.L % 2) return 'Alternating bonds on a ring need an even number of sites.';
   if (m.L === 2 && m.periodic) return 'A periodic chain needs at least 3 sites (2 sites would double the bond). Use open ends for 2 sites.';
   return '';
 }
@@ -151,7 +155,8 @@ function termsOf(m: Model): Term[] {
     if (m.Jz * w) T.push({ c: m.Jz * w, i, A: o.sz, j, B: o.sz });
   };
   for (let i = 0; i < L; i++) {
-    if (i + 1 < L) bond(i, i + 1, 1); else if (m.periodic && L > 2) bond(i, 0, 1);
+    const w = 1 + (i % 2 ? -1 : 1) * (m.alt ?? 0);
+    if (i + 1 < L) bond(i, i + 1, w); else if (m.periodic && L > 2) bond(i, 0, w);
     if (m.J2) { if (i + 2 < L) bond(i, i + 2, m.J2); else if (m.periodic && L > 4) bond(i, (i + 2) % L, m.J2); }
     if (m.hx) T.push({ c: m.hx, i, A: o.sx, j: -1, B: null });
     const hz = m.hz + (i === 1 ? m.hd : 0);
@@ -389,15 +394,16 @@ export const PRESETS: Preset[] = [
   { id: 'tfim-g2', name: 'Transverse-field Ising, paramagnet g = 2 (L = 14)', S: 0.5, periodic: true, L: 14, p: { Jx: 0, Jy: 0, Jz: -4, hx: -4 }, note: 'Gapped paramagnet: gap 2(g - 1) = 2 in sigma units.' },
   { id: 'xxz', name: 'XXZ chain with Delta = 0.5 (open, L = 14)', S: 0.5, periodic: false, L: 14, p: { Jx: 1, Jy: 1, Jz: 0.5 }, note: 'Gapless for -1 < Delta <= 1 (Luttinger liquid); open ends give a visible even-odd pattern in the entropy.' },
   { id: 'j1j2', name: 'J1-J2 chain at J2 = 0.5 (periodic, L = 14)', S: 0.5, periodic: true, L: 14, p: { Jx: 1, Jy: 1, Jz: 1, J2: 0.5 }, note: 'Majumdar-Ghosh point: the ground state is a product of singlets, energy per site -3/8.' },
+  { id: 'dimer', name: 'Dimerised chain, alternation 0.11 (periodic, L = 14)', S: 0.5, periodic: true, L: 14, p: { Jx: 1, Jy: 1, Jz: 1, alt: 0.11 }, note: 'Bonds alternate between 1.11 J and 0.89 J, as in a spin-Peierls material. The alternation opens a spin gap; at 14 sites it is still above its long-chain value of about 0.38 J.' },
   { id: 'chaos', name: 'Chaotic XXZ with a defect (open, L = 12)', S: 0.5, periodic: false, L: 12, p: { Jx: 1, Jy: 1, Jz: 0.5, J2: 0.5, hd: 0.9 }, note: 'Next-nearest couplings plus a field on site 2 break integrability and the reflection symmetry: the level-spacing ratio moves from Poisson (0.386) towards GOE (0.531).' },
   { id: 'aklt', name: 'Spin-1 AKLT-like chain (open, L = 8)', S: 1, periodic: false, L: 8, p: { Jx: 1, Jy: 1, Jz: 1 }, note: 'Spin-1 Heisenberg (Haldane) chain: gapped, with a gap of about 0.41 J in the thermodynamic limit.' },
   { id: 'heis-field', name: 'Heisenberg ring with a uniform field (L = 5, h = 1 in sigma units)', S: 0.5, periodic: true, L: 5, p: { Jx: 4, Jy: 4, Jz: 4, hz: 2 }, note: 'H = sum sigma.sigma + h sum sigma^z with h = 1 (sigma = 2S; set Couplings in to Pauli matrices to read it as Jx = Jy = Jz = 1, hz = 1). An odd ring has total spin 1/2, so the field lowers the ground energy from -7.4721 to -8.4721 (an even ring is a singlet and does not feel it: -11.2111 for 6 sites).' },
 ];
 /** Pauli-sigma convention for spin 1/2 (as in most papers): H = sum Jx sx sx + ... + hx sum sx + hz sum sz, with sigma = 2 S. Converts a model entered in sigma units to the S units used inside: couplings (J, D) times 4, fields times 2 (the next-nearest ratio J2 is unchanged). */
-export const SIGMA_FACTOR: Record<'Jx' | 'Jy' | 'Jz' | 'J2' | 'hx' | 'hz' | 'D' | 'hd', number> = { Jx: 4, Jy: 4, Jz: 4, J2: 1, hx: 2, hz: 2, D: 4, hd: 2 };
-export const fromSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) o[k] = m[k] * SIGMA_FACTOR[k]; return o; };
-export const toSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) o[k] = m[k] / SIGMA_FACTOR[k]; return o; };
-export const modelFrom = (S: 0.5 | 1, L: number, periodic: boolean, p: Partial<Model>): Model => ({ S, L, periodic, Jx: 0, Jy: 0, Jz: 0, J2: 0, hx: 0, hz: 0, D: 0, hd: 0, ...p });
+export const SIGMA_FACTOR: Record<'Jx' | 'Jy' | 'Jz' | 'J2' | 'hx' | 'hz' | 'D' | 'hd' | 'alt', number> = { Jx: 4, Jy: 4, Jz: 4, J2: 1, alt: 1, hx: 2, hz: 2, D: 4, hd: 2 };
+export const fromSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) { const v = m[k]; if (v !== undefined) o[k] = v * SIGMA_FACTOR[k]; }; return o; };
+export const toSigma = (m: Model): Model => { const o = { ...m }; for (const k of Object.keys(SIGMA_FACTOR) as (keyof typeof SIGMA_FACTOR)[]) { const v = m[k]; if (v !== undefined) o[k] = v / SIGMA_FACTOR[k]; }; return o; };
+export const modelFrom = (S: 0.5 | 1, L: number, periodic: boolean, p: Partial<Model>): Model => ({ S, L, periodic, Jx: 0, Jy: 0, Jz: 0, J2: 0, hx: 0, hz: 0, D: 0, hd: 0, alt: 0, ...p });
 
 // ---------------------------------------------------------------- real-time quench
 export type QuenchInit = 'neel' | 'xpol' | 'wall';
