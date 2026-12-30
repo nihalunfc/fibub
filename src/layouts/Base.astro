@@ -95,6 +95,8 @@ const fullTitle = docTitle ?? (title === SITE.name ? `${SITE.name}: ${SITE.tagli
           <input type="search" class="at-search" placeholder="Find a tool" aria-label="Find a tool, or type #3 for tool number 3" autocomplete="off" />
           <button type="button" class="at-close" aria-label="Close the tool list">✕</button>
         </div>
+        <div class="at-sg sg" aria-label="Suggestions" role="group" hidden></div>
+        <p class="at-close-n" hidden></p>
         <ul class="at-results ix" hidden></ul>
         <p class="at-empty" hidden>No tool matches that yet. <a href="/contact/">Suggest it</a>.</p>
         <div class="at-mine" hidden>

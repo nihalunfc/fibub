@@ -5,9 +5,12 @@ import Base from '../layouts/Base.astro';
 import { shelfById } from '../site';
 import { toolUrl, type SubjectGroup } from '../lib/tools';
 import { collectionLd } from '../lib/seo';
+import { moreFor } from '../lib/categories';
 interface Props { shelf: string; subject: SubjectGroup }
 const { shelf: shelfId, subject } = Astro.props;
 const shelf = shelfById(shelfId);
+// Jobs people expect on this page that sit in another section (Compress PDF on the PDF page); src/data/popular.ts.
+const more = await moreFor(subject.url);
 const desc = `${subject.count} free ${subject.name.toLowerCase()} tools that run in your browser. ${subject.blurb}`;
 // Rows carry no data-num (search reads the row text) and no star button: the script below adds the
 // stars (about 125 bytes a row, 26 KB on the maths page), and syncStars in src/scripts/site.ts names them. Rows show one line of the summary, so long ones are cut at a word (keeps big subjects under 120 KB of HTML).
@@ -40,6 +43,19 @@ const star = '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-
         </ul>
       </section>
     ))}
+    {more && (
+      <section class="sec" id="more">
+        <h2>More {more.name.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase())} <small>{more.tools.length}</small></h2>
+        <ul class="ix">
+          {more.tools.map((t) => (
+            <li class="ti" data-id={t.id}>
+              <a href={toolUrl(t)}><span class="nm">{t.data.name}</span><span class="sm">{short(t.data.summary)}</span></a>
+              <span class="num">#{t.data.code}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
   </div>
   <p class="sp-empty" hidden>No {subject.name.toLowerCase()} tool matches that yet. Try the search on the <a href="/">home page</a>, or <a href="/contact/">suggest it</a>.</p>
 </Base>
