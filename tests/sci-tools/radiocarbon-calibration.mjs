@@ -12,4 +12,9 @@ export default async (check) => {
   const left = halfLifeSolve({ n0: 100, nt: null, t: 40000, T: 5568 }).value, lim = halfLifeSolve({ n0: 100, nt: 0.2, t: null, T: 5568 }).value;
   check('radiocarbon: 40000 BP keeps 0.6877 % of its carbon-14; a 0.2 % background is reached at 49921 years',
     Math.abs(left - 0.687746) < 1e-5 && Math.abs(lim - 49921.49) < 0.05);
+  // New with the article on the Trafalgar tombs (Vijande-Vila et al. 2026); the paper prints 1920 to 1742 and 1740 to 1540 cal BC (OxCal, rounded).
+  const bc = (a, s) => { const c = calibrate(curve, a, s), h = c.hpd.find((x) => x.level === 0.954).ranges; return [h[0][0] - 1949, h[h.length - 1][1] - 1949, c.median - 1949]; };
+  const a = bc(3503, 30), b = bc(3360, 30);
+  check('radiocarbon: 3503 ± 30 BP spans 1921 to 1703 BC (median 1820), 3360 ± 30 BP spans 1739 to 1540 BC',
+    [[a[0], 1921], [a[1], 1703], [a[2], 1820], [b[0], 1739], [b[1], 1540]].every(([x, y]) => Math.abs(x - y) <= 1));
 };

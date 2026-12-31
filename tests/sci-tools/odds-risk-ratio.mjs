@@ -32,4 +32,8 @@ export default async (check) => {
     const r = O.single(59, 9, 7, 63), se = Math.sqrt(1 / 59 - 1 / 68 + 1 / 7 - 1 / 70), z = 1.959963984540054;
     check('or: honey cake outbreak, RR 8.676 (4.270 to 17.63), OR 59', near(r.rr, (59 / 68) / (7 / 70)) && near(r.rrCI[0], r.rr * Math.exp(-z * se), 1e-7) && near(r.rrCI[1], r.rr * Math.exp(z * se), 1e-7) && near(r.rrCI[0], 4.27049, 1e-5) && r.or === 59);
   }
+  // New with the article on the New Year's resolutions trial (Oscarsson et al. 2026): 75 of 107 against 74 of 128.
+  const ny = O.single(75, 32, 74, 54), nyAll = O.single(75, 77, 74, 90);
+  check('or: resolutions trial, OR 1.71 (0.99 to 2.94) as the paper prints', Math.abs(ny.or - 1.7103) < 1e-3 && Math.abs(ny.orCI[0] - 0.9942) < 1e-3 && Math.abs(ny.orCI[1] - 2.942) < 1e-3);
+  check('or: resolutions trial, everyone randomised: gap 4.22 points (-6.79 to 15.23)', Math.abs(100 * nyAll.rd - 4.220) < 1e-2 && Math.abs(100 * nyAll.rdCI[0] + 6.788) < 1e-2 && Math.abs(100 * nyAll.rdCI[1] - 15.23) < 1e-2);
 };

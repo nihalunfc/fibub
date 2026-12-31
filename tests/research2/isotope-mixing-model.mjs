@@ -42,5 +42,8 @@ const noSd = (s) => ({ ...s, sources: s.sources.map((x) => ({ ...x, sd: x.sd.map
   const col = { ...s, sources: [s.sources[0], { ...s.sources[0], name: 'copy' }, s.sources[2]] }; check(M.exact(col) === null, 'two identical sources give no exact solution (returns null, no NaN)');
   let m = ''; try { M.parseSources('A\t1\t0.1', 2, false); } catch (e) { m = e.message; } check(/needs a name and 4 numbers/.test(m), 'a source row with too few numbers gives a readable message');
   m = ''; try { M.parseSources('A\t1\t0.1', 1, false); } catch (e) { m = e.message; } check(/at least 2 sources/.test(m), 'one source gives a readable message'); }
+// 9. New with the article on the Trafalgar tombs (Vijande-Vila et al. 2026): bone at -19.1, sea diet at -12, land diet at -20 or -21
+{ const sea = (land) => M.exact({ T: 1, tracers: ['d13C'], sources: M.parseSources(`Land diet\t${land}\t0.5\nSea diet\t-12\t0.5`, 1, false), tdfMean: [0], tdfSd: [0], mixMean: [-19.1], mixSd: [NaN], mixRows: 1, useConc: false }).p[1];
+  check(near(sea(-20), 0.1125, 1e-9) && near(sea(-21), 1.9 / 9, 1e-9), `seafood share for bone at -19.1: ${(100 * sea(-20)).toFixed(2)} % with a land value of -20, ${(100 * sea(-21)).toFixed(1)} % with -21`); }
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);
