@@ -186,7 +186,7 @@ import DataFile from '../../components/DataFile.astro';
       const s = U.parseSpectra(val('.su-ref')); if (planes.length && s.rows !== planes.length) throw new U.UnmixError(`The references have ${s.rows} rows but you opened ${planes.length} channels. One row per channel is needed.`);
       refNames = s.names; design = U.design(U.normaliseColumns(s.cols, val('.su-norm') as 'sum' | 'max' | 'none'));
     } catch (e) { err(e instanceof Error ? e.message : 'Could not read the references.', '.su-err3'); q('.su-out').hidden = true; return false; }
-    const v = U.judge(design, refNames); q('.su-diag').innerHTML = `<p class="su-v" style="font-weight:600">Condition number ${g(design.cond, 4)}; noise amplification per fluorophore: ${refNames.map((n, i) => `${n} ×${g(design!.amp[i], 3)}`).join(', ')}.</p>` + v.map((x) => `<p class="su-v ${x.level}">${x.text.replace(/</g, '&lt;')}</p>`).join('');
+    const v = U.judge(design, refNames); q('.su-diag').innerHTML = `<p class="su-v" style="font-weight:600">Condition number ${g(design.cond, 4)}; noise amplification per fluorophore: ${refNames.map((n, i) => `${n.replace(/</g, '&lt;')} ×${g(design!.amp[i], 3)}`).join(', ')}.</p>` + v.map((x) => `<p class="su-v ${x.level}">${x.text.replace(/</g, '&lt;')}</p>`).join('');
     refOverlay();
     return true;
   }

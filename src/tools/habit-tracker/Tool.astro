@@ -184,9 +184,10 @@
     try {
       const j = JSON.parse(await f.text());
       if (!Array.isArray(j.habits) || typeof j.ticks !== 'object') throw 0;
-      const habits = j.habits.filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string').slice(0, 30).map((x: any) => ({ id: x.id.slice(0, 40), name: x.name.slice(0, 60) }));
-      const ticks: Record<string, string[]> = {};
-      for (const x of habits) ticks[x.id] = Array.isArray(j.ticks[x.id]) ? j.ticks[x.id].filter((s: any) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) : [];
+      // A shared file can hold any text, and ids go into the table's HTML, so each habit gets a fresh id.
+      const from = j.habits.filter((x: any) => x && typeof x.id === 'string' && typeof x.name === 'string').slice(0, 30);
+      const habits: { id: string; name: string }[] = [], ticks: Record<string, string[]> = {}, made = Date.now().toString(36);
+      for (const [i, x] of from.entries()) { const id = `i${i}-${made}`; habits.push({ id, name: x.name.slice(0, 60) }); ticks[id] = Array.isArray(j.ticks?.[x.id]) ? j.ticks[x.id].filter((s: any) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) : []; }
       data = { habits, ticks }; $('.hb-err').textContent = ''; save(); render();
     } catch { $('.hb-err').textContent = 'That file is not a habits file exported from this tool.'; }
     (e.target as HTMLInputElement).value = '';
