@@ -47,4 +47,8 @@ export default async (check) => {
   const [lx, ly] = toLocal(51.51, -0.12, 51.5, -0.1), [la, lo] = fromLocal(lx, ly, 51.5, -0.1);
   const hav = 2 * 6371008.8 * Math.asin(Math.sqrt(Math.sin((0.01 * Math.PI / 180) / 2) ** 2 + Math.cos(51.5 * Math.PI / 180) * Math.cos(51.51 * Math.PI / 180) * Math.sin((-0.02 * Math.PI / 180) / 2) ** 2));
   check('kde2d: local metres agree with haversine within 0.1 % over 2 km, and convert back', Math.abs(Math.hypot(lx, ly) - hav) / hav < 1e-3 && Math.abs(la - 51.51) < 1e-12 && Math.abs(lo + 0.12) < 1e-12);
+  // Discovery article on zombie ants: random points at 80 per 25 m² sit about 29 cm apart (edges push the mean above 0.5 √(A/n) = 28 cm).
+  { let s = 1; const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    let m = 0; for (let k = 0; k < 300; k++) m += clarkEvans(Array.from({ length: 80 }, () => ({ x: 5 * R(), y: 5 * R() })), 25).ro / 300;
+    check(`kde2d: random plots of 80 points on 25 m² have a mean nearest neighbour of 29 cm (${(100 * m).toFixed(1)})`, Math.abs(m - 0.2933) < 0.004); }
 };

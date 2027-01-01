@@ -15,4 +15,8 @@ export default async (check) => {
   { const w = toWorld([{ t: 0, x: 110, y: 50 }], 100, 250, 0.01); check('motion: pixels to metres with y upwards', near(w[0].x, 0.1) && near(w[0].y, 2)); }
   { const pts = Array.from({ length: 10 }, (_, i) => ({ t: i / 25, x: 0.3 + 2 * (i / 25), y: 1 + 3 * (i / 25) - 4.905 * (i / 25) ** 2 })), a = analyse(pts);
     check('motion: exact parabola gives a = −9.81 from the fit and the interior differences', near(2 * a.fy.quad.c[2], -9.81, 1e-9) && a.ay.slice(2, -2).every((v) => near(v, -9.81, 1e-9)) && near(a.fx.lin.c[1], 2)); }
+  // Discovery article on the filmed Myanmar fault slip: 15 made-up points, 72 mm per pixel.
+  { const P = `0, 100, 100|0.125, 100, 100|0.25, 100, 100|0.375, 103, 102|0.5, 107, 103|0.625, 111, 104|0.75, 117, 104|0.875, 122, 104|1, 126, 103|1.125, 129, 103|1.25, 132, 103|1.375, 134, 103|1.5, 134, 103|1.625, 134, 103|1.75, 134, 103`.split('|').map((l) => { const [pt, x, y] = l.split(',').map(Number); return { t: pt, x, y }; });
+    const a = analyse(toWorld(P, 100, 100, metresPerPixel(0, 0, 1000, 0, 72)));
+    check('motion: fault-slip points give 2.448 m across, 0.216 m down and a top speed of 3.17 m/s', near(a.x.at(-1), 2.448) && near(a.y.at(-1), -0.216) && Math.abs(Math.max(...a.speed) - 3.168) < 0.001); }
 };

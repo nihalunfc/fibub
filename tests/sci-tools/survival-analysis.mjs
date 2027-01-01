@@ -1,6 +1,7 @@
 // #467 survival analysis: Kaplan-Meier, log-rank and Cox regression, checked against Python's lifelines 0.30
 // (KaplanMeierFitter, logrank_test, multivariate_logrank_test, CoxPHFitter) and statsmodels PHReg (ties='efron').
 import { parseSurvival, kaplanMeier, logRank, coxPH, design, chi2Sf, survivalAt, atRiskAt } from '../../src/lib/sci/survival.ts';
+import { simulate } from '../../src/lib/sci/survtools.ts';
 
 // The tool's made-up example: 40 subjects, months, Control and Treatment, age.
 const EX = `Months	Event	Group	Age
@@ -62,4 +63,7 @@ export default async (check) => {
   check('survival: perfect separation warns or explains', sepOk);
   msg = ''; try { coxPH([1, 2, 3], [1, 1, 0], [[1], [1], [1]], ['x']); } catch (e) { msg = e.message; }
   check('survival: constant covariate message', msg.includes('same value for everyone'));
+  // Discovery article on zombie ants: censoring simulator study 7, 238 bodies, true median 413, all watched for 298 days.
+  { const p = simulate({ n: 238, median: 413, accrual: 0, followUp: 298, dropout: 0, seed: 7 }), k = kaplanMeier(p.map((x) => x.t), p.map((x) => x.e));
+    check('survival: a 298-day study of a 413-day median loses 79 of 238 and never reaches the median', k.events === 79 && !Number.isFinite(k.median) && near(survivalAt(k, 298), 159 / 238, 1e-12)); }
 };
