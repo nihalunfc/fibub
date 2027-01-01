@@ -27,6 +27,11 @@ export default async ({ page, check, BASE }) => {
   check(dl.suggestedFilename() === 'habits.json', 'habit-tracker: export JSON downloads');
   await page.click('.hb .hb-clear');
   check((await stored()) === null && !(await page.isChecked('.hb [data-k="keep"]')), 'habit-tracker: Clear everything wipes the stored copy');
+  // A shared file with HTML hidden in a habit's id must come in as plain data (2027-01-01).
+  const evil = 'x"><b class="hb-evil">hi</b>';
+  await page.setInputFiles('.hb .hb-import input', { name: 'habits.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ habits: [{ id: evil, name: 'Walk' }, { id: 'b', name: 'Read' }], ticks: { [evil]: [today] } })) });
+  await page.waitForTimeout(200);
+  check((await page.locator('.hb .hb-grid tbody tr').count()) === 2 && (await page.textContent('.hb .hb-grid tbody .hb-st')).includes('1 day now') && (await page.locator('.hb-evil').count()) === 0, 'habit-tracker: an imported file keeps its ticks and cannot add HTML');
   await page.click('.hb .hb-next');
   check((await page.textContent('.hb .hb-month')).length > 5, 'habit-tracker: next month shows another month');
 };

@@ -57,7 +57,7 @@ SMILES are written from Morgan-style ranks: atoms are ranked by element, charge,
 
 ## Worked example
 
-Press S-ibuprofen. The sketcher draws the benzene ring with its two substituents, the isobutyl chain and the propionic acid with a wedge at the stereo centre. The result card shows C13H18O2, molecular weight 206.285 g/mol (13 x 12.011 + 18 x 1.008 + 2 x 15.999) and exact mass 206.1307 (13 x 12 + 18 x 1.00782503 + 2 x 15.99491462), with 15 heavy atoms and one ring. The SMILES is CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O. Press Clean up and the string does not change; flip the wedge to a hash and it becomes [C@@H], the other enantiomer. These numbers are checked in the test suite against sums computed separately.
+Press S-ibuprofen. The sketcher draws the benzene ring with its two substituents, the isobutyl chain and the propionic acid with a wedge at the stereo centre. The result card shows C13H18O2, molecular weight 206.285 g/mol (13 x 12.011 + 18 x 1.008 + 2 x 15.999) and exact mass 206.1307 (13 x 12 + 18 x 1.00782503 + 2 x 15.99491462), with 15 heavy atoms and one ring. The SMILES is `CC(C)Cc1ccc(cc1)[C@H](C)C(=O)O`. Press Clean up and the string does not change; flip the wedge to a hash and it becomes [C@@H], the other enantiomer. These numbers are checked in the test suite against sums computed separately.
 
 ![Ibuprofen drawn in the sketcher: benzene ring, isobutyl chain and a wedge bond at the stereo centre](/guides/molecule-sketcher/example.png)
 

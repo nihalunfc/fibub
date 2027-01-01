@@ -13,7 +13,7 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), 'fibub-counter-'));
 const out = join(dir, 'w.mjs');
 await build({ entryPoints: [join(here, '../../worker/index.ts')], bundle: true, format: 'esm', platform: 'neutral', alias: { 'cloudflare:workers': join(here, 'stub.mjs') }, outfile: out, logLevel: 'error', tsconfigRaw: {} });
-const { Counter } = await import(out);
+const { Counter, default: worker } = await import(out);
 rmSync(dir, { recursive: true, force: true });
 const db = new DatabaseSync(':memory:');
 const log = [];
@@ -55,4 +55,19 @@ await c.hit('/x7/', 'google'); await c.hit(null, 'google'); await c.hit('/x7/', 
 const d = await c.days('2000-01-01', '2100-01-01'); const dd = Object.values(d)[0];
 check(dd.site > 0, 'days still work');
 check(dd.sources.google === 2 && dd.sources.bing === 1 && !Object.keys(dd.pages).some((p) => /google|bing/.test(p)), `sources counted per day for the whole site only (${JSON.stringify(dd.sources)})`);
+// Made-up extras in the address must not get past the edge cache to the database (2027-01-01).
+{
+  const kept = new Map(), asked = [];
+  globalThis.caches = { default: { match: async (r) => kept.get(r.url)?.clone(), put: async (r, res) => { kept.set(r.url, res); } } };
+  const empty = { site: 0, pages: {}, uses: {}, sources: {} };
+  const stub = { totals: async () => { asked.push('counts'); return empty; }, days: async () => { asked.push('days'); return {}; }, top: async () => { asked.push('top'); return []; }, migrate: async () => {} };
+  const env = { COUNTER: { idFromName: () => 1, get: () => stub }, ASSETS: { fetch: async () => Response.json({ pages: [], tools: {} }) } };
+  const get = async (p) => { const waits = []; const r = await worker.fetch(new Request('https://fibub.com' + p), env, { waitUntil: (w) => waits.push(w) }); await Promise.all(waits); return r; };
+  for (const x of ['', '?x=1', '?x=2']) { await get('/api/counts' + x); await get('/api/top' + x); }
+  for (const x of ['', '&x=1', '&x=2']) await get('/api/days?from=2026-12-01&to=2026-12-31' + x);
+  await get('/api/days?to=2026-12-31&from=2026-12-01');
+  check(asked.sort().join() === 'counts,days,top', `extras in the address are answered from the edge cache (${asked.join()})`);
+  await get('/api/days?from=2026-12-02&to=2026-12-31');
+  check(asked.filter((a) => a === 'days').length === 2, 'another range is still asked for');
+}
 if (fail) { console.error(`${fail} counter check(s) failed`); process.exit(1); }

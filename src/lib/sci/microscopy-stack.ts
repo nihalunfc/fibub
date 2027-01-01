@@ -13,7 +13,8 @@ export function imagejDescription(desc: string): Record<string, string> {
   for (const line of desc.split(/\r?\n/)) { const k = line.indexOf('='); if (k > 0) o[line.slice(0, k).trim()] = line.slice(k + 1).trim(); }
   return o;
 }
-const niceUnit = (u: string) => (/^(micron|microns|um|µm|µm|μm)$/i.test(u) ? 'µm' : u);
+// The tools show the unit inside their tables, so characters that could start HTML are dropped: the text comes from the file.
+export const niceUnit = (u: string) => (/^(micron|microns|um|µm|µm|μm)$/i.test(u) ? 'µm' : u.replace(/[<>&"'`]/g, '').trim().slice(0, 20));
 
 /**
  * Reads every page of a classic TIFF. Each band of each page becomes one plane (so an RGB page gives three).

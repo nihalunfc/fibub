@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { loadFile } from '../../src/lib/sci/microscopy-load.ts';
 import { readTiff } from '../../src/lib/sci/tiff.ts';
+import { niceUnit } from '../../src/lib/sci/microscopy-stack.ts';
 import { parseOme, lengthToUm } from '../../src/lib/sci/microscopy-ome.ts';
 
 let fails = 0;
@@ -15,6 +16,8 @@ const err = async (p) => { try { await p; return ''; } catch (e) { return e.mess
 const val = (c, z, t, y, x) => 1000 * c + 300 * z + 90 * t + 12 * y + x;
 const W = 12, H = 10;
 const same = (plane, f) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (plane.data[y * W + x] !== f(y, x)) return false; return true; };
+
+ok(niceUnit('micron') === 'µm' && niceUnit('nm') === 'nm' && niceUnit('<b title="x">mm') === 'b title=xmm', 'a unit read from a file cannot hold HTML');
 
 // 1. BigTIFF, every compression, against the generator's pixels
 for (const [n, label] of [['big-raw.tif', 'uncompressed'], ['big-lzw.tif', 'LZW with predictor'], ['big-deflate.tif', 'Deflate with predictor'], ['big-packbits.tif', 'PackBits']]) {

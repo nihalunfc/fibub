@@ -227,7 +227,9 @@ const json = (body: unknown, status = 200, cache = 'no-store') =>
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 // Answers to GET requests that are the same for everyone are kept in Cloudflare's edge cache for as
-// long as their Cache-Control says, so repeat requests are answered without waking the counter.
+// long as their Cache-Control says, so repeat requests are answered without waking the counter. Callers
+// pass an address holding only the parts the answer depends on: made-up extras (?x=1, ?x=2, ...) would
+// otherwise each miss the cache and read the database again.
 async function edge(req: Request, ctx: ExecutionContext, make: () => Promise<Response>): Promise<Response> {
   const cache = (caches as unknown as { default: Cache }).default;
   const key = new Request(req.url, { method: 'GET' });
@@ -344,10 +346,10 @@ export default {
       return typeof t === 'string' && k.tools.has(t) ? json({ u: await counter.use(t, !bot) }) : json({ error: 'unknown tool' }, 400);
     }
     if (url.pathname === '/api/counts' && req.method === 'GET') {
-      return edge(req, ctx, async () => json(await counter.totals(), 200, 'public, max-age=120'));
+      return edge(new Request(url.origin + url.pathname), ctx, async () => json(await counter.totals(), 200, 'public, max-age=120'));
     }
     if (url.pathname === '/api/top' && req.method === 'GET') {
-      return edge(req, ctx, async () => {
+      return edge(new Request(url.origin + url.pathname), ctx, async () => {
         const k = await site(env, url, counter);
         return json({ top: await counter.top(k.tools, 10) }, 200, 'public, max-age=300');
       });
@@ -358,7 +360,7 @@ export default {
         return json({ error: 'give from and to as YYYY-MM-DD, at most 62 days apart' }, 400);
       }
       // Finished days never change, so a range that ends before today can be kept for a day.
-      return edge(req, ctx, async () => json(await counter.days(from, to), 200, `public, max-age=${to < today() ? 86_400 : 300}`));
+      return edge(new Request(`${url.origin}/api/days?from=${from}&to=${to}`), ctx, async () => json(await counter.days(from, to), 200, `public, max-age=${to < today() ? 86_400 : 300}`));
     }
     return json({ error: 'not found' }, 404);
   },
