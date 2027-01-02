@@ -11,4 +11,9 @@ export default async (check) => {
   // BOWIE-ALIGN HAT-P-30 b (Kirk et al. 2024 RASTI survey table: 0.711 MJ, 1.417 RJ, 1630 K, K = 9.2, printed TSM 333): a 1.201 R_sun star gives that TSM.
   const hp = S.tsm((1.417 * S.R_JUP) / S.R_EARTH, (0.711 * S.M_JUP) / S.M_EARTH, 1630, 1.201, 9.2), Hh = S.scaleHeight(1630, 2.3, S.gravity(0.711 * S.M_JUP, 1.417 * S.R_JUP));
   check('transmission-spectra: HAT-P-30 b TSM 333 with Rs 1.201, H 671 km, 195 ppm per H', Math.abs(hp.value - 333) < 1 && Math.abs(Hh / 1000 - 671.3) < 1 && Math.abs(S.featureSize(Hh, 1.417 * S.R_JUP, 1.201 * S.R_SUN) * 1e6 - 194.8) < 0.5);
+  // Pinned by the blog article on TRAPPIST-1 e's false signs of life (Sneed et al. 2026, ApJ 1013: 146): 180 K stratosphere, N2 with 10 % CO2.
+  { const Rp = 0.92 * S.R_EARTH, Rs = 0.1192 * S.R_SUN, Ht = S.scaleHeight(180, 29.6, S.gravity(0.692 * S.M_EARTH, Rp));
+    check('transmission-spectra: TRAPPIST-1 e H 6.31 km, 10.77 ppm per H', Math.abs(Ht / 1000 - 6.311) < 0.002 && Math.abs(S.featureSize(Ht, Rp, Rs) * 1e6 - 10.771) < 0.005);
+    const m = { Rp, H: Ht, Rs, alpha: 0, lamRef: 1, refP: 0.1, bands: [{ name: 'CH4', centre: 3.3, fwhm: 0.3, height: 4 }] }, o = { area: 25, eff: 0.3, duration: 0.9293, transits: 1, floorPpm: 10, Teff: 2566, Rs, dist: 12.43 * S.PC };
+    check('transmission-spectra: its 4 H methane band is 0.93 sigma in one transit, 5.01 in 29', Math.abs(S.bandSignificance(m, o, 0.6, 5.3, 50, 0) - 0.9304) < 1e-3 && Math.abs(S.bandSignificance(m, { ...o, transits: 29 }, 0.6, 5.3, 50, 0) - 5.011) < 5e-3); }
 };

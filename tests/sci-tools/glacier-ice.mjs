@@ -40,4 +40,8 @@ export default async (check) => {
   let st2 = 0; for (const x of [{ I: -1 }, { nt: 0 }, { k: 0 }, { theta: 0 }, { theta: 1.2 }]) { try { stefanDepth({ I: 1000, nt: 1, k: 1.2, theta: 0.3, ...x }); } catch { st2++; } }
   check('glacier: bad Stefan inputs refused', st2 === 5);
   check('glacier: thawing index needs 12 months', (() => { try { thawIndex([1, 2]); return false; } catch { return true; } })());
+  // Pinned by the blog article on Mars's steep-fronted glaciers (Le Becq et al. 2027, EPSL 698: 120444): 200 K ice by Glen's law.
+  { const mars = { H: 200, slopeDeg: 10, rho: 917, g: 3.72, A: 8.518e-29, n: 3, f: 1, ub: 0 }, r = flow(mars);
+    check('glacier: Mars, 200 m on 10° at 200 K: 118.5 kPa and 0.447 mm a year', Math.abs(r.tau / 1e3 - 118.47) < 0.02 && Math.abs(r.us * 1e3 - 0.447) < 5e-4);
+    check('glacier: Mars, a 209 m front at 42° carries 477.1 kPa', Math.abs(basalStress({ ...mars, H: 209, slopeDeg: 42 }) / 1e3 - 477.06) < 0.1); }
 };
